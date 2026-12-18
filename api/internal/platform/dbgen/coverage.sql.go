@@ -145,7 +145,7 @@ func (q *Queries) CoverageExemptions(ctx context.Context, arg CoverageExemptions
 }
 
 const coverageOutcomes = `-- name: CoverageOutcomes :many
-SELECT tc.id, tc.topic_id, tc.code::text AS code, tc.description::text AS description
+SELECT tc.id, tc.topic_id, COALESCE(tc.code, '')::text AS code, tc.description::text AS description
 FROM curriculum_topiccompetency tc
 JOIN curriculum_topic tp ON tp.id = tc.topic_id
 WHERE tp.class_level_id = $1 AND tc.curriculum_version_id = $2

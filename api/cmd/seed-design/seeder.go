@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 )
 
 // designEmailDomain is for every sample person who isn't one of the five demo accounts. .test
@@ -40,7 +42,8 @@ type seeder struct {
 	ledgerStudent string            // the Student Ledger design's learner, who pays as that design shows
 	lessons       map[int64]int64   // fake API lesson id -> id
 	assessments   map[int64]int64
-	namesake      int64 // the school samples' Primary 4A learner who shares the design learner's name
+	namesake      int64                     // the school samples' Primary 4A learner who shares the design learner's name
+	fakeFeeItems  map[int64]finance.FeeItem // the sample API's fee items by its ids, as the school's fee items
 	// classmates are the learners the fake API's class lists put beside the design learner: they are
 	// in his class at his school (hubSchoolClasses).
 	classmates []string
@@ -84,8 +87,11 @@ func (s *seeder) steps() []step {
 		{"library", s.seedLibrary},
 		{"messages", s.seedMessages},
 		{"notifications", s.seedNotices},
+		{"the teacher's alerts", s.seedTeacherNotices},
 		{"plans and free months", s.seedAccess},
 		{"live classes hub", s.seedHub},
+		// After the hub too: the parent's Daniel is billed in his own class.
+		{"the family's school fees", s.seedFamilyFees},
 		// After the hub, which makes the design learner's classes: his classmates post on the network.
 		{"school network", s.seedNetwork},
 		{"school network posts", s.seedNetworkFeed},

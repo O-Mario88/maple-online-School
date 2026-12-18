@@ -1,6 +1,7 @@
 /**
  * A real build of a counselling session (/counseling/:session), on the API: the design's waiting room until the room
- * opens ten minutes before, then a button that opens the session's private video room; no in-app stand-in call.
+ * opens ten minutes before, then a button that opens the session's private video room. Before then the learner can
+ * preview the room: the design's call screen, where they check their camera, with no stand-in call.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
@@ -21,6 +22,12 @@ type Session = {
 let mockSession: { data?: Session | null; isLoading: boolean; isError: boolean; refetch: jest.Mock } = { isLoading: true, isError: false, refetch: jest.fn() };
 
 jest.mock('./counselling-api', () => ({ useCounsellingSession: () => mockSession }));
+let mockCamera = { granted: false, canAskAgain: true };
+const mockAskCamera = jest.fn();
+jest.mock('expo-camera', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { CameraView: () => <Text>Your camera</Text>, useCameraPermissions: () => [mockCamera, mockAskCamera] };
+});
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
@@ -44,6 +51,8 @@ const session = (over: Partial<Session> = {}): Session => ({
 
 beforeEach(() => {
   mockSession = { isLoading: true, isError: false, refetch: jest.fn() };
+  mockCamera = { granted: false, canAskAgain: true };
+  mockAskCamera.mockReset();
 });
 
 it('waits for the room to open, with no way in yet', async () => {
@@ -52,10 +61,34 @@ it('waits for the room to open, with no way in yet', async () => {
   expect(screen.getByText('Your session with Dr. Miriam Akello')).toBeTruthy();
   expect(screen.getByText(/The room opens 10 minutes before your session/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Join the video call' })).toBeNull();
-  expect(screen.queryByText('Preview the room')).toBeNull();
   // A public video room can't promise that nobody records or joins, so the page promises only what Maple does.
   expect(screen.queryByText(/never recorded|Only you and your counselor are in the room/)).toBeNull();
   expect(screen.getByText('Your room has its own link, given only to you and your counselor. Maple doesn’t record sessions.')).toBeTruthy();
+});
+
+it('previews the room before it opens: the counselor is not here yet, and the camera can be checked', async () => {
+  mockSession = { data: session(), isLoading: false, isError: false, refetch: jest.fn() };
+  await draw();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview the room' }));
+  expect(screen.getByText('Not here yet')).toBeTruthy();
+  expect(screen.getByText(/^Preview: Dr. Miriam Akello joins at/)).toBeTruthy();
+  expect(screen.getByText('Camera off')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Start video' }));
+  expect(mockAskCamera).toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Chat' }));
+  expect(screen.getByText('Chat with Dr. Miriam Akello in the video call once your room opens.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Leave' }));
+  expect(screen.getByRole('button', { name: 'Preview the room' })).toBeTruthy();
+});
+
+it('shows the learner their own camera in the preview once they allow it', async () => {
+  mockCamera = { granted: true, canAskAgain: true };
+  mockSession = { data: session(), isLoading: false, isError: false, refetch: jest.fn() };
+  await draw();
+  await fireEvent.press(screen.getByRole('button', { name: 'Preview the room' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Start video' }));
+  expect(screen.getByText('Your camera')).toBeTruthy();
+  expect(mockAskCamera).not.toHaveBeenCalled();
 });
 
 it('opens the private video room once it is open', async () => {

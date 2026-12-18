@@ -1,7 +1,11 @@
+import { speedGrader } from '@/mock/teacher-speed-grader';
+import { teacherHome } from '@/mock/teacher-home';
+
 import {
   criterionMaxes,
   filterQueue,
   fromApi,
+  fromMock,
   gradeBand,
   initialRubricFor,
   sumRubric,
@@ -91,5 +95,37 @@ describe('teacher grading speed-grader helpers', () => {
     expect(filterQueue(vm.submissions, 'graded', '').map((s) => s.studentName)).toEqual(['Peter K.']);
     expect(filterQueue(vm.submissions, 'all', 'peter').map((s) => s.studentName)).toEqual(['Peter K.']);
     expect(sumRubric(initialRubricFor(vm.submissions[1]))).toBe(82);
+  });
+});
+
+describe('the Speed-Grader sample', () => {
+  it("lists the teacher's other work waiting to be marked beside this set, and takes the board's due date", () => {
+    const vm = fromMock(speedGrader, '2026-12-20T20:59:00.000Z');
+    expect(vm.assignments.map((a) => [a.title, a.gradedCount, a.totalSubmissions])).toEqual([
+      ['Quadratic Equations – Problem Set 2', 2, 10],
+      ['Quadratic Equations – Problem Set 1', 0, 3],
+      ['Chemical Reactions — Quick Concept Quiz', 0, 1],
+    ]);
+    expect(vm.activeAssignment?.dueAt).toBe('2026-12-20T20:59:00.000Z');
+  });
+
+  it("adds up to the home's submissions waiting", () => {
+    const vm = fromMock(speedGrader);
+    const waiting = vm.assignments.reduce((n, a) => n + a.totalSubmissions - a.gradedCount, 0);
+    const marking = teacherHome.queue.find((a) => a.go === '/teach/grading');
+    expect(marking?.detail).toBe(`${waiting} submissions waiting`);
+  });
+});
+
+describe('the board and the other teacher samples', () => {
+  const { assignmentBuilder } = jest.requireActual('@/mock/teacher-assignment-new');
+  const card = (title: string) => assignmentBuilder.assignments.find((a: { title: string }) => a.title === title);
+
+  it("gives Problem Set 2 the grader's wording", () => {
+    expect(card(speedGrader.title)?.instructions).toBe(speedGrader.prompt);
+  });
+
+  it("has Problem Set 1 overdue, as the home's overdue marking", () => {
+    expect(card('Quadratic Equations – Problem Set 1')?.dueInDays).toBeLessThan(0);
   });
 });

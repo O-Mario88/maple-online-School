@@ -406,11 +406,12 @@ export const teacherStorefront = {
       { key: 'group', label: 'Group Class', title: 'Small Group Class (up to 6)', priceUGX: 12000, minutes: 60 },
     ],
     days: [
-      { key: 'mon', day: 'Mon', date: 'Nov 3', slots: ['9:00 AM', '11:00 AM', '2:00 PM'] },
-      { key: 'tue', day: 'Tue', date: 'Nov 4', slots: ['9:00 AM', '10:00 AM', '11:00 AM', '1:00 PM', '2:00 PM', '3:00 PM'] },
-      { key: 'wed', day: 'Wed', date: 'Nov 5', slots: ['10:00 AM', '4:00 PM'] },
+      // The times are Ms. Kimani's tutoring hours on the hour (aligned with the seeded hours, 18 Dec 2026).
+      { key: 'mon', day: 'Mon', date: 'Nov 3', slots: ['9:00 AM', '10:00 AM', '11:00 AM'] },
+      { key: 'tue', day: 'Tue', date: 'Nov 4', slots: ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM'] },
+      { key: 'wed', day: 'Wed', date: 'Nov 5', slots: ['10:00 AM', '11:00 AM'] },
       { key: 'thu', day: 'Thu', date: 'Nov 6', slots: [] as string[] },
-      { key: 'fri', day: 'Fri', date: 'Nov 7', slots: ['9:00 AM', '1:00 PM', '3:00 PM'] },
+      { key: 'fri', day: 'Fri', date: 'Nov 7', slots: ['9:00 AM', '10:00 AM', '11:00 AM'] },
     ],
   },
   courses: [
@@ -432,6 +433,72 @@ export const teacherStorefront = {
   rating: 4.9,
   reviewCount: 2340,
   courseSlug: 'complete-mathematics-primary-7',
+};
+
+/**
+ * Edwin's mockup of the public teacher page (18 Dec 2026): the design teacher of the storefront editor, Sarah N.
+ * (@sarahn), as the page shows her. Its figures are the editor sample's (102 learners, 4.9 from 128 reviews).
+ * seed-design stores what it adds (teacherpage.go): the topics, photos, courses with their lessons, the Fractions
+ * clinic at its two group times and the live class, moving its dates on from `today`.
+ */
+const SARAH_HOURS = ['3:00 PM', '4:00 PM', '5:00 PM', '6:00 PM', '7:00 PM'];
+const FRACTIONS_CLINIC = { title: 'Fractions clinic', priceUGX: 15000, minutes: 60 };
+export const teacherPage = {
+  handle: 'sarahn',
+  today: '2026-12-18',
+  bannerPhoto: photos.teacherPage.hero,
+  avatar: photos.teacherPage.avatar,
+  name: 'Sarah N.',
+  title: 'Mathematics Teacher & Online Tutor',
+  online: true,
+  introLength: '1:24',
+  quotes: [] as string[],
+  badges: [] as { label: string; icon: 'school' }[],
+  tags: ['Algebra', 'Geometry', 'Fractions'],
+  stats: [
+    { value: '102', label: 'students taught', icon: 'people' as const },
+    { value: '4.9 / 5', label: '(128 reviews)', icon: 'star' as const },
+    { value: '1', label: 'country', icon: 'globe' as const },
+  ],
+  tabs: ['Overview', 'Live Classes (3)', 'Tutoring (2)', 'Courses (4)', 'Reviews (128)', 'Achievements (6)', 'About'],
+  about: ['I help primary and O-Level learners build confidence in maths through worked examples and real-life problems.'],
+  highlights: [] as string[],
+  credentials: [] as { title: string; detail: string; icon: 'school' }[],
+  booking: {
+    modes: [
+      { key: 'one', label: '1-on-1', title: '1-on-1 tutoring', priceUGX: 40000, minutes: 60 },
+      { key: 'group', label: 'Group tutoring', title: 'Group tutoring', priceUGX: 15000, minutes: 60 },
+    ],
+    days: [
+      {
+        key: '2026-12-19', day: 'Sat', date: 'Dec 19',
+        slots: ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM'],
+        groupSlots: ['4:00 PM', '5:00 PM'],
+        sessions: { '4:00 PM': FRACTIONS_CLINIC, '5:00 PM': FRACTIONS_CLINIC },
+      },
+      { key: '2026-12-20', day: 'Sun', date: 'Dec 20', slots: [] as string[] },
+      { key: '2026-12-21', day: 'Mon', date: 'Dec 21', slots: SARAH_HOURS },
+      { key: '2026-12-22', day: 'Tue', date: 'Dec 22', slots: SARAH_HOURS },
+      { key: '2026-12-23', day: 'Wed', date: 'Dec 23', slots: SARAH_HOURS },
+    ],
+  },
+  /** The two group times the Fractions clinic runs at (seed-design stores one session at each). */
+  groupTimes: ['2026-12-19T16:00:00+03:00', '2026-12-19T17:00:00+03:00'],
+  upcoming: [
+    { key: 'group-1', kind: 'group' as const, title: 'Fractions clinic', startsAt: '2026-12-19T16:00:00+03:00', minutes: 60, priceUGX: 15000 },
+    { key: 'live-1', kind: 'live' as const, title: 'Solving linear equations', startsAt: '2026-12-21T10:00:00+03:00', minutes: 45, priceUGX: 0 },
+  ],
+  courses: [
+    { title: 'Algebra essentials', photo: photos.teacherPage.algebra, meta: '', priceUGX: 0, lessons: 12 },
+    { title: 'Fractions made simple', photo: photos.teacherPage.fractions, meta: '', priceUGX: 0, lessons: 8 },
+  ],
+  shorts: [] as { id: string }[],
+  reviews: [
+    { name: 'Mary N.', text: 'Fractions finally make sense to me.', stars: 5 },
+    { name: 'Daniel O.', text: 'The worked examples really helped.', stars: 5 },
+  ],
+  rating: 4.9,
+  reviewCount: 128,
 };
 
 export const liveSession = {
@@ -629,22 +696,32 @@ export const signUpArt = photos.signUp;
 export { schoolsPage } from './schools-page';
 export { schoolResultsCohort, schoolResultsWords } from './school-results';
 
-/** A sample signed digest link (valid until Sun 16 Nov 2026, 11:59 PM EAT) and an expired one, for design builds. */
-export const SAMPLE_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';
-export const EXPIRED_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTA4ODgzNDAwMDB9.demo-signature';
+/**
+ * When a design build opens the sample's links: the Sunday the sample's digest was sent (9 Nov 2026, 9 AM EAT), so
+ * they stay open as the sample shows them, whatever today is. Real builds check a link against the time it is opened.
+ */
+export const SAMPLE_LINKS_OPENED_AT = Date.parse('2026-11-09T09:00:00+03:00');
 
+/** A sample signed digest link (valid until Sun 16 Nov 2026, 11:59 PM EAT) and an expired one, for design builds. */
+export const SAMPLE_DIGEST_TOKEN = 'eyJjaGlsZCI6ImRhbmllbC1va2VsbG8iLCJ3ZWVrIjoiMjAyNi0xMS0wMiIsImV4cCI6MTc5NDg2Mjc0MDAwMH0.demo-signature';
+export const EXPIRED_DIGEST_TOKEN = 'eyJjaGlsZCI6ImRhbmllbC1va2VsbG8iLCJ3ZWVrIjoiMjAyNi0xMS0wMiIsImV4cCI6MTc5MDg4ODM0MDAwMH0.demo-signature';
+
+// Daniel's week, as the seeded digest link shows it: the outcomes Ms. Achieng assessed him at Demonstrating (the
+// three his Skill Tree counts as mastered), his Term 3 marks, her feedback and voice note, photos his teachers
+// posted of his classes (each names its class) and his Term 3 invoice. The seeder stores the voice note's recording
+// and the photos; the rest are records other pages already seed.
 export const parentDigest = {
-  childSlug: 'aisha-namutebi',
+  childSlug: 'daniel-okello',
   heroPhoto: photos.digestHero,
   week: 'Week of 2 – 6 Nov 2026',
   validUntil: 'Sun, 16 Nov 2026 · 11:59 PM',
-  child: { name: 'Aisha Namutebi', level: 'Primary 7', school: 'Kampala Hill School', photo: photos.digestChild },
+  child: { name: 'Daniel Okello', level: 'S3', school: 'Kampala Hill School', photo: photos.roles.daniel },
   stats: [
     { value: '5/5', label: 'Days Attended', icon: 'check' as const, tint: Maple.successText },
-    { value: '12', label: 'Competencies Mastered', icon: 'sparkle' as const, tint: Maple.warning },
-    { value: '4', label: 'Subjects Active', icon: 'star' as const, tint: Maple.warning },
+    { value: '3', label: 'Competencies Mastered', icon: 'sparkle' as const, tint: Maple.warning },
+    { value: '6', label: 'Subjects Active', icon: 'star' as const, tint: Maple.warning },
   ],
-  quote: { text: 'Great progress this week! Aisha is showing more confidence in problem solving and participates actively in class.', by: 'Ms. Sarah Kimani, Class Teacher' },
+  quote: { text: 'Good work. Look at the outcomes still developing and practise them again.', by: 'Ms. Achieng, on Linear Algebra: Activity of Integration' },
   attendance: [
     { day: 'Mon', date: 'Nov 2', present: true },
     { day: 'Tue', date: 'Nov 3', present: true },
@@ -653,44 +730,51 @@ export const parentDigest = {
     { day: 'Fri', date: 'Nov 6', present: true },
   ],
   competencies: [
-    { title: 'Fractions and Decimals', detail: 'Add and subtract fractions with different denominators', icon: 'chart' as const, tint: Maple.blue },
-    { title: 'Reading Comprehension', detail: 'Identify main ideas and supporting details', icon: 'book' as const, tint: '#F97316' },
-    { title: 'Scientific Investigation', detail: 'Plan and carry out a simple experiment', icon: 'sparkle' as const, tint: Maple.blue },
-    { title: 'Creative Writing', detail: 'Write a clear and well-structured paragraph', icon: 'notes' as const, tint: Maple.blue },
+    { title: 'Solve simultaneous linear equations', detail: 'Linear Algebra', icon: 'chart' as const, tint: Maple.blue },
+    { title: 'Draw and read straight-line graphs', detail: 'Linear Algebra', icon: 'chart' as const, tint: Maple.blue },
+    { title: 'Find the areas of plane shapes', detail: 'Geometry & Mensuration', icon: 'chart' as const, tint: Maple.blue },
   ],
   voice: {
-    teacher: 'Ms. Sarah Kimani',
-    role: 'Primary 7 Teacher',
+    teacher: 'Ms. Achieng',
+    role: 'S3 Mathematics Teacher',
     photo: photos.digestTeacher,
-    seconds: 20,
-    transcript: "Hi! This is Ms. Sarah. Aisha had a fantastic week. She worked very hard in Mathematics and showed great improvement in her reading. Keep encouraging her to practise at home!",
+    seconds: 18,
+    transcript:
+      'Hello, this is Ms. Achieng. Daniel had a strong week in Mathematics. He can now solve simultaneous equations and draw straight-line graphs on his own. Please keep encouraging him to practise at home, especially linear inequalities, and he will do even better next term.',
+    // The recording the seeder stores as her upload (design builds play the note on a clock).
+    recording: 'assets/audio/digest-voice-note.m4a',
   },
   subjects: [
-    { name: 'Mathematics', score: 0.85, tint: Maple.blue, icon: 'chart' as const },
-    { name: 'English', score: 0.78, tint: Maple.blue, icon: 'book' as const },
-    { name: 'Science', score: 0.92, tint: Maple.successText, icon: 'sparkle' as const },
-    { name: 'Social Studies', score: 0.8, tint: '#F97316', icon: 'globe' as const },
+    { name: 'Biology', score: 0.9, tint: Maple.successText, icon: 'sparkle' as const },
+    { name: 'Chemistry', score: 0.88, tint: Maple.successText, icon: 'sparkle' as const },
+    { name: 'English', score: 0.84, tint: Maple.blue, icon: 'book' as const },
+    { name: 'Geography', score: 0.87, tint: '#F97316', icon: 'globe' as const },
+    { name: 'Mathematics', score: 0.92, tint: Maple.blue, icon: 'chart' as const },
+    { name: 'Physics', score: 0.86, tint: Maple.successText, icon: 'sparkle' as const },
   ],
   highlights: [
-    { caption: 'Active participation in Mathematics', photo: photos.digestHighlights[0] },
-    { caption: 'Science experiment on plant growth', photo: photos.digestHighlights[1] },
-    { caption: 'Completed creative writing exercise', photo: photos.digestHighlights[2] },
+    { caption: 'Active participation in Mathematics', subject: 'Mathematics', photo: photos.digestHighlights[0] },
+    { caption: 'Biology practical on plant growth', subject: 'Biology', photo: photos.digestHighlights[1] },
+    { caption: 'Completed creative writing exercise', subject: 'English', photo: photos.digestHighlights[2] },
   ],
-  fees: { term: 'Term 3 Fees', totalUGX: 1_200_000, paidUGX: 600_000 },
+  fees: { term: 'Term 3 2026', totalUGX: 650_000, paidUGX: 400_000 },
 };
 
-/** A sample invoice payment link (valid until Sun 16 Nov 2026, 11:59 PM EAT), for design builds. */
-export const SAMPLE_PAY_TOKEN = 'eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDAwNDU4IiwiZXhwIjoxNzk0ODYyNzQwMDAwfQ.demo-signature';
+/** A sample invoice payment link (valid until Sun 16 Nov 2026, 11:59 PM EAT), for design builds: Daniel's Term 3 invoice. */
+export const SAMPLE_PAY_TOKEN = 'eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDA0OTIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';
 
 export const invoicePage = {
-  invoice: 'INV-2026-000458',
+  // Daniel's Term 3 invoice, as his parent's Fees & learning progress page shows it, the one the seed's link opens.
+  invoice: 'INV-2026-00492',
   validUntil: 'Sun, 16 Nov 2026 · 11:59 PM',
-  child: { name: 'Aisha Namutebi', level: 'Primary 7', school: 'Kampala Hill School', guardian: 'Sarah Namutebi', year: '2026', photo: photos.payChild },
+  child: { name: 'Daniel Okello', level: 'S3', school: 'Kampala Hill School', guardian: 'Grace Namukasa', year: '2026', photo: photos.roles.daniel },
   items: [
-    { title: 'Term 3 School Fees', detail: 'Primary 7 · 2026', ugx: 1_200_000, icon: 'book' as const, tint: Maple.blue },
-    { title: 'Mathematics Online Subject', detail: 'P7 Exam Revision Bootcamp', ugx: 80_000, icon: 'school' as const, tint: Maple.successText },
-    { title: 'Learning Materials', detail: 'Workbooks and Digital Resources', ugx: 40_000, icon: 'notes' as const, tint: Maple.blue },
+    { title: 'Tuition', detail: 'Term 3 2026', ugx: 500_000, icon: 'book' as const, tint: Maple.blue },
+    { title: 'Learning materials', detail: 'Term 3 2026', ugx: 100_000, icon: 'notes' as const, tint: Maple.blue },
+    { title: 'Activities', detail: 'Term 3 2026', ugx: 50_000, icon: 'notes' as const, tint: Maple.blue },
   ],
+  /** Paid so far (UGX 250,000 by Airtel Money and UGX 150,000 by MTN), leaving UGX 250,000. */
+  paidUGX: 400_000,
   methods: photos.payMethods,
   promises: [
     { title: 'Secure & Encrypted', detail: '256-bit security', icon: 'lock' as const },

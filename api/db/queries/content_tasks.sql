@@ -49,7 +49,7 @@ WHERE (sqlc.narg(id)::bigint IS NULL OR t.id = sqlc.narg(id))
 ORDER BY t.created_at DESC, t.id DESC;
 
 -- name: ContentTaskOutcomes :many
-SELECT o.task_id, tc.id, tc.code::text AS code, tc.description::text AS description
+SELECT o.task_id, tc.id, COALESCE(tc.code, '')::text AS code, tc.description::text AS description
 FROM content_task_outcomes o
 JOIN curriculum_topiccompetency tc ON tc.id = o.competency_id
 WHERE o.task_id = ANY(sqlc.arg(task_ids)::bigint[])

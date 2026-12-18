@@ -19,15 +19,27 @@ import {
 } from '@/lib/mastery/collaborative';
 import { toast } from '@/lib/toast';
 
-export function TeacherSupportCasePanel({ learnerId = 202 }: { learnerId?: number }) {
+/** The support case for the learner chosen on the board; the design build shows its sample case. */
+export function TeacherSupportCasePanel({ learnerId }: { learnerId?: number }) {
   const query = useTeacherSupportCase(learnerId);
   const create = useCreateIntervention();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [assigned, setAssigned] = useState(false);
 
   const data = query.data;
+  if (query.isError) {
+    return (
+      <View style={st.panel}>
+        <Type role="bodySecondary">Couldn’t load this learner’s support case. Please try again.</Type>
+      </View>
+    );
+  }
   if (!data) return null;
   const eng = data.engagement;
+  const profile = data.support_profile;
+  const actions = profile?.recommended_actions ?? [];
+  const mastery = data.topic_mastery_pct === null ? 'Not assessed' : `${data.topic_mastery_pct}%`;
+  const heading = data.topic_name ? `${data.learner_name} · ${data.topic_name}` : data.learner_name;
 
   const handleAssign = () => {
     create.mutate(
@@ -36,8 +48,8 @@ export function TeacherSupportCasePanel({ learnerId = 202 }: { learnerId?: numbe
         subject_key: data.subject_name.toLowerCase(),
         title: `${data.subject_name}: ${data.topic_name} Targeted Support`,
         objective: `Lift independent exercise & past-paper mastery in ${data.topic_name} to ≥75%.`,
-        support_activities: data.support_profile.recommended_actions,
-        baseline_mastery_pct: data.topic_mastery_pct,
+        support_activities: actions,
+        baseline_mastery_pct: data.topic_mastery_pct ?? 0,
         parent_summary: `${data.learner_name} is engaging well with ${data.subject_name} lessons; additional guided practice has been assigned.`,
       },
       {
@@ -59,8 +71,12 @@ export function TeacherSupportCasePanel({ learnerId = 202 }: { learnerId?: numbe
         </View>
         <View style={st.grow}>
           <Type role="eyebrow">{`LEARNER SUPPORT CASE · ${data.subject_name.toUpperCase()}`}</Type>
-          <Type role="sectionTitle">{`${data.learner_name} · ${data.topic_name}`}</Type>
-          <Type role="meta">{`${data.academic_class} · Effort vs Mastery Support Profile (Situation ${data.support_profile.situation})`}</Type>
+          <Type role="sectionTitle">{heading}</Type>
+          <Type role="meta">
+            {profile
+              ? `${data.academic_class} · Effort vs Mastery Support Profile (Situation ${profile.situation})`
+              : `${data.academic_class} · Effort vs Mastery Support Profile`}
+          </Type>
         </View>
         <Badge
           label={assigned ? 'Intervention Assigned' : 'Needs Support'}
@@ -76,7 +92,7 @@ export function TeacherSupportCasePanel({ learnerId = 202 }: { learnerId?: numbe
 
       {/* Evidence vs Engagement Grid (strictly separated) */}
       <Grid min={160}>
-        <MetricBox label="Topic Mastery" value={`${data.topic_mastery_pct}%`} highlight />
+        <MetricBox label="Topic Mastery" value={mastery} highlight />
         <MetricBox label="Active Study Time" value={formatMinutes(eng.active_study_minutes)} />
         <MetricBox label="Videos Completed" value={`${eng.videos_completed}/${eng.videos_total}`} />
         <MetricBox label="Live Classes" value={`${eng.live_classes_attended}/${eng.live_classes_eligible}`} />
@@ -85,11 +101,20 @@ export function TeacherSupportCasePanel({ learnerId = 202 }: { learnerId?: numbe
       </Grid>
 
       <View style={st.analysisBox}>
-        <Type role="label">{`Python Analysis · ${data.support_profile.label}`}</Type>
-        <Type role="bodySecondary">{data.support_profile.interpretation}</Type>
-        {data.support_profile.recommended_actions.map((step, i) => (
-          <Type key={step} role="meta">{`${i + 1}. ${step}`}</Type>
-        ))}
+        {profile ? (
+          <>
+            <Type role="label">{`Python Analysis · ${profile.label}`}</Type>
+            <Type role="bodySecondary">{profile.interpretation}</Type>
+            {actions.map((step, i) => (
+              <Type key={step} role="meta">{`${i + 1}. ${step}`}</Type>
+            ))}
+          </>
+        ) : (
+          <>
+            <Type role="label">Python Analysis</Type>
+            <Type role="bodySecondary">The analysis isn’t available right now. The figures above are up to date.</Type>
+          </>
+        )}
       </View>
 
       <Sheet
@@ -98,11 +123,11 @@ export function TeacherSupportCasePanel({ learnerId = 202 }: { learnerId?: numbe
         onClose={() => setSheetOpen(false)}>
         <View style={st.sheetBody}>
           <Type role="bodySecondary">
-            {`Baseline topic mastery: ${data.topic_mastery_pct}%. Completing support activities alone will NOT close this gap — an independent reassessment is required to verify improvement.`}
+            {`Baseline topic mastery: ${mastery}. Completing support activities alone will NOT close this gap — an independent reassessment is required to verify improvement.`}
           </Type>
           <View style={st.analysisBox}>
             <Type role="label">Planned Support Activities</Type>
-            {data.support_profile.recommended_actions.map((a, i) => (
+            {actions.map((a, i) => (
               <Type key={a} role="meta">{`${i + 1}. ${a}`}</Type>
             ))}
           </View>

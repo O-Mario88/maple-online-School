@@ -81,6 +81,33 @@ export function useWithdrawTeacherEarnings() {
   });
 }
 
+/** What the Earnings page's goal and preference controls change; each changes only itself. 0 clears the goal. */
+export interface EarningsSettingsChange {
+  term_target_minor?: number;
+  auto_withdraw?: boolean;
+  payout_alerts?: boolean;
+  escrow_alerts?: boolean;
+}
+
+export function useSaveEarningsSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: EarningsSettingsChange) => {
+      const res = await session.fetch(
+        new Request(`${API_URL}/api/v1/teacher/earnings/settings/`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      );
+      return parseJson<TeacherEarningsApiResponse['settings']>(res, 'Could not save your earnings settings.');
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: TEACHER_EARNINGS_KEY });
+    },
+  });
+}
+
 export function useAddTeacherPayoutMethod() {
   const client = useQueryClient();
   return useMutation({

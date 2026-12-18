@@ -33,6 +33,7 @@ const SAMPLE: ApiReportsPage = {
     bank: { account: 'Corporate Main Account – Stanbic Bank (UGX)', code: '1100', statement: 480_000_000, income: '4900', charges: '6800' },
     bank_items: [],
     income_trend: { labels: ['Sep', 'Oct'], revenue: [910, 480], expenses: [590, 492] },
+    last_year: { assets: 0, revenue: 0, expenses: 0, surplus: 0 },
   },
   prior_year: { '4000': 400_000_000, '6000': 200_000_000 },
   cash_flow_ytd: { operating: 3_420_000_000, investing: -1_240_000_000, financing: -320_000_000 },

@@ -1,0 +1,589 @@
+{
+ "board": "maple-uneb",
+ "subject": "mathematics",
+ "subject_name": "Mathematics",
+ "subject_short": "Math",
+ "exam": "UCE",
+ "year": 2025,
+ "paper": "Paper 1",
+ "section": "Section A",
+ "sub": "Maple practice questions based on the UNEB 2025 UCE Mathematics paper (456/1). Not a UNEB paper.",
+ "minutes": 50,
+ "label": "maple_practice",
+ "questions": [
+  {
+   "n": 1,
+   "text": "An agricultural officer has 450 kg of fertiliser and 120 litres of anti-tick vaccine to share equally among the same farmers, with nothing left over. What is the greatest number of farmers who can receive both?",
+   "options": [
+    "15",
+    "30",
+    "60",
+    "90"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "The highest common factor of 450 and 120 is 30, so 30 farmers.",
+   "steps": [
+    {
+     "label": "Prime factors:",
+     "math": "450 = 2 × 3² × 5² and 120 = 2³ × 3 × 5"
+    },
+    {
+     "label": "HCF takes the lowest power of each shared prime:",
+     "math": "2 × 3 × 5 = 30"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "30 farmers",
+    "notes": [
+     "Any listing of common factors that reaches 30 earns the method mark."
+    ]
+   },
+   "topic": {
+    "title": "Highest common factor",
+    "meta": "Mathematics · Numbers"
+   }
+  },
+  {
+   "n": 2,
+   "text": "With 450 kg of fertiliser and 120 litres of vaccine shared among 30 farmers, how much does each farmer get?",
+   "options": [
+    "15 kg and 4 litres",
+    "4 kg and 15 litres",
+    "30 kg and 4 litres",
+    "15 kg and 6 litres"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "Each farmer gets 450 ÷ 30 = 15 kg and 120 ÷ 30 = 4 litres.",
+   "steps": [
+    {
+     "label": "Fertiliser:",
+     "math": "450 ÷ 30 = 15 kg"
+    },
+    {
+     "label": "Vaccine:",
+     "math": "120 ÷ 30 = 4 litres"
+    }
+   ],
+   "scheme": {
+    "award": "B1 B1",
+    "answer": "15 kg, 4 litres",
+    "notes": []
+   },
+   "topic": {
+    "title": "Highest common factor",
+    "meta": "Mathematics · Numbers"
+   }
+  },
+  {
+   "n": 3,
+   "text": "A farmer produces 180 litres of milk a day and sells 60% of it at UGX 850 a litre. How much does he collect a day?",
+   "options": [
+    "UGX 61,200",
+    "UGX 91,800",
+    "UGX 108,000",
+    "UGX 153,000"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "He sells 108 litres, which bring in UGX 91,800.",
+   "steps": [
+    {
+     "label": "Milk sold:",
+     "math": "60% of 180 = 108 litres"
+    },
+    {
+     "label": "Money collected:",
+     "math": "108 × 850 = 91,800"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "UGX 91,800",
+    "notes": []
+   },
+   "topic": {
+    "title": "Percentages",
+    "meta": "Mathematics · Numbers"
+   }
+  },
+  {
+   "n": 4,
+   "text": "Of the 72 litres the farmer keeps, he gives 1/15 to an orphanage and makes yoghurt and butter from the rest in the ratio 1 : 3. How much milk goes into butter?",
+   "options": [
+    "16.8 litres",
+    "50.4 litres",
+    "54.0 litres",
+    "67.2 litres"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "67.2 litres are left, and butter takes 3/4 of that: 50.4 litres.",
+   "steps": [
+    {
+     "label": "Given away:",
+     "math": "1/15 × 72 = 4.8 litres"
+    },
+    {
+     "label": "Left:",
+     "math": "72 − 4.8 = 67.2 litres"
+    },
+    {
+     "label": "Butter's share of 1 : 3:",
+     "math": "3/4 × 67.2 = 50.4 litres"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "50.4 litres",
+    "notes": [
+     "72 litres is the 40% not sold."
+    ]
+   },
+   "topic": {
+    "title": "Ratio and proportion",
+    "meta": "Mathematics · Numbers"
+   }
+  },
+  {
+   "n": 5,
+   "text": "On a farm each cattle worker looks after 50 cattle and each goat worker 30 goats, 310 animals in all. Cattle workers earn UGX 150,000 a month and goat workers UGX 100,000, UGX 950,000 in all. How many workers are in each section?",
+   "options": [
+    "5 cattle workers and 2 goat workers",
+    "2 cattle workers and 5 goat workers",
+    "4 cattle workers and 3 goat workers",
+    "5 cattle workers and 3 goat workers"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "5 cattle workers and 2 goat workers.",
+   "steps": [
+    {
+     "label": "Let c and g be the numbers of workers:",
+     "math": "50c + 30g = 310, so 5c + 3g = 31"
+    },
+    {
+     "label": "Wages:",
+     "math": "150,000c + 100,000g = 950,000, so 3c + 2g = 19"
+    },
+    {
+     "label": "Eliminate g (multiply by 2 and by 3):",
+     "math": "10c + 6g = 62 and 9c + 6g = 57, so c = 5"
+    },
+    {
+     "label": "Then:",
+     "math": "3(5) + 2g = 19, so g = 2"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1 A1",
+    "answer": "c = 5, g = 2",
+    "notes": [
+     "Check: 250 + 60 = 310 animals and 750,000 + 200,000 = 950,000."
+    ]
+   },
+   "topic": {
+    "title": "Simultaneous equations",
+    "meta": "Mathematics · Patterns and Algebra"
+   }
+  },
+  {
+   "n": 6,
+   "text": "A farm sold 100 litres of milk for UGX 150,000, 80 litres for UGX 120,000 and 120 litres for UGX 180,000. At the same price, how much will 135 litres bring?",
+   "options": [
+    "UGX 135,000",
+    "UGX 180,000",
+    "UGX 202,500",
+    "UGX 225,000"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The price is UGX 1,500 a litre, so A = 1,500L and 135 litres bring UGX 202,500.",
+   "steps": [
+    {
+     "label": "Price per litre:",
+     "math": "150,000 ÷ 100 = 1,500, and the other months agree"
+    },
+    {
+     "label": "Equation:",
+     "math": "A = 1,500L"
+    },
+    {
+     "label": "Next month:",
+     "math": "A = 1,500 × 135 = 202,500"
+    }
+   ],
+   "scheme": {
+    "award": "B1 B1",
+    "answer": "A = 1,500L; UGX 202,500",
+    "notes": [
+     "The amount varies directly with the litres sold."
+    ]
+   },
+   "topic": {
+    "title": "Direct proportion",
+    "meta": "Mathematics · Patterns and Algebra"
+   }
+  },
+  {
+   "n": 7,
+   "text": "Soda costs UGX 1,000, juice UGX 2,000 and water UGX 500 a bottle. Worker M has 12 sodas, 15 juices and 20 waters; worker S has 18 sodas, 12 juices and 15 waters. Using matrices, how much should each bring back if everything is sold?",
+   "options": [
+    "M UGX 52,000 and S UGX 49,500",
+    "M UGX 49,500 and S UGX 52,000",
+    "M UGX 47,000 and S UGX 45,000",
+    "M UGX 52,000 and S UGX 52,000"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "M brings UGX 52,000 and S brings UGX 49,500.",
+   "steps": [
+    {
+     "label": "Order matrix (soda, juice, water) × price column:",
+     "math": "(12 15 20; 18 12 15)(1,000; 2,000; 500)"
+    },
+    {
+     "label": "Worker M:",
+     "math": "12,000 + 30,000 + 10,000 = 52,000"
+    },
+    {
+     "label": "Worker S:",
+     "math": "18,000 + 24,000 + 7,500 = 49,500"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1 A1",
+    "answer": "M 52,000; S 49,500",
+    "notes": [
+     "The columns of the first matrix must be in the same order as the rows of the price matrix."
+    ]
+   },
+   "topic": {
+    "title": "Matrices",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 8,
+   "text": "Two fair coins are tossed together. Worker M goes to the shop if at least one head shows; otherwise worker S goes. What is the probability that M goes?",
+   "options": [
+    "1/4",
+    "1/2",
+    "2/3",
+    "3/4"
+   ],
+   "answer": 3,
+   "domain": "skills",
+   "summary": "Three of the four equally likely outcomes have a head, so P(M) = 3/4.",
+   "steps": [
+    {
+     "label": "Outcomes:",
+     "math": "HH, HT, TH, TT"
+    },
+    {
+     "label": "At least one head:",
+     "math": "HH, HT, TH, 3 of 4"
+    },
+    {
+     "label": "Probability:",
+     "math": "3/4, so M is more likely to be chosen"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "3/4, worker M",
+    "notes": [
+     "Listing the sample space earns the method mark."
+    ]
+   },
+   "topic": {
+    "title": "Probability",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 9,
+   "text": "Before a new teacher came, the mean score was 54% and 38% of learners scored below the pass mark of 55%. After a term the scores were 15–24: 5, 25–34: 10, 35–44: 15, 45–54: 30, 55–64: 25, 65–74: 15. Has performance improved?",
+   "options": [
+    "Yes: the mean rose to 60% and 40% are below 55%",
+    "No: the mean fell to 50% and 60% are below 55%",
+    "Yes: the mean is 54.5% and 30% are below 55%",
+    "No change: the mean is still 54%"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "The mean is 50% and 60 of 100 learners are below 55%, so performance has not improved.",
+   "steps": [
+    {
+     "label": "Mid-points:",
+     "math": "19.5, 29.5, 39.5, 49.5, 59.5, 69.5"
+    },
+    {
+     "label": "Σfx:",
+     "math": "97.5 + 295 + 592.5 + 1,485 + 1,487.5 + 1,042.5 = 5,000"
+    },
+    {
+     "label": "Mean:",
+     "math": "5,000 ÷ 100 = 50%"
+    },
+    {
+     "label": "Below 55%:",
+     "math": "5 + 10 + 15 + 30 = 60 of 100 = 60%"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1 B1",
+    "answer": "Mean 50%, 60% below 55%: no improvement",
+    "notes": [
+     "Both comparisons are needed for the conclusion."
+    ]
+   },
+   "topic": {
+    "title": "Grouped data",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 10,
+   "text": "A tourist changes US$1,250 into Kenya shillings at US$0.0077 = KSh 1, spends 30% in Kenya, then sells the rest to a bureau in Uganda that buys KSh 1 for UGX 27.47. About how many Uganda shillings does she get?",
+   "options": [
+    "UGX 2,185,000",
+    "UGX 3,121,591",
+    "UGX 3,238,636",
+    "UGX 4,459,416"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "She keeps about KSh 113,636, which the bureau buys for about UGX 3,121,591.",
+   "steps": [
+    {
+     "label": "Kenya shillings bought:",
+     "math": "1,250 ÷ 0.0077 ≈ 162,337.66"
+    },
+    {
+     "label": "Left after spending 30%:",
+     "math": "0.7 × 162,337.66 ≈ 113,636.36"
+    },
+    {
+     "label": "The bureau's buying rate:",
+     "math": "113,636.36 × 27.47 ≈ 3,121,591"
+    }
+   ],
+   "scheme": {
+    "award": "M1 M1 A1",
+    "answer": "About UGX 3,121,591",
+    "notes": [
+     "The bureau buys the tourist's shillings, so use its buying rate."
+    ]
+   },
+   "topic": {
+    "title": "Currency exchange",
+    "meta": "Mathematics · Numbers"
+   }
+  },
+  {
+   "n": 11,
+   "text": "From town A a road goes 10 km on a bearing of 210° to a junction, then due west at 72 km/h for 5 minutes to a game park. How far is the park from town A in a straight line?",
+   "options": [
+    "11 km",
+    "14 km",
+    "16 km",
+    "20 km"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "The park is 11 km west and 8.66 km south of A, which is 14 km away.",
+   "steps": [
+    {
+     "label": "The westward leg:",
+     "math": "72 × 5/60 = 6 km"
+    },
+    {
+     "label": "The first leg's parts:",
+     "math": "west 10 sin 30° = 5 km, south 10 cos 30° = 8.66 km"
+    },
+    {
+     "label": "Totals:",
+     "math": "west 5 + 6 = 11 km, south 8.66 km"
+    },
+    {
+     "label": "Distance:",
+     "math": "√(11² + 8.66²) = √196 = 14 km"
+    }
+   ],
+   "scheme": {
+    "award": "M1 M1 A1",
+    "answer": "14 km",
+    "notes": [
+     "A scale drawing that gives 14 km also earns the marks."
+    ]
+   },
+   "topic": {
+    "title": "Bearings",
+    "meta": "Mathematics · Geometry and Measures"
+   }
+  },
+  {
+   "n": 12,
+   "text": "The road route is 16 km each way and the straight route 14 km. At UGX 12,500 a kilometre, how much extra does the round trip on the road route cost?",
+   "options": [
+    "UGX 25,000",
+    "UGX 50,000",
+    "UGX 175,000",
+    "UGX 400,000"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "The round trip is 4 km longer, which costs UGX 50,000 more.",
+   "steps": [
+    {
+     "label": "Extra each way:",
+     "math": "16 − 14 = 2 km"
+    },
+    {
+     "label": "Extra for the round trip:",
+     "math": "2 × 2 = 4 km"
+    },
+    {
+     "label": "Extra cost:",
+     "math": "4 × 12,500 = 50,000"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "UGX 50,000",
+    "notes": [
+     "The trip is there and back, so double the extra distance."
+    ]
+   },
+   "topic": {
+    "title": "Bearings",
+    "meta": "Mathematics · Geometry and Measures"
+   }
+  },
+  {
+   "n": 13,
+   "text": "The tourist had UGX 3,121,591 and spends UGX 1,141,500 in Uganda. The bureau sells US$1 for UGX 3,600. How many dollars does she get for the rest?",
+   "options": [
+    "US$317.08",
+    "US$550.03",
+    "US$567.36",
+    "US$867.11"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "UGX 1,980,091 buys about US$550.03.",
+   "steps": [
+    {
+     "label": "Uganda shillings left:",
+     "math": "3,121,591 − 1,141,500 = 1,980,091"
+    },
+    {
+     "label": "The bureau sells dollars at 3,600:",
+     "math": "1,980,091 ÷ 3,600 ≈ 550.03"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "About US$550.03",
+    "notes": [
+     "Use the selling rate: the bureau sells her the dollars."
+    ]
+   },
+   "topic": {
+    "title": "Currency exchange",
+    "meta": "Mathematics · Numbers"
+   }
+  },
+  {
+   "n": 14,
+   "text": "A porridge container has a surface area of 96,000 cm² and a volume of 128,000 cm³. A similar container has a surface area of 150,000 cm². If its porridge is shared equally among 500 students, how much does each get?",
+   "options": [
+    "0.256 litres",
+    "0.4 litres",
+    "0.5 litres",
+    "0.625 litres"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The larger container holds 250,000 cm³, which is 250 litres, or 0.5 litres a student.",
+   "steps": [
+    {
+     "label": "Area scale factor:",
+     "math": "150,000 ÷ 96,000 = 1.5625"
+    },
+    {
+     "label": "Length scale factor:",
+     "math": "√1.5625 = 1.25"
+    },
+    {
+     "label": "Volume scale factor:",
+     "math": "1.25³ = 1.953125"
+    },
+    {
+     "label": "Larger volume:",
+     "math": "128,000 × 1.953125 = 250,000 cm³ = 250 litres"
+    },
+    {
+     "label": "Per student:",
+     "math": "250 ÷ 500 = 0.5 litres"
+    }
+   ],
+   "scheme": {
+    "award": "M1 M1 A1",
+    "answer": "0.5 litres",
+    "notes": [
+     "Scaling the volume by the area factor gives 0.4 litres, a common slip."
+    ]
+   },
+   "topic": {
+    "title": "Similarity and enlargement",
+    "meta": "Mathematics · Geometry and Measures"
+   }
+  },
+  {
+   "n": 15,
+   "text": "A cook's gross pay is UGX 853,500 a month, including tax-free allowances of 115,500 (transport), 81,150 (housing), 35,500 (utilities) and lunch at 10% of gross. Tax is free up to 105,000, then 13% to 250,000, 20% to 350,000, 30% to 450,000 and 40% to 550,000. What is the cook's net pay?",
+   "options": [
+    "UGX 750,250",
+    "UGX 785,450",
+    "UGX 536,000",
+    "UGX 432,750"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "Taxable income is UGX 536,000, the tax is UGX 103,250 and the net pay is UGX 750,250.",
+   "steps": [
+    {
+     "label": "Lunch allowance:",
+     "math": "10% of 853,500 = 85,350"
+    },
+    {
+     "label": "Taxable income:",
+     "math": "853,500 − (115,500 + 81,150 + 35,500 + 85,350) = 536,000"
+    },
+    {
+     "label": "Tax by band:",
+     "math": "145,000 × 13% + 100,000 × 20% + 100,000 × 30% + 86,000 × 40% = 18,850 + 20,000 + 30,000 + 34,400 = 103,250"
+    },
+    {
+     "label": "Net pay:",
+     "math": "853,500 − 103,250 = 750,250"
+    }
+   ],
+   "scheme": {
+    "award": "M1 M1 A1",
+    "answer": "UGX 750,250",
+    "notes": [
+     "Tax is charged on the taxable income only; the allowances are paid in full."
+    ]
+   },
+   "topic": {
+    "title": "Taxation",
+    "meta": "Mathematics · Numbers"
+   }
+  }
+ ]
+}

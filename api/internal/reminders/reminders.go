@@ -185,7 +185,7 @@ func (s *PostgresStore) Deliver(ctx context.Context, now time.Time) (int, error)
 	return sent, err
 }
 
-// Run delivers due reminders every interval until ctx ends.
+// Run delivers due class reminders and study reminders every interval until ctx ends.
 func (s *PostgresStore) Run(ctx context.Context, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
@@ -194,6 +194,11 @@ func (s *PostgresStore) Run(ctx context.Context, every time.Duration) {
 			slog.Error("reminders", "err", err)
 		} else if n > 0 {
 			slog.Info("reminders sent", "count", n)
+		}
+		if n, err := s.DeliverStudy(ctx, time.Now()); err != nil {
+			slog.Error("study reminders", "err", err)
+		} else if n > 0 {
+			slog.Info("study reminders sent", "count", n)
 		}
 		select {
 		case <-ctx.Done():

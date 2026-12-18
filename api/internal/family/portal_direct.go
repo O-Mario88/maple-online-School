@@ -1,0 +1,216 @@
+package family
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+)
+
+// A child's conversations from teachers' pages in the parent's Messages (Edwin, 18 Dec 2026): parents needn't
+// confirm, but they see every message between their children and teachers, and write in them. The
+// conversations live in the messages package (msg_threads of kind direct); this lists them in the shape the
+// parent's Messages design draws and hands writes back to that package, which checks access and safety.
+
+const (
+	directKeyPrefix = "dm-"
+	directThreads   = 50
+	previewChars    = 42
+)
+
+var kampala = func() *time.Location {
+	if loc, err := time.LoadLocation("Africa/Kampala"); err == nil {
+		return loc
+	}
+	return time.FixedZone("EAT", 3*60*60)
+}()
+
+// directKey is the thread key the parent's Messages page uses for a direct conversation.
+func directKey(id int64) string { return directKeyPrefix + strconv.FormatInt(id, 10) }
+
+// directID reads a direct conversation's id from a thread key; ok is false for the design's own threads.
+func directID(key string) (int64, bool) {
+	if !strings.HasPrefix(key, directKeyPrefix) {
+		return 0, false
+	}
+	id, err := strconv.ParseInt(strings.TrimPrefix(key, directKeyPrefix), 10, 64)
+	return id, err == nil && id > 0
+}
+
+func timeLabel(t time.Time, now time.Time) string {
+	t, now = t.In(kampala), now.In(kampala)
+	if t.Year() == now.Year() && t.YearDay() == now.YearDay() {
+		return t.Format("3:04 PM")
+	}
+	return t.Format("2 Jan")
+}
+
+func firstName(full string) string {
+	if f := strings.Fields(full); len(f) > 0 {
+		return f[0]
+	}
+	return full
+}
+
+func shortPreview(text string) string {
+	r := []rune(text)
+	if len(r) > previewChars {
+		return string(r[:previewChars-3]) + "..."
+	}
+	return text
+}
+
+type directThread struct {
+	id, student, staff         int64
+	child, teacher, photo, lvl string
+	unread                     int
+}
+
+// childLabel is the child as the parent's Messages design writes them, "Daniel (O-Level)", when the portal knows
+// their level; otherwise their name.
+func (d directThread) childLabel() string {
+	if d.lvl == "" {
+		return d.child
+	}
+	return firstName(d.child) + " (" + d.lvl + ")"
+}
+
+// loadDirect adds the parent's and their children's direct conversations to the top of resp, newest first.
+func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *ParentMessagesResponse) error {
+	rows, err := s.pool.Query(ctx, `
+		SELECT t.id, t.student_id, t.staff_id, su.full_name, st.full_name, COALESCE(st.photo_key, ''),
+		       COALESCE((SELECT c.level_label FROM parent_portal_children c
+		                  WHERE c.parent_user_id = $1 AND c.student_user_id = t.student_id ORDER BY c.id LIMIT 1), ''),
+		       (SELECT count(*) FROM msg_messages m WHERE m.thread_id = t.id AND m.author_id <> $1
+		          AND (ts.last_read_at IS NULL OR m.created_at > ts.last_read_at))::int
+		  FROM msg_threads t
+		  JOIN accounts_user su ON su.id = t.student_id
+		  JOIN accounts_user st ON st.id = t.staff_id
+		  LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
+		 WHERE t.kind = 'direct' AND (t.student_id = $1 OR EXISTS (
+		         SELECT 1 FROM parent_portal_parentstudentlink l
+		         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		         WHERE pp.user_id = $1 AND sp.user_id = t.student_id AND l.consent_status <> 'revoked'))
+		 ORDER BY t.last_message_at DESC, t.id DESC
+		 LIMIT $2`, parent, directThreads)
+	if err != nil {
+		return fmt.Errorf("load direct threads: %w", err)
+	}
+	var threads []directThread
+	for rows.Next() {
+		var d directThread
+		if err := rows.Scan(&d.id, &d.student, &d.staff, &d.child, &d.teacher, &d.photo, &d.lvl, &d.unread); err != nil {
+			rows.Close()
+			return err
+		}
+		threads = append(threads, d)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(threads) == 0 {
+		return err
+	}
+	ids := make([]int64, len(threads))
+	byID := map[int64]directThread{}
+	for i, d := range threads {
+		ids[i] = d.id
+		byID[d.id] = d
+	}
+	now := time.Now()
+	last := map[int64]ParentChatMessage{}
+	mRows, err := s.pool.Query(ctx, `
+		SELECT m.id, m.thread_id, m.author_id, u.full_name, m.body, m.created_at
+		  FROM msg_messages m JOIN accounts_user u ON u.id = m.author_id
+		 WHERE m.thread_id = ANY($1)
+		 ORDER BY m.created_at, m.id`, ids)
+	if err != nil {
+		return fmt.Errorf("load direct messages: %w", err)
+	}
+	defer mRows.Close()
+	for mRows.Next() {
+		var thread, author int64
+		var name string
+		var at pgtype.Timestamptz
+		var msg ParentChatMessage
+		if err := mRows.Scan(&msg.ID, &thread, &author, &name, &msg.Text, &at); err != nil {
+			return err
+		}
+		d := byID[thread]
+		msg.Time = timeLabel(at.Time, now)
+		switch author {
+		case parent:
+			msg.From = "me"
+		case d.staff:
+			msg.From = "teacher"
+		case d.student:
+			msg.From, msg.By = "child", firstName(name)
+		default:
+			msg.From, msg.By = "family", firstName(name)
+		}
+		key := directKey(thread)
+		resp.MessagesByThread[key] = append(resp.MessagesByThread[key], msg)
+		last[thread] = msg
+	}
+	if err := mRows.Err(); err != nil {
+		return err
+	}
+	list := make([]ParentMessageThread, 0, len(threads)+len(resp.Threads))
+	for _, d := range threads {
+		t := ParentMessageThread{
+			ID: directKey(d.id), Kind: "teacher", Name: d.teacher, Subject: "Maple",
+			Preview: shortPreview(last[d.id].Text), PreviewLong: last[d.id].Text, Time: last[d.id].Time, Unread: d.unread,
+		}
+		if d.student != parent {
+			t.Child = d.childLabel()
+		}
+		if d.photo != "" {
+			t.Avatar = assetPath(d.photo)
+		}
+		if _, ok := resp.MessagesByThread[t.ID]; !ok {
+			resp.MessagesByThread[t.ID] = []ParentChatMessage{}
+		}
+		resp.Me.UnreadMessages += d.unread
+		list = append(list, t)
+	}
+	resp.Threads = append(list, resp.Threads...)
+	return nil
+}
+
+// sendDirect writes the parent's message into a direct conversation through the messages package.
+func (s *PostgresStore) sendDirect(ctx context.Context, parent, id int64, text string) (ParentChatMessage, error) {
+	var name string
+	if err := s.pool.QueryRow(ctx, `SELECT full_name FROM accounts_user WHERE id = $1`, parent).Scan(&name); err != nil {
+		return ParentChatMessage{}, fmt.Errorf("load name: %w", err)
+	}
+	text = strings.TrimSpace(text)
+	err := messages.NewPostgresStore(s.pool).Reply(ctx, parent, name, id, text)
+	if errors.Is(err, messages.ErrNotFound) || errors.Is(err, messages.ErrReadOnly) {
+		return ParentChatMessage{}, ErrNotFound
+	}
+	if err != nil {
+		return ParentChatMessage{}, err
+	}
+	msg := ParentChatMessage{From: "me", Text: text}
+	var at pgtype.Timestamptz
+	if err := s.pool.QueryRow(ctx, `SELECT id, created_at FROM msg_messages WHERE thread_id = $1 AND author_id = $2
+		ORDER BY id DESC LIMIT 1`, id, parent).Scan(&msg.ID, &at); err != nil {
+		return ParentChatMessage{}, fmt.Errorf("reload message: %w", err)
+	}
+	msg.Time = timeLabel(at.Time, time.Now())
+	return msg, nil
+}
+
+// readDirect marks a direct conversation read for the parent.
+func (s *PostgresStore) readDirect(ctx context.Context, parent, id int64) error {
+	_, err := messages.NewPostgresStore(s.pool).UpdateState(ctx, parent, id, messages.ThreadStateInput{MarkRead: true})
+	if errors.Is(err, messages.ErrNotFound) {
+		return ErrNotFound
+	}
+	return err
+}

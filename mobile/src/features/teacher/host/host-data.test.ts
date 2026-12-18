@@ -33,6 +33,7 @@ const learner = (id: number, joined = false, avatar: string | null = null) => ({
 
 const console_ = (over: Partial<Console> = {}): Console => ({
   session: session(),
+  class: '',
   level: 'S1',
   learners: [learner(1, true, '/api/v1/site/images/people/grace.jpg'), learner(2)],
   materials: [
@@ -47,7 +48,7 @@ const NOW = new Date('2026-12-15T10:32:15Z');
 const BASE = 'http://api.test';
 
 describe('hostFromApi', () => {
-  it('draws the session in the design: subject and level, topic, the time since it started and its learners', () => {
+  it('draws the session in the design: subject and level (for a class with no title), topic, the time since it started and its learners', () => {
     const h = hostFromApi(console_(), NOW, BASE);
     expect(h.course).toBe('Mathematics S1');
     expect(h.topic).toBe('Quadratic Equations');
@@ -79,6 +80,10 @@ describe('hostFromApi', () => {
     const h = hostFromApi(console_({ learners: many }), NOW, BASE);
     expect(h.studentTiles).toHaveLength(8);
     expect(h.othersCount).toBe(3);
+  });
+
+  it("heads the console with the class's title, as the design names O-Level Mathematics", () => {
+    expect(hostFromApi(console_({ class: 'O-Level Mathematics' }), NOW, BASE).course).toBe('O-Level Mathematics');
   });
 
   it('counts no time before the start, and drops an empty level', () => {

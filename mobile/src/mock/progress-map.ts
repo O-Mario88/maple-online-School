@@ -1,107 +1,124 @@
 /**
- * Sample data for the learner's Learning Progress page: seven subjects, each with a skill tree
- * (root, branch topics with key skills, capstone), plus learning time, goals and achievements.
- * Tree colours are worked out by lib/progress.ts from the counts, accuracy and prerequisites.
+ * Sample data for the learner's Learning Progress page: Daniel's subjects, each with a skill tree
+ * (root, branch topics with key skills) and feedback with what to do next, plus learning time, goals and achievements.
+ * Tree colours are worked out by lib/progress.ts from each node's mastery percentage or outcome level.
  */
-import type { Leaf, SkillTree } from '@/lib/progress';
+import type { CbcLevel, Feedback, Leaf, SkillTree } from '@/lib/progress';
 
 import { photos } from './photos';
 import { Maple } from '@/constants/maple';
 
 const p = (n: string): number => photos.progress[n];
-const m = (id: string, name: string, extra: Partial<Leaf> = {}): Leaf => ({ id, name, mastered: true, ...extra });
-const o = (id: string, name: string, extra: Partial<Leaf> = {}): Leaf => ({ id, name, mastered: false, ...extra });
+/** A learning outcome with the CBC level its teacher recorded, or none yet. */
+const o = (id: string, name: string, level?: CbcLevel): Leaf => ({ id, name, percent: null, ...(level ? { level } : {}) });
 
+/**
+ * Daniel's S3 classes as the real app draws them (plan/skill-tree-data.ts): a subject's first topic is the root, the
+ * next four its branches, none locked; a sixth topic (Quadratic Expressions) has no place on the tree but counts. A branch's key skills are its learning outcomes
+ * (Maple's own wording), each at the level its teacher recorded; seed-design stores them as marked Activities of
+ * Integration. Topic percentages are his mastery from marked work; a topic with none shows a dash. Counts are the
+ * outcomes at Demonstrating, or the topic's one mastery skill where it has no outcomes.
+ */
 const maths: SkillTree = {
-  root: { id: 'root', name: 'Numbers & Number Systems', done: 8, total: 8 },
+  root: { id: 'quadratic-equations', name: 'Quadratic Equations', done: 0, total: 1, percent: 20 },
   topics: [
-    { id: 'fractions', name: 'Fractions & Decimals', done: 6, total: 6, accuracy: 88, prereq: ['root'], leaves: [m('equiv', 'Equivalent Fractions'), m('ops', 'Operations with Fractions'), m('decimals', 'Decimals'), m('word', 'Fraction Word Problems', { due: true })] },
-    { id: 'percentages', name: 'Percentages', done: 4, total: 6, accuracy: 52, prereq: ['root'], leaves: [o('pct-calc', 'Percentage Calculations', { started: true, accuracy: 72 }), o('real-life', 'Real-life Applications', { after: 'pct-calc' })] },
-    { id: 'ratio', name: 'Ratio & Proportion', done: 3, total: 6, accuracy: 74, prereq: ['root'], leaves: [] },
-    { id: 'algebra', name: 'Algebra Basics', done: 0, total: 8, accuracy: 0, prereq: ['root', 'percentages'], leaves: [o('expr', 'Expressions & Simplification'), o('linear', 'Linear Equations'), o('ineq', 'Inequalities'), o('functions', 'Functions')] },
+    {
+      id: 'geometry',
+      name: 'Geometry & Mensuration',
+      done: 1,
+      total: 4,
+      percent: null,
+      prereq: [],
+      leaves: [
+        o('geo-areas', 'Find the areas of plane shapes', 'demonstrating'),
+        o('geo-solids', 'Find surface areas and volumes of solids', 'developing'),
+        o('geo-circles', 'Use circle properties to find angles', 'further_practice'),
+        o('geo-problems', 'Solve mensuration problems from daily life'),
+      ],
+    },
+    {
+      id: 'trigonometry',
+      name: 'Trigonometry',
+      done: 0,
+      total: 2,
+      percent: null,
+      prereq: [],
+      leaves: [o('trig-ratios', 'Use sine, cosine and tangent in right-angled triangles', 'developing'), o('trig-elevation', 'Solve problems on angles of elevation')],
+    },
+    { id: 'fractions', name: 'Fractions & Decimals', done: 0, total: 1, percent: null, prereq: [], leaves: [] },
+    {
+      id: 'linear-algebra',
+      name: 'Linear Algebra',
+      done: 2,
+      total: 4,
+      percent: null,
+      prereq: [],
+      leaves: [
+        o('lin-simultaneous', 'Solve simultaneous linear equations', 'demonstrating'),
+        o('lin-graphs', 'Draw and read straight-line graphs', 'demonstrating'),
+        o('lin-inequalities', 'Solve linear inequalities', 'developing'),
+        o('lin-word', 'Form equations from word problems'),
+      ],
+    },
   ],
-  capstone: { id: 'advanced', name: 'Algebra Advanced', done: 0, total: 12, prereq: ['algebra', 'ratio'] },
 };
 
-const english: SkillTree = {
-  root: { id: 'root', name: 'Reading Foundations', done: 6, total: 6 },
-  topics: [
-    { id: 'grammar', name: 'Grammar & Usage', done: 6, total: 6, accuracy: 86, prereq: ['root'], leaves: [m('tenses', 'Tenses'), m('punctuation', 'Punctuation'), o('letters', 'Letter Writing', { started: true, accuracy: 50 })] },
-    { id: 'comprehension', name: 'Comprehension', done: 4, total: 6, accuracy: 70, prereq: ['root'], leaves: [o('main-idea', 'Finding the Main Idea', { started: true, accuracy: 74 }), o('inference', 'Inference', { after: 'main-idea' })] },
-    { id: 'composition', name: 'Composition', done: 2, total: 6, accuracy: 55, prereq: ['root'], leaves: [] },
-    { id: 'literature', name: 'Literature', done: 0, total: 6, accuracy: 0, prereq: ['root', 'comprehension'], leaves: [o('poetry', 'Poetry'), o('novels', 'Novels & Plays')] },
+/**
+ * The feedback the tree leads down to, as plan/skill-tree-data.ts writes it: the mastery engine's recommendation
+ * first, then the outcomes his teacher marked as needing work, furthest from Demonstrating first.
+ */
+const mathsFeedback: Feedback = {
+  summary: "You've mastered 3 of 13 key skills in Mathematics. Linear Algebra is going well. Focus next on Quadratic Equations.",
+  recommendations: [
+    {
+      id: 'topic-quadratic-equations',
+      text: 'Complete a fresh independent exercise set for Quadratic Equations with 100% accuracy',
+      detail: 'Quadratic Equations · about 25 min',
+      state: 'struggling',
+      pick: { id: 'quadratic-equations' },
+    },
+    {
+      id: 'outcome-geo-circles',
+      text: 'Practise: Use circle properties to find angles',
+      detail: 'Geometry & Mensuration · Further practice',
+      state: 'struggling',
+      pick: { id: 'geo-circles', topic: 'geometry' },
+    },
+    {
+      id: 'outcome-geo-solids',
+      text: 'Practise: Find surface areas and volumes of solids',
+      detail: 'Geometry & Mensuration · Developing',
+      state: 'developing',
+      pick: { id: 'geo-solids', topic: 'geometry' },
+    },
   ],
-  capstone: { id: 'advanced', name: 'Advanced Writing', done: 0, total: 8, prereq: ['composition', 'literature'] },
 };
 
-const science: SkillTree = {
-  root: { id: 'root', name: 'Scientific Skills', done: 6, total: 6 },
-  topics: [
-    { id: 'living', name: 'Living Things', done: 5, total: 5, accuracy: 84, prereq: ['root'], leaves: [m('cells', 'Cells'), m('classification', 'Classification', { due: true }), o('digestion', 'Digestion', { started: true, accuracy: 55 })] },
-    { id: 'matter', name: 'Matter & Energy', done: 3, total: 6, accuracy: 68, prereq: ['root'], leaves: [o('states', 'States of Matter', { started: true, accuracy: 70 }), o('heat', 'Heat Transfer', { after: 'states' })] },
-    { id: 'body', name: 'Human Body', done: 2, total: 5, accuracy: 52, prereq: ['root'], leaves: [] },
-    { id: 'forces', name: 'Forces & Machines', done: 0, total: 6, accuracy: 0, prereq: ['root', 'matter'], leaves: [o('levers', 'Levers'), o('pulleys', 'Pulleys')] },
-  ],
-  capstone: { id: 'advanced', name: 'Electricity', done: 0, total: 10, prereq: ['forces', 'body'] },
-};
+/** A subject with two topics: a root and one branch with no outcomes yet. */
+const pair = (first: string, last: string): SkillTree => ({
+  root: { id: 'first', name: first, done: 0, total: 1, percent: null },
+  topics: [{ id: 'last', name: last, done: 0, total: 1, percent: null, prereq: [], leaves: [] }],
+});
+/** Feedback on a subject with no marked work yet. */
+const fresh = (subject: string, first: string): Feedback => ({
+  summary: `You've mastered 0 of 2 key skills in ${subject}. Start with ${first}: your first marked work will show here.`,
+  recommendations: [],
+});
 
-const social: SkillTree = {
-  root: { id: 'root', name: 'Location of Uganda', done: 5, total: 5 },
-  topics: [
-    { id: 'features', name: 'Physical Features', done: 5, total: 5, accuracy: 82, prereq: ['root'], leaves: [m('relief', 'Relief'), m('drainage', 'Drainage'), o('ethnic', 'Ethnic Groups', { started: true, accuracy: 54 })] },
-    { id: 'climate', name: 'Climate', done: 3, total: 6, accuracy: 64, prereq: ['root'], leaves: [o('weather', 'Weather Instruments', { started: true, accuracy: 66 }), o('zones', 'Climate Zones', { after: 'weather' })] },
-    { id: 'people', name: 'People & Culture', done: 2, total: 5, accuracy: 58, prereq: ['root'], leaves: [] },
-    { id: 'economy', name: 'Economic Activities', done: 0, total: 6, accuracy: 0, prereq: ['root', 'climate'], leaves: [o('farming', 'Farming'), o('trade', 'Trade')] },
-  ],
-  capstone: { id: 'advanced', name: 'East African Community', done: 0, total: 8, prereq: ['economy', 'people'] },
-};
-
-const ict: SkillTree = {
-  root: { id: 'root', name: 'Computer Basics', done: 6, total: 6 },
-  topics: [
-    { id: 'word', name: 'Word Processing', done: 4, total: 4, accuracy: 90, prereq: ['root'], leaves: [m('format', 'Formatting'), m('tables', 'Tables'), o('formulas', 'Formulas', { started: true, accuracy: 45 })] },
-    { id: 'safety', name: 'Internet Safety', done: 3, total: 5, accuracy: 80, prereq: ['root'], leaves: [m('passwords', 'Strong Passwords'), o('privacy', 'Privacy Settings', { started: true, accuracy: 78 })] },
-    { id: 'sheets', name: 'Spreadsheets', done: 2, total: 6, accuracy: 50, prereq: ['root'], leaves: [] },
-    { id: 'coding', name: 'Coding Basics', done: 0, total: 6, accuracy: 0, prereq: ['root', 'sheets'], leaves: [o('blocks', 'Block Coding'), o('loops', 'Loops')] },
-  ],
-  capstone: { id: 'advanced', name: 'Building Websites', done: 0, total: 8, prereq: ['coding', 'safety'] },
-};
-
-const exam: SkillTree = {
-  root: { id: 'root', name: 'Reading the Paper', done: 4, total: 4 },
-  topics: [
-    { id: 'time', name: 'Time Management', done: 4, total: 4, accuracy: 85, prereq: ['root'], leaves: [m('planning', 'Planning Answers'), m('pacing', 'Pacing', { due: true }), o('paper1', 'Paper 1 Practice', { started: true, accuracy: 70 })] },
-    { id: 'answering', name: 'Answering Techniques', done: 3, total: 6, accuracy: 56, prereq: ['root'], leaves: [o('command', 'Command Words', { started: true, accuracy: 58 }), o('structure', 'Structuring Answers', { after: 'command' })] },
-    { id: 'papers', name: 'Past Papers', done: 1, total: 8, accuracy: 70, prereq: ['root'], leaves: [] },
-    { id: 'revision', name: 'Revision Strategy', done: 0, total: 6, accuracy: 0, prereq: ['root', 'answering'], leaves: [o('spaced', 'Spaced Revision'), o('mindmaps', 'Mind Maps')] },
-  ],
-  capstone: { id: 'advanced', name: 'Mock Exam Ready', done: 0, total: 4, prereq: ['revision', 'papers'] },
-};
-
-const life: SkillTree = {
-  root: { id: 'root', name: 'Self-Awareness', done: 5, total: 5 },
-  topics: [
-    { id: 'health', name: 'Healthy Habits', done: 5, total: 5, accuracy: 88, prereq: ['root'], leaves: [m('nutrition', 'Nutrition'), m('hygiene', 'Hygiene'), o('saving', 'Saving', { started: true, accuracy: 68 })] },
-    { id: 'communication', name: 'Communication', done: 4, total: 6, accuracy: 76, prereq: ['root'], leaves: [m('listening', 'Active Listening'), o('speaking', 'Public Speaking', { started: true, accuracy: 72 })] },
-    { id: 'money', name: 'Money & Me', done: 2, total: 5, accuracy: 66, prereq: ['root'], leaves: [] },
-    { id: 'decisions', name: 'Decision Making', done: 0, total: 5, accuracy: 0, prereq: ['root', 'communication'], leaves: [o('choices', 'Weighing Choices'), o('peer', 'Peer Pressure')] },
-  ],
-  capstone: { id: 'advanced', name: 'Leadership', done: 0, total: 6, prereq: ['decisions', 'money'] },
-};
+const biology = pair('Respiration', 'Cell Structure');
+const chemistry = pair('Acids, Bases & Salts', 'Stoichiometry & Moles');
+const physics = pair('Linear & Non-Linear Motion', 'Work, Energy & Power');
 
 export const progressMap = {
   learner: 'Daniel',
-  termMastered: 32,
-  monthGain: 12,
+  termMastered: 3,
+  monthGain: 0,
   curricula: ['O-Level Curriculum', 'UNEB UCE Syllabus', 'Cambridge IGCSE'],
   subjects: [
-    { name: 'Mathematics', short: 'Mathematics', done: 24, total: 48, color: Maple.blue, icon: p('subj-maths'), tree: maths },
-    { name: 'English', short: 'English', done: 18, total: 42, color: Maple.successText, icon: p('subj-english'), tree: english },
-    { name: 'Science', short: 'Science', done: 16, total: 44, color: Maple.blue, icon: p('subj-science'), tree: science },
-    { name: 'Social Studies', short: 'Social Studies', done: 12, total: 38, color: '#F97316', icon: p('subj-social'), tree: social },
-    { name: 'ICT', short: 'ICT', done: 10, total: 32, color: Maple.blue, icon: p('subj-ict'), tree: ict },
-    { name: 'Exam Skills', short: 'Exam Skills', done: 8, total: 28, color: Maple.error, icon: p('subj-exam'), tree: exam },
-    { name: 'Life Skills', short: 'Life Skills', done: 14, total: 36, color: Maple.warning, icon: p('subj-life'), tree: life },
+    { name: 'Mathematics', short: 'Mathematics', done: 3, total: 13, color: Maple.blue, icon: p('subj-maths'), tree: maths, feedback: mathsFeedback },
+    { name: 'Biology', short: 'Biology', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: biology, feedback: fresh('Biology', 'Respiration') },
+    { name: 'Chemistry', short: 'Chemistry', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: chemistry, feedback: fresh('Chemistry', 'Acids, Bases & Salts') },
+    { name: 'Physics', short: 'Physics', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: physics, feedback: fresh('Physics', 'Linear & Non-Linear Motion') },
   ],
   /** Hours per day: video lessons, practice questions, assignments, live classes, reading. */
   activity: {
@@ -133,8 +150,8 @@ export const progressMap = {
     ],
   },
   goals: [
-    { title: 'Master Algebra Basics', done: 0, total: 8, unit: 'skills', icon: p('subj-science'), subject: 0, node: 'algebra' },
-    { title: 'Improve Exam Skills', done: 8, total: 20, unit: 'skills', icon: p('subj-exam'), subject: 5, node: 'answering' },
+    { title: 'Master Linear Algebra', done: 2, total: 4, unit: 'skills', icon: p('subj-maths'), subject: 0, node: 'linear-algebra' },
+    { title: 'Improve Geometry & Mensuration', done: 1, total: 4, unit: 'skills', icon: p('subj-maths'), subject: 0, node: 'geometry' },
     { title: 'Read 2 Books This Month', done: 1, total: 2, unit: 'books', icon: p('subj-english'), subject: -1, node: '' },
   ],
   achievements: [

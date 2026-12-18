@@ -3,7 +3,7 @@ import { greeting } from '@/lib/home';
 import type { WorkItem } from '@/lib/learning/work';
 import type { SubjectMark } from '@/lib/reports/queries';
 
-import { clockLength, dashboardFromApi, type DashboardSources, streakGoal, streakMessage } from './dashboard';
+import { clockLength, dashboardFromApi, type DashboardSources, shortAgo, streakGoal, streakMessage } from './dashboard';
 
 type ApiHome = components['schemas']['LearnerHome'];
 
@@ -13,6 +13,7 @@ const at = (iso: string) => new Date(iso).toISOString();
 
 const home: ApiHome = {
   goal: { target: 90 },
+  progress: { week_change: 4 },
   streak: { days: 8, today: true },
   reading: { item: 'a1b2', title: 'Our Changing Earth', subject: 'Geography', topic: '', percent: 65, cover: '/api/v1/site/assets/learner-home/earth.png' },
   recorded: [
@@ -92,7 +93,7 @@ const sources: DashboardSources = {
 describe('the learner’s home from the API', () => {
   test('the hero greets the learner on today’s date', () => {
     const d = dashboardFromApi(sources, 'http://api.test', NOW);
-    expect(d.date).toBe('WEDNESDAY 2 DECEMBER');
+    expect(d.date).toBe('WEDNESDAY, 2 DECEMBER');
     expect(d.greeting).toBe(`${greeting(NOW)}, Daniel`);
     expect(d.hero).toEqual({ uri: 'http://api.test/api/v1/site/assets/learner-home/hero.png' });
   });
@@ -100,10 +101,17 @@ describe('the learner’s home from the API', () => {
   test('the numbers: term average, work to do, work marked and live classes this week', () => {
     const d = dashboardFromApi(sources, '', NOW);
     expect(d.progress).toBe(89);
-    expect(d.progressDelta).toBeNull();
+    expect(d.progressDelta).toBe('+4% this week');
     expect([d.toDo, d.marked]).toEqual([2, 2]);
     // Fractions and Algebra, and lesson 80 (lesson 70 is the Fractions live class; Revision and 81 are later, 82 a draft).
     expect(d.upcoming).toBe(3);
+  });
+
+  test('how the term average moved this week, if it was marked a week ago', () => {
+    const moved = (week_change: number | null) => dashboardFromApi({ ...sources, home: { ...home, progress: { week_change } } }, '', NOW).progressDelta;
+    expect(moved(-3)).toBe('−3% this week');
+    expect(moved(0)).toBe('No change this week');
+    expect(moved(null)).toBeNull();
   });
 
   test('the first three pieces of work, to do first, each opening its assignment', () => {
@@ -155,11 +163,18 @@ describe('the learner’s home from the API', () => {
   test('the three newest announcements, and nothing else from the inbox', () => {
     const d = dashboardFromApi(sources, '', NOW);
     expect(d.notices.map((n) => [n.title, n.detail, n.ago])).toEqual([
-      ['End of Term Assessments', 'About End of Term Assessments', '2 h ago'],
-      ['Career Talk: STEM Opportunities', 'About Career Talk: STEM Opportunities', 'Yesterday'],
-      ['New Books in the Library', 'About New Books in the Library', expect.any(String)],
+      ['End of Term Assessments', 'About End of Term Assessments', '2h ago'],
+      ['Career Talk: STEM Opportunities', 'About Career Talk: STEM Opportunities', '1d ago'],
+      ['New Books in the Library', 'About New Books in the Library', '2d ago'],
     ]);
     expect(d.notices[0]).toMatchObject({ icon: 'megaphone', href: '/inbox' });
+  });
+
+  test('an announcement says how long ago it came as the design writes it', () => {
+    expect(shortAgo('2026-12-02T04:59:30Z', NOW)).toBe('Just now');
+    expect(shortAgo('2026-12-02T04:20:00Z', NOW)).toBe('40m ago');
+    expect(shortAgo('2026-11-26T05:00:00Z', NOW)).toBe('6d ago');
+    expect(shortAgo('2026-11-20T05:00:00Z', NOW)).toBe('Fri 20 Nov');
   });
 
   test('a new learner’s home, before the API answers or with nothing yet', () => {

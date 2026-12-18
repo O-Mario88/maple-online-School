@@ -246,3 +246,70 @@ func TestThePortfolioHoldsOnlyTheLearnersOwnWork(t *testing.T) {
 		t.Errorf("a teacher reading a learner's portfolio here = %d", code)
 	}
 }
+
+func TestProgressReadsAnOutcomeStoredWithoutACode(t *testing.T) {
+	aw := newActivityWorld(t)
+	aw.exec(`INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id) VALUES ('Orders fractions', $1, $2)`,
+		aw.version, aw.topics[0])
+	code, page := aw.progress(aw.learner)
+	if code != http.StatusOK {
+		t.Fatalf("progress with an outcome that has no code = %d %v", code, page)
+	}
+	if o := measure(subjectNamed(page, fmt.Sprintf("class-%d", aw.class)), "outcomes"); num(o["of"]) != 3 {
+		t.Errorf("outcomes = %v, want 3 with the uncoded one", o)
+	}
+}
+
+func TestTheLearnersTeacherAndParentReadTheirProgressAndNobodyElse(t *testing.T) {
+	aw := newActivityWorld(t)
+	parent := aw.w.Person("parent", "", 0)
+	aw.w.LinkParent(parent, aw.learner, "approved")
+	t.Cleanup(func() {
+		_, _ = aw.w.Pool.Exec(context.Background(), `DELETE FROM academic_access_audit_logs WHERE target_learner = $1`, aw.learner)
+	})
+	key := fmt.Sprintf("class-%d", aw.class)
+	overview := fmt.Sprintf("/api/v1/learners/%d/progress/", aw.learner)
+	subject := fmt.Sprintf("/api/v1/learners/%d/progress/subjects/%s/", aw.learner, key)
+	_, own := aw.progress(aw.learner)
+	for _, viewer := range []int64{aw.teacher, parent} {
+		code, page := aw.w.Call(viewer, http.MethodGet, overview, nil)
+		if code != http.StatusOK || subjectNamed(page, key) == nil || page["curriculum"] != own["curriculum"] {
+			t.Errorf("viewer %d reading the learner's progress = %d %v", viewer, code, page)
+		}
+		if code, page := aw.w.Call(viewer, http.MethodGet, subject, nil); code != http.StatusOK || page["topics"] == nil {
+			t.Errorf("viewer %d reading the learner's subject = %d %v", viewer, code, page)
+		}
+	}
+	// The teacher reads only the subject they teach the learner; the parent reads every subject, Science included.
+	science := fmt.Sprintf("subject-%d", aw.libraryWorld.science)
+	keys := func(viewer int64) []string {
+		_, page := aw.w.Call(viewer, http.MethodGet, overview, nil)
+		out := []string{}
+		for _, s := range page["subjects"].([]any) {
+			out = append(out, s.(map[string]any)["subject"].(map[string]any)["key"].(string))
+		}
+		return out
+	}
+	if got := keys(aw.teacher); fmt.Sprint(got) != fmt.Sprintf("[%s]", key) {
+		t.Errorf("the teacher reads subjects %v, want only %s", got, key)
+	}
+	if got := keys(parent); len(got) != 2 {
+		t.Errorf("the parent reads subjects %v, want %s and %s", got, key, science)
+	}
+	scienceAddress := fmt.Sprintf("/api/v1/learners/%d/progress/subjects/%s/", aw.learner, science)
+	if code, _ := aw.w.Call(aw.teacher, http.MethodGet, scienceAddress, nil); code != http.StatusNotFound {
+		t.Errorf("the teacher reading a subject they don't teach = %d", code)
+	}
+	if code, _ := aw.w.Call(parent, http.MethodGet, scienceAddress, nil); code != http.StatusOK {
+		t.Errorf("the parent reading Science = %d", code)
+	}
+
+	for _, stranger := range []int64{aw.teacher2, aw.outsider, aw.learner} {
+		if code, _ := aw.w.Call(stranger, http.MethodGet, overview, nil); code != http.StatusNotFound {
+			t.Errorf("user %d reading a learner they don't teach or parent = %d", stranger, code)
+		}
+		if code, _ := aw.w.Call(stranger, http.MethodGet, subject, nil); code != http.StatusNotFound {
+			t.Errorf("user %d reading the learner's subject = %d", stranger, code)
+		}
+	}
+}

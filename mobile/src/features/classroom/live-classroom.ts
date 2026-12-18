@@ -57,3 +57,11 @@ export function sessionIdOf(param: string | undefined): number | null {
   const id = Number(param);
   return id > 0 ? id : null;
 }
+
+/**
+ * How Maple's own live room opens. In the learner's low-data mode it opens on the whiteboard, with the data
+ * saver on, so the class is the teacher's voice and the board; Teams classes keep Teams' own settings.
+ */
+export function roomOpening(lowData: boolean): { whiteboard: boolean; saver: boolean } {
+  return { whiteboard: lowData, saver: lowData };
+}

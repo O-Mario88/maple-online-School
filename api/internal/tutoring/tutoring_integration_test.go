@@ -371,4 +371,8 @@ func TestTutoringMoneyIsHeldInEscrowUntilTheSessionIsDelivered(t *testing.T) {
 	if again := ledgerBalances(t, w, id); again["2120"] != -5_820 {
 		t.Errorf("a second run posts nothing more: %v", again)
 	}
+	// The tutor hears, once, that the money left escrow (Edwin, 17 Dec 2026: Escrow Release Notifications).
+	if n := w.Notes(tutor, "teacher_escrow"); n != 1 {
+		t.Errorf("escrow release notes: want 1, got %d", n)
+	}
 }

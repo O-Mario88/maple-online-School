@@ -100,10 +100,11 @@ func (q *Queries) LearnerInSchool(ctx context.Context, studentID int64) (bool, e
 }
 
 const openClasses = `-- name: OpenClasses :many
-SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
+SELECT o.id, o.title, o.short_title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
        o.starts_at, o.minutes, o.board, o.level, o.photo_asset, o.host_photo_asset,
        EXISTS (SELECT 1 FROM open_class_saves v WHERE v.class_id = o.id AND v.learner_id = $1) AS saved,
-       (SELECT count(*) FROM open_class_saves v WHERE v.class_id = o.id)::bigint AS learners
+       (SELECT count(*) FROM open_class_saves v WHERE v.class_id = o.id)::bigint AS learners,
+       (SELECT count(*) FROM open_class_joins j WHERE j.class_id = o.id)::bigint AS watching
 FROM open_classes o
 LEFT JOIN accounts_user u ON u.id = o.host_id
 WHERE o.published AND o.starts_at >= $2::timestamptz AND o.starts_at < $3::timestamptz
@@ -122,6 +123,7 @@ type OpenClassesParams struct {
 type OpenClassesRow struct {
 	ID             int64
 	Title          string
+	ShortTitle     string
 	Subject        string
 	Kind           string
 	HostID         pgtype.Int8
@@ -135,6 +137,7 @@ type OpenClassesRow struct {
 	HostPhotoAsset pgtype.Text
 	Saved          bool
 	Learners       int64
+	Watching       int64
 }
 
 // Published open classes starting between two instants, with whether the learner saved each. With a curriculum, only
@@ -156,6 +159,7 @@ func (q *Queries) OpenClasses(ctx context.Context, arg OpenClassesParams) ([]Ope
 		if err := rows.Scan(
 			&i.ID,
 			&i.Title,
+			&i.ShortTitle,
 			&i.Subject,
 			&i.Kind,
 			&i.HostID,
@@ -169,6 +173,7 @@ func (q *Queries) OpenClasses(ctx context.Context, arg OpenClassesParams) ([]Ope
 			&i.HostPhotoAsset,
 			&i.Saved,
 			&i.Learners,
+			&i.Watching,
 		); err != nil {
 			return nil, err
 		}
@@ -178,6 +183,22 @@ func (q *Queries) OpenClasses(ctx context.Context, arg OpenClassesParams) ([]Ope
 		return nil, err
 	}
 	return items, nil
+}
+
+const recordOpenClassJoin = `-- name: RecordOpenClassJoin :exec
+INSERT INTO open_class_joins (class_id, learner_id) VALUES ($1, $2)
+ON CONFLICT (class_id, learner_id) DO NOTHING
+`
+
+type RecordOpenClassJoinParams struct {
+	ClassID   int64
+	LearnerID int64
+}
+
+// A learner let into an open class's room, counted once however often they join.
+func (q *Queries) RecordOpenClassJoin(ctx context.Context, arg RecordOpenClassJoinParams) error {
+	_, err := q.db.Exec(ctx, recordOpenClassJoin, arg.ClassID, arg.LearnerID)
+	return err
 }
 
 const saveOpenClass = `-- name: SaveOpenClass :exec

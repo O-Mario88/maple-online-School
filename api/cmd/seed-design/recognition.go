@@ -39,6 +39,20 @@ type recItemSeed struct {
 	cancelled string
 }
 
+// recognitionDesignChanges are the design's YTD changes on last year (Cash Received, Revenue
+// Earned). The books start this year, so last year's figures are stored brought forward,
+// chosen so this year's totals give those changes.
+var recognitionDesignChanges = map[string]float64{"cash": 0.148, "earned": 0.121}
+
+func recognitionLastYear(t recTotalsSeed) map[string]int64 {
+	now := map[string]int64{"cash": t.cash, "earned": t.earned}
+	out := map[string]int64{}
+	for m, d := range recognitionDesignChanges {
+		out[m] = int64(math.Round(float64(now[m]) / (1 + d)))
+	}
+	return out
+}
+
 type recTotalsSeed struct {
 	cash        int64
 	earned      int64
@@ -274,6 +288,12 @@ func seedRecognition(ctx context.Context, pool *pgxpool.Pool, pages pagesExport)
 			{"pos_cancellations", seed.position.cancellations - sampleReversed},
 		} {
 			if err := putBF(kv.m, "all", kv.v); err != nil {
+				return err
+			}
+		}
+
+		for m, v := range recognitionLastYear(seed.totals) {
+			if err := putBF("previous:"+m, "all", v); err != nil {
 				return err
 			}
 		}

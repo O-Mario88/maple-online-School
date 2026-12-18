@@ -1,0 +1,533 @@
+{
+ "subject": "physics",
+ "subject_name": "Physics",
+ "subject_short": "Phys",
+ "exam": "UCE",
+ "section": "Section A",
+ "label": "maple_practice",
+ "board": "maple-mercy-kamtec",
+ "year": 2026,
+ "paper": "Paper 1",
+ "minutes": 45,
+ "sub": "Maple practice questions based on the Mercy High School Kitetika and KAMTEC 2026 O-Level Physics seminar. Not a UNEB paper.",
+ "questions": [
+  {
+   "n": 1,
+   "text": "A learner makes a pinhole camera and looks at a tree through it. What kind of image forms on the screen?",
+   "options": [
+    "Upright, magnified and virtual",
+    "Inverted, diminished and real",
+    "Upright, diminished and real",
+    "Inverted, magnified and virtual"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "Light travels in straight lines through the hole, so the image is inverted, smaller than the tree and real.",
+   "steps": [
+    {
+     "label": "Rays from the top and bottom of the tree cross at the pinhole:",
+     "math": "so the image is inverted"
+    },
+    {
+     "label": "The screen is much nearer the hole than the tree is:",
+     "math": "so the image is diminished"
+    },
+    {
+     "label": "The image falls on a screen:",
+     "math": "so it is real"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Inverted, diminished, real",
+    "notes": [
+     "Rectilinear propagation of light explains it."
+    ]
+   },
+   "topic": {
+    "title": "Pinhole camera",
+    "meta": "Physics · Light and waves"
+   }
+  },
+  {
+   "n": 2,
+   "text": "The learner widens the pinhole. What happens to the image?",
+   "options": [
+    "It becomes brighter and blurred",
+    "It becomes dimmer and sharper",
+    "It becomes upright",
+    "It disappears"
+   ],
+   "answer": 0,
+   "domain": "knowledge",
+   "summary": "More light enters, so the image is brighter, but overlapping images from each point make it blurred.",
+   "steps": [
+    {
+     "label": "A wider hole lets a wider beam through from each point of the object:",
+     "math": "brighter"
+    },
+    {
+     "label": "The beams overlap on the screen:",
+     "math": "blurred"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Brighter and blurred",
+    "notes": [
+     "Both effects are needed for the mark."
+    ]
+   },
+   "topic": {
+    "title": "Pinhole camera",
+    "meta": "Physics · Light and waves"
+   }
+  },
+  {
+   "n": 3,
+   "text": "A student can read the board but cannot read a book held close. Which defect does the student have, and how is it corrected?",
+   "options": [
+    "Long sight, corrected with a convex lens",
+    "Long sight, corrected with a concave lens",
+    "Short sight, corrected with a concave lens",
+    "Short sight, corrected with a convex lens"
+   ],
+   "answer": 0,
+   "domain": "knowledge",
+   "summary": "Near objects are blurred in long sight; a converging (convex) lens brings their image onto the retina.",
+   "steps": [
+    {
+     "label": "The eyeball is too short, so images of near objects form behind the retina:",
+     "math": "long sight (hypermetropia)"
+    },
+    {
+     "label": "A convex lens converges the rays before they enter the eye:",
+     "math": "the image forms on the retina"
+    }
+   ],
+   "scheme": {
+    "award": "B1 B1",
+    "answer": "Long sight; convex lens",
+    "notes": [
+     "A second mark for the correct lens."
+    ]
+   },
+   "topic": {
+    "title": "Defects of vision",
+    "meta": "Physics · Light and waves"
+   }
+  },
+  {
+   "n": 4,
+   "text": "A light used in a laboratory has a wavelength of 5.64 × 10⁻⁷ m. Taking the speed of light as 3.0 × 10⁸ m/s, what is its frequency?",
+   "options": [
+    "1.88 × 10⁻¹⁵ Hz",
+    "5.32 × 10⁻¹⁴ Hz",
+    "1.69 × 10² Hz",
+    "5.32 × 10¹⁴ Hz"
+   ],
+   "answer": 3,
+   "domain": "skills",
+   "summary": "f = v ÷ λ = 5.32 × 10¹⁴ Hz, visible light.",
+   "steps": [
+    {
+     "label": "Wave equation:",
+     "math": "v = fλ, so f = v ÷ λ"
+    },
+    {
+     "label": "Substitute:",
+     "math": "f = 3.0 × 10⁸ ÷ 5.64 × 10⁻⁷ = 5.32 × 10¹⁴ Hz"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "5.32 × 10¹⁴ Hz",
+    "notes": [
+     "The unit Hz is needed for A1."
+    ]
+   },
+   "topic": {
+    "title": "Electromagnetic spectrum",
+    "meta": "Physics · Light and waves"
+   }
+  },
+  {
+   "n": 5,
+   "text": "Why is red light preferred to green light for warning lamps seen from far away?",
+   "options": [
+    "Red light travels faster in air",
+    "Red light has a shorter wavelength and is brighter",
+    "Red light has a longer wavelength and is scattered less",
+    "Red light has a higher frequency"
+   ],
+   "answer": 2,
+   "domain": "knowledge",
+   "summary": "Longer wavelengths are scattered less by air and dust, so red light carries further.",
+   "steps": [
+    {
+     "label": "Scattering grows as wavelength falls:",
+     "math": "green is scattered more than red"
+    },
+    {
+     "label": "Less scattering means more light reaches the eye:",
+     "math": "red is seen from further away"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Longer wavelength, less scattering",
+    "notes": [
+     "All colours travel at the same speed in air."
+    ]
+   },
+   "topic": {
+    "title": "Scattering of light",
+    "meta": "Physics · Light and waves"
+   }
+  },
+  {
+   "n": 6,
+   "text": "A negatively charged zinc plate sits on a gold-leaf electroscope. Ultraviolet light makes the leaf fall; infrared light does nothing. Why?",
+   "options": [
+    "Infrared is too bright",
+    "Ultraviolet has a high enough frequency to release electrons from the zinc",
+    "Ultraviolet adds electrons to the zinc",
+    "Infrared has a shorter wavelength than ultraviolet"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "Photoelectric emission: only radiation above the threshold frequency, here ultraviolet, frees electrons, so the charge and the leaf fall.",
+   "steps": [
+    {
+     "label": "Electrons are emitted only above the zinc's threshold frequency:",
+     "math": "ultraviolet is above it, infrared below"
+    },
+    {
+     "label": "Losing electrons removes negative charge:",
+     "math": "the leaf falls"
+    }
+   ],
+   "scheme": {
+    "award": "B1 B1",
+    "answer": "Photoelectric emission by high-frequency UV",
+    "notes": [
+     "Brightness alone cannot release electrons below the threshold frequency."
+    ]
+   },
+   "topic": {
+    "title": "Photoelectric effect",
+    "meta": "Physics · Modern physics and electronics"
+   }
+  },
+  {
+   "n": 7,
+   "text": "A nucleus of mass number 232 and atomic number 90 emits two alpha particles. What are the mass number and atomic number of the nucleus left?",
+   "options": [
+    "228 and 88",
+    "224 and 86",
+    "224 and 88",
+    "232 and 86"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "Each alpha particle takes away 4 from the mass number and 2 from the atomic number: 224 and 86.",
+   "steps": [
+    {
+     "label": "An alpha particle is a helium nucleus:",
+     "math": "⁴₂He"
+    },
+    {
+     "label": "Mass number:",
+     "math": "232 − 2 × 4 = 224"
+    },
+    {
+     "label": "Atomic number:",
+     "math": "90 − 2 × 2 = 86"
+    }
+   ],
+   "scheme": {
+    "award": "B1 B1",
+    "answer": "A = 224, Z = 86",
+    "notes": [
+     "One mark each for the mass and atomic numbers."
+    ]
+   },
+   "topic": {
+    "title": "Radioactivity",
+    "meta": "Physics · Modern physics and electronics"
+   }
+  },
+  {
+   "n": 8,
+   "text": "In an X-ray tube, what becomes of most of the kinetic energy of the electrons that strike the target?",
+   "options": [
+    "It becomes X-rays",
+    "It becomes heat",
+    "It becomes light",
+    "It becomes sound"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "About 99% becomes heat, which is why the target is cooled; under 1% becomes X-rays.",
+   "steps": [
+    {
+     "label": "Electrons from the hot filament are accelerated onto the target:",
+     "math": "most of their energy heats the target"
+    },
+    {
+     "label": "Only a small fraction is emitted:",
+     "math": "as X-rays"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Heat",
+    "notes": [
+     "This is why the target is a metal of high melting point, cooled by oil or fins."
+    ]
+   },
+   "topic": {
+    "title": "X-rays",
+    "meta": "Physics · Modern physics and electronics"
+   }
+  },
+  {
+   "n": 9,
+   "text": "A security light switches itself on at night using a light-dependent resistor (LDR). What happens to the LDR as it gets dark?",
+   "options": [
+    "Its resistance falls",
+    "Its resistance rises",
+    "It produces a voltage",
+    "It stops conducting completely"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "An LDR's resistance rises in the dark, which changes the circuit so the lamp gets current.",
+   "steps": [
+    {
+     "label": "In bright light the LDR's resistance is low:",
+     "math": "the lamp stays off"
+    },
+    {
+     "label": "In the dark its resistance becomes very high:",
+     "math": "the lamp switches on"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Resistance rises",
+    "notes": [
+     "Explaining the change in current earns further marks in a written answer."
+    ]
+   },
+   "topic": {
+    "title": "Electronic sensors",
+    "meta": "Physics · Modern physics and electronics"
+   }
+  },
+  {
+   "n": 10,
+   "text": "A bus alarm must sound only when the bus is moving and its speed is above 80 km/h. Which logic gate does this?",
+   "options": [
+    "OR",
+    "NOT",
+    "AND",
+    "NOR"
+   ],
+   "answer": 2,
+   "domain": "knowledge",
+   "summary": "An AND gate gives a high output only when both inputs are high.",
+   "steps": [
+    {
+     "label": "Inputs: moving (1/0) and above 80 km/h (1/0):",
+     "math": "the alarm is 1 only for 1 and 1"
+    },
+    {
+     "label": "That truth table is the AND gate's:",
+     "math": "0 0 → 0, 0 1 → 0, 1 0 → 0, 1 1 → 1"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "AND gate",
+    "notes": [
+     "An OR gate would sound the alarm when either condition alone is met."
+    ]
+   },
+   "topic": {
+    "title": "Logic gates",
+    "meta": "Physics · Modern physics and electronics"
+   }
+  },
+  {
+   "n": 11,
+   "text": "A motorcycle starts from rest, accelerates at 3 m/s² for 10 s, keeps that speed for 8 minutes, then slows at 2 m/s² until it stops. How far does it travel?",
+   "options": [
+    "14.400 km",
+    "14.550 km",
+    "14.775 km",
+    "15.150 km"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The area under the velocity–time graph is 150 + 14,400 + 225 = 14,775 m, which is 14.775 km.",
+   "steps": [
+    {
+     "label": "Top speed:",
+     "math": "v = u + at = 0 + 3 × 10 = 30 m/s"
+    },
+    {
+     "label": "Time to stop:",
+     "math": "0 = 30 − 2t, so t = 15 s"
+    },
+    {
+     "label": "Area under the graph:",
+     "math": "½ × 10 × 30 + 30 × 480 + ½ × 15 × 30 = 150 + 14,400 + 225 = 14,775 m"
+    }
+   ],
+   "scheme": {
+    "award": "M1 M1 A1",
+    "answer": "14,775 m = 14.775 km",
+    "notes": [
+     "8 minutes is 480 s."
+    ]
+   },
+   "topic": {
+    "title": "Motion",
+    "meta": "Physics · Mechanics and properties of matter"
+   }
+  },
+  {
+   "n": 12,
+   "text": "In a hydraulic jack a force of 100 N acts on a small piston of area 0.01 m². The large piston has an area of 2.5 m². Taking g = 10 N/kg, what is the largest mass the jack can lift?",
+   "options": [
+    "25 kg",
+    "250 kg",
+    "2,500 kg",
+    "25,000 kg"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The pressure, 10,000 Pa, acts on 2.5 m² to give 25,000 N, which supports 2,500 kg.",
+   "steps": [
+    {
+     "label": "Pressure on the small piston:",
+     "math": "P = F ÷ A = 100 ÷ 0.01 = 10,000 Pa"
+    },
+    {
+     "label": "The same pressure acts on the large piston:",
+     "math": "F = PA = 10,000 × 2.5 = 25,000 N"
+    },
+    {
+     "label": "Mass supported:",
+     "math": "m = W ÷ g = 25,000 ÷ 10 = 2,500 kg"
+    }
+   ],
+   "scheme": {
+    "award": "M1 M1 A1",
+    "answer": "2,500 kg",
+    "notes": [
+     "Pressure is transmitted equally through the oil."
+    ]
+   },
+   "topic": {
+    "title": "Pressure in liquids",
+    "meta": "Physics · Mechanics and properties of matter"
+   }
+  },
+  {
+   "n": 13,
+   "text": "Why does a helmet with a soft lining reduce injury to the head in a crash?",
+   "options": [
+    "It makes the head lighter",
+    "It increases the time the head takes to stop, so the force is smaller",
+    "It reduces the head's mass",
+    "It increases the head's momentum"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "The same change in momentum over a longer time needs a smaller force.",
+   "steps": [
+    {
+     "label": "Force equals rate of change of momentum:",
+     "math": "F = (mv − mu) ÷ t"
+    },
+    {
+     "label": "The lining squashes, so the stopping time t is longer:",
+     "math": "F is smaller"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Longer stopping time, smaller force",
+    "notes": [
+     "The lining also absorbs some kinetic energy."
+    ]
+   },
+   "topic": {
+    "title": "Momentum",
+    "meta": "Physics · Mechanics and properties of matter"
+   }
+  },
+  {
+   "n": 14,
+   "text": "Why do quad bikes with wide tyres move more easily on muddy ground than bicycles?",
+   "options": [
+    "Wide tyres reduce the bike's weight",
+    "Wide tyres spread the weight over a larger area, so the pressure is lower",
+    "Wide tyres increase the pressure on the ground",
+    "Wide tyres reduce friction to zero"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "Pressure = force ÷ area, so a larger contact area gives less pressure and the tyres sink less.",
+   "steps": [
+    {
+     "label": "Pressure:",
+     "math": "P = F ÷ A"
+    },
+    {
+     "label": "A larger area for the same weight:",
+     "math": "lower pressure, less sinking"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Larger area, lower pressure",
+    "notes": []
+   },
+   "topic": {
+    "title": "Pressure",
+    "meta": "Physics · Mechanics and properties of matter"
+   }
+  },
+  {
+   "n": 15,
+   "text": "About how long does the Moon take to go through all its phases, from one new moon to the next?",
+   "options": [
+    "24 hours",
+    "7 days",
+    "29.5 days",
+    "365 days"
+   ],
+   "answer": 2,
+   "domain": "knowledge",
+   "summary": "A lunar month is about 29.5 days.",
+   "steps": [
+    {
+     "label": "The phases follow the Moon's changing position relative to the Earth and Sun:",
+     "math": "new moon to new moon takes about 29.5 days"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "29.5 days",
+    "notes": []
+   },
+   "topic": {
+    "title": "Phases of the Moon",
+    "meta": "Physics · Earth and space"
+   }
+  }
+ ]
+}

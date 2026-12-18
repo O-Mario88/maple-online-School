@@ -1,4 +1,4 @@
-import { MAX_MESSAGE, moderate, rankMembers } from './squad';
+import { MAX_MESSAGE, moderate, onTheBoard, rankMembers } from './squad';
 
 describe('moderate', () => {
   it('lets ordinary study talk through, maths included', () => {
@@ -51,5 +51,13 @@ describe('rankMembers', () => {
 
   it('reorders for the month', () => {
     expect(rankMembers(people, 'month').map((r) => r.id)).toEqual(['g', 'j', 'a', 'd']);
+  });
+});
+
+describe('onTheBoard', () => {
+  it('leaves off the mates who switched the squad leaderboard off', () => {
+    const people = [{ id: 'a' }, { id: 'd' }, { id: 'g' }];
+    expect(onTheBoard(people, ['d']).map((p) => p.id)).toEqual(['a', 'g']);
+    expect(onTheBoard(people, undefined)).toEqual(people);
   });
 });

@@ -10,6 +10,10 @@ const BASE = 'http://api.test';
 const link = (over: Partial<Api> = {}): Api => ({
   school: 'Kampala Hill School',
   learner: 'Grace N.',
+  learner_photo: '/api/v1/site/assets/people/grace.png',
+  level: 'S3',
+  guardian: 'Mary N.',
+  academic_year: '2026',
   invoice: 'INV-000003',
   term: 'Term 3',
   currency: 'UGX',
@@ -42,13 +46,25 @@ describe('a payment link from the API', () => {
     expect(v.paidInFull).toBe(false);
   });
 
-  it("names the learner and school without a photo, guardian or year nothing stores", () => {
+  it('names the learner as the design does: photo, level and school, guardian, academic year and invoice', () => {
     const v = checkoutFromLink(link(), BASE);
     expect(v.child.name).toBe('Grace N.');
-    expect(v.child.photo).toBeNull();
-    expect(v.child.line).toBe('Kampala Hill School');
-    expect(v.child.facts.map((f) => f.text)).toEqual(['Kampala Hill School', 'Term 3', 'Invoice: INV-000003', 'Due 1 Dec 2026']);
-    expect(checkoutFromLink(link({ term: '', due_date: null }), BASE).child.facts.map((f) => f.text)).toEqual(['Kampala Hill School', 'Invoice: INV-000003']);
+    expect(v.child.photo).toEqual({ uri: `${BASE}/api/v1/site/assets/people/grace.png` });
+    expect(v.child.line).toBe('S3  •  Kampala Hill School');
+    expect(v.child.facts.map((f) => f.text)).toEqual(['Kampala Hill School', 'Parent/Guardian: Mary N.', 'Academic Year: 2026', 'Invoice: INV-000003']);
+    const bare = checkoutFromLink(link({ learner_photo: null, level: '', guardian: '', academic_year: '' }), BASE);
+    expect(bare.child.photo).toBeNull();
+    expect(bare.child.line).toBe('Kampala Hill School');
+    expect(bare.child.facts.map((f) => f.text)).toEqual(['Kampala Hill School', 'Invoice: INV-000003']);
+  });
+
+  it("gives each fee its design's icon: a book for tuition and school fees, a note for the rest", () => {
+    const v = checkoutFromLink(link({ lines: [{ description: 'Tuition Fee', amount_minor: 1 }, { description: 'ICT Fee', amount_minor: 1 }] }), BASE);
+    expect(v.items.map((i) => i.icon)).toEqual(['book', 'notes']);
+  });
+
+  it("makes the design's three promises that hold for Maple", () => {
+    expect(checkoutFromLink(link(), BASE).promises.map((p) => p.title)).toEqual(['Secure & Encrypted', 'Instant Receipt', 'Real-time Update']);
   });
 
   it('offers only the methods Maple collects, with their logos from the site pictures, and no WhatsApp help', () => {
@@ -74,7 +90,8 @@ describe('the sample payment link', () => {
     expect(v.child.photo).toBe(invoicePage.child.photo);
     expect(v.child.facts.map((f) => f.text)).toContain(`Parent/Guardian: ${invoicePage.child.guardian}`);
     expect(v.total).toBe(invoicePage.items.reduce((s, i) => s + i.ugx, 0));
-    expect(v.due).toBe(v.total);
+    expect(v.paid).toBe(invoicePage.paidUGX);
+    expect(v.due).toBe(v.total - invoicePage.paidUGX);
     expect(v.offered.map((o) => o.method)).toEqual(['mtn', 'airtel', 'mpesa', 'card', 'applePay', 'googlePay', 'qr']);
     expect(v.help).toBe(true);
   });

@@ -43,7 +43,13 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Maple uses the microphone when a teacher records a voice note for a learner."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,15 +1,17 @@
 import { Image } from '@/components/picture';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { formatCount } from '@/lib/shorts';
-import type { ShortEntry } from '@/mock/public';
 
 import { Brand } from '../palette';
 import { Caption } from './ShortCard';
+import { ShortCommentsSheet } from './ShortCommentsSheet';
+import { countView, useShortRating } from './engagement';
+import type { ShortView } from './shorts-data';
 import { Maple, Radii } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -20,11 +22,31 @@ function clock(sec: number): string {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
+interface PlayerProps {
+  clip: ShortView;
+  courseSlug: string;
+  /** A real build keeps views, ratings and comments through the API; a design build only on the screen. */
+  live: boolean;
+  onClose?: () => void;
+}
+
 /** The selected short, playable, with its actions and the enrol and book buttons. */
-export function ShortPlayer({ clip, courseSlug, onClose }: { clip: ShortEntry; courseSlug: string; onClose?: () => void }) {
+export function ShortPlayer({ clip, courseSlug, live, onClose }: PlayerProps) {
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [liked, setLiked] = useState(false);
+  const { rating, likes, rate } = useShortRating(clip, live);
+  const liked = rating === 1;
+  const [comments, setComments] = useState(clip.comments);
+  const [reading, setReading] = useState(false);
+  // Playing counts as a view, once for each short shown here (the page remounts the player for another short).
+  const counted = useRef(false);
+  const togglePlay = () => {
+    if (live && !playing && !counted.current) {
+      counted.current = true;
+      countView(clip.id);
+    }
+    setPlaying((p) => !p);
+  };
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
   const [shared, setShared] = useState(false);
@@ -46,9 +68,9 @@ export function ShortPlayer({ clip, courseSlug, onClose }: { clip: ShortEntry; c
   };
 
   const actions = [
-    { key: 'like', icon: liked ? '♥' : '♡', label: formatCount(clip.likes + (liked ? 1 : 0)), onPress: () => setLiked((l) => !l), a11y: liked ? 'Unlike' : 'Like' },
-    { key: 'comments', icon: '💬', label: formatCount(clip.comments), onPress: undefined, a11y: 'Comments' },
-    { key: 'share', icon: '↗', label: shared ? 'Shared' : formatCount(clip.shares), onPress: share, a11y: 'Share this short' },
+    { key: 'like', icon: liked ? '♥' : '♡', label: formatCount(likes), onPress: () => void rate(1), a11y: liked ? 'Unlike' : 'Like' },
+    { key: 'comments', icon: '💬', label: formatCount(comments), onPress: live ? () => setReading(true) : undefined, a11y: 'Comments' },
+    { key: 'share', icon: '↗', label: shared ? 'Shared' : clip.shares != null ? formatCount(clip.shares) : 'Share', onPress: share, a11y: 'Share this short' },
     { key: 'save', icon: saved ? '★' : '☆', label: saved ? 'Saved' : 'Save', onPress: () => setSaved((v) => !v), a11y: saved ? 'Remove from saved' : 'Save' },
   ];
 
@@ -81,7 +103,7 @@ export function ShortPlayer({ clip, courseSlug, onClose }: { clip: ShortEntry; c
             {clip.emoji}
           </Text>
         )}
-        <Pressable style={styles.play} onPress={() => setPlaying((p) => !p)} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'}>
+        <Pressable style={styles.play} onPress={togglePlay} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'}>
           <Text style={styles.playIcon}>{playing ? '❚❚' : '▶'}</Text>
         </Pressable>
         <View style={styles.side}>
@@ -124,14 +146,19 @@ export function ShortPlayer({ clip, courseSlug, onClose }: { clip: ShortEntry; c
           </Text>
         ))}
       </View>
-      <Pressable style={styles.enrol} onPress={() => router.push(`/courses/${courseSlug}`)} accessibilityRole="button">
-        <Icon name="wallet" size={18} color={Brand.surface} />
-        <Text style={styles.enrolText}>Enrol in Full Subject</Text>
-      </Pressable>
+      {courseSlug ? (
+        <Pressable style={styles.enrol} onPress={() => router.push(`/courses/${courseSlug}`)} accessibilityRole="button">
+          <Icon name="wallet" size={18} color={Brand.surface} />
+          <Text style={styles.enrolText}>Enrol in Full Subject</Text>
+        </Pressable>
+      ) : null}
       <Pressable style={styles.book} onPress={() => router.push('/event')} accessibilityRole="button">
         <Icon name="calendar" size={18} color={Brand.ink} />
         <Text style={styles.bookText}>{`Book a Live Class with ${clip.teacher.split(' ').slice(0, 2).join(' ')}`}</Text>
       </Pressable>
+      {live ? (
+        <ShortCommentsSheet id={clip.id} title={clip.title} visible={reading} onClose={() => setReading(false)} onPosted={() => setComments((n) => n + 1)} />
+      ) : null}
     </View>
   );
 }

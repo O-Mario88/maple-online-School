@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -225,12 +226,52 @@ func (h *Handler) Mount(r chi.Router) {
 	r.With(h.requireUser).Get("/api/v1/academic-context/", h.get)
 }
 
+// LearnerParam names, on GET, the learner whose context a parent's page reads: one of their approved children.
+const LearnerParam = "learner"
+
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
-	out, err := Resolve(r.Context(), dbgen.New(h.pool), user.ID, Requested(r))
+	q := dbgen.New(h.pool)
+	account := user.ID
+	if v := r.URL.Query().Get(LearnerParam); v != "" {
+		learner, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || learner <= 0 {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_learner", "learner must be a learner's id.")
+			return
+		}
+		ok, err := mayRead(r.Context(), q, user.ID, learner)
+		if err != nil {
+			WriteError(w, err)
+			return
+		}
+		if !ok {
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "No such learner.")
+			return
+		}
+		account = learner
+	}
+	out, err := Resolve(r.Context(), q, account, Requested(r))
 	if err != nil {
 		WriteError(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// mayRead reports whether account may read learner's academic context: their own, or an approved child's. Only approved
+// guardian links count.
+func mayRead(ctx context.Context, q *dbgen.Queries, account, learner int64) (bool, error) {
+	if account == learner {
+		return true, nil
+	}
+	kids, err := q.ApprovedChildren(ctx, account)
+	if err != nil {
+		return false, fmt.Errorf("academic: the parent's children: %w", err)
+	}
+	for _, k := range kids {
+		if k.UserID == learner {
+			return true, nil
+		}
+	}
+	return false, nil
 }

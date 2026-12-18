@@ -90,8 +90,10 @@ paths:
   /api/v1/assessments/assessment/:
     get:
       summary: Assignments the user can see
-      description: Staff see every assignment by colleagues in their schools, including drafts. Everyone else sees published ones only.
-      parameters: [{ $ref: "#/components/parameters/Page" }]
+      description: Staff see every assignment by colleagues in their schools, including drafts, or only the ones they set with ?mine=1. Everyone else sees published ones only.
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { name: mine, in: query, required: false, description: "1 keeps a staff member's list to the work they set themselves", schema: { type: string, enum: ["1"] } }
       responses:
         "200":
           description: A page of assignments
@@ -854,7 +856,7 @@ paths:
   /api/v1/tutoring/bookings/{id}/pay/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: Pay again for a session whose payment failed (whoever pays for it)
+      summary: "Pay for a session whose payment failed, or a place the teacher invited the learner to (whoever pays for it)"
       requestBody:
         required: true
         content:
@@ -1211,12 +1213,13 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
-      summary: Reply (the staff member and confirmed parents only)
+      summary: Reply (the staff member and confirmed parents; in a conversation from a teacher's page, the teacher, the learner and every parent linked to them)
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, maxLength: 4000 } } } } }
       responses:
         "201": { description: The conversation, content: { application/json: { schema: { $ref: "#/components/schemas/Thread" } } } }
+        "400": { description: "The message is empty, too long, or (from a teacher's page) held back by the safety check: detail says why" }
         "403": { description: School leaders read but don't write }
         "404": { description: Not yours to see }
   /api/v1/command/subscriptions/:
@@ -5169,6 +5172,24 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/account/settings/:
+    put:
+      summary: Save the learner's switches
+      description: "All five are sent. Low-data mode opens Maple's own live room on audio and the whiteboard (Teams classes are Teams'); Wi-Fi-only stops the app downloading lessons over mobile data; study reminders send a note at the learner's study time once a day; switching the squad leaderboard off hides the learner's points from squad mates; SMS records teachers' messages as texts to the account's phone (the sandbox provider in development: nothing is sent). Learners only."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LearnerSettings" }
+      responses:
+        "200":
+          description: The account with the saved switches
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LearnerAccount" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/learner/national-ids/{country}/:
     parameters:
       - { name: country, in: path, required: true, schema: { type: string, enum: [KE] } }
@@ -5786,6 +5807,37 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learners/{id}/progress/:
+    get:
+      summary: A learner's progress, read by their class teacher or verified parent
+      description: >-
+        The same answer as /api/v1/learner/progress/, for the learner {id}, read-only. Only a teacher of a class the
+        learner is actively enrolled in, or a parent or guardian whose link to them is approved, may read it (Edwin,
+        17 Dec 2026); every attempt is written to the academic access audit log. 404 for anyone else, so it can't be
+        used to find out who exists.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+      responses:
+        "200":
+          description: The learner's progress
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerProgress" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learners/{id}/progress/subjects/{key}/:
+    get:
+      summary: One subject of a learner's progress, read by their class teacher or verified parent
+      description: >-
+        The same answer as /api/v1/learner/progress/subjects/{key}/, for the learner {id}, on the same terms as
+        /api/v1/learners/{id}/progress/. 404 when the subject isn't one of theirs or the learner isn't the reader's.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+      responses:
+        "200":
+          description: The subject's progress
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerSubjectProgressPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/portfolio/:
     get:
       summary: The signed-in learner's portfolio
@@ -5802,6 +5854,39 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPortfolio" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/parent/children/{id}/term-progress/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: term, in: query, description: A term of the child's school (default the one under way), schema: { type: integer, format: int64 } }
+    get:
+      summary: "Fees & learning progress: the child's term from their records (an approved parent or guardian)"
+      responses:
+        "200":
+          description: The child's term
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TermProgress" }
+        "400": { description: Not a child or term id }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/parent/children/{id}/monthly-report/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: month, in: query, description: "A month up to this one, as 2026-12 (default this one)", schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+    get:
+      summary: "Your Investment in Learning: the child's month from their records (an approved parent or guardian)"
+      description: >-
+        Skills newly mastered in the month (as the Skill Tree shows them), subject marks that rose, teachers' feedback
+        on work marked in it, and the Skill Tree's weakest skills, where help at home counts most.
+      responses:
+        "200":
+          description: The child's month
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonthlyReport" }
+        "400": { description: Not a child id, or not a month up to this one }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/parent/progress/:
     get:
       summary: The signed-in parent's report of each approved child's progress
@@ -5835,6 +5920,88 @@ paths:
         "200":
           description: The class's next steps
           content: { application/json: { schema: { $ref: "#/components/schemas/ClassSupport" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/{id}/digest-voice-note/:
+    put:
+      summary: Send a learner's family a voice note for this week's digest
+      description: >-
+        One of the learner's teachers records a voice note to the family about the child's week (migration 00308): their
+        own upload of an audio file, up to three minutes, with the words they said. A second note from the same teacher
+        this school week replaces the first. The family's weekly digest shows the week's newest. 404 unless the teacher
+        teaches the learner in an active class.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [media, duration_ms]
+              properties:
+                media: { type: string, format: uuid, description: The teacher's own audio upload }
+                duration_ms: { type: integer, format: int32, minimum: 1, maximum: 180000 }
+                transcript: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Saved for the school week starting on week_start
+          content:
+            application/json:
+              schema: { type: object, required: [week_start], properties: { week_start: { type: string, format: date } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/classes/{id}/photos/:
+    get:
+      summary: A class's photos, newest first (its teacher)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class's photos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [photos]
+                properties: { photos: { type: array, items: { $ref: "#/components/schemas/ClassPhoto" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Post a photo of the class with a caption
+      description: >-
+        The class's teacher posts their own image upload with a caption (migration 00308). The weekly digest of each
+        learner in the class shows the week's newest photos of their classes. 404 unless the signed-in teacher teaches
+        the class.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [media, caption, taken_on]
+              properties:
+                media: { type: string, format: uuid, description: The teacher's own image upload }
+                caption: { type: string, maxLength: 120 }
+                taken_on: { type: string, format: date }
+      responses:
+        "201":
+          description: The photo
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassPhoto" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/classes/{id}/photos/{photo}/:
+    delete:
+      summary: Take down one of the class's photos
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: photo, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Taken down }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/schools/{school}/delivery/:
@@ -6639,8 +6806,53 @@ paths:
                 seconds_left: { type: integer, description: "The time left on the clock, up to the paper's minutes." }
       responses:
         "201":
-          description: The marked attempt
-          content: { application/json: { schema: { $ref: "#/components/schemas/PracticeAttempt" } } }
+          description: >-
+            The marked attempt, with the solutions it opens: every question's once the paper is submitted, otherwise
+            those of the questions answered.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/PracticeAttempt" }
+                  - type: object
+                    required: [solutions]
+                    properties:
+                      solutions: { type: array, items: { $ref: "#/components/schemas/PracticeUnlocked" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { description: Too many attempts in the last hour }
+  /api/v1/learner/practice-papers/{id}/answers/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Answer one question of a practice paper and open its solution
+      description: >-
+        Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where
+        there is none) and returns the question's solution, which the paper keeps back until then. An answer is
+        final: answering a question again returns the first answer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [n, option]
+              properties:
+                n: { type: integer, description: The question's number. }
+                option: { type: integer, minimum: 0, description: The chosen option, counted from 0. }
+      responses:
+        "200":
+          description: The marked answer and the question's solution
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [n, option, correct, solution]
+                properties:
+                  n: { type: integer }
+                  option: { type: integer, description: The learner's first answer to the question. }
+                  correct: { type: boolean }
+                  solution: { $ref: "#/components/schemas/PracticeSolution" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -7335,15 +7547,22 @@ paths:
         worked out on the server from its own records (docs/global-curriculum-spec.md §5): its own set-up's
         curriculum unless it names another of its own, at its school where it has a class there. Residence and time
         zone are the account's, apart from the curriculum. With no curriculum, or several and none chosen, it is 409
-        choose_curriculum and nothing academic is shown.
+        choose_curriculum and nothing academic is shown. A parent's page names a child with learner: the context
+        is then that child's, for an approved guardian only (404 otherwise).
       parameters:
         - $ref: "#/components/parameters/CurriculumSelection"
+        - name: learner
+          in: query
+          required: false
+          description: An approved child's user id, whose context a parent's page reads.
+          schema: { type: integer, format: int64 }
       responses:
         "200":
           description: The academic context
           content: { application/json: { schema: { $ref: "#/components/schemas/AcademicContext" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: The account has no curriculum yet, or several with none chosen (code choose_curriculum)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
@@ -13107,10 +13326,15 @@ paths:
   /api/v1/media/:
     post:
       summary: Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents
+      description: Ask for kind=voice to upload a voice note (MP4/AAC, WebM, Ogg or MP3 audio) or kind=document for a PDF or picture of a page.
+      parameters:
+        - { name: kind, in: query, required: false, schema: { type: string, enum: [image, voice, document], default: image } }
       requestBody:
         required: true
         content:
           image/*: { schema: { type: string, format: binary } }
+          audio/*: { schema: { type: string, format: binary } }
+          application/pdf: { schema: { type: string, format: binary } }
           multipart/form-data:
             schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
       responses:
@@ -13121,7 +13345,8 @@ paths:
               schema: { $ref: "#/components/schemas/MediaUpload" }
         "401": { description: Sign in first }
         "413": { description: Over 5 MB }
-        "415": { description: Not a JPEG, PNG or WebP image }
+        "400": { description: Not a kind Maple takes }
+        "415": { description: Not what the kind takes (an image, a voice note, or a PDF or image) }
   /api/v1/media/{id}/:
     get:
       summary: An image, by its signed link (the API hands these out; they expire)
@@ -13328,6 +13553,57 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Statement" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/invoices/{id}/payments/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: An invoice's settled payments, newest first (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: The payments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentPage" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/invoices/{id}/pdf/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The invoice as a PDF (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/invoices/{id}/receipts/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: Every receipt of an invoice as one PDF (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/payments/{id}/receipt/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: A settled payment's receipt as a PDF (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/students/{id}/statement/pdf/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }, { name: school, in: query, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: A student's fees statement at a school as a PDF (the student, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/finance/students/{id}/ledger/:
     parameters:
@@ -13619,6 +13895,72 @@ paths:
         "502": { description: "The provider wouldn't start the payment; the booking is payment_failed and can be paid again", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/tutoring/times/:
+    post:
+      summary: "Book one of a teacher's open times (learners), as a 1:1 or a seat in their group class, paid by mobile money or card: it waits as awaiting_payment and is booked at its time once the payment is approved"
+      parameters: [{ name: Idempotency-Key, in: header, required: true, description: "A unique key per tap; a retry with the same key returns the first booking and charges nothing", schema: { type: string, maxLength: 100 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tutor, mode, starts_at, method]
+              properties:
+                tutor: { type: integer, format: int64 }
+                mode: { type: string, enum: [one, group] }
+                starts_at: { type: string, format: date-time, description: "One of the times the teacher's page offers" }
+                method: { type: string, enum: [mtn_momo, airtel_money, card] }
+                phone: { type: string, description: "The mobile money number that pays (not needed for a card)" }
+      responses:
+        "202": { description: "Booked, waiting for the payment to be approved on the payer's phone", content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "200": { description: The same Idempotency-Key booked before; this is that booking, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "The teacher isn't taking bookings, or runs no group class", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The time isn't open any more (taken, full, passed or outside the teacher's hours)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "The provider wouldn't start the payment; the booking is payment_failed and can be paid again", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/tutoring/sessions/learners/:
+    get:
+      summary: "The teacher's learners, to add to a tutoring session: those in the classes they teach and those they have tutored"
+      responses:
+        "200":
+          description: The learners, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  results: { type: array, items: { $ref: "#/components/schemas/TutoringLearner" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/tutoring/sessions/:
+    post:
+      summary: "Create a tutoring session (teachers), the way a live class is scheduled: a 1:1 or a group at a time, with a price. The learners added are invited and pay to confirm their place; an open session takes registrations on the teacher's page"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, mode, starts_at, minutes, price_minor]
+              properties:
+                title: { type: string, maxLength: 160 }
+                mode: { type: string, enum: [one, group] }
+                starts_at: { type: string, format: date-time }
+                minutes: { type: integer, minimum: 15, maximum: 120 }
+                seats: { type: integer, minimum: 1, maximum: 30, description: "2 to 30 for a group; a 1:1 has one" }
+                price_minor: { type: integer, format: int64, minimum: 1 }
+                open: { type: boolean, description: "Learners may register for the seats left from the teacher's page" }
+                learners: { type: array, items: { type: integer, format: int64 }, description: "The teacher's own learners to invite" }
+      responses:
+        "201": { description: The session, content: { application/json: { schema: { $ref: "#/components/schemas/TutoringSession" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "The time clashes with the teacher's calendar, or the teacher hasn't set up tutoring", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/wallet/:
     get:
       summary: Your Maple wallet balance and latest movements
@@ -14053,6 +14395,70 @@ paths:
                   class: { type: string, example: S3, description: "The learner's own class; empty with no curriculum yet" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/storefronts/{handle}/follow/:
+    parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: Whether you follow this teacher
+      responses:
+        "200": { description: Whether you follow them, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
+    put:
+      summary: Follow this teacher; following twice changes nothing
+      responses:
+        "200": { description: Following, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
+        "400": { description: A teacher can't follow their own page }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
+    delete:
+      summary: Stop following this teacher
+      responses:
+        "200": { description: Not following, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
+  /api/v1/storefronts/{handle}/presence/:
+    parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: Whether the teacher has Maple open now (no sign-in); the page asks again every 30 seconds
+      security: []
+      responses:
+        "200": { description: Online now, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontPresence" } } } }
+        "404": { description: No published storefront with this handle }
+  /api/v1/presence/:
+    put:
+      summary: The app is open and in front; it reports every 30 seconds
+      responses:
+        "204": { description: Noted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      summary: The app went to the background or the person signed out; they show offline at once
+      responses:
+        "204": { description: Gone }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/storefronts/{handle}/messages/:
+    parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: Message this teacher from their page
+      description: >-
+        Anyone signed in writes; the message joins their one conversation with the teacher, or a parent's about the
+        child they name (needed when they have several). Every parent linked to the learner reads and writes in it
+        without confirming first. Messages pass the squad chat's safety check: no contact details, outside links or
+        unkind words, at most 500 characters.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, maxLength: 500 }
+                student: { type: integer, format: int64, description: The child a parent writes about }
+      responses:
+        "201": { description: The conversation, content: { application/json: { schema: { $ref: "#/components/schemas/Thread" } } } }
+        "400": { description: "Held back by the safety check, the teacher's own page, or a parent who must say which child: detail says why" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
   /api/v1/storefronts/{handle}/:
     parameters: [{ name: handle, in: path, required: true, schema: { type: string }, description: "e.g. sarah-kimani" }]
     get:
@@ -14357,7 +14763,7 @@ paths:
   /api/v1/site/shorts/:
     get:
       summary: Maple Shorts (no sign-in), the clips Maple lists with their topics and the page's promises
-      description: "Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order. Nothing counts who watched, liked, commented on or shared a short, so no such figure is sent. Not found until Maple writes the page."
+      description: "Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order, with its views, likes and comments (what it gathered before Maple kept records is brought forward). Nothing counts shares. Not found until Maple writes the page."
       security: []
       responses:
         "200":
@@ -14365,6 +14771,91 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SiteShorts" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/shorts/{id}/views/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: Count a view of a short (no sign-in); the viewer sends one each time a short comes on screen
+      security: []
+      responses:
+        "204": { description: Counted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/shorts/{id}/comments/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: A short's comment count and its newest 50 comments (no sign-in)
+      security: []
+      responses:
+        "200":
+          description: The comments, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShortComments" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/shorts/reactions/:
+    get:
+      summary: The shorts the signed-in person liked and disliked
+      responses:
+        "200":
+          description: Their ratings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [liked, disliked]
+                properties:
+                  liked: { type: array, items: { type: string } }
+                  disliked: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/shorts/{id}/reaction/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    put:
+      summary: Like (1), dislike (-1) or take back the rating (0); one rating each
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: integer, enum: [-1, 0, 1] }
+      responses:
+        "200":
+          description: The short's likes and the person's rating now
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [likes, mine]
+                properties:
+                  likes: { type: integer, format: int64 }
+                  mine: { type: integer, enum: [-1, 0, 1] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/shorts/{id}/comments/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: Comment on a short
+      description: "Comments are public and pass the squad chat's safety check: no contact details, outside links or unkind words, at most 500 characters (400 held_back with the reason). Everyone sees only the writer's first name and initial."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, maxLength: 500 }
+      responses:
+        "201":
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShortComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/past-papers/{board}/{subject}/{year}/:
     parameters:
@@ -14525,7 +15016,7 @@ paths:
     get:
       summary: School Network posts the viewer may see (their own class, level, school and the teacher network), newest first
       parameters:
-        - { name: tab, in: query, schema: { type: string, enum: [all, following, schools, teachers, learners, from-learners, questions, projects, ideas, resources, events, opportunities, my-school] } }
+        - { name: tab, in: query, schema: { type: string, enum: [all, following, schools, teachers, learners, from-learners, questions, projects, ideas, resources, events, opportunities, my-school, mine] } }
       responses:
         "200":
           description: The posts
@@ -14596,11 +15087,86 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
-      summary: The asking teacher's feedback on an answer
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { feedback: { type: string }, helpful: { type: boolean } } } } } }
+      summary: The asking teacher's feedback on an answer, with any voice notes and files (sending again replaces them)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feedback: { type: string, maxLength: 2000 }
+                helpful: { type: boolean }
+                attachments:
+                  type: array
+                  maxItems: 4
+                  description: The teacher's own uploads; a voice note is audio, a file is a PDF or image
+                  items:
+                    type: object
+                    required: [media, kind]
+                    properties:
+                      media: { type: string, format: uuid }
+                      kind: { type: string, enum: [voice, file] }
+                      name: { type: string, maxLength: 200 }
+                      duration_ms: { type: [integer, "null"], minimum: 0, maximum: 600000 }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 }, helpful: { type: boolean } } } } } }
+        "400": { description: An attachment isn't the teacher's own upload of the right kind }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/answers/{id}/helpful/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: The asking teacher marks an answer helpful, or takes that back; feedback stays as it is
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [helpful], properties: { helpful: { type: boolean } } } } } }
       responses:
         "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 }, helpful: { type: boolean } } } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/answers/{id}/draft/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Keep the feedback the asking teacher has started on an answer, until they send it
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [draft], properties: { draft: { type: string, maxLength: 2000 } } } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/review/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The asking teacher's review of their question (Q&A with Learners)
+      description: The class's progress, the key concepts the answers mention, and every answer. Only the teacher who asked opens it.
+      responses:
+        "200": { description: The review, content: { application/json: { schema: { $ref: "#/components/schemas/NetQuestionReview" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/network/posts/{id}/question/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    patch:
+      summary: The asking teacher edits, closes or reopens their question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                body: { type: string }
+                due_at: { type: string, format: date-time }
+                clear_due: { type: boolean }
+                key_concepts: { type: array, maxItems: 6, items: { type: string } }
+                status: { type: string, enum: [open, closed] }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/remind/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Remind the learners who haven't answered (at most once an hour)
+      responses:
+        "200": { description: Sent, content: { application/json: { schema: { type: object, required: [reminded], properties: { reminded: { type: integer } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { description: Reminded less than an hour ago, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/network/posts/{id}/share/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -15318,10 +15884,76 @@ components:
             added_on: { type: string, format: date, nullable: true }
             progress: { type: number, description: How far this learner is through it, 0 to 1 }
             assigned_by: { type: string, description: The teacher who set it this learner; empty for none }
+    TutoringLearner:
+      type: object
+      required: [id, name, detail]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        detail: { type: string, description: "The class they are in with this teacher, or Tutoring" }
+    TutoringSession:
+      type: object
+      required: [id, title, mode, starts_at, minutes, seats, seats_left, price_minor, currency, open, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        mode: { type: string, enum: [one, group] }
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        seats: { type: integer }
+        seats_left: { type: integer }
+        price_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        open: { type: boolean }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, status]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              status: { type: string }
+    TutoringOpenDay:
+      type: object
+      required: [date, day, label, times]
+      properties:
+        date: { type: string, format: date }
+        day: { type: string, description: "Mon" }
+        label: { type: string, description: "Dec 21" }
+        times:
+          type: array
+          items:
+            type: object
+            required: [starts_at, time, one, group_seats_left]
+            properties:
+              starts_at: { type: string, format: date-time }
+              time: { type: string, description: "9:00 AM" }
+              one: { type: boolean, description: Whether a 1:1 can still be booked at this hour }
+              group_seats_left: { type: integer, description: "Group class seats left at this hour; 0 when full, blocked or the teacher runs none" }
+              session:
+                type: object
+                description: "Set when this is a session the teacher created: it is booked at its own title, price and length"
+                required: [title, price_minor, minutes]
+                properties:
+                  title: { type: string }
+                  price_minor: { type: integer, format: int64 }
+                  minutes: { type: integer }
+    StorefrontPresence:
+      type: object
+      required: [online]
+      properties:
+        online: { type: boolean }
+    StorefrontFollow:
+      type: object
+      required: [following]
+      properties:
+        following: { type: boolean }
     Storefront:
       type: object
-      required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses]
+      required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses, online]
       properties:
+        online: { type: boolean, description: "The teacher has Maple open now: they reported in within the last 75 seconds" }
         handle: { type: string }
         name: { type: string }
         title: { type: string }
@@ -15342,21 +15974,39 @@ components:
           type: object
           nullable: true
           description: The teacher's one-to-one tutoring offer; null when they don't tutor on Maple
-          required: [subject, price_minor, currency, minutes, available]
+          required: [tutor_id, subject, price_minor, currency, minutes, available, group]
           properties:
+            tutor_id: { type: integer, format: int64, description: "Who to book (POST /api/v1/tutoring/times/)" }
             subject: { type: string }
             price_minor: { type: integer, format: int64 }
             currency: { type: string }
             minutes: { type: integer }
             available: { type: boolean }
+            group:
+              type: object
+              nullable: true
+              description: The teacher's small group class; null when they run none
+              required: [price_minor, minutes, seats]
+              properties:
+                price_minor: { type: integer, format: int64 }
+                minutes: { type: integer }
+                seats: { type: integer }
+            days:
+              type: array
+              description: "The times a visitor can book over the next five days from tomorrow, from the tutoring hours the teacher publishes, on the hour, in the teacher's time zone"
+              items: { $ref: "#/components/schemas/TutoringOpenDay" }
         figures:
           type: object
-          description: Counted, never stored
-          required: [students, rating, reviews]
+          description: Counted, with what is brought forward from before Maple's records
+          required: [students, rating, reviews, pass_rate, countries, courses, shorts]
           properties:
             students: { type: integer, format: int64, description: Learners taught in the teacher's classes or tutoring }
             rating: { type: number, description: "Mean tutoring rating to one decimal; 0 with none" }
             reviews: { type: integer, format: int64 }
+            pass_rate: { type: integer, format: int64, nullable: true, description: Percentage of exam sittings passed; null with none }
+            countries: { type: integer, format: int64, description: Countries the learners taught are from }
+            courses: { type: integer, format: int64, description: Subjects the teacher has listed }
+            shorts: { type: integer, format: int64, description: Maple Shorts the teacher has published }
         reviews:
           type: array
           description: The latest six tutoring reviews with words
@@ -15372,7 +16022,7 @@ components:
           type: array
           items:
             type: object
-            required: [slug, kind, title, meta, photo_url, price_ugx, was_ugx]
+            required: [slug, kind, title, meta, photo_url, price_ugx, was_ugx, lessons]
             properties:
               slug: { type: string }
               kind: { type: string, enum: [course, live, paper, bootcamp, short] }
@@ -15381,6 +16031,21 @@ components:
               photo_url: { type: string, nullable: true }
               price_ugx: { type: integer, format: int64 }
               was_ugx: { type: integer, format: int64, nullable: true }
+              lessons: { type: integer, description: Lessons in the course's outline; 0 without an outline }
+        upcoming:
+          type: array
+          description: What a visitor can join next, soonest first; open group tutoring sessions with seats left and the live classes the teacher hosts (on the public page only)
+          items:
+            type: object
+            required: [kind, id, title, starts_at, minutes, price_minor, currency]
+            properties:
+              kind: { type: string, enum: [group, live] }
+              id: { type: integer, format: int64, description: The tutoring session's id (group) or the open class's id (live) }
+              title: { type: string }
+              starts_at: { type: string, format: date-time }
+              minutes: { type: integer }
+              price_minor: { type: integer, format: int64, description: 0 for a free live class }
+              currency: { type: string }
     CourseDetail:
       type: object
       required: [item, page, teacher, rating_bars, review_list, related]
@@ -15548,15 +16213,26 @@ components:
         subject_name: { type: string }
     LearnerAccount:
       type: object
-      required: [full_name, school, learner_id, guardian, phone, daily_goal_minutes, study_time]
+      required: [full_name, school, learner_id, guardian, phone, daily_goal_minutes, study_time, settings]
       properties:
         full_name: { type: string }
+        settings: { $ref: "#/components/schemas/LearnerSettings" }
         school: { type: string, nullable: true }
         learner_id: { type: string, nullable: true }
         guardian: { type: string, nullable: true, description: "An approved guardian, e.g. Grace Nakato (mother)" }
         phone: { type: string, nullable: true, description: "Only the last digits, e.g. •••• 418" }
         daily_goal_minutes: { type: integer, enum: [15, 30, 45, 60], nullable: true }
         study_time: { type: string, enum: [before_school, after_school, evening, weekends], nullable: true }
+    LearnerSettings:
+      type: object
+      description: The learner's switches; Maple's defaults until they change one.
+      required: [low_data, wifi_only_downloads, study_reminders, squad_leaderboard, sms_from_teachers]
+      properties:
+        low_data: { type: boolean }
+        wifi_only_downloads: { type: boolean }
+        study_reminders: { type: boolean }
+        squad_leaderboard: { type: boolean }
+        sms_from_teachers: { type: boolean }
     LearnerAccountChanges:
       type: object
       description: The daily goal and study time come together, or both null to save only the name.
@@ -17501,15 +18177,27 @@ components:
             seconds_left: { type: integer }
     PracticeQuestion:
       type: object
-      required: [n, text, figure_url, figure_label, options, answer, domain, summary, steps, scheme, topic, walkthrough]
+      required: [n, text, figure_url, figure_label, options, domain, topic, solution]
       properties:
         n: { type: integer, description: Its number in the paper, from 1. }
         text: { type: string }
         figure_url: { type: string, nullable: true }
         figure_label: { type: string, description: What the figure shows, for screen readers. }
         options: { type: array, items: { type: string } }
-        answer: { type: integer, description: The right option, counted from 0. }
         domain: { type: string, enum: [knowledge, skills] }
+        topic:
+          type: object
+          required: [title, meta]
+          properties: { title: { type: string }, meta: { type: string } }
+        solution:
+          allOf: [{ $ref: "#/components/schemas/PracticeSolution" }]
+          nullable: true
+          description: Null until the learner has answered the question in this sitting.
+    PracticeSolution:
+      type: object
+      required: [answer, summary, steps, scheme, walkthrough]
+      properties:
+        answer: { type: integer, description: The right option, counted from 0. }
         summary: { type: string, description: The answer in one line. }
         steps:
           type: array
@@ -17521,10 +18209,6 @@ components:
             award: { type: string, description: "The mark awarded, e.g. B1." }
             answer: { type: string }
             notes: { type: array, items: { type: string } }
-        topic:
-          type: object
-          required: [title, meta]
-          properties: { title: { type: string }, meta: { type: string } }
         walkthrough:
           type: object
           nullable: true
@@ -17534,11 +18218,25 @@ components:
             seconds: { type: integer }
             caption: { type: string }
             board: { type: boolean, description: Whether the filmed board shows the worked steps. }
+    PracticeUnlocked:
+      type: object
+      required: [n, solution]
+      properties:
+        n: { type: integer }
+        solution: { $ref: "#/components/schemas/PracticeSolution" }
     LearnerHome:
       type: object
-      required: [goal, streak, reading, recorded, photos]
+      required: [goal, progress, streak, reading, recorded, photos]
       properties:
         goal: { $ref: "#/components/schemas/LearnerGoalTarget" }
+        progress:
+          type: object
+          required: [week_change]
+          properties:
+            week_change:
+              type: integer
+              nullable: true
+              description: How many points the learner's term average moved in the last week; null when nothing had been marked a week ago.
         streak:
           type: object
           required: [days, today]
@@ -17609,7 +18307,7 @@ components:
           required: [id, source, subject, topic, starts_at, duration_minutes, enrolled, meeting_link, thumb]
           properties:
             id: { type: integer, format: int64 }
-            source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring] }
+            source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring, tutoring_session] }
             subject: { type: string }
             topic: { type: string }
             starts_at: { type: string, format: date-time }
@@ -17673,7 +18371,7 @@ components:
             required: [id, source, title, subject, kind, starts_at, duration_minutes, now]
             properties:
               id: { type: string }
-              source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring] }
+              source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring, tutoring_session] }
               title: { type: string }
               subject: { type: string }
               kind: { type: string }
@@ -17853,7 +18551,7 @@ components:
         programs: { type: array, items: { $ref: "#/components/schemas/CompassProgram" } }
     Digest:
       type: object
-      required: [learner, levels, schools, week_start, expires_at, days, assessed, feedback, subjects, fees]
+      required: [learner, levels, schools, week_start, expires_at, days, assessed, feedback, subjects, fees, learner_photo, voice, photos, competencies, marks]
       properties:
         learner: { $ref: "#/components/schemas/ReportPerson" }
         levels: { type: array, items: { type: string } }
@@ -17886,6 +18584,57 @@ components:
             credited_minor: { type: integer, format: int64, description: Bursaries awarded against it }
             balance_minor: { type: integer, format: int64 }
             status: { type: string, enum: [issued, partially_paid, paid] }
+        learner_photo: { type: string, nullable: true, description: The child's picture }
+        voice:
+          type: object
+          nullable: true
+          description: The newest voice note one of the child's teachers left the family for the week
+          required: [teacher, role, teacher_photo, audio, duration_ms, transcript]
+          properties:
+            teacher: { type: string }
+            role: { type: string, description: "What they teach the child, such as S3 Mathematics Teacher" }
+            teacher_photo: { type: string, nullable: true }
+            audio: { type: string, description: A signed link to the recording }
+            duration_ms: { type: integer, format: int32 }
+            transcript: { type: string }
+        photos:
+          type: array
+          description: The newest photos (up to three) the child's teachers posted of their classes that week
+          items:
+            type: object
+            required: [photo, caption]
+            properties:
+              photo: { type: string, description: A signed link }
+              caption: { type: string }
+        competencies:
+          type: array
+          description: >-
+            The learning outcomes a teacher last assessed the child at Demonstrating, newest first: the key skills the
+            Skill Tree counts as mastered
+          items:
+            type: object
+            required: [title, topic, subject]
+            properties:
+              title: { type: string }
+              topic: { type: string }
+              subject: { type: string }
+        marks:
+          type: array
+          description: The child's mark in each subject for their newest term with marks
+          items:
+            type: object
+            required: [subject, score]
+            properties:
+              subject: { type: string }
+              score: { type: number, format: double, description: A percentage }
+    ClassPhoto:
+      type: object
+      required: [id, photo, caption, taken_on]
+      properties:
+        id: { type: integer, format: int64 }
+        photo: { type: string, description: A signed link }
+        caption: { type: string }
+        taken_on: { type: string, format: date }
     Certificate:
       type: object
       required: [code, holder, title, issuer, issued_on, competencies, status]
@@ -18221,10 +18970,25 @@ components:
         registrations:
           type: object
           additionalProperties: { type: string, enum: [registered, interested] }
+    ShortComment:
+      type: object
+      required: [id, author, body, at]
+      properties:
+        id: { type: integer, format: int64 }
+        author: { type: string, description: "First name and initial, e.g. Daniel O." }
+        body: { type: string }
+        at: { type: string, format: date-time }
+    ShortComments:
+      type: object
+      required: [count, comments]
+      properties:
+        count: { type: integer, format: int64, description: "Every comment, those brought forward included" }
+        comments: { type: array, items: { $ref: "#/components/schemas/ShortComment" } }
     SiteShorts:
       type: object
-      required: [topics, promises, hero_photo_url, clips]
+      required: [course_slug, topics, promises, hero_photo_url, clips]
       properties:
+        course_slug: { type: string, description: "The course the viewer's Full subject link opens; empty hides it" }
         topics: { type: array, items: { type: string }, description: "The topic chips; the first is For You, which shows every clip" }
         promises: { type: array, items: { type: string } }
         hero_photo_url: { type: string, nullable: true }
@@ -18232,7 +18996,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, title, topic, board, level, subject, type, language, teacher, teacher_title, meta, caption, tint, emoji, description, tags, photo_url]
+            required: [id, title, topic, board, level, subject, type, language, teacher, teacher_title, meta, caption, tint, emoji, description, tags, photo_url, views, likes, comments]
             properties:
               id: { type: string }
               title: { type: string }
@@ -18257,6 +19021,9 @@ components:
               description: { type: string }
               tags: { type: array, items: { type: string } }
               photo_url: { type: string, nullable: true }
+              views: { type: integer, format: int64 }
+              likes: { type: integer, format: int64 }
+              comments: { type: integer, format: int64 }
     SiteHelp:
       type: object
       required: [topics]
@@ -22668,9 +23435,10 @@ components:
           items: { $ref: "#/components/schemas/Lesson" }
     LiveHostConsole:
       type: object
-      required: [session, level, learners, materials]
+      required: [session, class, level, learners, materials]
       properties:
         session: { $ref: "#/components/schemas/LiveSession" }
+        class: { type: string, description: "The class's title, such as O-Level Mathematics" }
         level: { type: string, description: "The class level's name, or empty" }
         learners:
           type: array
@@ -22730,7 +23498,7 @@ components:
         learners: { type: integer, description: Different learners who attended }
     LiveSession:
       type: object
-      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level, period]
+      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, short_title, hostName, subject, level, period]
       properties:
         id: { type: integer, format: int64 }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
@@ -22745,6 +23513,7 @@ components:
         artifact_sync_status: { type: string, enum: [none, pending, syncing, completed, failed] }
         lesson: { type: integer, format: int64 }
         title: { type: string }
+        short_title: { type: string, description: "The lesson's name on a phone's schedule, such as S3 Maths · Quadratics; empty for the full name" }
         description: { type: [string, "null"] }
         hostName: { type: string }
         subject: { type: string }
@@ -23298,6 +24067,62 @@ components:
         images: { type: array, items: { type: string, format: uuid } }
         resource: { type: object, required: [name], properties: { media: { type: string, format: uuid }, name: { type: string }, size: { type: string }, kind: { type: string } } }
         concept: { $ref: "#/components/schemas/NetConcept" }
+        key_concepts: { type: array, maxItems: 6, items: { type: string, maxLength: 40 }, description: A question's key concepts; the teacher's review counts the answers that mention each }
+    NetQuestionReview:
+      type: object
+      required: [question, progress, insights, answers]
+      properties:
+        question:
+          type: object
+          required: [id, title, body, subject, level_name, class_name, status, due_at, answers_visible, key_concepts, picture_url, created_at]
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            body: { type: string }
+            subject: { type: string }
+            level_name: { type: string }
+            class_name: { type: string, description: The class it went to; empty for a question to a whole level }
+            status: { type: string, enum: [open, closed] }
+            due_at: { type: [string, "null"], format: date-time }
+            answers_visible: { type: string, enum: [teacher_only, after_answer, open] }
+            key_concepts: { type: array, items: { type: string } }
+            picture_url: { type: [string, "null"], description: The question's picture, a signed link }
+            created_at: { type: string, format: date-time }
+        progress:
+          type: object
+          required: [audience, answered, reviewed, needs_feedback, not_answered, reminded_at]
+          properties:
+            audience: { type: [integer, "null"], description: Learners the question went to; null for a question to all of Maple at a level }
+            answered: { type: integer }
+            reviewed: { type: integer, description: Answers with the teacher's feedback }
+            needs_feedback: { type: integer }
+            not_answered: { type: [integer, "null"] }
+            reminded_at: { type: [string, "null"], format: date-time }
+        insights:
+          type: array
+          items:
+            type: object
+            required: [concept, count, answers]
+            properties:
+              concept: { type: string }
+              count: { type: integer }
+              answers: { type: array, items: { type: integer, format: int64 }, description: The answers that mention it }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [id, learner_name, photo_url, body, helpful, feedback, feedback_at, feedback_draft, feedback_files, created_at]
+            properties:
+              id: { type: integer, format: int64 }
+              learner_name: { type: string }
+              photo_url: { type: [string, "null"] }
+              body: { type: string }
+              helpful: { type: boolean }
+              feedback: { type: string }
+              feedback_at: { type: [string, "null"], format: date-time }
+              feedback_draft: { type: string, description: Feedback the teacher started and hasn't sent }
+              feedback_files: { type: array, items: { $ref: "#/components/schemas/NetFeedbackFile" } }
+              created_at: { type: string, format: date-time }
     NetworkLearning:
       type: object
       required: [classmates, today, badges]
@@ -23325,11 +24150,12 @@ components:
             projects: { type: boolean }
     NetPost:
       type: object
-      required: [id, kind, scope, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following, shares, concept]
+      required: [id, kind, scope, class, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following, shares, concept]
       properties:
         id: { type: integer, format: int64 }
         kind: { type: string, enum: [post, question, project, idea, resource, event, vacancy] }
         scope: { type: string, enum: [class, school_level, maple_level, teachers, public] }
+        class: { type: integer, nullable: true, description: The class a class-scoped post was posted to; null for a wider audience. }
         status: { type: string, enum: [published, pending] }
         subject: { type: string }
         title: { type: string }
@@ -23396,7 +24222,7 @@ components:
               tone: { type: string, enum: [blue, amber, green, teal, rose] }
     NetAnswer:
       type: object
-      required: [id, learner_name, mine, body, helpful, feedback, feedback_at, created_at]
+      required: [id, learner_name, mine, body, helpful, feedback, feedback_at, feedback_files, created_at]
       properties:
         id: { type: integer, format: int64 }
         learner_name: { type: string }
@@ -23405,7 +24231,19 @@ components:
         helpful: { type: boolean }
         feedback: { type: string }
         feedback_at: { type: [string, "null"], format: date-time }
+        feedback_files: { type: array, items: { $ref: "#/components/schemas/NetFeedbackFile" }, description: Only on the reader's own answer, or to the asking teacher }
         created_at: { type: string, format: date-time }
+    NetFeedbackFile:
+      type: object
+      description: A voice note or file sent with feedback, by a link that expires
+      required: [kind, media, name, url, content_type, duration_ms]
+      properties:
+        kind: { type: string, enum: [voice, file] }
+        media: { type: string, format: uuid }
+        name: { type: string }
+        url: { type: string }
+        content_type: { type: string }
+        duration_ms: { type: [integer, "null"] }
     NetComment:
       type: object
       required: [id, author_name, author_role, body, status, created_at]
@@ -23431,10 +24269,11 @@ components:
         created_at: { type: string, format: date-time }
     OpenClass:
       type: object
-      required: [id, title, subject, kind, host, host_name, photo_url, domain, starts_at, ends_at, saved, board, level, class_photo_url, learners]
+      required: [id, title, short_title, subject, kind, host, host_name, photo_url, domain, starts_at, ends_at, saved, board, level, class_photo_url, learners, watching]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
+        short_title: { type: string, description: "The class's name on a phone's schedule; empty for the full name" }
         subject: { type: string }
         kind: { type: string, enum: [class, help] }
         host: { type: [integer, "null"], format: int64 }
@@ -23448,6 +24287,7 @@ components:
         level: { type: string, description: The class level it is for, such as S3, or empty }
         class_photo_url: { type: [string, "null"], description: The class's own picture }
         learners: { type: integer, description: Learners who added it to their calendar }
+        watching: { type: integer, description: "Learners who joined the class's room, once each" }
     Reminder:
       type: object
       required: [item, title, starts_at, send_at, sent_at]
@@ -23577,7 +24417,7 @@ components:
         enrolled: { type: boolean }
     BootcampSession:
       type: object
-      required: [id, bootcamp, bootcamp_title, subject, position, title, short, host_name, starts_at, ends_at, attended, replay_url]
+      required: [id, bootcamp, bootcamp_title, subject, position, title, short, detail, host_name, starts_at, ends_at, attended, replay_url]
       properties:
         id: { type: integer, format: int64 }
         bootcamp: { type: integer, format: int64 }
@@ -23586,6 +24426,7 @@ components:
         position: { type: integer }
         title: { type: string }
         short: { type: string }
+        detail: { type: string, description: "The line under the session's name, such as S3 CBC Double Period (80 min); empty for the default" }
         host_name: { type: string }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
@@ -23621,7 +24462,7 @@ components:
         minutes: { type: integer }
         price_minor: { type: integer, format: int64 }
         currency: { type: string }
-        status: { type: string, enum: [awaiting_payment, payment_failed, requested, booked, done, cancelled], description: "awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)" }
+        status: { type: string, enum: [invited, awaiting_payment, payment_failed, requested, booked, done, cancelled], description: "invited when the teacher added the learner to their session (pay to confirm the place); awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)" }
         meeting_link: { type: string }
         payer: { type: integer, format: int64, description: "Who paid when it wasn't the learner (a parent booking for their child), else 0" }
     WalletEntry:
@@ -25362,7 +26203,7 @@ components:
         byos_transactions: { type: integer, format: int64 }
     MapleIntegrations:
       type: object
-      required: [as_of, integrations, imports, webhooks, exceptions, open_exceptions, sync_log, audit, schedule, synced_ytd]
+      required: [as_of, integrations, imports, webhooks, exceptions, open_exceptions, sync_log, audit, schedule, synced_ytd, synced_last_year]
       properties:
         as_of: { type: string, format: date }
         integrations:
@@ -25405,6 +26246,7 @@ components:
             properties: { at: { type: string, format: date-time }, by: { type: string }, line: { type: string } }
         schedule: { type: string }
         synced_ytd: { type: integer, format: int64 }
+        synced_last_year: { type: integer, format: int64, description: "Last year's syncs from 1 January to the same day; the YTD tile's change compares with it." }
     MapleIntegrationException:
       type: object
       required: [id, at, source, issue, status, attempts, log]
@@ -26366,10 +27208,14 @@ components:
         expires_at: { type: string, format: date-time }
     PayLink:
       type: object
-      required: [school, learner, invoice, term, currency, total_minor, paid_minor, credited_minor, balance_minor, status, due_date, lines, methods, expires_at]
+      required: [school, learner, learner_photo, level, guardian, academic_year, invoice, term, currency, total_minor, paid_minor, credited_minor, balance_minor, status, due_date, lines, methods, expires_at]
       properties:
         school: { type: string }
         learner: { type: string }
+        learner_photo: { type: string, nullable: true, description: "Where the site serves the learner's photo, when one is stored" }
+        level: { type: string, description: "The billed class's level, such as S3, or empty" }
+        guardian: { type: string, description: "The guardian whose link to the learner the school approved, or empty" }
+        academic_year: { type: string, description: "The year the invoice's term starts in, or empty" }
         invoice: { type: string, description: The invoice number }
         term: { type: string, description: "The invoice's term, or empty" }
         currency: { type: string }
@@ -26439,6 +27285,90 @@ components:
         debit_minor: { type: integer, format: int64 }
         credit_minor: { type: integer, format: int64 }
         balance_minor: { type: integer, format: int64 }
+    MonthlyReport:
+      type: object
+      required: [child_id, child_name, month, month_name, mastered, improvements, feedback, support]
+      properties:
+        child_id: { type: integer, format: int64 }
+        child_name: { type: string, description: The child's first name }
+        month: { type: string, example: "2026-12" }
+        month_name: { type: string, example: "December 2026" }
+        mastered:
+          type: array
+          description: >-
+            Key skills newly mastered in the month: on a topic with no learning outcomes the engine's newly mastered
+            skills (topic is the skill's topic), then the outcomes first assessed at Demonstrating (topic is the
+            outcome's words)
+          items: { $ref: "#/components/schemas/ReportSkill" }
+        improvements:
+          type: array
+          items:
+            type: object
+            required: [subject, from_pct, to_pct]
+            properties:
+              subject: { type: string }
+              from_pct: { type: number }
+              to_pct: { type: number }
+        feedback:
+          type: array
+          items:
+            type: object
+            required: [subject, work, teacher, comment, date]
+            properties:
+              subject: { type: string }
+              work: { type: string }
+              teacher: { type: string }
+              comment: { type: string }
+              date: { type: string, format: date }
+        support: { type: array, items: { $ref: "#/components/schemas/ReportSkill" } }
+    ReportSkill:
+      type: object
+      required: [subject, topic]
+      properties:
+        subject: { type: string }
+        topic: { type: string }
+    TermProgress:
+      type: object
+      description: >-
+        What the child did with a term, from their records: live classes held for them and attended, Skill Tree
+        skills mastered in it, marked work passed (at the mastery policy's pass mark) out of all marked, textbooks
+        finished, and the subject whose mark rose most with a topic to ask them about.
+      required: [child_id, child_name, child_full_name, level, term, terms, live_attended, live_held, skills_mastered, assignments_passed, assignments_marked, books_read, highlight, home_prompt]
+      properties:
+        child_id: { type: integer, format: int64 }
+        child_name: { type: string, description: The child's first name }
+        child_full_name: { type: string }
+        level: { type: string, description: "The child's class level (\"Senior 3\")" }
+        term: { $ref: "#/components/schemas/TermRef" }
+        terms: { type: array, description: The school's terms, newest first, items: { $ref: "#/components/schemas/TermRef" } }
+        live_attended: { type: integer }
+        live_held: { type: integer }
+        skills_mastered:
+          type: integer
+          description: >-
+            The key skills the child's Skill Tree shows mastered: while the term is under way, the learning outcomes a
+            teacher last assessed at Demonstrating and, on a topic with no outcomes, the skills the engine reads as
+            mastered; for a past term, the skills the engine read as newly mastered in it
+        assignments_passed: { type: integer }
+        assignments_marked: { type: integer }
+        books_read: { type: integer }
+        highlight:
+          type: object
+          nullable: true
+          required: [subject, from_pct, to_pct]
+          properties:
+            subject: { type: string }
+            from_pct: { type: number }
+            to_pct: { type: number }
+        home_prompt: { type: string, description: "Empty when there's no recent passed work to ask about" }
+    TermRef:
+      type: object
+      required: [id, name, start, end]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
     Statement:
       type: object
       required: [school, student, balance_minor, lines]
@@ -27037,7 +27967,7 @@ components:
       allOf:
         - { $ref: "#/components/schemas/TeacherCourseSummary" }
         - type: object
-          required: [description, objectives, modules, price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate, cover_file_id, cover_url, review_note, item_id, published_at, checks]
+          required: [description, objectives, modules, price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate, cover_file_id, cover_url, preview, sample_question, review_note, item_id, published_at, checks]
           properties:
             review_note: { type: string, description: "The reviewer's note when the quality check asked for a fix or removed the course" }
             description: { type: string }
@@ -27052,6 +27982,23 @@ components:
             certificate: { type: string, enum: [all_modules, final_quiz, none] }
             cover_file_id: { type: integer, format: int64, nullable: true }
             cover_url: { type: string, nullable: true, description: Signed link to the cover image }
+            preview:
+              type: object
+              description: The course's first video, as Studio's review previews it
+              required: [poster_url, seconds]
+              properties:
+                poster_url: { type: string, nullable: true, description: Signed link to the video's poster }
+                seconds: { type: integer, minimum: 0, description: The video's length; 0 with no video }
+            sample_question:
+              type: object
+              nullable: true
+              description: The course's first question, as Studio's review shows it
+              required: [id, question, answer, options]
+              properties:
+                id: { type: integer, format: int64 }
+                question: { type: string }
+                answer: { type: string }
+                options: { type: array, items: { type: string } }
             item_id: { type: integer, format: int64, nullable: true, description: The catalogue item once published }
             published_at: { type: string, format: date-time, nullable: true }
             checks: { $ref: "#/components/schemas/TeacherCourseChecks" }

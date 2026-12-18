@@ -54,6 +54,17 @@ type teacherGradingSeed struct {
 	assets map[string]string
 }
 
+// ungraded is how many of the queue's papers have no grade record once seeded: all but the graded ones with a score.
+func (g teacherGradingSeed) ungraded() int {
+	n := 0
+	for _, sub := range g.subs {
+		if sub.status != "graded" || sub.score == nil {
+			n++
+		}
+	}
+	return n
+}
+
 // sampleSubmittedAt reads the sample's "Submitted 28 Oct, 10:14 AM" on Kampala's clock in the given year.
 func sampleSubmittedAt(label string, year int) (time.Time, error) {
 	text := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(label), "Submitted"))
@@ -173,7 +184,7 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 				VALUES ('assignment', 'teacher', 100.00, $1, $2, $3, true, $4, $5)
 				RETURNING id
 			`, now.Add(-5*24*time.Hour), teacherID, g.prompt,
-				g.title, now.Add(3*24*time.Hour)).Scan(&assessmentID); err != nil {
+				g.title, graderDue(cards, g.title, now)).Scan(&assessmentID); err != nil {
 				return fmt.Errorf("create speed-grader assessment: %w", err)
 			}
 		} else if err != nil {
@@ -181,9 +192,9 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 		} else {
 			if _, err := tx.Exec(ctx, `
 				UPDATE assessments_assessment
-				SET instructions = $2, due_at = COALESCE(due_at, $3), is_published = true
+				SET instructions = $2, due_at = $3, is_published = true
 				WHERE id = $1
-			`, assessmentID, g.prompt, now.Add(3*24*time.Hour)); err != nil {
+			`, assessmentID, g.prompt, graderDue(cards, g.title, now)); err != nil {
 				return fmt.Errorf("update speed-grader assessment: %w", err)
 			}
 		}
@@ -287,6 +298,16 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 }
 
 // teacherAssignmentCard is one of the sample's cards on the Assignments board (teacher.assignmentBuilder.assignments).
+// graderDue is when the grader's set falls due: its board card's date, or in three days when the board has no card.
+func graderDue(cards []teacherAssignmentCard, title string, now time.Time) time.Time {
+	for _, c := range cards {
+		if c.title == title {
+			return c.dueAt
+		}
+	}
+	return now.Add(3 * 24 * time.Hour)
+}
+
 type teacherAssignmentCard struct {
 	title, instructions string
 	maxScore            int
@@ -342,14 +363,15 @@ func teacherAssignmentCardsFromExport(raw json.RawMessage, now time.Time) ([]tea
 }
 
 // seedTeacherAssignmentCards gives the teacher the board's cards. A card whose assignment another sample already
-// stored (Problem Sets 1 and 2) only takes the card's format and viva, so that sample's dates and wording stand.
+// stored (Problem Sets 1 and 2) only takes the card's format and viva, so that sample's dates and wording stand, and
+// its place on the board, which lists the newest first.
 func seedTeacherAssignmentCards(ctx context.Context, tx pgx.Tx, teacherID int64, cards []teacherAssignmentCard, now time.Time) error {
 	for i, c := range cards {
 		cfg, _ := json.Marshal(map[string]any{"format": c.format, "require_viva": c.viva})
 		tag, err := tx.Exec(ctx, `
-			UPDATE assessments_assessment SET builder_config = builder_config || $3::jsonb
+			UPDATE assessments_assessment SET builder_config = builder_config || $3::jsonb, created_at = $4
 			WHERE id = (SELECT id FROM assessments_assessment WHERE created_by_id = $1 AND title = $2 ORDER BY id LIMIT 1)
-		`, teacherID, c.title, cfg)
+		`, teacherID, c.title, cfg, now.Add(-time.Duration(i+1)*time.Hour))
 		if err != nil {
 			return fmt.Errorf("update assignment %q: %w", c.title, err)
 		}

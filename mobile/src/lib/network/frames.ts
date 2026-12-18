@@ -281,6 +281,7 @@ const teacherSpace: FeedFrame = {
       items: nav([
         ['home', 'Home', 'home', '/network/teaching'],
         ['classes', 'My Classes', 'people', '/teach/learners'],
+        // The design teacher's open questions, as her space's Active Questions counts them.
         ['qa', 'Q&A with Learners', 'help', '/network/teaching', 12],
         ['projects', 'Projects & Assignments', 'clipboard', '/teach/assignments/new'],
         ['ideas', 'Teaching Ideas', 'sparkle', '/network'],
@@ -289,7 +290,8 @@ const teacherSpace: FeedFrame = {
         ['pd', 'Professional Development', 'chart', '/network'],
         ['opportunities', 'Teaching Opportunities', 'briefcase', '/learn/schools'],
         ['events', 'Events', 'calendar', '/teach/calendar'],
-        ['messages', 'Messages', 'chat', '/messages'],
+        // The design teacher's four unread conversations, as her live menu and the top bar's chat count them.
+        ['messages', 'Messages', 'chat', '/messages', 4],
       ]),
     },
   ],

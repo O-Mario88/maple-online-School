@@ -82,6 +82,16 @@ const sampleApi: ApiTeacherHome = {
 };
 
 describe('teacherDashboardFromApi', () => {
+  it("offers the design's four Quick Actions: Create Assignment, Send Message, Open Resources and View Analytics", () => {
+    const d = teacherDashboardFromApi(sampleApi, 'Sarah', 'http://localhost:8088', NOW);
+    expect(d.quick.map((q) => [q.label, q.icon, q.go])).toEqual([
+      ['Create Assignment', 'notes', '/new-assignment'],
+      ['Send Message', 'chat', '/messages/new'],
+      ['Open Resources', 'book', '/learn/library'],
+      ['View Analytics', 'chart', 'analytics'],
+    ]);
+  });
+
   test('maps next class, assets, action queue, flagged learners and earnings from the API', () => {
     const d = teacherDashboardFromApi(sampleApi, 'Sarah', 'http://localhost:8088', NOW);
     expect(d.firstName).toBe('Sarah');
@@ -97,6 +107,17 @@ describe('teacherDashboardFromApi', () => {
     expect(d.earnings.changePct).toBe(12);
     expect(d.schedule).toHaveLength(2);
     expect(d.schedule[0].live).toBe('In 25 min');
+  });
+
+  test('writes the next class, the schedule and the action queue as the approved design does', () => {
+    const d = teacherDashboardFromApi(sampleApi, 'Sarah', '', NOW);
+    expect(d.nextClass?.timeRange).toBe('10:00 AM – 11:00 AM (1 hour)');
+    expect(d.schedule[0].time).toBe('10:00 AM – 11:00 AM');
+    const item = (id: string) => d.queue.find((q) => q.id === id)!;
+    expect(item('grade')).toMatchObject({ title: 'Grade 12 submissions', detail: '12 submissions waiting', tag: '3 overdue', tone: 'red' });
+    expect(item('support').detail).toBe('5 students struggling');
+    expect(item('messages')).toMatchObject({ detail: '8 new messages', tag: '8 new', tone: 'red' });
+    expect(item('tomorrow')).toMatchObject({ detail: 'O-Level Science: Photosynthesis', tag: 'Due today', tone: 'red', icon: 'notes' });
   });
 
   test('handles a brand-new independent teacher with zero records cleanly', () => {

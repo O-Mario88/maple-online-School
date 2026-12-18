@@ -205,8 +205,7 @@ export const assignmentBuilder = {
   assignments: [
     {
       title: 'Quadratic Equations – Problem Set 2',
-      instructions:
-        'Solve the following quadratic equations. Show your working clearly and upload a photo or PDF of your solutions. You may also submit a short video explanation (optional).',
+      instructions: 'Solve all 3 quadratic equations showing each factorisation or quadratic formula step clearly.',
       maxScore: 100,
       published: true,
       format: 'homework',
@@ -234,7 +233,7 @@ export const assignmentBuilder = {
       format: 'homework',
       requireViva: true,
       rubricCount: 5,
-      dueInDays: 1,
+      dueInDays: -2,
       dueTime: '23:59',
     },
     {
@@ -246,6 +245,18 @@ export const assignmentBuilder = {
       requireViva: false,
       rubricCount: 3,
       dueInDays: 14,
+      dueTime: '17:00',
+    },
+    // The quiz Sarah marked on time, which Earnings' On-Time Delivery badge counts (its seed stores the hand-ins).
+    {
+      title: 'Quadratic Equations Check',
+      instructions: 'Solve each equation and show your working.',
+      maxScore: 20,
+      published: true,
+      format: 'quiz',
+      requireViva: false,
+      rubricCount: 0,
+      dueInDays: -11,
       dueTime: '17:00',
     },
   ] as SampleAssignmentCard[],

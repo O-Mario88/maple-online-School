@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -70,7 +72,8 @@ func newLibraryWorld(t *testing.T) libraryWorld {
 	t.Helper()
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(w.Pool, library.NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
+	NewHandler(w.Pool, library.NewPostgresStore(w.Pool), w.Auth.RequireUser).
+		WithMedia(media.NewPhotoLinks(w.Pool, media.NewSigner([]byte("media-test-key-media-test-key-1234"), time.Hour))).Mount(r)
 	w.Router = r
 	school := w.School("Subjects School")
 	l := libraryWorld{w: w, school: school, teacher: w.Person("teacher", "teacher", school), learner: w.Person("student", "student", school)}

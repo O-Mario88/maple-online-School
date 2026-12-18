@@ -178,6 +178,53 @@ func TestAPostCountsItsSharesAndWhatItBroughtFromBefore(t *testing.T) {
 	}
 }
 
+func TestAQuestionCountsTheAnswersItBroughtFromBefore(t *testing.T) {
+	x := newWorld(t)
+	_, p := x.post(x.teacher, map[string]any{"kind": "question", "scope": "maple_level", "level": x.p5, "subject": "Science", "body": "Why do leaves fall?"})
+	id := testkit.ID(p)
+	if _, err := x.Pool.Exec(context.Background(), `UPDATE net_posts SET answers_before = 40 WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := x.Call(x.learner, http.MethodPost, fmt.Sprintf("/api/v1/network/posts/%d/answers/", id), map[string]any{"body": "Less light in autumn."}); code != http.StatusCreated {
+		t.Fatalf("a learner answers: %d", code)
+	}
+	if got := feedPost(t, x, x.teacher, id); got["answers"] != float64(41) {
+		t.Errorf("answers with those from before: %v", got["answers"])
+	}
+}
+
+func TestAClassQuestionNamesItsClass(t *testing.T) {
+	x := newWorld(t)
+	_, q := x.post(x.teacher, map[string]any{"kind": "question", "scope": "class", "class": x.classP5, "subject": "Science", "body": "Why do leaves fall?"})
+	if got := feedPost(t, x, x.teacher, testkit.ID(q)); got["class"] != float64(x.classP5) {
+		t.Errorf("a class's question names the class it was asked in: %v", got["class"])
+	}
+	_, open := x.post(x.teacher, map[string]any{"kind": "question", "scope": "maple_level", "level": x.p5, "subject": "Science", "body": "Why is the sky blue?"})
+	if got := feedPost(t, x, x.teacher, testkit.ID(open)); got["class"] != nil {
+		t.Errorf("a level's question names no class: %v", got["class"])
+	}
+}
+
+func TestTheMineTabHasAllOfTheViewersOwnPostsAndNoOneElses(t *testing.T) {
+	x := newWorld(t)
+	for i := range 35 {
+		if code, p := x.post(x.teacher, map[string]any{"kind": "question", "scope": "maple_level", "level": x.p5, "subject": "Science", "body": fmt.Sprintf("Question %d", i)}); code != http.StatusCreated {
+			t.Fatalf("post %d: %d %v", i, code, p)
+		}
+	}
+	_, theirs := x.post(x.learner, map[string]any{"kind": "question", "scope": "maple_level", "level": x.p5, "subject": "Science", "body": "A learner's question"})
+	_, mine := x.Call(x.teacher, http.MethodGet, "/api/v1/network/feed/?tab=mine", nil)
+	rows := mine["results"].([]any)
+	if len(rows) != 35 {
+		t.Errorf("all 35 of the teacher's own posts, past the feed's page: %d", len(rows))
+	}
+	for _, r := range rows {
+		if r.(map[string]any)["id"] == float64(testkit.ID(theirs)) {
+			t.Errorf("someone else's post is on the teacher's own tab")
+		}
+	}
+}
+
 func TestATeachersConceptMapIsKeptWithTheirResource(t *testing.T) {
 	x := newWorld(t)
 	concept := map[string]any{"centre": "Ecosystems", "nodes": []map[string]any{{"label": "Food Chains", "tone": "rose"}, {"label": "Energy Flow", "tone": "amber"}}}

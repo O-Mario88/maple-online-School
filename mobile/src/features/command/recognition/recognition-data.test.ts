@@ -54,6 +54,7 @@ const SAMPLE: ApiRecognitionPage = {
     deferred: [115, 120],
   },
   upcoming: [{ date: 'Nov 1, 2026', amount: 482_600_000 }],
+  last_year: { cash: 5_000_000_000, earned: 4_000_000_000 },
 };
 
 describe('recognitionBooks and recognitionCsv', () => {
@@ -68,6 +69,15 @@ describe('recognitionBooks and recognitionCsv', () => {
     expect(books.position.opening).toBe(1_320_400_000);
     expect(books.upcoming[0].date).toBe('Nov 1, 2026');
     expect(books.policy).toHaveLength(5);
+  });
+
+  it("shows the YTD tiles' change on last year's figures", () => {
+    const books = recognitionBooks(SAMPLE, 'http://localhost:8080');
+    expect(books.recStats[0]).toMatchObject({ delta: '18.4%' });
+    expect(books.recStats[1]).toMatchObject({ delta: '9.7%' });
+    const none = recognitionBooks({ ...SAMPLE, last_year: { cash: 0, earned: 0 } }, 'http://localhost:8080');
+    expect(none.recStats[0].delta).toBeUndefined();
+    expect(none.recStats[1].delta).toBeUndefined();
   });
 
   it('builds a clean CSV export of recognition schedules', () => {

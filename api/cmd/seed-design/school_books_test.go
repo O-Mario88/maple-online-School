@@ -10,7 +10,7 @@ import (
 func TestTheEntryTheSampleReversesIsStoredFirst(t *testing.T) {
 	refund := sampleEntry{ID: "JE-1024", Date: "2026-10-21", Status: "Reversing", Reverses: "JE-1018", CreatedBy: "Mary N.",
 		Lines: []sampleLine{{Account: "4101", Debit: 300_000}, {Account: "1001", Credit: 300_000}}}
-	out, err := withReversed([]sampleEntry{refund})
+	out, err := withReversed([]sampleEntry{refund}, "2026-10-15")
 	if err != nil || len(out) != 2 {
 		t.Fatalf("withReversed = %v, %v", out, err)
 	}
@@ -19,8 +19,21 @@ func TestTheEntryTheSampleReversesIsStoredFirst(t *testing.T) {
 		original.Lines[0] != (sampleLine{Account: "4101", Credit: 300_000}) || original.Lines[1] != (sampleLine{Account: "1001", Debit: 300_000}) {
 		t.Errorf("the original is the refund swapped, a week before: %+v", original)
 	}
-	if again, _ := withReversed(out); len(again) != 2 {
+	if again, _ := withReversed(out, "2026-10-15"); len(again) != 2 {
 		t.Error("an original the sample lists is not added twice")
+	}
+}
+
+// The term's list shows the design's ten entries; the fees the refund reverses were paid the term before.
+func TestTheReversedOriginalFallsBeforeTheOpenTerm(t *testing.T) {
+	refund := sampleEntry{ID: "JE-1024", Date: "2026-10-21", Status: "Reversing", Reverses: "JE-1018", CreatedBy: "Mary N.",
+		Lines: []sampleLine{{Account: "4101", Debit: 300_000}, {Account: "1001", Credit: 300_000}}}
+	out, err := withReversed([]sampleEntry{refund}, "2026-10-10")
+	if err != nil || len(out) != 2 || out[1].Date != "2026-10-09" {
+		t.Fatalf("the original is dated the day before the term: %+v, %v", out, err)
+	}
+	if !inTerm(out[0], "2026-10-10") || inTerm(out[1], "2026-10-10") {
+		t.Error("only the term's own entries count towards its figures")
 	}
 }
 
@@ -74,5 +87,19 @@ func TestTheSamplesReceiptIsAPDFOfTheEntry(t *testing.T) {
 		if !strings.Contains(pdf, want) {
 			t.Errorf("the receipt shows %q", want)
 		}
+	}
+}
+
+// Fees billed and paid by the later steps post to the chart too; the opening takes them back out, so each account
+// still shows the design's balance (its opening and the design's own entries).
+func TestTheOpeningTakesOutWhatOtherStepsPosted(t *testing.T) {
+	if got := designedOpening(85_000_000, "income", 0, 10_570_000); got != 74_430_000 {
+		t.Errorf("income billed by the fees step: opening %d, want 74,430,000", got)
+	}
+	if got := designedOpening(12_500_000, "asset", 10_570_000, 4_010_000); got != 5_940_000 {
+		t.Errorf("fees receivable billed and paid: opening %d, want 5,940,000", got)
+	}
+	if got := designedOpening(38_200_000, "liability", 0, 1_200_000); got != 37_000_000 {
+		t.Errorf("a bill approved into payables: opening %d, want 37,000,000", got)
 	}
 }

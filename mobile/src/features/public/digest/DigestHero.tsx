@@ -9,7 +9,7 @@ import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
 
-import type { DigestView } from './digest-data';
+import { type DigestView, initialsOf } from './digest-data';
 
 type Digest = DigestView;
 
@@ -37,13 +37,6 @@ export function DigestHeader({ validUntil, wide }: { validUntil: string; wide: b
   );
 }
 
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
 
 /** "Weekly Learning Digest" over the learner's photo, with the child card, stats and teacher's quote. */
 export function DigestHero({ d, wide }: { d: Digest; wide: boolean }) {

@@ -53,6 +53,10 @@ type Store interface {
 	AddPayLink(ctx context.Context, invoice int64, tokenHash []byte, by int64, expires time.Time) (time.Time, error)
 	PayLink(ctx context.Context, tokenHash []byte) (PayLink, error)
 	SchoolPayments(ctx context.Context, school int64, page httpx.Page) ([]Payment, int64, error)
+	// InvoicePayments are an invoice's settled payments, newest first.
+	InvoicePayments(ctx context.Context, invoice int64) ([]Payment, error)
+	// StatementNames are the learner and school a printed statement names.
+	StatementNames(ctx context.Context, school, student int64) (studentName, schoolName string, err error)
 	RemindArrears(ctx context.Context, school int64) (Reminders, error)
 	Installments(ctx context.Context, school int64, term *int64) ([]Installment, error)
 	SetInstallments(ctx context.Context, school, term int64, items []NewInstallment) ([]Installment, error)
@@ -124,6 +128,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"students/{id}/statement/", h.statement)
 		r.Get(prefix+"students/{id}/ledger/", h.ledger)
 		r.Get(prefix+"students/{id}/ledger/export/", h.ledgerExport)
+		h.mountFamilyDocuments(r)
 		r.Get(prefix+"summary/", h.summary)
 		r.Get(prefix+"brought-forward/", h.broughtForward)
 		r.Get(prefix+"export.csv", h.export)

@@ -75,7 +75,7 @@ export function integrationsOps(a: IntegrationsApi): IntegrationsView {
   return {
     ops: {
       integrations,
-      intStats: { syncedYtd: a.synced_ytd, banks: count('Bank Feed'), gateways: count('Payment Gateway'), exports: count('Accounting Export'), webhooks: a.webhooks.length, exceptions: a.open_exceptions },
+      intStats: { syncedYtd: a.synced_ytd, syncedLastYear: a.synced_last_year, banks: count('Bank Feed'), gateways: count('Payment Gateway'), exports: count('Accounting Export'), webhooks: a.webhooks.length, exceptions: a.open_exceptions },
       imports: a.imports,
       webhooks: a.webhooks,
       exceptions: a.exceptions.map(exceptionOf),

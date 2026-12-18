@@ -23,9 +23,11 @@ export interface TeacherParts {
   name: string;
   photo?: Picture;
   classes: readonly { id: number; title: string; class_level_name: string; subject_name: string }[];
-  /** Learners in each class (from its roster, which its teacher can read), by class id. */
-  learners: Readonly<Record<number, number>>;
+  /** The learners' ids in each class (from its roster, which its teacher can read), by class id. */
+  learners: Readonly<Record<number, readonly number[]>>;
   posts: readonly ApiNetPost[];
+  /** All the teacher's own posts (the feed's tab "mine"), which the tiles count; else their posts on the feed's page. */
+  own?: readonly ApiNetPost[];
   /** Unread conversations, for the menu's Messages. */
   unread?: number;
   apiBase: string;
@@ -38,27 +40,49 @@ function classLine(c: TeacherParts['classes'][number], learners?: number): strin
   return [c.class_level_name, c.subject_name].filter(Boolean).join(' · ');
 }
 
+/**
+ * Participation in the teacher's questions: the answers in, out of one answer from each learner each question was
+ * asked of (a class question's class, else all their learners), as a percentage (at most 100); a dash before
+ * they have learners and a question.
+ */
+function participation(questions: readonly ApiNetPost[], classes: TeacherParts['learners'], learners: number): string {
+  const asked = (q: ApiNetPost) => (q.scope === 'class' && q.class != null && classes[q.class] ? classes[q.class].length : learners);
+  const expected = questions.reduce((sum, q) => sum + asked(q), 0);
+  if (expected === 0) return '–';
+  const answers = questions.reduce((sum, q) => sum + q.answers, 0);
+  return `${Math.min(100, Math.round((100 * answers) / expected))}%`;
+}
+
+/** The teacher space's design: Teaching Opportunities, then Upcoming PD & Events, with no trending card. */
+function teacherRail(cards: readonly RailCard[]): RailCard[] {
+  const jobs = cards.filter((c) => c.kind === 'jobs');
+  const events = cards.filter((c) => c.kind === 'events').map((c): RailCard => ({ ...c, title: 'Upcoming PD & Events' }));
+  return [...jobs, ...events];
+}
+
 export function teacherSpaceFrom(x: TeacherParts): FeedHome {
-  const own = x.posts.filter((p) => p.author.id === x.me);
+  const own = x.own ?? x.posts.filter((p) => p.author.id === x.me);
   const questions = own.filter((p) => p.kind === 'question');
   const open = questions.filter((p) => isOpen(p, x.now));
   const first = x.name.trim().split(/\s+/)[0] ?? '';
+  // A learner in two of the teacher's classes is still one learner.
+  const learners = new Set(Object.values(x.learners).flat()).size;
   const welcome: RailCard = {
     kind: 'insights',
     title: `Welcome, ${first} 👋`,
     sub: 'Engage your learners, share ideas with fellow teachers, and access classroom resources.',
     stats: [
-      { value: n(x.classes.length), label: 'My Classes', icon: 'people' },
+      { value: n(learners), label: 'My Learners', icon: 'people' },
       { value: n(open.length), label: 'Active Questions', icon: 'help' },
       { value: n(own.filter((p) => p.kind === 'project').length), label: 'Projects', icon: 'calendar' },
-      { value: n(questions.reduce((sum, p) => sum + p.answers, 0)), label: 'Answers In', icon: 'chart' },
+      { value: participation(questions, x.learners, learners), label: 'Participation', icon: 'chart' },
     ],
   };
   const strip = x.classes.length
     ? {
         title: 'My Classes',
         link: 'View All',
-        items: x.classes.slice(0, STRIP_ROWS).map((c) => ({ title: c.title, sub: classLine(c, x.learners[c.id]), icon: 'people' as const })),
+        items: x.classes.slice(0, STRIP_ROWS).map((c) => ({ title: c.title, sub: classLine(c, x.learners[c.id]?.length), icon: 'people' as const })),
       }
     : undefined;
   const teaching = x.posts.filter((p) => !p.school);
@@ -66,7 +90,7 @@ export function teacherSpaceFrom(x: TeacherParts): FeedHome {
     person: { name: x.name, role: 'Teacher', avatar: x.photo ?? PERSON },
     ...(strip ? { strip } : {}),
     posts: teaching.map((p) => feedPostFrom(p, x.apiBase, x.now, x.me)),
-    right: [welcome, ...liveRight('teacher', x.posts).filter((c) => c.kind !== 'trending').map((c): RailCard => (c.kind === 'events' ? { ...c, title: 'Upcoming PD & Events' } : c))],
+    right: [welcome, ...teacherRail(liveRight('teacher', x.posts))],
     counts: { qa: open.length, messages: x.unread ?? 0 },
   });
 }

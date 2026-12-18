@@ -10,10 +10,8 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Body, Button, Loading, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
-import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
+import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { useMe } from '@/lib/auth/auth-context';
-import { useUnreadCount } from '@/lib/inbox/queries';
 
 import { useCourse, useCourseActions, useCourseFiles, useMyCourses } from './course-api';
 import type { ApiCourse, ApiFile } from './course-data';
@@ -70,11 +68,9 @@ export function LiveCourseEditor() {
 
 function Editor({ course, files }: { course: ApiCourse; files: ApiFile[] }) {
   const { c, b } = useLiveCourseBuilder(course, files);
-  const me = useMe();
-  const unread = useUnreadCount();
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  const person: TeacherMe = { name: me.data?.full_name ?? '', notifications: unread.data ?? 0, mode: 'Teacher Mode' };
+  const person = useTeacherMe();
   if (!wide) return <CoursePhone c={c} me={person} live={b} />;
   return (
     <PageScroll style={styles.bg}>

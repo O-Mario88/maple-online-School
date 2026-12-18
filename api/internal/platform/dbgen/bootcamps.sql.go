@@ -447,7 +447,7 @@ func (q *Queries) MoreBootcamps(ctx context.Context, arg MoreBootcampsParams) ([
 }
 
 const myBootcampSessions = `-- name: MyBootcampSessions :many
-SELECT s.id, s.bootcamp_id, b.title AS bootcamp_title, b.subject, s.position, s.title, s.short, s.starts_at, s.minutes,
+SELECT s.id, s.bootcamp_id, b.title AS bootcamp_title, b.subject, s.position, s.title, s.short, s.detail, s.starts_at, s.minutes,
        u.full_name AS host_name, s.replay_url,
        EXISTS (SELECT 1 FROM bootcamp_attendance a WHERE a.session_id = s.id AND a.learner_id = $1) AS attended
 FROM bootcamp_sessions s
@@ -472,6 +472,7 @@ type MyBootcampSessionsRow struct {
 	Position      int32
 	Title         string
 	Short         string
+	Detail        string
 	StartsAt      pgtype.Timestamptz
 	Minutes       int32
 	HostName      string
@@ -497,6 +498,7 @@ func (q *Queries) MyBootcampSessions(ctx context.Context, arg MyBootcampSessions
 			&i.Position,
 			&i.Title,
 			&i.Short,
+			&i.Detail,
 			&i.StartsAt,
 			&i.Minutes,
 			&i.HostName,

@@ -1,9 +1,9 @@
 /**
  * The payment link page (/pay/<token>) draws one view: the sample's invoice on a design build, or the invoice
- * the school sent from the API (GET /api/v1/pay-links/:token/) on a real one. The real view names the learner
- * and school without the photo, guardian or year nothing stores, offers only the methods Maple collects, and
- * leaves out the WhatsApp help line Maple doesn't run. Amounts are in the currency's smallest unit, which for
- * shillings is the shilling.
+ * the school sent from the API (GET /api/v1/pay-links/:token/) on a real one. Both name the learner as the design
+ * does (photo, level, school, guardian, academic year), leaving out what nothing stores. The real view offers only
+ * the methods Maple collects and leaves out the WhatsApp help line Maple doesn't run. Amounts are in the currency's
+ * smallest unit, which for shillings is the shilling.
  */
 import type { Picture } from '@/components/picture';
 import { Maple } from '@/constants/maple';
@@ -26,7 +26,20 @@ const FROM_API: Readonly<Record<ApiMethod, PayMethod>> = { mtn_momo: 'mtn', airt
 export const apiMethodOf = (m: PayMethod): ApiMethod | null => (Object.keys(FROM_API) as ApiMethod[]).find((k) => FROM_API[k] === m) ?? null;
 
 const SAMPLE_ORDER: readonly PayMethod[] = ['mtn', 'airtel', 'mpesa', 'card', 'applePay', 'googlePay', 'qr'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/** A fee's icon in the design: a book for tuition and school fees, a note for the rest. */
+export const feeIcon = (title: string): IconName => (/tuition|school fees/i.test(title) ? 'book' : 'notes');
+
+/** The child's facts in the design's order, leaving out those nothing stores. */
+function childFacts(school: string, guardian: string, year: string, invoice: string): CheckoutView['child']['facts'] {
+  const facts: CheckoutView['child']['facts'] = [{ icon: 'school', text: school }];
+  if (guardian) facts.push({ icon: 'people', text: `Parent/Guardian: ${guardian}` });
+  if (year) facts.push({ icon: 'calendar', text: `Academic Year: ${year}` });
+  facts.push({ icon: 'notes', text: `Invoice: ${invoice}` });
+  return facts;
+}
+
+const childLine = (level: string, school: string) => [level, school].filter(Boolean).join('  •  ');
 
 export interface CheckoutView {
   invoice: string;
@@ -54,48 +67,39 @@ export function checkoutFromSample(inv: SampleInvoice): CheckoutView {
     child: {
       name: inv.child.name,
       photo: inv.child.photo,
-      line: `${inv.child.level}  •  ${inv.child.school}`,
-      facts: [
-        { icon: 'school', text: inv.child.school },
-        { icon: 'people', text: `Parent/Guardian: ${inv.child.guardian}` },
-        { icon: 'calendar', text: `Academic Year: ${inv.child.year}` },
-        { icon: 'notes', text: `Invoice: ${inv.invoice}` },
-      ],
+      line: childLine(inv.child.level, inv.child.school),
+      facts: childFacts(inv.child.school, inv.child.guardian, inv.child.year, inv.invoice),
     },
     items: inv.items.map((i) => ({ title: i.title, detail: i.detail, amount: i.ugx, icon: i.icon, tint: i.tint })),
     total,
-    paid: 0,
-    due: total,
-    paidInFull: false,
+    paid: inv.paidUGX,
+    due: total - inv.paidUGX,
+    paidInFull: total <= inv.paidUGX,
     promises: inv.promises,
     help: true,
     offered: SAMPLE_ORDER.map((method) => ({ method, logo: inv.methods[method] })),
   };
 }
 
-/** "1 Dec 2026" for a calendar date. */
-function dayLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]} ${y}`;
-}
-
+/** The design's promises that hold for Maple; its WhatsApp help line is the sample's only. */
 const REAL_PROMISES: CheckoutView['promises'] = [
-  { title: 'Secure Payment', detail: 'Sent over an encrypted connection', icon: 'lock' },
-  { title: 'Numbered Receipt', detail: 'Once the payment goes through', icon: 'notes' },
-  { title: 'School Updated', detail: 'The payment shows on its ledger', icon: 'live' },
+  { title: 'Secure & Encrypted', detail: '256-bit security', icon: 'lock' },
+  { title: 'Instant Receipt', detail: 'Download after payment', icon: 'notes' },
+  { title: 'Real-time Update', detail: 'Notifies the school', icon: 'live' },
 ];
 
 export function checkoutFromLink(api: Api, base: string): CheckoutView {
-  const facts: CheckoutView['child']['facts'] = [{ icon: 'school', text: api.school }];
-  if (api.term) facts.push({ icon: 'calendar', text: api.term });
-  facts.push({ icon: 'notes', text: `Invoice: ${api.invoice}` });
-  if (api.due_date) facts.push({ icon: 'clock', text: `Due ${dayLabel(api.due_date)}` });
   return {
     invoice: api.invoice,
     validUntil: validUntilLabel(api.expires_at),
     currency: api.currency,
-    child: { name: api.learner, photo: null, line: api.school, facts },
-    items: api.lines.map((l) => ({ title: l.description, detail: api.term, amount: l.amount_minor, icon: 'notes', tint: Maple.blue })),
+    child: {
+      name: api.learner,
+      photo: api.learner_photo ? { uri: `${base}${api.learner_photo}` } : null,
+      line: childLine(api.level, api.school),
+      facts: childFacts(api.school, api.guardian, api.academic_year, api.invoice),
+    },
+    items: api.lines.map((l) => ({ title: l.description, detail: api.term, amount: l.amount_minor, icon: feeIcon(l.description), tint: Maple.blue })),
     total: api.total_minor,
     paid: api.paid_minor + api.credited_minor,
     due: api.balance_minor,

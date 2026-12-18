@@ -24,9 +24,11 @@ import { toast } from '@/lib/toast';
 
 import {
   useCreateCalendarEvent,
+  useCreateTutoringSession,
   useDeleteCalendarEvent,
   useSaveCalendarSettings,
   useTeacherCalendarApi,
+  useTutoringLearners,
 } from './calendar-api';
 import {
   addDaysISO,
@@ -44,6 +46,14 @@ import {
   type TeacherCalendarData,
   TIMEZONE_OPTIONS,
 } from './calendar-data';
+import {
+  NEW_TUTORING,
+  type TutoringDraft,
+  tutoringInput,
+  type TutoringLearner,
+  TutoringSessionFields,
+  type TutoringSessionInput,
+} from './TutoringSessionFields';
 
 type ViewMode = 'Day' | 'Week' | 'Month';
 type TabSection = 'Schedule' | 'Availability' | 'Meeting Links' | 'Recurring';
@@ -86,9 +96,13 @@ interface CalendarActions {
     durationMinutes: number;
     weekly: boolean;
     meetingLink: string;
+    /** Set for a tutoring session: created with its seats and price, its learners invited. */
+    tutoring?: TutoringSessionInput;
   }) => Promise<void>;
   onDeleteEvent: (ev: CalendarEvent) => Promise<void>;
   savingSettings: boolean;
+  /** The teacher's learners, to add to a tutoring session. */
+  tutoringLearners: readonly TutoringLearner[];
 }
 
 interface ViewProps {
@@ -263,6 +277,7 @@ function CalendarView({ data, initialAdding = false, actions, problem, onRetry }
           initialWeekly={addWeeklyDefault}
           onClose={() => setAdding(false)}
           onSubmit={actions.onCreateEvent}
+          learners={actions.tutoringLearners}
         />
       ) : null}
 
@@ -743,6 +758,7 @@ function AddEventSheet({
   initialWeekly,
   onClose,
   onSubmit,
+  learners,
 }: {
   visible: boolean;
   data: TeacherCalendarData;
@@ -750,6 +766,7 @@ function AddEventSheet({
   initialWeekly: boolean;
   onClose: () => void;
   onSubmit: CalendarActions['onCreateEvent'];
+  learners: readonly TutoringLearner[];
 }) {
   const [title, setTitle] = useState('O-Level Mathematics Revision');
   const [subtitle, setSubtitle] = useState('');
@@ -759,7 +776,9 @@ function AddEventSheet({
   const [durationMinutes, setDurationMinutes] = useState<number>(60);
   const [weekly, setWeekly] = useState(initialWeekly);
   const [meetingLink, setMeetingLink] = useState('');
+  const [tutoring, setTutoring] = useState<TutoringDraft>(NEW_TUTORING);
   const [error, setError] = useState<string | null>(null);
+  const isTutoring = category === 'tutoring';
 
   const durationHrs = durationMinutes / 60;
   const clash = useMemo(
@@ -788,6 +807,11 @@ function AddEventSheet({
       setError(`Time collision with "${clash.title}". Pick one of the free slots below.`);
       return;
     }
+    const session = isTutoring ? tutoringInput(tutoring) : null;
+    if (session && !session.ok) {
+      setError(session.error);
+      return;
+    }
     setError(null);
     try {
       await onSubmit({
@@ -797,8 +821,9 @@ function AddEventSheet({
         dayIndex,
         startHour,
         durationMinutes,
-        weekly,
+        weekly: weekly && !isTutoring,
         meetingLink: meetingLink.trim(),
+        tutoring: session?.ok ? session.value : undefined,
       });
       onClose();
     } catch (e) {
@@ -847,8 +872,14 @@ function AddEventSheet({
         </ChipRow>
       </View>
 
-      <SwitchRow label="Repeat every week" detail="Shows on this day and time every week." value={weekly} onValueChange={setWeekly} />
-      <Field label="Meeting link (optional)" value={meetingLink} onChangeText={setMeetingLink} placeholder="https://meet.maple.school/..." autoCapitalize="none" />
+      {isTutoring ? (
+        <TutoringSessionFields value={tutoring} onChange={setTutoring} learners={learners} />
+      ) : (
+        <>
+          <SwitchRow label="Repeat every week" detail="Shows on this day and time every week." value={weekly} onValueChange={setWeekly} />
+          <Field label="Meeting link (optional)" value={meetingLink} onChangeText={setMeetingLink} placeholder="https://meet.maple.school/..." autoCapitalize="none" />
+        </>
+      )}
 
       {clash ? (
         <View style={s.clashBox}>
@@ -889,6 +920,7 @@ export function SampleTeacherCalendar({ sample, initialAdding = false }: { sampl
   const actions = useMemo<CalendarActions>(
     () => ({
       savingSettings: false,
+      tutoringLearners: [],
       onStepWeek: (delta) =>
         setState((prev) => ({
           ...prev,
@@ -937,7 +969,9 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
   const cal = useTeacherCalendarApi(weekISO);
   const saveSettings = useSaveCalendarSettings();
   const createEvent = useCreateCalendarEvent();
+  const createSession = useCreateTutoringSession();
   const deleteEvent = useDeleteCalendarEvent();
+  const learners = useTutoringLearners(true);
 
   const data = useMemo(() => (cal.data ? calendarFromApi(cal.data) : null), [cal.data]);
 
@@ -975,20 +1009,38 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
       durationMinutes: number;
       weekly: boolean;
       meetingLink: string;
+      tutoring?: TutoringSessionInput;
     }) => {
       if (!data) return;
+      const startsAt = buildStartISO(data.weekStartISO, input.dayIndex, input.startHour);
+      if (input.tutoring) {
+        const t = input.tutoring;
+        await createSession.mutateAsync({
+          title: input.title,
+          mode: t.mode,
+          starts_at: startsAt,
+          minutes: input.durationMinutes,
+          seats: t.seats,
+          price_minor: t.priceMinor,
+          open: t.open,
+          learners: t.learners,
+        });
+        const invited = t.learners.length === 1 ? ' 1 learner invited.' : t.learners.length > 1 ? ` ${t.learners.length} learners invited.` : '';
+        toast(`Scheduled "${input.title}".${invited}`);
+        return;
+      }
       await createEvent.mutateAsync({
         title: input.title,
         subtitle: input.subtitle || undefined,
         category: input.category,
-        starts_at: buildStartISO(data.weekStartISO, input.dayIndex, input.startHour),
+        starts_at: startsAt,
         duration_minutes: input.durationMinutes,
         weekly: input.weekly,
         meeting_link: input.meetingLink || undefined,
       });
       toast(`Scheduled "${input.title}".`);
     },
-    [createEvent, data],
+    [createEvent, createSession, data],
   );
 
   const onDeleteEvent = useCallback(
@@ -1030,6 +1082,7 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
         onCreateEvent,
         onDeleteEvent,
         savingSettings: saveSettings.isPending,
+        tutoringLearners: learners.data ?? [],
       }}
       problem={cal.isError ? cal.error.message : null}
       onRetry={() => void cal.refetch()}

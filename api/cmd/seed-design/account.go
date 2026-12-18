@@ -15,7 +15,7 @@ import (
 
 // The design's learner account page (learner.learnerAccount, /learn/account), stored for the design
 // learner (internal/account): the learner ID and phone their school's records hold, and their daily
-// goal and study time. Their name, school and guardian are the seeded school's; their class and
+// goal, study time and switches. Their name, school and guardian are the seeded school's; their class and
 // subjects are the set-up the wizard seeds. The subjects the page offers as chips are the electives their
 // school teaches in their class, stored as the school's offering there with the class's compulsory subjects.
 
@@ -29,6 +29,19 @@ type accountExport struct {
 	Subjects  []string `json:"subjects"`
 	Goal      int32    `json:"goal"`
 	StudyTime string   `json:"studyTime"`
+	Settings  []struct {
+		Label string `json:"label"`
+		On    bool   `json:"on"`
+	} `json:"settings"`
+}
+
+// switchLabels are the sample's switch labels, each set on the learner's settings.
+var switchLabels = map[string]func(*learneraccount.Settings, bool){
+	"Low-data mode":                  func(s *learneraccount.Settings, on bool) { s.LowData = on },
+	"Download lessons on Wi-Fi only": func(s *learneraccount.Settings, on bool) { s.WifiOnlyDownloads = on },
+	"Study reminders":                func(s *learneraccount.Settings, on bool) { s.StudyReminders = on },
+	"Show me on squad leaderboards":  func(s *learneraccount.Settings, on bool) { s.SquadLeaderboard = on },
+	"Messages from teachers by SMS":  func(s *learneraccount.Settings, on bool) { s.SmsFromTeachers = on },
 }
 
 type accountSeed struct {
@@ -36,6 +49,7 @@ type accountSeed struct {
 	goal                        int32
 	school, class               string
 	electives                   []string
+	settings                    learneraccount.Settings
 }
 
 // accountFromExport reads the sample's records and preferences, the study time as the API names it.
@@ -51,9 +65,18 @@ func accountFromExport(raw json.RawMessage) (accountSeed, error) {
 	// The sample shows the phone masked ("+256 772 ••• 418"): its hidden digits are stored as zeros, so the
 	// account page masks it back to what the sample shows.
 	phone := strings.ReplaceAll(e.Profile.Phone, "•", "0")
+	// Maple's defaults, then the sample's switches.
+	settings := learneraccount.Settings{WifiOnlyDownloads: true, SquadLeaderboard: true}
+	for _, x := range e.Settings {
+		set, ok := switchLabels[x.Label]
+		if !ok {
+			return accountSeed{}, fmt.Errorf("the sample account's switch %q is not one Maple has", x.Label)
+		}
+		set(&settings, x.On)
+	}
 	return accountSeed{
 		learnerID: e.Profile.LearnerID, phone: phone, goal: e.Goal, studyTime: studyTime,
-		school: e.Profile.School, class: e.Profile.Grade, electives: e.Subjects,
+		school: e.Profile.School, class: e.Profile.Grade, electives: e.Subjects, settings: settings,
 	}, nil
 }
 
@@ -80,6 +103,14 @@ func seedAccount(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, ema
 		if _, err := tx.Exec(ctx, `INSERT INTO learner_preferences (account_id, daily_goal_minutes, study_time) VALUES ($1, $2, $3)
 			ON CONFLICT (account_id) DO UPDATE SET daily_goal_minutes = EXCLUDED.daily_goal_minutes, study_time = EXCLUDED.study_time`, id, a.goal, a.studyTime); err != nil {
 			return fmt.Errorf("preferences: %w", err)
+		}
+		st := a.settings
+		if _, err := tx.Exec(ctx, `INSERT INTO learner_settings (account_id, low_data, wifi_only_downloads, study_reminders, squad_leaderboard, sms_from_teachers)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (account_id) DO UPDATE SET low_data = EXCLUDED.low_data, wifi_only_downloads = EXCLUDED.wifi_only_downloads,
+			study_reminders = EXCLUDED.study_reminders, squad_leaderboard = EXCLUDED.squad_leaderboard, sms_from_teachers = EXCLUDED.sms_from_teachers`,
+			id, st.LowData, st.WifiOnlyDownloads, st.StudyReminders, st.SquadLeaderboard, st.SmsFromTeachers); err != nil {
+			return fmt.Errorf("switches: %w", err)
 		}
 		return storeOffering(ctx, tx, id, a)
 	})

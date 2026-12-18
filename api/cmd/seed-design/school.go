@@ -283,14 +283,17 @@ func (s *seeder) seedMemberships() error {
 	if err != nil {
 		return err
 	}
-	for _, school := range s.schools {
-		if err := s.member(head, school, "headteacher"); err != nil {
+	// In the schools' order, not the map's, so the first school is the head's first membership on every seed.
+	for _, fakeID := range schoolOrder() {
+		if err := s.member(head, s.schools[fakeID], "headteacher"); err != nil {
 			return err
 		}
 	}
 	rows, err := s.pool.Query(s.ctx, `
 		SELECT c.institution_id, c.teacher_id, 'class_teacher' FROM classes_class c
-		UNION SELECT c.institution_id, e.student_id, 'student' FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id`)
+		UNION SELECT c.institution_id, e.student_id, 'student' FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+		-- The schools' own order, so someone at two schools is first a member of the first on every seed.
+		ORDER BY 1, 2, 3`)
 	if err != nil {
 		return err
 	}

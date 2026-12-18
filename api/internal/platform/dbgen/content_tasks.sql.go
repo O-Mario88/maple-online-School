@@ -120,7 +120,7 @@ func (q *Queries) ContentTaskCandidates(ctx context.Context, arg ContentTaskCand
 }
 
 const contentTaskOutcomes = `-- name: ContentTaskOutcomes :many
-SELECT o.task_id, tc.id, tc.code::text AS code, tc.description::text AS description
+SELECT o.task_id, tc.id, COALESCE(tc.code, '')::text AS code, tc.description::text AS description
 FROM content_task_outcomes o
 JOIN curriculum_topiccompetency tc ON tc.id = o.competency_id
 WHERE o.task_id = ANY($1::bigint[])

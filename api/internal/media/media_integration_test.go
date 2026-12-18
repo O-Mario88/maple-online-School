@@ -121,3 +121,37 @@ func TestAProfilePhotoIsYourOwnImage(t *testing.T) {
 		t.Errorf("set your own photo: %d %v", code, res)
 	}
 }
+
+func uploadAs(w *testkit.World, user int64, kind string, body []byte) (int, string) {
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/media/?kind="+kind, bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/octet-stream")
+	return w.Raw(user, req)
+}
+
+func TestVoiceNotesAndPDFsAreAcceptedOnlyWhenAskedFor(t *testing.T) {
+	w := newWorld(t)
+	owner := w.Person("teacher", "", 0)
+	// The start of an iPhone voice note (AAC in MP4) and of a browser recording (WebM).
+	m4a := append([]byte{0, 0, 0, 28}, []byte("ftypM4A \x00\x00\x00\x00M4A isommp42")...)
+	webm := append([]byte{0x1A, 0x45, 0xDF, 0xA3}, make([]byte, 60)...)
+	pdf := []byte("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n")
+	if code, body := uploadAs(w, owner, "voice", m4a); code != http.StatusCreated || field(body, "content_type") != "audio/mp4" {
+		t.Errorf("an iPhone voice note is audio: %d %s", code, body)
+	}
+	if code, body := uploadAs(w, owner, "voice", webm); code != http.StatusCreated || field(body, "content_type") != "audio/webm" {
+		t.Errorf("a browser's voice note is audio: %d %s", code, body)
+	}
+	if code, _ := uploadAs(w, owner, "voice", pdf); code != http.StatusUnsupportedMediaType {
+		t.Errorf("a PDF isn't a voice note: %d", code)
+	}
+	code, body := uploadAs(w, owner, "document", pdf)
+	if code != http.StatusCreated || field(body, "content_type") != "application/pdf" {
+		t.Fatalf("a PDF goes up as a document: %d %s", code, body)
+	}
+	if code, _ := upload(w, owner, pdf, "application/pdf"); code != http.StatusUnsupportedMediaType {
+		t.Errorf("a plain upload still takes images only: %d", code)
+	}
+	if code, _ := w.Call(owner, http.MethodPut, "/api/v1/media/profile-photo/", map[string]any{"media": field(body, "id")}); code != http.StatusBadRequest {
+		t.Errorf("a PDF can't be your photo: %d", code)
+	}
+}

@@ -154,7 +154,8 @@ const NOT_STAFF: ReadonlySet<string> = new Set(['student', 'parent']);
 function useLiveAccess(payer: Payer | null) {
   const me = useMe();
   const school = payer === 'school' ? (me.data?.memberships.find((m) => m.status === 'active' && !NOT_STAFF.has(m.role))?.institution_id ?? null) : null;
-  const enabled = payer !== null && (payer !== 'school' || school !== null);
+  // Until the account loads, the portal is only the default (the learner's), so nothing is asked for on its behalf.
+  const enabled = me.data !== undefined && payer !== null && (payer !== 'school' || school !== null);
   const res = useQuery({
     queryKey: ['access', payer, school],
     enabled,

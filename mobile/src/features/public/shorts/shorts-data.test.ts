@@ -22,9 +22,13 @@ const clip: SiteShorts['clips'][number] = {
   description: 'A quick and simple method.',
   tags: ['UNEB', 'Fractions'],
   photo_url: '/api/v1/site/assets/shorts/s1.jpg',
+  views: 1200001,
+  likes: 34000,
+  comments: 1201,
 };
 
 const page: SiteShorts = {
+  course_slug: 'complete-mathematics-primary-7',
   topics: ['For You', 'Mathematics'],
   promises: ['Bite-sized learning'],
   hero_photo_url: '/api/v1/site/assets/shorts/hero.jpg',
@@ -48,9 +52,15 @@ describe('Maple Shorts from the API', () => {
     });
   });
 
-  it('claims no counts, and a clip without a picture or tint has none', () => {
+  it('carries each clip’s views, likes and comments, and the course the viewer links to', () => {
+    const feed = shortsFromApi(page, 'http://api.test');
+    expect(feed.clips[0]).toMatchObject({ views: 1200001, likes: 34000, comments: 1201 });
+    expect(feed.courseSlug).toBe('complete-mathematics-primary-7');
+  });
+
+  it('counts no shares, and a clip without a picture or tint has none', () => {
     const [first, second] = shortsFromApi({ ...page, hero_photo_url: null }, 'http://api.test').clips;
-    for (const counted of ['views', 'likes', 'comments', 'shares']) expect(first).not.toHaveProperty(counted);
+    expect(first).not.toHaveProperty('shares');
     expect(second.photo).toBeUndefined();
     expect(second.tint).toBe('');
     expect(shortsFromApi({ ...page, hero_photo_url: null }, 'http://api.test').heroPhoto).toBeUndefined();

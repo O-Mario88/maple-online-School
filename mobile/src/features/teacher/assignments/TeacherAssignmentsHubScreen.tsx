@@ -37,7 +37,7 @@ import {
   SampleTeacherGradingScreen,
 } from '@/features/teacher/grading/TeacherGradingScreen';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
-import { useAssignments } from '@/lib/learning/queries';
+import { useMyAssignments } from '@/lib/learning/queries';
 import { useLibrary } from '@/lib/library/queries';
 import type { AssignmentBuilder } from '@/mock/teacher-assignment-new';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
@@ -101,7 +101,7 @@ export function LiveTeacherAssignmentsHubScreen({
     return Number.isInteger(n) && n > 0 ? n : undefined;
   }, [initialAssignmentId, params.assignmentId]);
 
-  const assignmentsQuery = useAssignments();
+  const assignmentsQuery = useMyAssignments();
   const gradingQuery = useTeacherGradingApi(resolvedAssignmentId);
   const classesQuery = useTeacherClassSpacesApi();
   const libraryQuery = useLibrary('');
@@ -211,6 +211,12 @@ export function SampleTeacherAssignmentsHubScreen({
     })),
   );
 
+  // The grader's set is one of the board's cards, so it falls due when the board says.
+  const graderDue = useMemo(() => {
+    const card = builder.assignments.find((a) => a.title === grader.title);
+    return card ? dueInDays(card.dueInDays, card.dueTime) : undefined;
+  }, [builder.assignments, grader.title]);
+
   const libraryItems = useMemo<AssignmentAttachment[]>(
     () => [
       { name: builder.attachment.filename, meta: builder.attachment.meta },
@@ -261,7 +267,7 @@ export function SampleTeacherAssignmentsHubScreen({
         return id;
       }}
       renderMarking={(_assignmentId, onOpenCreate) => (
-        <SampleTeacherGradingScreen g={grader} embedded onOpenCreate={onOpenCreate} />
+        <SampleTeacherGradingScreen g={grader} dueAt={graderDue} embedded onOpenCreate={onOpenCreate} />
       )}
     />
   );
@@ -647,7 +653,7 @@ function AssignmentsHubBoard({
               <View style={styles.headerLeft}>
                 <Type role="cardTitle">Competency-Based Activities & Practicals</Type>
                 <Type role="meta">
-                  Build official NCDC Activities of Integration or verified Practicals, or mark learner submissions below.
+                  Build Activities of Integration or verified Practicals, or mark learner submissions below.
                 </Type>
               </View>
               <View style={styles.headerActions}>
@@ -677,7 +683,7 @@ function AssignmentsHubBoard({
           <Panel style={styles.listPanel}>
             <View style={styles.headerRow}>
               <View style={styles.headerLeft}>
-                <Type role="cardTitle">Term Project Work (NCDC CBC)</Type>
+                <Type role="cardTitle">Term Project Work (CBC)</Type>
                 <Type role="meta">
                   Author extended milestone investigations with group portfolios, or review waiting project teams below.
                 </Type>

@@ -252,3 +252,96 @@ func TestTeacherHomeFollowsTheChosenSchool(t *testing.T) {
 		t.Fatalf("intervene on school B class from A = %d, want 404", code)
 	}
 }
+
+// TestALearnerIsOnlyFlaggedForWorkSetForTheirClass checks that only work set for the learner's own class and
+// already due counts as work they haven't handed in.
+func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
+	tw := newWorld(t, false)
+	other := tw.w.Class(tw.school, tw.teacher)
+	classmate := tw.w.Person("student", "student", tw.school)
+	tw.w.Enrol(other, classmate)
+	for i := 1; i <= 4; i++ {
+		a := tw.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
+			VALUES ($1, '', 'assignment', 'manual_school_test', 100, true, $2, $3, $4) RETURNING id`,
+			"Other class quiz "+strconv.Itoa(i), tw.teacher, tw.fixed.AddDate(0, 0, -7), tw.fixed.AddDate(0, 0, -2))
+		tw.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, a, other)
+	}
+	// Work set for the first class that isn't due yet, and work with no due day, can't be late.
+	for _, due := range []any{tw.fixed.AddDate(0, 0, 2), nil} {
+		a := tw.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
+			VALUES ('Not due yet', '', 'assignment', 'manual_school_test', 100, true, $1, $2, $3) RETURNING id`,
+			tw.teacher, tw.fixed.AddDate(0, 0, -1), due)
+		tw.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, a, tw.class)
+	}
+
+	code, body := tw.w.Call(tw.teacher, http.MethodGet, "/api/v1/teacher/home/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET teacher home = %d %v", code, body)
+	}
+	for _, f := range body["flagged"].([]any) {
+		if row := f.(map[string]any); row["student_id"] == float64(tw.student) {
+			t.Errorf("the learner in the first class has no work due, so nothing late: %v", row)
+		}
+	}
+	found := false
+	for _, f := range body["flagged"].([]any) {
+		if row := f.(map[string]any); row["student_id"] == float64(classmate) {
+			found = row["reason"] == "4 assignments not handed in"
+		}
+	}
+	if !found {
+		t.Errorf("the classmate hasn't handed in the other class's four quizzes: %v", body["flagged"])
+	}
+}
+
+func TestASupportPackAlsoGoesBySMSToALearnerWhoAskedForIt(t *testing.T) {
+	tw := newWorld(t, true)
+	other := tw.w.Person("student", "student", tw.school)
+	tw.w.Enrol(tw.class, other)
+	tw.exec(`UPDATE accounts_user SET phone = '+256772123418' WHERE id IN ($1, $2)`, tw.student, other)
+	tw.exec(`INSERT INTO learner_settings (account_id, sms_from_teachers) VALUES ($1, true)`, tw.student)
+
+	for _, learner := range []int64{tw.student, other} {
+		code, res := tw.w.Call(tw.teacher, http.MethodPost, "/api/v1/teacher/home/intervene/", map[string]any{"class_id": tw.class, "student_id": learner})
+		if code != http.StatusCreated {
+			t.Fatalf("POST intervene = %d %v", code, res)
+		}
+	}
+	texts := tw.scalar(`SELECT count(*) FROM sms_outbox WHERE account_id = $1 AND purpose = 'teacher_message' AND provider = 'sandbox'
+		AND to_phone = '+256772123418' AND body LIKE 'Maple: Support pack from %'`, tw.student)
+	if texts != 1 {
+		t.Errorf("the learner who asked for SMS gets the teacher's message by text, through the sandbox: %d", texts)
+	}
+	if n := tw.scalar(`SELECT count(*) FROM sms_outbox WHERE account_id = $1`, other); n != 0 {
+		t.Errorf("a learner who didn't ask gets no text: %d", n)
+	}
+}
+
+// The home's new messages follow the Messages page: a conversation whose latest message is someone else's
+// counts, unless the teacher has archived it or read it since.
+func TestNewMessagesLeaveOutArchivedAndReadConversations(t *testing.T) {
+	tw := newWorld(t, false)
+	thread := func(subject string) int64 {
+		id := tw.scalar(`INSERT INTO msg_threads (school_id, student_id, staff_id, subject, created_by, created_at, last_message_at, category)
+			VALUES ($1, $2, $3, $4, $2, $5, $5, 'academic') RETURNING id`, tw.school, tw.student, tw.teacher, subject, tw.fixed.Add(-time.Hour))
+		tw.exec(`INSERT INTO msg_messages (thread_id, author_id, body, created_at) VALUES ($1, $2, 'Hello', $3)`, id, tw.student, tw.fixed.Add(-time.Hour))
+		return id
+	}
+	thread("New")
+	archived := thread("Archived")
+	read := thread("Read")
+	tw.exec(`INSERT INTO msg_thread_state (thread_id, user_id, starred, archived, updated_at) VALUES ($1, $2, false, true, now())`, archived, tw.teacher)
+	tw.exec(`INSERT INTO msg_thread_state (thread_id, user_id, starred, archived, last_read_at, updated_at) VALUES ($1, $2, false, false, $3, now())`,
+		read, tw.teacher, tw.fixed.Add(-30*time.Minute))
+	t.Cleanup(func() {
+		_, _ = tw.w.Pool.Exec(context.Background(), `DELETE FROM msg_threads WHERE staff_id = $1`, tw.teacher)
+	})
+
+	code, body := tw.w.Call(tw.teacher, http.MethodGet, "/api/v1/teacher/home/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET teacher home = %d %v", code, body)
+	}
+	if got := body["unread_messages"]; got != float64(1) {
+		t.Fatalf("unread_messages = %v, want 1", got)
+	}
+}

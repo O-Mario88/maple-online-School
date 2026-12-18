@@ -5,7 +5,7 @@
  */
 import { type ApplicationForm, STEPS, type StepKey } from '@/features/learner/schools/applicationForm';
 import { APPLY_CHOICES, NETWORK_COPY, type NetApply, type NetVacancy, recentYears, type SchoolCard, type SchoolNetworkData } from '@/features/learner/schools/networkData';
-import { type Category, inCategory, type SchoolPrefs, type Stay } from '@/features/learner/schools/schoolNetwork';
+import { categoryCounts, type SchoolPrefs, type Stay } from '@/features/learner/schools/schoolNetwork';
 import { apiLink } from '@/lib/api/api-url';
 import type { components } from '@/lib/api/schema';
 
@@ -18,7 +18,6 @@ type ApiPlan = components['schemas']['NetworkPlan'];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MAX_TAGS = 4;
-const CATEGORIES: readonly Category[] = ['all', 'near', 'top', 'online', 'boarding', 'scholarships'];
 
 /** "2026-11-01" → "1 Nov 2026". */
 export function formatDay(iso: string): string {
@@ -114,12 +113,11 @@ export function networkData({ schools, saved, applications, prefs, plans, today,
   const vacancies: NetVacancy[] = schools.flatMap((s) =>
     s.vacancies.map((v) => ({ id: String(v.id), schoolId: String(s.id), title: v.title, type: v.kind, closes: formatDay(v.closes_on), subjects: v.subjects })),
   );
-  const categoryCounts = Object.fromEntries(CATEGORIES.map((c) => [c, cards.filter((x) => inCategory(x, c)).length])) as Record<Category, number>;
   return {
     ...NETWORK_COPY,
     hero,
     schools: cards,
-    categoryCounts,
+    categoryCounts: categoryCounts(cards),
     prefs: prefsFrom(prefs),
     districts: choices(cards.map((c) => [c.district])),
     curricula: choices(cards.map((c) => c.curricula)),

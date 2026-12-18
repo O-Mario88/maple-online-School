@@ -39,6 +39,7 @@ export function LiveParentAcademics() {
     );
   }
 
+  const child = query.data.children.find((c) => c.id === query.data.selected_child_id) ?? query.data.children[0];
   const live: ParentAcademicsLive = {
     availableTerms: query.data.available_terms,
     onSelectTerm: (next) => setTerm(next),
@@ -51,6 +52,7 @@ export function LiveParentAcademics() {
         .then(() => toast(`Downloaded ${title}.`))
         .catch((e: Error) => toast(e.message));
     },
+    skillTree: child?.student_user_id ? { learnerId: child.student_user_id, name: child.name } : undefined,
   };
 
   if (!wide) return <AcademicsPhone p={viewData} live={live} />;

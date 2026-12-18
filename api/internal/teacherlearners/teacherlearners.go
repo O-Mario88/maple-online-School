@@ -323,10 +323,7 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 		}
 		resp.KPIs.Total++
 
-		avatarURL := ""
-		if st.AvatarKey != "" {
-			avatarURL = "/api/v1/site/images/" + strings.TrimPrefix(st.AvatarKey, "/")
-		}
+		avatarURL := avatarLink(st.AvatarKey)
 		name := strings.TrimSpace(st.FullName)
 		if name == "" {
 			name = st.Email
@@ -832,4 +829,12 @@ func slugify(label string, pos int) string {
 func failed(w http.ResponseWriter, err error) {
 	slog.Error("teacher learners error", "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not complete that request.")
+}
+
+// avatarLink is where the site serves a stored picture (site_assets) by its key; no key, no link.
+func avatarLink(key string) string {
+	if key == "" {
+		return ""
+	}
+	return "/api/v1/site/assets/" + strings.TrimPrefix(key, "/")
 }

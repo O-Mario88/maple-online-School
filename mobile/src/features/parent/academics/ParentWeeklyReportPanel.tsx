@@ -19,13 +19,21 @@ import {
 } from '@/lib/mastery/collaborative';
 import { toast } from '@/lib/toast';
 
-export function ParentWeeklyReportPanel({ childId = 202 }: { childId?: number }) {
+/** The weekly report on the parent's child; the design build shows its sample report. */
+export function ParentWeeklyReportPanel({ childId }: { childId?: number }) {
   const query = useParentWeeklyReport(childId);
   const send = useSendEncouragement(childId);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sent, setSent] = useState(false);
 
   const report = query.data;
+  if (query.isError) {
+    return (
+      <View style={st.panel}>
+        <Type role="bodySecondary">Couldn’t load this week’s report. Please try again.</Type>
+      </View>
+    );
+  }
   if (!report) return null;
   const a = report.achievements;
   const imp = report.academic_improvement;
@@ -58,13 +66,15 @@ export function ParentWeeklyReportPanel({ childId = 202 }: { childId?: number })
             tone={imp.delta_pts >= 0 ? 'good' : 'info'}
           />
         ) : null}
-        <Button
-          label={sent ? 'Encouragement Sent' : 'Send Encouragement'}
-          size="compact"
-          icon="heart"
-          variant={sent ? 'secondary' : 'primary'}
-          onPress={() => setSheetOpen(true)}
-        />
+        {report.suggested_encouragement ? (
+          <Button
+            label={sent ? 'Encouragement Sent' : 'Send Encouragement'}
+            size="compact"
+            icon="heart"
+            variant={sent ? 'secondary' : 'primary'}
+            onPress={() => setSheetOpen(true)}
+          />
+        ) : null}
       </View>
 
       {/* Weekly Achievements Grid */}
@@ -83,7 +93,9 @@ export function ParentWeeklyReportPanel({ childId = 202 }: { childId?: number })
 
       <View style={st.messageBox}>
         <Type role="label">A Message for You as a Parent</Type>
-        <Type role="bodySecondary">{report.parent_message}</Type>
+        <Type role="bodySecondary">
+          {report.parent_message || 'This week’s message isn’t available right now. The figures above are up to date.'}
+        </Type>
         <Type role="meta">{`Study Squad: ${report.study_squad_summary}`}</Type>
       </View>
 

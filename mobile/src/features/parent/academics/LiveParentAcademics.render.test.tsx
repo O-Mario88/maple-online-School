@@ -4,10 +4,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { ShellContext } from '@/components/ui/screen';
 
 const mockFetch = jest.fn();
+const mockGet = jest.fn();
 
 jest.mock('@/lib/api/client', () => ({
   API_URL: 'http://test-api',
   session: { fetch: (...args: unknown[]) => mockFetch(...args) },
+  api: { GET: (...args: unknown[]) => mockGet(...args) },
 }));
 jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 jest.mock('expo-router', () => ({
@@ -126,6 +128,20 @@ describe('LiveParentAcademics', () => {
 
     await waitFor(() => {
       expect(calls.some((u) => u.includes('/api/v1/family/academics/report-cards/10/download/'))).toBe(true);
+    });
+  });
+
+  // Edwin, 17 Dec 2026: the child's Skill Tree is a tab after Report Cards, read for the selected child's account.
+  it("opens the selected child's Skill Tree in a tab after Report Cards", async () => {
+    mockFetch.mockImplementation(async () => ({ ok: true, status: 200, json: async () => mockPayload }) as Response);
+    mockGet.mockResolvedValue({ data: undefined, error: { detail: 'That learner isn’t one of yours.' } });
+
+    await renderLive();
+    await screen.findByText('Term 1 Report Card');
+    fireEvent.press(screen.getAllByText('Skill Tree').at(-1)!);
+
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenCalledWith('/api/v1/learners/{id}/progress/', { params: { path: { id: 5 } } });
     });
   });
 });

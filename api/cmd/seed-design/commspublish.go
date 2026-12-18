@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,6 +68,48 @@ type commsPublishSeed struct {
 	broadcastTotals    map[string]int64
 	audienceSizes      map[string]int64
 	templates          []bcTemplateSeed
+}
+
+// The tiles the Announcements and Broadcasts designs show over their sample rows. The rows are only the latest
+// messages, so the earlier deliveries are stored brought forward and the API adds the rows to them.
+const (
+	designMessagesSent  = 1_200_000
+	designBroadcastSeen = 300_000 // people the broadcasts reached, so the rates come out whole
+	designOpenRate      = 86
+	designClickRate     = 24
+	designAnnReach      = 42_560
+)
+
+// The designs' changes on last month, in whole percent, for the tiles that show one.
+var (
+	announcementDesignChanges = map[string]int64{"all": 42, "published": 28, "scheduled": 100}
+	broadcastDesignChanges    = map[string]int64{"all": 28, "messages": 42, "open_rate": 12, "click_rate": 8}
+)
+
+// broadcastsBroughtForward is the deliveries before the sample rows: what the design's tiles need less what the
+// rows hold, counted as the API counts them.
+func broadcastsBroughtForward(rows []bcSeed) map[string]int64 {
+	var messages, reach, opens, clicks int64
+	for _, b := range rows {
+		if b.Reach == nil {
+			continue
+		}
+		r := int64(*b.Reach)
+		messages += r * int64(len(b.Channels))
+		reach += r
+		if b.Open != nil {
+			opens += int64(math.Round(float64(r) * float64(*b.Open) / 100))
+		}
+		if b.Click != nil {
+			clicks += int64(math.Round(float64(r) * float64(*b.Click) / 100))
+		}
+	}
+	return map[string]int64{
+		"messages": designMessagesSent - messages,
+		"reach":    designBroadcastSeen - reach,
+		"opens":    designBroadcastSeen*designOpenRate/100 - opens,
+		"clicks":   designBroadcastSeen*designClickRate/100 - clicks,
+	}
 }
 
 func commsPublishFromExport(raw json.RawMessage) (commsPublishSeed, error) {
@@ -219,6 +262,24 @@ func seedCommsPublish(ctx context.Context, pool *pgxpool.Pool, pages pagesExport
 				if err := putBF("announcements", m, v); err != nil {
 					return err
 				}
+			}
+		}
+		if err := putBF("announcements", "reach", designAnnReach); err != nil {
+			return err
+		}
+		for tile, v := range announcementDesignChanges {
+			if err := putBF("announcements", "change:"+tile, v); err != nil {
+				return err
+			}
+		}
+		for m, v := range broadcastsBroughtForward(seed.broadcasts) {
+			if err := putBF("broadcasts", m, v); err != nil {
+				return err
+			}
+		}
+		for tile, v := range broadcastDesignChanges {
+			if err := putBF("broadcasts", "change:"+tile, v); err != nil {
+				return err
 			}
 		}
 		for _, k := range []string{"all", "Scheduled", "Sending", "Completed", "Failed"} {

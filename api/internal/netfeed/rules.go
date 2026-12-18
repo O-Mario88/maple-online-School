@@ -42,6 +42,8 @@ type Post struct {
 	Level          int64
 	AnswersVisible string
 	Due            *time.Time
+	// Closed: the teacher closed the question, so it takes no more answers.
+	Closed bool
 }
 
 // Show is which answers to a question a viewer may see.
@@ -134,7 +136,7 @@ func CanAnswer(v Viewer, p Post, now time.Time) error {
 	if !isLearner(v) || p.Kind != "question" {
 		return ErrForbidden
 	}
-	if p.Due != nil && !now.Before(*p.Due) {
+	if p.Closed || (p.Due != nil && !now.Before(*p.Due)) {
 		return ErrClosed
 	}
 	return nil

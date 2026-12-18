@@ -56,6 +56,8 @@ const SAMPLE_ANN: ApiAnnouncementsPage = {
   totals: { all: 86, Published: 72, Scheduled: 6, Draft: 8, Archived: 0 },
   audience_sizes: { Students: 31_240, Parents: 18_620, Teachers: 3_480, 'School Administrators': 412 },
   ranges: ['Oct 1, 2026 – Oct 31, 2026'],
+  figures: { reach: 42_560 },
+  changes: { all: 42, published: 28, scheduled: 100 },
 };
 
 const SAMPLE_BC: ApiBroadcastsPage = {
@@ -81,6 +83,8 @@ const SAMPLE_BC: ApiBroadcastsPage = {
   schools: ['Green Valley Academy'],
   templates: [{ title: 'Term registration open', content: 'Registration for next term is now open.' }],
   ranges: ['Oct 1, 2026 – Oct 31, 2026'],
+  figures: { messages: 1_200_000, open_rate: 86, click_rate: 24 },
+  changes: { all: 28, messages: 42, open_rate: 12, click_rate: 8 },
 };
 
 function jsonResponse(body: unknown, status = 200): Response {

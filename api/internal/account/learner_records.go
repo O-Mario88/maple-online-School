@@ -620,17 +620,28 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			myAvatar = sr.myAvatar
 		}
 		members := []string{}
+		// Mates who switched "Show me on squad leaderboards" off: their points aren't sent. The learner
+		// always sees their own.
+		offBoard := []string{}
 		scores := map[string]map[string]int{}
 		mRows, err := h.pool.Query(ctx, `
-			SELECT member_key, display_name, avatar_asset, week_score, month_score
-			  FROM study_squad_members WHERE squad_id = $1 ORDER BY sort_order ASC, user_id ASC`, sr.dbID)
+			SELECT m.member_key, m.display_name, m.avatar_asset, m.week_score, m.month_score,
+			       m.user_id = $2 OR COALESCE(ls.squad_leaderboard, true)
+			  FROM study_squad_members m
+			  LEFT JOIN learner_settings ls ON ls.account_id = m.user_id
+			 WHERE m.squad_id = $1 ORDER BY m.sort_order ASC, m.user_id ASC`, sr.dbID, user.ID)
 		if err == nil {
 			for mRows.Next() {
 				var mk, dname, av string
 				var wk, mo int
-				if mRows.Scan(&mk, &dname, &av, &wk, &mo) == nil {
+				var shown bool
+				if mRows.Scan(&mk, &dname, &av, &wk, &mo, &shown) == nil {
 					members = append(members, mk)
-					scores[mk] = map[string]int{"week": wk, "month": mo}
+					if shown {
+						scores[mk] = map[string]int{"week": wk, "month": mo}
+					} else {
+						offBoard = append(offBoard, mk)
+					}
 					var face any = nil
 					if av != "" {
 						face = av
@@ -753,7 +764,8 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 				"days": sr.streakDays,
 				"week": sr.streakWeek,
 			},
-			"scores": scores,
+			"scores":   scores,
+			"offBoard": offBoard,
 			"activity": map[string]any{
 				"questions": sr.qCnt,
 				"sessions":  sr.sCnt,

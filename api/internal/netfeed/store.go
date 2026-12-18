@@ -23,6 +23,9 @@ var (
 
 const feedLimit = 30
 
+// ownLimit bounds the viewer's own posts on the mine tab.
+const ownLimit = 500
+
 // Input is a new post as the API receives it.
 type Input struct {
 	Draft
@@ -31,6 +34,8 @@ type Input struct {
 	Images                               []pgtype.UUID
 	Resource                             *ResourceInput
 	Concept                              *Concept
+	// KeyConcepts are what a question's answers should mention; the teacher's review counts them.
+	KeyConcepts []string
 }
 
 type ResourceInput struct {
@@ -92,6 +97,10 @@ func (s *PostgresStore) Viewer(ctx context.Context, id int64, role string) (View
 func (s *PostgresStore) Feed(ctx context.Context, v Viewer, tab string) ([]dbgen.VisiblePostsRow, error) {
 	p := FeedParams(v)
 	p.Tab, p.PageLimit = tab, feedLimit
+	if tab == "mine" {
+		// The viewer's own posts, all of them up to a bound: their space counts its questions and projects from these.
+		p.PageLimit = ownLimit
+	}
 	rows, err := s.q.VisiblePosts(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("feed: %w", err)
@@ -145,6 +154,10 @@ func (s *PostgresStore) Create(ctx context.Context, v Viewer, in Input) (int64, 
 	arg := dbgen.CreatePostParams{
 		Author: v.ID, AuthorSchool: int8(in.AsSchool), Kind: in.Kind, Scope: in.Scope, Class: int8(in.Class), School: int8(in.School), Level: int8(in.Level),
 		Subject: in.Subject, Title: in.Title, Body: in.Body, AnswersVisible: in.AnswersVisible, Images: in.Images, Status: status,
+		KeyConcepts: in.KeyConcepts,
+	}
+	if arg.KeyConcepts == nil {
+		arg.KeyConcepts = []string{}
 	}
 	if arg.Images == nil {
 		arg.Images = []pgtype.UUID{}
@@ -168,7 +181,7 @@ func (s *PostgresStore) Create(ctx context.Context, v Viewer, in Input) (int64, 
 }
 
 func asPost(r dbgen.VisiblePostsRow) Post {
-	p := Post{Author: r.AuthorID, Kind: r.Kind, Scope: r.Scope, Level: r.LevelID.Int64, AnswersVisible: r.AnswersVisible}
+	p := Post{Author: r.AuthorID, Kind: r.Kind, Scope: r.Scope, Level: r.LevelID.Int64, AnswersVisible: r.AnswersVisible, Closed: r.ClosedAt.Valid}
 	if r.DueAt.Valid {
 		due := r.DueAt.Time
 		p.Due = &due
@@ -224,8 +237,9 @@ func (s *PostgresStore) Answers(ctx context.Context, v Viewer, post int64) (Show
 	return show, rows, nil
 }
 
-// Feedback is the asking teacher's word on one answer.
-func (s *PostgresStore) Feedback(ctx context.Context, v Viewer, answer int64, text string, helpful bool) error {
+// Feedback is the asking teacher's word on one answer, with any voice notes and files; sending it again
+// replaces what went before.
+func (s *PostgresStore) Feedback(ctx context.Context, v Viewer, answer int64, text string, helpful bool, files []Attachment) error {
 	a, err := s.q.AnswerPost(ctx, answer)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
@@ -236,10 +250,25 @@ func (s *PostgresStore) Feedback(ctx context.Context, v Viewer, answer int64, te
 	if a.AuthorID != v.ID {
 		return ErrForbidden
 	}
-	if err := s.q.SetFeedback(ctx, dbgen.SetFeedbackParams{ID: answer, Feedback: text, Helpful: helpful}); err != nil {
-		return fmt.Errorf("feedback: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		rows, err := s.checkAttachments(ctx, q, v, answer, files)
+		if err != nil {
+			return err
+		}
+		if err := q.SetFeedback(ctx, dbgen.SetFeedbackParams{ID: answer, Feedback: text, Helpful: helpful}); err != nil {
+			return fmt.Errorf("feedback: %w", err)
+		}
+		if err := q.ClearFeedbackFiles(ctx, answer); err != nil {
+			return fmt.Errorf("clear feedback files: %w", err)
+		}
+		for _, r := range rows {
+			if err := q.AddFeedbackFile(ctx, r); err != nil {
+				return fmt.Errorf("feedback file: %w", err)
+			}
+		}
+		return nil
+	})
 }
 
 // React likes, marks helpful, saves or (for a project) joins a post the viewer can see, or takes that back.

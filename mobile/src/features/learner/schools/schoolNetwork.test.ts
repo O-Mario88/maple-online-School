@@ -1,4 +1,4 @@
-import { inCategory, listFor, matchReasons, searchSchools, sortSchools, type NetworkSchool, type SchoolPrefs } from './schoolNetwork';
+import { categoryCounts, inCategory, listFor, matchReasons, searchSchools, sortSchools, type NetworkSchool, type SchoolPrefs } from './schoolNetwork';
 
 const school = (over: Partial<NetworkSchool>): NetworkSchool => ({
   id: 'x',
@@ -54,6 +54,10 @@ describe('School Network', () => {
     expect(ids('online')).toEqual(['riverside', 'online']);
     expect(ids('boarding')).toEqual(['lakeview']);
     expect(ids('scholarships')).toEqual(['riverside']);
+  });
+
+  test('each tile counts the listed schools in its category', () => {
+    expect(categoryCounts(ALL)).toEqual({ all: 4, near: 2, top: 3, online: 2, boarding: 1, scholarships: 1 });
   });
 
   test('every recommendation says why, from the preferences the learner chose', () => {

@@ -17,8 +17,10 @@ type textJSON struct {
 	Body     string `json:"body"`
 	Feedback string `json:"feedback"`
 	Helpful  bool   `json:"helpful"`
-	Reason   string `json:"reason"`
-	Decision string `json:"decision"`
+	// Attachments are the voice notes and files sent with feedback.
+	Attachments []Attachment `json:"attachments"`
+	Reason      string       `json:"reason"`
+	Decision    string       `json:"decision"`
 }
 
 func (h *Handler) read(w http.ResponseWriter, r *http.Request) (textJSON, bool) {
@@ -65,7 +67,9 @@ type answerJSON struct {
 	Helpful     bool       `json:"helpful"`
 	Feedback    string     `json:"feedback"`
 	FeedbackAt  *time.Time `json:"feedback_at"`
-	CreatedAt   time.Time  `json:"created_at"`
+	// FeedbackFiles are the voice notes and files sent with the feedback.
+	FeedbackFiles []feedbackFileJSON `json:"feedback_files"`
+	CreatedAt     time.Time          `json:"created_at"`
 }
 
 func (h *Handler) answers(w http.ResponseWriter, r *http.Request) {
@@ -79,9 +83,15 @@ func (h *Handler) answers(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
+	files, err := h.attachmentsOf(r.Context(), rows)
+	if err != nil {
+		fail(w, err)
+		return
+	}
 	out := make([]answerJSON, 0, len(rows))
 	for _, a := range rows {
-		x := answerJSON{ID: a.ID, LearnerName: a.LearnerName, Mine: a.LearnerID == v.ID, Body: a.Body, Helpful: a.Helpful, Feedback: a.Feedback, CreatedAt: a.CreatedAt.Time}
+		x := answerJSON{ID: a.ID, LearnerName: a.LearnerName, Mine: a.LearnerID == v.ID, Body: a.Body, Helpful: a.Helpful, Feedback: a.Feedback,
+			FeedbackFiles: files[a.ID], CreatedAt: a.CreatedAt.Time}
 		if a.FeedbackAt.Valid {
 			at := a.FeedbackAt.Time
 			x.FeedbackAt = &at
@@ -104,7 +114,7 @@ func (h *Handler) feedback(w http.ResponseWriter, r *http.Request) {
 	}
 	v, id, err := h.target(r)
 	if err == nil {
-		err = h.store.Feedback(r.Context(), v, id, strings.TrimSpace(in.Feedback), in.Helpful)
+		err = h.store.Feedback(r.Context(), v, id, strings.TrimSpace(in.Feedback), in.Helpful, in.Attachments)
 	}
 	if err != nil {
 		fail(w, err)

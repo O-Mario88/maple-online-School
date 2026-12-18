@@ -122,3 +122,44 @@ func TestOnlyLearnersHaveALearnerAccount(t *testing.T) {
 		t.Errorf("a visitor: want 401, got %d", code)
 	}
 }
+
+func TestALearnerFlipsTheirAccountSwitches(t *testing.T) {
+	w := accountWorld(t)
+	learner := w.Person("student", "", 0)
+
+	code, a := w.Call(learner, http.MethodGet, "/api/v1/learner/account/", nil)
+	want := map[string]any{"low_data": false, "wifi_only_downloads": true, "study_reminders": false, "squad_leaderboard": true, "sms_from_teachers": false}
+	if code != http.StatusOK || !sameSwitches(a["settings"], want) {
+		t.Fatalf("a new learner's switches start at Maple's defaults: %d %v", code, a["settings"])
+	}
+
+	on := map[string]any{"low_data": true, "wifi_only_downloads": false, "study_reminders": true, "squad_leaderboard": false, "sms_from_teachers": true}
+	code, a = w.Call(learner, http.MethodPut, "/api/v1/learner/account/settings/", on)
+	if code != http.StatusOK || !sameSwitches(a["settings"], on) {
+		t.Fatalf("the saved switches come back with the account: %d %v", code, a)
+	}
+	if _, again := w.Call(learner, http.MethodGet, "/api/v1/learner/account/", nil); !sameSwitches(again["settings"], on) {
+		t.Errorf("the switches are kept: %v", again["settings"])
+	}
+
+	if code, _ := w.Call(learner, http.MethodPut, "/api/v1/learner/account/settings/", map[string]any{"low_data": true}); code != http.StatusBadRequest {
+		t.Errorf("every switch is sent: %d", code)
+	}
+	teacher := w.Person("teacher", "", 0)
+	if code, _ := w.Call(teacher, http.MethodPut, "/api/v1/learner/account/settings/", on); code != http.StatusForbidden {
+		t.Errorf("only learners have these switches: %d", code)
+	}
+}
+
+func sameSwitches(got any, want map[string]any) bool {
+	m, ok := got.(map[string]any)
+	if !ok || len(m) != len(want) {
+		return false
+	}
+	for k, v := range want {
+		if m[k] != v {
+			return false
+		}
+	}
+	return true
+}

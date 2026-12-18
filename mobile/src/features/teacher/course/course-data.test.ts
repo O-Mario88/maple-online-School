@@ -49,6 +49,8 @@ function course(over: Record<string, unknown> = {}) {
     certificate: 'all_modules' as const,
     cover_file_id: 4,
     cover_url: '/cover.jpg',
+    preview: { poster_url: null, seconds: 0 },
+    sample_question: null,
     item_id: null,
     published_at: null,
     checks: { lessons: 3, without_content: 2, without_notes: 2, cover: true, priced: true, ready: true },

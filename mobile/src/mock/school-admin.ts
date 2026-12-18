@@ -452,15 +452,16 @@ export interface LedgerTx {
 
 export const ledger = {
   student: { name: 'Daniel Okello', adm: 'P4A-001', code: 'ADM00123', cls: 'Primary 4A', type: 'Day Scholar', avatar: face.daniel },
-  totals: { fees: 1200000, paid: 920000, outstanding: 280000, adjusted: 100000, refunded: 0 },
+  // As the transactions below add up: 970,000 paid and the 100,000 scholarship against 1,200,000 billed.
+  totals: { fees: 1200000, paid: 970000, outstanding: 130000, adjusted: 100000, refunded: 0 },
   tabs: ['Ledger', 'Invoices & Receipts', 'Payments', 'Adjustments', 'Statements', 'Reconciliation', 'Audit Log'],
   breakdown: [
     { n: 1, item: 'Tuition Fee', amount: 450000, paid: 450000, status: 'Paid' },
     { n: 2, item: 'Boarding Fee', amount: 0, paid: 0, status: 'N/A' },
     { n: 3, item: 'Lunch Fee', amount: 150000, paid: 150000, status: 'Paid' },
-    { n: 4, item: 'Examination Fee', amount: 200000, paid: 120000, status: 'Partial' },
+    { n: 4, item: 'Examination Fee', amount: 200000, paid: 200000, status: 'Paid' },
     { n: 5, item: 'Development Fee', amount: 100000, paid: 100000, status: 'Paid' },
-    { n: 6, item: 'ICT Fee', amount: 250000, paid: 100000, status: 'Partial' },
+    { n: 6, item: 'ICT Fee', amount: 250000, paid: 170000, status: 'Partial' },
     { n: 7, item: 'Activity Fee', amount: 50000, paid: 0, status: 'Unpaid' },
   ],
   trend: { labels: ['Aug', 'Sep', 'Oct', 'Nov', 'Dec'], payments: [130, 280, 360, 420, 420], outstanding: [200, 190, 260, 280, 190] },
@@ -496,12 +497,14 @@ export const accounting = {
     income: [120, 210, 170, 230, 200, 240, 250, 190, 230, 210],
     expenses: [90, 110, 120, 100, 130, 110, 120, 130, 110, 120],
   },
+  // The Chart of Accounts' balances (school-books.ts) as shares of the top level.
   balances: [
-    { label: 'Current Assets', pct: 38, color: Maple.successText },
-    { label: 'Fixed Assets', pct: 42, color: Maple.blue },
-    { label: 'Current Liabilities', pct: 12, color: Maple.warning },
-    { label: 'Long-term Liabilities', pct: 5, color: Maple.blue },
-    { label: 'Equity', pct: 3, color: Maple.blue },
+    { label: 'Current Assets', pct: 18, color: Maple.successText },
+    { label: 'Fixed Assets', pct: 63, color: Maple.blue },
+    { label: 'Other Assets', pct: 3, color: Maple.gold },
+    { label: 'Current Liabilities', pct: 7, color: Maple.warning },
+    { label: 'Long-term Liabilities', pct: 4, color: Maple.blue },
+    { label: 'Equity', pct: 5, color: Maple.blue },
   ],
   accounts: [
     { code: '1000', name: 'Cash & Bank', type: 'Asset', balance: 24500000 },
@@ -513,11 +516,11 @@ export const accounting = {
     { code: '5000', name: 'Salaries & Wages', type: 'Expense', balance: 78400000 },
   ],
   journal: [
-    { id: 'JE-1023', date: 'Oct 10, 2026', desc: 'School Fees Collection', debit: 450000, credit: 450000, status: 'Posted' },
-    { id: 'JE-1022', date: 'Oct 09, 2026', desc: 'Stationery Purchase', debit: 1200000, credit: 1200000, status: 'Posted' },
-    { id: 'JE-1021', date: 'Oct 08, 2026', desc: 'Bank Transfer', debit: 3000000, credit: 3000000, status: 'Posted' },
-    { id: 'JE-1020', date: 'Oct 07, 2026', desc: 'Utility Bill (UMEME)', debit: 850000, credit: 850000, status: 'Posted' },
-    { id: 'JE-1019', date: 'Oct 06, 2026', desc: 'Petty Cash Replenishment', debit: 200000, credit: 200000, status: 'Posted' },
+    { id: 'JE-1032', date: 'Oct 26, 2026', desc: 'School Fees Collection', debit: 450000, credit: 450000, status: 'Posted' },
+    { id: 'JE-1030', date: 'Oct 25, 2026', desc: 'Teacher Salaries', debit: 12000000, credit: 12000000, status: 'Posted' },
+    { id: 'JE-1029', date: 'Oct 24, 2026', desc: 'Bank Transfer', debit: 3000000, credit: 3000000, status: 'Posted' },
+    { id: 'JE-1028', date: 'Oct 24, 2026', desc: 'Utility Bill (UMEME)', debit: 850000, credit: 850000, status: 'Posted' },
+    { id: 'JE-1027', date: 'Oct 23, 2026', desc: 'Registration Fees', debit: 1200000, credit: 1200000, status: 'Posted' },
   ],
   bills: [
     { id: 'B-0013', vendor: 'ABC Stationery', amount: 2500000, due: 'Oct 15, 2026', status: 'Pending' },
@@ -534,7 +537,7 @@ export const accounting = {
     { title: 'Cash Flow Statement', body: 'Money in and out', icon: 'plus' as IconName, tone: 'red' as Tone },
     { title: 'Budget vs Actual', body: 'Compare with budget', icon: 'doc' as IconName, tone: 'blue' as Tone },
   ],
-  bank: { accounts: ['Stanbic Bank – Main Account', 'Centenary Bank – Fees Account'], months: ['Oct, 2026', 'Sep, 2026'], bank: 24500000, book: 24200000, unreconciled: 300000, pct: 95 },
+  bank: { accounts: ['Stanbic Bank – Main Account', 'Centenary Bank – Fees Account'], months: ['Oct, 2026', 'Sep, 2026'], bank: 10850000, book: 10550000, unreconciled: 300000, pct: 90 },
   phoneTiles: [
     { label: 'Chart of Accounts', icon: 'plus' as IconName, tone: 'blue' as Tone },
     { label: 'Journal Entries', icon: 'doc' as IconName, tone: 'blue' as Tone },

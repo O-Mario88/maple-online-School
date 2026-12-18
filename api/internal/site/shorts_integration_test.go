@@ -69,10 +69,13 @@ func TestMapleShortsComeFromTheDatabase(t *testing.T) {
 	if c := first["caption"].(map[string]any); c["highlight"] != "Fractions" {
 		t.Errorf("the caption painted on the clip: %v", c)
 	}
-	for _, counted := range []string{"views", "likes", "comments", "shares"} {
-		if _, ok := first[counted]; ok {
-			t.Errorf("nothing counts who watched a short, so %s is never sent: %v", counted, first)
+	for _, counted := range []string{"views", "likes", "comments"} {
+		if first[counted] != 0.0 {
+			t.Errorf("a short nobody has watched, rated or commented on yet has no %s: %v", counted, first)
 		}
+	}
+	if _, ok := first["shares"]; ok {
+		t.Errorf("nothing counts shares, so none are sent: %v", first)
 	}
 	second := clips[1].(map[string]any)
 	if second["tint"] != "" {

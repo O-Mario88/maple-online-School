@@ -88,9 +88,10 @@ type teacherCourseExport struct {
 	Modules []struct {
 		Title   string `json:"title"`
 		Lessons []struct {
-			ID    string `json:"id"`
-			Title string `json:"title"`
-			Kind  string `json:"kind"`
+			ID      string `json:"id"`
+			Title   string `json:"title"`
+			Kind    string `json:"kind"`
+			Minutes int    `json:"minutes"`
 		} `json:"lessons"`
 	} `json:"modules"`
 	Video struct {
@@ -274,7 +275,8 @@ func teacherCourseFromExport(raw json.RawMessage) (teacherCourseSeed, error) {
 	for mi, m := range x.Modules {
 		module := courseModuleSeed{title: m.Title}
 		for li, l := range m.Lessons {
-			lesson := builderLessonSeed{id: l.ID, title: l.Title, kind: l.Kind, typ: "video", doneRule: "watch_80", downloads: true, comments: true, inNav: true}
+			lesson := builderLessonSeed{id: l.ID, title: l.Title, kind: l.Kind, typ: "video", doneRule: "watch_80", minutes: l.Minutes,
+				downloads: true, comments: true, inNav: true}
 			if l.Kind == "quiz" {
 				lesson.typ, lesson.doneRule = "quiz", "pass_quiz"
 			}

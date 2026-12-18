@@ -25,3 +25,17 @@ func TestTheDesignLearnerAndTeacherWearTheirSamplePhotos(t *testing.T) {
 		t.Error("an export without the sample photos is refused")
 	}
 }
+
+// The Student Ledger's Primary 4A Daniel wears the ledger sample's photo, on his own account (not the design learner's).
+func TestTheLedgerLearnerWearsTheLedgerSamplesPhoto(t *testing.T) {
+	pages := pagesExport{Pages: map[string]json.RawMessage{
+		"schoolAdmin": json.RawMessage(`{"ledger": {"student": {"name": "Daniel Okello", "avatar": {"$asset": "assets/images/mock/pp-daniel.png"}}}}`),
+	}}
+	name, photo, err := ledgerPhotoFromExport(pages)
+	if err != nil || name != "Daniel Okello" || photo != (accountPhoto{key: "people/pp-daniel.png", path: "assets/images/mock/pp-daniel.png"}) {
+		t.Errorf("ledgerPhotoFromExport = %q, %+v, %v", name, photo, err)
+	}
+	if _, _, err := ledgerPhotoFromExport(pagesExport{Pages: map[string]json.RawMessage{"schoolAdmin": json.RawMessage(`{}`)}}); err == nil {
+		t.Error("a ledger sample without a photo is refused")
+	}
+}

@@ -24,8 +24,8 @@ const (
 	libraryCoverDir = "library/"
 	// libraryNewest is how long ago the newest arrival was published; each later one a day before.
 	libraryNewest = 3 * time.Hour
-	// libraryReadingAfter: the sample's books in progress were opened after the reader's book (bookreader.go), an
-	// hour apart, so the home's book in progress stays the one it shows.
+	// libraryReadingAfter: the sample's books in progress were opened an hour apart, the first (the learner home's
+	// book) most recently, all after the reader's book (bookreader.go).
 	libraryReadingAfter = 27 * time.Hour
 	// libraryMonthTop is this month's views of the most popular book; each next one has fewer.
 	libraryMonthTop  = 1200
@@ -227,13 +227,40 @@ func libraryBookFrom(b sampleLibraryBook, i int, s sampleLibrary) (libraryBook, 
 	return out, nil
 }
 
-// seedLearnerLibrary stores the sample library's books and the design learner's shelf.
+// homeBookLeadsLibrary checks the learner home's book in progress is the first the library's Continue Reading lists,
+// read as far: the library seeds that reading, the most recent, so the home shows it.
+func homeBookLeadsLibrary(home sampleLearnerHome, lib sampleLibrary) error {
+	r := home.Reading
+	if r == nil {
+		return nil
+	}
+	if len(lib.Continue) == 0 {
+		return fmt.Errorf("the learner home reads %q, but the library's Continue Reading is empty", r.Title)
+	}
+	first := lib.Continue[0]
+	i := slices.IndexFunc(lib.Books, func(b sampleLibraryBook) bool { return b.ID == first.ID })
+	if i < 0 || lib.Books[i].Title != r.Title || int(math.Round(first.Progress*100)) != r.Percent {
+		return fmt.Errorf("the learner home reads %q at %d%%, but the library's Continue Reading starts with %s at %.0f%%", r.Title, r.Percent, first.ID, first.Progress*100)
+	}
+	return nil
+}
+
+// seedLearnerLibrary stores the sample library's books and the design learner's shelf, the learner home's book in
+// progress among them.
 func seedLearnerLibrary(s *seeder, pages pagesExport, appRoot string, now time.Time) error {
 	var learner struct {
-		LibraryHub json.RawMessage `json:"libraryHub"`
+		LibraryHub json.RawMessage   `json:"libraryHub"`
+		Home       sampleLearnerHome `json:"learnerDashboard"`
 	}
 	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil || len(learner.LibraryHub) == 0 {
 		return fmt.Errorf("the export has no library sample: %v", err)
+	}
+	var sample sampleLibrary
+	if err := json.Unmarshal(learner.LibraryHub, &sample); err != nil {
+		return fmt.Errorf("the library sample: %w", err)
+	}
+	if err := homeBookLeadsLibrary(learner.Home, sample); err != nil {
+		return err
 	}
 	l, err := libraryFromExport(learner.LibraryHub)
 	if err != nil {
@@ -258,7 +285,21 @@ func seedLearnerLibrary(s *seeder, pages pagesExport, appRoot string, now time.T
 	if err := s.libraryShelf(l, items, p.learner); err != nil {
 		return err
 	}
+	for _, who := range libraryShelfOwners(p) {
+		if err := s.libraryProgress(l, items, who, now); err != nil {
+			return err
+		}
+		if err := s.libraryShelf(l, items, who); err != nil {
+			return err
+		}
+	}
 	return s.librarySubjects(l.subjects, p)
+}
+
+// libraryShelfOwners: the design draws the same Digital Library for the design teacher and the design parent, so
+// they have the sample's shelf and reading too.
+func libraryShelfOwners(p feedPeople) []int64 {
+	return []int64{p.teacher, p.parent}
 }
 
 // libraryBook stores one sample book, or finds it from an earlier run, and its figures; it returns the item's id.
@@ -329,6 +370,14 @@ func (s *seeder) approveLibraryBook(item string, b libraryBook, topic *int64, ad
 
 // libraryReading gives the design learner the sample's reading in progress and finished, and their class teacher's picks.
 func (s *seeder) libraryReading(l librarySeed, items map[string]string, learner int64, now time.Time) error {
+	if err := s.libraryProgress(l, items, learner, now); err != nil {
+		return err
+	}
+	return s.libraryPicks(l, items, learner, now)
+}
+
+// libraryProgress gives a reader the sample's reading in progress and finished.
+func (s *seeder) libraryProgress(l librarySeed, items map[string]string, learner int64, now time.Time) error {
 	for _, r := range l.reading {
 		at := now.Add(-r.ago)
 		var completed *time.Time
@@ -343,9 +392,14 @@ func (s *seeder) libraryReading(l librarySeed, items map[string]string, learner 
 			  completed_at = $5, status = $8`,
 			r.percent, r.finished, at.Add(-24*time.Hour), at, completed, items[r.id], learner, status)
 		if err != nil {
-			return fmt.Errorf("the learner's reading of %s: %w", r.id, err)
+			return fmt.Errorf("the reading of %s by user %d: %w", r.id, learner, err)
 		}
 	}
+	return nil
+}
+
+// libraryPicks puts the sample's teacher picks on the design learner's reading list, set by their class teacher.
+func (s *seeder) libraryPicks(l librarySeed, items map[string]string, learner int64, now time.Time) error {
 	var class, teacher int64
 	if err := s.pool.QueryRow(s.ctx, `SELECT c.id, c.teacher_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
 		WHERE e.student_id = $1 AND e.status = 'active' ORDER BY c.class_level_id DESC, c.id LIMIT 1`, learner).Scan(&class, &teacher); err != nil {

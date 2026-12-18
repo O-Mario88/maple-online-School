@@ -54,16 +54,17 @@ func (s *PostgresStore) Scope(ctx context.Context, userID int64) (Scope, error) 
 
 // ---- assignments --------------------------------------------------------------
 
-func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers bool, page Paging) ([]Assessment, int64, error) {
+// ListAssessments lists the work the viewer may see; mineOnly keeps it to the work the viewer set.
+func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers, mineOnly bool, page Paging) ([]Assessment, int64, error) {
 	viewer := pgtype.Int8{Int64: sc.UserID, Valid: true}
 	count, err := s.q.CountVisibleAssessments(ctx, dbgen.CountVisibleAssessmentsParams{
-		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly,
+		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly, MineOnly: mineOnly,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count assignments: %w", err)
 	}
 	rows, err := s.q.ListVisibleAssessments(ctx, dbgen.ListVisibleAssessmentsParams{
-		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly,
+		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly, MineOnly: mineOnly,
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {

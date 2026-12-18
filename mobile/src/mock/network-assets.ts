@@ -42,7 +42,8 @@ export const crestOf = {
 };
 
 export const riverside: FeedAuthor = { name: 'Riverside Secondary School', verified: true, context: 'Secondary School', avatar: img.crest, school: true };
-export const achieng: FeedAuthor = { name: 'Ms. Achieng S.', verified: true, badge: 'Teacher', context: 'Riverside Secondary School', avatar: img.achieng };
+/** Daniel's teacher at Kampala Hill School, who teaches his live classes (learner home, Live Classes). */
+export const achieng: FeedAuthor = { name: 'Ms. Achieng', badge: 'Teacher', context: 'Kampala Hill School', avatar: img.achieng };
 
 /** A post's photo set: the lead, two beside it and six more. */
 export const gallery = [img.robotics, img.trophy, img.campus, img.fair, img.classroom, img.robotics, img.trophy, img.campus, img.fair];

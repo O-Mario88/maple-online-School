@@ -56,3 +56,28 @@ func TestALessonSampleWithAWrongClockIsRefused(t *testing.T) {
 		t.Error("a last-updated day that isn't a date")
 	}
 }
+
+// Practice questions and a quiz are on the page only when the lesson has them; the sample says which it has and
+// whether the learner did them.
+func TestTheLessonSampleSaysWhichActivitiesItHas(t *testing.T) {
+	read := func(progress string) lessonPageSample {
+		l, err := lessonPageFromExport(json.RawMessage(`{"title": "T", "updated": "10 Dec 2026", "progress": ` + progress + `}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	l := read(`[{"label": "Watch the lesson", "done": true}, {"label": "Try practice questions", "done": true}]`)
+	if !l.practice || !l.practised {
+		t.Errorf("practice listed and done: %+v", l)
+	}
+	if l = read(`[{"label": "Try practice questions", "done": false}]`); !l.practice || l.practised {
+		t.Errorf("practice listed, not done: %+v", l)
+	}
+	if l = read(`[{"label": "Watch the lesson", "done": true}]`); l.practice {
+		t.Errorf("no practice listed: %+v", l)
+	}
+	if _, err := lessonPageFromExport(json.RawMessage(`{"title": "T", "updated": "10 Dec 2026", "progress": [{"label": "Take lesson quiz", "done": false}]}`)); err == nil {
+		t.Error("accepted a lesson quiz, which the seed stores no assessment for")
+	}
+}

@@ -10,10 +10,8 @@ import { StyleSheet, useWindowDimensions } from 'react-native';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
-import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
+import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { useMe } from '@/lib/auth/auth-context';
-import { useUnreadCount } from '@/lib/inbox/queries';
 
 import { STUDIO_REF_WIDTH, StudioDesk, StudioPhone } from './StudioViews';
 import { useLiveStudio } from './useLiveStudio';
@@ -22,11 +20,9 @@ export function LiveStudio() {
   const { course: asked } = useLocalSearchParams<{ course?: string }>();
   const fromLink = Number(asked);
   const live = useLiveStudio(Number.isInteger(fromLink) && fromLink > 0 ? fromLink : null);
-  const me = useMe();
-  const unread = useUnreadCount();
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  const person: TeacherMe = { name: me.data?.full_name ?? '', notifications: unread.data ?? 0, mode: 'Teacher Mode' };
+  const person = useTeacherMe();
   if (!wide) return <StudioPhone s={live.s} me={person} live={live} />;
   return (
     <PageScroll style={styles.bg}>

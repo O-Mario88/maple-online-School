@@ -1,6 +1,7 @@
 import { Image } from '@/components/picture';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { type Href, router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -98,6 +99,8 @@ function NotBooked() {
  */
 export function LiveCounselingCall({ sessionId }: { sessionId: string }) {
   const q = useCounsellingSession(sessionId);
+  const [preview, setPreview] = useState(false);
+  const { width } = useWindowDimensions();
   if (q.isError)
     return (
       <SafeAreaView style={s.root}>
@@ -134,6 +137,7 @@ export function LiveCounselingCall({ sessionId }: { sessionId: string }) {
       </SafeAreaView>
     );
   const open = session.state === 'open' && session.joinUrl;
+  if (preview && !open) return <RoomPreview who={who} at={session.at} wide={width >= WIDE} onLeave={() => setPreview(false)} />;
   const minutesToOpen = joinState(session.at, nowLocal()).minutesToOpen;
   return (
     <SafeAreaView style={s.root}>
@@ -153,9 +157,42 @@ export function LiveCounselingCall({ sessionId }: { sessionId: string }) {
           <Pressable style={s.primary} onPress={() => void Linking.openURL(session.joinUrl ?? '')} accessibilityRole="button">
             <Text style={s.primaryText}>Join the video call</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <Pressable style={s.primary} onPress={() => setPreview(true)} accessibilityRole="button">
+            <Text style={s.primaryText}>Preview the room</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/**
+ * A real build's look at the room before it opens: the design's call screen, where the learner checks their own
+ * camera. The call itself, with its chat, runs in the video room once it opens; steps agreed there go to My Plan.
+ */
+function RoomPreview({ who, at, wide, onLeave }: { who: Person; at: string; wide: boolean; onLeave: () => void }) {
+  const [permission, ask] = useCameraPermissions();
+  const startVideo = () => {
+    if (!permission?.granted) void ask();
+  };
+  const note = (text: string) => (
+    <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
+      <Text style={s.small}>{text}</Text>
+    </ScrollView>
+  );
+  return (
+    <Room
+      who={who}
+      live={false}
+      at={at}
+      wide={wide}
+      chat={note(`Chat with ${who.name} in the video call once your room opens.`)}
+      steps={note(`Steps you agree with ${who.name} go to My Plan.`)}
+      camera={permission?.granted ? <CameraView style={StyleSheet.absoluteFill} facing="front" /> : null}
+      onStartVideo={startVideo}
+      onLeave={onLeave}
+    />
   );
 }
 
@@ -168,9 +205,6 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
   const [preview, setPreview] = useState(false);
-  const [mic, setMic] = useState(true);
-  const [cam, setCam] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'steps' | null>(wide ? 'chat' : null);
   const [draft, setDraft] = useState('');
   const [chat, setChat] = useState<readonly { from: 'me' | 'them'; text: string }[]>([]);
   const [step, setStep] = useState('');
@@ -226,6 +260,85 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
     setStep('');
     toast('Added to your career path in My Plan');
   };
+  const chatPanel = (
+    <>
+      <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
+        <Text style={s.small}>{`Messages here are seen only by you and ${who.name}.`}</Text>
+        {chat.map((m, i) => (
+          <Text key={i} style={[s.bubble, m.from === 'me' ? s.mine : s.theirs]}>
+            {m.text}
+          </Text>
+        ))}
+      </ScrollView>
+      <View style={s.inputRow}>
+        <TextInput style={s.input} value={draft} onChangeText={setDraft} onSubmitEditing={send} placeholder="Type a message" placeholderTextColor={SOFT} accessibilityLabel="Message" />
+        <Pressable style={s.send} onPress={send} accessibilityRole="button" accessibilityLabel="Send message">
+          <Icon name="send" size={16} color={Maple.surface} />
+        </Pressable>
+      </View>
+    </>
+  );
+  const stepsPanel = (
+    <>
+      <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
+        <Text style={s.small}>Steps you agree on go to My Plan.</Text>
+        {saves.actions.map((a) => (
+          <Pressable key={a.id} style={s.stepRow} onPress={() => toggleAction(a.id)} accessibilityRole="checkbox" accessibilityState={{ checked: a.done }}>
+            <View style={[s.box, a.done && s.boxOn]}>{a.done ? <Icon name="tick" size={11} color={Maple.surface} /> : null}</View>
+            <Text style={[s.stepText, a.done && s.stepDone]}>{a.text}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <View style={s.inputRow}>
+        <TextInput style={s.input} value={step} onChangeText={setStep} onSubmitEditing={addStep} placeholder="Add a step we agreed" placeholderTextColor={SOFT} accessibilityLabel="New step" />
+        <Pressable style={s.send} onPress={addStep} accessibilityRole="button" accessibilityLabel="Add step">
+          <Icon name="plus" size={16} color={Maple.surface} />
+        </Pressable>
+      </View>
+    </>
+  );
+  const leave = () => {
+    router.replace('/learn/careers?tab=counselor' as Href);
+    if (live) toast('You left the session. You can rejoin while it’s running.');
+  };
+  return <Room who={who} live={live} at={session.at} wide={wide} chat={chatPanel} steps={stepsPanel} onLeave={leave} />;
+}
+
+type Person = { name: string; photo: ComponentProps<typeof Image>['source'] };
+
+/**
+ * The design's call screen: the counselor's stage with the learner's own tile, a chat and next-steps panel, and the
+ * call controls. The sample build runs its stand-in call here; a real build previews the room before it opens, with
+ * the learner's own camera in their tile.
+ */
+function Room({
+  who,
+  live,
+  at,
+  wide,
+  chat,
+  steps,
+  camera,
+  onStartVideo,
+  onLeave,
+}: {
+  who: Person;
+  live: boolean;
+  at: string;
+  wide: boolean;
+  chat: ReactNode;
+  steps: ReactNode;
+  camera?: ReactNode;
+  onStartVideo?: () => void;
+  onLeave: () => void;
+}) {
+  const [mic, setMic] = useState(true);
+  const [cam, setCam] = useState(false);
+  const [panel, setPanel] = useState<'chat' | 'steps' | null>(wide ? 'chat' : null);
+  const toggleCam = () => {
+    if (!cam) onStartVideo?.();
+    setCam(!cam);
+  };
   const sidePanel = panel ? (
     <View style={[s.panel, wide ? s.panelD : s.panelP]}>
       <View style={s.panelTabs}>
@@ -240,44 +353,10 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
           </Pressable>
         ))}
       </View>
-      {panel === 'chat' ? (
-        <>
-          <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
-            <Text style={s.small}>{`Messages here are seen only by you and ${who.name}.`}</Text>
-            {chat.map((m, i) => (
-              <Text key={i} style={[s.bubble, m.from === 'me' ? s.mine : s.theirs]}>
-                {m.text}
-              </Text>
-            ))}
-          </ScrollView>
-          <View style={s.inputRow}>
-            <TextInput style={s.input} value={draft} onChangeText={setDraft} onSubmitEditing={send} placeholder="Type a message" placeholderTextColor={SOFT} accessibilityLabel="Message" />
-            <Pressable style={s.send} onPress={send} accessibilityRole="button" accessibilityLabel="Send message">
-              <Icon name="send" size={16} color={Maple.surface} />
-            </Pressable>
-          </View>
-        </>
-      ) : (
-        <>
-          <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
-            <Text style={s.small}>Steps you agree on go to My Plan.</Text>
-            {saves.actions.map((a) => (
-              <Pressable key={a.id} style={s.stepRow} onPress={() => toggleAction(a.id)} accessibilityRole="checkbox" accessibilityState={{ checked: a.done }}>
-                <View style={[s.box, a.done && s.boxOn]}>{a.done ? <Icon name="tick" size={11} color={Maple.surface} /> : null}</View>
-                <Text style={[s.stepText, a.done && s.stepDone]}>{a.text}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <View style={s.inputRow}>
-            <TextInput style={s.input} value={step} onChangeText={setStep} onSubmitEditing={addStep} placeholder="Add a step we agreed" placeholderTextColor={SOFT} accessibilityLabel="New step" />
-            <Pressable style={s.send} onPress={addStep} accessibilityRole="button" accessibilityLabel="Add step">
-              <Icon name="plus" size={16} color={Maple.surface} />
-            </Pressable>
-          </View>
-        </>
-      )}
+      {panel === 'chat' ? chat : steps}
     </View>
   ) : null;
+  const feed = cam ? camera : null;
 
   return (
     <SafeAreaView style={s.root}>
@@ -302,10 +381,11 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
           </View>
           {!live ? (
             <View style={s.waitTag}>
-              <Text style={s.waitText}>{`Preview: ${who.name} joins at ${slotLabel(session.at).split(' · ')[1]}. Video connects when you both join.`}</Text>
+              <Text style={s.waitText}>{`Preview: ${who.name} joins at ${slotLabel(at).split(' · ')[1]}. Video connects when you both join.`}</Text>
             </View>
           ) : null}
           <View style={s.self}>
+            {feed}
             <Text style={s.selfText}>{cam ? 'You' : 'Camera off'}</Text>
             {!mic ? <Icon name="micOff" size={14} color={Palette.red300e} /> : null}
           </View>
@@ -314,18 +394,10 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
       </View>
       <View style={s.controls}>
         <Control icon={mic ? 'mic' : 'micOff'} label={mic ? 'Mute' : 'Unmute'} on={mic} onPress={() => setMic(!mic)} />
-        <Control icon={cam ? 'video' : 'videoOff'} label={cam ? 'Stop video' : 'Start video'} on={cam} onPress={() => setCam(!cam)} />
+        <Control icon={cam ? 'video' : 'videoOff'} label={cam ? 'Stop video' : 'Start video'} on={cam} onPress={toggleCam} />
         <Control icon="chat" label="Chat" on={panel === 'chat'} onPress={() => setPanel(panel === 'chat' ? null : 'chat')} />
         <Control icon="notes" label="Next steps" on={panel === 'steps'} onPress={() => setPanel(panel === 'steps' ? null : 'steps')} />
-        <Control
-          icon="close"
-          label="Leave"
-          danger
-          onPress={() => {
-            router.replace('/learn/careers?tab=counselor' as Href);
-            if (live) toast('You left the session. You can rejoin while it’s running.');
-          }}
-        />
+        <Control icon="close" label="Leave" danger onPress={onLeave} />
       </View>
     </SafeAreaView>
   );
@@ -362,7 +434,7 @@ const s = StyleSheet.create({
   nameText: { fontSize: 13.5, fontWeight: '700', color: Maple.surface },
   waitTag: { position: 'absolute', top: 14, left: 14, right: 14, padding: 10, borderRadius: 10, backgroundColor: Overlay.tint0F1222A78 },
   waitText: { fontSize: 13, color: Palette.yellow300 },
-  self: { position: 'absolute', right: 14, bottom: 14, width: 150, height: 96, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.navy },
+  self: { position: 'absolute', right: 14, bottom: 14, width: 150, height: 96, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.navy },
   selfText: { fontSize: 12.5, fontWeight: '600', color: SOFT },
   panel: { overflow: 'hidden', borderRadius: 18, backgroundColor: PANEL },
   panelD: { width: 340 },

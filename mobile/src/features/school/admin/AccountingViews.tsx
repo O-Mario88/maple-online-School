@@ -179,7 +179,7 @@ export function AccountingDesk({ a, live }: { a: AccountingData; live?: Accounti
             <CardHead title="Account Balances (Top Level)" link="View All" onLink={() => setTab('Chart of Accounts')} />
             <View style={styles.balRow}>
               <Donut slices={acc.balances.map((x) => ({ value: x.pct, color: x.color }))} size={170} stroke={24}>
-                <DonutLabel value={live?.totalAssets ?? 'UGX 482.5M'} caption="Total Assets" size={19} />
+                <DonutLabel value={live?.totalAssets ?? 'UGX 471.1M'} caption="Total Assets" size={19} />
               </Donut>
               <View style={styles.flex}>
                 {acc.balances.map((x) => (

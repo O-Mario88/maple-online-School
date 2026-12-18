@@ -96,3 +96,26 @@ func TestPolicyAuthorizationAndWeightValidation(t *testing.T) {
 		t.Fatalf("expected 200 for valid admin policy, got %d: %s", recOK.Code, recOK.Body.String())
 	}
 }
+
+// The learning-time endpoint asks for sign-in and turns away an unknown time zone or a span it does not serve.
+func TestLearnerActivityChecksItsQuery(t *testing.T) {
+	cases := []struct {
+		user identity.User
+		url  string
+		code int
+	}{
+		{identity.User{}, "/api/v1/learner/activity/", http.StatusUnauthorized},
+		{identity.User{ID: 7, Role: "student"}, "/api/v1/learner/activity/?tz=Mars/Olympus", http.StatusBadRequest},
+		{identity.User{ID: 7, Role: "student"}, "/api/v1/learner/activity/?days=0", http.StatusBadRequest},
+		{identity.User{ID: 7, Role: "student"}, "/api/v1/learner/activity/?days=63", http.StatusBadRequest},
+	}
+	for _, c := range cases {
+		r := chi.NewRouter()
+		testHandler(nil, c.user).Mount(r)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, c.url, nil))
+		if rec.Code != c.code {
+			t.Errorf("%s = %d, want %d", c.url, rec.Code, c.code)
+		}
+	}
+}

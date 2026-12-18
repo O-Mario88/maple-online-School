@@ -14,11 +14,9 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Space } from '@/constants/maple';
 import { RefScale } from '@/features/public/home/RefScale';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
-import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
+import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import { API_URL } from '@/lib/api/client';
-import { useMe } from '@/lib/auth/auth-context';
-import { useUnreadCount } from '@/lib/inbox/queries';
 import { pickUpload } from '@/lib/pick-file';
 import { toast } from '@/lib/toast';
 
@@ -42,11 +40,9 @@ export function LiveResourceLibrary() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const query = useTeacherLibrary(place);
   const actions = useLibraryActions();
-  const me = useMe();
-  const unread = useUnreadCount();
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  const person: TeacherMe = { name: me.data?.full_name ?? '', notifications: unread.data ?? 0, mode: 'Teacher Mode' };
+  const person = useTeacherMe();
 
   const page = query.data;
   const lib = useMemo(() => (page ? libraryFromApi(page) : null), [page]);

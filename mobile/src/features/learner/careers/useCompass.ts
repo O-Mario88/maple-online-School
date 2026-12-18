@@ -8,7 +8,7 @@ import type { MockData } from '@/mock';
 import type { Program } from '@/mock/career-compass';
 
 import { type Answers, areaMatches, type CareerSort, matchCareers, matchStrength, programStatus, searchCareers, sortCareers, stageFocus, subjectFit } from './careers';
-import { bookSession, canContinue, cancelSession, compassProgress, type InterestStep, type Slot, upcoming } from './compass';
+import { bookSession, canContinue, cancelSession, compassProgress, counselingFromTomorrow, type InterestStep, type Slot, upcoming } from './compass';
 import { paginate } from './directory';
 import { careerProfile, type Preferences, withPreferences } from './profile';
 import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
@@ -33,6 +33,11 @@ const nowLocal = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
+
+/** A design build's sample compass with its counselling times moved to start tomorrow, as the seed moves them. */
+export function sampleFromToday(cc: CC): CC {
+  return { ...cc, counseling: { ...cc.counseling, ...counselingFromTomorrow(cc.counseling, nowLocal()) } };
+}
 
 /** Everything the Premium Career Compass needs. Interests, saves, plans and counseling stay private to the learner. */
 export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {

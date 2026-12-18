@@ -9,6 +9,7 @@ const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
   id: 1,
   kind: 'question',
   scope: 'maple_level',
+  class: null,
   status: 'published',
   subject: 'Science',
   title: 'Why do plants need sunlight to grow?',

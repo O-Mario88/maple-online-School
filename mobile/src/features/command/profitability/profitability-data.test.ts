@@ -38,6 +38,7 @@ const SAMPLE_API: ApiProfitabilityPage = {
     bank: { account: 'Stanbic Bank (UG)', code: '1100', statement: 5_920_400_000, income: '4900', charges: '6800' },
     bank_items: [],
     income_trend: { labels: [], revenue: [], expenses: [] },
+    last_year: { assets: 0, revenue: 0, expenses: 0, surplus: 0 },
   },
   learners: { paying: 10_000, new_ytd: 2_500, monthly_churn: 0.032, months: 10 },
   dimensions: {
