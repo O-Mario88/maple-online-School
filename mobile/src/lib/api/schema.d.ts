@@ -55576,6 +55576,21 @@ export interface components {
             cover_file_id: number | null;
             /** @description Signed link to the cover image */
             cover_url: string | null;
+            /** @description The course's first video, as Studio's review previews it */
+            preview: {
+                /** @description Signed link to the video's poster */
+                poster_url: string | null;
+                /** @description The video's length; 0 with no video */
+                seconds: number;
+            };
+            /** @description The course's first question, as Studio's review shows it */
+            sample_question: {
+                /** Format: int64 */
+                id: number;
+                question: string;
+                answer: string;
+                options: string[];
+            } | null;
             /**
              * Format: int64
              * @description The catalogue item once published

@@ -27634,7 +27634,7 @@ components:
       allOf:
         - { $ref: "#/components/schemas/TeacherCourseSummary" }
         - type: object
-          required: [description, objectives, modules, price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate, cover_file_id, cover_url, review_note, item_id, published_at, checks]
+          required: [description, objectives, modules, price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate, cover_file_id, cover_url, preview, sample_question, review_note, item_id, published_at, checks]
           properties:
             review_note: { type: string, description: "The reviewer's note when the quality check asked for a fix or removed the course" }
             description: { type: string }
@@ -27649,6 +27649,23 @@ components:
             certificate: { type: string, enum: [all_modules, final_quiz, none] }
             cover_file_id: { type: integer, format: int64, nullable: true }
             cover_url: { type: string, nullable: true, description: Signed link to the cover image }
+            preview:
+              type: object
+              description: The course's first video, as Studio's review previews it
+              required: [poster_url, seconds]
+              properties:
+                poster_url: { type: string, nullable: true, description: Signed link to the video's poster }
+                seconds: { type: integer, minimum: 0, description: The video's length; 0 with no video }
+            sample_question:
+              type: object
+              nullable: true
+              description: The course's first question, as Studio's review shows it
+              required: [id, question, answer, options]
+              properties:
+                id: { type: integer, format: int64 }
+                question: { type: string }
+                answer: { type: string }
+                options: { type: array, items: { type: string } }
             item_id: { type: integer, format: int64, nullable: true, description: The catalogue item once published }
             published_at: { type: string, format: date-time, nullable: true }
             checks: { $ref: "#/components/schemas/TeacherCourseChecks" }

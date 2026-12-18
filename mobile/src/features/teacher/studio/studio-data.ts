@@ -9,7 +9,8 @@ import { fileSize } from '@/features/teacher/library/library-data';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';
-import type { LevelTone, StudioLevel, StudioNew } from '@/mock/teacher-studio';
+import { clockOf } from '@/lib/classroom';
+import type { LevelTone, StudioLevel, StudioNew, StudioQuiz } from '@/mock/teacher-studio';
 
 import { type ApiChange, statusLabel } from '../course/course-data';
 import { STUDIO_FRAME, STUDIO_PROMO } from './studio-frame';
@@ -29,6 +30,10 @@ const LEVEL_LOOK: readonly { tag: string; tone: LevelTone }[] = [
   { tag: 'Advanced', tone: 'purple' },
 ];
 
+/** A level shows its first lessons, as the design draws each level. */
+const SHOWN_LESSONS = 3;
+const QUESTION_MARKS = '1 mark';
+
 const TYPE: Readonly<Record<ApiLessonRef['type'], string>> = { video: 'Video', reading: 'Reading', quiz: 'Quiz', interactive: 'Interactive', live: 'Live' };
 
 const hasQuiz = (l: ApiLessonRef) => l.questions > 0 || l.kind === 'quiz';
@@ -44,7 +49,7 @@ function levelsFromApi(c: ApiCourse): StudioLevel[] {
     ...LEVEL_LOOK[Math.min(i, LEVEL_LOOK.length - 1)],
     lessons: m.lessons.length,
     quizzes: m.lessons.filter(hasQuiz).length,
-    items: m.lessons.map((l) => ({ title: l.title, kind: lessonKind(l), minutes: l.minutes, questions: l.questions })),
+    items: m.lessons.slice(0, SHOWN_LESSONS).map((l) => ({ title: l.title, kind: lessonKind(l), minutes: l.minutes, questions: l.questions })),
   }));
 }
 
@@ -100,6 +105,13 @@ export function sourceNotes(source: string, detail?: string): string | null {
   return null;
 }
 
+/** The course's first question as the review's sample: its own choices, or its answer for a short-answer one. */
+function quizFromApi(q: ApiCourse['sample_question']): StudioQuiz | null {
+  if (!q) return null;
+  if (q.options.length === 0) return { kind: 'Short Answer', marks: QUESTION_MARKS, question: q.question, options: [q.answer], answer: 0 };
+  return { kind: 'Multiple Choice', marks: QUESTION_MARKS, question: q.question, options: q.options, answer: Math.max(0, q.options.indexOf(q.answer)) };
+}
+
 export interface StudioRecords {
   course: ApiCourse | null;
   files: readonly ApiFile[];
@@ -126,8 +138,12 @@ export function studioFromApi({ course, files, choices, link = (path) => path }:
     },
     objectives: course?.objectives ?? [],
     levels: course ? levelsFromApi(course) : [],
-    lesson: { title: first?.title ?? 'No lessons yet', length: `${first?.minutes ?? 0} min`, video: cover },
-    quiz: null,
+    lesson: {
+      title: first?.title ?? 'No lessons yet',
+      length: course?.preview.seconds ? clockOf(course.preview.seconds) : `${first?.minutes ?? 0} min`,
+      video: course?.preview.poster_url ? { uri: link(course.preview.poster_url) } : cover,
+    },
+    quiz: quizFromApi(course?.sample_question ?? null),
     competencies: course ? competenciesFromApi(course) : [],
     resources: resourcesFromApi(files),
     settings: settingsFromApi(STUDIO_FRAME.settings, course),

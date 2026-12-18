@@ -2,6 +2,7 @@ package teachercourses
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -53,6 +54,13 @@ type summaryJSON struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// previewJSON is the course's first video: its poster (one of the course's images) and its length.
+type previewJSON struct {
+	PosterFileID *int64  `json:"-"`
+	PosterURL    *string `json:"poster_url"`
+	Seconds      int     `json:"seconds"`
+}
+
 // courseJSON is the course with its modules and lessons in order.
 type courseJSON struct {
 	summaryJSON
@@ -60,11 +68,14 @@ type courseJSON struct {
 	Objectives  []string     `json:"objectives"`
 	Modules     []moduleJSON `json:"modules"`
 	settingsJSON
-	CoverURL    *string    `json:"cover_url"`
-	ReviewNote  string     `json:"review_note"`
-	ItemID      *int64     `json:"item_id"`
-	PublishedAt *time.Time `json:"published_at"`
-	Checks      checksJSON `json:"checks"`
+	CoverURL *string `json:"cover_url"`
+	// Preview and SampleQuestion are what Studio's review shows of the course: its first video and first question.
+	Preview        previewJSON   `json:"preview"`
+	SampleQuestion *questionJSON `json:"sample_question"`
+	ReviewNote     string        `json:"review_note"`
+	ItemID         *int64        `json:"item_id"`
+	PublishedAt    *time.Time    `json:"published_at"`
+	Checks         checksJSON    `json:"checks"`
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -263,5 +274,28 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 	if err := rows.Err(); err != nil {
 		return c, fmt.Errorf("the modules: %w", err)
 	}
-	return c, nil
+	return c, previewOf(ctx, tx, &c)
+}
+
+// previewOf reads the course's first video block and first question, in the course's order.
+func previewOf(ctx context.Context, tx pgx.Tx, c *courseJSON) error {
+	err := tx.QueryRow(ctx, `SELECT b.poster_file_id, b.seconds FROM teacher_course_blocks b
+		JOIN teacher_course_lessons l ON l.id = b.lesson_id JOIN teacher_course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 AND b.kind = 'video'
+		ORDER BY m.position, m.id, l.position, l.id, b.position, b.id LIMIT 1`, c.ID).Scan(&c.Preview.PosterFileID, &c.Preview.Seconds)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("the course's first video: %w", err)
+	}
+	var q questionJSON
+	err = tx.QueryRow(ctx, `SELECT q.id, q.question, q.answer, q.options FROM teacher_course_questions q
+		JOIN teacher_course_lessons l ON l.id = q.lesson_id JOIN teacher_course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 ORDER BY m.position, m.id, l.position, l.id, q.position, q.id LIMIT 1`, c.ID).Scan(&q.ID, &q.Question, &q.Answer, &q.Options)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil
+	case err != nil:
+		return fmt.Errorf("the course's first question: %w", err)
+	}
+	c.SampleQuestion = &q
+	return nil
 }

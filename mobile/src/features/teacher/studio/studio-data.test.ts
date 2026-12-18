@@ -34,6 +34,8 @@ function course(over: Record<string, unknown> = {}) {
     certificate: 'all_modules' as const,
     cover_file_id: null,
     cover_url: null,
+    preview: { poster_url: null, seconds: 0 },
+    sample_question: null,
     item_id: null,
     published_at: null,
     checks: { lessons: 3, without_content: 3, without_notes: 3, cover: false, priced: true, ready: false },
@@ -80,6 +82,26 @@ describe('Teach › Studio on the API', () => {
     expect(s.resources).toEqual([{ title: 'Syllabus.pdf', detail: 'PDF · 245 KB', icon: 'notes' }]);
     expect(s.quiz).toBeNull();
     expect(s.lesson).toMatchObject({ title: 'Number Bases', length: '120 min' });
+  });
+
+  it('lists the first three lessons of a level, as the design does, and counts them all', () => {
+    const many = [11, 12, 13, 14].map((id) => ({ id, title: `Lesson ${id}`, kind: 'lesson' as const, questions: 0, type: 'video' as const, minutes: 20, topic: null }));
+    const [one] = studioFromApi({ course: course({ modules: [{ id: 1, title: 'Number Systems', lessons: many }] }), files, choices }).levels;
+    expect(one.lessons).toBe(4);
+    expect(one.items.map((i) => i.title)).toEqual(['Lesson 11', 'Lesson 12', 'Lesson 13']);
+  });
+
+  it("previews the course's first video by its poster and length, and asks its first question", () => {
+    const s = studioFromApi({
+      course: course({ preview: { poster_url: '/poster.jpg', seconds: 755 }, sample_question: { id: 1, question: 'What is the value of 7 in 347,892?', answer: '7,000', options: [] } }),
+      files,
+      choices,
+      link: (path) => `http://api${path}`,
+    });
+    expect(s.lesson).toEqual({ title: 'Number Bases', length: '12:35', video: { uri: 'http://api/poster.jpg' } });
+    expect(s.quiz).toEqual({ kind: 'Short Answer', marks: '1 mark', question: 'What is the value of 7 in 347,892?', options: ['7,000'], answer: 0 });
+    const choice = studioFromApi({ course: course({ sample_question: { id: 2, question: 'Convert ¾ to a percentage.', answer: '75%', options: ['25%', '50%', '75%', '100%'] } }), files, choices });
+    expect(choice.quiz).toEqual({ kind: 'Multiple Choice', marks: '1 mark', question: 'Convert ¾ to a percentage.', options: ['25%', '50%', '75%', '100%'], answer: 2 });
   });
 
   it('opens the settings at the course’s own choices', () => {

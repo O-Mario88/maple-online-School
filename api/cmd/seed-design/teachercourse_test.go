@@ -12,8 +12,8 @@ const sampleCourseBuilder = `{
   "modules": [
     {"id": "m1", "title": "Number Systems", "lessons": [
       {"id": "1.1", "title": "Place Value and Rounding", "kind": "lesson"},
-      {"id": "1.2", "title": "Factors and Multiples", "kind": "lesson"},
-      {"id": "1.3", "title": "Module Quiz", "kind": "quiz"}]},
+      {"id": "1.2", "title": "Factors and Multiples", "kind": "lesson", "minutes": 25},
+      {"id": "1.3", "title": "Module Quiz", "kind": "quiz", "minutes": 20}]},
     {"id": "m2", "title": "Algebra", "lessons": [{"id": "2.1", "title": "Module Quiz", "kind": "quiz"}]}],
   "video": {"frame": {"$asset": "assets/images/mock/builder-video.jpg"}, "length": 755},
   "marks": [
@@ -63,6 +63,10 @@ func TestTheSampleCourseIsReadAsRecords(t *testing.T) {
 	l := c.modules[0].lessons[0]
 	if l.typ != "video" || l.minutes != 12 || l.doneRule != "watch_80" || !l.downloads || l.comments || !l.inNav || l.notes == "" || len(l.questions) != 2 {
 		t.Errorf("the first lesson: %+v", l)
+	}
+	// The other lessons keep the length the sample gives them.
+	if l2, q := c.modules[0].lessons[1], c.modules[0].lessons[2]; l2.minutes != 25 || q.minutes != 20 {
+		t.Errorf("the lessons' lengths: %d, %d", l2.minutes, q.minutes)
 	}
 	if q := c.modules[0].lessons[2]; q.typ != "quiz" || q.doneRule != "pass_quiz" || q.notes != "" {
 		t.Errorf("a module quiz: %+v", q)
