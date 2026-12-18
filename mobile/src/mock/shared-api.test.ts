@@ -3,6 +3,8 @@
  * graded by the API's own scale (api/internal/reports/bands.go), a class's marks are that class's learners, and a
  * conversation carries its category, folders and read state, which a change keeps for the visit.
  */
+import type { ApiSettlements } from '@/features/command/settlements/settlements-model';
+import type { AlignmentLevelPage } from '@/lib/curriculum/alignment';
 import type { ThreadSummary } from '@/lib/messages/queries';
 import type { SubjectMark } from '@/lib/reports/queries';
 
@@ -75,4 +77,22 @@ describe('the sample API', () => {
     expect(summary.unread).toBe(5);
     expect(await list<ThreadSummary>('/api/v1/messages/threads/')).toEqual([]);
   });
+
+  it('answers Command’s Settlements with the mockup’s December batches', async () => {
+    const res = await mockApiFetch('/api/v1/command/settlements/?month=2026-12');
+    expect(res.status).toBe(200);
+    const page = (await res.json()) as ApiSettlements;
+    expect(page.batches.map((b) => b.reference)).toContain('ST-1042');
+    expect(page.batches).toHaveLength(12);
+    expect(page.batches.reduce((sum, b) => sum + b.gross, 0)).toBe(125_000_000);
+  });
+
+  it('answers Command’s Curriculum review with a level and its resources', async () => {
+    const res = await mockApiFetch('/api/v1/curriculum/alignment/levels/1/?page=1');
+    expect(res.status).toBe(200);
+    const page = (await res.json()) as AlignmentLevelPage;
+    expect(page.level.name).toBe('Primary');
+    expect(page.resources).toHaveLength(page.total);
+  });
 });
+

@@ -2,6 +2,8 @@
 
 import type { MicState } from '@/lib/classroom';
 
+import { alignmentLevel } from './command-center/alignment';
+import { settlements } from './command-center/settlements';
 import { learnerDashboard } from './learner-dashboard';
 import { photos } from './photos';
 import { subjectLibraryResponse } from './subject-library';
@@ -1113,6 +1115,12 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       access: 'mock-demo-access-token',
       refresh: 'mock-demo-refresh-token',
     });
+  }
+  if (/^\/api\/v1\/curriculum\/alignment\/levels\/\d+\/$/.test(path) && method === 'GET') {
+    return jsonResponse(alignmentLevel);
+  }
+  if (path === '/api/v1/command/settlements/' && method === 'GET') {
+    return jsonResponse(settlements);
   }
   if (path === '/api/v1/auth/logout/') {
     return jsonResponse({ ok: true });
