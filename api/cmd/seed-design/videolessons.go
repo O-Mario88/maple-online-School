@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,7 +23,9 @@ import (
 // each lesson they started is their watch progress, and the lessons they downloaded or saved for later
 // are their saved lists. The views, likes, comments and rating are brought forward from before Maple
 // kept them, less the learner's own view, which their progress counts. The lessons keep the sample's
-// spacing, the newest videoNewestDaysAgo days ago, clear of the home's streak and the course's lessons.
+// spacing, the newest videoNewestDaysAgo days ago, clear of the home's streak and the course's lessons; the
+// lesson page's lesson and the one after it then move to that sample's days (lessonpage.go). The learner home
+// lists the newest he hasn't watched, so its sample must name them.
 // The hero becomes a site image under video-lessons/.
 
 const (
@@ -32,25 +35,27 @@ const (
 )
 
 type sampleVideoHub struct {
-	Hero    *assetRef `json:"hero"`
-	Lessons []struct {
-		ID          string  `json:"id"`
-		Title       string  `json:"title"`
-		Subject     string  `json:"subject"`
-		Topic       string  `json:"topic"`
-		Seconds     int     `json:"seconds"`
-		Watched     int     `json:"watched"`
-		Added       string  `json:"added"`
-		LastWatched string  `json:"lastWatched"`
-		Board       string  `json:"board"`
-		Uploader    string  `json:"uploader"`
-		Views       int     `json:"views"`
-		Likes       int     `json:"likes"`
-		Comments    int     `json:"comments"`
-		Rating      float64 `json:"rating"`
-	} `json:"lessons"`
-	Downloaded []string `json:"downloaded"`
-	Later      []string `json:"later"`
+	Hero       *assetRef           `json:"hero"`
+	Lessons    []sampleVideoLesson `json:"lessons"`
+	Downloaded []string            `json:"downloaded"`
+	Later      []string            `json:"later"`
+}
+
+type sampleVideoLesson struct {
+	ID          string  `json:"id"`
+	Title       string  `json:"title"`
+	Subject     string  `json:"subject"`
+	Topic       string  `json:"topic"`
+	Seconds     int     `json:"seconds"`
+	Watched     int     `json:"watched"`
+	Added       string  `json:"added"`
+	LastWatched string  `json:"lastWatched"`
+	Board       string  `json:"board"`
+	Uploader    string  `json:"uploader"`
+	Views       int     `json:"views"`
+	Likes       int     `json:"likes"`
+	Comments    int     `json:"comments"`
+	Rating      float64 `json:"rating"`
 }
 
 type videoLessonSeed struct {
@@ -135,12 +140,42 @@ func videoHubFromExport(raw json.RawMessage, now time.Time) (videoHubSeed, error
 }
 
 // seedVideoLessons stores the sample video lessons in the design learner's subject classes; it returns how many.
+// homeRecordedAreNewestVideos checks the learner home's recorded lessons are the sample's newest lessons he hasn't
+// watched, newest first and as long: the home lists those, and this seed stores them.
+func homeRecordedAreNewestVideos(home sampleLearnerHome, hub sampleVideoHub) error {
+	unwatched := slices.DeleteFunc(slices.Clone(hub.Lessons), func(l sampleVideoLesson) bool { return l.Watched > 0 })
+	slices.SortStableFunc(unwatched, func(a, b sampleVideoLesson) int { return strings.Compare(b.Added, a.Added) })
+	for i, r := range home.Recorded {
+		if i >= len(unwatched) {
+			return fmt.Errorf("the learner home's recorded lesson %q isn't one the Video Lessons sample has him still to watch", r.Title)
+		}
+		v := unwatched[i]
+		seconds, err := clockSeconds(r.Length)
+		if err != nil {
+			return fmt.Errorf("the learner home's recorded lesson %q: %w", r.Title, err)
+		}
+		if v.Title != r.Title || v.Subject != r.Subject || v.Seconds != seconds {
+			return fmt.Errorf("the learner home's recorded lesson %d is %s %q (%s), but the newest the Video Lessons sample has him still to watch is %s %q (%d seconds)",
+				i+1, r.Subject, r.Title, r.Length, v.Subject, v.Title, v.Seconds)
+		}
+	}
+	return nil
+}
+
 func seedVideoLessons(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot, learnerEmail string, now time.Time) (int, error) {
 	var learner struct {
-		VideoHub json.RawMessage `json:"videoHub"`
+		VideoHub json.RawMessage   `json:"videoHub"`
+		Home     sampleLearnerHome `json:"learnerDashboard"`
 	}
 	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil || len(learner.VideoHub) == 0 {
 		return 0, fmt.Errorf("the export has no sample video lessons: %v", err)
+	}
+	var sample sampleVideoHub
+	if err := json.Unmarshal(learner.VideoHub, &sample); err != nil {
+		return 0, fmt.Errorf("read the sample video lessons: %w", err)
+	}
+	if err := homeRecordedAreNewestVideos(learner.Home, sample); err != nil {
+		return 0, err
 	}
 	h, err := videoHubFromExport(learner.VideoHub, now)
 	if err != nil {

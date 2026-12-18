@@ -19,7 +19,7 @@ INSERT INTO sample_schools VALUES
  '{STEM}', '{"Robotics lab","Computer labs","Online classrooms"}',
  'Academic excellence with a focus on STEM, innovation and real-world skills.',
  96, 'school-published, verified by Maple', 980, 2012, true, '2026-10-15', '2026-12-20', 1400000, 1900000,
- '{"UCE results slip","Latest report card"}', '2026-09-20'),
+ '{"Completed application form","Previous academic report (last 2 years)","Birth certificate or age proof","Passport-size photo (recent)","Parent/guardian identification (National ID)","Application fee payment"}', '2026-09-20'),
 ('greenhill', 'Greenhill Academy', 'Jinja', 'Jinja', '{UNEB}', '{O-Level,A-Level}', 'Day', 'Physical',
  '{Sciences,Business}', '{"Science laboratories","Music room","Football pitch"}',
  'A values-based school with strong results, experienced teachers and a vibrant student life.',

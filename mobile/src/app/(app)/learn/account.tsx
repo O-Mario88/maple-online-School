@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 
 import { Button, Chip, ChipRow, EmptyState, Loading, Screen } from '@/components/ui';
 import { useSaveSetup, useSetupWizard } from '@/features/auth/onboarding/setup-api';
-import { type AccountView, accountFromApi, accountFromSample, DAILY_GOALS, type DailyGoal, setupChoiceFor, studyTimeKey } from '@/features/learner/account/account';
-import { useLearnerAccount, useSaveAccount } from '@/features/learner/account/account-api';
+import { type AccountView, accountFromApi, accountFromSample, DAILY_GOALS, type DailyGoal, settingsWith, setupChoiceFor, studyTimeKey, type SwitchKey } from '@/features/learner/account/account';
+import { useLearnerAccount, useSaveAccount, useSaveSwitches } from '@/features/learner/account/account-api';
 import {
   ACCOUNT_SECTIONS,
   type AccountSection,
@@ -30,10 +30,11 @@ interface TabsProps {
   busy?: boolean;
   onSaveProfile: (p: ProfileSave) => void;
   onSavePreferences: (p: PreferencesSave) => void;
+  onSwitch?: (key: SwitchKey, on: boolean) => void;
 }
 
 /** The three tabs of the design, one section each (?section=). */
-function AccountTabs({ current, a, busy, onSaveProfile, onSavePreferences }: TabsProps) {
+function AccountTabs({ current, a, busy, onSaveProfile, onSavePreferences, onSwitch }: TabsProps) {
   return (
     <>
       <ChipRow>
@@ -43,7 +44,7 @@ function AccountTabs({ current, a, busy, onSaveProfile, onSavePreferences }: Tab
       </ChipRow>
       {current === 'profile' ? <ProfileSection a={a} busy={busy} onSave={onSaveProfile} /> : null}
       {current === 'preferences' ? <PreferencesSection a={a} busy={busy} onSave={onSavePreferences} /> : null}
-      {current === 'settings' ? <SettingsSection a={a} /> : null}
+      {current === 'settings' ? <SettingsSection a={a} onSwitch={onSwitch} /> : null}
     </>
   );
 }
@@ -56,6 +57,7 @@ function LiveAccount({ current }: { current: AccountSection }) {
   const setup = useSetupWizard(true);
   const saveAccount = useSaveAccount();
   const saveSetup = useSaveSetup();
+  const saveSwitches = useSaveSwitches(toast);
   const wizard = setup.status === 'ready' && setup.wizard.countries.length > 0 ? setup.wizard : null;
   const view = account.data && setup.status === 'ready' ? accountFromApi(account.data, wizard, setup.saved) : null;
   const busy = saveAccount.busy || saveSetup.busy;
@@ -87,6 +89,10 @@ function LiveAccount({ current }: { current: AccountSection }) {
     if (saved.status === 'done') toast('Preferences saved.');
   };
 
+  const onSwitch = (key: SwitchKey, on: boolean) => {
+    if (account.data) saveSwitches.mutate(settingsWith(account.data.settings, key, on));
+  };
+
   const failed = account.isError || setup.status === 'failed';
   const retry = () => {
     void account.refetch();
@@ -94,7 +100,7 @@ function LiveAccount({ current }: { current: AccountSection }) {
   };
   return (
     <Screen back title={SECTION_LABELS[current]} subtitle={SUBTITLE} width="wide">
-      {view ? <AccountTabs current={current} a={view} busy={busy} onSaveProfile={onSaveProfile} onSavePreferences={onSavePreferences} /> : null}
+      {view ? <AccountTabs current={current} a={view} busy={busy} onSaveProfile={onSaveProfile} onSavePreferences={onSavePreferences} onSwitch={onSwitch} /> : null}
       {!view && !failed ? <Loading label="Loading your account" /> : null}
       {failed ? <EmptyState icon="alert" title="Your account didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={retry} />} /> : null}
     </Screen>

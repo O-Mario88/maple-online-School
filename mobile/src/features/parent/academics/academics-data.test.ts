@@ -1,4 +1,4 @@
-import { adaptParentAcademics, type ApiParentAcademicsResponse } from './academics-data';
+import { academicsStartTab, adaptParentAcademics, type ApiParentAcademicsResponse } from './academics-data';
 
 describe('adaptParentAcademics', () => {
   const sample: ApiParentAcademicsResponse = {
@@ -50,5 +50,16 @@ describe('adaptParentAcademics', () => {
     expect(out.academics.feedback.paper).toEqual({ uri: 'http://localhost:8088/api/v1/site/assets/parent/pp-paper.png' });
     expect(out.academics.reportCard.id).toBe(10);
     expect(out.academics.pastReports[0].id).toBe(11);
+  });
+});
+
+describe('the tab the page opens on', () => {
+  it('follows the menu’s ?tab=, and opens on Overview for anything else', () => {
+    expect(academicsStartTab('assignments')).toBe('Assignments');
+    expect(academicsStartTab('grades')).toBe('Grades');
+    expect(academicsStartTab('report-cards')).toBe('Report Cards');
+    expect(academicsStartTab('skill-tree')).toBe('Skill Tree');
+    expect(academicsStartTab(undefined)).toBe('Overview');
+    expect(academicsStartTab('settings')).toBe('Overview');
   });
 });

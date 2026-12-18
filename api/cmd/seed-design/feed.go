@@ -26,6 +26,8 @@ const (
 	// sampleAnswers is how many of the learner's level have answered the plants question (the
 	// sample's "32 learners have answered" counts these, not invented numbers).
 	sampleAnswers = 6
+	// firstAnswerMinutes is how long ago the first sample answer came in; the next come a minute apart.
+	firstAnswerMinutes = 70
 )
 
 type netPost struct {
@@ -195,7 +197,9 @@ func (s *seeder) feedReactions(p feedPeople, ids []int64) error {
 		"Without sunlight a plant cannot make food, so it grows weak and its leaves turn yellow.",
 	}
 	for i, learner := range p.classmates[:min(len(p.classmates), sampleAnswers)] {
-		if err := s.exec(`INSERT INTO net_answers (post_id, learner_id, body) VALUES ($1, $2, $3)`, question, learner, answers[i%len(answers)]); err != nil {
+		// About an hour ago, oldest first, as the teacher's review of the answers lists them.
+		at := time.Now().Add(-time.Duration(firstAnswerMinutes-i) * time.Minute)
+		if err := s.exec(`INSERT INTO net_answers (post_id, learner_id, body, created_at) VALUES ($1, $2, $3, $4)`, question, learner, answers[i%len(answers)], at); err != nil {
 			return fmt.Errorf("answer: %w", err)
 		}
 	}

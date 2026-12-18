@@ -51,7 +51,7 @@ export function FamilyInvoicesCard() {
   );
 }
 
-function PayPanel({ invoice, onDone }: { invoice: Invoice; onDone: () => void }) {
+export function PayPanel({ invoice, onDone }: { invoice: Invoice; onDone: () => void }) {
   const checkout = useCheckout();
   const [method, setMethod] = useState<'mtn_momo' | 'airtel_money'>('mtn_momo');
   const [phone, setPhone] = useState('');

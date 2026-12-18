@@ -21,3 +21,13 @@ describe('readDigestToken', () => {
     expect(readDigestToken(noSig, 0)).toEqual({ ok: false, reason: 'invalid' });
   });
 });
+
+describe("the sample's links, opened on the sample's Sunday", () => {
+  const { SAMPLE_DIGEST_TOKEN, EXPIRED_DIGEST_TOKEN, SAMPLE_PAY_TOKEN, SAMPLE_LINKS_OPENED_AT } = jest.requireActual('@/mock/public');
+
+  it('open in a design build whatever today is, and the expired sample stays expired', () => {
+    expect(readDigestToken(SAMPLE_DIGEST_TOKEN, SAMPLE_LINKS_OPENED_AT).ok).toBe(true);
+    expect(readDigestToken(EXPIRED_DIGEST_TOKEN, SAMPLE_LINKS_OPENED_AT)).toMatchObject({ ok: false, reason: 'expired' });
+    expect(jest.requireActual('@/lib/pay-link').readPayToken(SAMPLE_PAY_TOKEN, SAMPLE_LINKS_OPENED_AT).ok).toBe(true);
+  });
+});

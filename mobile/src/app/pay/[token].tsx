@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -78,9 +78,8 @@ const EXPIRED = { title: 'This payment link has expired', body: 'Ask the school 
 const INVALID = { title: "This payment link isn't valid", body: 'Please open the link exactly as it arrived in WhatsApp, SMS or email.' };
 
 /** The sample's invoice, paid on the sample's timer; its link is the sample's signed token. */
-function SamplePayLink({ inv }: { inv: MockData['publicPages']['invoicePage'] }) {
+function SamplePayLink({ inv, openedAt }: { inv: MockData['publicPages']['invoicePage']; openedAt: number }) {
   const { token } = useLocalSearchParams<{ token?: string }>();
-  const [openedAt] = useState(() => Date.now());
   const link = useMemo(() => readPayToken(token, openedAt), [token, openedAt]);
   const view = useMemo(() => checkoutFromSample(inv), [inv]);
   const payment = useSamplePay({ invoice: inv.invoice, learner: inv.child.name, amount: view.due, currency: view.currency });
@@ -115,7 +114,7 @@ function LivePayLink() {
  */
 export default function PayInvoiceScreen() {
   const mock = useMemo(() => mockData(), []);
-  return mock ? <SamplePayLink inv={mock.publicPages.invoicePage} /> : <LivePayLink />;
+  return mock ? <SamplePayLink inv={mock.publicPages.invoicePage} openedAt={mock.publicPages.SAMPLE_LINKS_OPENED_AT} /> : <LivePayLink />;
 }
 
 const styles = StyleSheet.create({

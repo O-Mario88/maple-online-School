@@ -547,7 +547,7 @@ func (h *Handler) weekEvents(ctx context.Context, q *dbgen.Queries, teacherID in
 	for _, r := range schedRows {
 		cat := "school"
 		switch r.Source {
-		case "tutoring":
+		case "tutoring", "tutoring_session":
 			cat = "tutoring"
 		case "open_class":
 			if strings.Contains(strings.ToLower(r.Kind), "group") {

@@ -32,3 +32,31 @@ UPDATE accounts_user SET full_name = $2 WHERE id = $1;
 INSERT INTO learner_preferences (account_id, daily_goal_minutes, study_time) VALUES ($1, $2, $3)
 ON CONFLICT (account_id) DO UPDATE
 SET daily_goal_minutes = EXCLUDED.daily_goal_minutes, study_time = EXCLUDED.study_time, updated_at = now();
+
+-- name: LearnerSettings :one
+-- The learner's switches, Maple's defaults when they have never changed one.
+SELECT COALESCE(s.low_data, false)::boolean AS low_data,
+       COALESCE(s.wifi_only_downloads, true)::boolean AS wifi_only_downloads,
+       COALESCE(s.study_reminders, false)::boolean AS study_reminders,
+       COALESCE(s.squad_leaderboard, true)::boolean AS squad_leaderboard,
+       COALESCE(s.sms_from_teachers, false)::boolean AS sms_from_teachers
+FROM accounts_user u
+LEFT JOIN learner_settings s ON s.account_id = u.id
+WHERE u.id = $1;
+
+-- name: SaveLearnerSettings :exec
+INSERT INTO learner_settings (account_id, low_data, wifi_only_downloads, study_reminders, squad_leaderboard, sms_from_teachers)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (account_id) DO UPDATE
+SET low_data = EXCLUDED.low_data, wifi_only_downloads = EXCLUDED.wifi_only_downloads,
+    study_reminders = EXCLUDED.study_reminders, squad_leaderboard = EXCLUDED.squad_leaderboard,
+    sms_from_teachers = EXCLUDED.sms_from_teachers, updated_at = now();
+
+-- name: QueueLearnerSMS :execrows
+-- Records a text to a learner who asked for teachers' messages by SMS and has a phone; nothing otherwise.
+-- Maple has no SMS provider yet, so the provider is the sandbox and the text never leaves the machine.
+INSERT INTO sms_outbox (school_id, to_phone, body, purpose, sent_by, account_id)
+SELECT sqlc.narg(school_id)::bigint, u.phone, sqlc.arg(body)::text, 'teacher_message', sqlc.narg(sent_by)::bigint, u.id
+FROM accounts_user u
+JOIN learner_settings s ON s.account_id = u.id AND s.sms_from_teachers
+WHERE u.id = sqlc.arg(learner)::bigint AND u.is_active AND length(COALESCE(u.phone, '')) BETWEEN 3 AND 40;

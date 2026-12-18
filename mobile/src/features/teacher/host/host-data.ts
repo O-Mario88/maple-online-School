@@ -28,7 +28,7 @@ export function hostFromApi(c: Console, now: Date, base: string): HostPage {
   const elapsed = Number.isNaN(start) ? 0 : Math.max(0, Math.floor((now.getTime() - start) / 1000));
   return {
     sessionId: String(c.session.id),
-    course: [c.session.subject, c.level].filter(Boolean).join(' '),
+    course: c.class || [c.session.subject, c.level].filter(Boolean).join(' '),
     topic: c.session.title,
     elapsedSeconds: elapsed,
     studentsCount: c.learners.length,

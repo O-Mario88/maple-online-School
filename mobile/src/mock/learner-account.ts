@@ -14,7 +14,8 @@ export const learnerAccount = {
   studyTimes: ['Before school', 'After school', 'Evening', 'Weekends'],
   studyTime: 'After school',
   settings: [
-    { label: 'Low-data mode', detail: 'Audio and whiteboard only in live classes', on: true },
+    // Off, as the live room's design shows the teacher's video (Low-data mode opens it on the whiteboard).
+    { label: 'Low-data mode', detail: 'Audio and whiteboard only in live classes', on: false },
     { label: 'Download lessons on Wi-Fi only', detail: 'Saves your mobile data', on: true },
     { label: 'Study reminders', detail: 'A nudge at your study time', on: true },
     { label: 'Show me on squad leaderboards', detail: 'Squad mates see your weekly points', on: true },

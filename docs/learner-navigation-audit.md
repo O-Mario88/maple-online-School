@@ -116,3 +116,13 @@ His list was read from GitHub's `main`, which is 5 weeks behind `quality-phase-0
 4. **Phase 4:** add the `learner` scope to `user_sidebar_preferences`, plus effective entitlements and badge counts from Go.
 
 Every visible change will come with before and after screenshots at desktop, tablet and phone widths.
+
+## Follow-up (18 Dec 2026)
+
+- D1 and D3 are fixed: one Go handler serves `GET /api/v1/learner/projects/`, and the teacher studio is teacher-only.
+- Phase 3 and D5 are built. Learning contexts come from `GET /api/v1/learner/workspaces/`. The `learner` sidebar
+  scope keeps the menu state per context (migration 00321, with an If-Match revision). School fees show only to a
+  learner with a school.
+- The rules for any further menu change are in `docs/navigation-standard.md`. The phone tabs stay Home, Subjects,
+  Classes, Library and More.
+

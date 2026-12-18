@@ -1,4 +1,4 @@
-import { activeKey, forWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, fitPhoneTabs, forWorkspace, hiddenInWorkspace, isLearnerAccount, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -196,7 +196,9 @@ describe('navFor', () => {
     /* eslint-enable @typescript-eslint/no-require-imports */
     const app = path.join(dirname, '..', 'app', '(app)');
     for (const item of navFor(portal, true)) {
-      const base = item.href === '/' ? 'index' : item.href.slice(1);
+      // A query (Children opens Settings on its Children tab) is not part of the route's file.
+      const route = item.href.split('?')[0];
+      const base = route === '/' ? 'index' : route.slice(1);
       const found = [`${base}.tsx`, path.join(base, 'index.tsx')].some((f) => fs.existsSync(path.join(app, f)));
       expect({ href: item.href, found }).toEqual({ href: item.href, found: true });
     }
@@ -215,6 +217,59 @@ describe('tabBar', () => {
 
   it('shows four and a More tab when there are more', () => {
     expect(tabBar(items(7))).toEqual({ tabs: items(4), more: true });
+  });
+
+  it('fits as many tabs as the phone has room for, More included', () => {
+    expect(tabBar(items(7), 4)).toEqual({ tabs: items(3), more: true });
+    expect(tabBar(items(7), 6)).toEqual({ tabs: items(5), more: true });
+    expect(tabBar(items(7), 7)).toEqual({ tabs: items(7), more: false });
+  });
+
+  it('keeps a menu’s named tabs first and fills a wider phone from the rest of the menu in order', () => {
+    const learner = navFor('learner', false);
+    const label = (n: number) => tabBar(learner, n).tabs.map((i) => i.short ?? i.label);
+    expect(label(5)).toEqual(['Home', 'Subjects', 'Classes', 'Library']);
+    expect(label(4)).toEqual(['Home', 'Subjects', 'Classes']);
+    const rest = learner.filter((i) => i.tab === undefined).map((i) => i.short ?? i.label);
+    expect(label(7)).toEqual(['Home', 'Subjects', 'Classes', 'Library', ...rest.slice(0, 2)]);
+  });
+});
+
+describe('phoneTabSlots', () => {
+  it('gives the approved five tabs on the phones the designs are drawn for, fewer on small ones and more on wide ones', () => {
+    expect(phoneTabSlots(320)).toBe(4);
+    expect(phoneTabSlots(359)).toBe(4);
+    expect(phoneTabSlots(360)).toBe(5);
+    expect(phoneTabSlots(375)).toBe(5);
+    expect(phoneTabSlots(430)).toBe(5);
+    expect(phoneTabSlots(480)).toBe(6);
+    expect(phoneTabSlots(600)).toBe(7);
+    expect(phoneTabSlots(959)).toBe(7);
+  });
+});
+
+describe('fitPhoneTabs', () => {
+  const t = (label: string, href = `/${label.toLowerCase()}`) => ({ label, href });
+  const designed = [t('Home', '/'), t('Students'), t('Academics'), t('Reports'), t('More')];
+  const extras = [t('Home', '/'), t('Messages'), t('Students'), t('Timetable'), t('Finance')];
+
+  it('keeps the designed bar where it fits', () => {
+    expect(fitPhoneTabs(designed, 5, extras)).toEqual(designed);
+  });
+
+  it('drops the last tabs before More on a small phone; More still opens them', () => {
+    expect(fitPhoneTabs(designed, 4, extras).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'More']);
+  });
+
+  it('adds menu pages not already on the bar, in menu order, before More on a wide phone', () => {
+    expect(fitPhoneTabs(designed, 6, extras).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'More']);
+    expect(fitPhoneTabs(designed, 7, extras).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'Timetable', 'More']);
+    expect(fitPhoneTabs(designed, 9, extras.slice(0, 2)).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'More']);
+  });
+
+  it('passes over pages whose names are too long to read on a tab', () => {
+    const long = [t('Institutional Onboarding', '/command/onboarding'), t('Academic Structure', '/admin/academics/structure'), t('Messages')];
+    expect(fitPhoneTabs(designed, 6, long).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'More']);
   });
 });
 
@@ -435,5 +490,56 @@ describe('the teacher menu in a workspace', () => {
 
   it('shows everything before a workspace is chosen, as before', () => {
     expect(keys(null)).toEqual(navFor('teacher', true).map((i) => i.key));
+  });
+});
+
+describe("the teacher menu follows what the teacher's roles at the chosen school carry", () => {
+  const ALL = ['classes.read', 'attendance.record', 'assignments.grade', 'learners.read', 'live.host', 'resources.author'];
+  const keys = (workspace: string | null, caps: readonly string[] | null) =>
+    forWorkspace(navFor('teacher', true), workspace, caps).map((i) => i.key);
+
+  it("a class's own teacher keeps the whole school menu, so the approved design is unchanged", () => {
+    expect(keys('7', ALL)).toEqual(keys('7', null));
+  });
+
+  it('a counsellor sees Students but not Classes, Assignments, Attendance or the authoring tools', () => {
+    const shown = keys('7', ['learners.read']);
+    expect(shown).toEqual(expect.arrayContaining(['home', 'learners-heatmap', 'messages', 'library']));
+    for (const hidden of ['lessons', 'grading', 'attendance-register', 'course-editor', 'studio', 'shorts-creator', 'host']) {
+      expect(shown).not.toContain(hidden);
+    }
+  });
+
+  it('staff who teach nothing there keep only the shared pages', () => {
+    expect(keys('7', [])).toEqual(expect.arrayContaining(['home', 'messages', 'library', 'curriculum']));
+    expect(keys('7', [])).not.toContain('grading');
+  });
+
+  it('capabilities never narrow the personal workspace, nor a menu not chosen yet', () => {
+    expect(keys('personal', [])).toEqual(keys('personal', null));
+    expect(keys(null, [])).toEqual(keys(null, null));
+  });
+});
+
+describe("the teacher designs' own menus keep personal commerce out of a school's workspace", () => {
+  it('hides Storefront and Earnings links (and the storefront pages behind Published Subjects) in a school', () => {
+    expect(hiddenInWorkspace('/teach/storefront', '7')).toBe(true);
+    expect(hiddenInWorkspace('/teach/earnings', '7')).toBe(true);
+    expect(hiddenInWorkspace('/teach/library', '7')).toBe(false);
+    expect(hiddenInWorkspace('analytics', '7')).toBe(false);
+  });
+
+  it('keeps them for independent tutoring and before a workspace is chosen', () => {
+    expect(hiddenInWorkspace('/teach/storefront', 'personal')).toBe(false);
+    expect(hiddenInWorkspace('/teach/earnings', null)).toBe(false);
+  });
+});
+
+describe('isLearnerAccount', () => {
+  it('is true only for a learner, so other accounts never ask for learner contexts (the API answers them 403)', () => {
+    expect(isLearnerAccount(person('student'))).toBe(true);
+    expect(isLearnerAccount(person('parent', [], 2))).toBe(false);
+    expect(isLearnerAccount(person('teacher'))).toBe(false);
+    expect(isLearnerAccount(null)).toBe(false);
   });
 });

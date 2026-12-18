@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 )
@@ -85,5 +86,43 @@ func TestTheDesignLibraryMustNameItsBooks(t *testing.T) {
 	}
 	if _, err := libraryFromExport([]byte(`{"books": [{"id": "a", "title": "A", "subject": "Mathematics", "level": "Senior 3", "type": "E-books", "language": "English"}], "popular": ["nope"]}`)); err == nil {
 		t.Error("a shelf naming a book the library lacks")
+	}
+}
+
+// The learner home's book in progress is the library's: the first book Continue Reading lists, read as far.
+func TestTheHomesBookLeadsTheLibrarysContinueReading(t *testing.T) {
+	lib := func(raw string) sampleLibrary {
+		var l sampleLibrary
+		if err := json.Unmarshal([]byte(raw), &l); err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	var home sampleLearnerHome
+	if err := json.Unmarshal([]byte(`{"reading": {"title": "Our Changing Earth", "subject": "Geography", "percent": 65}}`), &home); err != nil {
+		t.Fatal(err)
+	}
+	books := `"books": [{"id": "earth", "title": "Our Changing Earth"}, {"id": "maths", "title": "Maths"}]`
+	if err := homeBookLeadsLibrary(home, lib(`{`+books+`, "continue": [{"id": "earth", "progress": 0.65}, {"id": "maths", "progress": 0.5}]}`)); err != nil {
+		t.Errorf("the home's book first: %v", err)
+	}
+	for _, cont := range []string{
+		`[{"id": "maths", "progress": 0.5}, {"id": "earth", "progress": 0.65}]`,
+		`[{"id": "earth", "progress": 0.4}]`,
+		`[]`,
+	} {
+		if err := homeBookLeadsLibrary(home, lib(`{`+books+`, "continue": `+cont+`}`)); err == nil {
+			t.Errorf("accepted %s", cont)
+		}
+	}
+	if err := homeBookLeadsLibrary(sampleLearnerHome{}, lib(`{`+books+`, "continue": []}`)); err != nil {
+		t.Errorf("a home reading nothing: %v", err)
+	}
+}
+
+func TestTheTeacherAndParentShareTheSampleLibraryShelf(t *testing.T) {
+	got := libraryShelfOwners(feedPeople{learner: 1, teacher: 2, parent: 3, head: 4})
+	if len(got) != 2 || got[0] != 2 || got[1] != 3 {
+		t.Errorf("the design draws the same Digital Library for the teacher and the parent: %v", got)
 	}
 }

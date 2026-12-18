@@ -42,8 +42,11 @@ var (
 	sampleFormats      = map[string]string{"PDF": "application/pdf", "DOC": docxMime, "XLSX": xlsxMime, "MP4": "video/mp4"}
 )
 
-// The sample's subjects, by a word in the title: the filter offers Mathematics, English and Science.
-var sampleSubjects = []struct{ word, subject string }{{"Mathematics", "Mathematics"}, {"English", "English"}, {"Science", "General Science"}}
+// The sample's subjects, by a word in the title: the filter offers Mathematics, English and Science, and a learner's
+// Library files Maple's public Chemistry and Biology resources under those subjects rather than as unfiled.
+var sampleSubjects = []struct{ word, subject string }{
+	{"Mathematics", "Mathematics"}, {"English", "English"}, {"Chemistry", "Chemistry"}, {"Biology", "Biology"}, {"Science", "General Science"},
+}
 
 // sampleLevel is the level a sample title names: A'Level or S5–S6 is upper secondary, O'Level, LS, Lower Secondary or
 // S1–S4 lower secondary, and Primary or a P1–P7 class primary.

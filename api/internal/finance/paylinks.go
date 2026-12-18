@@ -48,12 +48,22 @@ type PayLink struct {
 	ExpiresAt  time.Time
 	SchoolName string
 	TermName   string
+	// What the page says of the learner: the term's academic year, the billed class's level, their photo's key and
+	// the guardian the school approved. Each is empty when nothing stores it.
+	AcademicYear string
+	Level        string
+	PhotoKey     string
+	Guardian     string
 }
 
 // PayLinkView is what a family sees when they open the link.
 type PayLinkView struct {
 	School        string        `json:"school"`
 	Learner       string        `json:"learner"`
+	LearnerPhoto  *string       `json:"learner_photo"`
+	Level         string        `json:"level"`
+	Guardian      string        `json:"guardian"`
+	AcademicYear  string        `json:"academic_year"`
 	Invoice       string        `json:"invoice"`
 	Term          string        `json:"term"`
 	Currency      string        `json:"currency"`
@@ -121,7 +131,8 @@ func (s *PostgresStore) PayLink(ctx context.Context, tokenHash []byte) (PayLink,
 	if err != nil {
 		return PayLink{}, fmt.Errorf("pay link: %w", err)
 	}
-	return PayLink{ID: row.ID, Invoice: row.InvoiceID, ExpiresAt: row.ExpiresAt.Time, SchoolName: row.SchoolName, TermName: row.TermName}, nil
+	return PayLink{ID: row.ID, Invoice: row.InvoiceID, ExpiresAt: row.ExpiresAt.Time, SchoolName: row.SchoolName, TermName: row.TermName,
+		AcademicYear: row.AcademicYear, Level: row.LevelName, PhotoKey: row.LearnerPhotoKey, Guardian: row.GuardianName}, nil
 }
 
 // ---- handlers ----------------------------------------------------------------------------
@@ -218,10 +229,20 @@ func (h *Handler) openPayLink(w http.ResponseWriter, r *http.Request) {
 		lines = append(lines, PayLinkLine{Description: l.Description, AmountMinor: l.AmountMinor})
 	}
 	httpx.WriteJSON(w, http.StatusOK, PayLinkView{
-		School: link.SchoolName, Learner: inv.StudentName, Invoice: inv.Number, Term: link.TermName, Currency: inv.Currency,
+		School: link.SchoolName, Learner: inv.StudentName, LearnerPhoto: sitePhoto(link.PhotoKey), Level: link.Level,
+		Guardian: link.Guardian, AcademicYear: link.AcademicYear, Invoice: inv.Number, Term: link.TermName, Currency: inv.Currency,
 		TotalMinor: inv.TotalMinor, PaidMinor: inv.PaidMinor, CreditedMinor: inv.CreditedMinor, BalanceMinor: inv.BalanceMinor,
 		Status: inv.Status, DueDate: inv.DueDate, Lines: lines, Methods: h.connectedMethods(), ExpiresAt: link.ExpiresAt,
 	})
+}
+
+// sitePhoto is where the site serves a stored photo, or nil when there is none.
+func sitePhoto(key string) *string {
+	if key == "" {
+		return nil
+	}
+	u := "/api/v1/site/assets/" + key
+	return &u
 }
 
 // connectedMethods are the payment methods a provider collects, in the order the page offers them.

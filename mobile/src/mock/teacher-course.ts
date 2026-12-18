@@ -14,6 +14,8 @@ export interface BuilderLesson {
   id: string;
   title: string;
   kind: 'lesson' | 'quiz';
+  /** How long it takes, as Studio's review lists it. */
+  minutes?: number;
 }
 
 export interface BuilderModule {
@@ -37,8 +39,8 @@ export interface Mark {
   color: string;
 }
 
-const lessons = (m: number, titles: readonly string[]): BuilderLesson[] =>
-  titles.map((title, i) => ({ id: `${m}.${i + 1}`, title, kind: title === 'Module Quiz' ? 'quiz' : 'lesson' }));
+const lessons = (m: number, list: readonly (readonly [string, number])[]): BuilderLesson[] =>
+  list.map(([title, minutes], i) => ({ id: `${m}.${i + 1}`, title, kind: title === 'Module Quiz' ? 'quiz' : 'lesson', minutes }));
 
 export type BuilderSection = 'setup' | 'content' | 'objectives' | 'quizzes' | 'resources' | 'pricing' | 'completion' | 'publish';
 
@@ -67,17 +69,48 @@ export const courseBuilder = {
     {
       id: 'm1',
       title: 'Number Systems',
-      lessons: lessons(1, ['Place Value and Rounding', 'Factors and Multiples', 'Prime Numbers', 'HCF and LCM', 'Indices and Standard Form', 'Surds', 'Problem Solving', 'Module Quiz']),
+      lessons: lessons(1, [
+        ['Place Value and Rounding', 12],
+        ['Factors and Multiples', 25],
+        ['Prime Numbers', 20],
+        ['HCF and LCM', 30],
+        ['Indices and Standard Form', 35],
+        ['Surds', 30],
+        ['Problem Solving', 40],
+        ['Module Quiz', 20],
+      ]),
     },
     {
       id: 'm2',
       title: 'Algebra',
-      lessons: lessons(2, ['Algebraic Expressions', 'Expanding Brackets', 'Factorisation', 'Linear Equations', 'Simultaneous Equations', 'Inequalities', 'Quadratic Equations', 'Sequences', 'Functions', 'Module Quiz']),
+      lessons: lessons(2, [
+        ['Algebraic Expressions', 30],
+        ['Expanding Brackets', 25],
+        ['Factorisation', 35],
+        ['Linear Equations', 30],
+        ['Simultaneous Equations', 40],
+        ['Inequalities', 30],
+        ['Quadratic Equations', 40],
+        ['Sequences', 25],
+        ['Functions', 30],
+        ['Module Quiz', 20],
+      ]),
     },
     {
       id: 'm3',
       title: 'Graphs and Geometry',
-      lessons: lessons(3, ['Coordinates', 'Straight-Line Graphs', 'Quadratic Graphs', 'Angles and Polygons', 'Triangles', 'Circle Theorems', 'Pythagoras', 'Trigonometry', 'Transformations', 'Module Quiz']),
+      lessons: lessons(3, [
+        ['Coordinates', 25],
+        ['Straight-Line Graphs', 30],
+        ['Quadratic Graphs', 35],
+        ['Angles and Polygons', 30],
+        ['Triangles', 25],
+        ['Circle Theorems', 40],
+        ['Pythagoras', 30],
+        ['Trigonometry', 40],
+        ['Transformations', 35],
+        ['Module Quiz', 20],
+      ]),
     },
   ] as BuilderModule[],
   video: { frame: p.video as Picture, length: 755 },

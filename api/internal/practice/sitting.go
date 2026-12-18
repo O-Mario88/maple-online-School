@@ -116,7 +116,7 @@ func (h *Handler) walkthroughs(ctx context.Context, p *Paper) error {
 		return err
 	}
 	for i := range p.Questions {
-		p.Questions[i].Walkthrough = filmed[p.Questions[i].N]
+		p.Questions[i].key.Walkthrough = filmed[p.Questions[i].N]
 	}
 	return nil
 }

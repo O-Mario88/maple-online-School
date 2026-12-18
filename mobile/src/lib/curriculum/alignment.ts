@@ -227,3 +227,16 @@ export function reviewLevels(programme: Programme | undefined): ReviewLevelChoic
 export function toggled(ids: readonly number[], id: number): number[] {
   return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 }
+
+/** A level's review page as the API should answer it; anything less is refused, so the page shows an error rather than crashing. */
+export function checkedLevelPage(data: unknown): AlignmentLevelPage {
+  const page = data as Partial<AlignmentLevelPage> | null;
+  const whole =
+    !!page &&
+    typeof page.level?.name === 'string' &&
+    typeof page.level.curriculum?.short_name === 'string' &&
+    !!page.counts &&
+    Array.isArray(page.resources);
+  if (!whole) throw new Error('The review came back incomplete.');
+  return page as AlignmentLevelPage;
+}

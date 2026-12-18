@@ -131,3 +131,33 @@ func (s school) otherInvoice(t *testing.T) int64 {
 	}
 	return id
 }
+
+// The link names who the invoice is for as its design does: the learner's level and photo, the guardian whose
+// link to them the school approved, and the academic year of the invoice's term.
+func TestAPayLinkNamesTheLearnerAsItsDesignDoes(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t)
+	token := s.issuePayLink(t, invoice)
+	ctx := t.Context()
+	var guardian, level, year string
+	if err := s.w.Pool.QueryRow(ctx, `SELECT full_name FROM accounts_user WHERE id = $1`, s.parent).Scan(&guardian); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.w.Pool.QueryRow(ctx, `SELECT COALESCE(cl.name, ''), to_char(t.start_date, 'YYYY') FROM fin_invoices i
+		JOIN classes_class c ON c.id = i.class_id LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+		JOIN scheduling_academicterm t ON t.id = i.term_id WHERE i.id = $1`, invoice).Scan(&level, &year); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.w.Pool.Exec(ctx, `UPDATE accounts_user SET photo_key = 'people/learner.png' WHERE id = $1`, s.student); err != nil {
+		t.Fatal(err)
+	}
+	code, link := s.w.Call(0, http.MethodGet, payLinkPath(token), nil)
+	if code != http.StatusOK {
+		t.Fatalf("open the link: %d %v", code, link)
+	}
+	if link["guardian"] != guardian || link["level"] != level || link["academic_year"] != year ||
+		link["learner_photo"] != "/api/v1/site/assets/people/learner.png" {
+		t.Errorf("the link names the learner: guardian %v, level %v, year %v, photo %v (want %q, %q, %q)",
+			link["guardian"], link["level"], link["academic_year"], link["learner_photo"], guardian, level, year)
+	}
+}

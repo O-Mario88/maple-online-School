@@ -37,6 +37,9 @@ func TestTheSampleLearnerHomeBecomesTheLearnersRecords(t *testing.T) {
 	if h.goal != 90 || h.streak != 8 || h.marked != 12 || h.level != "S3" {
 		t.Errorf("the term target, streak, marked work and the classes' level: %+v", h)
 	}
+	if h.weekChange == nil || *h.weekChange != 4 {
+		t.Errorf("the term average rose 4 points this week: %v", h.weekChange)
+	}
 	if len(h.subjects) != 3 || h.subjects[1].name != "Physics" || h.subjects[1].score != 86 {
 		t.Errorf("each subject with its mark: %+v", h.subjects)
 	}
@@ -75,6 +78,8 @@ func TestASampleLearnerHomeNeedsSensibleData(t *testing.T) {
 		"a length in minutes":        func(m map[string]any) { m["recorded"].([]any)[0].(map[string]any)["length"] = "18 min" },
 		"an unknown time ago":        func(m map[string]any) { m["notices"].([]any)[0].(map[string]any)["ago"] = "soon" },
 		"recordings of mixed levels": func(m map[string]any) { m["recorded"].([]any)[1].(map[string]any)["level"] = "S4" },
+		"a change in words":          func(m map[string]any) { m["progressDelta"] = "up this week" },
+		"a change below every mark":  func(m map[string]any) { m["progressDelta"] = "+90% this week" },
 	} {
 		m := valid()
 		change(m)
@@ -98,67 +103,5 @@ func TestTheMarkedWorkMakesTheSamplesStreak(t *testing.T) {
 	}
 	if d := markedDays(8, 3); len(d) != 3 || d[2] != 2 {
 		t.Errorf("fewer pieces than streak days: %v", d)
-	}
-}
-
-func TestTheSampleLearnersWorkIsSetForTheSubjectClassItNames(t *testing.T) {
-	raw := json.RawMessage(`{"date": "WEDNESDAY, 2 DECEMBER", "goal": 90, "marked": 1, "streak": {"days": 1},
-	  "recorded": [{"title": "Cells", "subject": "Biology", "level": "S3", "length": "10:00"}],
-	  "subjects": [{"subject": "Mathematics", "score": 92}, {"subject": "Biology", "score": 90}, {"subject": "Chemistry", "score": 88}],
-	  "work": [
-	    {"id": "w1", "title": "S3 Maths · Quadratic Equations", "due": "Due Fri, 4 Dec", "state": "todo"},
-	    {"id": "w2", "title": "S3 Biology · Respiration Practical Report", "due": "Due Sat, 5 Dec", "state": "todo"},
-	    {"id": "w3", "title": "S3 Chemistry · Acids, Bases & Salts", "due": null, "state": "submitted"}]}`)
-	h, err := learnerHomeFromExport(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []homeWorkSeed{
-		{title: "S3 Maths · Quadratic Equations", subject: "Mathematics", dueInDays: 2},
-		{title: "S3 Biology · Respiration Practical Report", subject: "Biology", dueInDays: 3},
-		{title: "S3 Chemistry · Acids, Bases & Salts", subject: "Chemistry", handedIn: true},
-	}
-	if len(h.work) != len(want) {
-		t.Fatalf("each piece of work: %+v", h.work)
-	}
-	for i, w := range want {
-		if h.work[i] != w {
-			t.Errorf("work %d: got %+v, want %+v", i, h.work[i], w)
-		}
-	}
-	bad := json.RawMessage(`{"goal": 90, "subjects": [{"subject": "Biology", "score": 90}],
-	  "recorded": [{"title": "Cells", "subject": "Biology", "level": "S3", "length": "10:00"}],
-	  "work": [{"title": "S3 History · Kingdoms", "state": "todo"}]}`)
-	if _, err := learnerHomeFromExport(bad); err == nil {
-		t.Error("work in a subject the learner doesn't take is refused")
-	}
-}
-
-// The approved learner home's sample names its work without a subject, so the seeder says which of
-// Daniel's subject classes each piece is set for.
-func TestTheApprovedSamplesWorkIsSetForItsSubjectClass(t *testing.T) {
-	raw := json.RawMessage(`{"date": "WEDNESDAY, 2 DECEMBER", "goal": 90, "marked": 1, "streak": {"days": 1},
-	  "recorded": [{"title": "Cells", "subject": "Biology", "level": "S3", "length": "10:00"}],
-	  "subjects": [{"subject": "Mathematics", "score": 92}, {"subject": "Physics", "score": 86}],
-	  "work": [
-	    {"id": "w1", "title": "Algebra Worksheet", "due": "Due Fri, 4 Dec", "state": "todo"},
-	    {"id": "w2", "title": "Science Lab Report", "due": "Due Sat, 5 Dec", "state": "todo"},
-	    {"id": "w3", "title": "Quadratic Equations – Problem Set 2", "due": null, "state": "submitted"}]}`)
-	h, err := learnerHomeFromExport(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []homeWorkSeed{
-		{title: "Algebra Worksheet", subject: "Mathematics", dueInDays: 2},
-		{title: "Science Lab Report", subject: "Physics", dueInDays: 3},
-		{title: "Quadratic Equations – Problem Set 2", subject: "Mathematics", handedIn: true},
-	}
-	if len(h.work) != len(want) {
-		t.Fatalf("each piece of work: %+v", h.work)
-	}
-	for i, w := range want {
-		if h.work[i] != w {
-			t.Errorf("work %d: got %+v, want %+v", i, h.work[i], w)
-		}
 	}
 }

@@ -114,6 +114,54 @@ func (q *Queries) ClaimDueReminders(ctx context.Context, arg ClaimDueRemindersPa
 	return items, nil
 }
 
+const claimStudyReminders = `-- name: ClaimStudyReminders :many
+WITH due AS (
+    INSERT INTO study_reminder_sends (account_id, day)
+    SELECT p.account_id, $1::date
+    FROM learner_preferences p
+    JOIN learner_settings s ON s.account_id = p.account_id AND s.study_reminders
+    JOIN accounts_user u ON u.id = p.account_id AND u.is_active
+    WHERE p.study_time = ANY($2::text[])
+    ON CONFLICT (account_id, day) DO NOTHING
+    RETURNING account_id
+)
+SELECT due.account_id, p.daily_goal_minutes
+FROM due JOIN learner_preferences p ON p.account_id = due.account_id
+ORDER BY due.account_id
+`
+
+type ClaimStudyRemindersParams struct {
+	Day        pgtype.Date
+	StudyTimes []string
+}
+
+type ClaimStudyRemindersRow struct {
+	AccountID        int64
+	DailyGoalMinutes int32
+}
+
+// Marks today's study reminder as sent for every learner who asked for one and whose study time is due,
+// once a day, and returns them with their daily goal.
+func (q *Queries) ClaimStudyReminders(ctx context.Context, arg ClaimStudyRemindersParams) ([]ClaimStudyRemindersRow, error) {
+	rows, err := q.db.Query(ctx, claimStudyReminders, arg.Day, arg.StudyTimes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimStudyRemindersRow{}
+	for rows.Next() {
+		var i ClaimStudyRemindersRow
+		if err := rows.Scan(&i.AccountID, &i.DailyGoalMinutes); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const liveSessionForReminder = `-- name: LiveSessionForReminder :one
 
 SELECT l.title, s.scheduled_start::timestamptz AS starts_at

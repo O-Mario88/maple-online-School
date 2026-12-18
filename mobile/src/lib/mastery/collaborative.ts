@@ -16,14 +16,17 @@ export interface TeacherSupportCase {
   academic_class: string;
   subject_name: string;
   topic_name: string;
-  topic_mastery_pct: number;
+  /** Null until the topic has been assessed. */
+  topic_mastery_pct: number | null;
+  /** Python's analysis; null while the analytics engine is unavailable. */
   support_profile: {
     situation: string;
     label: string;
     interpretation: string;
     recommended_actions: string[];
     detected_patterns: string[];
-  };
+  } | null;
+  analytics_pending?: boolean;
   engagement: {
     active_study_minutes: number;
     books_completed: number;
@@ -67,6 +70,7 @@ export interface ParentWeeklyReport {
   study_squad_summary: string;
   suggested_encouragement: string;
   privacy_notice: string;
+  analytics_pending?: boolean;
 }
 
 export interface InstitutionIntelligence {
@@ -193,23 +197,23 @@ export function formatMinutes(mins: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
-export function useTeacherSupportCase(learnerId = 202) {
+/**
+ * The Intervention Centre's support case for a learner. The design build shows its sample case; the real app reads the
+ * learner's own record (Edwin, 17 Dec 2026: the learner intelligence figures come from the database) and never falls
+ * back to the sample.
+ */
+export function useTeacherSupportCase(learnerId?: number) {
   const isMock = Boolean(mockData());
   return useQuery({
     queryKey: ['teacher-support-case', learnerId, isMock],
+    enabled: isMock || learnerId !== undefined,
     queryFn: async (): Promise<TeacherSupportCase> => {
       if (isMock) return MOCK_TEACHER_CASE;
       const res = await session.fetch(
         new Request(`${API_URL}/api/v1/teacher/learners/${learnerId}/intelligence/`, { method: 'GET' }),
       );
-      if (!res.ok) return MOCK_TEACHER_CASE;
-      const body = (await res.json()) as Partial<TeacherSupportCase>;
-      return {
-        ...MOCK_TEACHER_CASE,
-        ...body,
-        support_profile: { ...MOCK_TEACHER_CASE.support_profile, ...(body.support_profile ?? {}) },
-        engagement: { ...MOCK_TEACHER_CASE.engagement, ...(body.engagement ?? {}) },
-      };
+      if (!res.ok) throw new Error(`Could not read the support case (${res.status}).`);
+      return (await res.json()) as TeacherSupportCase;
     },
   });
 }
@@ -244,29 +248,26 @@ export function useCreateIntervention() {
   });
 }
 
-export function useParentWeeklyReport(childId = 202) {
+/** The parent's weekly report on their child: the design's sample in the design build, the child's week otherwise. */
+export function useParentWeeklyReport(childId?: number) {
   const isMock = Boolean(mockData());
   return useQuery({
     queryKey: ['parent-weekly-report', childId, isMock],
+    enabled: isMock || childId !== undefined,
     queryFn: async (): Promise<ParentWeeklyReport> => {
       if (isMock) return MOCK_PARENT_WEEKLY;
+      const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
       const res = await session.fetch(
-        new Request(`${API_URL}/api/v1/parent/children/${childId}/intelligence/`, { method: 'GET' }),
+        new Request(`${API_URL}/api/v1/parent/children/${childId}/intelligence/?tz=${tz}`, { method: 'GET' }),
       );
-      if (!res.ok) return MOCK_PARENT_WEEKLY;
-      const body = (await res.json()) as { weekly_report?: Partial<ParentWeeklyReport> };
-      const w = body.weekly_report ?? {};
-      return {
-        ...MOCK_PARENT_WEEKLY,
-        ...w,
-        achievements: { ...MOCK_PARENT_WEEKLY.achievements, ...(w.achievements ?? {}) },
-        academic_improvement: { ...MOCK_PARENT_WEEKLY.academic_improvement, ...(w.academic_improvement ?? {}) },
-      };
+      if (!res.ok) throw new Error(`Could not read the weekly report (${res.status}).`);
+      const body = (await res.json()) as { child_id: number; weekly_report: Omit<ParentWeeklyReport, 'child_id'> };
+      return { ...body.weekly_report, child_id: body.child_id };
     },
   });
 }
 
-export function useSendEncouragement(childId = 202) {
+export function useSendEncouragement(childId?: number) {
   const isMock = Boolean(mockData());
   return useMutation({
     mutationFn: async (message: string) => {

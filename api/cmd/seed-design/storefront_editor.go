@@ -261,13 +261,25 @@ func storeEditorReviews(ctx context.Context, tx pgx.Tx, teacher int64, e storefr
 	return nil
 }
 
-// bringStorefrontForward stores what the sample's figures count beyond the records: the learners, reviews
+// storefrontTotals are the figures a sample storefront shows, by the measure brought forward for each.
+type storefrontTotals map[string]int64
+
+// bringStorefrontForward stores what the editor sample's figures count beyond the records: the learners, reviews
 // and stars from before them.
 func bringStorefrontForward(ctx context.Context, tx pgx.Tx, teacher int64, e storefrontEditorSeed) error {
-	if _, err := tx.Exec(ctx, `DELETE FROM teacher_brought_forward WHERE teacher_id = $1 AND measure IN ('students', 'reviews', 'review_stars')`, teacher); err != nil {
+	return bringTotalsForward(ctx, tx, teacher, storefrontTotals{"students": e.students, "reviews": e.reviewCount, "review_stars": e.stars})
+}
+
+// bringTotalsForward stores, for each measure, what the totals count beyond what the records count now.
+func bringTotalsForward(ctx context.Context, tx pgx.Tx, teacher int64, totals storefrontTotals) error {
+	measures := make([]string, 0, len(totals))
+	for m := range totals {
+		measures = append(measures, m)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM teacher_brought_forward WHERE teacher_id = $1 AND period = 'all' AND measure = ANY($2)`, teacher, measures); err != nil {
 		return fmt.Errorf("clear the storefront's figures brought forward: %w", err)
 	}
-	// With nothing brought forward, the storefront's figures are what the records count.
+	// With those cleared, the storefront's figures are what the records count (and what other measures bring).
 	counted, err := dbgen.New(tx).StorefrontFigures(ctx, teacher)
 	if err != nil {
 		return fmt.Errorf("count the storefront's figures: %w", err)
@@ -277,8 +289,10 @@ func bringStorefrontForward(ctx context.Context, tx pgx.Tx, teacher int64, e sto
 		WHERE b.tutor_id = $1`, teacher).Scan(&stars); err != nil {
 		return fmt.Errorf("count the storefront's stars: %w", err)
 	}
-	forward := map[string]int64{"students": e.students - counted.Students, "reviews": e.reviewCount - counted.Reviews, "review_stars": e.stars - stars}
-	for measure, amount := range forward {
+	have := map[string]int64{"students": counted.Students, "reviews": counted.Reviews, "review_stars": stars, "exam_sitters": counted.Sitters,
+		"exam_passes": counted.Passes, "countries": counted.Countries, "courses": counted.Courses, "shorts": counted.Shorts}
+	for measure, total := range totals {
+		amount := total - have[measure]
 		if amount < 0 {
 			return fmt.Errorf("the records count more %s (%d) than the sample shows", measure, -amount)
 		}
@@ -288,4 +302,16 @@ func bringStorefrontForward(ctx context.Context, tx pgx.Tx, teacher int64, e sto
 		}
 	}
 	return nil
+}
+
+// settleStorefrontFigures brings a storefront's figures forward again once every page has stored its learners,
+// as later pages put more learners in the teacher's classes than there were when the storefront was stored.
+func (s *seeder) settleStorefrontFigures(handle string, totals storefrontTotals) error {
+	return pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
+		var teacher int64
+		if err := tx.QueryRow(s.ctx, `SELECT user_id FROM teacher_storefronts WHERE handle = $1`, handle).Scan(&teacher); err != nil {
+			return fmt.Errorf("the storefront's teacher: %w", err)
+		}
+		return bringTotalsForward(s.ctx, tx, teacher, totals)
+	})
 }

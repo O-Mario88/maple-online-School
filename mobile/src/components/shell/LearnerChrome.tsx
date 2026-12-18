@@ -27,7 +27,7 @@ import { HIDDEN } from '@/lib/hidden';
 import { personPhoto } from '@/lib/person-photo';
 import { workspaceName } from '@/lib/teacher-workspace';
 
-import { useChosenWorkspace, usePortalMenu, useTeacherWorkspaces } from './use-teacher-menu';
+import { useChosenWorkspace, usePortalMenu, useSavedMoreGroup, useTeacherWorkspaces } from './use-teacher-menu';
 
 /** Sidebar width on wide screens; below the extra-wide breakpoint it folds to an icon rail. */
 export const LEARNER_SIDE = 208;
@@ -271,9 +271,16 @@ export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: 
   const main = items.filter((i) => !i.group);
   const more = items.filter((i) => i.group);
   const moreActive = more.some((i) => i.key === active);
-  const [moreState, setMoreState] = useState<{ forActive: string | undefined; open: boolean }>({ forActive: active, open: moreActive });
-  const moreOpen = moreState.forActive === active ? moreState.open : moreActive || moreState.open;
-  const toggleMore = () => setMoreState({ forActive: active, open: !moreOpen });
+  // A school teacher's More stays as they last left it at that school, and a learner's in their learning context;
+  // others start with it shut.
+  const savedMore = useSavedMoreGroup(portal);
+  const [moreState, setMoreState] = useState<{ forActive: string | undefined; open: boolean } | null>(null);
+  const remembered = moreState?.open ?? savedMore.open ?? false;
+  const moreOpen = moreState !== null && moreState.forActive === active ? moreState.open : moreActive || remembered;
+  const toggleMore = () => {
+    setMoreState({ forActive: active, open: !moreOpen });
+    savedMore.setOpen(!moreOpen);
+  };
   const go = (href: string) => {
     onNavigate?.();
     openMenuPage(href as Href);

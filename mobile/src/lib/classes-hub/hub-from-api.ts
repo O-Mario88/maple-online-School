@@ -39,7 +39,8 @@ export interface HubInput {
   tutors: readonly ApiTutor[];
   bookings: readonly ApiBooking[];
   /** The learner's Study Credits, which pay for bootcamps (the hub's wallet). */
-  credits: ApiStudyCredits;
+  /** Null for someone without Study Credits, such as a teacher. */
+  credits: ApiStudyCredits | null;
   openClasses: readonly ApiOpenClass[];
   /** The items the learner has reminders for ("live:12"). */
   reminders: readonly string[];
@@ -91,7 +92,7 @@ function schoolSession(s: Scheduled, curriculum: HubInput['curriculum']): HubSes
     end: timeOfDay(endOf(s)),
     kind: 'school',
     title: fullTitle(s),
-    short: fullTitle(s),
+    short: s.short_title || fullTitle(s),
     teacher: s.hostName,
     context: classContext(s, curriculum),
     icon: subjectIcon(s.subject),
@@ -151,7 +152,7 @@ function openSession(c: ApiOpenClass): HubSession {
     end: timeOfDay(c.ends_at),
     kind: c.kind === 'help' ? 'tutor' : 'school',
     title: c.title,
-    short: c.title,
+    short: c.short_title || c.title,
     teacher: c.host_name,
     context: c.kind === 'help' ? 'Live Session' : 'Open Class',
     icon: subjectIcon(c.subject),
@@ -227,7 +228,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
     reminded: [...new Set(remindable.filter((x) => x.remindItem && reminded.has(x.remindItem)).map((x) => x.id))],
     tutors,
     sessionMinutes: input.tutors[0]?.minutes ?? DEFAULT_RESCUE_MINUTES,
-    walletUGX: input.credits.balance_ugx,
+    walletUGX: input.credits?.balance_ugx ?? 0,
     bootcamps: campRows(input.camps).map((b) => {
       const row = hubCamp(b);
       return { ...row, icon: SUBJECT_ART[row.icon] };

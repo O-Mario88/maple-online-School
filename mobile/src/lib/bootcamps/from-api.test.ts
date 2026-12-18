@@ -48,6 +48,7 @@ describe('a bootcamp session on the schedule', () => {
     position: 8,
     title: 'Session 8',
     short: 'Maths Exam Prep',
+    detail: '',
     host_name: 'Ms. Achieng',
     starts_at: '2026-10-19T13:00:00Z',
     ends_at: '2026-10-19T14:00:00Z',
@@ -73,6 +74,11 @@ describe('a bootcamp session on the schedule', () => {
       recording: true,
       replayUrl: 'https://videos.example/8',
     });
+  });
+
+  it('names a one-session bootcamp once, under the line its host gave the session', () => {
+    const lab = { ...session, bootcamp_title: 'S3 Chemistry · Acids, Bases & Salts Lab', title: 'S3 Chemistry · Acids, Bases & Salts Lab', short: 'S3 Chemistry Practical', detail: 'S3 CBC Double Period (80 min)' };
+    expect(campSession(lab)).toMatchObject({ title: 'S3 Chemistry · Acids, Bases & Salts Lab', short: 'S3 Chemistry Practical', context: 'S3 CBC Double Period (80 min)' });
   });
 
   it('has no recording until the replay is up', () => {

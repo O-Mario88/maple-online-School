@@ -218,6 +218,8 @@ type SchoolWorkspace struct {
 	ID    int64    `json:"id"`
 	Name  string   `json:"name"`
 	Roles []string `json:"roles"`
+	// Capabilities are the teaching tools the roles there carry (capabilities.go); empty for staff who don't teach.
+	Capabilities []string `json:"capabilities"`
 }
 
 // Workspaces is the reply to GET Path.
@@ -265,7 +267,9 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := Workspaces{Schools: make([]SchoolWorkspace, 0, len(rows)), Personal: personal}
 	for _, row := range rows {
-		out.Schools = append(out.Schools, SchoolWorkspace{ID: row.SchoolID, Name: row.SchoolName, Roles: row.Roles})
+		out.Schools = append(out.Schools, SchoolWorkspace{
+			ID: row.SchoolID, Name: row.SchoolName, Roles: row.Roles, Capabilities: Capabilities(row.Roles),
+		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }

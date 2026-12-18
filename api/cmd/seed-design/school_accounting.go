@@ -25,11 +25,15 @@ import (
 
 const (
 	accountingPage = "accounting"
-	// The design's tiles: income 12% and expenses 5% up on last term, and 92% of the budget used.
-	incomeGrowth, expensesGrowth = 1.12, 1.05
-	budgetUsed                   = 0.92
-	billLeadDays                 = 14
-	sampleDayLayout              = "Jan 2, 2006"
+	// The design's tiles: income 12%, expenses 5% and the surplus 28% up on last term, and 92% of the budget used.
+	incomeChange, expensesChange, surplusChange = 12, 5, 28
+	budgetUsed                                  = 0.92
+	// How finely lastTermFlows searches for last term's figures (UGX).
+	flowStep        = 10_000
+	billLeadDays    = 14
+	sampleDayLayout = "Jan 2, 2006"
+	// The day the design's bills are written against: due in the days after it, one approved.
+	overviewToday = "Oct 10, 2026"
 	// The design's trend runs January to October; the months before last term's end come from it.
 	broughtForwardMonths   = 9
 	termOneFrom, termOneTo = 2, 4
@@ -194,7 +198,7 @@ func (s *seeder) seedAccountingOverview() error {
 	if err != nil {
 		return err
 	}
-	then, err := time.ParseInLocation(sampleDayLayout, sample.Journal[0].Date, zone)
+	then, err := time.ParseInLocation(sampleDayLayout, overviewToday, zone)
 	if err != nil {
 		return fmt.Errorf("the accounting sample's today: %w", err)
 	}
@@ -346,6 +350,7 @@ func (s *seeder) seedOverviewFigures(sample sampleOverview, school int64) error 
 	if term, err = s.bringThisTermForward(sample, school, now, term); err != nil {
 		return err
 	}
+	lastIncome, lastExpenses := lastTermFlows(term.IncomeMinor, term.ExpensesMinor, incomeChange, expensesChange, surplusChange)
 	year := last.EndDate.Time.Year()
 	recorded, err := q.BooksMonthFlows(s.ctx, dbgen.BooksMonthFlowsParams{SchoolID: school, Year: int32(year)})
 	if err != nil {
@@ -357,8 +362,8 @@ func (s *seeder) seedOverviewFigures(sample sampleOverview, school int64) error 
 		target  int64
 		ledger  func(dbgen.BooksMonthFlowsRow) int64
 	}{
-		{"income", sample.Trend.Income, int64(math.Round(float64(term.IncomeMinor) / incomeGrowth)), func(m dbgen.BooksMonthFlowsRow) int64 { return m.IncomeMinor }},
-		{"expenses", sample.Trend.Expenses, int64(math.Round(float64(term.ExpensesMinor) / expensesGrowth)), func(m dbgen.BooksMonthFlowsRow) int64 { return m.ExpensesMinor }},
+		{"income", sample.Trend.Income, lastIncome, func(m dbgen.BooksMonthFlowsRow) int64 { return m.IncomeMinor }},
+		{"expenses", sample.Trend.Expenses, lastExpenses, func(m dbgen.BooksMonthFlowsRow) int64 { return m.ExpensesMinor }},
 	} {
 		months := monthsBroughtForward(part.design, broughtForwardMonths, termTwoFrom, termTwoTo, part.target)
 		terms := map[int64]int64{}
@@ -454,4 +459,40 @@ func (s *seeder) seedTermBudget(school int64, term dbgen.BooksOpenTermRow) error
 		}
 	}
 	return nil
+}
+
+// lastTermFlows is last term's income and expenses for this term's, such that the page's whole-percent changes in
+// income, expenses and the surplus are the ones given: of the pairs that round to all three, in flowStep steps, the one
+// nearest the income and expense changes alone. Where none does, it is the pair from those two changes alone.
+func lastTermFlows(income, expenses int64, incomePct, expensesPct, surplusPct int) (int64, int64) {
+	rounds := func(now, before int64, want int) bool {
+		return before > 0 && int(math.Round(float64(now-before)/float64(before)*100)) == want
+	}
+	nominal := func(now int64, pct int) int64 { return int64(math.Round(float64(now) / (1 + float64(pct)/100))) }
+	idealIncome, idealExpenses := nominal(income, incomePct), nominal(expenses, expensesPct)
+	bestIncome, bestExpenses := idealIncome, idealExpenses
+	found := false
+	var bestOff int64
+	span := max(idealIncome, idealExpenses) / 50
+	for i := idealIncome - span; i <= idealIncome+span; i += flowStep {
+		if !rounds(income, i, incomePct) {
+			continue
+		}
+		for e := idealExpenses - span; e <= idealExpenses+span; e += flowStep {
+			if !rounds(expenses, e, expensesPct) || !rounds(income-expenses, i-e, surplusPct) {
+				continue
+			}
+			if off := abs64(i-idealIncome) + abs64(e-idealExpenses); !found || off < bestOff {
+				bestIncome, bestExpenses, bestOff, found = i, e, off, true
+			}
+		}
+	}
+	return bestIncome, bestExpenses
+}
+
+func abs64(n int64) int64 {
+	if n < 0 {
+		return -n
+	}
+	return n
 }

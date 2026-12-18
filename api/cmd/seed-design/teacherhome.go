@@ -8,6 +8,7 @@ import (
 	"math"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -101,6 +102,9 @@ type teacherHomeSeed struct {
 	nextSubject, nextTopic string
 	nextStartsIn, enrolled int
 	ungraded, overdue      int
+	laterUngraded          int                    // the Speed-Grader queue's unmarked papers, seeded after the home
+	currentWork            *teacherAssignmentCard // the board card that holds the home's current ungraded work
+	overdueWork            teacherAssignmentCard  // the home's overdue marking, as the board shows it
 	unreadMessages         int
 	tomorrowSubject        string
 	tomorrowTitle          string
@@ -196,7 +200,9 @@ func teacherHomeFromExport(raw json.RawMessage) (teacherHomeSeed, error) {
 // it returns how many flagged learners were seeded.
 func seedTeacherHome(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot, teacherEmail, passwordHash string, now time.Time) (int, error) {
 	var teacher struct {
-		TeacherHome json.RawMessage `json:"teacherHome"`
+		TeacherHome       json.RawMessage `json:"teacherHome"`
+		SpeedGrader       json.RawMessage `json:"speedGrader"`
+		AssignmentBuilder json.RawMessage `json:"assignmentBuilder"`
 	}
 	if err := json.Unmarshal(pages.Pages["teacher"], &teacher); err != nil || len(teacher.TeacherHome) == 0 {
 		return 0, fmt.Errorf("the export has no sample teacher home: %v", err)
@@ -204,6 +210,29 @@ func seedTeacherHome(ctx context.Context, pool *pgxpool.Pool, pages pagesExport,
 	h, err := teacherHomeFromExport(teacher.TeacherHome)
 	if err != nil {
 		return 0, err
+	}
+	// The Speed-Grader queue is seeded later and counts in the home's ungraded work, so the home leaves room for it.
+	graderTitle := ""
+	if len(teacher.SpeedGrader) > 0 {
+		g, err := teacherGradingFromExport(teacher.SpeedGrader)
+		if err != nil {
+			return 0, err
+		}
+		h.laterUngraded = g.ungraded()
+		graderTitle = g.title
+	}
+	// The home's current ungraded work goes on a card of the Assignments board, so the teacher's own list is the board's.
+	if len(teacher.AssignmentBuilder) > 0 {
+		cards, err := teacherAssignmentCardsFromExport(teacher.AssignmentBuilder, now)
+		if err != nil {
+			return 0, err
+		}
+		if c, ok := homeCurrentWork(cards, now, graderTitle, overdueWorkTitle); ok {
+			h.currentWork = &c
+		}
+		h.overdueWork = homeOverdueWork(cards, now)
+	} else {
+		h.overdueWork = homeOverdueWork(nil, now)
 	}
 	picsJSON, err := json.Marshal(h.pictures)
 	if err != nil {
@@ -432,7 +461,7 @@ func storeTeacherUngraded(
 		teacherID).Scan(&existingTotal, &existingOverdue); err != nil {
 		return fmt.Errorf("count existing ungraded: %w", err)
 	}
-	needTotal := max(0, h.ungraded-existingTotal)
+	needTotal := max(0, h.ungraded-existingTotal-h.laterUngraded)
 	needOverdue := max(0, h.overdue-existingOverdue)
 	if needTotal == 0 {
 		return nil
@@ -441,15 +470,21 @@ func storeTeacherUngraded(
 	var overdueAssessment, currentAssessment int64
 	if needOverdue > 0 {
 		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, term_id, due_at)
-			VALUES ('Quadratic Equations – Problem Set 1', 'Show every factorization step.', $1, $2, 100, true, $3, $4, $5, $6) RETURNING id`,
-			assessmentKind, assessmentSource, teacherID, now.AddDate(0, 0, -6), termID, now.AddDate(0, 0, -2)).Scan(&overdueAssessment); err != nil {
+			VALUES ($7, $8, $1, $2, 100, true, $3, $4, $5, $6) RETURNING id`,
+			assessmentKind, assessmentSource, teacherID, now.AddDate(0, 0, -6), termID, h.overdueWork.dueAt, overdueWorkTitle,
+			h.overdueWork.instructions).Scan(&overdueAssessment); err != nil {
 			return fmt.Errorf("create overdue assessment: %w", err)
 		}
 	}
 	if needTotal > needOverdue {
+		// The board's card when there is one (its wording, kind and due date), else the home's own weekly practice.
+		title, instructions, kind, maxScore, due := "O-Level Mathematics – Weekly Practice", "Solve all 10 questions.", assessmentKind, 100, now.AddDate(0, 0, 2)
+		if c := h.currentWork; c != nil {
+			title, instructions, kind, maxScore, due = c.title, c.instructions, c.kind, c.maxScore, c.dueAt
+		}
 		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, term_id, due_at)
-			VALUES ('O-Level Mathematics – Weekly Practice', 'Solve all 10 questions.', $1, $2, 100, true, $3, $4, $5, $6) RETURNING id`,
-			assessmentKind, assessmentSource, teacherID, now.AddDate(0, 0, -2), termID, now.AddDate(0, 0, 2)).Scan(&currentAssessment); err != nil {
+			VALUES ($7, $8, $1, $2, $9, true, $3, $4, $5, $6) RETURNING id`,
+			kind, assessmentSource, teacherID, now.AddDate(0, 0, -2), termID, due, title, instructions, maxScore).Scan(&currentAssessment); err != nil {
 			return fmt.Errorf("create current assessment: %w", err)
 		}
 	}
@@ -597,4 +632,30 @@ func storeTeacherEarnings(ctx context.Context, tx pgx.Tx, h teacherHomeSeed, tea
 		}
 	}
 	return nil
+}
+
+// overdueWorkTitle is the home's overdue marking: the board's Problem Set 1, which the board's card then dresses.
+const overdueWorkTitle = "Quadratic Equations – Problem Set 1"
+
+// homeOverdueWork is the home's overdue marking: the board's card for it when the board has it past due, else the
+// home's own set, two days overdue.
+func homeOverdueWork(cards []teacherAssignmentCard, now time.Time) teacherAssignmentCard {
+	for _, c := range cards {
+		if c.title == overdueWorkTitle && c.dueAt.Before(now) {
+			return c
+		}
+	}
+	return teacherAssignmentCard{title: overdueWorkTitle, instructions: "Show every factorization step.", dueAt: now.AddDate(0, 0, -2)}
+}
+
+// homeCurrentWork picks the board card that holds the home's current ungraded work: the first published card not
+// yet due and not already another sample's (the Speed-Grader's set, the home's overdue set).
+func homeCurrentWork(cards []teacherAssignmentCard, now time.Time, taken ...string) (teacherAssignmentCard, bool) {
+	for _, c := range cards {
+		if !c.published || !c.dueAt.After(now) || slices.Contains(taken, c.title) {
+			continue
+		}
+		return c, true
+	}
+	return teacherAssignmentCard{}, false
 }

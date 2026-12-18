@@ -91,6 +91,8 @@ export interface ParentAcademicsLive {
   availableTerms: readonly string[];
   onSelectTerm: (term: string) => void;
   onDownloadReportCard: (reportId: number | undefined, title: string) => void;
+  /** The selected child's learner account, whose Skill Tree the Skill Tree tab reads; absent with none linked. */
+  skillTree?: { learnerId: number; name: string };
 }
 
 const VALID_TONES: ReadonlySet<string> = new Set(['blue', 'red', 'orange', 'purple', 'green']);
@@ -181,4 +183,13 @@ export function adaptParentAcademics(api: ApiParentAcademicsResponse, apiUrl: st
       })),
     },
   };
+}
+
+/** The Academics page's tabs, in the approved order (the Skill Tree tab follows Report Cards: Edwin, 17 Dec 2026). */
+export const ACADEMICS_TABS = ['Overview', 'Assignments', 'Grades', 'Report Cards', 'Skill Tree'] as const;
+export type AcademicsTab = (typeof ACADEMICS_TABS)[number];
+
+/** The tab a ?tab= slug opens (the parent home sidebar's links); anything else opens Overview. */
+export function academicsStartTab(slug: string | undefined): AcademicsTab {
+  return ACADEMICS_TABS.find((t) => t.toLowerCase().replace(/ /g, '-') === slug) ?? 'Overview';
 }

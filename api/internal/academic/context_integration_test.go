@@ -3,6 +3,7 @@ package academic
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -117,5 +118,35 @@ func TestASchoolLearnerChoosesBetweenOnlyTheirOwnCurricula(t *testing.T) {
 
 	if code, b := w.Call(learner, http.MethodGet, "/api/v1/academic-context/?curriculum=ZZ_NONE", nil); code != http.StatusForbidden {
 		t.Errorf("a curriculum the learner isn't in is refused, never shown: %d %v", code, b)
+	}
+}
+
+// A parent's pages (Live Classes names the child's timetable) read the academic context of the child chosen in the
+// top bar, but only of a child the parent is approved for.
+func TestAParentReadsTheirApprovedChildsContext(t *testing.T) {
+	w := contextWorld(t)
+	learner := w.Person("student", "", 0)
+	ownSetup(t, w, learner, "KE_KICD_CBE", "Grade 7", "UG", "Africa/Kampala")
+	parent := w.Person("parent", "", 0)
+	stranger := w.Person("parent", "", 0)
+	pending := w.Person("parent", "", 0)
+	w.LinkParent(parent, learner, "approved")
+	w.LinkParent(pending, learner, "pending")
+	url := "/api/v1/academic-context/?learner=" + strconv.FormatInt(learner, 10)
+
+	code, b := w.Call(parent, http.MethodGet, url, nil)
+	if code != http.StatusOK || academicOf(t, b)["grade_code"] != "Grade 7" || b["user_id"] != float64(learner) {
+		t.Errorf("the approved parent sees the child's context: %d %v", code, b)
+	}
+	for _, who := range []int64{stranger, pending} {
+		if code, _ := w.Call(who, http.MethodGet, url, nil); code != http.StatusNotFound {
+			t.Errorf("only an approved parent reads a child's context: %d", code)
+		}
+	}
+	if code, _ := w.Call(parent, http.MethodGet, "/api/v1/academic-context/?learner=abc", nil); code != http.StatusBadRequest {
+		t.Errorf("a learner must be a number: %d", code)
+	}
+	if code, _ := w.Call(learner, http.MethodGet, url, nil); code != http.StatusOK {
+		t.Errorf("a learner may name themself: %d", code)
 	}
 }

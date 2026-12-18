@@ -162,6 +162,8 @@ export const pastPapers = [
   { id: 'pp-uce-bio-2025', board: 'UNEB', exam: 'UCE', subject: 'Biology', year: 2025, paper: 'Paper 1', minutes: 150, marks: 100, attempts: 2210, uploader: 'Ms. Grace Atim', views: 9_860, rating: 4.7, likes: 1_140, comments: 92, questions: [] as MockQuestion[] },
   { id: 'pp-ple-sci-2025', board: 'UNEB', exam: 'PLE', subject: 'Integrated Science', year: 2025, paper: 'Paper 1', minutes: 135, marks: 100, attempts: 5120, uploader: 'Ms. Nambasa', views: 24_300, rating: 4.9, likes: 3_480, comments: 241, questions: [] as MockQuestion[] },
   { id: 'pp-uace-chem-2024', board: 'UNEB', exam: 'UACE', subject: 'Chemistry', year: 2024, paper: 'Paper 2', minutes: 180, marks: 100, attempts: 860, uploader: 'Dr. Ruth Namusoke', views: 3_720, rating: 4.6, likes: 412, comments: 37, questions: [] as MockQuestion[] },
+  // The paper of his last finished practice (pastPaperRecord below), the Exam page's sample paper.
+  { id: 'pp-uce-math-2023', board: 'UNEB', exam: 'UCE', subject: 'Mathematics', year: 2023, paper: 'Paper 1', minutes: 89, marks: 40, attempts: 1940, uploader: 'Mr. Daniel Ssempala', views: 7_420, rating: 4.7, likes: 860, comments: 64, questions: [] as MockQuestion[] },
 ];
 
 /** The sample papers the learner saved, as the past papers design counts them (3). */
@@ -206,11 +208,26 @@ export const classroom = {
 
 export type AssignmentState = 'due' | 'draft' | 'submitted' | 'graded';
 
+/**
+ * Daniel's work in his S3 classes: the learner home's three pieces of work (learnerDashboard.work) among it, and his
+ * twelve pieces of marked work (the home's "marked"), handed in one on each day of his streak, newest first. The
+ * "Marked …" labels are what the list shows on Wednesday 16 December 2026.
+ */
 export const assignments = [
   { id: 'a5', title: 'S3 Quadratic Equations — Activity of Integration', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Fri 24 Oct · 23:59', state: 'due' as AssignmentState, max: 20 },
   { id: 'a1', title: 'S3 Linear Motion — Applied Exercise', subject: 'S3 · Physics · Linear & Non-Linear Motion', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
+  { id: 'a6', title: 'Science Lab Report', subject: 'S3 · Physics', due: 'Sat 19 Dec · 17:00', state: 'due' as AssignmentState, max: 100 },
+  { id: 'a7', title: 'Algebra Worksheet', subject: 'S3 · Mathematics', due: 'Fri 18 Dec · 17:00', state: 'due' as AssignmentState, max: 100 },
   { id: 'a2', title: 'S3 Respiration — Practical Evidence Report', subject: 'S3 · Biology · Respiration', due: 'Fri', state: 'draft' as AssignmentState, max: 30 },
+  { id: 'a8', title: 'Quadratic Equations – Problem Set 2', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 100 },
   { id: 'a3', title: 'S3 Formal Letter to the Headteacher (AoI)', subject: 'S3 · English · Formal Writing', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 25 },
+  { id: 'm1', title: 'S3 Linear Motion — Topic Check', subject: 'S3 · Physics', due: 'Marked today', state: 'graded' as AssignmentState, max: 100, score: 86 },
+  { id: 'm2', title: 'S3 Respiration — Topic Check', subject: 'S3 · Biology', due: 'Marked yesterday', state: 'graded' as AssignmentState, max: 100, score: 90 },
+  { id: 'm3', title: 'S3 Acids, Bases and Salts — Topic Check', subject: 'S3 · Chemistry', due: 'Marked Mon', state: 'graded' as AssignmentState, max: 100, score: 88 },
+  { id: 'm4', title: 'S3 Formal Writing — Topic Check', subject: 'S3 · English', due: 'Marked Sun', state: 'graded' as AssignmentState, max: 100, score: 84 },
+  { id: 'm5', title: 'S3 Population and Settlement — Topic Check', subject: 'S3 · Geography', due: 'Marked Sat', state: 'graded' as AssignmentState, max: 100, score: 87 },
+  { id: 'm6', title: 'S3 Quadratic Equations — Topic Check', subject: 'S3 · Mathematics', due: 'Marked Fri', state: 'graded' as AssignmentState, max: 100, score: 92 },
+  { id: 'm7', title: 'S3 Electricity — Topic Check', subject: 'S3 · Physics', due: 'Marked Thu', state: 'graded' as AssignmentState, max: 100, score: 86 },
   {
     id: 'a4',
     title: 'S3 Factorising Expressions — Foundation Exercise',
@@ -226,6 +243,10 @@ export const assignments = [
       { criterion: 'Presentation', score: 3, max: 4 },
     ],
   },
+  { id: 'm8', title: 'S3 Gaseous Exchange — Topic Check', subject: 'S3 · Biology', due: 'Marked last week', state: 'graded' as AssignmentState, max: 100, score: 90 },
+  { id: 'm9', title: 'S3 Rates of Reaction — Topic Check', subject: 'S3 · Chemistry', due: 'Marked last week', state: 'graded' as AssignmentState, max: 100, score: 88 },
+  { id: 'm10', title: 'S3 Comprehension — Topic Check', subject: 'S3 · English', due: 'Marked 2 Dec', state: 'graded' as AssignmentState, max: 100, score: 84 },
+  { id: 'm11', title: 'S3 Map Reading — Topic Check', subject: 'S3 · Geography', due: 'Marked 30 Nov', state: 'graded' as AssignmentState, max: 100, score: 87 },
 ];
 
 export type MasteryState = 'mastered' | 'review' | 'locked';

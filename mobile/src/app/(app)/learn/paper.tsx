@@ -10,13 +10,13 @@ import { UpgradeNote } from '@/features/access/UpgradeNote';
 import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/learner/exam/ExamNav';
 import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
-import { type Exam, type ExamState, useExam } from '@/features/learner/exam/useExam';
-import { examFromPaper, paperToOpen } from '@/features/learner/exam/live-exam';
+import { type Exam, type ExamState, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
+import { examFromPaper, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
-import { type SittingPlace, usePracticePaper, usePracticePapers, useRecordPracticeAttempt } from '@/lib/learning/queries';
+import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -265,8 +265,28 @@ function LivePaper() {
   const record = useRecordPracticeAttempt();
   const exam = useMemo(() => (paper.data ? examFromPaper(paper.data, API_URL) : null), [paper.data]);
   const paperId = paper.data?.id;
-  const keep = useMemo<Keep | undefined>(() => (paperId ? (answers, completed, place) => record({ id: paperId, answers, completed, ...place }) : undefined), [paperId, record]);
-  if (exam) return <ExamView key={exam.id} exam={exam} keep={keep} />;
+  const answer = useAnswerPracticeQuestion();
+  const keep = useMemo<Keep | undefined>(
+    () =>
+      paperId
+        ? async (answers, completed, place) => {
+            const kept = await record({ id: paperId, answers, completed, ...place });
+            return { solutions: kept.solutions.map((x) => ({ n: x.n, solution: solutionFrom(x.solution) })) };
+          }
+        : undefined,
+    [paperId, record],
+  );
+  const markAnswer = useMemo<MarkAnswer | undefined>(
+    () =>
+      paperId
+        ? async (n, option) => {
+            const marked = await answer({ id: paperId, n, option });
+            return { option: marked.option, solution: solutionFrom(marked.solution) };
+          }
+        : undefined,
+    [paperId, answer],
+  );
+  if (exam) return <ExamView key={exam.id} exam={exam} keep={keep} markAnswer={markAnswer} />;
   const failed = paper.error ?? (open === null ? papers.error : null);
   const empty = open === null && papers.isSuccess;
   return (
@@ -285,8 +305,11 @@ function LivePaper() {
   );
 }
 
-/** Keeps an attempt in the learner's practice history, with where they were when left part-way; throws when it could not. */
-type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<unknown>;
+/**
+ * Keeps an attempt in the learner's practice history, with where they were when left part-way, and returns the
+ * solutions it opens (every question's once submitted); throws when it could not.
+ */
+type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<{ solutions: readonly { n: number; solution: Solution }[] }>;
 
 /**
  * Keeps the attempt: once when the paper is submitted or the clock runs out, and as an unfinished attempt
@@ -296,14 +319,17 @@ type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, plac
 function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   const [failed, setFailed] = useState(false);
   const place = (): SittingPlace => ({ current: s.sheet.current, flagged: s.sheet.flagged, seconds_left: s.left });
-  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep, place: place() });
+  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open });
   // Declared first, so the effects below read this render's answers and place.
   useEffect(() => {
-    latest.current = { answers: s.sheet.answers, done: s.done, keep, place: place() };
+    latest.current = { answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open };
   });
   useEffect(() => {
     if (!s.done || !latest.current.keep) return;
-    latest.current.keep(latest.current.answers, true).catch(() => setFailed(true));
+    latest.current
+      .keep(latest.current.answers, true)
+      .then((kept) => latest.current.open(kept.solutions))
+      .catch(() => setFailed(true));
   }, [s.done]);
   useEffect(
     () => () => {
@@ -319,8 +345,8 @@ function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   return failed;
 }
 
-function ExamView({ exam, keep }: { exam: Exam; keep?: Keep }) {
-  const s = useExam(exam);
+function ExamView({ exam, keep, markAnswer }: { exam: Exam; keep?: Keep; markAnswer?: MarkAnswer }) {
+  const s = useExam(exam, markAnswer);
   const keepFailed = useKeepAttempt(s, keep);
   const [sheet, setSheet] = useState(false);
   const { wide } = useShell();

@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button } from '@/components/ui';
+import { Button, ErrorText } from '@/components/ui';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { formatClock } from '@/lib/exam';
 import type { IconName } from '@/lib/icons';
@@ -147,7 +147,12 @@ function Option({ q, i, s, phone }: { q: Question; i: number; s: ExamState; phon
 /** Submits the picked option for marking; gone once the question is checked or the paper is over. */
 export function CheckAnswer({ s }: { s: ExamState }) {
   if (s.checked || s.done) return null;
-  return <Button label="Check Answer" icon="check" onPress={s.check} disabled={s.picked == null} block />;
+  return (
+    <>
+      <Button label="Check Answer" icon="check" onPress={s.check} disabled={s.picked == null || s.marking} block />
+      {s.markFailed ? <ErrorText message="Your answer could not be marked. Check your connection and try again." /> : null}
+    </>
+  );
 }
 
 /** The question text, its diagram and the four options, marked once the answer is checked. */

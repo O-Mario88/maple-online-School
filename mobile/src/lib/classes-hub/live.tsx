@@ -8,6 +8,7 @@ import { useMemo, useRef } from 'react';
 import { Linking } from 'react-native';
 
 import type { HubOps } from '@/features/learner/live/useLiveHub';
+import { useChosenChildLearner } from '@/features/parent/frame-api';
 import { api, API_URL } from '@/lib/api/client';
 import { collectPages } from '@/lib/api/pages';
 import { newIdempotencyKey } from '@/lib/api/use-submit';
@@ -17,7 +18,7 @@ import { addDays, clock12, dayParts, sessionAction } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
 import { useJoinLiveSession } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
-import { useStudyCredits } from '@/lib/study-credits/queries';
+import type { ApiStudyCredits } from '@/lib/study-credits/queries';
 import { useBookRescue, useRescueBookings, useTutors } from '@/lib/tutoring/queries';
 
 import type { ClassesHub, HubCampRow, HubLiveClass, HubSession } from './hub';
@@ -35,6 +36,19 @@ const THUMBS: HubThumbs = {
 const RANGE_DAYS = 30;
 
 /** Every live class the learner can see (the list comes a page at a time, oldest first). */
+/** The wallet the hub pays from: the learner's or parent's Study Credits, or none for a teacher (the API refuses them). */
+function useHubCredits() {
+  return useQuery({
+    queryKey: ['study-credits', 'hub'],
+    queryFn: async (): Promise<ApiStudyCredits | null> => {
+      const { data, error, response } = await api.GET('/api/v1/study-credits/');
+      if (response.status === 403) return null;
+      if (error || !data) throw new Error(error?.detail ?? 'Could not load your Study Credits.');
+      return data;
+    },
+  });
+}
+
 function useAllLiveSessions() {
   return useQuery({
     queryKey: ['live-sessions', 'all'],
@@ -139,15 +153,17 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
   const camps = useBootcamps();
   const tutors = useTutors();
   const bookings = useRescueBookings();
-  const credits = useStudyCredits();
+  const credits = useHubCredits();
   const openClasses = useOpenClasses(addDays(today, -RANGE_DAYS), addDays(today, RANGE_DAYS));
   const reminders = useReminders();
   // The title names the learner's timetable; without the context the hub still opens, with its general title.
-  const curriculum = useMyCurriculum();
+  // A parent's hub names the timetable of the child chosen in the top bar.
+  const child = useChosenChildLearner();
+  const curriculum = useMyCurriculum(child.learner, !child.waiting);
   const queries = [live, campSessions, camps, tutors, bookings, credits, openClasses, reminders];
   const hub = useMemo(
     () =>
-      live.data && campSessions.data && camps.data && tutors.data && bookings.data && credits.data && openClasses.data && reminders.data
+      live.data && campSessions.data && camps.data && tutors.data && bookings.data && credits.data !== undefined && openClasses.data && reminders.data
         ? hubFromApi({
             now: new Date(),
             apiBase: API_URL,

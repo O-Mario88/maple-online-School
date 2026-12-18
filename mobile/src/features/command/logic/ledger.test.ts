@@ -1,6 +1,6 @@
 import type { Account, Entry } from '@/features/school/accounting/books';
 
-import { approveClose, bankRec, bookItem, canPostOn, type Period, requestClose, statements, trialBalance } from './ledger';
+import { approveClose, bankRec, bookItem, canPostOn, type Period, requestClose, statementChanges, statements, trialBalance } from './ledger';
 
 const acc = (code: string, name: string, type: Account['type']): Account => ({ code, name, type, sub: name, status: 'Active' });
 const ACCOUNTS: readonly Account[] = [acc('1100', 'Bank', 'Asset'), acc('1310', 'Accum. Depreciation', 'Asset'), acc('2100', 'Accounts Payable', 'Liability'), acc('3000', 'Share Capital', 'Equity'), acc('4000', 'Revenue', 'Income'), acc('4900', 'Interest', 'Income'), acc('6700', 'Depreciation', 'Expense'), acc('6800', 'Bank Charges', 'Expense')];
@@ -93,5 +93,21 @@ describe('bank reconciliation', () => {
       { account: '6800', debit: 400_000, credit: 0 },
       { account: '1100', debit: 0, credit: 400_000 },
     ]);
+  });
+});
+
+describe('statementChanges', () => {
+  const st = { assets: 1_119_000, liabilities: 0, equity: 0, revenue: 1_182_000, expenses: 1_146_000, surplus: 36_000 };
+
+  it('gives each tile its change on the same day last year', () => {
+    const c = statementChanges(st, { assets: 1_000_000, revenue: 1_000_000, expenses: 1_000_000, surplus: 40_000 });
+    expect(c.assets).toEqual({ delta: '11.9%' });
+    expect(c.revenue).toEqual({ delta: '18.2%' });
+    expect(c.expenses).toEqual({ delta: '14.6%' });
+    expect(c.surplus).toEqual({ delta: '10.0%', down: true });
+  });
+
+  it('shows no change where last year has no figure', () => {
+    expect(statementChanges(st, { assets: 0, revenue: 0, expenses: 0, surplus: 0 })).toEqual({ assets: {}, revenue: {}, expenses: {}, surplus: {} });
   });
 });

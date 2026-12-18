@@ -10,7 +10,7 @@ import { compassFromApi } from '@/features/learner/careers/compass-data';
 import { useCounselling, useCounsellingActions } from '@/features/learner/careers/counselling-api';
 import { counsellingFromApi, localAt } from '@/features/learner/careers/counselling-data';
 import { CompassDesk, CompassPhone } from '@/features/learner/careers/CompassViews';
-import type { CompassKeeper } from '@/features/learner/careers/useCompass';
+import { type CompassKeeper, sampleFromToday } from '@/features/learner/careers/useCompass';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { mockData } from '@/lib/mock';
@@ -65,10 +65,11 @@ function LiveCompass({ tab, wide }: { tab?: string; wide: boolean }) {
 /** Career Compass: interests, careers, counselling, scholarships and career events (the sample build also shows programs, applications and communities). */
 export default function CareerCompassScreen() {
   const mock = useMemo(() => mockData(), []);
+  const cc = useMemo(() => (mock ? sampleFromToday(mock.learner.careerCompass) : null), [mock]);
   const { wide } = useShell();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const at = typeof tab === 'string' ? tab : undefined;
-  if (!mock) return <LiveCompass tab={at} wide={wide} />;
-  const props = { cc: mock.learner.careerCompass, avatar: mock.learner.learnerHome.avatar, tab: at };
+  if (!mock || !cc) return <LiveCompass tab={at} wide={wide} />;
+  const props = { cc, avatar: mock.learner.learnerHome.avatar, tab: at };
   return wide ? <CompassDesk {...props} /> : <CompassPhone {...props} />;
 }

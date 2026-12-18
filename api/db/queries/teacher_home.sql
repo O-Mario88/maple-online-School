@@ -46,17 +46,21 @@ WHERE a.created_by_id = $1
                   WHERE wg.id = a.target_group_id AND wg.institution_id = sqlc.arg(workspace_school)::bigint));
 
 -- name: TeacherUnreadMessages :one
--- Conversations assigned to the teacher whose latest message came from someone else.
+-- Conversations assigned to the teacher whose latest message came from someone else, by the Messages page's
+-- rule: not archived by the teacher, and not read since that message.
 SELECT count(*)::int
 FROM msg_threads t
 JOIN LATERAL (
-    SELECT m.author_id
+    SELECT m.author_id, m.created_at
     FROM msg_messages m
     WHERE m.thread_id = t.id
     ORDER BY m.created_at DESC, m.id DESC
     LIMIT 1
 ) lm ON true
-WHERE t.staff_id = $1 AND lm.author_id <> $1;
+LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
+WHERE t.staff_id = $1 AND lm.author_id <> $1
+  AND NOT COALESCE(ts.archived, false)
+  AND (ts.last_read_at IS NULL OR ts.last_read_at < lm.created_at);
 
 -- name: TeacherPendingTutoring :one
 SELECT count(*)::int
@@ -140,23 +144,47 @@ FROM (
 
     UNION ALL
 
+    -- Booked times outside the teacher's own sessions; a group class's learners at one time are one item.
     SELECT 'tutoring' AS source,
-           tb.id AS item_id,
+           min(tb.id) AS item_id,
            tb.subject AS title,
            tb.subject AS subject,
-           '1-on-1 Tutoring' AS kind,
+           CASE WHEN tb.kind = 'group' THEN 'Group Tutoring' ELSE '1-on-1 Tutoring' END AS kind,
            tb.starts_at AS starts_at,
-           tb.minutes AS duration_minutes,
-           1 AS enrolled,
+           max(tb.minutes) AS duration_minutes,
+           count(*)::int AS enrolled,
            p.meeting_link AS meeting_link,
            ''::text AS photo_asset
     FROM tutor_bookings tb
     JOIN tutor_profiles p ON p.user_id = tb.tutor_id
     WHERE tb.tutor_id = sqlc.arg(teacher_id)
+      AND tb.session_id IS NULL
       AND tb.status = 'booked'
       AND tb.starts_at IS NOT NULL
       AND tb.starts_at >= sqlc.arg(from_at)::timestamptz
       AND tb.starts_at < sqlc.arg(to_at)::timestamptz
+    GROUP BY tb.subject, tb.kind, tb.starts_at, p.meeting_link, CASE WHEN tb.kind = 'group' THEN 0 ELSE tb.id END
+
+    UNION ALL
+
+    -- Sessions the teacher created, once each, with how many of the seats are paid for.
+    SELECT 'tutoring_session' AS source,
+           ts.id AS item_id,
+           ts.title AS title,
+           ts.title AS subject,
+           CASE WHEN ts.kind = 'group'
+                THEN 'Group Tutoring (' || (SELECT count(*) FROM tutor_bookings b WHERE b.session_id = ts.id AND b.status = 'booked') || ' of ' || ts.seats || ')'
+                ELSE '1-on-1 Tutoring' END AS kind,
+           ts.starts_at AS starts_at,
+           ts.minutes AS duration_minutes,
+           (SELECT count(*)::int FROM tutor_bookings b WHERE b.session_id = ts.id AND b.status = 'booked') AS enrolled,
+           p.meeting_link AS meeting_link,
+           ''::text AS photo_asset
+    FROM tutoring_sessions ts
+    JOIN tutor_profiles p ON p.user_id = ts.tutor_id
+    WHERE ts.tutor_id = sqlc.arg(teacher_id)
+      AND ts.starts_at >= sqlc.arg(from_at)::timestamptz
+      AND ts.starts_at < sqlc.arg(to_at)::timestamptz
 ) x
 ORDER BY x.starts_at ASC, x.item_id ASC
 LIMIT 40;
@@ -176,11 +204,18 @@ SELECT u.id AS student_id,
         WHERE r.student_id = u.id AND r.institution_id = c.institution_id
           AND r.record_date >= sqlc.arg(since)::date
           AND r.status IN ('present', 'late'))::int AS days_attended,
+       -- Only the work set for this class (assessment_classes), directly or through one of its class spaces, and
+       -- already due: work not due yet, or with no due day, can't be late.
        (SELECT count(*) FROM assessments_assessment a
-        WHERE a.created_by_id = sqlc.arg(teacher_id) AND a.is_published)::int AS work_set,
+        WHERE a.created_by_id = sqlc.arg(teacher_id) AND a.is_published AND a.due_at < sqlc.arg(due_before)::timestamptz
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_set,
        (SELECT count(*) FROM assessments_submission s
         JOIN assessments_assessment a ON a.id = s.assessment_id
-        WHERE s.student_id = u.id AND a.created_by_id = sqlc.arg(teacher_id) AND a.is_published)::int AS work_done,
+        WHERE s.student_id = u.id AND a.created_by_id = sqlc.arg(teacher_id) AND a.is_published
+          AND a.due_at < sqlc.arg(due_before)::timestamptz
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_done,
        COALESCE(
            (SELECT sg.total_score::float8 / 100.0
             FROM grading_subjectgrade sg

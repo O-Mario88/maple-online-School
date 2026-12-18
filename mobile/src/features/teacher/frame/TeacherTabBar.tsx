@@ -1,9 +1,12 @@
 import { type Href, usePathname } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { useMemo } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 import { openMenuPage } from '@/lib/menu-nav';
+import { fitPhoneTabs, phoneTabSlots } from '@/lib/navigation';
+import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
 
 import { BLUE, CANVAS, MUTED } from './TeacherParts';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
@@ -24,11 +27,18 @@ export function TeacherTabBar() {
   const path = usePathname();
   const studio = path === '/teach/studio' || path === '/teach/course-editor';
   const calendar = path === '/teach/calendar' || path === '/teach/new-session';
-  const tabs = studio
+  const designed = studio
     ? TEACHER_PHONE_TABS.map((t, i) => (i === 3 ? STUDIO : t))
     : calendar
       ? TEACHER_PHONE_TABS.map((t, i) => (i === 3 ? CALENDAR : t))
       : TEACHER_PHONE_TABS;
+  // Fitted to the phone: fewer tabs on a small one, more of the teacher's menu (as their workspace allows) on a wide one.
+  const { width } = useWindowDimensions();
+  const menu = useOptionalPortalMenu('teacher');
+  const tabs = useMemo(
+    () => fitPhoneTabs(designed, phoneTabSlots(width), menu.map((i) => ({ label: i.short ?? i.label, icon: i.icon, href: i.href as Href }))),
+    [designed, width, menu],
+  );
   return (
     <FloatingTabBar canvas={CANVAS}>
       {tabs.map((t) => {
@@ -40,7 +50,7 @@ export function TeacherTabBar() {
           (t.label === 'Assignments' && (path.startsWith('/teach/assignments') || path.startsWith('/teach/grading')));
         const color = on ? BLUE : MUTED;
         return (
-          <Pressable key={t.label} style={styles.tab} onPress={() => openMenuPage(t.href)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
+          <Pressable key={String(t.href)} style={styles.tab} onPress={() => openMenuPage(t.href)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
             <Icon name={t.icon} size={22} color={color} />
             <Text style={[styles.label, { color }, on && styles.labelOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {t.label}

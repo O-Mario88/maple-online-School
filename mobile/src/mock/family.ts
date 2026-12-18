@@ -5,6 +5,8 @@ import type { IconName } from '@/lib/icons';
 
 import { photos } from './photos';
 import { Maple } from '@/constants/maple';
+import { parentHomeNav } from '@/features/parent/home-data';
+import { parentHomeMenu } from '@/lib/navigation';
 
 export interface ParentChildSubject {
   id: string;
@@ -105,21 +107,8 @@ export const parentHome = {
   unreadNotifications: 4,
   sidebarBooksArt: photos.learnerHome['pdash-sidebar-promo'],
   heroBooksArt: photos.learnerHome['pdash-hero-books'],
-  nav: [
-    { label: 'Home', icon: 'home' as IconName, href: '/' as Href },
-    { label: 'Classes', icon: 'book' as IconName, href: '/learn/live' as Href },
-    { label: 'Assignments', icon: 'clipboard' as IconName, href: '/learn/assignments' as Href, badge: 3 },
-    { label: 'Tests & Quizzes', icon: 'sparkle' as IconName, href: '/learn/paper' as Href },
-    { label: 'Projects', icon: 'folder' as IconName, href: '/learn/projects' as Href },
-    { label: 'Progress', icon: 'chart' as IconName, href: '/learn/progress' as Href },
-    { label: 'Results', icon: 'trophy' as IconName, href: '/learn/passport' as Href },
-    { label: 'Library', icon: 'book' as IconName, href: '/learn/library' as Href },
-    { label: 'Live Classes', icon: 'calendar' as IconName, href: '/learn/live' as Href },
-    { label: 'Live Tutoring', icon: 'mic' as IconName, href: '/learn/live' as Href },
-    { label: 'My Teachers', icon: 'people' as IconName, href: '/messages' as Href },
-    { label: 'Messages', icon: 'mail' as IconName, href: '/messages' as Href, badge: 2 },
-    { label: 'Settings', icon: 'settings' as IconName, href: '/family/settings' as Href },
-  ],
+  // The parent registry's home sidebar as the design build shows it, with the design's sample counts.
+  nav: parentHomeNav(parentHomeMenu(true), { assignments: 3, messages: 2 }),
   quickLinks: [
     { id: 'ql1', label: 'My Classes', icon: 'people' as IconName, color: Maple.blue, bg: Maple.blueSoft, href: '/learn/live' as Href },
     { id: 'ql2', label: 'Assignments', icon: 'clipboard' as IconName, color: Maple.warning, bg: Maple.warningSoft, href: '/learn/assignments' as Href },

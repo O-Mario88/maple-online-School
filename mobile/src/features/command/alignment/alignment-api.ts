@@ -6,7 +6,15 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import type { AlignmentLevelPage, AlignmentMappingInput, AlignmentReview, AlignmentStatus, PaperLabel, ResourceKind } from '@/lib/curriculum/alignment';
+import {
+  checkedLevelPage,
+  type AlignmentLevelPage,
+  type AlignmentMappingInput,
+  type AlignmentReview,
+  type AlignmentStatus,
+  type PaperLabel,
+  type ResourceKind,
+} from '@/lib/curriculum/alignment';
 
 type ApiError = components['schemas']['Error'] | undefined;
 type Topic = components['schemas']['CurriculumTopic'];
@@ -30,7 +38,7 @@ export function useAlignmentLevel(level: number | null, status: AlignmentStatus 
         params: { path: { level: level ?? 0 }, query: { page, ...(status ? { status } : {}) } },
       });
       if (error || !data) fail(error, 'Could not load the review.');
-      return data;
+      return checkedLevelPage(data);
     },
   });
 }

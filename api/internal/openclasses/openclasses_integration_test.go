@@ -31,6 +31,7 @@ func newWorld(t *testing.T) (*testkit.World, *dbgen.Queries) {
 		ctx := context.Background()
 		people := `(SELECT id FROM accounts_user WHERE email LIKE '%@testkit.test')`
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM open_class_saves WHERE learner_id IN `+people)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM open_class_joins WHERE learner_id IN `+people)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM open_classes WHERE host_id IN `+people+` OR title LIKE 'Test open %'`)
 	})
 	return w, dbgen.New(w.Pool)
@@ -76,10 +77,18 @@ func TestLearnersSeeSaveAndJoinOpenClasses(t *testing.T) {
 	help := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Q&A: Ask a Teacher", Subject: "General", Kind: "help",
 		HostLabel: "Multiple Teachers", StartsAt: after(48 * time.Hour)})
 
+	// A phone's schedule names the help session by its short name.
+	if _, err := w.Pool.Exec(context.Background(), `UPDATE open_classes SET short_title = 'CBC Topic Q&A' WHERE id = $1`, help); err != nil {
+		t.Fatal(err)
+	}
+
 	day := func(d time.Duration) string { return time.Now().Add(d).In(kampala).Format(time.DateOnly) }
 	week := "/api/v1/open-classes/?from=" + day(-24*time.Hour) + "&to=" + day(72*time.Hour)
 	_, list := w.Call(learner, http.MethodGet, week, nil)
 	a, b := row(list, live), row(list, help)
+	if a["short_title"] != "" || b["short_title"] != "CBC Topic Q&A" {
+		t.Fatalf("short names: %v and %v", a["short_title"], b["short_title"])
+	}
 	if a == nil || a["kind"] != "class" || a["domain"] != "skills" || a["saved"] != false || a["photo_url"] != nil || a["host"] != float64(host) {
 		t.Fatalf("a live open class: %v", a)
 	}
@@ -114,6 +123,16 @@ func TestLearnersSeeSaveAndJoinOpenClasses(t *testing.T) {
 	}
 	if code, res := join(live); code != http.StatusOK || res["meeting_link"] != room {
 		t.Errorf("join the class under way: %d %v", code, res)
+	}
+	if code, _ := join(live); code != http.StatusOK {
+		t.Errorf("joining again: %d", code)
+	}
+	_, list = w.Call(learner, http.MethodGet, week, nil)
+	if got := row(list, live)["watching"]; got != float64(1) {
+		t.Errorf("a learner in the room is watching, once however often they join: %v", got)
+	}
+	if got := row(list, help)["watching"]; got != float64(0) {
+		t.Errorf("no one is watching a class that hasn't opened: %v", got)
 	}
 	for role, who := range map[string]int64{
 		"self-registered learner with no school": w.Person("student", "", 0),

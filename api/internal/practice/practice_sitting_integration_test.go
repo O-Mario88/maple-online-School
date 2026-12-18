@@ -64,11 +64,17 @@ func TestAPaperIsNamedByItsCurriculumClassAndSectionsWithItsTeachersWalkthroughs
 	if body["teacher"] != "Ms. Nakato" || body["video_url"] == nil {
 		t.Errorf("teacher and video: %v %v", body["teacher"], body["video_url"])
 	}
+	// The walkthroughs open with the solutions, once the questions are answered.
+	for n := 1; n <= 2; n++ {
+		p.w.Call(p.learner, http.MethodPost, fmt.Sprintf("%s%d/answers/", listURL, id), map[string]any{"n": n, "option": 2})
+	}
+	_, body = p.w.Call(p.learner, http.MethodGet, fmt.Sprintf("%s%d/", listURL, id), nil)
 	questions := body["questions"].([]any)
-	if w := questions[0].(map[string]any)["walkthrough"]; w != nil {
+	solution := func(i int) map[string]any { return questions[i].(map[string]any)["solution"].(map[string]any) }
+	if w := solution(0)["walkthrough"]; w != nil {
 		t.Errorf("question 1 has no walkthrough: %v", w)
 	}
-	w, _ := questions[1].(map[string]any)["walkthrough"].(map[string]any)
+	w, _ := solution(1)["walkthrough"].(map[string]any)
 	if w["seconds"] != float64(134) || w["caption"] != "So AC squared." || w["board"] != true {
 		t.Errorf("question 2's walkthrough: %v", w)
 	}

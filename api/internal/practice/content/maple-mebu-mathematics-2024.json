@@ -1,0 +1,528 @@
+{
+ "board": "maple-mebu",
+ "subject": "mathematics",
+ "subject_name": "Mathematics",
+ "subject_short": "Math",
+ "exam": "UCE",
+ "year": 2024,
+ "paper": "Paper 1",
+ "section": "Section A",
+ "sub": "Maple practice questions based on the MEBU Examinations Consult 2024 Mathematics seminar paper (456/1). Not a UNEB paper.",
+ "minutes": 45,
+ "label": "maple_practice",
+ "questions": [
+  {
+   "n": 1,
+   "text": "A school buys 25 copies of Book A and 35 copies of Book B for UGX 1,350,000. Another school buys 21 copies of Book A and 38 copies of Book B from the same shop and spends UGX 130,000 less. What is the price of one copy of Book A?",
+   "options": [
+    "UGX 30,000",
+    "UGX 35,000",
+    "UGX 40,000",
+    "UGX 45,000"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "Book A costs UGX 40,000 (and Book B costs UGX 10,000).",
+   "steps": [
+    {
+     "label": "Let Book A cost x and Book B cost y:",
+     "math": "25x + 35y = 1,350,000 and 21x + 38y = 1,220,000"
+    },
+    {
+     "label": "Multiply the first by 21 and the second by 25:",
+     "math": "525x + 735y = 28,350,000 and 525x + 950y = 30,500,000"
+    },
+    {
+     "label": "Subtract to remove x:",
+     "math": "215y = 2,150,000, so y = 10,000"
+    },
+    {
+     "label": "Put y back into the first equation:",
+     "math": "25x = 1,350,000 − 350,000 = 1,000,000, so x = 40,000"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "x = UGX 40,000",
+    "notes": [
+     "Forms both equations from the two purchases (M1).",
+     "The second school spends 1,350,000 − 130,000 = 1,220,000."
+    ]
+   },
+   "topic": {
+    "title": "Simultaneous equations",
+    "meta": "Mathematics · Patterns and Algebra"
+   }
+  },
+  {
+   "n": 2,
+   "text": "Book A costs UGX 40,000 and Book B costs UGX 10,000 at the bookshop. An online shop sells both books 2% cheaper. How much less does a school pay online for 25 copies of Book A and 35 copies of Book B?",
+   "options": [
+    "UGX 13,500",
+    "UGX 26,460",
+    "UGX 27,000",
+    "UGX 54,000"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The school saves UGX 27,000.",
+   "steps": [
+    {
+     "label": "Cost at the bookshop:",
+     "math": "25 × 40,000 + 35 × 10,000 = 1,350,000"
+    },
+    {
+     "label": "Online the cost is 98% of that:",
+     "math": "0.98 × 1,350,000 = 1,323,000"
+    },
+    {
+     "label": "Difference:",
+     "math": "1,350,000 − 1,323,000 = 27,000"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "UGX 27,000",
+    "notes": [
+     "2% of 1,350,000 gives the same answer in one step."
+    ]
+   },
+   "topic": {
+    "title": "Percentages",
+    "meta": "Mathematics · Numbers"
+   }
+  },
+  {
+   "n": 3,
+   "text": "A school hires a bus at UGX 40,000 a trip and a minibus at UGX 25,000 a trip. It has UGX 200,000. If x is the number of bus trips and y the number of minibus trips, which inequality shows the money available?",
+   "options": [
+    "8x + 5y ≤ 40",
+    "5x + 8y ≤ 40",
+    "8x + 5y ≥ 40",
+    "3x + y ≥ 9"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "40,000x + 25,000y ≤ 200,000, which simplifies to 8x + 5y ≤ 40.",
+   "steps": [
+    {
+     "label": "The cost of the trips cannot exceed the money:",
+     "math": "40,000x + 25,000y ≤ 200,000"
+    },
+    {
+     "label": "Divide every term by 5,000:",
+     "math": "8x + 5y ≤ 40"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "8x + 5y ≤ 40",
+    "notes": [
+     "≤ because the school cannot spend more than it has."
+    ]
+   },
+   "topic": {
+    "title": "Linear inequalities",
+    "meta": "Mathematics · Patterns and Algebra"
+   }
+  },
+  {
+   "n": 4,
+   "text": "The bus carries 42 students and the minibus 14 students, and all 126 students must travel. Which inequality shows this, with x bus trips and y minibus trips?",
+   "options": [
+    "3x + y ≤ 9",
+    "3x + y ≥ 9",
+    "x + 3y ≥ 9",
+    "42x + 14y ≤ 126"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "42x + 14y ≥ 126, which simplifies to 3x + y ≥ 9.",
+   "steps": [
+    {
+     "label": "The seats on all trips must hold every student:",
+     "math": "42x + 14y ≥ 126"
+    },
+    {
+     "label": "Divide every term by 14:",
+     "math": "3x + y ≥ 9"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "3x + y ≥ 9",
+    "notes": [
+     "≥ because every student must be carried; spare seats are allowed."
+    ]
+   },
+   "topic": {
+    "title": "Linear inequalities",
+    "meta": "Mathematics · Patterns and Algebra"
+   }
+  },
+  {
+   "n": 5,
+   "text": "The trips must satisfy 8x + 5y ≤ 40, 3x + y ≥ 9 and x < y, with at least one bus trip. A bus trip costs UGX 40,000 and a minibus trip UGX 25,000. Which plan costs least?",
+   "options": [
+    "2 bus trips and 3 minibus trips",
+    "1 bus trip and 6 minibus trips",
+    "2 bus trips and 4 minibus trips",
+    "3 bus trips and 4 minibus trips"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "2 bus trips and 3 minibus trips cost UGX 155,000, the least of the plans that work.",
+   "steps": [
+    {
+     "label": "Check each plan against the inequalities:",
+     "math": "(3, 4): 8(3) + 5(4) = 44 > 40, so it is ruled out"
+    },
+    {
+     "label": "Cost the plans that work:",
+     "math": "(1, 6): 190,000   (2, 4): 180,000   (2, 3): 155,000"
+    },
+    {
+     "label": "Choose the cheapest:",
+     "math": "(2, 3) costs 2 × 40,000 + 3 × 25,000 = 155,000"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "x = 2, y = 3, UGX 155,000",
+    "notes": [
+     "Tests the whole-number points in the feasible region (M1)."
+    ]
+   },
+   "topic": {
+    "title": "Linear programming",
+    "meta": "Mathematics · Patterns and Algebra"
+   }
+  },
+  {
+   "n": 6,
+   "text": "A test was marked out of 100 for 50 students and the marks add up to 2,895. The headteacher will add a teacher and buy books if the mean is below last year's mean of 64. What is this year's mean, and what should he do?",
+   "options": [
+    "57.9, so he adds a teacher and buys books",
+    "57.9, so he changes nothing",
+    "64.0, so he changes nothing",
+    "54.5, so he only buys books"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "The mean is 2,895 ÷ 50 = 57.9, which is below 64, so he does both.",
+   "steps": [
+    {
+     "label": "Mean = total of the marks ÷ number of students:",
+     "math": "2,895 ÷ 50 = 57.9"
+    },
+    {
+     "label": "Compare with last year:",
+     "math": "57.9 < 64"
+    }
+   ],
+   "scheme": {
+    "award": "B1 B1",
+    "answer": "Mean 57.9; add a teacher and buy books",
+    "notes": [
+     "The decision must follow from comparing the mean with 64."
+    ]
+   },
+   "topic": {
+    "title": "Measures of central tendency",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 7,
+   "text": "In the same test the marks were grouped 20–29: 4, 30–39: 7, 40–49: 8, 50–59: 10, 60–69: 8, 70–79: 4, 80–89: 5, 90–99: 4. Which is the modal class?",
+   "options": [
+    "40–49",
+    "50–59",
+    "60–69",
+    "90–99"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "50–59 has the highest frequency, 10, so it is the modal class.",
+   "steps": [
+    {
+     "label": "The modal class is the class with the highest frequency:",
+     "math": "50–59 has 10 students"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "50–59",
+    "notes": [
+     "Do not confuse the modal class with the class holding the median."
+    ]
+   },
+   "topic": {
+    "title": "Grouped data",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 8,
+   "text": "A survey asked students which of posho (P), rice (R) and cassava (C) they like; each likes at least one. 53 like P, 45 like R and 47 like C. 23 like only P, 5 like only R, 10 like only C and 15 like all three. How many students were surveyed?",
+   "options": [
+    "70",
+    "84",
+    "99",
+    "145"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "84 students were surveyed.",
+   "steps": [
+    {
+     "label": "Let x like only P and R, y only P and C, z only R and C:",
+     "math": "x + y = 53 − 23 − 15 = 15"
+    },
+    {
+     "label": "From rice and cassava:",
+     "math": "x + z = 45 − 5 − 15 = 25 and y + z = 47 − 10 − 15 = 22"
+    },
+    {
+     "label": "Solve the three equations:",
+     "math": "x = 9, y = 6, z = 16"
+    },
+    {
+     "label": "Add every region:",
+     "math": "23 + 5 + 10 + 9 + 6 + 16 + 15 = 84"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "84 students",
+    "notes": [
+     "Draws a Venn diagram with all seven regions (M1)."
+    ]
+   },
+   "topic": {
+    "title": "Sets and Venn diagrams",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 9,
+   "text": "In the same survey, how many students like at least two of the three foods?",
+   "options": [
+    "15",
+    "31",
+    "46",
+    "61"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "46 students like two or all three of the foods.",
+   "steps": [
+    {
+     "label": "Students who like exactly two:",
+     "math": "x + y + z = 9 + 6 + 16 = 31"
+    },
+    {
+     "label": "Add those who like all three:",
+     "math": "31 + 15 = 46"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "46",
+    "notes": [
+     "“At least two” includes the 15 who like all three."
+    ]
+   },
+   "topic": {
+    "title": "Sets and Venn diagrams",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 10,
+   "text": "In the same survey of 84 students, 45 like rice. What is the probability that a student chosen at random likes rice?",
+   "options": [
+    "5/84",
+    "15/28",
+    "9/28",
+    "45/139"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "45/84 = 15/28, a little more than one half.",
+   "steps": [
+    {
+     "label": "Probability = favourable ÷ total:",
+     "math": "45 ÷ 84"
+    },
+    {
+     "label": "Simplify by 3:",
+     "math": "15/28"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "15/28",
+    "notes": [
+     "Either 45/84 or 15/28 earns the mark."
+    ]
+   },
+   "topic": {
+    "title": "Probability",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 11,
+   "text": "A supplier sells posho at UGX 20,000, rice at UGX 30,000 and cassava at UGX 10,000 a bag. Over two weeks School A takes 3 posho, 1 rice and 3 cassava, then 3 posho and 2 cassava; School B takes 2 posho and 2 rice, then 1 posho, 2 rice and 1 cassava; School C takes 1 posho, 2 rice and 2 cassava, then 3 posho and 1 cassava. Using matrices, which school spent most?",
+   "options": [
+    "School A, UGX 200,000",
+    "School B, UGX 190,000",
+    "School C, UGX 170,000",
+    "School A, UGX 120,000"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "School A spent the most, UGX 200,000 over the two weeks.",
+   "steps": [
+    {
+     "label": "Week 1 quantities × prices:",
+     "math": "(3 1 3; 2 2 0; 1 2 2)(20,000; 30,000; 10,000) = (120,000; 100,000; 100,000)"
+    },
+    {
+     "label": "Week 2 quantities × prices:",
+     "math": "(3 0 2; 1 2 1; 3 0 1)(20,000; 30,000; 10,000) = (80,000; 90,000; 70,000)"
+    },
+    {
+     "label": "Add the two weeks:",
+     "math": "A 200,000, B 190,000, C 170,000"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "School A, UGX 200,000",
+    "notes": [
+     "Writes the orders and prices as matrices that can be multiplied (M1)."
+    ]
+   },
+   "topic": {
+    "title": "Matrices",
+    "meta": "Mathematics · Data and Probability"
+   }
+  },
+  {
+   "n": 12,
+   "text": "A bucket is a frustum 42 cm deep with a top diameter of 30 cm and a bottom diameter of 20 cm. Taking π = 22/7, what is its capacity?",
+   "options": [
+    "13.2 litres",
+    "20.6 litres",
+    "20.9 litres",
+    "29.7 litres"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The bucket holds 20,900 cm³, which is 20.9 litres.",
+   "steps": [
+    {
+     "label": "Volume of a frustum:",
+     "math": "V = (πh/3)(R² + Rr + r²)"
+    },
+    {
+     "label": "With R = 15, r = 10, h = 42:",
+     "math": "V = (22/7)(42/3)(225 + 150 + 100) = 44 × 475 = 20,900 cm³"
+    },
+    {
+     "label": "1 litre = 1,000 cm³:",
+     "math": "20,900 ÷ 1,000 = 20.9 litres"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "20.9 litres",
+    "notes": [
+     "The cone method gives the same answer: the full cone is 126 cm tall and the cut-off cone 84 cm."
+    ]
+   },
+   "topic": {
+    "title": "Volume of solids",
+    "meta": "Mathematics · Geometry and Measures"
+   }
+  },
+  {
+   "n": 13,
+   "text": "A cylindrical tank is 1.8 m across and 1.2 m tall. Taking π = 22/7, what is the least number of full 20.9-litre buckets needed to fill it?",
+   "options": [
+    "9",
+    "146",
+    "147",
+    "150"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The tank holds about 3,054.86 litres, so 147 full buckets are needed.",
+   "steps": [
+    {
+     "label": "Volume of the tank:",
+     "math": "V = πr²h = (22/7)(0.9)²(1.2) = 3.05486 m³"
+    },
+    {
+     "label": "1 m³ = 1,000 litres:",
+     "math": "3,054.86 litres"
+    },
+    {
+     "label": "Buckets needed:",
+     "math": "3,054.86 ÷ 20.9 = 146.2, so 147 full buckets"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "147 buckets",
+    "notes": [
+     "146 buckets would leave the tank short, so round up."
+    ]
+   },
+   "topic": {
+    "title": "Volume of solids",
+    "meta": "Mathematics · Geometry and Measures"
+   }
+  },
+  {
+   "n": 14,
+   "text": "Two similar cans are 6 cm and 9 cm tall. The larger can has a surface area of 840 cm². What is the surface area of the smaller can, correct to 3 decimal places?",
+   "options": [
+    "248.889 cm²",
+    "373.333 cm²",
+    "560.000 cm²",
+    "1,890.000 cm²"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "The smaller can's surface area is 373.333 cm².",
+   "steps": [
+    {
+     "label": "Linear scale factor, small to large:",
+     "math": "6/9 = 2/3"
+    },
+    {
+     "label": "Area scale factor is its square:",
+     "math": "(2/3)² = 4/9"
+    },
+    {
+     "label": "Smaller surface area:",
+     "math": "840 × 4/9 = 373.333 cm²"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "373.333 cm²",
+    "notes": [
+     "Using 2/3 instead of its square gives 560, a common slip."
+    ]
+   },
+   "topic": {
+    "title": "Similarity and enlargement",
+    "meta": "Mathematics · Geometry and Measures"
+   }
+  }
+ ]
+}

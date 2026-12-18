@@ -21,3 +21,19 @@ describe('page frames', () => {
     expect(SPACE_FRAMES.school.hero.lead).toBe('Showcase · Enrol ·');
   });
 });
+
+describe("the teacher's network links (institution teacher proposal, 15 Dec 2026)", () => {
+  const links = (frame: (typeof FEED_FRAMES)['teacher']) => Object.fromEntries(frame.nav.flatMap((s) => s.items).map((i) => [i.label, i.href]));
+
+  it('My Classes opens the class hub and Assignments the assignments hub, not a new assignment', () => {
+    expect(links(SPACE_FRAMES.teacher)['My Classes']).toBe('/teach/class-spaces');
+    expect(links(SPACE_FRAMES.teacher)['Projects & Assignments']).toBe('/teach/assignments');
+    expect(links(FEED_FRAMES.teacher)['My Classes']).toBe('/teach/class-spaces');
+    expect(links(FEED_FRAMES.teacher).Assignments).toBe('/teach/assignments');
+  });
+
+  it("never sends staff to the learners' school browser for opportunities", () => {
+    expect(links(SPACE_FRAMES.teacher)['Teaching Opportunities']).not.toBe('/learn/schools');
+    expect(links(FEED_FRAMES.teacher).Opportunities).not.toBe('/learn/schools');
+  });
+});

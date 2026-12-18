@@ -99,9 +99,11 @@ export function KeyValue({ items }: { items: readonly { label: string; value: Re
 }
 
 /** A labelled switch that remembers its own state (for design previews). */
-export function ToggleRow({ label, detail, initial, onChange }: { label: string; detail?: string; initial: boolean; onChange?: (next: boolean) => void }) {
+/** A switch with its label. Pass value to have the caller hold it (a switch saved to the server); otherwise it holds itself from initial. */
+export function ToggleRow({ label, detail, initial, value, onChange }: { label: string; detail?: string; initial: boolean; value?: boolean; onChange?: (next: boolean) => void }) {
   const { theme, styles } = useStyles(makeStyles);
-  const [on, setOn] = useState(initial);
+  const [held, setOn] = useState(initial);
+  const on = value ?? held;
   const toggle = (next: boolean) => {
     setOn(next);
     onChange?.(next);

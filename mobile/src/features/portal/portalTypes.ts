@@ -157,7 +157,10 @@ export interface Thread {
 
 export interface ChatMessage {
   id?: number;
-  from: 'teacher' | 'me';
+  /** In a child's conversation from a teacher's page the child ('child') or another parent ('family') writes too. */
+  from: 'teacher' | 'me' | 'child' | 'family';
+  /** The first name of a 'child' or 'family' writer. */
+  by?: string;
   text: string;
   time: string;
   voice?: string;
@@ -218,4 +221,66 @@ export interface ParentMessagesPortalData {
   me: ParentMe;
   children: readonly PortalChild[];
   messages: ParentMessagesData;
+}
+
+/** One fee on the term's invoice. */
+export interface FeeLine {
+  label: string;
+  amount: number;
+}
+
+/** A settled payment in the family's payment history. */
+export interface FeePayment {
+  id?: number;
+  date: string;
+  method: string;
+  amount: number;
+}
+
+/**
+ * The parent's Fees & learning progress page (Edwin, 18 Dec 2026): the term's invoice and payments beside what the
+ * child did with the term. Amounts are whole shillings.
+ */
+/** A skill or topic named in the monthly report. */
+export interface ReportSkill {
+  subject: string;
+  topic: string;
+}
+
+/** The month's "Your Investment in Learning" report (Edwin, 18 Dec 2026). */
+export interface LearningReport {
+  /** "December". */
+  month: string;
+  /** "December 2026". */
+  monthName: string;
+  mastered: readonly ReportSkill[];
+  improvements: readonly { subject: string; from: number; to: number }[];
+  /** date as "11 Dec". */
+  feedback: readonly { subject: string; work: string; teacher: string; comment: string; date: string }[];
+  /** The Skill Tree's weakest skills: where help at home counts. */
+  support: readonly ReportSkill[];
+}
+
+export interface ParentFeesData {
+  learner: string;
+  level: string;
+  term: string;
+  terms: readonly string[];
+  currency: string;
+  /** The term's invoice (number '' when the term has none); balance, when given, counts bursaries as settled. */
+  invoice: { number: string; lines: readonly FeeLine[]; total: number; paid: number; balance?: number; due: string; overdue: boolean };
+  payments: readonly FeePayment[];
+  /** The subject whose mark rose most this term, and from what to what; null when none rose. */
+  highlight: { subject: string; from: number; to: number } | null;
+  /** Something to ask the child about at home; empty when there's nothing recent to ask about. */
+  prompt: string;
+  learning: { liveAttended: number; liveHeld: number; skills: number; passed: number; marked: number; books: number };
+  /** The month's report; null while there is none to show. */
+  report: LearningReport | null;
+}
+
+export interface ParentFeesPortalData {
+  me: Pick<ParentMe, 'name' | 'mode' | 'avatar' | 'notifications'>;
+  children: readonly PortalChild[];
+  fees: ParentFeesData;
 }

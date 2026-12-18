@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { activeKey, navFor, tabBar } from '@/lib/navigation';
+import { activeKey, forLearnerContext, learnerMenuContext, navFor, tabBar } from '@/lib/navigation';
 import { learnerHome } from '@/mock/learner-home';
 
 const APP_DIR = path.resolve(__dirname, '../../../app/(app)');
@@ -111,5 +111,36 @@ describe('Learner sidebar, top bar, and phone tab navigation consistency', () =>
         expect(routeFileExists(tab.href)).toBe(true);
       }
     }
+  });
+
+  it('gives every page one owner: no two learner items share an href, and each page lights its own item', () => {
+    // The approved design's one exception: Past Papers sits under the Library crumbs, so Library lights there.
+    const designOwners: Record<string, string> = { '/learn/past-papers': 'library' };
+    for (const mock of [false, true]) {
+      const menu = navFor('learner', mock);
+      const hrefs = menu.map((i) => i.href);
+      expect(hrefs.filter((h, n) => hrefs.indexOf(h) !== n)).toEqual([]);
+      for (const item of menu) {
+        expect(activeKey(menu, item.href)).toBe(designOwners[item.href] ?? item.key);
+      }
+    }
+  });
+
+  it('keeps school-only pages (school fees) for learners who have a school, and every learner keeps independent learning', () => {
+    const menu = navFor('learner', false);
+    const independent = forLearnerContext(menu, []);
+    const atSchool = forLearnerContext(menu, [{ id: 4, name: 'Kampala Hill School' }]);
+    expect(independent.map((i) => i.key)).not.toContain('fees');
+    expect(atSchool.map((i) => i.key)).toContain('fees');
+    // Nothing else changes: a school adds to independent learning and never takes it away.
+    expect(atSchool.filter((i) => i.key !== 'fees').map((i) => i.key)).toEqual(independent.map((i) => i.key));
+    // Until the learner's schools are known (and in the design build), the menu is the whole design.
+    expect(forLearnerContext(menu, null)).toEqual(menu);
+  });
+
+  it("keeps a learner's menu state in their school's context, else their independent learning's", () => {
+    expect(learnerMenuContext(undefined)).toBeUndefined();
+    expect(learnerMenuContext({ schools: [] })).toBeNull();
+    expect(learnerMenuContext({ schools: [{ id: 4 }, { id: 9 }] })).toBe(4);
   });
 });

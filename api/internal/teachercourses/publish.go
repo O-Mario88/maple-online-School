@@ -199,11 +199,15 @@ func checks(ctx context.Context, tx pgx.Tx, c courseJSON) (checksJSON, error) {
 	return k, nil
 }
 
-// present signs the course's cover link.
+// present signs the course's cover and video poster links.
 func (h *Handler) present(c courseJSON) courseJSON {
 	if c.CoverFileID != nil && h.links != nil {
 		link := h.sign(fileJSON{ID: *c.CoverFileID}).URL
 		c.CoverURL = &link
+	}
+	if c.Preview.PosterFileID != nil && h.links != nil {
+		link := h.sign(fileJSON{ID: *c.Preview.PosterFileID}).URL
+		c.Preview.PosterURL = &link
 	}
 	return c
 }

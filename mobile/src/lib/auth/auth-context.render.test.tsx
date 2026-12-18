@@ -9,7 +9,7 @@ import { Text } from 'react-native';
 
 let mockEndSession: () => void = () => {};
 jest.mock('@/lib/api/client', () => ({
-  api: { GET: jest.fn(async () => ({ data: undefined, error: undefined })) },
+  api: { GET: jest.fn(async () => ({ data: undefined, error: undefined })), DELETE: jest.fn(async () => ({})) },
   session: {
     restore: jest.fn(async () => true),
     signIn: jest.fn(async () => undefined),
@@ -62,6 +62,9 @@ test('signing out leaves nothing of the last learner for the next one to see', a
   expect(screen.getByText('signedOut')).toBeTruthy();
   expect(client.getQueryData(PROGRESS)).toBeUndefined();
   expect(client.getQueryCache().getAll()).toHaveLength(0);
+  // A teacher's Online now ends at once.
+  const { api } = jest.requireMock('@/lib/api/client') as { api: { DELETE: jest.Mock } };
+  expect(api.DELETE).toHaveBeenCalledWith('/api/v1/presence/');
 });
 
 test('a session the API ends is emptied the same way', async () => {

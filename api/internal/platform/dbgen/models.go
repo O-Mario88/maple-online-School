@@ -474,6 +474,7 @@ type BootcampSession struct {
 	Minutes     int32
 	MeetingLink string
 	ReplayUrl   pgtype.Text
+	Detail      string
 }
 
 type CapitalAllowanceClass struct {
@@ -651,6 +652,16 @@ type CitTaxHoliday struct {
 type ClassCover struct {
 	ClassID  int64
 	ImageKey string
+}
+
+type ClassPhoto struct {
+	ID        int64
+	ClassID   int64
+	TeacherID int64
+	MediaID   pgtype.UUID
+	Caption   string
+	TakenOn   pgtype.Date
+	CreatedAt pgtype.Timestamptz
 }
 
 type ClassTopicGuide struct {
@@ -1782,6 +1793,17 @@ type DigestLink struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type DigestVoiceNote struct {
+	ID         int64
+	TeacherID  int64
+	LearnerID  int64
+	WeekStart  pgtype.Date
+	MediaID    pgtype.UUID
+	DurationMs int32
+	Transcript string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type EducationLevelExam struct {
 	EducationLevelID int64
 	Board            string
@@ -2418,6 +2440,13 @@ type GradingSubjectgrade struct {
 	SubjectID       pgtype.Int8
 }
 
+type GradingSubjectgradeHistory struct {
+	ID             int64
+	SubjectgradeID int64
+	TotalScore     pgtype.Numeric
+	RecordedAt     pgtype.Timestamptz
+}
+
 type GuardianConsentRequest struct {
 	ID            int64
 	LearnerID     int64
@@ -3001,6 +3030,16 @@ type LearnerSbaRecord struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type LearnerSetting struct {
+	AccountID         int64
+	LowData           bool
+	WifiOnlyDownloads bool
+	StudyReminders    bool
+	SquadLeaderboard  bool
+	SmsFromTeachers   bool
+	UpdatedAt         pgtype.Timestamptz
+}
+
 type LearnerShortFlashcard struct {
 	ID            int64
 	LearnerUserID int64
@@ -3312,6 +3351,7 @@ type LessonsLesson struct {
 	Objectives       []string
 	PracticePaperID  pgtype.Int8
 	QuizAssessmentID pgtype.Int8
+	ShortTitle       string
 }
 
 type LessonsLessonattendance struct {
@@ -4497,7 +4537,7 @@ type MsgMessage struct {
 
 type MsgThread struct {
 	ID            int64
-	SchoolID      int64
+	SchoolID      pgtype.Int8
 	StudentID     int64
 	StaffID       int64
 	Subject       string
@@ -4505,6 +4545,7 @@ type MsgThread struct {
 	CreatedAt     pgtype.Timestamptz
 	LastMessageAt pgtype.Timestamptz
 	Category      string
+	Kind          string
 }
 
 type MsgThreadState struct {
@@ -4536,14 +4577,15 @@ type NationalExamClass struct {
 }
 
 type NetAnswer struct {
-	ID         int64
-	PostID     int64
-	LearnerID  int64
-	Body       string
-	Helpful    bool
-	Feedback   string
-	FeedbackAt pgtype.Timestamptz
-	CreatedAt  pgtype.Timestamptz
+	ID            int64
+	PostID        int64
+	LearnerID     int64
+	Body          string
+	Helpful       bool
+	Feedback      string
+	FeedbackAt    pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	FeedbackDraft string
 }
 
 type NetComment struct {
@@ -4553,6 +4595,17 @@ type NetComment struct {
 	Body      string
 	Status    string
 	CreatedAt pgtype.Timestamptz
+}
+
+type NetFeedbackFile struct {
+	ID         int64
+	AnswerID   int64
+	MediaID    pgtype.UUID
+	Kind       string
+	Name       string
+	DurationMs pgtype.Int4
+	Position   int16
+	CreatedAt  pgtype.Timestamptz
 }
 
 type NetFollow struct {
@@ -4586,6 +4639,11 @@ type NetPost struct {
 	LikesBefore    int32
 	CommentsBefore int32
 	SharesBefore   int32
+	KeyConcepts    []string
+	BannerMedia    pgtype.UUID
+	ClosedAt       pgtype.Timestamptz
+	RemindedAt     pgtype.Timestamptz
+	AnswersBefore  int32
 }
 
 type NetReaction struct {
@@ -4825,6 +4883,13 @@ type OpenClass struct {
 	Level             string
 	CurriculumID      pgtype.Int8
 	CurriculumNeutral bool
+	ShortTitle        string
+}
+
+type OpenClassJoin struct {
+	ClassID   int64
+	LearnerID int64
+	JoinedAt  pgtype.Timestamptz
 }
 
 type OpenClassSafe struct {
@@ -5278,6 +5343,7 @@ type PracticePaper struct {
 	CurriculumID      pgtype.Int8
 	CurriculumNeutral bool
 	TotalMarks        pgtype.Int4
+	Label             pgtype.Text
 }
 
 type PracticePaperSafe struct {
@@ -6456,6 +6522,26 @@ type SharedConcernReport struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type ShortComment struct {
+	ID        int64
+	ShortID   string
+	UserID    int64
+	Body      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type ShortReaction struct {
+	ShortID   string
+	UserID    int64
+	Value     int16
+	UpdatedAt pgtype.Timestamptz
+}
+
+type ShortView struct {
+	ShortID string
+	Views   int64
+}
+
 type SiteAsset struct {
 	Key         string
 	ContentType string
@@ -6485,6 +6571,7 @@ type SmsOutbox struct {
 	Provider  string
 	SentBy    pgtype.Int8
 	CreatedAt pgtype.Timestamptz
+	AccountID pgtype.Int8
 }
 
 type StudyCreditRefund struct {
@@ -6508,6 +6595,12 @@ type StudyCreditTopup struct {
 	FailureReason     string
 	CreatedAt         pgtype.Timestamptz
 	SettledAt         pgtype.Timestamptz
+}
+
+type StudyReminderSend struct {
+	AccountID int64
+	Day       pgtype.Date
+	SentAt    pgtype.Timestamptz
 }
 
 type StudySquad struct {
@@ -6903,6 +6996,22 @@ type TeacherEarningsBroughtForward struct {
 	TeacherID    int64
 	EarnedMinor  int64
 	PaidOutMinor int64
+}
+
+type TeacherEarningsSetting struct {
+	TeacherID          int64
+	TermTargetMinor    pgtype.Int8
+	AutoWithdraw       bool
+	PayoutAlerts       bool
+	EscrowAlerts       bool
+	LastAutoWithdrawOn pgtype.Date
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type TeacherFollow struct {
+	FollowerID int64
+	TeacherID  int64
+	CreatedAt  pgtype.Timestamptz
 }
 
 type TeacherHostBreakout struct {
@@ -7302,19 +7411,23 @@ type TutorBooking struct {
 	CreatedAt      pgtype.Timestamptz
 	PayerID        pgtype.Int8
 	Kind           string
+	SessionID      pgtype.Int8
 }
 
 type TutorProfile struct {
-	UserID         int64
-	Subject        string
-	Short          string
-	Levels         string
-	PriceMinor     int64
-	Currency       string
-	SessionMinutes int32
-	MeetingLink    string
-	Available      bool
-	CreatedAt      pgtype.Timestamptz
+	UserID          int64
+	Subject         string
+	Short           string
+	Levels          string
+	PriceMinor      int64
+	Currency        string
+	SessionMinutes  int32
+	MeetingLink     string
+	Available       bool
+	CreatedAt       pgtype.Timestamptz
+	GroupPriceMinor pgtype.Int8
+	GroupMinutes    pgtype.Int4
+	GroupSeats      pgtype.Int4
 }
 
 type TutorReview struct {
@@ -7340,6 +7453,25 @@ type TutoringPayment struct {
 	RefundReference   string
 	CreatedAt         pgtype.Timestamptz
 	SettledAt         pgtype.Timestamptz
+}
+
+type TutoringSession struct {
+	ID         int64
+	TutorID    int64
+	Title      string
+	Kind       string
+	StartsAt   pgtype.Timestamptz
+	Minutes    int32
+	Seats      int32
+	PriceMinor int64
+	Currency   string
+	Open       bool
+	CreatedAt  pgtype.Timestamptz
+}
+
+type UserPresence struct {
+	UserID int64
+	SeenAt pgtype.Timestamptz
 }
 
 type UserSidebarPreference struct {

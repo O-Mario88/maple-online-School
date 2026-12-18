@@ -256,6 +256,20 @@ func TestAPayoutGoesOnlyToATeacherWhoCanWithdraw(t *testing.T) {
 		payable != 900_000 || tax != 54_000 {
 		t.Errorf("the payout in the ledger: 2120 %d, withholding %d %v", payable, tax, err)
 	}
+	// The teacher hears their payout was sent, unless they switched payout alerts off (Edwin, 17 Dec 2026).
+	if w.Notes(held, "teacher_payout") != 1 {
+		t.Errorf("the paid teacher should get a payout note")
+	}
+	quiet := payableTeacher(t, w, []int64{300_000}, 0, "mtn")
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO teacher_earnings_settings (teacher_id, payout_alerts) VALUES ($1, false)`, quiet); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := onTeacher(w, admin, quiet, "payouts/", map[string]any{"amount_ugx": 0}); code != http.StatusOK {
+		t.Fatalf("paying a teacher with alerts off: %d %v", code, out)
+	}
+	if w.Notes(quiet, "teacher_payout") != 0 {
+		t.Errorf("a teacher with payout alerts off got a payout note")
+	}
 	none := payableTeacher(t, w, []int64{500_000}, 0, "")
 	if code, out := onTeacher(w, admin, none, "payouts/", map[string]any{"amount_ugx": 100_000}); code != http.StatusConflict || !strings.Contains(fmt.Sprint(out["detail"]), "payout method") {
 		t.Errorf("paying a teacher with no payout method: %d %v", code, out)

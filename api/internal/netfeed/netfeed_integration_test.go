@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -294,5 +295,31 @@ func TestUnverifiedSelfRegisteredTeacherCannotPost(t *testing.T) {
 	}
 	if code, _ := x.post(selfTeacher, map[string]any{"kind": "idea", "scope": "teachers", "title": "Unverified", "body": "Should be blocked"}); code != http.StatusForbidden {
 		t.Fatalf("unverified self-registered teacher must not post to teacher network: got %d", code)
+	}
+}
+
+// A teacher at two schools is named by the school the learner knows them from, not the one they joined first.
+func TestAPostNamesTheAuthorsSchoolTheViewerShares(t *testing.T) {
+	x := newWorld(t)
+	twoSchools := x.Person("teacher", "class_teacher", x.schoolB)
+	if _, err := x.Pool.Exec(context.Background(), `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)
+		VALUES ('class_teacher', 'active', now(), $1, $2)`, x.schoolA, twoSchools); err != nil {
+		t.Fatal(err)
+	}
+	class(t, x.World, x.schoolA, twoSchools, x.p5)
+	code, q := x.post(twoSchools, map[string]any{"kind": "question", "scope": "maple_level", "level": x.p5, "subject": "Science",
+		"title": "Why do plants need sunlight to grow?", "body": "Explain in your own words."})
+	if code != http.StatusCreated {
+		t.Fatalf("post: %d %v", code, q)
+	}
+	_, got := x.Call(x.learner, http.MethodGet, fmt.Sprintf("/api/v1/network/posts/%d/", testkit.ID(q)), nil)
+	author, _ := got["author"].(map[string]any)
+	if place, _ := author["place"].(string); !strings.HasPrefix(place, "Network A") {
+		t.Fatalf("a school A learner sees the teacher as school A's: %v", author)
+	}
+	_, far := x.Call(x.far, http.MethodGet, fmt.Sprintf("/api/v1/network/posts/%d/", testkit.ID(q)), nil)
+	a, _ := far["author"].(map[string]any)
+	if place, _ := a["place"].(string); !strings.HasPrefix(place, "Network B") {
+		t.Fatalf("a school B learner sees the teacher as school B's: %v", a)
 	}
 }

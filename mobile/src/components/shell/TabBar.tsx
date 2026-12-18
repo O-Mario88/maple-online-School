@@ -1,11 +1,11 @@
 import { type Href, usePathname } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
-import { activeKey, tabBar } from '@/lib/navigation';
+import { activeKey, phoneTabSlots, tabBar } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { openMenuPage } from '@/lib/menu-nav';
 
@@ -13,13 +13,14 @@ import { FloatingTabBar } from './FloatingTabBar';
 import { usePortalMenu } from './use-teacher-menu';
 import { NavDrawer } from './LearnerChrome';
 
-/** The phone menu: up to five sections along the bottom. */
+/** The phone menu along the bottom: as many sections as the phone's width holds (phoneTabSlots), then More. */
 export function TabBar() {
   const { theme, styles } = useStyles(makeStyles);
   const pathname = usePathname();
   const { portal } = usePortal();
   const all = usePortalMenu(portal);
-  const { tabs, more } = tabBar(all);
+  const { width } = useWindowDimensions();
+  const { tabs, more } = tabBar(all, phoneTabSlots(width));
   const active = activeKey(all, pathname);
   const items = more ? [...tabs, { key: 'more', label: 'More', href: '/more', icon: 'more' as const }] : tabs;
   const moreActive = more && (pathname === '/more' || (active != null && !tabs.some((t) => t.key === active)));

@@ -33,6 +33,7 @@ const (
 	// An international number's national part, after its country code (Uganda's is 9 digits).
 	nationalDigits = 9
 	pathAccount    = "/api/v1/learner/account/"
+	pathSettings   = pathAccount + "settings/"
 	badSave        = "invalid"
 )
 
@@ -44,13 +45,32 @@ var (
 
 // Account is GET /api/v1/learner/account/. School records are null when the learner has none.
 type Account struct {
-	FullName         string  `json:"full_name"`
-	School           *string `json:"school"`
-	LearnerID        *string `json:"learner_id"`
-	Guardian         *string `json:"guardian"`
-	Phone            *string `json:"phone"`
-	DailyGoalMinutes *int32  `json:"daily_goal_minutes"`
-	StudyTime        *string `json:"study_time"`
+	FullName         string   `json:"full_name"`
+	School           *string  `json:"school"`
+	LearnerID        *string  `json:"learner_id"`
+	Guardian         *string  `json:"guardian"`
+	Phone            *string  `json:"phone"`
+	DailyGoalMinutes *int32   `json:"daily_goal_minutes"`
+	StudyTime        *string  `json:"study_time"`
+	Settings         Settings `json:"settings"`
+}
+
+// Settings are the learner's switches. Every one is sent when they are saved.
+type Settings struct {
+	LowData           bool `json:"low_data"`
+	WifiOnlyDownloads bool `json:"wifi_only_downloads"`
+	StudyReminders    bool `json:"study_reminders"`
+	SquadLeaderboard  bool `json:"squad_leaderboard"`
+	SmsFromTeachers   bool `json:"sms_from_teachers"`
+}
+
+// settingsIn is a save: a missing switch is nil, so it can be refused rather than read as off.
+type settingsIn struct {
+	LowData           *bool `json:"low_data"`
+	WifiOnlyDownloads *bool `json:"wifi_only_downloads"`
+	StudyReminders    *bool `json:"study_reminders"`
+	SquadLeaderboard  *bool `json:"squad_leaderboard"`
+	SmsFromTeachers   *bool `json:"sms_from_teachers"`
 }
 
 // Changes is PUT /api/v1/learner/account/: what the learner sets themselves. The daily goal and study
@@ -75,6 +95,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathAccount, h.get)
 		r.Put(pathAccount, h.put)
+		r.Put(pathSettings, h.putSettings)
 	})
 	h.mountSharedPages(r)
 	h.mountLearnerRecords(r)
@@ -155,12 +176,42 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	row, err := dbgen.New(h.pool).LearnerAccount(r.Context(), user.ID)
+	q := dbgen.New(h.pool)
+	row, err := q.LearnerAccount(r.Context(), user.ID)
 	if err != nil {
 		serverError(w, fmt.Errorf("learner account: %w", err))
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, accountOf(row))
+	set, err := q.LearnerSettings(r.Context(), user.ID)
+	if err != nil {
+		serverError(w, fmt.Errorf("learner settings: %w", err))
+		return
+	}
+	a := accountOf(row)
+	a.Settings = Settings(set)
+	httpx.WriteJSON(w, http.StatusOK, a)
+}
+
+func (h *Handler) putSettings(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	var in settingsIn
+	err := httpx.DecodeJSON(r, &in)
+	if err != nil || in.LowData == nil || in.WifiOnlyDownloads == nil || in.StudyReminders == nil || in.SquadLeaderboard == nil || in.SmsFromTeachers == nil {
+		httpx.WriteError(w, http.StatusBadRequest, badSave, "Send every switch: low_data, wifi_only_downloads, study_reminders, squad_leaderboard and sms_from_teachers.")
+		return
+	}
+	err = dbgen.New(h.pool).SaveLearnerSettings(r.Context(), dbgen.SaveLearnerSettingsParams{
+		AccountID: user.ID, LowData: *in.LowData, WifiOnlyDownloads: *in.WifiOnlyDownloads,
+		StudyReminders: *in.StudyReminders, SquadLeaderboard: *in.SquadLeaderboard, SmsFromTeachers: *in.SmsFromTeachers,
+	})
+	if err != nil {
+		serverError(w, fmt.Errorf("save learner settings: %w", err))
+		return
+	}
+	h.get(w, r)
 }
 
 // check returns the problem with a save, or "" when it can be saved.

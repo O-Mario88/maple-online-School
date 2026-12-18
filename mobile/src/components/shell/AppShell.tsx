@@ -20,7 +20,7 @@ import { useReaderFocus } from '@/lib/reader-focus';
 import { AdBanner } from '@/features/access/AdBanner';
 import { TrialStrip } from '@/features/access/TrialStrip';
 import { commandTabs, isCommandRefPath } from '@/features/command/kit/CommandFrame';
-import { PortalTabBar, portalTabsFor } from '@/features/portal/PortalFrame';
+import { isSchoolRefPath, PortalTabBar, portalTabsFor } from '@/features/portal/PortalFrame';
 import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
@@ -28,6 +28,8 @@ import { SignedInPhoneTop } from './PhoneTop';
 import { type FrameRule, FrameRuleContext } from './PortalScreen';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
+import { useSavedChild } from '@/features/parent/frame-api';
+import { useParentKind } from '@/features/parent/parent-menu';
 
 /**
  * The signed-in frame: a sidebar beside the page on wide screens, a tab bar
@@ -38,6 +40,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
   const wide = width >= Breakpoints.wide;
   const { portal } = usePortal();
+  // A parent opens on the child they last chose, on any device (the parent menu's saved state).
+  useSavedChild(portal === 'parent');
+  const parentKind = useParentKind(portal === 'parent');
   const mode = useNavMode();
   const path = usePathname();
   // A page outside this account's role (typed in, or an old link) shows why instead of opening.
@@ -82,9 +87,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const readerFocus = path.startsWith('/learn/library/') && focusOn;
   const hostConsole = path === '/teach/host' || path.startsWith('/teach/live-host');
   const noBars = hidesAppBars({ path, design, locked, readerFocus: focusOn });
-  // Every signed-in phone page has the one top bar (Dec 2026), except the full-screen rooms: the live
-  // classroom, the host console and a book holding the screen, in any build.
-  const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus;
+  // Every signed-in phone page has the one top bar (Dec 2026), except the full-screen rooms (the live
+  // classroom, the host console and a book holding the screen, in any build) and a page that draws its
+  // own bars, such as Q&A with Learners.
+  const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus || noBars;
   const phoneTop = !wide && !fullScreen;
   // The phone host console has a dark header: white status bar icons there, the theme's (over the white
   // top bar) everywhere else. Set here from the route so leaving the console always puts them back.
@@ -127,7 +133,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const teacherRef = (teacherFrame && designed) || layout === 'teacher';
   // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance;
   // a school page in the school layout frame gets the school's.
-  const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
+  const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path, parentKind)) : null;
+  // The menu a wide phone's extra tabs come from: the one whose designed tabs the bar draws.
+  const tabsMenu = portal === 'command' || isCommandRefPath(path) ? 'command' : portal === 'parent' && !isSchoolRefPath(path) ? 'parent' : 'school';
 
   return (
     <ShellContext.Provider value={shell}>
@@ -159,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!wide && !locked ? <AdBanner /> : null}
             {!wide && !noBars && !pricingPage ? <TrialStrip /> : null}
           </View>
-          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} /> : <TabBar />}
+          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} menu={tabsMenu} /> : <TabBar />}
         </View>
       </FrameRuleContext.Provider>
     </ShellContext.Provider>

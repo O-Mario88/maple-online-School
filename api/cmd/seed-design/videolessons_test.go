@@ -68,3 +68,41 @@ func TestASampleVideoHubWithoutLessonsIsRefused(t *testing.T) {
 		t.Error("a date that isn't YYYY-MM-DD should be an error")
 	}
 }
+
+// The learner home's recorded lessons are the Video Lessons sample's newest he hasn't watched, newest first.
+func TestTheHomesRecordedLessonsAreTheNewestUnwatchedVideos(t *testing.T) {
+	hub := func(raw string) sampleVideoHub {
+		var h sampleVideoHub
+		if err := json.Unmarshal([]byte(raw), &h); err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	home := func(raw string) sampleLearnerHome {
+		var h sampleLearnerHome
+		if err := json.Unmarshal([]byte(raw), &h); err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	videos := hub(`{"lessons": [
+		{"title": "Old", "subject": "Mathematics", "seconds": 600, "watched": 0, "added": "2026-10-01"},
+		{"title": "Seen", "subject": "Mathematics", "seconds": 600, "watched": 600, "added": "2026-11-05"},
+		{"title": "Cells", "subject": "Biology", "seconds": 1330, "watched": 0, "added": "2026-11-01"},
+		{"title": "Newest", "subject": "Mathematics", "seconds": 760, "watched": 0, "added": "2026-11-03"}]}`)
+	ok := home(`{"recorded": [{"title": "Newest", "subject": "Mathematics", "length": "12:40"}, {"title": "Cells", "subject": "Biology", "length": "22:10"}]}`)
+	if err := homeRecordedAreNewestVideos(ok, videos); err != nil {
+		t.Errorf("the two newest unwatched, newest first: %v", err)
+	}
+	for _, bad := range []string{
+		`{"recorded": [{"title": "Cells", "subject": "Biology", "length": "22:10"}, {"title": "Newest", "subject": "Mathematics", "length": "12:40"}]}`,
+		`{"recorded": [{"title": "Newest", "subject": "Mathematics", "length": "12:41"}]}`,
+		`{"recorded": [{"title": "Seen", "subject": "Mathematics", "length": "10:00"}]}`,
+		`{"recorded": [{"title": "Missing", "subject": "Mathematics", "length": "10:00"}]}`,
+		`{"recorded": [{"title": "Newest", "subject": "Biology", "length": "12:40"}]}`,
+	} {
+		if err := homeRecordedAreNewestVideos(home(bad), videos); err == nil {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+}

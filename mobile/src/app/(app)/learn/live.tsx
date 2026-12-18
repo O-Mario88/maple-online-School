@@ -8,10 +8,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Icon } from '@/components/icon';
 import { ErrorText, Tap, useContentWidth, useShell } from '@/components/ui';
 import { BookingSheet, BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
-import { LiveClasses } from '@/features/learner/live/LiveClasses';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
 import { type Hub, type HubOps, type HubState, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
-import { useMe } from '@/lib/auth/auth-context';
 import { useLiveClassesHub } from '@/lib/classes-hub/live';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
@@ -214,16 +212,10 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
 /** Inventory 24: the learner's live schedule and booking hub: calendar, bootcamps and 15-minute homework rescue. */
 export default function LiveScreen() {
   const mock = useMemo(() => mockData(), []);
-  // Real builds: learners get the designed hub on the API; staff keep the list with their teaching tools.
+  // Real builds: everyone gets the designed hub on the API (the teaching tools are on /teach-live).
   // Design builds keep the reference's sample hub.
-  if (!mock) return <LiveHubScreen />;
+  if (!mock) return <LearnerLiveHub />;
   return <HubView hub={mock.learner.liveHub} avatar={mock.learner.dashboard.avatar} />;
-}
-
-function LiveHubScreen() {
-  const me = useMe();
-  if (me.data && me.data.role !== 'student') return <LiveClasses />;
-  return <LearnerLiveHub />;
 }
 
 function LearnerLiveHub() {

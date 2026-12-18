@@ -8,6 +8,7 @@ const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
   id: 1,
   kind: 'question',
   scope: 'maple_level',
+  class: null,
   status: 'published',
   subject: 'Science',
   title: 'Question for P5 Science',
@@ -51,7 +52,7 @@ describe("a real teacher's space", () => {
     me: ME,
     name: 'Achieng Sarah',
     classes,
-    learners: { 1: 32 },
+    learners: { 1: Array.from({ length: 32 }, (_, i) => 100 + i) },
     unread: 2,
     posts: [
       post({ id: 1, answers: 24 }),
@@ -64,16 +65,60 @@ describe("a real teacher's space", () => {
     now: NOW,
   });
 
-  it('greets the teacher and counts their own open questions, projects and answers in', () => {
+  it("greets the teacher with the design's tiles: their learners, open questions, projects and participation", () => {
     expect(insights(home)?.title).toBe('Welcome, Achieng 👋');
+    // Participation: the 29 answers to their 2 questions, out of one from each of their 32 learners per question.
     expect(insights(home)?.stats.map((s) => [s.label, s.value])).toEqual([
-      ['My Classes', '2'],
+      ['My Learners', '32'],
       ['Active Questions', '1'],
       ['Projects', '1'],
-      ['Answers In', '29'],
+      ['Participation', '45%'],
     ]);
     expect(home.nav[0].items.find((i) => i.key === 'qa')?.count).toBe(1);
     expect(home.nav[0].items.find((i) => i.key === 'messages')?.count).toBe(2);
+  });
+
+  it('counts each learner once, though they sit in more than one of the teacher’s classes', () => {
+    const shared = teacherSpaceFrom({
+      me: ME,
+      name: 'Sarah N.',
+      classes: [...classes, { id: 3, title: 'Cohort A', class_level_name: 'Senior 3', subject_name: '' }],
+      learners: { 1: [1, 2, 3], 2: [2, 3, 4], 3: [5] },
+      posts: [],
+      apiBase: '',
+      now: NOW,
+    });
+    expect(insights(shared)?.stats[0]).toMatchObject({ label: 'My Learners', value: '5' });
+    expect(shared.strip?.items.map((i) => i.sub)).toEqual(['3 learners', '3 learners', '1 learner']);
+  });
+
+  it('measures participation against the learners each question was asked of', () => {
+    // A class question reaches its class (4 learners); a level question reaches all 6 of the teacher's learners.
+    const asked = teacherSpaceFrom({
+      me: ME,
+      name: 'Sarah N.',
+      classes,
+      learners: { 1: [1, 2, 3, 4], 2: [3, 4, 5, 6] },
+      posts: [post({ id: 1, scope: 'class', class: 1, answers: 4 }), post({ id: 2, answers: 2 })],
+      apiBase: '',
+      now: NOW,
+    });
+    expect(insights(asked)?.stats[3]).toMatchObject({ label: 'Participation', value: '60%' });
+  });
+
+  it('counts every one of their own posts, not only those on the feed’s page', () => {
+    const counted = teacherSpaceFrom({
+      me: ME,
+      name: 'Sarah N.',
+      classes,
+      learners: { 1: [1, 2] },
+      posts: [post({ id: 1 })],
+      own: [post({ id: 1 }), post({ id: 2 }), post({ id: 3 }), post({ id: 4, kind: 'project' })],
+      apiBase: '',
+      now: NOW,
+    });
+    expect(insights(counted)?.stats.slice(1, 3).map((s) => s.value)).toEqual(['3', '1']);
+    expect(counted.posts.map((p) => p.id)).toEqual(['1']);
   });
 
   it("lists their classes and leaves schools' marketing out of the teaching feed", () => {
@@ -83,12 +128,30 @@ describe("a real teacher's space", () => {
     ]);
     const events = home.right.find((c) => c.kind === 'events');
     expect(events?.kind === 'events' && events.title).toBe('Upcoming PD & Events');
+  });
+
+  it('puts Teaching Opportunities above Upcoming PD & Events, as its design does', () => {
+    const withJobs = teacherSpaceFrom({
+      me: ME,
+      name: 'Sarah N.',
+      classes: [],
+      learners: {},
+      posts: [
+        post({ id: 90, kind: 'event', school: riverside, title: 'Open Day', due_at: '2026-12-21T09:00:00Z' }),
+        post({ id: 91, kind: 'vacancy', school: riverside, title: 'Mathematics Teacher (Secondary)' }),
+      ],
+      apiBase: '',
+      now: NOW,
+    });
+    expect(withJobs.right.map((c) => c.kind)).toEqual(['insights', 'jobs', 'events']);
     expect(home.posts.map((p) => p.id)).toEqual(['1', '2', '3', '4']);
     expect(home.posts[0].media).toMatchObject({ kind: 'responses', count: 24 });
   });
 
   it('has no classes row for a teacher with no classes yet', () => {
     expect(teacherSpaceFrom({ me: ME, name: 'New Teacher', classes: [], learners: {}, posts: [], apiBase: '', now: NOW }).strip).toBeUndefined();
+    const fresh = insights(teacherSpaceFrom({ me: ME, name: 'New Teacher', classes: [], learners: {}, posts: [], apiBase: '', now: NOW }));
+    expect(fresh?.stats.map((s) => s.value)).toEqual(['0', '0', '0', '–']);
   });
 });
 

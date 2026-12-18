@@ -2,20 +2,30 @@
  * A practice paper from the API (GET /api/v1/learner/practice-papers/{id}/) as the exam simulator's exam:
  * named and laid out as the API names it (under its curriculum and class, with all its sections), with the
  * teacher's walkthroughs where they were filmed. A sitting the learner left part-way is picked up where they
- * left it; otherwise a sitting starts fresh on question 1 with the paper's full time.
+ * left it; otherwise a sitting starts fresh on question 1 with the paper's full time. The server keeps each
+ * question's solution until the learner answers it, so those questions start locked.
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 
-import type { Exam, Question } from './useExam';
+import type { Exam, Question, Solution } from './useExam';
 
 type ApiPaper = components['schemas']['PracticePaper'];
 type ApiQuestion = ApiPaper['questions'][number];
+type ApiSolution = components['schemas']['PracticeSolution'];
 
 const served = (base: string, url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
 
 const count = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`;
 const marksEach = (n: number) => `${n} ${n === 1 ? 'mark' : 'marks'} each`;
+
+/** Stands in for a solution the server keeps until the question is answered: no option is right, nothing is shown. */
+const LOCKED: Solution = { answer: -1, summary: '', steps: [], scheme: { award: '', answer: '', notes: [] } };
+
+/** A solution from the API, as the exam simulator's question carries it. */
+export function solutionFrom(s: ApiSolution): Solution {
+  return { answer: s.answer, summary: s.summary, steps: s.steps, scheme: s.scheme, ...(s.walkthrough ? { walkthrough: s.walkthrough } : {}) };
+}
 
 function questionFrom(q: ApiQuestion, base: string): Question {
   return {
@@ -24,13 +34,9 @@ function questionFrom(q: ApiQuestion, base: string): Question {
     figure: served(base, q.figure_url),
     figureLabel: q.figure_label,
     options: q.options,
-    answer: q.answer,
-    steps: q.steps,
-    scheme: q.scheme,
     topic: q.topic,
     domain: q.domain,
-    summary: q.summary,
-    ...(q.walkthrough ? { walkthrough: q.walkthrough } : {}),
+    ...(q.solution ? solutionFrom(q.solution) : LOCKED),
   };
 }
 
@@ -49,6 +55,7 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
     ...(p.teacher ? { teacher: p.teacher } : {}),
     ...(video ? { video } : {}),
     questions: p.questions.map((q) => questionFrom(q, base)),
+    locked: p.questions.filter((q) => !q.solution).map((q) => q.n),
     start: p.resume
       ? { current: p.resume.current, answers: Object.fromEntries(Object.entries(p.resume.answers).map(([n, o]) => [Number(n), o])), flagged: p.resume.flagged }
       : { current: 1, answers: {}, flagged: [] },

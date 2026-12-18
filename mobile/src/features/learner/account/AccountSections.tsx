@@ -6,7 +6,7 @@ import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { useAuth } from '@/lib/auth/auth-context';
 import { toast } from '@/lib/toast';
 
-import { type AccountView, gradeLabel } from './account';
+import { type AccountView, gradeLabel, type SwitchKey } from './account';
 
 export const ACCOUNT_SECTIONS = ['profile', 'preferences', 'settings'] as const;
 export type AccountSection = (typeof ACCOUNT_SECTIONS)[number];
@@ -110,15 +110,15 @@ export function PreferencesSection({ a, busy = false, onSave }: SectionProps<Pre
   );
 }
 
-/** Data, reminders and privacy switches, plus signing out. */
-export function SettingsSection({ a }: { a: AccountView }) {
+/** Data, reminders and privacy switches, plus signing out. With onSwitch, each switch is saved as it is flipped. */
+export function SettingsSection({ a, onSwitch }: { a: AccountView; onSwitch?: (key: SwitchKey, on: boolean) => void }) {
   const { signOut } = useAuth();
   return (
     <>
       {a.settings.length > 0 ? (
         <Card title="Settings" icon="settings">
           {a.settings.map((s) => (
-            <ToggleRow key={s.label} label={s.label} detail={s.detail} initial={s.on} />
+            <ToggleRow key={s.label} label={s.label} detail={s.detail} initial={s.on} value={onSwitch ? s.on : undefined} onChange={onSwitch ? (on) => onSwitch(s.key, on) : undefined} />
           ))}
         </Card>
       ) : null}

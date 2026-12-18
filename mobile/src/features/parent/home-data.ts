@@ -3,6 +3,7 @@ import type { Href } from 'expo-router';
 import type { Picture } from '@/components/picture';
 import { Maple } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
+import { type NavItem, parentHomeMenu } from '@/lib/navigation';
 
 import { resolveSiteAsset } from './settings/settings-data';
 
@@ -197,21 +198,20 @@ export interface ApiParentHomeResponse {
   claimable_child?: ApiHomeChildProfile | null;
 }
 
-export const PARENT_HOME_NAV: readonly ParentHomeNavItem[] = [
-  { label: 'Home', icon: 'home', href: '/' as Href },
-  { label: 'Classes', icon: 'book', href: '/learn/live' as Href },
-  { label: 'Assignments', icon: 'clipboard', href: '/learn/assignments' as Href, badge: 3 },
-  { label: 'Tests & Quizzes', icon: 'sparkle', href: '/learn/paper' as Href },
-  { label: 'Projects', icon: 'folder', href: '/learn/projects' as Href },
-  { label: 'Progress', icon: 'chart', href: '/learn/progress' as Href },
-  { label: 'Results', icon: 'trophy', href: '/learn/passport' as Href },
-  { label: 'Library', icon: 'book', href: '/learn/library' as Href },
-  { label: 'Live Classes', icon: 'calendar', href: '/learn/live' as Href },
-  { label: 'Live Tutoring', icon: 'mic', href: '/learn/live' as Href },
-  { label: 'My Teachers', icon: 'people', href: '/messages' as Href },
-  { label: 'Messages', icon: 'mail', href: '/messages' as Href, badge: 2 },
-  { label: 'Settings', icon: 'settings', href: '/family/settings' as Href },
-];
+/** The keys of the parent menu's counts (GET /api/v1/navigation/sidebar/parent/ badges) each home item shows. */
+const HOME_BADGES: Readonly<Record<string, string>> = { 'home-assignments': 'assignments', 'home-messages': 'messages', messages: 'messages' };
+
+/**
+ * The parent home sidebar from the parent registry (the parent's own menu: school or independent), with the API's
+ * counts: Assignments the chosen child's open homework, Messages the parent's unread messages. A count the API did not
+ * give is not shown.
+ */
+export function parentHomeNav(items: readonly NavItem[], badges: Readonly<Record<string, number>> | undefined): ParentHomeNavItem[] {
+  return items.map((i) => {
+    const count = badges?.[HOME_BADGES[i.key] ?? ''];
+    return { label: i.label, icon: i.icon, href: i.href as Href, ...(count === undefined ? {} : { badge: count }) };
+  });
+}
 
 export const PARENT_HOME_QUICK_LINKS: readonly ParentHomeQuickLink[] = [
   { id: 'ql1', label: 'My Classes', icon: 'people', color: Maple.blue, bg: Maple.blueSoft, href: '/learn/live' as Href },
@@ -287,7 +287,7 @@ export function adaptParentHome(api: ApiParentHomeResponse, apiUrl: string): Par
     unreadNotifications: api.unread_notifications ?? 0,
     sidebarBooksArt: resolveSiteAsset(api.sidebar_books_art, apiUrl),
     heroBooksArt: resolveSiteAsset(api.hero_books_art, apiUrl),
-    nav: PARENT_HOME_NAV,
+    nav: parentHomeNav(parentHomeMenu(false), undefined),
     quickLinks: PARENT_HOME_QUICK_LINKS,
     childrenProfiles: profiles,
     claimableChild: claimable,

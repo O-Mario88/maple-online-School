@@ -102,6 +102,13 @@ export function inCategory(s: NetworkSchool, c: Category): boolean {
   }
 }
 
+const CATEGORIES: readonly Category[] = ['all', 'near', 'top', 'online', 'boarding', 'scholarships'];
+
+/** How many of the listed schools each category tile holds. */
+export function categoryCounts(list: readonly NetworkSchool[]): Record<Category, number> {
+  return Object.fromEntries(CATEGORIES.map((c) => [c, list.filter((x) => inCategory(x, c)).length])) as Record<Category, number>;
+}
+
 /** How much each kind of fit counts: what the school teaches matters most. */
 const WEIGHT = { curriculum: 3, level: 3, district: 2, stay: 1, programs: 1 } as const;
 

@@ -129,14 +129,28 @@ type apiFeeItem struct {
 	ClassLevel  *int64 `json:"class_level"`
 }
 
+// apiPayment is a payment on a sample invoice (GET /finance/invoices/{id}/payments/).
+type apiPayment struct {
+	AmountMinor   int64  `json:"amount_minor"`
+	Method        string `json:"method"`
+	ReceiptNumber string `json:"receipt_number"`
+	CompletedAt   string `json:"completed_at"`
+}
+
 type apiInvoice struct {
-	Student   int64  `json:"student"`
-	Class     int64  `json:"class"`
-	PaidMinor int64  `json:"paid_minor"`
-	DueDate   string `json:"due_date"`
-	Lines     []struct {
-		FeeItem int64 `json:"fee_item"`
-	} `json:"lines"`
+	ID        int64            `json:"id"`
+	Student   int64            `json:"student"`
+	Class     int64            `json:"class"`
+	Number    string           `json:"number"`
+	PaidMinor int64            `json:"paid_minor"`
+	DueDate   string           `json:"due_date"`
+	Lines     []apiInvoiceLine `json:"lines"`
+}
+
+type apiInvoiceLine struct {
+	FeeItem     int64  `json:"fee_item"`
+	Description string `json:"description"`
+	AmountMinor int64  `json:"amount_minor"`
 }
 
 type apiLibraryItem struct {

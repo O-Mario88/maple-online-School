@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
-import { leafState, type Leaf, type MapState, type Topic, topicState } from '@/lib/progress';
+import { leafLabel, leafNameLines, leafState, type Leaf, type MapState, type Topic, topicState } from '@/lib/progress';
 import type { IconName } from '@/lib/icons';
 
 import type { ProgressState } from './useProgress';
@@ -16,22 +16,41 @@ const BODY = Maple.body;
 const LINE = Maple.blue;
 const DASH = Palette.blue400;
 
-/** Gold = mastered, orange = needs review, blue = in progress, grey = locked. */
-export const TONE: Record<MapState, { fill: string; border: string; dot: string; halo: string; icon: IconName; label: string }> = {
-  mastered: { fill: Maple.warningSoft, border: Maple.warning, dot: Maple.warning, halo: Palette.yellow400, icon: 'star', label: 'Mastered' },
-  review: { fill: Palette.orange100, border: Palette.orange400, dot: Palette.orange500, halo: Palette.orange200, icon: 'sparkle', label: 'Needs Review' },
-  progress: { fill: Maple.blueSoft, border: Maple.blue, dot: Maple.blue, halo: Maple.blueLine, icon: 'sparkle', label: 'In Progress' },
-  locked: { fill: Maple.disabledSurface, border: Maple.borderStrong, dot: Maple.secondary, halo: Maple.disabledBorder, icon: 'lock', label: 'Locked' },
+/**
+ * The six-band mastery scale (lib/progress): green to red by percentage, grey not started or locked. Each state has
+ * its own icon, and every node shows its percentage, so colour is never the only signal.
+ */
+export const TONE: Record<MapState, { fill: string; border: string; dot: string; halo: string; text: string; icon: IconName; label: string }> = {
+  mastered: { fill: Maple.successSoft, border: Maple.success, dot: Maple.success, halo: Palette.green300, text: Maple.successText, icon: 'star', label: 'Mastered' },
+  almost: { fill: Palette.lime100, border: Palette.lime600, dot: Palette.lime800, halo: Palette.green200e, text: Palette.green950c, icon: 'arrowUp', label: 'Almost There' },
+  developing: { fill: Maple.warningSoft, border: Palette.amber400b, dot: Maple.warning, halo: Palette.amber300d, text: Maple.warningText, icon: 'sparkle', label: 'Developing' },
+  review: { fill: Palette.orange100, border: Palette.orange400, dot: Palette.orange600, halo: Palette.orange200, text: Palette.orange700, icon: 'restart', label: 'Needs Review' },
+  struggling: { fill: Maple.errorSoft, border: Palette.red400b, dot: Maple.error, halo: Palette.red200, text: Maple.errorText, icon: 'alert', label: 'Struggling' },
+  notStarted: { fill: Maple.disabledSurface, border: Maple.borderStrong, dot: Maple.secondary, halo: Maple.disabledBorder, text: Maple.secondary, icon: 'clock', label: 'Not Started' },
+  locked: { fill: Maple.disabledSurface, border: Maple.borderStrong, dot: Maple.secondary, halo: Maple.disabledBorder, text: Maple.secondary, icon: 'lock', label: 'Locked' },
 };
+
+/** The legend's six entries: the five bands, then not started and locked together in grey. */
+const LEGEND: readonly { state: MapState; label: string; short: string }[] = [
+  { state: 'mastered', label: 'Mastered 95–100%', short: 'Mastered' },
+  { state: 'almost', label: 'Almost There 70–94%', short: 'Almost' },
+  { state: 'developing', label: 'Developing 50–69%', short: 'Developing' },
+  { state: 'review', label: 'Needs Review 30–49%', short: 'Review' },
+  { state: 'struggling', label: 'Struggling 0–29%', short: 'Struggling' },
+  { state: 'locked', label: 'Not Started / Locked', short: 'Not started' },
+];
+
+/** A node's percentage as it reads on the tree: a dash before any work. */
+export const pctText = (percent: number | null) => (percent == null ? '–' : `${Math.round(percent)}%`);
 
 type Box = { x: number; y: number; w: number; h: number };
 const BASE_W = 663;
 const Y0 = 136;
-const BASE_H = 532;
+/** The canvas ends where the dashed lines' arrows meet the feedback card below it. */
+const BASE_H = 450;
 /** Reference proportions kept exported for tests/callers. */
 export const TREE_CARD = { w: BASE_W, h: 672 };
 const ROOT: Box = { x: 253, y: 145, w: 170, h: 64 };
-const CAP: Box = { x: 237, y: 592, w: 199, h: 64 };
 const TOPICS: readonly (Box & { arrow: number })[] = [
   { x: 17, y: 266, w: 150, h: 63, arrow: 93 },
   { x: 199, y: 266, w: 135, h: 63, arrow: 258 },
@@ -113,19 +132,31 @@ function Connectors({ s, sx, sy, width, height }: { s: ProgressState; sx: number
       }
     });
   }
-  // The third branch feeds the fourth branch and the capstone.
+  // The third branch feeds the fourth branch and the feedback card.
   if (t[2]) {
     heads.push({ d: arrowUp(px(423), py(330)), color: TONE[topicState(s.tree, t[2].id)].dot });
     if (has(3, 0)) dashed.push(`M${px(423)},${py(336)} V${py(385)} Q${px(423)},${py(401)} ${px(439)},${py(401)} H${px(453)}`);
     dashed.push(`M${px(423)},${py(336)} V${py(505)} Q${px(423)},${py(535)} ${px(385)},${py(545)} Q${px(342)},${py(556)} ${px(340)},${py(580)}`);
   }
-  // Dashed lines down into the capstone from the bottom of each branch.
+  // Dashed lines down into the feedback card from the bottom of each branch.
   const bottom0 = has(0, 2) ? 501 : 423;
   if (has(0, 0)) dashed.push(`M${px(70)},${py(bottom0)} V${py(515)} Q${px(70)},${py(545)} ${px(120)},${py(548)} H${px(284)} Q${px(306)},${py(550)} ${px(306)},${py(580)}`);
   if (has(0, 1)) dashed.push(`M${px(140)},${py(bottom0)} V${py(512)} Q${px(140)},${py(540)} ${px(175)},${py(546)}`);
   if (has(1, 0)) dashed.push(`M${px(258)},${py(439)} V${py(505)} Q${px(258)},${py(535)} ${px(296)},${py(545)} Q${px(338)},${py(556)} ${px(340)},${py(580)}`);
   if (has(3, 0)) dashed.push(`M${px(has(3, 3) ? 573 : 610)},${py(has(3, 3) ? 507 : 426)} V${py(520)} Q${px(573)},${py(548)} ${px(520)},${py(549)} H${px(398)} Q${px(372)},${py(551)} ${px(372)},${py(580)}`);
-  [306, 340, 372].forEach((x) => heads.push({ d: arrowDown(px(x), py(586)), color: DASH }));
+  // A first, second or fourth branch with no key skills yet leads straight down into the card.
+  [0, 1, 3].forEach((i) => {
+    if (!t[i] || has(i, 0)) return;
+    const x = TOPICS[i].arrow;
+    dashed.push(`M${px(x)},${py(336)} V${py(520)} C${px(x)},${py(560)} ${px(340)},${py(550)} ${px(340)},${py(580)}`);
+  });
+  if (t.length === 0) {
+    // A subject with no branches yet: the root leads straight to the feedback card.
+    dashed.push(`M${px(rootX)},${py(ROOT.y + ROOT.h)} V${py(580)}`);
+    heads.push({ d: arrowDown(px(rootX), py(586)), color: DASH });
+  } else {
+    [306, 340, 372].forEach((x) => heads.push({ d: arrowDown(px(x), py(586)), color: DASH }));
+  }
   return (
     <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
       {solid.map((d, i) => (
@@ -150,7 +181,7 @@ function Badge({ state, size }: { state: MapState; size: number }) {
   );
 }
 
-function TopicNode({ s, box, id, name, done, total, roomy = false }: { s: ProgressState; box: Box; id: string; name: string; done: number; total: number; roomy?: boolean }) {
+function TopicNode({ s, box, id, name, done, total, percent, roomy = false }: { s: ProgressState; box: Box; id: string; name: string; done: number; total: number; percent: number | null; roomy?: boolean }) {
   const st = topicState(s.tree, id);
   const t = TONE[st];
   return (
@@ -158,13 +189,16 @@ function TopicNode({ s, box, id, name, done, total, roomy = false }: { s: Progre
       style={[styles.topic, { left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: t.fill, borderColor: t.border }, st === 'mastered' && styles.glow]}
       onPress={() => s.pick({ id })}
       accessibilityRole="button"
-      accessibilityLabel={`${name}: ${t.label}, ${done} of ${total} skills`}>
+      accessibilityLabel={`${name}: ${t.label}, ${pctText(percent)}, ${done} of ${total} skills`}>
       <Badge state={st} size={roomy ? 36 : 32} />
       <View style={styles.flex}>
         <Text style={[styles.topicName, roomy && styles.topicNameRoomy]} numberOfLines={2}>
           {name}
         </Text>
-        <Text style={[styles.topicCount, roomy && styles.topicCountRoomy]}>{`${done} / ${total} skills`}</Text>
+        <Text style={[styles.topicCount, roomy && styles.topicCountRoomy]}>
+          {`${done} / ${total} skill${total === 1 ? '' : 's'} · `}
+          <Text style={[styles.pct, { color: t.text }]}>{pctText(percent)}</Text>
+        </Text>
       </View>
       {st === 'mastered' ? (
         <View style={styles.check}>
@@ -178,19 +212,24 @@ function TopicNode({ s, box, id, name, done, total, roomy = false }: { s: Progre
 function LeafNode({ s, box, topic, leaf, roomy = false }: { s: ProgressState; box: Box; topic: Topic; leaf: Leaf; roomy?: boolean }) {
   const st = leafState(s.tree, topic, leaf);
   const t = TONE[st];
-  const icon: IconName = st === 'locked' && leaf.after ? 'star' : t.icon;
+  const icon: IconName = t.icon;
   return (
     <Pressable
       style={[styles.leaf, roomy && styles.leafRoomy, { left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]}
       onPress={() => s.pick({ id: leaf.id, topic: topic.id })}
       accessibilityRole="button"
-      accessibilityLabel={`${leaf.name}: ${t.label}`}>
+      accessibilityLabel={`${leaf.name}: ${t.label}, ${leafLabel(leaf)}`}>
       <View style={[styles.leafDot, roomy && styles.leafDotRoomy, { backgroundColor: t.dot, borderColor: t.halo }]}>
         <Icon name={icon} size={roomy ? 10 : 9} color={Maple.surface} />
       </View>
-      <Text style={[styles.leafName, roomy && styles.leafNameRoomy]} numberOfLines={3}>
-        {leaf.name}
-      </Text>
+      <View style={styles.flex}>
+        <Text style={[styles.leafName, roomy && styles.leafNameRoomy]} numberOfLines={leafNameLines(leaf)}>
+          {leaf.name}
+        </Text>
+        <Text style={[styles.leafPct, { color: t.text }]} numberOfLines={1}>
+          {leafLabel(leaf)}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -198,10 +237,10 @@ function LeafNode({ s, box, topic, leaf, roomy = false }: { s: ProgressState; bo
 export function Legend({ inline = false }: { inline?: boolean }) {
   return (
     <View style={[styles.legend, inline && styles.legendInline]}>
-      {(['mastered', 'review', 'progress', 'locked'] as const).map((k) => (
-        <View key={k} style={[styles.legendItem, k === 'locked' && !inline && styles.legendLocked]}>
-          <View style={[styles.legendDot, { backgroundColor: TONE[k].dot, borderColor: TONE[k].halo }]} />
-          <Text style={styles.legendText}>{TONE[k].label === 'Needs Review' && inline ? 'Review' : TONE[k].label}</Text>
+      {LEGEND.map((k) => (
+        <View key={k.state} style={[styles.legendItem, k.state === 'locked' && !inline && styles.legendLocked]}>
+          <View style={[styles.legendDot, { backgroundColor: TONE[k.state].dot, borderColor: TONE[k.state].halo }]} />
+          <Text style={styles.legendText}>{inline ? k.short : k.label}</Text>
         </View>
       ))}
     </View>
@@ -274,25 +313,75 @@ export function SkillTreeCard({ s, onExpand, frameless = false }: { s: ProgressS
         <Legend />
       </View>
 
-      {/* Fluid edge-to-edge skill tree canvas */}
-      <View
-        style={[styles.canvas, { height: canvasH }]}
-        onLayout={(e) => {
-          const w = Math.floor(e.nativeEvent.layout.width);
-          if (w > 0 && Math.abs(w - measuredW) > 2) setMeasuredW(w);
-        }}>
-        <Connectors s={s} sx={sx} sy={sy} width={canvasW} height={canvasH} />
-        <TopicNode s={s} box={fit(ROOT)} id={tree.root.id} name={tree.root.name} done={tree.root.done} total={tree.root.total} roomy={roomy} />
-        {tree.topics.map((tp, i) => (
-          <TopicNode key={tp.id} s={s} box={fit(TOPICS[i])} id={tp.id} name={tp.name} done={tp.done} total={tp.total} roomy={roomy} />
-        ))}
-        {tree.topics.flatMap((tp, i) =>
-          tp.leaves.slice(0, LEAVES[i].length).map((l, j) => (
-            <LeafNode key={l.id} s={s} box={fit(LEAVES[i][j])} topic={tp} leaf={l} roomy={roomy} />
-          )),
-        )}
-        <TopicNode s={s} box={fit(CAP)} id={tree.capstone.id} name={tree.capstone.name} done={tree.capstone.done} total={tree.capstone.total} roomy={roomy} />
+      {/* Fluid edge-to-edge skill tree canvas, leading down to the feedback card */}
+      <View>
+        <View
+          style={[styles.canvas, { height: canvasH }]}
+          onLayout={(e) => {
+            const w = Math.floor(e.nativeEvent.layout.width);
+            if (w > 0 && Math.abs(w - measuredW) > 2) setMeasuredW(w);
+          }}>
+          <Connectors s={s} sx={sx} sy={sy} width={canvasW} height={canvasH} />
+          <TopicNode s={s} box={fit(ROOT)} id={tree.root.id} name={tree.root.name} done={tree.root.done} total={tree.root.total} percent={tree.root.percent} roomy={roomy} />
+          {tree.topics.map((tp, i) => (
+            <TopicNode key={tp.id} s={s} box={fit(TOPICS[i])} id={tp.id} name={tp.name} done={tp.done} total={tp.total} percent={tp.percent} roomy={roomy} />
+          ))}
+          {tree.topics.flatMap((tp, i) =>
+            tp.leaves.slice(0, LEAVES[i].length).map((l, j) => (
+              <LeafNode key={l.id} s={s} box={fit(LEAVES[i][j])} topic={tp} leaf={l} roomy={roomy} />
+            )),
+          )}
+        </View>
+        <FeedbackCard s={s} wide />
       </View>
+    </View>
+  );
+}
+
+/**
+ * The card the tree leads down to (owner's request, 17 Dec 2026): how the learner is doing in the subject and what
+ * to do next. Each next step is coloured like the node it is about, and choosing it picks that node.
+ */
+export function FeedbackCard({ s, wide = false }: { s: ProgressState; wide?: boolean }) {
+  const f = s.subject.feedback;
+  return (
+    <View style={[styles.feedback, wide && styles.feedbackWide]}>
+      <View style={styles.feedbackHead}>
+        <View style={styles.feedbackIcon}>
+          <Icon name="target" size={16} color={Maple.surface} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.feedbackTitle}>{`${s.readOnly && s.learner ? `${s.learner}'s` : 'Your'} progress in ${s.subject.name}`}</Text>
+          <Text style={styles.feedbackSummary}>{f.summary}</Text>
+        </View>
+      </View>
+      {f.recommendations.length ? (
+        <View style={styles.feedbackNext}>
+          <Text style={styles.feedbackLabel}>What to do next</Text>
+          <View style={[styles.feedbackList, wide && styles.feedbackListWide]}>
+            {f.recommendations.map((r) => {
+              const t = TONE[r.state];
+              return (
+                <Pressable
+                  key={r.id}
+                  style={[styles.feedbackRow, wide && styles.flex, { backgroundColor: t.fill, borderColor: t.border }]}
+                  onPress={() => s.pick(r.pick)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.text}. ${r.detail}`}>
+                  <View style={[styles.leafDot, styles.pLeafDot, { backgroundColor: t.dot, borderColor: t.halo }]}>
+                    <Icon name={t.icon} size={10} color={Maple.surface} />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text style={styles.feedbackText}>{r.text}</Text>
+                    <Text style={[styles.feedbackDetail, { color: t.text }]}>{r.detail}</Text>
+                  </View>
+                  <Icon name="chevronRight" size={14} color={NAVY} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -302,17 +391,20 @@ export function PhoneTree({ s }: { s: ProgressState }) {
   const [a, b, c, d] = s.tree.topics;
   const left = a ? a.leaves.slice(0, 3).map((l) => ({ topic: a, leaf: l })) : [];
   const right = [...(b ? b.leaves.map((l) => ({ topic: b, leaf: l })) : []), ...(a ? a.leaves.slice(3).map((l) => ({ topic: a, leaf: l })) : [])];
-  const node = (id: string, name: string, done: number, total: number, wide = false) => {
+  const node = (id: string, name: string, done: number, total: number, percent: number | null, wide = false) => {
     const st = topicState(s.tree, id);
     const t = TONE[st];
     return (
-      <Pressable style={[styles.pTopic, wide && styles.pTopicWide, { backgroundColor: t.fill, borderColor: t.border }]} onPress={() => s.pick({ id })} accessibilityRole="button" accessibilityLabel={`${name}: ${t.label}, ${done} of ${total} skills`}>
+      <Pressable style={[styles.pTopic, wide && styles.pTopicWide, { backgroundColor: t.fill, borderColor: t.border }]} onPress={() => s.pick({ id })} accessibilityRole="button" accessibilityLabel={`${name}: ${t.label}, ${pctText(percent)}, ${done} of ${total} skills`}>
         <Badge state={st} size={30} />
         <View style={styles.flex}>
           <Text style={styles.pTopicName} numberOfLines={2}>
             {name}
           </Text>
-          <Text style={styles.pTopicCount}>{`${done} / ${total} skills`}</Text>
+          <Text style={styles.pTopicCount}>
+            {`${done} / ${total} skill${total === 1 ? '' : 's'} · `}
+            <Text style={[styles.pct, { color: t.text }]}>{pctText(percent)}</Text>
+          </Text>
         </View>
         {st === 'mastered' ? (
           <View style={styles.pCheck}>
@@ -328,51 +420,55 @@ export function PhoneTree({ s }: { s: ProgressState }) {
     return (
       <View key={x.leaf.id} style={styles.pLeafWrap}>
         <View style={[styles.pStem, st === 'locked' && styles.pStemDashed]} />
-        <Pressable style={[styles.pLeaf, { backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]} onPress={() => s.pick({ id: x.leaf.id, topic: x.topic.id })} accessibilityRole="button" accessibilityLabel={`${x.leaf.name}: ${t.label}`}>
+        <Pressable style={[styles.pLeaf, { backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]} onPress={() => s.pick({ id: x.leaf.id, topic: x.topic.id })} accessibilityRole="button" accessibilityLabel={`${x.leaf.name}: ${t.label}, ${leafLabel(x.leaf)}`}>
           <View style={[styles.leafDot, styles.pLeafDot, { backgroundColor: t.dot, borderColor: t.halo }]}>
-            <Icon name={st === 'locked' && x.leaf.after ? 'star' : t.icon} size={10} color={Maple.surface} />
+            <Icon name={t.icon} size={10} color={Maple.surface} />
           </View>
-          <Text style={styles.pLeafName}>{x.leaf.name}</Text>
+          <View style={styles.flex}>
+            <Text style={styles.pLeafName}>{x.leaf.name}</Text>
+            <Text style={[styles.pLeafPct, { color: t.text }]}>{leafLabel(x.leaf)}</Text>
+          </View>
         </Pressable>
       </View>
     );
   };
   return (
     <View style={styles.pTree}>
-      {node(s.tree.root.id, s.tree.root.name, s.tree.root.done, s.tree.root.total, true)}
+      {node(s.tree.root.id, s.tree.root.name, s.tree.root.done, s.tree.root.total, s.tree.root.percent, true)}
       <View style={styles.pFork}>
         <View style={styles.pForkStem} />
         <View style={styles.pForkRail} />
       </View>
       <View style={styles.pCols}>
         <View style={styles.pCol}>
-          {a ? node(a.id, a.name, a.done, a.total) : null}
+          {a ? node(a.id, a.name, a.done, a.total, a.percent) : null}
           {left.map(leaf)}
         </View>
         <View style={styles.pCol}>
-          {b ? node(b.id, b.name, b.done, b.total) : null}
+          {b ? node(b.id, b.name, b.done, b.total, b.percent) : null}
           {right.map(leaf)}
         </View>
       </View>
       {d ? (
         <>
           <View style={[styles.pStem, styles.pStemDashed, styles.pStemCentre]} />
-          {node(d.id, d.name, d.done, d.total, true)}
+          {node(d.id, d.name, d.done, d.total, d.percent, true)}
         </>
       ) : null}
       <View style={styles.pMore}>
-        {[c, s.tree.capstone]
+        {[c]
           .filter((x) => x != null)
           .map((x) => {
             const st = topicState(s.tree, x.id);
             return (
               <Pressable key={x.id} style={[styles.pChip, { borderColor: TONE[st].border, backgroundColor: TONE[st].fill }]} onPress={() => s.pick({ id: x.id })} accessibilityRole="button">
                 <View style={[styles.legendDot, { backgroundColor: TONE[st].dot, borderColor: TONE[st].halo }]} />
-                <Text style={styles.pChipText}>{`${x.name} • ${x.done}/${x.total}`}</Text>
+                <Text style={styles.pChipText}>{`${x.name} • ${pctText(x.percent)}`}</Text>
               </Pressable>
             );
           })}
       </View>
+      <FeedbackCard s={s} />
     </View>
   );
 }
@@ -396,33 +492,35 @@ const styles = StyleSheet.create({
   menuOn: { fontWeight: '700', color: Maple.blue },
   expand: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.white },
   legendBox: { width: '100%', minHeight: 42, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 24 },
+  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, rowGap: 6 },
   legendInline: { flexWrap: 'wrap', gap: 14 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 2 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2, paddingVertical: 2 },
   legendLocked: { paddingHorizontal: 8, borderRadius: 8, backgroundColor: Maple.canvas },
   legendDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5 },
   legendText: { fontSize: 12, color: Maple.body },
   canvas: { width: '100%', position: 'relative' },
   badge: { alignItems: 'center', justifyContent: 'center' },
   topic: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2 },
-  glow: { shadowColor: Maple.warning, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  glow: { shadowColor: Maple.success, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   topicName: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: NAVY, letterSpacing: -0.2 },
   topicNameRoomy: { fontSize: 12.5, lineHeight: 16 },
   topicCount: { marginTop: 2, fontSize: 10.5, color: BODY },
   topicCountRoomy: { fontSize: 11.5 },
-  check: { position: 'absolute', right: -6, top: -6, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: Maple.warning, borderWidth: 2, borderColor: Maple.white },
+  check: { position: 'absolute', right: -6, top: -6, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: Maple.success, borderWidth: 2, borderColor: Maple.white },
   leaf: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1.5 },
   leafRoomy: { gap: 8, paddingHorizontal: 10 },
   leafDot: { width: 17, height: 17, alignItems: 'center', justifyContent: 'center', borderRadius: 9, borderWidth: 2 },
   leafDotRoomy: { width: 20, height: 20, borderRadius: 10 },
   leafName: { flex: 1, fontSize: 10, lineHeight: 13, color: NAVY, letterSpacing: -0.1 },
   leafNameRoomy: { fontSize: 11.5, lineHeight: 14.5, fontWeight: '500' },
+  leafPct: { fontSize: 10, lineHeight: 12, fontWeight: '700' },
+  pct: { fontWeight: '700' },
   pTree: { alignItems: 'center' },
   pTopic: { width: '100%', minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 2 },
   pTopicWide: { width: '72%' },
   pTopicName: { fontSize: 12, lineHeight: 15, fontWeight: '700', color: NAVY },
   pTopicCount: { marginTop: 2, fontSize: 11.5, color: BODY },
-  pCheck: { position: 'absolute', right: -6, top: -6, width: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: Maple.warning },
+  pCheck: { position: 'absolute', right: -6, top: -6, width: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: Maple.success },
   pFork: { width: '50%', alignItems: 'center' },
   pForkStem: { width: 1.5, height: 12, backgroundColor: LINE },
   pForkRail: { alignSelf: 'stretch', height: 12, borderTopWidth: 1.5, borderLeftWidth: 1.5, borderRightWidth: 1.5, borderColor: LINE, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
@@ -434,8 +532,22 @@ const styles = StyleSheet.create({
   pStemCentre: { height: 22 },
   pLeaf: { width: '100%', minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 8, borderWidth: 1.5 },
   pLeafDot: { width: 20, height: 20, borderRadius: 10 },
-  pLeafName: { flex: 1, fontSize: 11.5, lineHeight: 15, color: NAVY },
+  pLeafName: { fontSize: 11.5, lineHeight: 15, color: NAVY },
+  pLeafPct: { marginTop: 2, fontSize: 11, fontWeight: '700' },
   pMore: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 12 },
   pChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1 },
   pChipText: { fontSize: 11, color: NAVY },
+  feedback: { width: '100%', marginTop: 14, gap: 10, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: Maple.blueSelected, backgroundColor: Maple.white },
+  feedbackWide: { width: '82%', marginTop: 0, alignSelf: 'center', padding: 14 },
+  feedbackHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  feedbackIcon: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: LINE },
+  feedbackTitle: { fontSize: 13, fontWeight: '800', color: NAVY },
+  feedbackSummary: { marginTop: 3, fontSize: 12, lineHeight: 17, color: BODY },
+  feedbackNext: { gap: 6 },
+  feedbackLabel: { fontSize: 11, fontWeight: '700', color: NAVY, textTransform: 'uppercase', letterSpacing: 0.4 },
+  feedbackList: { gap: 8 },
+  feedbackListWide: { flexDirection: 'row', alignItems: 'stretch' },
+  feedbackRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1.5 },
+  feedbackText: { fontSize: 11.5, lineHeight: 15, fontWeight: '600', color: NAVY },
+  feedbackDetail: { marginTop: 2, fontSize: 10.5, fontWeight: '700' },
 });

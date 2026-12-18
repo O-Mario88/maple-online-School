@@ -13,7 +13,7 @@ export type PageFrame = FramePortal | 'learner';
 const FRAMED_PORTALS: readonly string[] = ['school', 'parent', 'teacher'];
 
 /** The parent pages that draw the parent frame themselves. */
-export const PARENT_REF_PATHS: readonly string[] = ['/family/academics', '/family/settings', '/messages'];
+export const PARENT_REF_PATHS: readonly string[] = ['/family/academics', '/family/settings', '/messages', '/fees'];
 
 /** Learner pages drawn from a reference, in the learner's own header and sidebar. */
 const LEARNER_REF_PATHS: readonly string[] = [
@@ -57,11 +57,14 @@ export interface AppBarsInput {
 
 /**
  * Whether the app shell hides its bars (top bar, tab bar, free-month strip) for this page: a library
- * book while its reader holds the screen, in any build, and the live rooms in design builds.
+ * book while its reader holds the screen, in any build, Q&A with Learners (which draws its own), and the
+ * live rooms in design builds.
  */
 export function hidesAppBars({ path, design, locked, readerFocus }: AppBarsInput): boolean {
   if (locked) return false;
   if (readerFocus && path.startsWith('/learn/library/')) return true;
+  // Q&A with Learners draws its own top bar, phone tab bar and free-month card (its Dec 2026 mockups).
+  if (path.startsWith('/network/questions/')) return true;
   const liveRoom = path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room';
   // A real build draws them full screen too once their designed room runs on the API (lib/live-designs).
   return liveRoom && (design || isLiveDesign(path));
@@ -137,22 +140,21 @@ export function layoutFrame(portal: string, path: string): FramePortal | null {
 }
 
 /**
- * The frame the layout draws in this build. A design build frames every portal; a real build frames
- * the school portal, whose frame names the signed-in person from the API. The parent and teacher
- * frames still read sample data, so real builds leave them out until they are ported.
+ * The frame the layout draws in this build. Every build frames the school, parent and teacher portals;
+ * a real build's frames name the signed-in person (and a parent's children) from the API.
  */
 export function buildLayoutFrame(portal: string, path: string, design: boolean): FramePortal | null {
   const frame = layoutFrame(portal, path);
   if (design) return frame;
-  return frame === 'school' ? frame : null;
+  return frame;
 }
 
 /**
  * Whether the phone shows the portal's own tab bar (the one its designs draw) rather than the shared one: on a
- * designed page, and on a page the layout gives the school frame, so its bottom bar matches the frame above it.
+ * designed page, and on a page the layout gives the school or parent frame, so its bottom bar matches the frame above it.
  */
 export function drawsPortalTabs(designed: boolean, layout: FramePortal | null): boolean {
-  return designed || layout === 'school';
+  return designed || layout === 'school' || layout === 'parent';
 }
 
 interface MenuLink {

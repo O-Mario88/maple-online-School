@@ -84,6 +84,22 @@ func TestCORSAllowsTheIdempotencyKeyHeader(t *testing.T) {
 	}
 }
 
+// A menu save names the revision it read in If-Match (the institution_teacher and learner sidebars); a browser
+// preflight must allow it, or the app on another origin can never save.
+func TestCORSAllowsTheIfMatchHeaderOnMenuSaves(t *testing.T) {
+	router := newTestRouter(t, fakePinger{})
+	req := httptest.NewRequest(http.MethodOptions, "/api/v1/navigation/sidebar/learner/", nil)
+	req.Header.Set("Origin", "http://localhost:8081")
+	req.Header.Set("Access-Control-Request-Method", http.MethodPut)
+	req.Header.Set("Access-Control-Request-Headers", "authorization,content-type,if-match")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	allowed := strings.ToLower(rec.Header().Get("Access-Control-Allow-Headers"))
+	if !strings.Contains(allowed, "if-match") {
+		t.Errorf("preflight must allow If-Match, got %q", allowed)
+	}
+}
+
 func TestCORSAllowsConfiguredOriginOnly(t *testing.T) {
 	router := newTestRouter(t, fakePinger{})
 	for origin, wantAllowed := range map[string]bool{"http://localhost:8081": true, "https://evil.example": false} {

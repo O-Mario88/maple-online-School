@@ -200,8 +200,14 @@ func (s *seeder) seedSchoolChart(books sampleBooks, school, head int64, sh shift
 	return nil
 }
 
-// withReversed adds each entry the sample reverses without listing: the original, posted a week before.
-func withReversed(entries []sampleEntry) ([]sampleEntry, error) {
+// withReversed adds each entry the sample reverses without listing: the original, posted a week before, or the day
+// before the open term starts (termStart, a sample day) when a week before is still in the term, so the term lists
+// only the design's own entries.
+func withReversed(entries []sampleEntry, termStart string) ([]sampleEntry, error) {
+	start, err := time.Parse("2006-01-02", termStart)
+	if err != nil {
+		return nil, fmt.Errorf("the term's start %q: %w", termStart, err)
+	}
 	out := append([]sampleEntry{}, entries...)
 	listed := map[string]bool{}
 	for _, e := range entries {
@@ -216,6 +222,9 @@ func withReversed(entries []sampleEntry) ([]sampleEntry, error) {
 			return nil, fmt.Errorf("%s's date: %w", e.ID, err)
 		}
 		before := day.AddDate(0, 0, -reversedGap)
+		if !before.Before(start) {
+			before = start.AddDate(0, 0, -1)
+		}
 		original := sampleEntry{
 			ID: e.Reverses, Date: before.Format("2006-01-02"), Description: "School Fees Collection", Status: "Posted",
 			CreatedBy: e.CreatedBy, CreatedAt: before.Format("Jan 2, 2006") + ", 09:15 AM", Notes: "Term fees received; refunded by " + e.ID + ".",
@@ -230,6 +239,11 @@ func withReversed(entries []sampleEntry) ([]sampleEntry, error) {
 	return out, nil
 }
 
+// inTerm reports whether the entry falls in the term starting termStart (both sample days).
+func inTerm(e sampleEntry, termStart string) bool {
+	return e.Date >= termStart
+}
+
 func entryNumber(id string) (int, error) {
 	n, err := strconv.Atoi(strings.TrimPrefix(id, entryPrefix))
 	if err != nil {
@@ -240,7 +254,12 @@ func entryNumber(id string) (int, error) {
 
 // seedSchoolJournals stores the sample's journal entries, originals before their reversals, and counts each tab.
 func (s *seeder) seedSchoolJournals(books sampleBooks, school int64, sh shift) (map[string]int64, error) {
-	entries, err := withReversed(books.Entries)
+	var start time.Time
+	if err := s.pool.QueryRow(s.ctx, `SELECT start_date FROM scheduling_academicterm WHERE id = (`+openTermQuery+`)`, school).Scan(&start); err != nil {
+		return nil, fmt.Errorf("the open term's start: %w", err)
+	}
+	termStart := start.AddDate(0, 0, -sh.days).Format("2006-01-02")
+	entries, err := withReversed(books.Entries, termStart)
 	if err != nil {
 		return nil, err
 	}
@@ -266,6 +285,9 @@ func (s *seeder) seedSchoolJournals(books sampleBooks, school int64, sh shift) (
 		ids[e.ID] = id
 		if err := s.attachSampleFiles(e, id, school, author); err != nil {
 			return nil, fmt.Errorf("%s's attachments: %w", e.ID, err)
+		}
+		if !inTerm(e, termStart) {
+			continue
 		}
 		counts["all"]++
 		switch {
@@ -507,6 +529,46 @@ func (s *seeder) attachSampleFiles(e sampleEntry, entry, school, author int64) e
 		if err := s.exec(`INSERT INTO fin_entry_files (school_id, entry_id, name, content_type, size_bytes, blob_key, created_by)
 			VALUES ($1, $2, $3, 'application/pdf', $4, $5, $6) ON CONFLICT (blob_key) DO NOTHING`, school, entry, file, len(data), key, author); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// designedOpening is the opening that leaves an account at the design's balance once the postings that aren't the
+// design's own entries (debit, credit) are counted: those are taken back out on the account's normal side.
+func designedOpening(opening int64, kind string, debit, credit int64) int64 {
+	if kind == "asset" || kind == "expense" {
+		return opening - (debit - credit)
+	}
+	return opening - (credit - debit)
+}
+
+// keepChartAsDesigned sets each sample account's opening so its balance is the design's: the sample's opening and
+// the design's listed entries, whatever the fees, bursaries and bills steps have posted since. It runs once those
+// have posted, and again after the overview's bills, so it is safe to repeat.
+func (s *seeder) keepChartAsDesigned() error {
+	books, err := loadSampleBooks(s.pages)
+	if err != nil {
+		return err
+	}
+	school := s.schools[1]
+	listed := make([]string, 0, len(books.Entries))
+	for _, e := range books.Entries {
+		listed = append(listed, e.ID)
+	}
+	for _, a := range books.Accounts {
+		var kind string
+		var debit, credit int64
+		if err := s.pool.QueryRow(s.ctx, `SELECT a.kind, COALESCE(sum(en.debit_minor), 0)::bigint, COALESCE(sum(en.credit_minor), 0)::bigint
+			FROM fin_accounts a
+			LEFT JOIN (fin_entries en JOIN fin_journals j ON j.id = en.journal_id AND NOT (COALESCE(j.reference, '') = ANY($3)))
+			       ON en.account_id = a.id
+			WHERE a.school_id = $1 AND a.code = $2 GROUP BY a.id`, school, a.Code, listed).Scan(&kind, &debit, &credit); err != nil {
+			return fmt.Errorf("account %s's postings: %w", a.Code, err)
+		}
+		if err := s.exec(`UPDATE fin_accounts SET opening_minor = $3 WHERE school_id = $1 AND code = $2`,
+			school, a.Code, designedOpening(minor(a.Opening), kind, debit, credit)); err != nil {
+			return fmt.Errorf("account %s's opening: %w", a.Code, err)
 		}
 	}
 	return nil

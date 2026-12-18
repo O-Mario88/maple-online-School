@@ -43,6 +43,7 @@ type hubSession struct {
 	Title     string `json:"title"`
 	Short     string `json:"short"`
 	Teacher   string `json:"teacher"`
+	Context   string `json:"context"`
 	Icon      string `json:"icon"`
 	Attended  *bool  `json:"attended"`
 	Recording bool   `json:"recording"`
@@ -140,6 +141,8 @@ func minutesBetween(start, end string) int {
 
 type planned struct {
 	title     string
+	short     string // the session's name on a phone; empty for the bootcamp's
+	detail    string // the line under its name; empty for the default
 	start     time.Time
 	minutes   int
 	attended  bool
@@ -436,8 +439,8 @@ func (s *seeder) hubSchoolClasses(learner int64, shift int) error {
 
 func (s *seeder) hubLiveClass(x hubSession, topic string, class int64, shift int) error {
 	start := hubAt(x.Day, x.Start, shift)
-	lesson, err := s.scalar(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
-		VALUES ($1, 'published', $2, now(), now(), $3) RETURNING id`, topic, start, class)
+	lesson, err := s.scalar(`INSERT INTO lessons_lesson (title, short_title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
+		VALUES ($1, $2, 'published', $3, now(), now(), $4) RETURNING id`, topic, shortName(x), start, class)
 	if err != nil {
 		return fmt.Errorf("lesson %s: %w", x.Title, err)
 	}
@@ -524,7 +527,7 @@ func (s *seeder) hubBootcamps(learner int64, shift int) error {
 			title = name
 		}
 		camp := campOf(listed, name)
-		known[camp] = append(known[camp], planned{title: title, start: hubAt(x.Day, x.Start, 0), minutes: minutesBetween(x.Start, x.End),
+		known[camp] = append(known[camp], planned{title: title, short: x.Short, detail: x.Context, start: hubAt(x.Day, x.Start, 0), minutes: minutesBetween(x.Start, x.End),
 			attended: x.Attended != nil && *x.Attended, recording: x.Recording})
 		hosts[camp] = x.Teacher
 	}
@@ -614,8 +617,12 @@ func (s *seeder) bootcamp(title, hostName string, learner int64, plan []planned,
 			link := hubRecordingBase + slugOf(title) + "-" + strconv.Itoa(i+1)
 			replay = &link
 		}
-		id, err := s.scalar(`INSERT INTO bootcamp_sessions (bootcamp_id, position, title, short, starts_at, minutes, meeting_link, replay_url)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, camp, i+1, p.title, campShort(title), start, p.minutes, hubRoom, replay)
+		short := p.short
+		if short == "" {
+			short = campShort(title)
+		}
+		id, err := s.scalar(`INSERT INTO bootcamp_sessions (bootcamp_id, position, title, short, detail, starts_at, minutes, meeting_link, replay_url)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, camp, i+1, p.title, short, p.detail, start, p.minutes, hubRoom, replay)
 		if err != nil {
 			return fmt.Errorf("%s %s: %w", title, p.title, err)
 		}
@@ -626,6 +633,14 @@ func (s *seeder) bootcamp(title, hostName string, learner int64, plan []planned,
 		}
 	}
 	return nil
+}
+
+// shortName is a sample session's name on a phone, empty where the sample uses its full name.
+func shortName(x hubSession) string {
+	if x.Short == x.Title {
+		return ""
+	}
+	return x.Short
 }
 
 // campSubject is the subject a bootcamp's title names.
@@ -723,9 +738,9 @@ func (s *seeder) openClass(x hubSession, subject, domain string, shift int, save
 	if domain != "" {
 		dom = &domain
 	}
-	id, err := s.scalar(`INSERT INTO open_classes (title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link, curriculum_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, `+ugandaCurriculum+`) RETURNING id`,
-		x.Title, subject, kind, host, label, dom, hubAt(x.Day, x.Start, shift), minutesBetween(x.Start, x.End), hubRoom)
+	id, err := s.scalar(`INSERT INTO open_classes (title, short_title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link, curriculum_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, `+ugandaCurriculum+`) RETURNING id`,
+		x.Title, shortName(x), subject, kind, host, label, dom, hubAt(x.Day, x.Start, shift), minutesBetween(x.Start, x.End), hubRoom)
 	if err != nil {
 		return 0, fmt.Errorf("open class %s: %w", x.Title, err)
 	}

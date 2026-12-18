@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,8 @@ import (
 const (
 	integrationsForwardPage = "integrations"
 	syncedThisYearSample    = 2_486_320
+	// syncsRiseOnLastYear is the design's change on the Sync Transactions (YTD) tile.
+	syncsRiseOnLastYear = 0.186
 )
 
 // mockupDay is the day the Integrations sample shows.
@@ -95,6 +98,19 @@ func syncedBroughtForward(rows []trafficRow, day time.Time) int64 {
 	n := int64(syncedThisYearSample)
 	for _, r := range rows {
 		if r.outcome != "failed" && r.day.Year() == day.Year() {
+			n -= r.deliveries
+		}
+	}
+	return n
+}
+
+// syncedLastYearBroughtForward is last year's syncs to the same day from before the records, chosen so the
+// year's syncs give the design's rise, less what the rows hold for that stretch of last year.
+func syncedLastYearBroughtForward(rows []trafficRow, day time.Time) int64 {
+	n := int64(math.Round(syncedThisYearSample / (1 + syncsRiseOnLastYear)))
+	sameDay := day.AddDate(-1, 0, 0)
+	for _, r := range rows {
+		if r.outcome != "failed" && r.day.Year() == sameDay.Year() && !r.day.After(sameDay) {
 			n -= r.deliveries
 		}
 	}
@@ -195,8 +211,12 @@ func seedTraffic(ctx context.Context, tx pgx.Tx, day time.Time) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM maple_brought_forward WHERE page = $1`, integrationsForwardPage); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ($1, 'synced', $2, $3)`,
-		integrationsForwardPage, day.Format("2006"), syncedBroughtForward(rows, day))
+	if _, err := tx.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ($1, 'synced', $2, $3)`,
+		integrationsForwardPage, day.Format("2006"), syncedBroughtForward(rows, day)); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ($1, 'synced_to_date', $2, $3)`,
+		integrationsForwardPage, day.AddDate(-1, 0, 0).Format("2006"), syncedLastYearBroughtForward(rows, day))
 	return err
 }
 

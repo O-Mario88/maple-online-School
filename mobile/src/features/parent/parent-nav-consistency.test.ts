@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PARENT_NAV, portalTabsFor } from '@/features/portal/PortalFrame';
-import { activeKey, navFor } from '@/lib/navigation';
+import { PARENT_NAV, parentPhoneTabs, portalTabsFor } from '@/features/portal/PortalFrame';
+import { activeKey, navFor, parentActiveLabel, parentHomeMenu, parentMenu, tabBar } from '@/lib/navigation';
+import { parentHome } from '@/mock/family';
+
+import { adaptParentHome, parentHomeNav } from './home-data';
 
 const APP_DIR = path.resolve(__dirname, '../../app/(app)');
 const FAMILY_APP_DIR = path.join(APP_DIR, 'family');
@@ -67,5 +70,113 @@ describe('Parent sidebar and phone tab navigation consistency', () => {
       expect(liveMenuHrefs.has(page)).toBe(true);
       expect(activeKey(liveMenu, page)).toBeTruthy();
     }
+  });
+});
+
+describe('one parent menu (the parent navigation standard, 18 Dec 2026)', () => {
+  const menu = navFor('parent', false);
+
+  it('is the approved design’s sidebar, in its order, and the sidebar draws it', () => {
+    const design = ['Home', 'Children', 'Academics', 'Messages', 'Calendar', 'Approvals', 'Fees', 'Library', 'Settings'];
+    expect(menu.map((i) => i.label)).toEqual(design);
+    expect(navFor('parent', true).map((i) => i.label)).toEqual(design);
+    expect(PARENT_NAV.map((i) => [i.label, i.href, i.icon])).toEqual(menu.map((i) => [i.label, i.href, i.icon]));
+  });
+
+  it('gives every page one owner: Children opens Settings on its Children tab, and Settings owns the page', () => {
+    const hrefs = menu.map((i) => i.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(menu.find((i) => i.label === 'Children')?.href).toBe('/family/settings?tab=children');
+    expect(activeKey(menu, '/family/settings')).toBe(menu.find((i) => i.label === 'Settings')?.key);
+    expect(activeKey(menu, '/family/attendance')).toBe(menu.find((i) => i.label === 'Calendar')?.key);
+    expect(activeKey(menu, '/fees')).toBe(menu.find((i) => i.label === 'Fees')?.key);
+  });
+
+  it('puts the design’s phone tabs on the bar from the same menu, and lists the rest under More', () => {
+    expect((portalTabsFor('parent', '/') ?? []).map((t) => [t.label, t.href])).toEqual([
+      ['Home', '/'],
+      ['Academics', '/family/academics'],
+      ['Messages', '/messages'],
+      ['Calendar', '/family/attendance'],
+      ['More', '/more'],
+    ]);
+    const { tabs, more } = tabBar(menu);
+    expect(more).toBe(true);
+    expect(menu.filter((i) => !tabs.includes(i)).map((i) => i.label)).toEqual(['Children', 'Approvals', 'Fees', 'Library', 'Settings']);
+  });
+});
+
+describe('the parent home’s own sidebar (the approved parent home design)', () => {
+  const DESIGN = ['Home', 'Classes', 'Assignments', 'Tests & Quizzes', 'Projects', 'Progress', 'Results', 'Library', 'Live Classes', 'Live Tutoring', 'My Teachers', 'Messages', 'Settings'];
+  const LEARNER_ONLY = ['/learn/assignments', '/learn/paper', '/learn/projects', '/learn/progress', '/learn/passport'];
+
+  it('comes from the parent registry: the design build shows the whole design, with its sample counts', () => {
+    expect(parentHomeMenu(true).map((i) => i.label)).toEqual(DESIGN);
+    expect(parentHome.nav.map((n) => [n.label, n.href])).toEqual(parentHomeMenu(true).map((i) => [i.label, i.href]));
+    expect(parentHome.nav.filter((n) => n.badge).map((n) => [n.label, n.badge])).toEqual([['Assignments', 3], ['Messages', 2]]);
+  });
+
+  it('in a real build opens only pages a parent can use, and leaves out Projects, which has no parent page yet', () => {
+    const real = parentHomeMenu(false);
+    expect(real.map((i) => i.label)).toEqual(DESIGN.filter((l) => l !== 'Projects'));
+    expect(real.filter((i) => LEARNER_ONLY.includes(i.href.split('?')[0]))).toEqual([]);
+    expect(Object.fromEntries(real.map((i) => [i.label, i.href]))).toMatchObject({
+      Assignments: '/family/academics?tab=assignments',
+      'Tests & Quizzes': '/family/academics?tab=grades',
+      Progress: '/family/academics?tab=skill-tree',
+      Results: '/family/academics?tab=report-cards',
+    });
+    for (const i of real) {
+      expect(ALL_PARENT_PAGES as readonly string[]).toContain(i.href.split('?')[0]);
+    }
+  });
+
+  it('shows the API’s counts and never the design’s sample figures', () => {
+    const sample = { week_range: '', unread_notifications: 0, sidebar_books_art: '', hero_books_art: '', children_profiles: [] };
+    expect(adaptParentHome(sample, 'http://api').nav.filter((n) => n.badge !== undefined)).toEqual([]);
+    const counted = parentHomeNav(parentHomeMenu(false), { messages: 4, assignments: 0 });
+    expect(counted.filter((n) => n.badge !== undefined).map((n) => [n.label, n.badge])).toEqual([['Assignments', 0], ['Messages', 4]]);
+    expect(parentHomeNav(parentHomeMenu(false), undefined).filter((n) => n.badge !== undefined)).toEqual([]);
+  });
+});
+
+describe('two parents, two menus (Edwin, 18 Dec 2026)', () => {
+  // The school learner's parent pays the school; the independent learner's parent pays Maple.
+  it('gives the school learner’s parent the 9-item sidebar, and the independent learner’s parent the navy 13-item one', () => {
+    expect(parentMenu('school', false)).toEqual(navFor('parent', false));
+    expect(parentMenu('independent', false)).toEqual(parentHomeMenu(false));
+    // Until the API names the chosen child, and in the design build, the pages keep the sidebar they were drawn with.
+    expect(parentMenu(undefined, true)).toEqual(navFor('parent', true));
+  });
+
+  it('keeps the school’s own pages (fees, attendance, approvals) out of the independent parent’s menu', () => {
+    const hrefs = parentMenu('independent', false).map((i) => i.href.split('?')[0]);
+    for (const school of ['/fees', '/family/attendance', '/family/approvals']) expect(hrefs).not.toContain(school);
+    expect(parentMenu('school', false).map((i) => i.href)).toEqual(expect.arrayContaining(['/fees', '/family/attendance']));
+  });
+
+  it('gives each parent a phone bar from their own menu, with More', () => {
+    expect(parentPhoneTabs('school').map((t) => t.label)).toEqual(['Home', 'Academics', 'Messages', 'Calendar', 'More']);
+    expect(parentPhoneTabs('independent').map((t) => t.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages', 'More']);
+    expect(parentPhoneTabs(undefined)).toEqual(portalTabsFor('parent', '/'));
+    expect(portalTabsFor('parent', '/', 'independent')).toEqual(parentPhoneTabs('independent'));
+  });
+
+  it('draws the school parent’s menu in the parent home’s own sidebar too, with the unread count on Messages', () => {
+    const nav = parentHomeNav(parentMenu('school', false), { messages: 5, assignments: 2 });
+    expect(nav.map((n) => n.label)).toEqual(navFor('parent', false).map((i) => i.label));
+    expect(nav.find((n) => n.label === 'Messages')?.badge).toBe(5);
+    expect(nav.filter((n) => n.badge !== undefined)).toHaveLength(1);
+  });
+
+  it('lights the page’s own item, or for the independent parent the item that opens this page and tab', () => {
+    const school = parentMenu('school', false);
+    const independent = parentMenu('independent', false);
+    expect(parentActiveLabel(school, 'Academics', '/family/academics', 'grades')).toBe('Academics');
+    expect(parentActiveLabel(independent, 'Academics', '/family/academics', 'grades')).toBe('Tests & Quizzes');
+    expect(parentActiveLabel(independent, 'Academics', '/family/academics', undefined)).toBe('Assignments');
+    expect(parentActiveLabel(independent, 'Messages', '/messages', undefined)).toBe('Messages');
+    expect(parentActiveLabel(independent, 'Settings', '/family/settings', undefined)).toBe('Settings');
+    expect(parentActiveLabel(independent, 'Fees', '/fees', undefined)).toBe('');
   });
 });

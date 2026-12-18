@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { Picture } from '@/components/picture';
 import { type AnswerSheet, domainIdentifiers, tally } from '@/lib/exam';
@@ -38,16 +38,25 @@ export interface Exam {
   video?: Picture;
   questions: readonly Question[];
   start: AnswerSheet;
+  /** Questions whose solution the server still keeps: their answer, working, scheme and walkthrough are placeholders. */
+  locked?: readonly number[];
 }
+
+/** What a question's solution adds once it is open: the right option, the working, the scheme and any walkthrough. */
+export type Solution = Pick<Question, 'answer' | 'summary' | 'steps' | 'scheme' | 'walkthrough'>;
+
+/** Marks one answer on the server: the option it kept (the first, where it was answered before) and the solution. */
+export type MarkAnswer = (n: number, option: number) => Promise<{ option: number; solution: Solution }>;
 
 const TICK_MS = 1000;
 
 /**
  * The simulator's live state: the countdown, the answer sheet, flags, the open question and submission.
  * A chosen option is only picked; Check Answer submits it to the sheet, where it is marked and final. The
- * worked solution and scheme open once the open question is checked, or once the paper is submitted.
+ * worked solution and scheme open once the open question is checked, or once the paper is submitted. On a live
+ * paper, `markAnswer` has the server mark each answer and send the solution it kept back until then.
  */
-export function useExam(exam: Exam) {
+export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
   const [left, setLeft] = useState(exam.secondsLeft);
   const [current, setCurrent] = useState(exam.start.current);
   const [answers, setAnswers] = useState<Readonly<Record<number, number>>>(exam.start.answers);
@@ -55,7 +64,12 @@ export function useExam(exam: Exam) {
   const [flagged, setFlagged] = useState<readonly number[]>(exam.start.flagged);
   const [section, setSection] = useState(exam.sections[0].key);
   const [submitted, setSubmitted] = useState(false);
+  const [opened, setOpened] = useState<Readonly<Record<number, Solution>>>({});
+  const [marking, setMarking] = useState(false);
+  const [markFailed, setMarkFailed] = useState(false);
   const done = submitted || left <= 0;
+  const questions = useMemo(() => exam.questions.map((x) => (opened[x.n] ? { ...x, ...opened[x.n] } : x)), [exam.questions, opened]);
+  const isLocked = (n: number) => !opened[n] && (exam.locked ?? []).includes(n);
 
   useEffect(() => {
     if (done) return;
@@ -63,8 +77,8 @@ export function useExam(exam: Exam) {
     return () => clearInterval(id);
   }, [done]);
 
-  const total = exam.questions.length;
-  const q = exam.questions[current - 1];
+  const total = questions.length;
+  const q = questions[current - 1];
   const sheet: AnswerSheet = { current, answers, flagged };
   const checked = answers[current] != null;
   return {
@@ -79,18 +93,44 @@ export function useExam(exam: Exam) {
     picked: checked ? undefined : picked[current],
     /** Whether the open question's answer has been checked. */
     checked,
-    /** Whether the open question's worked solution and scheme may be shown. */
-    revealed: checked || done,
-    marks: tally(exam.questions, answers),
-    domains: domainIdentifiers(exam.questions, answers),
-    go: (n: number) => setCurrent(Math.min(total, Math.max(1, n))),
+    /** Whether the open question's worked solution and scheme may be shown: checked or over, and sent by the server. */
+    revealed: (checked || done) && !isLocked(current),
+    /** Whether the server is marking the open question's answer. */
+    marking,
+    /** Whether the server could not mark the last answer checked; it may be checked again. */
+    markFailed,
+    marks: tally(questions, answers),
+    domains: domainIdentifiers(questions, answers),
+    go: (n: number) => {
+      setMarkFailed(false);
+      setCurrent(Math.min(total, Math.max(1, n)));
+    },
     choose: (option: number) => {
-      if (!done && !checked) setPicked((p) => ({ ...p, [current]: option }));
+      if (!done && !checked && !marking) setPicked((p) => ({ ...p, [current]: option }));
     },
-    check: () => {
-      const option = picked[current];
-      if (!done && !checked && option != null) setAnswers((a) => ({ ...a, [current]: option }));
+    check: async () => {
+      const n = current;
+      const option = picked[n];
+      if (done || checked || marking || option == null) return;
+      if (!markAnswer) {
+        setAnswers((a) => ({ ...a, [n]: option }));
+        return;
+      }
+      setMarking(true);
+      setMarkFailed(false);
+      try {
+        const marked = await markAnswer(n, option);
+        setOpened((o) => ({ ...o, [n]: marked.solution }));
+        setAnswers((a) => ({ ...a, [n]: marked.option }));
+      } catch {
+        setMarkFailed(true);
+      } finally {
+        setMarking(false);
+      }
     },
+    /** Opens the solutions the server sent, as it does for every question once the paper is submitted. */
+    open: (solutions: readonly { n: number; solution: Solution }[]) =>
+      setOpened((o) => ({ ...o, ...Object.fromEntries(solutions.map((x) => [x.n, x.solution])) })),
     toggleFlag: () => setFlagged((f) => (f.includes(current) ? f.filter((n) => n !== current) : [...f, current])),
     submit: () => setSubmitted(true),
   };

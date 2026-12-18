@@ -9,10 +9,11 @@ import { fileSize } from '@/features/teacher/library/library-data';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';
-import type { LevelTone, StudioLevel, StudioNew } from '@/mock/teacher-studio';
+import { clockOf } from '@/lib/classroom';
+import type { LevelTone, StudioLevel, StudioNew, StudioQuiz } from '@/mock/teacher-studio';
 
 import { type ApiChange, statusLabel } from '../course/course-data';
-import { STUDIO_FRAME } from './studio-frame';
+import { STUDIO_FRAME, STUDIO_PROMO } from './studio-frame';
 
 type ApiCourse = components['schemas']['TeacherCourse'];
 type ApiFile = components['schemas']['TeacherCourseFile'];
@@ -23,42 +24,15 @@ const EDITOR = '/teach/course-editor';
 /** Templates are the teacher's own subjects, at most this many. */
 const MAX_TEMPLATES = 6;
 
-const WORDS: StudioNew['words'] = {
-  sideTitle: 'Subject Studio',
-  title: 'Create a New Subject',
-  subtitle: 'Choose a subject and class, and Maple builds a three-level draft from its curriculum.',
-  how: [
-    'Choose the subject and class level. Your own classes come first.',
-    "Maple puts the curriculum's topics in order in three levels, one lesson for each topic, tagged with its competency.",
-    'Add your file, link or notes, check everything, change what you like, then publish. Nothing goes live until you say so.',
-  ],
-  phoneTitle: 'Subject Studio',
-  phoneSub: "Build a subject from Maple's curriculum in seconds.",
-  processing: 'Building Your Draft',
-  processingSub: "Maple builds the draft from its curriculum topics for the subject you chose.",
-  building: 'Building your draft…',
-  buildingSub: 'This takes a few seconds.',
-  done: 'Draft ready to review!',
-  reviewWaiting: 'Your draft appears here as soon as it is built.',
-  reviewDone: "Your draft is built from Maple's curriculum. Edit the lessons, quizzes and settings before publishing.",
-  search: 'Search documents, topics, or subjects...',
-  times: false,
-};
-
-const STEPS: StudioNew['steps'] = [
-  { label: 'Reading the curriculum topics...', phone: 'Reading topics...', at: 2 },
-  { label: 'Putting the topics in order...', phone: 'Ordering topics...', at: 8 },
-  { label: 'Splitting them into three levels...', phone: 'Making three levels...', at: 18 },
-  { label: 'Making a lesson for each topic...', phone: 'Making lessons...', at: 32 },
-  { label: 'Adding objectives and competency tags...', phone: 'Adding competency tags...', at: 45 },
-  { label: 'Saving your draft...', phone: 'Done!', at: 58 },
-];
-
 const LEVEL_LOOK: readonly { tag: string; tone: LevelTone }[] = [
   { tag: 'Beginner', tone: 'green' },
   { tag: 'Intermediate', tone: 'blue' },
   { tag: 'Advanced', tone: 'purple' },
 ];
+
+/** A level shows its first lessons, as the design draws each level. */
+const SHOWN_LESSONS = 3;
+const QUESTION_MARKS = '1 mark';
 
 const TYPE: Readonly<Record<ApiLessonRef['type'], string>> = { video: 'Video', reading: 'Reading', quiz: 'Quiz', interactive: 'Interactive', live: 'Live' };
 
@@ -75,7 +49,7 @@ function levelsFromApi(c: ApiCourse): StudioLevel[] {
     ...LEVEL_LOOK[Math.min(i, LEVEL_LOOK.length - 1)],
     lessons: m.lessons.length,
     quizzes: m.lessons.filter(hasQuiz).length,
-    items: m.lessons.map((l) => ({ title: l.title, kind: lessonKind(l), minutes: l.minutes, questions: l.questions })),
+    items: m.lessons.slice(0, SHOWN_LESSONS).map((l) => ({ title: l.title, kind: lessonKind(l), minutes: l.minutes, questions: l.questions })),
   }));
 }
 
@@ -131,6 +105,13 @@ export function sourceNotes(source: string, detail?: string): string | null {
   return null;
 }
 
+/** The course's first question as the review's sample: its own choices, or its answer for a short-answer one. */
+function quizFromApi(q: ApiCourse['sample_question']): StudioQuiz | null {
+  if (!q) return null;
+  if (q.options.length === 0) return { kind: 'Short Answer', marks: QUESTION_MARKS, question: q.question, options: [q.answer], answer: 0 };
+  return { kind: 'Multiple Choice', marks: QUESTION_MARKS, question: q.question, options: q.options, answer: Math.max(0, q.options.indexOf(q.answer)) };
+}
+
 export interface StudioRecords {
   course: ApiCourse | null;
   files: readonly ApiFile[];
@@ -145,8 +126,6 @@ export function studioFromApi({ course, files, choices, link = (path) => path }:
   const first = course?.modules.flatMap((m) => m.lessons)[0];
   return {
     ...STUDIO_FRAME,
-    words: WORDS,
-    steps: STEPS,
     sampleFile: '',
     course: {
       title: course?.title ?? 'No subject built yet',
@@ -159,8 +138,12 @@ export function studioFromApi({ course, files, choices, link = (path) => path }:
     },
     objectives: course?.objectives ?? [],
     levels: course ? levelsFromApi(course) : [],
-    lesson: { title: first?.title ?? 'No lessons yet', length: `${first?.minutes ?? 0} min`, video: cover },
-    quiz: null,
+    lesson: {
+      title: first?.title ?? 'No lessons yet',
+      length: course?.preview.seconds ? clockOf(course.preview.seconds) : `${first?.minutes ?? 0} min`,
+      video: course?.preview.poster_url ? { uri: link(course.preview.poster_url) } : cover,
+    },
+    quiz: quizFromApi(course?.sample_question ?? null),
     competencies: course ? competenciesFromApi(course) : [],
     resources: resourcesFromApi(files),
     settings: settingsFromApi(STUDIO_FRAME.settings, course),
@@ -169,11 +152,7 @@ export function studioFromApi({ course, files, choices, link = (path) => path }:
       .filter((c) => c.mine)
       .slice(0, MAX_TEMPLATES)
       .map((c) => ({ title: `${c.subject} ${c.level}`, detail: `${c.topics} topics · three levels · your class`, key: choiceKey(c) })),
-    promo: {
-      robot: STUDIO_FRAME.robot,
-      spark: STUDIO_FRAME.spark,
-      title: "Build a subject\nfrom Maple's\ncurriculum in seconds.",
-      points: ['Every topic in order', 'Three levels', 'Competency tags', 'Your files, links and notes', 'Edit before you publish'],
-    },
+    promo: STUDIO_PROMO,
+    subjects: choices.map((c) => ({ key: choiceKey(c), label: choiceLabel(c) })),
   };
 }

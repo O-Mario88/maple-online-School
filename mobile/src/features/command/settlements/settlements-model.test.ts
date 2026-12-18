@@ -1,4 +1,4 @@
-import { type ApiSettlements, compact, monthLabel, overview, rowsOf, shownIn, signed, toReview } from './settlements-model';
+import { type ApiSettlements, checkedSettlements, compact, monthLabel, overview, rowsOf, shownIn, signed, toReview } from './settlements-model';
 
 const batch = (ref: string, provider: string, day: string, gross: number, fees: number, refunds: number, deposit: number | null, extra: Partial<ApiSettlements['batches'][number]> = {}): ApiSettlements['batches'][number] => ({
   reference: ref,
@@ -93,5 +93,17 @@ describe('the Settlements page', () => {
     const [mtn, , fw] = rows;
     expect(toReview(mtn!)).toEqual({ kind: 'Shortfall', amount: 250_000, account: '5010 · Payment Gateway Fees', option: 'Provider deduction' });
     expect(toReview(fw!)).toEqual({ kind: 'Excess', amount: 50_000, account: '2190 · Unidentified Receipts', option: 'Unidentified receipt' });
+  });
+});
+
+describe('an answer the page can draw', () => {
+  test('passes a whole month of batches through unchanged', () => {
+    expect(checkedSettlements(api)).toBe(api);
+  });
+
+  test('refuses an answer missing its lists, so the page shows its error line instead of crashing', () => {
+    for (const bad of [null, {}, { results: [] }, { ...api, batches: undefined }, { ...api, history: 'x' }, { ...api, months: null }, { ...api, bank_accounts: undefined }]) {
+      expect(() => checkedSettlements(bad)).toThrow('The settlement batches came back incomplete.');
+    }
   });
 });

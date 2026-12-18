@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -112,9 +112,7 @@ function LiveDigest({ token }: { token: string | undefined }) {
 }
 
 /** The design build: the sample week, behind the sample's signed link. */
-function SampleDigest({ token, sample }: { token: string | undefined; sample: MockData['publicPages']['parentDigest'] }) {
-  // The moment the link was opened, used for the expiry check.
-  const [openedAt] = useState(() => Date.now());
+function SampleDigest({ token, sample, openedAt }: { token: string | undefined; sample: MockData['publicPages']['parentDigest']; openedAt: number }) {
   const link = useMemo(() => readDigestToken(token, openedAt), [token, openedAt]);
   if (!link.ok) return <Closed {...(link.reason === 'expired' ? EXPIRED : INVALID)} />;
   if (link.child !== sample.childSlug) return <Closed title="We couldn't find this digest" body="Please open the newest link from Maple." />;
@@ -129,7 +127,7 @@ export default function ParentDigestScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>();
   const mock = useMemo(() => mockData(), []);
   if (!mock) return <LiveDigest token={token} />;
-  return <SampleDigest token={token} sample={mock.publicPages.parentDigest} />;
+  return <SampleDigest token={token} sample={mock.publicPages.parentDigest} openedAt={mock.publicPages.SAMPLE_LINKS_OPENED_AT} />;
 }
 
 const styles = StyleSheet.create({

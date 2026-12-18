@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import { useMe, useOptionalMe } from '@/lib/auth/auth-context';
-import { portalsFor } from '@/lib/navigation';
+import { isLearnerAccount, portalsFor } from '@/lib/navigation';
 
 import { canOpen, type Who } from './roles';
 
@@ -39,4 +39,9 @@ export function useOptionalCanOpen(): ((path: string) => boolean) | null {
     };
     return (path: string) => canOpen(path.split('?')[0], who);
   }, [person]);
+}
+
+/** Whether the signed-in account is a learner's (false signed out, or in a frame drawn without AuthProvider). */
+export function useIsLearnerAccount(): boolean {
+  return isLearnerAccount(useSafeOptionalMe() ?? null);
 }

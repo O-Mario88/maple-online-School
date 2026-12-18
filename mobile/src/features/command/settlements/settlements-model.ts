@@ -16,6 +16,18 @@ export const ALL_PROVIDERS = 'All providers';
 /** The providers the page always offers a chip for, in the mockup's order; others follow as they appear. */
 export const KNOWN_PROVIDERS = ['MTN MoMo', 'Airtel Money', 'Flutterwave', 'Stripe'] as const;
 
+/**
+ * The month's answer, checked before the page draws it: an answer without its lists (a sample build with no sample of
+ * it, or an API out of step with the app) throws, so the page shows its error line instead of crashing.
+ */
+export function checkedSettlements(data: unknown): ApiSettlements {
+  const page = data as Partial<ApiSettlements> | null;
+  const whole =
+    !!page && Array.isArray(page.batches) && Array.isArray(page.history) && Array.isArray(page.months) && Array.isArray(page.bank_accounts);
+  if (!whole) throw new Error('The settlement batches came back incomplete.');
+  return page as ApiSettlements;
+}
+
 export interface SettlementRow {
   ref: string;
   provider: string;

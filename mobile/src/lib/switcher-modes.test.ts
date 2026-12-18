@@ -1,4 +1,4 @@
-import { modesFrom } from './switcher-modes';
+import { modesFrom, startingMode } from './switcher-modes';
 
 const designed = [
   { key: 'learner', portal: 'learner' as const, title: 'Learner Mode', tagline: 'Student • Sample Learner', detail: 'Your lessons and progress.', short: 'Lessons.', icon: 'cap' as const, tint: '#1463F3', tile: 11, photo: 21 },
@@ -29,7 +29,7 @@ describe('the role switcher cards', () => {
 });
 
 describe("a teacher's workspaces in the switcher", () => {
-  const schools = { schools: [{ id: 1, name: 'Lakeview International School', roles: ['subject_teacher'] }, { id: 2, name: 'Kampala Hill School', roles: ['subject_teacher'] }], personal: true };
+  const schools = { schools: [{ id: 1, name: 'Lakeview International School', roles: ['subject_teacher'], capabilities: [] }, { id: 2, name: 'Kampala Hill School', roles: ['subject_teacher'], capabilities: [] }], personal: true };
 
   test("each school is a School Teacher card named after it, then the Independent Tutor card", () => {
     const modes = modesFrom(['learner', 'teacher'], designed, schools);
@@ -56,5 +56,13 @@ describe("a teacher's workspaces in the switcher", () => {
 
   test('until the workspaces are known the teacher keeps the one Teacher card', () => {
     expect(modesFrom(['teacher'], designed).map((m) => m.title)).toEqual(['Teacher Mode']);
+  });
+});
+
+describe('the mode a portal starts in', () => {
+  test("a teacher starts in their school's mode before their own tutoring, as the real app opens their first school", () => {
+    expect(startingMode(designed, 'teacher')?.key).toBe('school-teacher');
+    expect(startingMode(designed.filter((m) => m.key !== 'school-teacher'), 'teacher')?.key).toBe('tutor');
+    expect(startingMode(designed, 'learner')?.key).toBe('learner');
   });
 });

@@ -47,3 +47,20 @@ func TestLedgerFromExport(t *testing.T) {
 		t.Fatalf("unexpected bank seed: %+v", got)
 	}
 }
+
+func TestLedgerLastYearReproducesTheDesignsChanges(t *testing.T) {
+	seed := ledgerSeed{
+		accounts: []glAccountSeed{{code: "1100", accType: "Asset"}, {code: "4000", accType: "Income"}, {code: "6500", accType: "Expense"}},
+		entries: []glEntrySeed{
+			{id: "J1", status: "Posted", lines: []glLineSeed{{account: "1100", debit: 480_000_000}, {account: "4000", credit: 480_000_000}}},
+			{id: "J2", status: "Draft", lines: []glLineSeed{{account: "6500", debit: 9_000_000}, {account: "1100", credit: 9_000_000}}},
+		},
+	}
+	got := ledgerLastYear(seed)
+	want := map[string]int64{"assets": 428_954_424, "revenue": 406_091_371, "expenses": 0, "surplus": 375_586_854}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %d, want %d", k, got[k], v)
+		}
+	}
+}

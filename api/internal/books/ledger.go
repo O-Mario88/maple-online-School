@@ -83,6 +83,15 @@ type GLIncomeTrendDTO struct {
 	Expenses []float64 `json:"expenses"`
 }
 
+// GLLastYearDTO holds last year's statement figures on the same day, brought forward as
+// "previous:<measure>" until the books hold a full prior year; the tiles' changes come from it.
+type GLLastYearDTO struct {
+	Assets   int64 `json:"assets"`
+	Revenue  int64 `json:"revenue"`
+	Expenses int64 `json:"expenses"`
+	Surplus  int64 `json:"surplus"`
+}
+
 type LedgerPage struct {
 	Today         string           `json:"today"`
 	Ledger        string           `json:"ledger"`
@@ -96,6 +105,7 @@ type LedgerPage struct {
 	Bank          GLBankDTO        `json:"bank"`
 	BankItems     []GLBankItemDTO  `json:"bank_items"`
 	IncomeTrend   GLIncomeTrendDTO `json:"income_trend"`
+	LastYear      GLLastYearDTO    `json:"last_year"`
 }
 
 func nextJournalNoTx(ctx context.Context, tx pgx.Tx) (string, error) {
@@ -317,6 +327,12 @@ func (h *Handler) loadLedger(ctx context.Context) (LedgerPage, error) {
 	}
 
 	page.JournalCount = max(int64(len(page.Entries)), int64(len(page.Entries))+bfAll["journal_count"])
+	page.LastYear = GLLastYearDTO{
+		Assets:   bfAll["previous:assets"],
+		Revenue:  bfAll["previous:revenue"],
+		Expenses: bfAll["previous:expenses"],
+		Surplus:  bfAll["previous:surplus"],
+	}
 	if bfAll["bank_statement_ugx"] > 0 {
 		page.Bank.Statement = bfAll["bank_statement_ugx"]
 	}

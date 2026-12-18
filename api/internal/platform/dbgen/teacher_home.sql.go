@@ -152,11 +152,18 @@ SELECT u.id AS student_id,
         WHERE r.student_id = u.id AND r.institution_id = c.institution_id
           AND r.record_date >= $1::date
           AND r.status IN ('present', 'late'))::int AS days_attended,
+       -- Only the work set for this class (assessment_classes), directly or through one of its class spaces, and
+       -- already due: work not due yet, or with no due day, can't be late.
        (SELECT count(*) FROM assessments_assessment a
-        WHERE a.created_by_id = $2 AND a.is_published)::int AS work_set,
+        WHERE a.created_by_id = $2 AND a.is_published AND a.due_at < $3::timestamptz
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_set,
        (SELECT count(*) FROM assessments_submission s
         JOIN assessments_assessment a ON a.id = s.assessment_id
-        WHERE s.student_id = u.id AND a.created_by_id = $2 AND a.is_published)::int AS work_done,
+        WHERE s.student_id = u.id AND a.created_by_id = $2 AND a.is_published
+          AND a.due_at < $3::timestamptz
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_done,
        COALESCE(
            (SELECT sg.total_score::float8 / 100.0
             FROM grading_subjectgrade sg
@@ -176,13 +183,14 @@ FROM classes_class c
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
 JOIN accounts_user u ON u.id = e.student_id AND u.is_active
 WHERE c.teacher_id = $2
-  AND ($3::bigint = 0 OR c.institution_id = $3::bigint)
+  AND ($4::bigint = 0 OR c.institution_id = $4::bigint)
 ORDER BY c.id, u.full_name
 `
 
 type TeacherLearnerSignalsParams struct {
 	Since           pgtype.Date
 	TeacherID       pgtype.Int8
+	DueBefore       pgtype.Timestamptz
 	WorkspaceSchool int64
 }
 
@@ -203,7 +211,12 @@ type TeacherLearnerSignalsRow struct {
 // Active learners across all classes taught by this teacher, with their 30-day attendance,
 // assessment completion, subject/assessment average, and most recent intervention.
 func (q *Queries) TeacherLearnerSignals(ctx context.Context, arg TeacherLearnerSignalsParams) ([]TeacherLearnerSignalsRow, error) {
-	rows, err := q.db.Query(ctx, teacherLearnerSignals, arg.Since, arg.TeacherID, arg.WorkspaceSchool)
+	rows, err := q.db.Query(ctx, teacherLearnerSignals,
+		arg.Since,
+		arg.TeacherID,
+		arg.DueBefore,
+		arg.WorkspaceSchool,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -322,23 +335,47 @@ FROM (
 
     UNION ALL
 
+    -- Booked times outside the teacher's own sessions; a group class's learners at one time are one item.
     SELECT 'tutoring' AS source,
-           tb.id AS item_id,
+           min(tb.id) AS item_id,
            tb.subject AS title,
            tb.subject AS subject,
-           '1-on-1 Tutoring' AS kind,
+           CASE WHEN tb.kind = 'group' THEN 'Group Tutoring' ELSE '1-on-1 Tutoring' END AS kind,
            tb.starts_at AS starts_at,
-           tb.minutes AS duration_minutes,
-           1 AS enrolled,
+           max(tb.minutes) AS duration_minutes,
+           count(*)::int AS enrolled,
            p.meeting_link AS meeting_link,
            ''::text AS photo_asset
     FROM tutor_bookings tb
     JOIN tutor_profiles p ON p.user_id = tb.tutor_id
     WHERE tb.tutor_id = $1
+      AND tb.session_id IS NULL
       AND tb.status = 'booked'
       AND tb.starts_at IS NOT NULL
       AND tb.starts_at >= $2::timestamptz
       AND tb.starts_at < $3::timestamptz
+    GROUP BY tb.subject, tb.kind, tb.starts_at, p.meeting_link, CASE WHEN tb.kind = 'group' THEN 0 ELSE tb.id END
+
+    UNION ALL
+
+    -- Sessions the teacher created, once each, with how many of the seats are paid for.
+    SELECT 'tutoring_session' AS source,
+           ts.id AS item_id,
+           ts.title AS title,
+           ts.title AS subject,
+           CASE WHEN ts.kind = 'group'
+                THEN 'Group Tutoring (' || (SELECT count(*) FROM tutor_bookings b WHERE b.session_id = ts.id AND b.status = 'booked') || ' of ' || ts.seats || ')'
+                ELSE '1-on-1 Tutoring' END AS kind,
+           ts.starts_at AS starts_at,
+           ts.minutes AS duration_minutes,
+           (SELECT count(*)::int FROM tutor_bookings b WHERE b.session_id = ts.id AND b.status = 'booked') AS enrolled,
+           p.meeting_link AS meeting_link,
+           ''::text AS photo_asset
+    FROM tutoring_sessions ts
+    JOIN tutor_profiles p ON p.user_id = ts.tutor_id
+    WHERE ts.tutor_id = $1
+      AND ts.starts_at >= $2::timestamptz
+      AND ts.starts_at < $3::timestamptz
 ) x
 ORDER BY x.starts_at ASC, x.item_id ASC
 LIMIT 40
@@ -435,18 +472,22 @@ const teacherUnreadMessages = `-- name: TeacherUnreadMessages :one
 SELECT count(*)::int
 FROM msg_threads t
 JOIN LATERAL (
-    SELECT m.author_id
+    SELECT m.author_id, m.created_at
     FROM msg_messages m
     WHERE m.thread_id = t.id
     ORDER BY m.created_at DESC, m.id DESC
     LIMIT 1
 ) lm ON true
+LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
 WHERE t.staff_id = $1 AND lm.author_id <> $1
+  AND NOT COALESCE(ts.archived, false)
+  AND (ts.last_read_at IS NULL OR ts.last_read_at < lm.created_at)
 `
 
-// Conversations assigned to the teacher whose latest message came from someone else.
-func (q *Queries) TeacherUnreadMessages(ctx context.Context, staffID int64) (int32, error) {
-	row := q.db.QueryRow(ctx, teacherUnreadMessages, staffID)
+// Conversations assigned to the teacher whose latest message came from someone else, by the Messages page's
+// rule: not archived by the teacher, and not read since that message.
+func (q *Queries) TeacherUnreadMessages(ctx context.Context, userID int64) (int32, error) {
+	row := q.db.QueryRow(ctx, teacherUnreadMessages, userID)
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
