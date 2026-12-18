@@ -55,6 +55,11 @@ export interface NavItem {
    * (GET /api/v1/teacher/workspaces/; api/internal/teacherscope/capabilities.go). A class's own teacher carries them all.
    */
   needs?: TeacherCapability;
+  /**
+   * For the learner menu: the page is about a school's records (school fees), so it shows only to a learner who has a
+   * school context. Independent learning shows to every learner (the learner navigation standard, 18 Dec 2026).
+   */
+  needsSchool?: boolean;
 }
 
 /** What a teacher's roles at one school let them do there (the Go API's teacherscope capabilities). */
@@ -130,7 +135,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
       item('account', 'My Account', '/learn/account', 'person'),
       item('billing', 'Billing', '/learn/billing', 'wallet'),
       pricing,
-      fees,
+      { ...fees, needsSchool: true },
       curriculum,
     ]),
   ],
@@ -197,7 +202,11 @@ export function tabBar(items: readonly NavItem[]): { tabs: readonly NavItem[]; m
   return { tabs: items.slice(0, MAX_TABS - 1), more: true };
 }
 
-/** The menu item for the current path: Home only on "/", others by prefix. */
+/**
+ * The menu item for the current path: Home only on "/", others by prefix, the first item in menu order that claims
+ * it. Order is how a menu names a page's one owner: the learner design files Past Papers under Library's crumbs, so
+ * Library (listed first) lights there although Past Papers also has its own item under More.
+ */
 export function activeKey(items: readonly NavItem[], pathname: string): string | undefined {
   if (pathname === '/') return items.find((i) => i.href === '/')?.key;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -253,6 +262,25 @@ export function forWorkspace(items: readonly NavItem[], workspace: string | null
   if (workspace === null || workspace === 'personal') return items;
   // In a school, also leave out the tools the teacher's roles there don't carry, once those are known.
   return items.filter((i) => !i.personalOnly && (capabilities === null || i.needs === undefined || capabilities.includes(i.needs)));
+}
+
+/**
+ * A learner's menu for the schools they learn at (GET /api/v1/learner/workspaces/): without a school, the pages about
+ * a school's records leave; independent learning always stays. null (not known yet, or the design build) keeps the
+ * whole menu. The API still checks every record itself.
+ */
+export function forLearnerContext<T extends NavItem>(items: readonly T[], schools: readonly unknown[] | null): readonly T[] {
+  if (schools === null || schools.length > 0) return items;
+  return items.filter((i) => !i.needsSchool);
+}
+
+/**
+ * The context a learner's saved menu state belongs to: their first school, else their independent learning (null);
+ * undefined while their schools aren't known. The app has no learner context switch yet, so that is the one in use.
+ */
+export function learnerMenuContext(list: { schools: readonly { id: number }[] } | undefined): number | null | undefined {
+  if (!list) return undefined;
+  return list.schools[0]?.id ?? null;
 }
 
 /** Where the teacher menu's personal-only items go (Storefront, Earnings). */

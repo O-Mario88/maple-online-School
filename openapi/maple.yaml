@@ -6944,10 +6944,12 @@ paths:
       - name: scope
         in: path
         required: true
-        schema: { type: string, enum: [command, school, institution_teacher] }
+        schema: { type: string, enum: [command, school, institution_teacher, learner] }
       - name: institution_id
         in: query
-        description: Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise.
+        description: >-
+          Required for institution_teacher, the school the teacher's menu is for. For learner, the school context; left
+          out, the learner's independent learning. Ignored otherwise.
         schema: { type: integer, format: int64, minimum: 1 }
     get:
       summary: A sidebar's saved state, badges and context
@@ -6955,6 +6957,9 @@ paths:
         command is Maple Command (platform administrators), school the school admin sidebar. institution_teacher is a
         school teacher's menu at one school: it needs an active teaching place at that active school, and answers
         with that school's roles, capabilities, ungraded-marking badge and the preferences' revision (also the ETag).
+        learner is a learner's menu in one learning context: their independent learning, or a school where they hold
+        an active class enrolment or learner place (checked on every read and write). It answers with that context
+        and the context's own revision (also the ETag).
       responses:
         "200":
           description: The sidebar state
@@ -6965,12 +6970,12 @@ paths:
     put:
       summary: Save a sidebar's collapsed state and open groups
       description: >-
-        For institution_teacher, If-Match must carry the revision last read (0 before the first save); a save that
+        For institution_teacher and learner, If-Match must carry the revision last read (0 before the first save); a save that
         lost the race answers 412 and changes nothing. Only collapsed and expanded_groups are accepted.
       parameters:
         - name: If-Match
           in: header
-          description: The revision last read; required for institution_teacher.
+          description: The revision last read; required for institution_teacher and learner.
           schema: { type: string }
       requestBody:
         required: true
@@ -6985,6 +6990,18 @@ paths:
         "412":
           description: Another save came first; read again and retry
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/workspaces/:
+    get:
+      summary: The learning contexts the signed-in learner has
+      description: >-
+        Independent learning on Maple is always there; a school never takes it away. Schools are the active ones where
+        the learner holds an active class enrolment or learner place. Learners only.
+      responses:
+        "200":
+          description: The learner's independent learning and schools
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerWorkspaces" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/workspaces/:
     get:
       summary: The workspaces the signed-in teacher can choose
@@ -26822,6 +26839,19 @@ components:
                 type: array
                 items: { $ref: "#/components/schemas/TeacherCapability" }
         personal: { type: boolean }
+    LearnerWorkspaces:
+      type: object
+      required: [independent, schools]
+      properties:
+        independent: { type: boolean }
+        schools:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
     TeacherCapability:
       type: string
       enum: [classes.read, attendance.record, assignments.grade, learners.read, live.host, resources.author]
@@ -26829,7 +26859,7 @@ components:
       type: object
       required: [scope, collapsed, expanded_groups]
       properties:
-        scope: { type: string, enum: [command, school, institution_teacher] }
+        scope: { type: string, enum: [command, school, institution_teacher, learner] }
         collapsed: { type: boolean }
         expanded_groups: { type: array, items: { type: string } }
         updated_at: { type: string, format: date-time }
@@ -26852,6 +26882,13 @@ components:
             roles: { type: array, items: { type: string } }
         capabilities: { type: array, items: { $ref: "#/components/schemas/TeacherCapability" } }
         revision: { type: integer, format: int64 }
+        learner_context:
+          type: object
+          required: [kind]
+          properties:
+            kind: { type: string, enum: [independent, school] }
+            school_id: { type: integer, format: int64 }
+            school_name: { type: string }
     SidebarPreferencesInput:
       type: object
       additionalProperties: false

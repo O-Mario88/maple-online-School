@@ -18456,28 +18456,28 @@ export interface paths {
     "/api/v1/navigation/sidebar/{scope}/": {
         parameters: {
             query?: {
-                /** @description Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise. */
+                /** @description Required for institution_teacher, the school the teacher's menu is for. For learner, the school context; left out, the learner's independent learning. Ignored otherwise. */
                 institution_id?: number;
             };
             header?: never;
             path: {
-                scope: "command" | "school" | "institution_teacher";
+                scope: "command" | "school" | "institution_teacher" | "learner";
             };
             cookie?: never;
         };
         /**
          * A sidebar's saved state, badges and context
-         * @description command is Maple Command (platform administrators), school the school admin sidebar. institution_teacher is a school teacher's menu at one school: it needs an active teaching place at that active school, and answers with that school's roles, capabilities, ungraded-marking badge and the preferences' revision (also the ETag).
+         * @description command is Maple Command (platform administrators), school the school admin sidebar. institution_teacher is a school teacher's menu at one school: it needs an active teaching place at that active school, and answers with that school's roles, capabilities, ungraded-marking badge and the preferences' revision (also the ETag). learner is a learner's menu in one learning context: their independent learning, or a school where they hold an active class enrolment or learner place (checked on every read and write). It answers with that context and the context's own revision (also the ETag).
          */
         get: {
             parameters: {
                 query?: {
-                    /** @description Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise. */
+                    /** @description Required for institution_teacher, the school the teacher's menu is for. For learner, the school context; left out, the learner's independent learning. Ignored otherwise. */
                     institution_id?: number;
                 };
                 header?: never;
                 path: {
-                    scope: "command" | "school" | "institution_teacher";
+                    scope: "command" | "school" | "institution_teacher" | "learner";
                 };
                 cookie?: never;
             };
@@ -18499,20 +18499,20 @@ export interface paths {
         };
         /**
          * Save a sidebar's collapsed state and open groups
-         * @description For institution_teacher, If-Match must carry the revision last read (0 before the first save); a save that lost the race answers 412 and changes nothing. Only collapsed and expanded_groups are accepted.
+         * @description For institution_teacher and learner, If-Match must carry the revision last read (0 before the first save); a save that lost the race answers 412 and changes nothing. Only collapsed and expanded_groups are accepted.
          */
         put: {
             parameters: {
                 query?: {
-                    /** @description Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise. */
+                    /** @description Required for institution_teacher, the school the teacher's menu is for. For learner, the school context; left out, the learner's independent learning. Ignored otherwise. */
                     institution_id?: number;
                 };
                 header?: {
-                    /** @description The revision last read; required for institution_teacher. */
+                    /** @description The revision last read; required for institution_teacher and learner. */
                     "If-Match"?: string;
                 };
                 path: {
-                    scope: "command" | "school" | "institution_teacher";
+                    scope: "command" | "school" | "institution_teacher" | "learner";
                 };
                 cookie?: never;
             };
@@ -18545,6 +18545,47 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/workspaces/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learning contexts the signed-in learner has
+         * @description Independent learning on Maple is always there; a school never takes it away. Schools are the active ones where the learner holds an active class enrolment or learner place. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's independent learning and schools */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerWorkspaces"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -54173,11 +54214,19 @@ export interface components {
             }[];
             personal: boolean;
         };
+        LearnerWorkspaces: {
+            independent: boolean;
+            schools: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+        };
         /** @enum {string} */
         TeacherCapability: "classes.read" | "attendance.record" | "assignments.grade" | "learners.read" | "live.host" | "resources.author";
         SidebarNavigation: {
             /** @enum {string} */
-            scope: "command" | "school" | "institution_teacher";
+            scope: "command" | "school" | "institution_teacher" | "learner";
             collapsed: boolean;
             expanded_groups: string[];
             /** Format: date-time */
@@ -54204,6 +54253,13 @@ export interface components {
             capabilities?: components["schemas"]["TeacherCapability"][];
             /** Format: int64 */
             revision?: number;
+            learner_context?: {
+                /** @enum {string} */
+                kind: "independent" | "school";
+                /** Format: int64 */
+                school_id?: number;
+                school_name?: string;
+            };
         };
         SidebarPreferencesInput: {
             collapsed: boolean;

@@ -4,8 +4,16 @@ import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api/client';
 import { useCanOpen, useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
-import { forWorkspace, type NavItem, navFor, onlyAllowed, type Portal } from '@/lib/navigation';
-import { fetchTeacherSidebar, saveTeacherSidebar, type SidebarNavigationPayload } from '@/lib/navigation-prefs-api';
+import { forLearnerContext, forWorkspace, learnerMenuContext, type NavItem, navFor, onlyAllowed, type Portal } from '@/lib/navigation';
+import type { components } from '@/lib/api/schema';
+import {
+  type ContextSidebarScope,
+  fetchContextSidebar,
+  LEARNER_SIDEBAR_SCOPE,
+  saveContextSidebar,
+  type SidebarNavigationPayload,
+  TEACHER_SIDEBAR_SCOPE,
+} from '@/lib/navigation-prefs-api';
 import type { TeacherWorkspaces } from '@/lib/switcher-modes';
 import { subscribeTeacherWorkspace, teacherWorkspace, workspaceCapabilities } from '@/lib/teacher-workspace';
 
@@ -36,9 +44,34 @@ export function useTeacherWorkspaces(enabled: boolean): TeacherWorkspaces | unde
 
 const NO_CLIENT = new QueryClient();
 
+export type LearnerWorkspaces = components['schemas']['LearnerWorkspaces'];
+
 /**
- * A portal's menu: what this account may open and, for a teacher, what belongs in the workspace they chose and
- * what their roles at that school carry. The sidebar, top bar, phone tabs and More all draw from it.
+ * A learner's learning contexts (the real app only): independent learning, always, and the schools they learn at.
+ * Unknown (undefined) while loading, on failure and in the design build, where the menu stays the whole design.
+ */
+export function useLearnerWorkspaces(enabled: boolean): LearnerWorkspaces | undefined {
+  const client = useContext(QueryClientContext);
+  const { data } = useQuery(
+    {
+      queryKey: ['learner', 'workspaces'],
+      enabled: enabled && client !== undefined && !mockApi(),
+      staleTime: 5 * 60_000,
+      queryFn: async () => {
+        const { data: body, error } = await api.GET('/api/v1/learner/workspaces/');
+        if (error) throw new Error('Could not load your schools.');
+        return body;
+      },
+    },
+    client ?? NO_CLIENT,
+  );
+  return data;
+}
+
+/**
+ * A portal's menu: what this account may open; for a teacher, what belongs in the workspace they chose and what their
+ * roles at that school carry; for a learner, what their learning contexts hold (school fees only with a school). The
+ * sidebar, top bar, phone tabs and More all draw from it.
  */
 export function usePortalMenu(portal: Portal): NavItem[] {
   return useMenuFor(portal, useCanOpen());
@@ -54,45 +87,60 @@ function useMenuFor(portal: Portal, may: ((href: string) => boolean) | null): Na
   const teacher = portal === 'teacher';
   const chosen = teacher ? workspace : null;
   const caps = workspaceCapabilities(useTeacherWorkspaces(teacher), chosen);
+  const learner = portal === 'learner';
+  const schools = useLearnerWorkspaces(learner)?.schools ?? null;
   return useMemo(() => {
-    const items = forWorkspace(navFor(portal, DESIGN_DATA), chosen, caps);
+    const scoped = forWorkspace(navFor(portal, DESIGN_DATA), chosen, caps);
+    const items = learner ? forLearnerContext(scoped, schools) : scoped;
     return may ? onlyAllowed(items, may) : [...items];
-  }, [portal, chosen, caps, may]);
+  }, [portal, chosen, caps, learner, schools, may]);
 }
 
 const MORE_GROUP = 'more';
 
-/**
- * Whether the teacher menu's More group is open at the chosen school, as last saved for that school (the
- * institution_teacher sidebar API): null until known, or outside a school. Each school keeps its own; a save that loses
- * to another device, or fails, falls back to the last state the server confirmed.
- */
-export function useTeacherMoreGroup(portal: Portal): { open: boolean | null; setOpen: (open: boolean) => void } {
+/** Which saved menu a portal's More belongs to: a school teacher's school, or a learner's context; null for none. */
+function useMenuStateTarget(portal: Portal): { scope: ContextSidebarScope; school: number | null } | null {
   const workspace = useChosenWorkspace();
-  const school = portal === 'teacher' && workspace !== null && /^\d+$/.test(workspace) && !mockApi() ? Number(workspace) : null;
+  const learnerContext = learnerMenuContext(useLearnerWorkspaces(portal === 'learner'));
+  if (mockApi()) return null;
+  if (portal === 'teacher' && workspace !== null && /^\d+$/.test(workspace)) return { scope: TEACHER_SIDEBAR_SCOPE, school: Number(workspace) };
+  if (portal === 'learner' && learnerContext !== undefined) return { scope: LEARNER_SIDEBAR_SCOPE, school: learnerContext };
+  return null;
+}
+
+/**
+ * Whether a menu's More group is open, as last saved for its context (the institution_teacher and learner sidebar
+ * APIs): a school teacher's school, or a learner's school or independent learning. null until known, or where nothing
+ * is saved. Each context keeps its own; a save that loses to another device, or fails, falls back to the last state
+ * the server confirmed.
+ */
+export function useSavedMoreGroup(portal: Portal): { open: boolean | null; setOpen: (open: boolean) => void } {
+  const target = useMenuStateTarget(portal);
+  const scope = target?.scope ?? null;
+  const school = target?.school ?? null;
   const client = useQueryClient();
-  // The school is in the key, so one school's state never shows in another, and a switch drops it (openTeacherWorkspace).
-  const key = useMemo(() => ['navigation', 'institution_teacher', school] as const, [school]);
+  // The context is in the key, so one context's state never shows in another, and a switch drops it (openTeacherWorkspace).
+  const key = useMemo(() => ['navigation', scope, school] as const, [scope, school]);
   const { data } = useQuery({
     queryKey: key,
-    enabled: school !== null,
+    enabled: scope !== null,
     staleTime: 5 * 60_000,
-    queryFn: () => fetchTeacherSidebar(school as number),
+    queryFn: () => fetchContextSidebar(scope as ContextSidebarScope, school),
   });
   const setOpen = useCallback(
     (open: boolean) => {
       const confirmed = client.getQueryData<SidebarNavigationPayload>(key);
-      if (school === null || !confirmed) return;
+      if (scope === null || !confirmed) return;
       const groups = open ? [MORE_GROUP] : [];
       client.setQueryData<SidebarNavigationPayload>(key, { ...confirmed, expanded_groups: groups });
-      saveTeacherSidebar(school, { collapsed: confirmed.collapsed, expanded_groups: groups }, confirmed.revision ?? 0)
+      saveContextSidebar(scope, school, { collapsed: confirmed.collapsed, expanded_groups: groups }, confirmed.revision ?? 0)
         .then((saved) => {
           if (saved === 'stale') void client.invalidateQueries({ queryKey: key });
           else client.setQueryData(key, saved);
         })
         .catch(() => client.setQueryData(key, confirmed));
     },
-    [client, key, school],
+    [client, key, scope, school],
   );
   return { open: data ? data.expanded_groups.includes(MORE_GROUP) : null, setOpen };
 }

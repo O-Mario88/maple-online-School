@@ -59,6 +59,11 @@ to an outdated design. The page-by-page status lives in `docs/design-registry.md
   - Use sandbox payment, email and SMS providers.
   - Replacing routes in development is not permission to deploy.
 
+## Navigation
+
+Before adding, moving, renaming, hiding or regrouping anything in a menu, follow `docs/navigation-standard.md`: one
+registry per portal, one owner per page, contexts checked by the Go API, and Edwin's approval for any visible change.
+
 ## Working conventions
 
 - Commit messages are plain sentences describing the behaviour, with no `feat:`-style prefix.

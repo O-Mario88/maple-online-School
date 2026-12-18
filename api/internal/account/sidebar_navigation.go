@@ -90,9 +90,11 @@ type SidebarNavigationResponse struct {
 	Health         *SidebarHealth        `json:"health,omitempty"`
 	Badges         map[string]int64      `json:"badges,omitempty"`
 	SchoolContext  *SidebarSchoolContext `json:"school_context,omitempty"`
-	// Capabilities and Revision belong to the institution_teacher scope only.
+	// Capabilities belong to the institution_teacher scope only; Revision to it and the learner scope.
 	Capabilities []string `json:"capabilities,omitempty"`
 	Revision     *int64   `json:"revision,omitempty"`
+	// LearnerContext belongs to the learner scope only (learner_sidebar.go).
+	LearnerContext *SidebarLearnerContext `json:"learner_context,omitempty"`
 }
 
 type sidebarPreferenceInput struct {
@@ -105,6 +107,7 @@ func (h *Handler) mountSidebarNavigation(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(sidebarNavPath, h.getSidebarNavigation)
 		r.Put(sidebarNavPath, h.putSidebarNavigation)
+		r.Get(learnerWorkspacesPath, h.getLearnerWorkspaces)
 	})
 }
 
@@ -129,7 +132,7 @@ func (h *Handler) authorizeSidebarScope(ctx context.Context, user identity.User,
 		}
 		return nil, http.StatusForbidden, "forbidden", "Only institution staff can access School Admin navigation."
 	default:
-		return nil, http.StatusBadRequest, "invalid_scope", "Sidebar scope must be 'command', 'school' or 'institution_teacher'."
+		return nil, http.StatusBadRequest, "invalid_scope", "Sidebar scope must be 'command', 'school', 'institution_teacher' or 'learner'."
 	}
 }
 
@@ -296,8 +299,12 @@ func (h *Handler) getSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	scope := strings.TrimSpace(chi.URLParam(r, "scope"))
 	user := identity.UserFrom(r.Context())
-	if scope == scopeInstitutionTeacher {
+	switch scope {
+	case scopeInstitutionTeacher:
 		h.getTeacherSidebar(w, r, user)
+		return
+	case scopeLearner:
+		h.getLearnerSidebar(w, r, user)
 		return
 	}
 
@@ -320,8 +327,12 @@ func (h *Handler) putSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	scope := strings.TrimSpace(chi.URLParam(r, "scope"))
 	user := identity.UserFrom(r.Context())
-	if scope == scopeInstitutionTeacher {
+	switch scope {
+	case scopeInstitutionTeacher:
 		h.putTeacherSidebar(w, r, user)
+		return
+	case scopeLearner:
+		h.putLearnerSidebar(w, r, user)
 		return
 	}
 

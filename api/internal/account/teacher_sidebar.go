@@ -134,7 +134,7 @@ func (h *Handler) putTeacherSidebar(w http.ResponseWriter, r *http.Request, user
 		httpx.WriteError(w, http.StatusBadRequest, "revision_required", "Send the revision you last read in If-Match.")
 		return
 	}
-	in, msg := decodeTeacherSidebar(w, r)
+	in, msg := decodeMenuState(w, r, teacherSidebarGroups)
 	if msg != "" {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", msg)
 		return
@@ -167,8 +167,9 @@ func (h *Handler) putTeacherSidebar(w http.ResponseWriter, r *http.Request, user
 	h.writeTeacherSidebar(w, r, user, place, caps)
 }
 
-// decodeTeacherSidebar reads the body strictly: only collapsed and expanded_groups, both present, known groups only.
-func decodeTeacherSidebar(w http.ResponseWriter, r *http.Request) (teacherSidebarInput, string) {
+// decodeMenuState reads a menu save strictly: only collapsed and expanded_groups, both present, and only the menu's own
+// groups (the institution_teacher and learner scopes).
+func decodeMenuState(w http.ResponseWriter, r *http.Request, known []string) (teacherSidebarInput, string) {
 	var in teacherSidebarInput
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16*1024))
 	dec.DisallowUnknownFields()
@@ -181,7 +182,7 @@ func decodeTeacherSidebar(w http.ResponseWriter, r *http.Request) (teacherSideba
 	clean := []string{}
 	for _, g := range *in.ExpandedGroups {
 		g = strings.TrimSpace(g)
-		if !slices.Contains(teacherSidebarGroups, g) {
+		if !slices.Contains(known, g) {
 			return in, fmt.Sprintf("Unknown navigation group %q.", g)
 		}
 		if !slices.Contains(clean, g) {
