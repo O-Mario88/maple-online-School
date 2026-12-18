@@ -459,6 +459,12 @@ func run() error {
 	}
 	fmt.Printf("Stored the design teacher's storefront @%s (%d reviews with words; %d learners and %d reviews in all with those brought forward).\n",
 		editor.handle, len(editor.reviews), editor.students, editor.reviewCount)
+	teacherPage, err := s.seedTeacherPage(exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("the teacher page mockup: %w", err)
+	}
+	fmt.Printf("Stored the teacher page mockup for @%s (%d courses, %d group sessions, %d live classes).\n",
+		teacherPage.handle, len(teacherPage.courses), len(teacherPage.group), len(teacherPage.live))
 	classSpaces, err := seedTeacherClassSpaces(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher class spaces: %w", err)

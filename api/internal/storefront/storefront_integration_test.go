@@ -322,3 +322,83 @@ func TestTheTeachersPageSaysOnlineOnlyWhileTheyHaveMapleOpen(t *testing.T) {
 		t.Errorf("no such teacher: %d", code)
 	}
 }
+
+// The page lists what's coming up that a visitor can join (Edwin's teacher page mockup, 18 Dec 2026): the
+// teacher's open group tutoring sessions with seats left and the live classes they host, soonest first. A
+// session for one learner, one closed to registrations, a full one, an unpublished class and anything already
+// over are left out. Each course card says how many lessons its outline has.
+func TestTheTeachersPageListsUpcomingSessionsAndLessonsPerCourse(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	handle := fmt.Sprintf("teststore-%d", teacher)
+	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, $2, 'Mathematics Teacher')`, teacher, handle)
+	exec(t, w, `INSERT INTO tutor_profiles (user_id, subject, short, levels, price_minor, currency, session_minutes, meeting_link, available)
+		VALUES ($1, 'Mathematics', 'Maths', 'Primary', 40000, 'UGX', 60, 'https://meet.google.com/abc-defg-hij', true)`, teacher)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM tutor_bookings WHERE tutor_id = $1`, teacher)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM tutoring_sessions WHERE tutor_id = $1`, teacher)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM open_classes WHERE host_id = $1`, teacher)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM tutor_profiles WHERE user_id = $1`, teacher)
+	})
+	day := time.Now().Truncate(time.Hour).Add(24 * time.Hour)
+	session := func(title, kind string, at time.Time, seats int, open bool) int64 {
+		var id int64
+		if err := w.Pool.QueryRow(context.Background(), `INSERT INTO tutoring_sessions (tutor_id, title, kind, starts_at, minutes, seats, price_minor, open)
+			VALUES ($1, $2, $3, $4, 60, $5, 15000, $6) RETURNING id`, teacher, title, kind, at, seats, open).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	clinic := session("Fractions clinic", "group", day, 6, true)
+	session("Algebra one-to-one", "one", day.Add(2*time.Hour), 1, true)
+	session("Closed clinic", "group", day.Add(3*time.Hour), 6, false)
+	session("Yesterday's clinic", "group", day.Add(-48*time.Hour), 6, true)
+	full := session("Full clinic", "group", day.Add(4*time.Hour), 2, true)
+	for range 2 {
+		learner := w.Person("student", "", 0)
+		exec(t, w, `INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, session_id)
+			VALUES ($1, $2, 'Mathematics', $3, 60, 15000, 'UGX', 'booked', 'teststore', $4)`, learner, teacher, day.Add(4*time.Hour), full)
+	}
+	class := func(title string, at time.Time, published bool) int64 {
+		var id int64
+		if err := w.Pool.QueryRow(context.Background(), `INSERT INTO open_classes (title, subject, host_id, starts_at, minutes, meeting_link, published)
+			VALUES ($1, 'Mathematics', $2, $3, 45, 'https://meet.google.com/abc-defg-hij', $4) RETURNING id`, title, teacher, at, published).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	linear := class("Solving linear equations", day.Add(48*time.Hour), true)
+	class("Unpublished class", day.Add(5*time.Hour), false)
+	class("Last week's class", day.Add(-7*24*time.Hour), true)
+
+	exec(t, w, `INSERT INTO catalogue_items (slug, kind, title, meta, teacher_id, popularity) VALUES ($1, 'course', 'Algebra essentials', 'All levels', $2, 9)`, handle+"-algebra", teacher)
+	exec(t, w, `INSERT INTO catalogue_course_pages (item_id, outline) SELECT id, '[{"title": "Expressions", "lesson_count": 5}, {"title": "Equations", "lesson_count": 7}]'
+		FROM catalogue_items WHERE slug = $1`, handle+"-algebra")
+	exec(t, w, `INSERT INTO catalogue_items (slug, kind, title, meta, teacher_id, popularity) VALUES ($1, 'course', 'Geometry', 'All levels', $2, 1)`, handle+"-geometry", teacher)
+
+	code, s := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+handle+"/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("a visitor opens the page: %d %v", code, s)
+	}
+	up, _ := s["upcoming"].([]any)
+	if len(up) != 2 {
+		t.Fatalf("the open group session and the published class to come: %v", up)
+	}
+	first, second := up[0].(map[string]any), up[1].(map[string]any)
+	if first["kind"] != "group" || first["id"] != float64(clinic) || first["title"] != "Fractions clinic" || first["minutes"] != float64(60) ||
+		first["price_minor"] != float64(15000) || first["currency"] != "UGX" {
+		t.Errorf("the group session: %v", first)
+	}
+	if at, err := time.Parse(time.RFC3339, first["starts_at"].(string)); err != nil || !at.Equal(day) {
+		t.Errorf("the session's start: %v", first["starts_at"])
+	}
+	if second["kind"] != "live" || second["id"] != float64(linear) || second["title"] != "Solving linear equations" || second["minutes"] != float64(45) ||
+		second["price_minor"] != float64(0) {
+		t.Errorf("the live class, free: %v", second)
+	}
+	courses := s["courses"].([]any)
+	if len(courses) != 2 || courses[0].(map[string]any)["lessons"] != float64(12) || courses[1].(map[string]any)["lessons"] != float64(0) {
+		t.Errorf("lessons per course from its outline: %v", courses)
+	}
+}

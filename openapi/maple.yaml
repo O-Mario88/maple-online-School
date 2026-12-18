@@ -16022,7 +16022,7 @@ components:
           type: array
           items:
             type: object
-            required: [slug, kind, title, meta, photo_url, price_ugx, was_ugx]
+            required: [slug, kind, title, meta, photo_url, price_ugx, was_ugx, lessons]
             properties:
               slug: { type: string }
               kind: { type: string, enum: [course, live, paper, bootcamp, short] }
@@ -16031,6 +16031,21 @@ components:
               photo_url: { type: string, nullable: true }
               price_ugx: { type: integer, format: int64 }
               was_ugx: { type: integer, format: int64, nullable: true }
+              lessons: { type: integer, description: Lessons in the course's outline; 0 without an outline }
+        upcoming:
+          type: array
+          description: What a visitor can join next, soonest first; open group tutoring sessions with seats left and the live classes the teacher hosts (on the public page only)
+          items:
+            type: object
+            required: [kind, id, title, starts_at, minutes, price_minor, currency]
+            properties:
+              kind: { type: string, enum: [group, live] }
+              id: { type: integer, format: int64, description: The tutoring session's id (group) or the open class's id (live) }
+              title: { type: string }
+              starts_at: { type: string, format: date-time }
+              minutes: { type: integer }
+              price_minor: { type: integer, format: int64, description: 0 for a free live class }
+              currency: { type: string }
     CourseDetail:
       type: object
       required: [item, page, teacher, rating_bars, review_list, related]

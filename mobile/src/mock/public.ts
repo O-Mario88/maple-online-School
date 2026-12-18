@@ -435,6 +435,72 @@ export const teacherStorefront = {
   courseSlug: 'complete-mathematics-primary-7',
 };
 
+/**
+ * Edwin's mockup of the public teacher page (18 Dec 2026): the design teacher of the storefront editor, Sarah N.
+ * (@sarahn), as the page shows her. Its figures are the editor sample's (102 learners, 4.9 from 128 reviews).
+ * seed-design stores what it adds (teacherpage.go): the topics, photos, courses with their lessons, the Fractions
+ * clinic at its two group times and the live class, moving its dates on from `today`.
+ */
+const SARAH_HOURS = ['3:00 PM', '4:00 PM', '5:00 PM', '6:00 PM', '7:00 PM'];
+const FRACTIONS_CLINIC = { title: 'Fractions clinic', priceUGX: 15000, minutes: 60 };
+export const teacherPage = {
+  handle: 'sarahn',
+  today: '2026-12-18',
+  bannerPhoto: photos.teacherPage.hero,
+  avatar: photos.teacherPage.avatar,
+  name: 'Sarah N.',
+  title: 'Mathematics Teacher & Online Tutor',
+  online: true,
+  introLength: '1:24',
+  quotes: [] as string[],
+  badges: [] as { label: string; icon: 'school' }[],
+  tags: ['Algebra', 'Geometry', 'Fractions'],
+  stats: [
+    { value: '102', label: 'students taught', icon: 'people' as const },
+    { value: '4.9 / 5', label: '(128 reviews)', icon: 'star' as const },
+    { value: '1', label: 'country', icon: 'globe' as const },
+  ],
+  tabs: ['Overview', 'Live Classes (3)', 'Tutoring (2)', 'Courses (4)', 'Reviews (128)', 'Achievements (6)', 'About'],
+  about: ['I help primary and O-Level learners build confidence in maths through worked examples and real-life problems.'],
+  highlights: [] as string[],
+  credentials: [] as { title: string; detail: string; icon: 'school' }[],
+  booking: {
+    modes: [
+      { key: 'one', label: '1-on-1', title: '1-on-1 tutoring', priceUGX: 40000, minutes: 60 },
+      { key: 'group', label: 'Group tutoring', title: 'Group tutoring', priceUGX: 15000, minutes: 60 },
+    ],
+    days: [
+      {
+        key: '2026-12-19', day: 'Sat', date: 'Dec 19',
+        slots: ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM'],
+        groupSlots: ['4:00 PM', '5:00 PM'],
+        sessions: { '4:00 PM': FRACTIONS_CLINIC, '5:00 PM': FRACTIONS_CLINIC },
+      },
+      { key: '2026-12-20', day: 'Sun', date: 'Dec 20', slots: [] as string[] },
+      { key: '2026-12-21', day: 'Mon', date: 'Dec 21', slots: SARAH_HOURS },
+      { key: '2026-12-22', day: 'Tue', date: 'Dec 22', slots: SARAH_HOURS },
+      { key: '2026-12-23', day: 'Wed', date: 'Dec 23', slots: SARAH_HOURS },
+    ],
+  },
+  /** The two group times the Fractions clinic runs at (seed-design stores one session at each). */
+  groupTimes: ['2026-12-19T16:00:00+03:00', '2026-12-19T17:00:00+03:00'],
+  upcoming: [
+    { key: 'group-1', kind: 'group' as const, title: 'Fractions clinic', startsAt: '2026-12-19T16:00:00+03:00', minutes: 60, priceUGX: 15000 },
+    { key: 'live-1', kind: 'live' as const, title: 'Solving linear equations', startsAt: '2026-12-21T10:00:00+03:00', minutes: 45, priceUGX: 0 },
+  ],
+  courses: [
+    { title: 'Algebra essentials', photo: photos.teacherPage.algebra, meta: '', priceUGX: 0, lessons: 12 },
+    { title: 'Fractions made simple', photo: photos.teacherPage.fractions, meta: '', priceUGX: 0, lessons: 8 },
+  ],
+  shorts: [] as { id: string }[],
+  reviews: [
+    { name: 'Mary N.', text: 'Fractions finally make sense to me.', stars: 5 },
+    { name: 'Daniel O.', text: 'The worked examples really helped.', stars: 5 },
+  ],
+  rating: 4.9,
+  reviewCount: 128,
+};
+
 export const liveSession = {
   slug: 'p7-maths-revision-bootcamp',
   photo: photos.liveHeroWide,

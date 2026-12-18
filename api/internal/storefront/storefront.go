@@ -104,6 +104,8 @@ type Course struct {
 	PhotoURL *string `json:"photo_url"`
 	PriceUGX int64   `json:"price_ugx"`
 	WasUGX   *int64  `json:"was_ugx"`
+	// Lessons is how many lessons the course's outline holds (0 without an outline).
+	Lessons int32 `json:"lessons"`
 }
 
 // Storefront is a teacher's public page as a visitor sees it.
@@ -124,6 +126,8 @@ type Storefront struct {
 	Figures       Figures      `json:"figures"`
 	Reviews       []Review     `json:"reviews"`
 	Courses       []Course     `json:"courses"`
+	// Upcoming is what a visitor can join next: open group tutoring sessions and live classes (upcoming.go).
+	Upcoming []Upcoming `json:"upcoming"`
 	// Online is whether the teacher has Maple open now (presence.go).
 	Online       bool            `json:"online"`
 	Published    *bool           `json:"published,omitempty"`
@@ -255,6 +259,9 @@ func (s *PostgresStore) ByHandle(ctx context.Context, handle string) (Storefront
 		return Storefront{}, err
 	}
 	if out.Courses, err = s.courses(ctx, row.UserID); err != nil {
+		return Storefront{}, err
+	}
+	if out.Upcoming, err = s.upcoming(ctx, row.UserID, time.Now()); err != nil {
 		return Storefront{}, err
 	}
 	return out, nil
@@ -451,7 +458,7 @@ func (s *PostgresStore) courses(ctx context.Context, teacher int64) ([]Course, e
 	}
 	out := make([]Course, 0, len(rows))
 	for _, r := range rows {
-		c := Course{Slug: r.Slug, Kind: r.Kind, Title: r.Title, Meta: r.Meta, PhotoURL: assetURL(r.PhotoAsset), PriceUGX: r.PriceUgx}
+		c := Course{Slug: r.Slug, Kind: r.Kind, Title: r.Title, Meta: r.Meta, PhotoURL: assetURL(r.PhotoAsset), PriceUGX: r.PriceUgx, Lessons: r.Lessons}
 		if r.WasUgx.Valid {
 			was := r.WasUgx.Int64
 			c.WasUGX = &was

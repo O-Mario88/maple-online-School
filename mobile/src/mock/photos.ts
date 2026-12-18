@@ -650,6 +650,13 @@ export const photos = {
   teacherBanner: require('@/assets/images/mock/teacher-banner.jpg') as Photo,
   teacherAvatar: require('@/assets/images/mock/teacher-avatar.jpg') as Photo,
   teacherCourses: [require('@/assets/images/mock/teacher-course-1.jpg') as Photo, require('@/assets/images/mock/teacher-course-2.jpg') as Photo, require('@/assets/images/mock/teacher-course-3.jpg') as Photo],
+  /** Edwin's teacher page mockup (18 Dec 2026): the hero photo, the profile photo and the two course pictures. */
+  teacherPage: {
+    hero: require('@/assets/images/mock/teacher-page-hero.jpg') as Photo,
+    avatar: require('@/assets/images/mock/teacher-page-avatar.jpg') as Photo,
+    algebra: require('@/assets/images/mock/teacher-page-algebra.jpg') as Photo,
+    fractions: require('@/assets/images/mock/teacher-page-fractions.jpg') as Photo,
+  },
   teacherShorts: [require('@/assets/images/mock/teacher-short-1.jpg') as Photo, require('@/assets/images/mock/teacher-short-2.jpg') as Photo, require('@/assets/images/mock/teacher-short-3.jpg') as Photo],
   /** Career Compass references (desktop and phone): heroes, the assessment art, journey cards, career photos and interest tiles. */
   careerCompass: {

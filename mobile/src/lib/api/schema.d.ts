@@ -44220,6 +44220,28 @@ export interface components {
                 price_ugx: number;
                 /** Format: int64 */
                 was_ugx: number | null;
+                /** @description Lessons in the course's outline; 0 without an outline */
+                lessons: number;
+            }[];
+            /** @description What a visitor can join next, soonest first; open group tutoring sessions with seats left and the live classes the teacher hosts (on the public page only) */
+            upcoming?: {
+                /** @enum {string} */
+                kind: "group" | "live";
+                /**
+                 * Format: int64
+                 * @description The tutoring session's id (group) or the open class's id (live)
+                 */
+                id: number;
+                title: string;
+                /** Format: date-time */
+                starts_at: string;
+                minutes: number;
+                /**
+                 * Format: int64
+                 * @description 0 for a free live class
+                 */
+                price_minor: number;
+                currency: string;
             }[];
         };
         CourseDetail: {

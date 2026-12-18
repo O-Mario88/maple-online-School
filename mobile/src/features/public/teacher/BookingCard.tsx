@@ -3,85 +3,89 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { bookingQuote } from '@/lib/booking';
 import { formatMoney } from '@/lib/finance/fees';
 
-import { Brand } from '../palette';
+import { Brand, CARD_SHADOW } from '../palette';
+import { dayNumber, monthOf } from './sessions';
 import type { BookingDay, TeacherPage } from './types';
 
-interface BookingProps {
-  t: TeacherPage;
-  refParam: string | undefined;
-}
+/** Days shown at a time; the arrows page through the rest. */
+const DAYS_SHOWN = 5;
 
-/** The booking card: the design's day-and-time picker where the teacher publishes open times, else the 1:1 offer as stored. */
-export function BookingCard({ t, refParam }: BookingProps) {
+/**
+ * Book tutoring, as Edwin's mockup draws it (18 Dec 2026): 1-on-1 or group, a day and an open time in East Africa
+ * Time, then Continue to booking, paid with mobile money. Without published times it shows the 1-on-1 offer.
+ */
+export function BookingCard({ t }: { t: TeacherPage }) {
   if (t.booking.modes.length === 0) return null;
-  if (t.booking.days && t.booking.days.length > 0) return <SlotBooking t={t} days={t.booking.days} refParam={refParam} />;
+  if (t.booking.days && t.booking.days.length > 0) return <SlotBooking t={t} days={t.booking.days} />;
   return <OfferBooking t={t} />;
 }
 
-function Head({ t, sub }: { t: TeacherPage; sub: string }) {
+function Head() {
   return (
     <View style={styles.head}>
-      <View style={styles.headIcon}>
-        <Icon name="calendar" size={22} color={Brand.blue} />
-      </View>
-      <View style={styles.flex}>
-        <Text style={styles.title} accessibilityRole="header">
-          Book a Live Class or Tutoring Session
-        </Text>
-        <Text style={styles.muted}>{`Get personal help from ${t.name.split(' ').slice(0, 2).join(' ')}. ${sub}`}</Text>
-      </View>
+      <Icon name="calendar" size={28} color={Brand.blue} />
+      <Text style={styles.title} accessibilityRole="header">
+        Book tutoring
+      </Text>
     </View>
   );
 }
 
-/** The teacher's 1:1 offer; learners book a session in the Live hub, paid from their Maple wallet. */
+function PayNote() {
+  return (
+    <View style={styles.pay}>
+      <Icon name="wallet" size={20} color={Brand.muted} />
+      <Text style={styles.payText}>Pay with mobile money</Text>
+    </View>
+  );
+}
+
+/** The teacher's 1-on-1 offer; learners book a session in the Live hub. */
 function OfferBooking({ t }: { t: TeacherPage }) {
   const mode = t.booking.modes[0];
   const open = t.booking.available !== false;
   return (
     <View style={styles.card}>
-      <Head t={t} sub="One-to-one, online." />
-      <View style={styles.quote}>
-        <Text style={styles.quoteTitle}>{mode.title}</Text>
-        <Text style={styles.price}>
-          {formatMoney(mode.priceUGX, 'UGX')}
-          <Text style={styles.muted}>{` / ${mode.minutes} minutes`}</Text>
-        </Text>
-        <Text style={styles.muted}>
-          {open ? 'Book a session in Live Classes and pay from your Maple wallet.' : 'Not taking new bookings right now.'}
-        </Text>
-        <Pressable style={[styles.book, !open && styles.disabled]} disabled={!open} onPress={() => router.push('/learn/live')} accessibilityRole="button">
-          <Icon name="calendar" size={18} color={Brand.surface} />
-          <Text style={styles.bookText}>{open ? 'Book a session' : 'Unavailable'}</Text>
-        </Pressable>
+      <Head />
+      <View style={styles.offer}>
+        <View style={styles.flex}>
+          <Text style={styles.offerTitle}>{mode.title}</Text>
+          <Text style={styles.muted}>{`${mode.minutes} minutes`}</Text>
+        </View>
+        <Text style={styles.price}>{formatMoney(mode.priceUGX, 'UGX')}</Text>
       </View>
+      {open ? null : <Text style={styles.muted}>Not taking new bookings right now.</Text>}
+      <Pressable style={[styles.book, !open && styles.disabled]} disabled={!open} onPress={() => router.push('/learn/live')} accessibilityRole="button">
+        <Text style={styles.bookText}>{open ? 'Continue to booking' : 'Unavailable'}</Text>
+        {open ? <Icon name="arrowRight" size={20} color={Brand.surface} /> : null}
+      </Pressable>
+      <PayNote />
     </View>
   );
 }
 
-/** Pick 1:1 or group, a day and a time, then book in one tap. The commission depends on how the learner arrived. */
-function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly BookingDay[] }) {
-  const b = { ...t.booking, days };
-  const [modeKey, setModeKey] = useState(b.modes[0].key);
+/** Pick 1-on-1 or group, a day and a time, then continue to checkout. */
+function SlotBooking({ t, days }: { t: TeacherPage; days: readonly BookingDay[] }) {
+  const modes = t.booking.modes;
+  const [modeKey, setModeKey] = useState(modes[0].key);
   // A group class has its own times where a 1:1 is taken but seats are left.
   const slotsOf = (d: BookingDay, key: string): readonly string[] => (key === 'group' && d.groupSlots ? d.groupSlots : d.slots);
-  const firstOpen = b.days.find((d) => slotsOf(d, modeKey).length > 0) ?? b.days[0];
+  const firstOpen = days.find((d) => slotsOf(d, modeKey).length > 0) ?? days[0];
   const [dayKey, setDayKey] = useState(firstOpen.key);
-  const day = b.days.find((d) => d.key === dayKey) ?? firstOpen;
+  const day = days.find((d) => d.key === dayKey) ?? firstOpen;
+  const [page, setPage] = useState(Math.floor(Math.max(days.indexOf(day), 0) / DAYS_SHOWN));
   const daySlots = slotsOf(day, modeKey);
   const [slot, setSlot] = useState<string | null>(daySlots[0] ?? null);
-  const mode = b.modes.find((m) => m.key === modeKey) ?? b.modes[0];
+  const mode = modes.find((m) => m.key === modeKey) ?? modes[0];
   // A time in a session the teacher created is booked at the session's own title, price and length.
   const offer = (slot ? day.sessions?.[slot] : undefined) ?? mode;
-  const quote = bookingQuote(offer.priceUGX, refParam);
-  const pct = Math.round(quote.commissionRate * 100);
-  const firstName = t.name.replace(/^(Mr|Ms|Mrs|Dr)\.\s*/, '').split(' ')[0];
+  const shown = days.slice(page * DAYS_SHOWN, (page + 1) * DAYS_SHOWN);
+  const lastPage = Math.ceil(days.length / DAYS_SHOWN) - 1;
 
   const pickDay = (key: string) => {
-    const next = b.days.find((d) => d.key === key);
+    const next = days.find((d) => d.key === key);
     setDayKey(key);
     setSlot(next ? (slotsOf(next, modeKey)[0] ?? null) : null);
   };
@@ -99,9 +103,9 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
 
   return (
     <View style={styles.card}>
-      <Head t={t} sub="Choose a time that works for you." />
+      <Head />
       <View style={styles.modes} accessibilityRole="tablist">
-        {b.modes.map((m) => {
+        {modes.map((m) => {
           const on = m.key === modeKey;
           return (
             <Pressable key={m.key} style={[styles.mode, on && styles.modeOn]} onPress={() => pickMode(m.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
@@ -110,8 +114,17 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
           );
         })}
       </View>
+      <View style={styles.month}>
+        <Pressable style={[styles.arrow, page === 0 && styles.disabled]} disabled={page === 0} onPress={() => setPage(page - 1)} accessibilityRole="button" accessibilityLabel="Earlier days" accessibilityState={{ disabled: page === 0 }}>
+          <Icon name="chevronLeft" size={18} color={Brand.ink} />
+        </Pressable>
+        <Text style={styles.monthText}>{monthOf(shown[0]?.key ?? '')}</Text>
+        <Pressable style={[styles.arrow, page >= lastPage && styles.disabled]} disabled={page >= lastPage} onPress={() => setPage(page + 1)} accessibilityRole="button" accessibilityLabel="Later days" accessibilityState={{ disabled: page >= lastPage }}>
+          <Icon name="chevronRight" size={18} color={Brand.ink} />
+        </Pressable>
+      </View>
       <View style={styles.days}>
-        {b.days.map((d) => {
+        {shown.map((d) => {
           const on = d.key === dayKey;
           const full = slotsOf(d, modeKey).length === 0;
           return (
@@ -123,42 +136,42 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
               accessibilityRole="button"
               accessibilityState={{ selected: on, disabled: full }}
               accessibilityLabel={`${d.day} ${d.date}${full ? ', fully booked' : ''}`}>
-              <Text style={[styles.dayText, on && styles.dayTextOn]}>{d.day}</Text>
-              <Text style={[styles.dayDate, on && styles.dayTextOn]}>{d.date}</Text>
+              <Text style={[styles.dayName, on && styles.onText]}>{d.day}</Text>
+              <Text style={[styles.dayNumber, on && styles.onText]}>{dayNumber(d.key, d.date)}</Text>
             </Pressable>
           );
         })}
+      </View>
+      <View style={styles.between}>
+        <Text style={styles.label}>Available times</Text>
+        <View style={styles.zone}>
+          <Icon name="clock" size={16} color={Brand.muted} />
+          <Text style={styles.muted}>East Africa Time</Text>
+        </View>
       </View>
       <View style={styles.slots}>
         {daySlots.length === 0 ? <Text style={styles.muted}>Fully booked. Pick another day.</Text> : null}
         {daySlots.map((s) => {
           const on = s === slot;
           return (
-            <Pressable key={s} style={[styles.slot, on && styles.slotOn]} onPress={() => setSlot(s)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-              <Text style={[styles.slotText, on && styles.slotTextOn]}>{s}</Text>
+            <Pressable key={s} style={[styles.slot, on && styles.slotOn]} onPress={() => setSlot(s)} accessibilityRole="radio" accessibilityLabel={s} accessibilityState={{ selected: on }}>
+              <Text style={[styles.slotText, on && styles.onText]}>{s}</Text>
             </Pressable>
           );
         })}
       </View>
-      <View style={styles.quote}>
-        <View style={styles.between}>
-          <Text style={styles.quoteTitle}>{offer.title}</Text>
-          <Text style={[styles.commission, quote.direct ? styles.commissionZero : styles.commissionStd]}>{`${pct}% Commission`}</Text>
+      <View style={styles.offer}>
+        <View style={styles.flex}>
+          <Text style={styles.offerTitle}>{offer.title}</Text>
+          <Text style={styles.muted}>{`${offer.minutes} minutes`}</Text>
         </View>
-        <Text style={styles.price}>
-          {formatMoney(offer.priceUGX, 'UGX')}
-          <Text style={styles.muted}>{` / ${offer.minutes} minutes`}</Text>
-        </Text>
-        <Text style={styles.muted}>
-          {quote.direct
-            ? `You came through ${firstName}'s own link, so the full amount goes to the teacher (0% commission).`
-            : `Booked through Maple: ${firstName} receives ${formatMoney(quote.teacherGetsUGX, 'UGX')} after Maple's ${pct}% fee. Use the teacher's own link and they keep 100%.`}
-        </Text>
-        <Pressable style={[styles.book, !slot && styles.disabled]} disabled={!slot} onPress={book} accessibilityRole="button">
-          <Icon name="calendar" size={18} color={Brand.surface} />
-          <Text style={styles.bookText}>{slot ? `Book ${day.day} ${slot}` : 'Pick a time'}</Text>
-        </Pressable>
+        <Text style={styles.price}>{formatMoney(offer.priceUGX, 'UGX')}</Text>
       </View>
+      <Pressable style={[styles.book, !slot && styles.disabled]} disabled={!slot} onPress={book} accessibilityRole="button" accessibilityLabel={slot ? `Continue to booking, ${day.day} ${slot}` : 'Pick a time'}>
+        <Text style={styles.bookText}>{slot ? 'Continue to booking' : 'Pick a time'}</Text>
+        {slot ? <Icon name="arrowRight" size={20} color={Brand.surface} /> : null}
+      </Pressable>
+      <PayNote />
     </View>
   );
 }
@@ -166,35 +179,37 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  card: { gap: 14, padding: 18, borderRadius: 16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
-  head: { flexDirection: 'row', gap: 12 },
-  headIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: Brand.blueSoft, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 17, fontWeight: '700', color: Brand.ink },
-  muted: { fontSize: 13, lineHeight: 19, color: Brand.muted },
-  modes: { flexDirection: 'row', gap: 6 },
-  mode: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: Brand.line },
-  modeOn: { backgroundColor: Brand.blue, borderColor: Brand.blue },
-  modeText: { fontSize: 14, color: Brand.ink },
-  modeTextOn: { color: Brand.surface, fontWeight: '600' },
-  days: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: Brand.line },
+  card: { gap: 14, padding: 20, borderRadius: 16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line, ...CARD_SHADOW },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  title: { fontSize: 25, fontWeight: '800', color: Brand.ink, letterSpacing: -0.4 },
+  muted: { fontSize: 14, color: Brand.muted },
+  modes: { flexDirection: 'row', borderRadius: 8, borderWidth: 1, borderColor: Brand.line },
+  mode: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: 7, borderWidth: 1.5, borderColor: 'transparent' },
+  modeOn: { backgroundColor: Brand.blueSoft, borderColor: Brand.blue },
+  modeText: { fontSize: 15, color: Brand.ink },
+  modeTextOn: { color: Brand.blue, fontWeight: '700' },
+  month: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  arrow: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderColor: Brand.line, alignItems: 'center', justifyContent: 'center' },
+  monthText: { fontSize: 16, fontWeight: '700', color: Brand.ink },
+  days: { flexDirection: 'row', gap: 8 },
+  day: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: Brand.line },
   dayOn: { backgroundColor: Brand.blue, borderColor: Brand.blue },
   dayFull: { opacity: 0.4 },
-  dayText: { fontSize: 13, color: Brand.ink },
-  dayDate: { fontSize: 12, color: Brand.body },
-  dayTextOn: { color: Brand.surface, fontWeight: '600' },
-  slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  slot: { flexBasis: '30%', flexGrow: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: Brand.line },
+  dayName: { fontSize: 13, color: Brand.body },
+  dayNumber: { fontSize: 18, fontWeight: '700', color: Brand.ink },
+  onText: { color: Brand.surface },
+  label: { fontSize: 15, fontWeight: '700', color: Brand.ink },
+  zone: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: Brand.line },
+  slot: { flexBasis: '46%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 7, borderWidth: 1, borderColor: Brand.line },
   slotOn: { backgroundColor: Brand.blue, borderColor: Brand.blue },
-  slotText: { fontSize: 13, color: Brand.ink },
-  slotTextOn: { color: Brand.surface, fontWeight: '600' },
-  quote: { gap: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: Brand.line },
-  quoteTitle: { fontSize: 15, fontWeight: '700', color: Brand.ink },
-  commission: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: 'hidden' },
-  commissionZero: { color: Brand.green, backgroundColor: Brand.greenSoft },
-  commissionStd: { color: Brand.amber, backgroundColor: Brand.amberSoft },
-  price: { fontSize: 18, fontWeight: '800', color: Brand.ink },
-  book: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 10, backgroundColor: Brand.blue, marginTop: 4 },
-  bookText: { fontSize: 15, fontWeight: '600', color: Brand.surface },
+  slotText: { fontSize: 15, color: Brand.ink },
+  offer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  offerTitle: { fontSize: 18, fontWeight: '700', color: Brand.ink },
+  price: { fontSize: 20, fontWeight: '800', color: Brand.ink },
+  book: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 44, borderRadius: 8, backgroundColor: Brand.blue },
+  bookText: { fontSize: 17, fontWeight: '700', color: Brand.surface },
+  pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  payText: { fontSize: 15, color: Brand.body },
   disabled: { opacity: 0.45 },
 });

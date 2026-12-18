@@ -166,6 +166,10 @@ export const ICON_NAMES = [
   'starFill',
   'sliders',
   'barsUp',
+  'triangle',
+  'pie',
+  'shareNodes',
+  'chatBubble',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

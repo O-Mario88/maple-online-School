@@ -2,24 +2,31 @@ import { Image } from '@/components/picture';
 import * as Linking from 'expo-linking';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { lengthSeconds, VideoSheet } from '@/features/shared/VideoSheet';
+import { DIRECT_REF } from '@/lib/booking';
 import { mockData } from '@/lib/mock';
 import { useTeacherOnline } from '@/lib/presence';
 
-import { Brand } from '../palette';
+import { Brand, CARD_SHADOW } from '../palette';
 import { useTeacherFollow } from './follow';
 
 import { MessageSheet } from './MessageSheet';
+import { firstName } from './TeacherOverview';
 import type { TeacherPage } from './types';
 import { Maple } from '@/constants/maple';
-import { Overlay, Palette } from '@/constants/palette';
+import { Overlay } from '@/constants/palette';
 
-const SCRIPT_FONT = Platform.select({ web: '"Segoe Print", "Bradley Hand", cursive', default: undefined });
+const HERO_HEIGHT = 250;
+const PHOTO_SHARE = '44%';
 
-/** Intro-video banner, then the profile card: photo, name, badges, tags, stats and Follow, Share, Message. */
+/**
+ * The hero of Edwin's mockup (18 Dec 2026): the profile photo, the name with the verified tick and Online now,
+ * the title, the headline figures, Message, Follow and Share; the teacher's photo fills the right with Watch
+ * intro on it. On a phone the photo sits on top and the rest stacks under it.
+ */
 export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
   const follow = useTeacherFollow(t.handle, mockData() == null);
   const online = useTeacherOnline(t.handle, t.online === true, mockData() == null);
@@ -29,10 +36,11 @@ export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
   const intro = t.introLength;
   const canFollow = t.canFollow !== false;
   const canMessage = t.canMessage !== false;
+  const first = firstName(t.name);
 
   // Sharing always sends the direct link, so bookings through it are commission-free.
   const share = async () => {
-    const url = Linking.createURL(`/@${t.handle}`, { queryParams: { ref: 'direct' } });
+    const url = Linking.createURL(`/@${t.handle}`, { queryParams: { ref: DIRECT_REF } });
     try {
       await Share.share({ message: `Book a lesson with ${t.name} on Maple: ${url}`, url });
       setShared(true);
@@ -41,144 +49,121 @@ export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
     }
   };
 
+  // The sample plays its intro in the page's player; a real teacher's video opens at its own address.
+  const watch = () => {
+    if (intro) setWatching(true);
+    else if (t.introUrl) void Linking.openURL(t.introUrl);
+  };
+
+  const photo = t.bannerPhoto ? (
+    <View style={[styles.photo, wide ? styles.photoWide : styles.photoNarrow]}>
+      <Image decorative source={t.bannerPhoto} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
+      {wide ? <LinearGradient colors={[Maple.blueSoft, 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 0.3, y: 0.5 }} style={StyleSheet.absoluteFill} /> : null}
+      {intro || t.introUrl ? (
+        <Pressable style={styles.intro} accessibilityRole="button" accessibilityLabel={intro ? `Watch ${t.name}'s introduction, ${intro}` : `Watch ${t.name}'s introduction`} onPress={watch}>
+          <View style={styles.introPlay}>
+            <Icon name="playFill" size={12} color={Brand.ink} />
+          </View>
+          <Text style={styles.introText}>{intro ? `Watch intro  ·  ${intro}` : 'Watch intro'}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  ) : null;
+
   return (
     <View>
       {intro ? <VideoSheet visible={watching} poster={t.bannerPhoto} title={`${t.name}: introduction`} seconds={lengthSeconds(intro)} onClose={() => setWatching(false)} /> : null}
       {canMessage ? <MessageSheet teacher={t.name} handle={t.handle} live={mockData() == null} visible={writing} onClose={() => setWriting(false)} /> : null}
-      {t.bannerPhoto && intro ? (
-        // The reference banner already shows her quotes and the "Watch my introduction" button.
-        <Pressable style={[styles.banner, wide && styles.bannerPhotoWide]} accessibilityRole="button" accessibilityLabel={`Watch ${t.name}'s introduction, ${intro}`} onPress={() => setWatching(true)}>
-          <Image decorative source={t.bannerPhoto} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={wide ? 'center' : 'left'} />
-        </Pressable>
-      ) : t.bannerPhoto ? (
-        <View style={[styles.banner, wide && styles.bannerPhotoWide]}>
-          <Image decorative source={t.bannerPhoto} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={wide ? 'center' : 'left'} />
-        </View>
-      ) : (
-      <LinearGradient colors={[Palette.amber400, Maple.secondary, Maple.body]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.banner, wide && styles.bannerWide]}>
-        {wide && t.quotes[0] ? <Text style={[styles.quote, styles.quoteLeft, { fontFamily: SCRIPT_FONT }]}>{`“ ${t.quotes[0]} ♡`}</Text> : null}
-        <Text style={styles.bannerFace} accessibilityElementsHidden>
-          👩🏾‍🏫
-        </Text>
-        {intro ? (
-          <Pressable style={styles.intro} accessibilityRole="button" accessibilityLabel={`Watch ${t.name}'s introduction, ${intro}`} onPress={() => setWatching(true)}>
-            <View style={styles.introPlay}>
-              <Icon name="play" size={18} color={Brand.surface} />
-            </View>
-            <Text style={styles.introText}>{`Watch my introduction (${intro})`}</Text>
-          </Pressable>
-        ) : null}
-        {wide && t.quotes[1] ? <Text style={[styles.quote, styles.quoteRight, { fontFamily: SCRIPT_FONT }]}>{`“ ${t.quotes[1]} ♡`}</Text> : null}
-      </LinearGradient>
-      )}
-
-      <View style={[styles.card, wide && styles.cardWide]}>
+      <LinearGradient colors={[Maple.blueSoft, Brand.canvas]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, wide && styles.heroWide]}>
+        {wide ? photo : null}
+        {wide ? null : photo}
         <View style={[styles.identity, wide && styles.identityWide]}>
-          <View style={styles.photoWrap}>
-            <View style={styles.photo}>
-              {t.avatar ? (
-                <Image source={t.avatar} style={styles.fill} contentFit="cover" accessibilityLabel={t.name} />
-              ) : (
-                <Text style={styles.photoFace} accessibilityElementsHidden>
-                  👩🏾
-                </Text>
-              )}
-            </View>
-            {online ? <Text style={styles.online}>● Online now</Text> : null}
+          <View style={[styles.avatar, !wide && styles.avatarNarrow]}>
+            {t.avatar ? <Image source={t.avatar} style={styles.fill} contentFit="cover" accessibilityLabel={t.name} /> : <Icon name="person" size={64} color={Brand.muted} />}
           </View>
-          <View style={styles.flex}>
-            <Text style={styles.name} accessibilityRole="header">{`${t.name}  ✓`}</Text>
-            <Text style={styles.title}>{t.title}</Text>
-            <View style={styles.badges}>
-              {t.badges.map((b) => (
-                <View key={b.label} style={styles.badge}>
-                  <Icon name={b.icon} size={15} color={Brand.blue} />
-                  <Text style={styles.badgeText}>{b.label}</Text>
-                </View>
-              ))}
-            </View>
-            <View style={styles.tags}>
-              {t.tags.map((tag) => (
-                <Text key={tag} style={styles.tag}>
-                  {tag}
-                </Text>
-              ))}
-            </View>
-          </View>
-        </View>
-        <View style={[styles.right, wide && styles.rightWide]}>
-          <View style={styles.stats}>
-            {t.stats.map((s) => (
-              <View key={s.label} style={styles.stat}>
-                <Icon name={s.icon} size={18} color={s.icon === 'star' ? Brand.amber : Brand.blue} />
-                <View>
-                  <Text style={styles.statValue}>{s.value}</Text>
-                  <Text style={styles.statLabel}>{s.label}</Text>
-                </View>
+          <View style={styles.details}>
+            <View style={styles.nameRow}>
+              <Text style={[styles.name, !wide && styles.nameNarrow]} accessibilityRole="header">
+                {t.name}
+              </Text>
+              <View style={styles.verified} accessible accessibilityLabel="Verified by Maple">
+                <Icon name="tick" size={16} color={Brand.surface} strokeWidth={3} />
               </View>
-            ))}
-          </View>
-          <View style={styles.actions}>
-            {canFollow ? (
-              <Pressable style={styles.ghost} onPress={() => void follow.toggle()} accessibilityRole="button">
-                <Text style={styles.ghostText}>{follow.following ? '♥ Following' : '♡ Follow'}</Text>
+              {online ? (
+                <View style={styles.online}>
+                  <View style={styles.onlineDot} />
+                  <Text style={styles.onlineText}>Online now</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.title}>{t.title}</Text>
+            <View style={styles.stats}>
+              {t.stats.map((s, i) => (
+                <View key={s.label} style={[styles.stat, i > 0 && styles.statRule]}>
+                  <Icon name={s.icon} size={24} color={s.icon === 'star' ? Brand.amber : Brand.body} />
+                  <View>
+                    <Text style={styles.statValue}>{s.value}</Text>
+                    <Text style={styles.statLabel}>{s.label}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            <View style={styles.actions}>
+              {canMessage ? (
+                <Pressable style={styles.primary} accessibilityRole="button" onPress={() => setWriting(true)}>
+                  <Icon name="chatBubble" size={18} color={Brand.surface} />
+                  <Text style={styles.primaryText}>{`Message ${first}`}</Text>
+                </Pressable>
+              ) : null}
+              {canFollow ? (
+                <Pressable style={styles.ghost} onPress={() => void follow.toggle()} accessibilityRole="button" accessibilityState={{ selected: follow.following }}>
+                  <Icon name={follow.following ? 'heartFill' : 'heart'} size={18} color={follow.following ? Brand.live : Brand.ink} />
+                  <Text style={styles.ghostText}>{follow.following ? 'Following' : 'Follow'}</Text>
+                </Pressable>
+              ) : null}
+              <Pressable style={styles.ghost} onPress={share} accessibilityRole="button" accessibilityLabel="Share this page">
+                <Icon name="shareNodes" size={18} color={Brand.ink} />
+                <Text style={styles.ghostText}>{shared ? 'Link shared' : 'Share'}</Text>
               </Pressable>
-            ) : null}
-            <Pressable style={styles.ghost} onPress={share} accessibilityRole="button" accessibilityLabel="Share this page">
-              <Text style={styles.ghostTextDark}>{shared ? 'Link shared' : '↗ Share'}</Text>
-            </Pressable>
-            {canMessage ? (
-              <Pressable style={styles.primary} accessibilityRole="button" onPress={() => setWriting(true)}>
-                <Icon name="chat" size={16} color={Brand.surface} />
-                <Text style={styles.primaryText}>Message</Text>
-              </Pressable>
-            ) : null}
+            </View>
           </View>
         </View>
-      </View>
+      </LinearGradient>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   fill: { width: '100%', height: '100%' },
-  banner: { height: 220, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  bannerWide: { height: 300, borderRadius: 20 },
-  // The reference banner keeps its own shape on wide screens so its quotes aren't cut off.
-  bannerPhotoWide: { height: 'auto', aspectRatio: 2045 / 319, borderRadius: 20 },
-  bannerFace: { fontSize: 170, position: 'absolute', bottom: 34 },
-  quote: { position: 'absolute', top: 30, width: 260, fontSize: 24, lineHeight: 32, color: Brand.surface },
-  quoteLeft: { left: 40, transform: [{ rotate: '-6deg' }] },
-  quoteRight: { right: 40, transform: [{ rotate: '4deg' }] },
-  intro: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 16, borderRadius: 999, backgroundColor: Overlay.tint0B1424A60, marginTop: 40 },
-  introPlay: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
-  introText: { fontSize: 14, fontWeight: '600', color: Brand.surface },
-  card: { gap: 20, padding: 20, marginTop: -30, marginHorizontal: 12, borderRadius: 16, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
-  cardWide: { flexDirection: 'row', marginHorizontal: 20, marginTop: -40 },
-  identity: { gap: 16 },
-  identityWide: { flexDirection: 'row', flex: 1 },
-  photoWrap: { alignItems: 'center', gap: 6 },
-  photo: { width: 140, height: 140, borderRadius: 70, borderWidth: 4, borderColor: Brand.surface, backgroundColor: Palette.amber200, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  photoFace: { fontSize: 100 },
-  online: { fontSize: 12, fontWeight: '600', color: Brand.green, backgroundColor: Brand.greenSoft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
-  name: { fontSize: 30, fontWeight: '800', color: Brand.ink, letterSpacing: -0.6 },
-  title: { fontSize: 15, color: Brand.body, marginTop: 2 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 12 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  badgeText: { fontSize: 13, color: Brand.ink },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  tag: { fontSize: 12, color: Brand.ink, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: Brand.canvas, overflow: 'hidden' },
-  right: { gap: 16 },
-  rightWide: { alignItems: 'flex-end' },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, minWidth: 120, borderRadius: 10, borderWidth: 1, borderColor: Brand.line },
-  statValue: { fontSize: 18, fontWeight: '800', color: Brand.ink },
-  statLabel: { fontSize: 11, color: Brand.muted },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  ghost: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: Brand.line },
-  ghostText: { fontSize: 14, fontWeight: '600', color: Brand.blue },
-  ghostTextDark: { fontSize: 14, fontWeight: '600', color: Brand.ink },
-  primary: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 20, borderRadius: 8, backgroundColor: Brand.blue },
-  primaryText: { fontSize: 14, fontWeight: '600', color: Brand.surface },
+  hero: { overflow: 'hidden' },
+  heroWide: { minHeight: HERO_HEIGHT, justifyContent: 'center' },
+  photo: { overflow: 'hidden' },
+  photoWide: { position: 'absolute', top: 0, right: 0, bottom: 0, width: PHOTO_SHARE },
+  photoNarrow: { height: 220 },
+  intro: { position: 'absolute', right: 30, bottom: 20, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, paddingLeft: 8, paddingRight: 16, borderRadius: 12, borderWidth: 1, borderColor: Overlay.whiteA25, backgroundColor: Overlay.tint0B1424A60 },
+  introPlay: { width: 26, height: 26, borderRadius: 13, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center' },
+  introText: { fontSize: 15, fontWeight: '700', color: Brand.surface },
+  identity: { gap: 16, padding: 20 },
+  identityWide: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingVertical: 24, paddingLeft: 70, paddingRight: 20, maxWidth: '58%' },
+  avatar: { width: 160, height: 160, borderRadius: 80, borderWidth: 5, borderColor: Brand.surface, backgroundColor: Brand.canvas, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', ...CARD_SHADOW },
+  avatarNarrow: { width: 120, height: 120, borderRadius: 60, marginTop: -80 },
+  details: { flexShrink: 1, gap: 8 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 6 },
+  name: { fontSize: 40, fontWeight: '800', color: Brand.ink, letterSpacing: -1 },
+  nameNarrow: { fontSize: 30 },
+  verified: { width: 28, height: 28, borderRadius: 14, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
+  online: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: Brand.greenSoft, backgroundColor: Brand.greenSoft },
+  onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Brand.green },
+  onlineText: { fontSize: 13, fontWeight: '600', color: Brand.green },
+  title: { fontSize: 18, color: Brand.body },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginTop: 6 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 18 },
+  statRule: { paddingLeft: 18, borderLeftWidth: 1, borderLeftColor: Brand.line },
+  statValue: { fontSize: 17, fontWeight: '800', color: Brand.ink },
+  statLabel: { fontSize: 13, color: Brand.body },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 },
+  primary: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 20, borderRadius: 8, backgroundColor: Brand.blue },
+  primaryText: { fontSize: 16, fontWeight: '600', color: Brand.surface },
+  ghost: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
+  ghostText: { fontSize: 16, fontWeight: '600', color: Brand.ink },
 });

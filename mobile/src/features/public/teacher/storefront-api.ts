@@ -29,22 +29,24 @@ function tabCount(n: number): string {
 }
 
 function stats(f: Storefront['figures']): TeacherStat[] {
-  const out: TeacherStat[] = [{ value: figure(f.students), label: 'Students taught', icon: 'people' }];
-  if (f.pass_rate != null) out.push({ value: `${f.pass_rate}%`, label: 'Exam pass rate', icon: 'chart' });
-  if (f.reviews > 0) out.push({ value: f.rating.toFixed(1), label: `${f.reviews.toLocaleString('en-US')} ${f.reviews === 1 ? 'review' : 'reviews'}`, icon: 'star' });
-  if (f.countries > 0) out.push({ value: countries(f.countries), label: 'Countries', icon: 'globe' });
+  const out: TeacherStat[] = [{ value: figure(f.students), label: 'students taught', icon: 'people' }];
+  if (f.pass_rate != null) out.push({ value: `${f.pass_rate}%`, label: 'exam pass rate', icon: 'chart' });
+  if (f.reviews > 0) out.push({ value: `${f.rating.toFixed(1)} / 5`, label: `(${f.reviews.toLocaleString('en-US')} ${f.reviews === 1 ? 'review' : 'reviews'})`, icon: 'star' });
+  if (f.countries > 0) out.push({ value: countries(f.countries), label: f.countries === 1 ? 'country' : 'countries', icon: 'globe' });
   return out;
 }
 
-/** The design's tabs; those with a count show only when there is something to count. */
-function tabs(f: Storefront['figures']): string[] {
+const counted = (label: string, n: number): string[] => (n > 0 ? [`${label} (${tabCount(n)})`] : []);
+
+/** The mockup's tabs, each with its count; a tab with nothing behind it is left out. */
+function tabs(s: Storefront, upcoming: number, modes: number): string[] {
   return [
     'Overview',
-    ...(f.courses > 0 ? [`Subjects (${tabCount(f.courses)})`] : []),
-    'Live Classes',
-    ...(f.shorts > 0 ? [`Maple Shorts (${tabCount(f.shorts)})`] : []),
-    ...(f.reviews > 0 ? [`Reviews (${tabCount(f.reviews)})`] : []),
-    'Achievements',
+    ...counted('Live Classes', upcoming),
+    ...counted('Tutoring', modes),
+    ...counted('Courses', s.figures.courses),
+    ...counted('Reviews', s.figures.reviews),
+    ...counted('Achievements', s.credentials.length),
     'About',
   ];
 }
@@ -53,6 +55,16 @@ function tabs(f: Storefront['figures']): string[] {
 export function pageFromStorefront(s: Storefront, base: string = API_URL): TeacherPage {
   const image = (url: string | null) => (url ? { uri: `${base}${url}` } : undefined);
   const tutoring = s.tutoring;
+  const book = booking(tutoring);
+  const upcoming = (s.upcoming ?? []).map((u) => ({
+    key: `${u.kind}-${u.id}`,
+    kind: u.kind,
+    id: u.id,
+    title: u.title,
+    startsAt: u.starts_at,
+    minutes: u.minutes,
+    priceUGX: u.price_minor,
+  }));
   return {
     handle: s.handle,
     name: s.name,
@@ -60,21 +72,24 @@ export function pageFromStorefront(s: Storefront, base: string = API_URL): Teach
     bannerPhoto: image(s.banner_url),
     avatar: image(s.avatar_url),
     online: s.online,
+    ...(s.intro_video_url ? { introUrl: s.intro_video_url } : {}),
     quotes: s.quotes,
     badges: s.badges.map((b) => ({ label: b.label, icon: b.icon as IconName })),
     tags: s.tags,
     stats: stats(s.figures),
-    tabs: tabs(s.figures),
+    tabs: tabs(s, upcoming.length, book.modes.length),
     about: s.about,
     highlights: s.highlights,
     credentials: s.credentials.map((c) => ({ title: c.title, detail: c.detail, icon: c.icon as IconName })),
-    booking: booking(tutoring),
+    booking: book,
+    upcoming,
     courses: s.courses.map((c) => {
       const photo = image(c.photo_url);
       return {
         title: c.title,
         meta: c.meta,
         priceUGX: c.price_ugx,
+        ...(c.lessons > 0 ? { lessons: c.lessons } : {}),
         href: `/courses/${c.slug}` as const,
         ...(photo ? { photo } : {}),
         ...(c.was_ugx != null ? { wasUGX: c.was_ugx } : {}),
@@ -94,13 +109,13 @@ type Tutoring = NonNullable<Storefront['tutoring']>;
 /** The 1:1 and the group class the teacher offers, and the times from their tutoring hours still open for each. */
 function booking(tutoring: Storefront['tutoring']): TeacherPage['booking'] {
   if (!tutoring) return { modes: [], available: false };
-  const modes: BookingMode[] = [{ key: 'one', label: '1:1 Tutoring', title: '1:1 Online Tutoring', priceUGX: tutoring.price_minor, minutes: tutoring.minutes }];
+  const modes: BookingMode[] = [{ key: 'one', label: '1-on-1', title: '1-on-1 tutoring', priceUGX: tutoring.price_minor, minutes: tutoring.minutes }];
   const g = tutoring.group;
   const times = (tutoring.days ?? []).flatMap((d) => d.times);
   // A teacher who runs no group class of their own still offers the group sessions they created.
   const groupSession = times.find((x) => x.session && x.group_seats_left > 0)?.session;
-  if (g) modes.push({ key: 'group', label: 'Group Class', title: `Small Group Class (up to ${g.seats})`, priceUGX: g.price_minor, minutes: g.minutes });
-  else if (groupSession) modes.push({ key: 'group', label: 'Group Class', title: 'Small Group Class', priceUGX: groupSession.price_minor, minutes: groupSession.minutes });
+  if (g) modes.push({ key: 'group', label: 'Group tutoring', title: `Group tutoring (up to ${g.seats})`, priceUGX: g.price_minor, minutes: g.minutes });
+  else if (groupSession) modes.push({ key: 'group', label: 'Group tutoring', title: 'Group tutoring', priceUGX: groupSession.price_minor, minutes: groupSession.minutes });
   const days = tutoring.days?.map((d: NonNullable<Tutoring['days']>[number]) => {
     const sessions = d.times.flatMap((x) => (x.session ? [[x.time, { title: x.session.title, priceUGX: x.session.price_minor, minutes: x.session.minutes }] as const] : []));
     return {

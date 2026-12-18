@@ -130,8 +130,10 @@ ORDER BY r.created_at DESC
 LIMIT 6;
 
 -- name: StorefrontCourses :many
--- The teacher's published catalogue items, most popular first.
-SELECT i.slug, i.kind, i.title, i.meta, i.photo_asset, i.price_ugx, i.was_ugx
+-- The teacher's published catalogue items, most popular first, each with the lessons its outline holds.
+SELECT i.slug, i.kind, i.title, i.meta, i.photo_asset, i.price_ugx, i.was_ugx,
+       COALESCE((SELECT sum((m->>'lesson_count')::int) FROM catalogue_course_pages p, jsonb_array_elements(p.outline) m
+                 WHERE p.item_id = i.id AND m->>'lesson_count' ~ '^[0-9]+$'), 0)::int AS lessons
 FROM catalogue_items i
 WHERE i.teacher_id = $1 AND i.published
 ORDER BY i.popularity DESC, i.id

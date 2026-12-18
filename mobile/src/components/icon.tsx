@@ -8,6 +8,10 @@ import ArrowLeftRightGlyph from 'lucide-react-native/icons/arrow-left-right';
 import ArrowRightGlyph from 'lucide-react-native/icons/arrow-right';
 import ArrowUpGlyph from 'lucide-react-native/icons/arrow-up';
 import ChartBarsUpGlyph from 'lucide-react-native/icons/chart-no-axes-column-increasing';
+import ChartPieGlyph from 'lucide-react-native/icons/chart-pie';
+import MessageCircleGlyph from 'lucide-react-native/icons/message-circle';
+import Share2Glyph from 'lucide-react-native/icons/share-2';
+import TriangleGlyph from 'lucide-react-native/icons/triangle';
 import AtomGlyph from 'lucide-react-native/icons/atom';
 import AudioLinesGlyph from 'lucide-react-native/icons/audio-lines';
 import AwardGlyph from 'lucide-react-native/icons/award';
@@ -331,6 +335,10 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   starFill: { glyph: StarGlyph, filled: true },
   sliders: { glyph: SlidersHorizontalGlyph },
   barsUp: { glyph: ChartBarsUpGlyph },
+  triangle: { glyph: TriangleGlyph },
+  pie: { glyph: ChartPieGlyph },
+  shareNodes: { glyph: Share2Glyph },
+  chatBubble: { glyph: MessageCircleGlyph },
 };
 
 interface IconProps {

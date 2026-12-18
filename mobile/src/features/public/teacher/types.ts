@@ -66,6 +66,20 @@ export interface TeacherCourse {
   href?: Href;
 }
 
+/** A session on the page a visitor can join: an open group tutoring session or a live class the teacher hosts. */
+export interface UpcomingSession {
+  key: string;
+  kind: 'group' | 'live';
+  /** In a real build, the tutoring session's or the open class's id. */
+  id?: number;
+  title: string;
+  /** When it starts (ISO, with its offset); the page shows it in East Africa Time. */
+  startsAt: string;
+  minutes: number;
+  /** 0 for a free live class. */
+  priceUGX: number;
+}
+
 export interface TeacherShort {
   id: string;
   photo?: Picture;
@@ -92,6 +106,8 @@ export interface TeacherPage {
   online?: boolean;
   /** The intro video's length; without one there is no intro to watch. */
   introLength?: string;
+  /** In a real build, the teacher's intro video, opened from Watch intro. */
+  introUrl?: string;
   quotes: readonly string[];
   badges: readonly TeacherPoint[];
   tags: readonly string[];
@@ -109,6 +125,8 @@ export interface TeacherPage {
     available?: boolean;
   };
   courses: readonly TeacherCourse[];
+  /** What a visitor can join next, soonest first. */
+  upcoming?: readonly UpcomingSession[];
   shorts: readonly TeacherShort[];
   reviews: readonly TeacherReview[];
   rating: number;

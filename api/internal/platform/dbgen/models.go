@@ -6522,6 +6522,26 @@ type SharedConcernReport struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type ShortComment struct {
+	ID        int64
+	ShortID   string
+	UserID    int64
+	Body      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type ShortReaction struct {
+	ShortID   string
+	UserID    int64
+	Value     int16
+	UpdatedAt pgtype.Timestamptz
+}
+
+type ShortView struct {
+	ShortID string
+	Views   int64
+}
+
 type SiteAsset struct {
 	Key         string
 	ContentType string
@@ -7447,6 +7467,11 @@ type TutoringSession struct {
 	Currency   string
 	Open       bool
 	CreatedAt  pgtype.Timestamptz
+}
+
+type UserPresence struct {
+	UserID int64
+	SeenAt pgtype.Timestamptz
 }
 
 type UserSidebarPreference struct {

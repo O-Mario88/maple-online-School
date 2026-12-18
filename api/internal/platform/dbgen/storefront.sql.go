@@ -158,7 +158,9 @@ func (q *Queries) StorefrontByUser(ctx context.Context, userID int64) (Storefron
 }
 
 const storefrontCourses = `-- name: StorefrontCourses :many
-SELECT i.slug, i.kind, i.title, i.meta, i.photo_asset, i.price_ugx, i.was_ugx
+SELECT i.slug, i.kind, i.title, i.meta, i.photo_asset, i.price_ugx, i.was_ugx,
+       COALESCE((SELECT sum((m->>'lesson_count')::int) FROM catalogue_course_pages p, jsonb_array_elements(p.outline) m
+                 WHERE p.item_id = i.id AND m->>'lesson_count' ~ '^[0-9]+$'), 0)::int AS lessons
 FROM catalogue_items i
 WHERE i.teacher_id = $1 AND i.published
 ORDER BY i.popularity DESC, i.id
@@ -173,9 +175,10 @@ type StorefrontCoursesRow struct {
 	PhotoAsset pgtype.Text
 	PriceUgx   int64
 	WasUgx     pgtype.Int8
+	Lessons    int32
 }
 
-// The teacher's published catalogue items, most popular first.
+// The teacher's published catalogue items, most popular first, each with the lessons its outline holds.
 func (q *Queries) StorefrontCourses(ctx context.Context, teacherID pgtype.Int8) ([]StorefrontCoursesRow, error) {
 	rows, err := q.db.Query(ctx, storefrontCourses, teacherID)
 	if err != nil {
@@ -193,6 +196,7 @@ func (q *Queries) StorefrontCourses(ctx context.Context, teacherID pgtype.Int8) 
 			&i.PhotoAsset,
 			&i.PriceUgx,
 			&i.WasUgx,
+			&i.Lessons,
 		); err != nil {
 			return nil, err
 		}
