@@ -291,7 +291,9 @@ func (s *seeder) seedMemberships() error {
 	}
 	rows, err := s.pool.Query(s.ctx, `
 		SELECT c.institution_id, c.teacher_id, 'class_teacher' FROM classes_class c
-		UNION SELECT c.institution_id, e.student_id, 'student' FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id`)
+		UNION SELECT c.institution_id, e.student_id, 'student' FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+		-- The schools' own order, so someone at two schools is first a member of the first on every seed.
+		ORDER BY 1, 2, 3`)
 	if err != nil {
 		return err
 	}
