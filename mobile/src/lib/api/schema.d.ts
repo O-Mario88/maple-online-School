@@ -19701,11 +19701,14 @@ export interface paths {
         };
         /**
          * The signed-in account's academic context
-         * @description Which curriculum, version, education level, class, school and term the account's academic requests are for, worked out on the server from its own records (docs/global-curriculum-spec.md §5): its own set-up's curriculum unless it names another of its own, at its school where it has a class there. Residence and time zone are the account's, apart from the curriculum. With no curriculum, or several and none chosen, it is 409 choose_curriculum and nothing academic is shown.
+         * @description Which curriculum, version, education level, class, school and term the account's academic requests are for, worked out on the server from its own records (docs/global-curriculum-spec.md §5): its own set-up's curriculum unless it names another of its own, at its school where it has a class there. Residence and time zone are the account's, apart from the curriculum. With no curriculum, or several and none chosen, it is 409 choose_curriculum and nothing academic is shown. A parent's page names a child with learner: the context is then that child's, for an approved guardian only (404 otherwise).
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description An approved child's user id, whose context a parent's page reads. */
+                    learner?: number;
+                };
                 header?: {
                     /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
                     "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
@@ -19726,6 +19729,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
                 /** @description The account has no curriculum yet, or several with none chosen (code choose_curriculum) */
                 409: {
                     headers: {

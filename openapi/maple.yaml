@@ -7431,15 +7431,22 @@ paths:
         worked out on the server from its own records (docs/global-curriculum-spec.md §5): its own set-up's
         curriculum unless it names another of its own, at its school where it has a class there. Residence and time
         zone are the account's, apart from the curriculum. With no curriculum, or several and none chosen, it is 409
-        choose_curriculum and nothing academic is shown.
+        choose_curriculum and nothing academic is shown. A parent's page names a child with learner: the context
+        is then that child's, for an approved guardian only (404 otherwise).
       parameters:
         - $ref: "#/components/parameters/CurriculumSelection"
+        - name: learner
+          in: query
+          required: false
+          description: An approved child's user id, whose context a parent's page reads.
+          schema: { type: integer, format: int64 }
       responses:
         "200":
           description: The academic context
           content: { application/json: { schema: { $ref: "#/components/schemas/AcademicContext" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: The account has no curriculum yet, or several with none chosen (code choose_curriculum)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }

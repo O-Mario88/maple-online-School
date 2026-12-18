@@ -8,6 +8,7 @@ import { useMemo, useRef } from 'react';
 import { Linking } from 'react-native';
 
 import type { HubOps } from '@/features/learner/live/useLiveHub';
+import { useChosenChildLearner } from '@/features/parent/frame-api';
 import { api, API_URL } from '@/lib/api/client';
 import { collectPages } from '@/lib/api/pages';
 import { newIdempotencyKey } from '@/lib/api/use-submit';
@@ -156,7 +157,9 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
   const openClasses = useOpenClasses(addDays(today, -RANGE_DAYS), addDays(today, RANGE_DAYS));
   const reminders = useReminders();
   // The title names the learner's timetable; without the context the hub still opens, with its general title.
-  const curriculum = useMyCurriculum();
+  // A parent's hub names the timetable of the child chosen in the top bar.
+  const child = useChosenChildLearner();
+  const curriculum = useMyCurriculum(child.learner, !child.waiting);
   const queries = [live, campSessions, camps, tutors, bookings, credits, openClasses, reminders];
   const hub = useMemo(
     () =>
