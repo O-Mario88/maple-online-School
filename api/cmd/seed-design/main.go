@@ -690,6 +690,11 @@ func run() error {
 		return fmt.Errorf("the classes work is set for: %w", err)
 	}
 	fmt.Printf("Set %d pieces of work for the classes of the learners who handed them in.\n", linked)
+	handed, err := handInClassWork(ctx, pool, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the rest of the classes' hand-ins: %w", err)
+	}
+	fmt.Printf("Handed in and marked the teacher's due work for %d more learners in the classes it is set for.\n", handed)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

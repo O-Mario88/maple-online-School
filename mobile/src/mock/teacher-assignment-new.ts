@@ -247,6 +247,18 @@ export const assignmentBuilder = {
       dueInDays: 14,
       dueTime: '17:00',
     },
+    // The quiz Sarah marked on time, which Earnings' On-Time Delivery badge counts (its seed stores the hand-ins).
+    {
+      title: 'Quadratic Equations Check',
+      instructions: 'Solve each equation and show your working.',
+      maxScore: 20,
+      published: true,
+      format: 'quiz',
+      requireViva: false,
+      rubricCount: 0,
+      dueInDays: -11,
+      dueTime: '17:00',
+    },
   ] as SampleAssignmentCard[],
 };
 
