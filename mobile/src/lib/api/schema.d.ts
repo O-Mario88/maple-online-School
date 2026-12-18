@@ -15642,6 +15642,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/children/{id}/term-progress/": {
+        parameters: {
+            query?: {
+                /** @description A term of the child's school (default the one under way) */
+                term?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** Fees & learning progress: the child's term from their records (an approved parent or guardian) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description A term of the child's school (default the one under way) */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The child's term */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermProgress"];
+                    };
+                };
+                /** @description Not a child or term id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parent/progress/": {
         parameters: {
             query?: never;
@@ -36904,6 +36959,219 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoices/{id}/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** An invoice's settled payments, newest first (the learner, their approved parents, finance staff) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentPage"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** The invoice as a PDF (the learner, their approved parents, finance staff) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description An A4 PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/receipts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** Every receipt of an invoice as one PDF (the learner, their approved parents, finance staff) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description An A4 PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{id}/receipt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A settled payment's receipt as a PDF (the learner, their approved parents, finance staff) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description An A4 PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/students/{id}/statement/pdf/": {
+        parameters: {
+            query: {
+                school: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A student's fees statement at a school as a PDF (the student, their approved parents, finance staff) */
+        get: {
+            parameters: {
+                query: {
+                    school: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description An A4 PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/students/{id}/ledger/": {
         parameters: {
             query: {
@@ -54346,6 +54614,38 @@ export interface components {
             credit_minor: number;
             /** Format: int64 */
             balance_minor: number;
+        };
+        /** @description What the child did with a term, from their records: live classes held for them and attended, Skill Tree skills mastered in it, marked work passed (at the mastery policy's pass mark) out of all marked, textbooks finished, and the subject whose mark rose most with a topic to ask them about. */
+        TermProgress: {
+            /** Format: int64 */
+            child_id: number;
+            /** @description The child's first name */
+            child_name: string;
+            term: components["schemas"]["TermRef"];
+            /** @description The school's terms */
+            terms: components["schemas"]["TermRef"][];
+            live_attended: number;
+            live_held: number;
+            skills_mastered: number;
+            assignments_passed: number;
+            assignments_marked: number;
+            books_read: number;
+            highlight: {
+                subject: string;
+                from_pct: number;
+                to_pct: number;
+            } | null;
+            /** @description Empty when there's no recent passed work to ask about */
+            home_prompt: string;
+        };
+        TermRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
         };
         Statement: {
             /** Format: int64 */

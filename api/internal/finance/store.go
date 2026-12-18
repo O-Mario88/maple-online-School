@@ -947,3 +947,28 @@ func optTime(t pgtype.Timestamptz) *time.Time {
 	}
 	return &t.Time
 }
+
+// InvoicePayments are an invoice's settled payments, newest first.
+func (s *PostgresStore) InvoicePayments(ctx context.Context, invoice int64) ([]Payment, error) {
+	rows, err := s.q.InvoicePayments(ctx, pgtype.Int8{Int64: invoice, Valid: true})
+	if err != nil {
+		return nil, fmt.Errorf("invoice payments: %w", err)
+	}
+	out := make([]Payment, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, toPayment(dbgen.GetPaymentRow(r)))
+	}
+	return out, nil
+}
+
+// StatementNames are the learner and school a printed statement names.
+func (s *PostgresStore) StatementNames(ctx context.Context, school, student int64) (string, string, error) {
+	r, err := s.q.StatementNames(ctx, dbgen.StatementNamesParams{StudentID: student, SchoolID: school})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", ErrNotFound
+	}
+	if err != nil {
+		return "", "", fmt.Errorf("statement names: %w", err)
+	}
+	return r.StudentName, r.SchoolName, nil
+}

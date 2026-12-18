@@ -1,0 +1,100 @@
+package mastery
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+)
+
+// The parent's Fees & learning progress page shows the child's term from their records (Edwin, 18 Dec 2026): the live
+// classes they came to, the skills they have mastered, the work they passed, the books they finished and the subject
+// whose mark rose most this term.
+func TestTheParentsTermProgressComesFromTheChildsTerm(t *testing.T) {
+	iw := newIntelWorld(t)
+	ctx := context.Background()
+	var school, subject int64
+	if err := iw.w.Pool.QueryRow(ctx, `SELECT c.institution_id, s.subject_id FROM classes_class c
+		JOIN institutions_institutionsubject s ON s.id = c.institution_subject_id WHERE c.id = $1`, iw.class).Scan(&school, &subject); err != nil {
+		t.Fatal(err)
+	}
+	var term, earlier int64
+	if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO scheduling_academicterm (name, start_date, end_date, is_active, institution_id)
+		VALUES ('Term 3 2026', current_date - 30, current_date + 30, true, $1) RETURNING id`, school).Scan(&term); err != nil {
+		t.Fatal(err)
+	}
+	if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO scheduling_academicterm (name, start_date, end_date, is_active, institution_id)
+		VALUES ('Term 2 2026', current_date - 150, current_date - 60, false, $1) RETURNING id`, school).Scan(&earlier); err != nil {
+		t.Fatal(err)
+	}
+	// The subject's mark this term: 62 three weeks ago, 78 now.
+	var grade int64
+	if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, student_id, term_id, subject_id)
+		VALUES (62, 62, 62, now(), $1, $2, $3, $4) RETURNING id`, iw.class, iw.learner, term, subject).Scan(&grade); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`UPDATE grading_subjectgrade_history SET recorded_at = now() - interval '21 days' WHERE subjectgrade_id = $1`,
+		`UPDATE grading_subjectgrade SET total_score = 78 WHERE id = $1`,
+	} {
+		if _, err := iw.w.Pool.Exec(ctx, q, grade); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM grading_subjectgrade WHERE id = $1`, grade)
+		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM scheduling_academicterm WHERE id = ANY($1)`, []int64{term, earlier})
+	})
+
+	path := fmt.Sprintf("/api/v1/parent/children/%d/term-progress/", iw.learner)
+	code, body := iw.w.Call(iw.parent, http.MethodGet, path, nil)
+	if code != http.StatusOK {
+		t.Fatalf("term progress = %d %v", code, body)
+	}
+	want := map[string]float64{
+		"live_attended": 1, "live_held": 1, "skills_mastered": 1, "assignments_passed": 1, "assignments_marked": 2, "books_read": 0,
+	}
+	for k, v := range want {
+		if got := number(t, body, k); got != v {
+			t.Errorf("%s = %v, want %v", k, got, v)
+		}
+	}
+	if tm, _ := body["term"].(map[string]any); tm["name"] != "Term 3 2026" || number(t, tm, "id") != float64(term) {
+		t.Errorf("term = %v, want the one under way", body["term"])
+	}
+	if terms, _ := body["terms"].([]any); len(terms) != 2 {
+		t.Errorf("terms = %v, want both of the school's", body["terms"])
+	}
+	h, _ := body["highlight"].(map[string]any)
+	if h["subject"] != iw.subjectName || number(t, h, "from_pct") != 62 || number(t, h, "to_pct") != 78 {
+		t.Errorf("highlight = %v, want %s from 62 to 78", h, iw.subjectName)
+	}
+	// The prompt names the topic of the child's latest passed work in that subject, and no made-up pronoun.
+	if p, _ := body["home_prompt"].(string); p != "Ask Test to walk you through Measurement." {
+		t.Errorf("home prompt = %q", p)
+	}
+
+	// An earlier term has none of this term's work.
+	_, before := iw.w.Call(iw.parent, http.MethodGet, fmt.Sprintf("%s?term=%d", path, earlier), nil)
+	if number(t, before, "live_held") != 0 || number(t, before, "assignments_marked") != 0 || before["highlight"] != nil {
+		t.Errorf("an earlier term = %v", before)
+	}
+
+	// Another parent gets nothing; nor does a term of another school.
+	stranger := iw.w.Person("parent", "", 0)
+	if code, _ := iw.w.Call(stranger, http.MethodGet, path, nil); code != http.StatusForbidden {
+		t.Errorf("another parent = %d", code)
+	}
+	other := iw.w.School("Another school")
+	var theirs int64
+	if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO scheduling_academicterm (name, start_date, end_date, is_active, institution_id)
+		VALUES ('Term 3 2026', current_date - 30, current_date + 30, true, $1) RETURNING id`, other).Scan(&theirs); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM scheduling_academicterm WHERE id = $1`, theirs)
+	})
+	if code, _ := iw.w.Call(iw.parent, http.MethodGet, fmt.Sprintf("%s?term=%d", path, theirs), nil); code != http.StatusNotFound {
+		t.Errorf("another school's term = %d", code)
+	}
+}

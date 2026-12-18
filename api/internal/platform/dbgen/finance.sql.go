@@ -736,6 +736,79 @@ func (q *Queries) InvoiceLines(ctx context.Context, invoiceIds []int64) ([]FinIn
 	return items, nil
 }
 
+const invoicePayments = `-- name: InvoicePayments :many
+SELECT p.id, p.school_id, p.student_id, u.full_name AS student_name, p.invoice_id, p.amount_minor, p.currency, p.method,
+       p.status, p.payer_phone, p.provider, p.provider_reference, p.failure_reason, p.receipt_number,
+       p.created_at, p.completed_at, s.name AS school_name, COALESCE(i.number, '')::text AS invoice_number
+FROM fin_payments p
+JOIN accounts_user u ON u.id = p.student_id
+JOIN institutions_institution s ON s.id = p.school_id
+LEFT JOIN fin_invoices i ON i.id = p.invoice_id
+WHERE p.invoice_id = $1 AND p.status = 'successful'
+ORDER BY coalesce(p.completed_at, p.created_at) DESC, p.id DESC
+`
+
+type InvoicePaymentsRow struct {
+	ID                int64
+	SchoolID          int64
+	StudentID         int64
+	StudentName       string
+	InvoiceID         pgtype.Int8
+	AmountMinor       int64
+	Currency          string
+	Method            string
+	Status            string
+	PayerPhone        string
+	Provider          string
+	ProviderReference pgtype.Text
+	FailureReason     string
+	ReceiptNumber     pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+	CompletedAt       pgtype.Timestamptz
+	SchoolName        string
+	InvoiceNumber     string
+}
+
+// An invoice's settled payments, newest first: the history and receipts its family sees.
+func (q *Queries) InvoicePayments(ctx context.Context, invoiceID pgtype.Int8) ([]InvoicePaymentsRow, error) {
+	rows, err := q.db.Query(ctx, invoicePayments, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InvoicePaymentsRow{}
+	for rows.Next() {
+		var i InvoicePaymentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SchoolID,
+			&i.StudentID,
+			&i.StudentName,
+			&i.InvoiceID,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.Method,
+			&i.Status,
+			&i.PayerPhone,
+			&i.Provider,
+			&i.ProviderReference,
+			&i.FailureReason,
+			&i.ReceiptNumber,
+			&i.CreatedAt,
+			&i.CompletedAt,
+			&i.SchoolName,
+			&i.InvoiceNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const invoicePendingMinor = `-- name: InvoicePendingMinor :one
 SELECT COALESCE(sum(amount_minor), 0)::bigint FROM fin_payments
 WHERE invoice_id = $1 AND status = 'pending' AND created_at > $2
@@ -1829,6 +1902,29 @@ type SetPaymentProviderReferenceParams struct {
 func (q *Queries) SetPaymentProviderReference(ctx context.Context, arg SetPaymentProviderReferenceParams) error {
 	_, err := q.db.Exec(ctx, setPaymentProviderReference, arg.ID, arg.ProviderReference)
 	return err
+}
+
+const statementNames = `-- name: StatementNames :one
+SELECT u.full_name AS student_name, s.name AS school_name
+FROM accounts_user u, institutions_institution s WHERE u.id = $1 AND s.id = $2
+`
+
+type StatementNamesParams struct {
+	StudentID int64
+	SchoolID  int64
+}
+
+type StatementNamesRow struct {
+	StudentName string
+	SchoolName  string
+}
+
+// The learner and school a printed statement names.
+func (q *Queries) StatementNames(ctx context.Context, arg StatementNamesParams) (StatementNamesRow, error) {
+	row := q.db.QueryRow(ctx, statementNames, arg.StudentID, arg.SchoolID)
+	var i StatementNamesRow
+	err := row.Scan(&i.StudentName, &i.SchoolName)
+	return i, err
 }
 
 const studentStatement = `-- name: StudentStatement :many

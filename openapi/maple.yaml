@@ -5853,6 +5853,21 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPortfolio" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/parent/children/{id}/term-progress/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: term, in: query, description: A term of the child's school (default the one under way), schema: { type: integer, format: int64 } }
+    get:
+      summary: "Fees & learning progress: the child's term from their records (an approved parent or guardian)"
+      responses:
+        "200":
+          description: The child's term
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TermProgress" }
+        "400": { description: Not a child or term id }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/parent/progress/:
     get:
       summary: The signed-in parent's report of each approved child's progress
@@ -13437,6 +13452,57 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Statement" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/invoices/{id}/payments/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: An invoice's settled payments, newest first (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: The payments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentPage" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/invoices/{id}/pdf/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The invoice as a PDF (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/invoices/{id}/receipts/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: Every receipt of an invoice as one PDF (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/payments/{id}/receipt/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: A settled payment's receipt as a PDF (the learner, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/students/{id}/statement/pdf/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }, { name: school, in: query, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: A student's fees statement at a school as a PDF (the student, their approved parents, finance staff)
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/finance/students/{id}/ledger/:
     parameters:
@@ -26730,6 +26796,41 @@ components:
         debit_minor: { type: integer, format: int64 }
         credit_minor: { type: integer, format: int64 }
         balance_minor: { type: integer, format: int64 }
+    TermProgress:
+      type: object
+      description: >-
+        What the child did with a term, from their records: live classes held for them and attended, Skill Tree
+        skills mastered in it, marked work passed (at the mastery policy's pass mark) out of all marked, textbooks
+        finished, and the subject whose mark rose most with a topic to ask them about.
+      required: [child_id, child_name, term, terms, live_attended, live_held, skills_mastered, assignments_passed, assignments_marked, books_read, highlight, home_prompt]
+      properties:
+        child_id: { type: integer, format: int64 }
+        child_name: { type: string, description: The child's first name }
+        term: { $ref: "#/components/schemas/TermRef" }
+        terms: { type: array, description: The school's terms, newest first, items: { $ref: "#/components/schemas/TermRef" } }
+        live_attended: { type: integer }
+        live_held: { type: integer }
+        skills_mastered: { type: integer }
+        assignments_passed: { type: integer }
+        assignments_marked: { type: integer }
+        books_read: { type: integer }
+        highlight:
+          type: object
+          nullable: true
+          required: [subject, from_pct, to_pct]
+          properties:
+            subject: { type: string }
+            from_pct: { type: number }
+            to_pct: { type: number }
+        home_prompt: { type: string, description: "Empty when there's no recent passed work to ask about" }
+    TermRef:
+      type: object
+      required: [id, name, start, end]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
     Statement:
       type: object
       required: [school, student, balance_minor, lines]
