@@ -11,10 +11,12 @@ import (
 // commitment score as near its 92% as those badges allow.
 func TestTeachingImpactPlanEarnsTheDesignsBadges(t *testing.T) {
 	now := time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC)
-	p := teachingImpactPlan(now, 28)
+	// The design's register: 10:00 on 29 Oct in Kampala, 25 of its 28 came.
+	register := time.Date(2026, 10, 29, 10, 0, 0, 0, eat)
+	p := teachingImpactPlan(now, 28, impactSession{start: register, present: 25})
 	window := now.AddDate(0, 0, -42)
 	var recent, present, places int
-	for _, s := range p.sessions {
+	for _, s := range append([]impactSession{{start: p.register, present: 25}}, p.sessions...) {
 		if s.start.After(now) {
 			t.Fatalf("a session in the future: %v", s.start)
 		}
@@ -45,6 +47,23 @@ func TestTeachingImpactPlanEarnsTheDesignsBadges(t *testing.T) {
 	}
 	if len(p.grades) == 0 {
 		t.Error("On-Time Delivery needs marking in the window")
+	}
+}
+
+// The Attendance page opens the teacher's latest class, so the design's register becomes it, at its own time of day.
+func TestTheRegistersClassIsTheTeachersLatest(t *testing.T) {
+	now := time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC)
+	p := teachingImpactPlan(now, 28, impactSession{start: time.Date(2026, 10, 29, 10, 0, 0, 0, eat), present: 25})
+	if p.register.After(now) {
+		t.Fatalf("the register's class is in the future: %v", p.register)
+	}
+	for _, s := range p.sessions {
+		if !s.start.Before(p.register) {
+			t.Errorf("a class at %v is later than the register's at %v", s.start, p.register)
+		}
+	}
+	if at := p.register.In(eat); at.Hour() != 10 || at.Minute() != 0 || at.Day() != 16 {
+		t.Errorf("the register's class moves to 16 Dec at 10:00 in Kampala, got %v", at)
 	}
 }
 

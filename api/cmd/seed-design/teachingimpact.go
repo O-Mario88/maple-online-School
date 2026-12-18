@@ -6,7 +6,9 @@ package main
 // each, and a quiz marked within two days of its due date. The design's own figures don't hold together (all four
 // badges with a 92% score that averages 98, 94 and 100), so the seed follows the badges: every class held, every
 // mark on time and attendance just over the 80% High Engagement needs, which scores 93%. The term goal is the one
-// the design shows, about a fifth above the sample month's total.
+// the design shows, about a fifth above the sample month's total. The Attendance page opens the teacher's latest
+// class, so the class whose register its design shows (seeded by seedClassRegister) becomes the latest of the
+// twelve, at its own time of day, and the others are held before it.
 
 import (
 	"context"
@@ -51,26 +53,32 @@ type impactGrade struct {
 }
 
 type impactPlan struct {
+	// register is when the register's class is moved to: the first of impactDaysAgo, at its own time of day.
+	register time.Time
 	sessions []impactSession
 	grades   []impactGrade
 }
 
-// teachingImpactPlan is what the seed stores at now for a class of learners.
-func teachingImpactPlan(now time.Time, learners int) impactPlan {
+// teachingImpactPlan is what the seed stores at now for a class of learners, beside its register's class.
+func teachingImpactPlan(now time.Time, learners int, register impactSession) impactPlan {
 	day := time.Date(now.Year(), now.Month(), now.Day(), 11, 0, 0, 0, time.UTC) // 14:00 in Kampala
+	on := day.AddDate(0, 0, -impactDaysAgo[0]).In(eat)
+	clock := register.start.In(eat)
+	p := impactPlan{register: time.Date(on.Year(), on.Month(), on.Day(), clock.Hour(), clock.Minute(), 0, 0, eat).UTC()}
+	others := impactDaysAgo[1:]
 	recent := 0
-	for _, d := range impactDaysAgo {
+	for _, d := range others {
 		if d <= impactWindow {
 			recent++
 		}
 	}
-	var p impactPlan
-	for i, d := range impactDaysAgo {
-		present := impactPresent / recent
-		if i < impactPresent%recent {
+	rest := max(0, impactPresent-register.present)
+	for i, d := range others {
+		present := rest / recent
+		if i < rest%recent {
 			present++
 		}
-		p.sessions = append(p.sessions, impactSession{topic: impactTopics[i%len(impactTopics)], start: day.AddDate(0, 0, -d), present: min(present, learners)})
+		p.sessions = append(p.sessions, impactSession{topic: impactTopics[(i+1)%len(impactTopics)], start: day.AddDate(0, 0, -d), present: min(present, learners)})
 	}
 	due := day.AddDate(0, 0, -11).Add(3 * time.Hour)
 	for range min(impactMarked, learners) {
@@ -109,15 +117,15 @@ func seedTeachingImpact(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 	}
 	held := 0
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		var teacherID, class int64
+		var teacherID int64
 		if err := tx.QueryRow(ctx, `SELECT id FROM accounts_user WHERE email = $1`, teacherEmail).Scan(&teacherID); err != nil {
 			return fmt.Errorf("find design teacher %s: %w", teacherEmail, err)
 		}
-		if err := tx.QueryRow(ctx, `SELECT c.id FROM classes_class c WHERE c.teacher_id = $1 AND c.is_published
-			ORDER BY (SELECT count(*) FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active') DESC, c.id
-			LIMIT 1`, teacherID).Scan(&class); err != nil {
-			return fmt.Errorf("the design teacher's class: %w", err)
+		reg, err := heldRegisterOf(ctx, tx, teacherID)
+		if err != nil {
+			return err
 		}
+		class := reg.class
 		rows, err := tx.Query(ctx, `SELECT student_id FROM classes_classenrollment WHERE enrolled_class_id = $1 AND status = 'active' ORDER BY student_id`, class)
 		if err != nil {
 			return fmt.Errorf("the class's learners: %w", err)
@@ -129,7 +137,10 @@ func seedTeachingImpact(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 		if err := clearTeachingImpact(ctx, tx, teacherID); err != nil {
 			return err
 		}
-		plan := teachingImpactPlan(now, len(learners))
+		plan := teachingImpactPlan(now, len(learners), impactSession{start: reg.start, present: reg.present})
+		if err := moveRegisterClass(ctx, tx, reg, plan.register); err != nil {
+			return err
+		}
 		for i, s := range plan.sessions {
 			if err := storeImpactSession(ctx, tx, class, i, s, learners); err != nil {
 				return err
@@ -146,6 +157,45 @@ func seedTeachingImpact(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 		return nil
 	})
 	return held, err
+}
+
+// heldRegister is the class whose register the Attendance design shows, as seedClassRegister stored it.
+type heldRegister struct {
+	class, session, lesson int64
+	start                  time.Time
+	present                int
+}
+
+func heldRegisterOf(ctx context.Context, tx pgx.Tx, teacher int64) (heldRegister, error) {
+	var r heldRegister
+	err := tx.QueryRow(ctx, `SELECT c.id, s.id, l.id, s.scheduled_start,
+			(SELECT count(*) FROM lessons_lessonattendance a WHERE a.lesson_id = l.id AND a.status IN ('present', 'late'))
+		FROM live_sessions_livesession s JOIN lessons_lesson l ON l.id = s.lesson_id JOIN classes_class c ON c.id = l.parent_class_id
+		WHERE c.teacher_id = $1 AND s.meeting_link LIKE $2 || '%' ORDER BY s.id LIMIT 1`, teacher, registerLinkPrefix).
+		Scan(&r.class, &r.session, &r.lesson, &r.start, &r.present)
+	if err != nil {
+		return r, fmt.Errorf("the design teacher's register class (seed the register first): %w", err)
+	}
+	return r, nil
+}
+
+// moveRegisterClass moves the register's class, with when its learners came, left and were marked, to start at.
+func moveRegisterClass(ctx context.Context, tx pgx.Tx, r heldRegister, at time.Time) error {
+	shift := at.Sub(r.start)
+	if shift == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE live_sessions_livesession SET scheduled_start = $2 WHERE id = $1`, r.session, at); err != nil {
+		return fmt.Errorf("move the register's class: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE live_class_register SET joined_at = joined_at + $2::interval, left_at = left_at + $2::interval,
+		set_at = set_at + $2::interval WHERE session_id = $1`, r.session, shift); err != nil {
+		return fmt.Errorf("move the register's times: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE lessons_lessonattendance SET recorded_at = recorded_at + $2::interval WHERE lesson_id = $1`, r.lesson, shift); err != nil {
+		return fmt.Errorf("move the register's attendance: %w", err)
+	}
+	return nil
 }
 
 // clearTeachingImpact removes what the seed stored before: its live classes with their lessons and attendance,

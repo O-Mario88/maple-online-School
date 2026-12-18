@@ -420,6 +420,9 @@ func registerClass(ctx context.Context, tx pgx.Tx, r registerSeed, teacher, scho
 }
 
 // registerSession is the class's lesson on the sample's day and its live class, held and over.
+// registerLinkPrefix marks the register's live class, which the teaching impact moves to be the latest.
+const registerLinkPrefix = "https://meet.maple.test/register-"
+
 func registerSession(ctx context.Context, tx pgx.Tx, r registerSeed, class int64) (int64, int64, error) {
 	var lesson int64
 	err := tx.QueryRow(ctx, `SELECT id FROM lessons_lesson WHERE parent_class_id = $1 AND title = $2 AND scheduled_at = $3`,
@@ -437,7 +440,7 @@ func registerSession(ctx context.Context, tx pgx.Tx, r registerSeed, class int64
 		VALUES ($1, $2, $3, $4, $5, $5, 'completed', 'none', $6)
 		ON CONFLICT (lesson_id) DO UPDATE SET scheduled_start = EXCLUDED.scheduled_start, duration_minutes = EXCLUDED.duration_minutes,
 		  enrolled_count = EXCLUDED.enrolled_count, capacity = EXCLUDED.capacity, status = 'completed'
-		RETURNING id`, fmt.Sprintf("https://meet.maple.test/register-%d", lesson), liveProvider, r.start, r.minutes, len(r.learners), lesson).Scan(&session); err != nil {
+		RETURNING id`, fmt.Sprintf("%s%d", registerLinkPrefix, lesson), liveProvider, r.start, r.minutes, len(r.learners), lesson).Scan(&session); err != nil {
 		return 0, 0, fmt.Errorf("the live class: %w", err)
 	}
 	return session, lesson, nil
