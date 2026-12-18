@@ -43,7 +43,9 @@ func NewRouter(opts Options) (http.Handler, error) {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: opts.CORSOrigins,
 		AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
-		AllowedHeaders: []string{"Authorization", "Content-Type", "Idempotency-Key", "X-Maple-School"},
+		AllowedHeaders: []string{"Authorization", "Content-Type", "Idempotency-Key", "If-Match", "X-Maple-School"},
+		// Menu saves read the revision back from the ETag as well as the body.
+		ExposedHeaders: []string{"ETag"},
 		MaxAge:         300,
 	}))
 
