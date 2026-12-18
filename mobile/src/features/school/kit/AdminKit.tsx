@@ -15,28 +15,10 @@ import type { NavItem } from '@/mock/portal';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { toSchoolFlatNav } from '@/features/school/navigation/school-navigation';
 
-/** Every school-admin page shares this sidebar; the current page is tinted blue. */
-export const ADMIN_NAV: readonly NavItem[] = [
-  { label: 'Dashboard', icon: 'home', href: '/' },
-  { label: 'Students', icon: 'people', href: '/admin/rosters' },
-  { label: 'Admissions', icon: 'clipboard', href: '/admin/admissions' },
-  { label: 'Academics', icon: 'cap', href: '/admin/academics' },
-  { label: 'Timetable', icon: 'calendar', href: '/admin/timetable' },
-  { label: 'Attendance', icon: 'qr', href: '/admin/attendance' },
-  { label: 'Report Cards', icon: 'clipboard', href: '/admin/report-cards' },
-  { label: 'Library', icon: 'library', href: '/admin/library' },
-  { label: 'Fees & Finance', icon: 'wallet', href: '/admin/finance/fees' },
-  { label: 'Student Ledger', icon: 'doc', href: '/admin/finance/ledger' },
-  { label: 'Accounting', icon: 'chart', href: '/admin/finance/accounting' },
-  { label: 'School Growth', icon: 'pulse', href: '/admin/growth' },
-  { label: 'School Network', icon: 'globe', href: '/network/school' },
-  { label: 'Rosters', icon: 'columns', href: '/admin/rosters' },
-  { label: 'Communication', icon: 'chat', href: '/messages' },
-  { label: 'School Profile', icon: 'building', href: '/admin/school-profile' },
-  { label: 'Settings', icon: 'settings', href: '/admin/settings' },
-  { label: 'Subscription & Billing', icon: 'receipt', href: '/admin/subscription' },
-];
+/** Every school-admin page's menu and search, from the one school navigation registry: one entry per page. */
+export const ADMIN_NAV: readonly NavItem[] = toSchoolFlatNav();
 
 export interface AdminMe {
   name: string;
@@ -53,10 +35,10 @@ export function useAdminMe(me: AdminMe): AdminMe {
 }
 
 /** A school-admin desktop page: the shared top bar and sidebar around the page. */
-export function AdminDesk({ me, search, active, children }: { me: AdminMe; search: string; active: string; children: ReactNode }) {
+export function AdminDesk({ me, search, active, sub, children }: { me: AdminMe; search: string; active: string; sub?: string; children: ReactNode }) {
   const shown = useAdminMe(me);
   return (
-    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active}>
+    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active} sub={sub}>
       {children}
     </SchoolDesk>
   );

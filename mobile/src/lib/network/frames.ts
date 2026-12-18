@@ -326,7 +326,7 @@ const schoolSpace: FeedFrame = {
   nav: [
     {
       items: nav([
-        ['back', '← School Dashboard', 'arrowLeft', '/'],
+        ['back', 'School Dashboard', 'arrowLeft', '/'],
         ['home', 'Network Home', 'home', '/network/school'],
         ['profile', 'Public School Profile', 'building', MY_SCHOOL],
         ['posts', 'Posts & Updates', 'edit', '/network'],

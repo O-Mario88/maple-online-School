@@ -387,7 +387,7 @@ const PARENT_TABS: readonly PortalTab[] = [
 
 const ONBOARDING_TABS: readonly PortalTab[] = [
   { label: 'Home', icon: 'home', href: '/' },
-  { label: 'Classes', icon: 'book', href: '/admin/timetable' },
+  { label: 'Timetable', icon: 'book', href: '/admin/timetable' },
   { label: 'Students', icon: 'person', href: '/admin/rosters' },
   { label: 'Onboarding', icon: 'cap', href: '/admin/onboarding' },
   { label: 'More', icon: 'more', href: '/more' },
@@ -412,7 +412,7 @@ function schoolTabs(path: string): readonly PortalTab[] {
   const messages: PortalTab = { label: 'Messages', icon: 'chat', href: '/messages' };
   const more: PortalTab = { label: 'More', icon: 'more', href: '/more' };
   const finance: PortalTab = { label: 'Finance', icon: 'columns', href: '/admin/finance/fees' };
-  if (path === '/admin/rosters') return [home, { ...students, label: 'Students' }, { label: 'Classes', icon: 'book', href: '/admin/timetable' }, reports, more];
+  if (path === '/admin/rosters') return [home, students, { label: 'Timetable', icon: 'book', href: '/admin/timetable' }, reports, more];
   if (path === '/admin/timetable') return [home, students, { label: 'Timetable', icon: 'columns', href: path }, reports, more];
   if (path === '/admin/report-cards') return [home, students, { label: 'Reports', icon: 'clipboard', href: path }, messages, more];
   if (path === '/admin/library') return [home, students, { label: 'Library', icon: 'columns', href: path }, messages, more];
