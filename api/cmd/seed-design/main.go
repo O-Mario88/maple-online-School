@@ -517,6 +517,12 @@ func run() error {
 		return fmt.Errorf("teacher earnings: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's earnings ledger (%d records).\n", earningRows)
+	// After the register: the impact's live classes are in the teacher's biggest class, the register's cohort.
+	impactHeld, err := seedTeachingImpact(ctx, pool, exported, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("teaching impact: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's teaching impact (%d live classes held, an on-time quiz and the term goal).\n", impactHeld)
 	// After the teachers' own earnings: the register counts every teacher's records before it brings the rest forward.
 	payables, err := seedTeacherPayables(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
 	if err != nil {

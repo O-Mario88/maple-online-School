@@ -238,6 +238,13 @@ func achievements(m Impact) []Achievement {
 		{ID: "consistent", Title: "Consistent Teacher", Detail: consistent, Icon: "crown", Earned: m.LiveScheduled > 0 && m.LiveHeld == m.LiveScheduled},
 		{ID: "engagement", Title: "High Engagement", Detail: engaged, Icon: "star", Earned: m.EngagementPct != nil && *m.EngagementPct >= highEngagementPct},
 		{ID: "on-time", Title: "On-Time Delivery", Detail: onTime, Icon: "sparkle", Earned: m.Graded > 0 && m.GradedOnTime == m.Graded},
-		{ID: "classes", Title: fmt.Sprintf("%d+ Classes Taught", classesMilestone), Detail: fmt.Sprintf("%d live classes taught so far.", m.ClassesTaught), Icon: "trophy", Earned: m.ClassesTaught >= classesMilestone},
+		{ID: "classes", Title: fmt.Sprintf("%d+ Classes Taught", classesMilestone), Detail: classesTaughtDetail(m.ClassesTaught), Icon: "trophy", Earned: m.ClassesTaught >= classesMilestone},
 	}
+}
+
+func classesTaughtDetail(n int) string {
+	if n == 1 {
+		return "1 live class taught so far."
+	}
+	return fmt.Sprintf("%d live classes taught so far.", n)
 }
