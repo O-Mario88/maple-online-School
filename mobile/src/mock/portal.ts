@@ -127,7 +127,7 @@ export const parent = {
     // topic of his latest passed maths work, his live classes, Skill Tree, marked work and finished books.
     highlight: { subject: 'Mathematics', from: 88, to: 92 },
     prompt: 'Ask Daniel to walk you through Quadratic Equations.',
-    learning: { liveAttended: 0, liveHeld: 4, skills: 0, passed: 12, marked: 12, books: 3 },
+    learning: { liveAttended: 18, liveHeld: 20, skills: 0, passed: 12, marked: 12, books: 6 },
     // The month's "Your Investment in Learning" report, from Daniel's December records.
     report: {
       month: 'December',

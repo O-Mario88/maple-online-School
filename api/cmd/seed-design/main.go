@@ -636,6 +636,12 @@ func run() error {
 		return fmt.Errorf("learner library: %w", err)
 	}
 	fmt.Println("Stored the design library's books with their covers and figures, and the design learner's reading and shelf.")
+	// After the hub and the learner library, which make his classes and his level's books; before Subscription &
+	// Billing's figures, which bring forward only what the records don't hold.
+	if err := s.seedFamilyTerm(); err != nil {
+		return fmt.Errorf("the design learner's earlier term: %w", err)
+	}
+	fmt.Println("Stored the design learner's earlier live classes and finished books, which his parent's Fees & learning progress page reads.")
 	attendanceFigures, err := seedAttendancePage(ctx, s, exported, *appRoot, time.Now())
 	if err != nil {
 		return fmt.Errorf("attendance: %w", err)

@@ -186,6 +186,12 @@ describe('libraryHubFrom', () => {
     expect(many.continue).toHaveLength(3);
   });
 
+  it('lists the first three finished books the shelf gives, newest first, as Continue Reading lists three', () => {
+    const finished = ['a', 'b', 'c', 'd'].map((id, i) => ({ item: id, finished_at: `2026-11-0${4 - i}T09:00:00Z` }));
+    const many = libraryHubFrom({ items: [...items, item('d')], continueReading: [], assigned: [], shelf: { ...shelf, finished }, apiBase: 'http://api' });
+    expect(many.completed.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
   it('offers only the filters the items use, with their counts', () => {
     expect(hub.filters.types).toEqual([
       ['E-books', 2],

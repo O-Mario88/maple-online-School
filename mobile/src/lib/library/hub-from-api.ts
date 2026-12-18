@@ -13,6 +13,8 @@ import { type AssignedReading, type ContinueItem, coverSource, itemHref, type Li
 const SHELF_SIZE = 6;
 /** Books the side column's Continue Reading lists. */
 const CONTINUE_SIZE = 3;
+/** Books the side column's Completed lists: the shelf's newest. */
+const COMPLETED_SIZE = 3;
 const GENERAL = 'General';
 const NURSERY = 'Nursery';
 const NURSERY_CLASSES: readonly string[] = ['Baby Class', 'Middle Class', 'Top Class'];
@@ -172,7 +174,7 @@ export function libraryHubFrom({ items, continueReading, assigned, shelf, apiBas
       .map((i) => i.id),
     teacherPicks: firstSeen(assigned.map((a) => a.item).filter((id) => known.has(id))).slice(0, SHELF_SIZE),
     continue: unfinished.slice(0, CONTINUE_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: booksById.get(c.item)?.cover ?? null })),
-    completed: finished.map((f) => ({ id: f.item, on: finishedOn(f.finished_at), thumb: booksById.get(f.item)?.cover ?? null })),
+    completed: finished.slice(0, COMPLETED_SIZE).map((f) => ({ id: f.item, on: finishedOn(f.finished_at), thumb: booksById.get(f.item)?.cover ?? null })),
     myLibrary: [
       { title: 'My Books', meta: `${plural(shelf.saved, 'book')} saved`, icon: iconArt('library', 'blue') },
       { title: 'Bookmarks', meta: plural(shelf.bookmarks, 'bookmark'), icon: iconArt('bookmarkOn', 'amber') },
