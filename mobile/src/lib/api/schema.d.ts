@@ -40582,7 +40582,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    tab?: "all" | "following" | "schools" | "teachers" | "learners" | "from-learners" | "questions" | "projects" | "ideas" | "resources" | "events" | "opportunities" | "my-school";
+                    tab?: "all" | "following" | "schools" | "teachers" | "learners" | "from-learners" | "questions" | "projects" | "ideas" | "resources" | "events" | "opportunities" | "my-school" | "mine";
                 };
                 header?: never;
                 path?: never;
@@ -50874,6 +50874,8 @@ export interface components {
             kind: "post" | "question" | "project" | "idea" | "resource" | "event" | "vacancy";
             /** @enum {string} */
             scope: "class" | "school_level" | "maple_level" | "teachers" | "public";
+            /** @description The class a class-scoped post was posted to; null for a wider audience. */
+            class: number | null;
             /** @enum {string} */
             status: "published" | "pending";
             subject: string;

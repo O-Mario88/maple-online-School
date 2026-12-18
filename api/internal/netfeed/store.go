@@ -23,6 +23,9 @@ var (
 
 const feedLimit = 30
 
+// ownLimit bounds the viewer's own posts on the mine tab.
+const ownLimit = 500
+
 // Input is a new post as the API receives it.
 type Input struct {
 	Draft
@@ -94,6 +97,10 @@ func (s *PostgresStore) Viewer(ctx context.Context, id int64, role string) (View
 func (s *PostgresStore) Feed(ctx context.Context, v Viewer, tab string) ([]dbgen.VisiblePostsRow, error) {
 	p := FeedParams(v)
 	p.Tab, p.PageLimit = tab, feedLimit
+	if tab == "mine" {
+		// The viewer's own posts, all of them up to a bound: their space counts its questions and projects from these.
+		p.PageLimit = ownLimit
+	}
 	rows, err := s.q.VisiblePosts(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("feed: %w", err)

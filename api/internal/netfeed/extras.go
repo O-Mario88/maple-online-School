@@ -59,15 +59,15 @@ func (s *PostgresStore) setConcept(ctx context.Context, post int64, c *Concept) 
 }
 
 type postExtra struct {
-	concept                 *Concept
-	likes, comments, shares int
+	concept                          *Concept
+	likes, comments, shares, answers int
 }
 
-// extras reads what the feed query leaves out: each post's concept map, the reactions, comments and shares it
-// brought from before Maple's records, and the times it was shared since.
+// extras reads what the feed query leaves out: each post's concept map, the reactions, comments, shares and
+// answers it brought from before Maple's records, and the times it was shared since.
 func (s *PostgresStore) extras(ctx context.Context, ids []int64) (map[int64]postExtra, error) {
 	rows, err := s.pool.Query(ctx, `SELECT p.id, p.concept, p.likes_before, p.comments_before,
-		p.shares_before + (SELECT count(*) FROM net_shares s WHERE s.post_id = p.id)::int
+		p.shares_before + (SELECT count(*) FROM net_shares s WHERE s.post_id = p.id)::int, p.answers_before
 		FROM net_posts p WHERE p.id = ANY($1)`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("post extras: %w", err)
@@ -80,7 +80,7 @@ func (s *PostgresStore) extras(ctx context.Context, ids []int64) (map[int64]post
 			raw []byte
 			e   postExtra
 		)
-		if err := rows.Scan(&id, &raw, &e.likes, &e.comments, &e.shares); err != nil {
+		if err := rows.Scan(&id, &raw, &e.likes, &e.comments, &e.shares, &e.answers); err != nil {
 			return nil, fmt.Errorf("post extras: %w", err)
 		}
 		if raw != nil {
@@ -110,6 +110,7 @@ func (s *PostgresStore) withExtras(ctx context.Context, posts []PostJSON) ([]Pos
 		p.Concept, p.Shares = e.concept, e.shares
 		p.Likes += e.likes
 		p.Comments += e.comments
+		p.Answers += e.answers
 		out[i] = p
 	}
 	return out, nil

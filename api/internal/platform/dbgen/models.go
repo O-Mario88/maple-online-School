@@ -4621,6 +4621,7 @@ type NetPost struct {
 	BannerMedia    pgtype.UUID
 	ClosedAt       pgtype.Timestamptz
 	RemindedAt     pgtype.Timestamptz
+	AnswersBefore  int32
 }
 
 type NetReaction struct {
@@ -6953,6 +6954,16 @@ type TeacherEarningsBroughtForward struct {
 	TeacherID    int64
 	EarnedMinor  int64
 	PaidOutMinor int64
+}
+
+type TeacherEarningsSetting struct {
+	TeacherID          int64
+	TermTargetMinor    pgtype.Int8
+	AutoWithdraw       bool
+	PayoutAlerts       bool
+	EscrowAlerts       bool
+	LastAutoWithdrawOn pgtype.Date
+	UpdatedAt          pgtype.Timestamptz
 }
 
 type TeacherHostBreakout struct {

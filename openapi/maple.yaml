@@ -14634,7 +14634,7 @@ paths:
     get:
       summary: School Network posts the viewer may see (their own class, level, school and the teacher network), newest first
       parameters:
-        - { name: tab, in: query, schema: { type: string, enum: [all, following, schools, teachers, learners, from-learners, questions, projects, ideas, resources, events, opportunities, my-school] } }
+        - { name: tab, in: query, schema: { type: string, enum: [all, following, schools, teachers, learners, from-learners, questions, projects, ideas, resources, events, opportunities, my-school, mine] } }
       responses:
         "200":
           description: The posts
@@ -23599,11 +23599,12 @@ components:
             projects: { type: boolean }
     NetPost:
       type: object
-      required: [id, kind, scope, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following, shares, concept]
+      required: [id, kind, scope, class, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following, shares, concept]
       properties:
         id: { type: integer, format: int64 }
         kind: { type: string, enum: [post, question, project, idea, resource, event, vacancy] }
         scope: { type: string, enum: [class, school_level, maple_level, teachers, public] }
+        class: { type: integer, nullable: true, description: The class a class-scoped post was posted to; null for a wider audience. }
         status: { type: string, enum: [published, pending] }
         subject: { type: string }
         title: { type: string }

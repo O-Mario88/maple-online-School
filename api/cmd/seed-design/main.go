@@ -627,6 +627,11 @@ func run() error {
 		return fmt.Errorf("question review: %w", err)
 	}
 	fmt.Println("Stored the plants question's banner, key concepts, class and the answers and feedback its review shows.")
+	// After the learning space and the review, which add the teacher's questions, and the teaching impact.
+	if err := s.seedTeacherSpace(time.Now()); err != nil {
+		return fmt.Errorf("teacher space: %w", err)
+	}
+	fmt.Println("Filled the design teacher's listed classes and stored her space's questions, projects and the answers, likes and shares brought forward.")
 	if err := seedLearnerLibrary(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("learner library: %w", err)
 	}

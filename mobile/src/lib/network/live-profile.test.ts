@@ -42,6 +42,7 @@ const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
   id: 1,
   kind: 'post',
   scope: 'public',
+  class: null,
   status: 'published',
   subject: '',
   title: '',

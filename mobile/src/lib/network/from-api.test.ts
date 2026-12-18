@@ -8,6 +8,7 @@ const base: ApiNetPost = {
   id: 7,
   kind: 'post',
   scope: 'public',
+  class: null,
   status: 'published',
   subject: '',
   title: '',

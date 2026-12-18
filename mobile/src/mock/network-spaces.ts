@@ -17,19 +17,21 @@ export const teacherSpace: FeedHome = feedHome(SPACE_FRAMES.teacher, {
     title: 'My Classes',
     link: 'View All',
     items: [
-      { title: 'P5 Science', sub: '32 learners', icon: 'people' },
-      { title: 'P5 Mathematics', sub: '30 learners', icon: 'people' },
-      { title: 'P5 English', sub: '31 learners', icon: 'people' },
+      // Sarah's first three classes, as her classes list orders them.
+      { title: 'O-Level English', sub: '32 learners', icon: 'people' },
+      { title: 'O-Level Mathematics', sub: '30 learners', icon: 'people' },
+      { title: 'O-Level Mathematics', sub: '31 learners', icon: 'people' },
     ],
   },
   posts: [
     {
-      id: 'achieng-p5-plants',
-      author: { name: 'Ms. Achieng S.', badge: 'Teacher', context: 'Riverside Primary School', avatar: img.achieng },
-      ago: '2h ago',
-      title: 'Question for P5 Science 🌱',
-      body: 'Why do plants need sunlight to grow? Explain in your own words.',
-      media: { kind: 'responses', count: 24, action: 'View & Give Feedback', image: img.plant },
+      // Sarah's plants question, as the learner's space (mock network-home) and its review show it.
+      id: 'sarah-s3-plants',
+      author: { name: 'Sarah N.', badge: 'Teacher', context: 'Kampala Hill School', avatar: photos.teacherHome.sarah },
+      ago: '1h ago',
+      title: 'Why do plants need sunlight to grow?',
+      body: 'Write a short explanation in 3–5 sentences.',
+      media: { kind: 'responses', count: 32, action: 'View & Give Feedback', image: img.plant },
       reactions: 36,
       comments: 24,
       shares: 0,
@@ -51,7 +53,7 @@ export const teacherSpace: FeedHome = feedHome(SPACE_FRAMES.teacher, {
   right: [
     {
       kind: 'insights',
-      title: 'Welcome, Ms. Achieng 👋',
+      title: 'Welcome, Sarah 👋',
       sub: 'Engage your learners, share ideas with fellow teachers, and access classroom resources.',
       stats: [
         { value: '48', label: 'My Learners', icon: 'people' },

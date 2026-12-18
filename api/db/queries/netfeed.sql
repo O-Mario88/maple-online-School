@@ -107,6 +107,8 @@ WHERE (sqlc.arg(only_id)::bigint = 0 OR p.id = sqlc.arg(only_id))
     OR (sqlc.arg(tab) = 'events' AND p.kind = 'event')
     OR (sqlc.arg(tab) = 'opportunities' AND p.kind = 'vacancy')
     OR (sqlc.arg(tab) = 'my-school' AND (p.school_id = ANY(sqlc.arg(my_schools)::bigint[]) OR p.author_school_id = ANY(sqlc.arg(my_schools)::bigint[])))
+    -- The viewer's own posts as themself, not as a school they run.
+    OR (sqlc.arg(tab) = 'mine' AND p.author_id = sqlc.arg(viewer) AND p.author_school_id IS NULL)
   )
 ORDER BY p.created_at DESC, p.id DESC
 LIMIT sqlc.arg(page_limit);

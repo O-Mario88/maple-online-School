@@ -39,9 +39,11 @@ type resourceJSON struct {
 
 // PostJSON is one post as the app reads it.
 type PostJSON struct {
-	ID             int64         `json:"id"`
-	Kind           string        `json:"kind"`
-	Scope          string        `json:"scope"`
+	ID    int64  `json:"id"`
+	Kind  string `json:"kind"`
+	Scope string `json:"scope"`
+	// Class is the class a class-scoped post was posted to; nil for a wider audience.
+	Class          *int64        `json:"class"`
 	Status         string        `json:"status"`
 	Subject        string        `json:"subject"`
 	Title          string        `json:"title"`
@@ -93,6 +95,10 @@ func postJSON(r dbgen.VisiblePostsRow, file func(string) string, photos map[int6
 	if r.DueAt.Valid {
 		due := r.DueAt.Time
 		p.DueAt = &due
+	}
+	if r.ClassID.Valid {
+		class := r.ClassID.Int64
+		p.Class = &class
 	}
 	if link, ok := photos[r.AuthorID]; ok {
 		p.Author.PhotoURL = &link

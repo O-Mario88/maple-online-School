@@ -40,7 +40,7 @@ var (
 	scopes         = []string{"class", "school_level", "maple_level", "teachers", "public"}
 	visibilities   = []string{"teacher_only", "after_answer", "open"}
 	reactionKinds  = []string{"like", "helpful", "save", "join"}
-	tabs           = []string{"all", "following", "schools", "teachers", "learners", "from-learners", "questions", "projects", "ideas", "resources", "events", "opportunities", "my-school"}
+	tabs           = []string{"all", "following", "schools", "teachers", "learners", "from-learners", "questions", "projects", "ideas", "resources", "events", "opportunities", "my-school", "mine"}
 	errUnsupported = errors.New("unsupported")
 )
 

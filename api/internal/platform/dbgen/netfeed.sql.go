@@ -870,6 +870,8 @@ WHERE ($3::bigint = 0 OR p.id = $3)
     OR ($11 = 'events' AND p.kind = 'event')
     OR ($11 = 'opportunities' AND p.kind = 'vacancy')
     OR ($11 = 'my-school' AND (p.school_id = ANY($12::bigint[]) OR p.author_school_id = ANY($12::bigint[])))
+    -- The viewer's own posts as themself, not as a school they run.
+    OR ($11 = 'mine' AND p.author_id = $1 AND p.author_school_id IS NULL)
   )
 ORDER BY p.created_at DESC, p.id DESC
 LIMIT $13
