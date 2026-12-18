@@ -629,6 +629,12 @@ export const signUpArt = photos.signUp;
 export { schoolsPage } from './schools-page';
 export { schoolResultsCohort, schoolResultsWords } from './school-results';
 
+/**
+ * When a design build opens the sample's links: the Sunday the sample's digest was sent (9 Nov 2026, 9 AM EAT), so
+ * they stay open as the sample shows them, whatever today is. Real builds check a link against the time it is opened.
+ */
+export const SAMPLE_LINKS_OPENED_AT = Date.parse('2026-11-09T09:00:00+03:00');
+
 /** A sample signed digest link (valid until Sun 16 Nov 2026, 11:59 PM EAT) and an expired one, for design builds. */
 export const SAMPLE_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';
 export const EXPIRED_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTA4ODgzNDAwMDB9.demo-signature';
