@@ -16,6 +16,8 @@ import { isSchoolRefPath } from '@/lib/portal-frame';
 import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
+import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
+import { fitPhoneTabs, phoneTabSlots, type Portal } from '@/lib/navigation';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -439,16 +441,25 @@ export function portalTabsFor(portal: string, path: string): readonly PortalTab[
   return null;
 }
 
-/** The white phone tab bar of the parent and school-admin references. */
-export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
+/**
+ * The white phone tab bar of the parent, school-admin and Command references, fitted to the phone: the designed tabs
+ * where they fit, fewer on a small phone and more of the menu's pages on a wide one (phoneTabSlots).
+ */
+export function PortalTabBar({ tabs, menu }: { tabs: readonly PortalTab[]; menu: Portal }) {
   const path = usePathname();
+  const { width } = useWindowDimensions();
+  const pages = useOptionalPortalMenu(menu);
+  const fitted = useMemo(
+    () => fitPhoneTabs(tabs, phoneTabSlots(width), pages.map((i): PortalTab => ({ label: i.short ?? i.label, icon: i.icon, href: i.href }))),
+    [tabs, width, pages],
+  );
   return (
     <FloatingTabBar canvas={CANVAS}>
-      {tabs.map((t) => {
+      {fitted.map((t) => {
         const on = t.href === path;
         const color = on ? BLUE : BODY;
         return (
-          <Pressable key={t.label} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.badge} ${t.label} unread` : t.label}>
+          <Pressable key={t.href} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.badge} ${t.label} unread` : t.label}>
             <View>
               <Icon name={t.icon} size={26} color={color} />
               {t.badge ? (

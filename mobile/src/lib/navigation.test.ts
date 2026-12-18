@@ -1,4 +1,4 @@
-import { activeKey, forWorkspace, hiddenInWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, fitPhoneTabs, forWorkspace, hiddenInWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -215,6 +215,59 @@ describe('tabBar', () => {
 
   it('shows four and a More tab when there are more', () => {
     expect(tabBar(items(7))).toEqual({ tabs: items(4), more: true });
+  });
+
+  it('fits as many tabs as the phone has room for, More included', () => {
+    expect(tabBar(items(7), 4)).toEqual({ tabs: items(3), more: true });
+    expect(tabBar(items(7), 6)).toEqual({ tabs: items(5), more: true });
+    expect(tabBar(items(7), 7)).toEqual({ tabs: items(7), more: false });
+  });
+
+  it('keeps a menu’s named tabs first and fills a wider phone from the rest of the menu in order', () => {
+    const learner = navFor('learner', false);
+    const label = (n: number) => tabBar(learner, n).tabs.map((i) => i.short ?? i.label);
+    expect(label(5)).toEqual(['Home', 'Subjects', 'Classes', 'Library']);
+    expect(label(4)).toEqual(['Home', 'Subjects', 'Classes']);
+    const rest = learner.filter((i) => i.tab === undefined).map((i) => i.short ?? i.label);
+    expect(label(7)).toEqual(['Home', 'Subjects', 'Classes', 'Library', ...rest.slice(0, 2)]);
+  });
+});
+
+describe('phoneTabSlots', () => {
+  it('gives the approved five tabs on the phones the designs are drawn for, fewer on small ones and more on wide ones', () => {
+    expect(phoneTabSlots(320)).toBe(4);
+    expect(phoneTabSlots(359)).toBe(4);
+    expect(phoneTabSlots(360)).toBe(5);
+    expect(phoneTabSlots(375)).toBe(5);
+    expect(phoneTabSlots(430)).toBe(5);
+    expect(phoneTabSlots(480)).toBe(6);
+    expect(phoneTabSlots(600)).toBe(7);
+    expect(phoneTabSlots(959)).toBe(7);
+  });
+});
+
+describe('fitPhoneTabs', () => {
+  const t = (label: string, href = `/${label.toLowerCase()}`) => ({ label, href });
+  const designed = [t('Home', '/'), t('Students'), t('Academics'), t('Reports'), t('More')];
+  const extras = [t('Home', '/'), t('Messages'), t('Students'), t('Timetable'), t('Finance')];
+
+  it('keeps the designed bar where it fits', () => {
+    expect(fitPhoneTabs(designed, 5, extras)).toEqual(designed);
+  });
+
+  it('drops the last tabs before More on a small phone; More still opens them', () => {
+    expect(fitPhoneTabs(designed, 4, extras).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'More']);
+  });
+
+  it('adds menu pages not already on the bar, in menu order, before More on a wide phone', () => {
+    expect(fitPhoneTabs(designed, 6, extras).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'More']);
+    expect(fitPhoneTabs(designed, 7, extras).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'Timetable', 'More']);
+    expect(fitPhoneTabs(designed, 9, extras.slice(0, 2)).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'More']);
+  });
+
+  it('passes over pages whose names are too long to read on a tab', () => {
+    const long = [t('Institutional Onboarding', '/command/onboarding'), t('Academic Structure', '/admin/academics/structure'), t('Messages')];
+    expect(fitPhoneTabs(designed, 6, long).map((x) => x.label)).toEqual(['Home', 'Students', 'Academics', 'Reports', 'Messages', 'More']);
   });
 });
 

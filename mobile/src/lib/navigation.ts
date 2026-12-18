@@ -193,13 +193,47 @@ export function navFor(portal: Portal, mock = false): readonly NavItem[] {
 
 const MAX_TABS = 5;
 
-/** The phone tab bar: up to five items, or four and a More tab. */
-export function tabBar(items: readonly NavItem[]): { tabs: readonly NavItem[]; more: boolean } {
-  // A menu can name its tabs (the learner's does); otherwise the first ones are the tabs.
+/**
+ * How many tabs a phone's bottom bar holds at this screen width, More included (Edwin, 18 Dec 2026: the bar follows the
+ * phone's size). The approved designs are drawn at 375–430 points with five; a small phone keeps four so labels stay
+ * readable, and a wide phone or a tablet held upright (below the sidebar's width) fits six or seven.
+ */
+export function phoneTabSlots(width: number): number {
+  if (width < 360) return MAX_TABS - 1;
+  if (width < 480) return MAX_TABS;
+  if (width < 600) return MAX_TABS + 1;
+  return MAX_TABS + 2;
+}
+
+/**
+ * The phone tab bar: as many items as fit (five by default), or one fewer and a More tab. A menu can name its tabs
+ * (the learner's does): they come first, then the rest of the menu in order on a phone with room for more.
+ */
+export function tabBar(items: readonly NavItem[], slots: number = MAX_TABS): { tabs: readonly NavItem[]; more: boolean } {
   const named = items.filter((i) => i.tab !== undefined).sort((x, y) => (x.tab ?? 0) - (y.tab ?? 0));
-  if (named.length) return { tabs: named, more: items.length > named.length };
-  if (items.length <= MAX_TABS) return { tabs: items, more: false };
-  return { tabs: items.slice(0, MAX_TABS - 1), more: true };
+  const ordered = [...named, ...items.filter((i) => i.tab === undefined)];
+  if (ordered.length <= slots) return { tabs: ordered, more: false };
+  return { tabs: ordered.slice(0, slots - 1), more: true };
+}
+
+/** The longest page name a phone tab shows whole ("Assignments" fits); a longer one stays in More. */
+const PHONE_TAB_LABEL_MAX = 12;
+
+/**
+ * A designed phone bar (its last tab is More) fitted to the phone: on a small phone the last tabs before More go (More
+ * still opens them); on a wide one the menu's other pages, in menu order, not already on the bar and with a name short enough for a tab,
+ * fill the room.
+ */
+export function fitPhoneTabs<T extends { href: unknown; label: string }>(designed: readonly T[], slots: number, extras: readonly T[]): readonly T[] {
+  const more = designed[designed.length - 1];
+  const body = designed.slice(0, -1);
+  const room = slots - 1;
+  if (body.length >= room) return [...body.slice(0, room), more];
+  const taken = new Set(designed.map((t) => String(t.href)));
+  const added = extras.filter(
+    (e, i) => e.label.length <= PHONE_TAB_LABEL_MAX && !taken.has(String(e.href)) && extras.findIndex((x) => String(x.href) === String(e.href)) === i,
+  );
+  return [...body, ...added.slice(0, room - body.length), more];
 }
 
 /**

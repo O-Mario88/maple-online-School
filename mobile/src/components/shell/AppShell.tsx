@@ -20,7 +20,7 @@ import { useReaderFocus } from '@/lib/reader-focus';
 import { AdBanner } from '@/features/access/AdBanner';
 import { TrialStrip } from '@/features/access/TrialStrip';
 import { commandTabs, isCommandRefPath } from '@/features/command/kit/CommandFrame';
-import { PortalTabBar, portalTabsFor } from '@/features/portal/PortalFrame';
+import { isSchoolRefPath, PortalTabBar, portalTabsFor } from '@/features/portal/PortalFrame';
 import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
@@ -128,6 +128,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance;
   // a school page in the school layout frame gets the school's.
   const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
+  // The menu a wide phone's extra tabs come from: the one whose designed tabs the bar draws.
+  const tabsMenu = portal === 'command' || isCommandRefPath(path) ? 'command' : portal === 'parent' && !isSchoolRefPath(path) ? 'parent' : 'school';
 
   return (
     <ShellContext.Provider value={shell}>
@@ -159,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!wide && !locked ? <AdBanner /> : null}
             {!wide && !noBars && !pricingPage ? <TrialStrip /> : null}
           </View>
-          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} /> : <TabBar />}
+          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} menu={tabsMenu} /> : <TabBar />}
         </View>
       </FrameRuleContext.Provider>
     </ShellContext.Provider>

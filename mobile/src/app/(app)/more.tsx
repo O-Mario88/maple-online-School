@@ -1,6 +1,6 @@
 import { type Href, router, usePathname } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
@@ -26,7 +26,7 @@ import {
 import { useStyles } from '@/hooks/use-styles';
 import { useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA } from '@/lib/mock';
-import { PORTAL_LABELS, tabBar } from '@/lib/navigation';
+import { PORTAL_LABELS, phoneTabSlots, tabBar } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 
 /** A signed-in phone signs a shared computer in: it types the code the computer shows (/qr-sign-in). */
@@ -211,13 +211,15 @@ export default function MoreScreen() {
   const { portal } = usePortal();
   // A teacher's list keeps to the workspace they chose and what their roles there carry, like the menu.
   const all = useOptionalPortalMenu(portal);
+  // Lists what this phone's tab bar has no room for (the bar fits more tabs on a wider phone).
+  const { width } = useWindowDimensions();
   if (portal === 'command') {
     return <CommandAdminMoreMenu />;
   }
   if (portal === 'school') {
     return <SchoolAdminMoreMenu />;
   }
-  const { tabs } = tabBar(all);
+  const { tabs } = tabBar(all, phoneTabSlots(width));
   const rest = all.filter((i) => !tabs.includes(i));
   return (
     <Screen title="More" subtitle={`Everything in ${PORTAL_LABELS[portal]}`}>
