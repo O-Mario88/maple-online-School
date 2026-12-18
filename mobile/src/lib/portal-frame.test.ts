@@ -145,6 +145,10 @@ describe('drawsPortalTabs', () => {
     expect(drawsPortalTabs(false, 'school')).toBe(true);
   });
 
+  it("gives a page the parent layout frames the parent's phone tab bar, as the parent designs draw it", () => {
+    expect(drawsPortalTabs(false, 'parent')).toBe(true);
+  });
+
   it('keeps the shared tab bar on a real page with no portal frame, and the portal bar on designed pages', () => {
     expect(drawsPortalTabs(false, null)).toBe(false);
     expect(drawsPortalTabs(true, null)).toBe(true);

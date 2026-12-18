@@ -119,3 +119,10 @@ func TestTheHomesBookLeadsTheLibrarysContinueReading(t *testing.T) {
 		t.Errorf("a home reading nothing: %v", err)
 	}
 }
+
+func TestTheTeacherAndParentShareTheSampleLibraryShelf(t *testing.T) {
+	got := libraryShelfOwners(feedPeople{learner: 1, teacher: 2, parent: 3, head: 4})
+	if len(got) != 2 || got[0] != 2 || got[1] != 3 {
+		t.Errorf("the design draws the same Digital Library for the teacher and the parent: %v", got)
+	}
+}

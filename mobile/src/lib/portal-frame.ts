@@ -151,10 +151,10 @@ export function buildLayoutFrame(portal: string, path: string, design: boolean):
 
 /**
  * Whether the phone shows the portal's own tab bar (the one its designs draw) rather than the shared one: on a
- * designed page, and on a page the layout gives the school frame, so its bottom bar matches the frame above it.
+ * designed page, and on a page the layout gives the school or parent frame, so its bottom bar matches the frame above it.
  */
 export function drawsPortalTabs(designed: boolean, layout: FramePortal | null): boolean {
-  return designed || layout === 'school';
+  return designed || layout === 'school' || layout === 'parent';
 }
 
 interface MenuLink {

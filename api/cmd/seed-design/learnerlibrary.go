@@ -285,14 +285,21 @@ func seedLearnerLibrary(s *seeder, pages pagesExport, appRoot string, now time.T
 	if err := s.libraryShelf(l, items, p.learner); err != nil {
 		return err
 	}
-	// The design draws the same Digital Library for the design teacher, so they have the sample's shelf and reading too.
-	if err := s.libraryProgress(l, items, p.teacher, now); err != nil {
-		return err
-	}
-	if err := s.libraryShelf(l, items, p.teacher); err != nil {
-		return err
+	for _, who := range libraryShelfOwners(p) {
+		if err := s.libraryProgress(l, items, who, now); err != nil {
+			return err
+		}
+		if err := s.libraryShelf(l, items, who); err != nil {
+			return err
+		}
 	}
 	return s.librarySubjects(l.subjects, p)
+}
+
+// libraryShelfOwners: the design draws the same Digital Library for the design teacher and the design parent, so
+// they have the sample's shelf and reading too.
+func libraryShelfOwners(p feedPeople) []int64 {
+	return []int64{p.teacher, p.parent}
 }
 
 // libraryBook stores one sample book, or finds it from an earlier run, and its figures; it returns the item's id.
