@@ -583,11 +583,18 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("admissions: %w", err)
 	}
+	if err := s.keepChartAsDesigned(); err != nil {
+		return fmt.Errorf("the chart's balances: %w", err)
+	}
 	if err := s.seedJournalsLastTerm(); err != nil {
 		return fmt.Errorf("journal entries last term: %w", err)
 	}
 	if err := s.seedAccountingOverview(); err != nil {
 		return fmt.Errorf("the accounting overview: %w", err)
+	}
+	// Again, for the bill the overview approves into payables.
+	if err := s.keepChartAsDesigned(); err != nil {
+		return fmt.Errorf("the chart's balances: %w", err)
 	}
 	fmt.Printf("Stored %d admissions inquiries with their families' consent, the campaigns and the term's figures brought forward.\n", inquiries)
 	feeFigures, err := seedFeesFigures(ctx, pool, exported, time.Now())

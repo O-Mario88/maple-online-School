@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"testing"
 	"time"
 )
@@ -74,5 +75,16 @@ func TestThisTermsBroughtForwardIsSpreadOverItsMonthsSoFar(t *testing.T) {
 	got := spreadOver(100, []int{10, 11, 12})
 	if got[10]+got[11]+got[12] != 100 || got[10] != 33 || got[12] != 34 {
 		t.Errorf("spread: %v", got)
+	}
+}
+
+// The design's tiles say income 12%, expenses 5% and the surplus 28% up on last term; 185.6M/1.12 and 123.4M/1.05
+// would make the surplus 29%, so last term's figures are chosen to round to all three, as the page rounds them.
+func TestLastTermsFlowsRoundToEveryTileTheDesignShows(t *testing.T) {
+	income, expenses := lastTermFlows(185_600_000, 123_400_000, 12, 5, 28)
+	pct := func(now, before int64) int64 { return int64(math.Round(float64(now-before) / float64(before) * 100)) }
+	if pct(185_600_000, income) != 12 || pct(123_400_000, expenses) != 5 || pct(62_200_000, income-expenses) != 28 {
+		t.Errorf("last term %d / %d gives %d%%, %d%%, %d%%", income, expenses,
+			pct(185_600_000, income), pct(123_400_000, expenses), pct(62_200_000, income-expenses))
 	}
 }
