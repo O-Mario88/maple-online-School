@@ -7,7 +7,6 @@ import { STUDIO_FRAME, STUDIO_PROMO } from '@/features/teacher/studio/studio-fra
 
 import { photos } from './photos';
 
-const p = photos.studio;
 
 export type { SourceKey } from '@/features/teacher/studio/studio-frame';
 export type LevelTone = 'green' | 'blue' | 'purple';
