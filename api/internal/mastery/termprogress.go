@@ -40,6 +40,8 @@ type termHighlight struct {
 type termProgress struct {
 	ChildID           int64          `json:"child_id"`
 	ChildName         string         `json:"child_name"`
+	ChildFullName     string         `json:"child_full_name"`
+	Level             string         `json:"level"`
 	Term              termRef        `json:"term"`
 	Terms             []termRef      `json:"terms"`
 	LiveAttended      int            `json:"live_attended"`
@@ -92,7 +94,7 @@ func (h *Handler) termProgressOf(ctx context.Context, child, term int64, now tim
 	if err != nil {
 		return termProgress{}, err
 	}
-	p := termProgress{ChildID: child, ChildName: class.firstName()}
+	p := termProgress{ChildID: child, ChildName: class.firstName(), ChildFullName: class.Person, Level: class.Level}
 	if p.Terms, p.Term, err = h.schoolTerms(ctx, class.ID, term); err != nil {
 		return p, err
 	}

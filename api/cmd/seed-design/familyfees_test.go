@@ -41,3 +41,37 @@ func TestASampleFeeInvoiceBillsTheLearnerItsOwnLinesAndDueDate(t *testing.T) {
 		t.Error("a line naming no fee item should fail")
 	}
 }
+
+// Edwin's Fees & learning progress mockup (18 Dec 2026): Daniel paid by Airtel Money on 15 Oct and MTN Mobile Money on
+// 10 Nov, so his invoice went out before the first of them, and each payment keeps its method and day.
+func TestASampleInvoicesPaymentsKeepTheirMethodsAndDaysAndTheInvoiceGoesOutFirst(t *testing.T) {
+	termOpens := time.Date(2026, 10, 19, 8, 0, 0, 0, seedZone)
+	now := time.Date(2026, 12, 18, 12, 0, 0, 0, seedZone)
+	pays := []apiPayment{
+		{AmountMinor: 150000, Method: "mtn_momo", ReceiptNumber: "RCT-2", CompletedAt: "2026-11-10T07:00:00Z"},
+		{AmountMinor: 250000, Method: "airtel_money", ReceiptNumber: "RCT-1", CompletedAt: "2026-10-15T07:00:00Z"},
+	}
+
+	issued, plan := familyPayments(pays, termOpens, now)
+	if want := time.Date(2026, 10, 15, 8, 0, 0, 0, seedZone); !issued.Equal(want) {
+		t.Errorf("issued = %v, want %v", issued, want)
+	}
+	if len(plan) != 2 || plan[0].method != "airtel_money" || plan[0].amount != 250000 || plan[1].method != "mtn_momo" {
+		t.Fatalf("plan = %+v (oldest first)", plan)
+	}
+	if want := time.Date(2026, 10, 15, 10, 0, 0, 0, seedZone); !plan[0].at.Equal(want) {
+		t.Errorf("first paid at %v, want %v", plan[0].at, want)
+	}
+	if plan[0].ref != "family-RCT-1" {
+		t.Errorf("ref = %q", plan[0].ref)
+	}
+
+	// Paid only after term opened: the invoice goes out when term opens.
+	if issued, _ := familyPayments(pays[:1], termOpens, now); !issued.Equal(termOpens) {
+		t.Errorf("issued = %v, want term's opening", issued)
+	}
+	// A payment still to come is left out.
+	if _, plan := familyPayments(pays, termOpens, time.Date(2026, 11, 1, 0, 0, 0, 0, seedZone)); len(plan) != 1 {
+		t.Errorf("plan = %+v, want only the October payment", plan)
+	}
+}

@@ -13,7 +13,7 @@ export type PageFrame = FramePortal | 'learner';
 const FRAMED_PORTALS: readonly string[] = ['school', 'parent', 'teacher'];
 
 /** The parent pages that draw the parent frame themselves. */
-export const PARENT_REF_PATHS: readonly string[] = ['/family/academics', '/family/settings', '/messages'];
+export const PARENT_REF_PATHS: readonly string[] = ['/family/academics', '/family/settings', '/messages', '/fees'];
 
 /** Learner pages drawn from a reference, in the learner's own header and sidebar. */
 const LEARNER_REF_PATHS: readonly string[] = [

@@ -1498,11 +1498,35 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         ['Term 3 tuition', 450000],
         ['Science & virtual lab pack', 120000],
       ]),
+      // Daniel's lines and payments follow the Fees & learning progress mockup (Edwin, 18 Dec 2026).
       invoice(2, 'INV-2026-00492', 202, 'Daniel O.', 650000, 400000, 'partially_paid', '2026-11-15', [
-        ['Term 3 tuition', 530000],
-        ['Science & virtual lab pack', 120000],
+        ['Tuition', 500000],
+        ['Learning materials', 100000],
+        ['Activities', 50000],
       ]),
       invoice(3, 'INV-2026-00511', 203, 'Grace N.', 450000, 0, 'issued', '2026-11-30', [['Term 3 tuition', 450000]]),
+    ]);
+  }
+  if (path === '/api/v1/finance/invoices/2/payments/') {
+    const paid = (id: number, method: string, amount: number, at: string, receipt: string) => ({
+      id,
+      school: 1,
+      school_name: 'Kampala Hill School',
+      student: 202,
+      student_name: 'Daniel O.',
+      invoice: 2,
+      invoice_number: 'INV-2026-00492',
+      amount_minor: amount,
+      currency: 'UGX',
+      method,
+      status: 'successful',
+      receipt_number: receipt,
+      created_at: at,
+      completed_at: at,
+    });
+    return listResponse([
+      paid(22, 'mtn_momo', 150000, '2026-11-10T07:00:00Z', 'RCT-2026-00218'),
+      paid(21, 'airtel_money', 250000, '2026-10-15T07:00:00Z', 'RCT-2026-00117'),
     ]);
   }
   if (path === '/api/v1/finance/fee-items/') {
@@ -1525,6 +1549,17 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         currency: 'UGX',
         term: 3,
         class_level: 2,
+        created_at: '2026-08-20T08:00:00Z',
+      },
+      // The fees design's own Activity Fee: the seed bills Daniel's Activities line with it.
+      {
+        id: 3,
+        school: 1,
+        name: 'Activity Fee',
+        amount_minor: 50000,
+        currency: 'UGX',
+        term: 3,
+        class_level: null,
         created_at: '2026-08-20T08:00:00Z',
       },
     ]);

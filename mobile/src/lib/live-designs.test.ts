@@ -130,6 +130,11 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/family/academics', 'parent')).toBe(true);
   });
 
+  it("includes the parent's Fees & learning progress, for parents only", () => {
+    expect(isLiveDesign('/fees', 'parent')).toBe(true);
+    expect(isLiveDesign('/fees', 'learner')).toBe(false);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/community')).toBe(false);

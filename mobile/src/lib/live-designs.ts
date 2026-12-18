@@ -9,7 +9,7 @@ const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/admin/admiss
 const LIVE_DESIGN_PREFIXES: readonly string[] = ['/network/schools/', '/network/questions/', '/teach/attendance/', '/teach/grading/', '/teach/live-host/'];
 
 /** Parent pages that draw the parent frame themselves on real data (lib/portal-frame PARENT_REF_PATHS). */
-const PARENT_LIVE_PATHS: readonly string[] = ['/messages', '/family/settings'];
+const PARENT_LIVE_PATHS: readonly string[] = ['/messages', '/family/settings', '/fees'];
 
 export function isLiveDesign(path: string, portal?: string): boolean {
   if (portal === 'parent' && PARENT_LIVE_PATHS.includes(path)) return true;

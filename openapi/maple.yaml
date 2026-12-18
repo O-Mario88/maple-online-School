@@ -5868,6 +5868,24 @@ paths:
         "400": { description: Not a child or term id }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/parent/children/{id}/monthly-report/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: month, in: query, description: "A month up to this one, as 2026-12 (default this one)", schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+    get:
+      summary: "Your Investment in Learning: the child's month from their records (an approved parent or guardian)"
+      description: >-
+        Skills newly mastered in the month (as the Skill Tree shows them), subject marks that rose, teachers' feedback
+        on work marked in it, and the Skill Tree's weakest skills, where help at home counts most.
+      responses:
+        "200":
+          description: The child's month
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonthlyReport" }
+        "400": { description: Not a child id, or not a month up to this one }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/parent/progress/:
     get:
       summary: The signed-in parent's report of each approved child's progress
@@ -26796,16 +26814,54 @@ components:
         debit_minor: { type: integer, format: int64 }
         credit_minor: { type: integer, format: int64 }
         balance_minor: { type: integer, format: int64 }
+    MonthlyReport:
+      type: object
+      required: [child_id, child_name, month, month_name, mastered, improvements, feedback, support]
+      properties:
+        child_id: { type: integer, format: int64 }
+        child_name: { type: string, description: The child's first name }
+        month: { type: string, example: "2026-12" }
+        month_name: { type: string, example: "December 2026" }
+        mastered: { type: array, items: { $ref: "#/components/schemas/ReportSkill" } }
+        improvements:
+          type: array
+          items:
+            type: object
+            required: [subject, from_pct, to_pct]
+            properties:
+              subject: { type: string }
+              from_pct: { type: number }
+              to_pct: { type: number }
+        feedback:
+          type: array
+          items:
+            type: object
+            required: [subject, work, teacher, comment, date]
+            properties:
+              subject: { type: string }
+              work: { type: string }
+              teacher: { type: string }
+              comment: { type: string }
+              date: { type: string, format: date }
+        support: { type: array, items: { $ref: "#/components/schemas/ReportSkill" } }
+    ReportSkill:
+      type: object
+      required: [subject, topic]
+      properties:
+        subject: { type: string }
+        topic: { type: string }
     TermProgress:
       type: object
       description: >-
         What the child did with a term, from their records: live classes held for them and attended, Skill Tree
         skills mastered in it, marked work passed (at the mastery policy's pass mark) out of all marked, textbooks
         finished, and the subject whose mark rose most with a topic to ask them about.
-      required: [child_id, child_name, term, terms, live_attended, live_held, skills_mastered, assignments_passed, assignments_marked, books_read, highlight, home_prompt]
+      required: [child_id, child_name, child_full_name, level, term, terms, live_attended, live_held, skills_mastered, assignments_passed, assignments_marked, books_read, highlight, home_prompt]
       properties:
         child_id: { type: integer, format: int64 }
         child_name: { type: string, description: The child's first name }
+        child_full_name: { type: string }
+        level: { type: string, description: "The child's class level (\"Senior 3\")" }
         term: { $ref: "#/components/schemas/TermRef" }
         terms: { type: array, description: The school's terms, newest first, items: { $ref: "#/components/schemas/TermRef" } }
         live_attended: { type: integer }

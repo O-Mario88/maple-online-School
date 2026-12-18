@@ -6,6 +6,7 @@
 import { ACADEMICS_NAV, ACADEMICS_QUICK_ACTIONS, ACADEMICS_SECTIONS, ACADEMICS_TABLES, ACADEMICS_TABS } from '@/features/school/academics/academicsShape';
 import { CURRICULUM_FLAGS, IMPORT_CHECKS, IMPORT_TABS, ONBOARDING_ART, ONBOARDING_NAV, ONBOARDING_STEPS } from '@/features/school/onboarding/onboarding-words';
 import type { Picture } from '@/components/picture';
+import type { ParentFeesData } from '@/features/portal/portalTypes';
 import type { IconName } from '@/lib/icons';
 
 import { planCards, planVersions } from './institution-plans';
@@ -99,6 +100,57 @@ const children: readonly PortalChild[] = [
 export const parent = {
   me: { name: 'Mary N.', mode: 'Parent Mode', avatar: face.mary, notifications: 3, unreadMessages: 3 },
   children,
+  // Fees & learning progress (Edwin's reference, 18 Dec 2026): Daniel's Term 3 invoice INV-2026-00492 and payments.
+  fees: {
+    learner: 'Daniel Okello',
+    level: 'Senior 3',
+    term: 'Term 3, 2026',
+    terms: ['Term 3, 2026', 'Term 2, 2026', 'Term 1, 2026'],
+    currency: 'UGX',
+    invoice: {
+      number: 'INV-2026-00492',
+      lines: [
+        { label: 'Tuition', amount: 500000 },
+        { label: 'Learning materials', amount: 100000 },
+        { label: 'Activities', amount: 50000 },
+      ],
+      total: 650000,
+      paid: 400000,
+      due: '15 Nov',
+      overdue: true,
+    },
+    payments: [
+      { date: '10 Nov 2026', method: 'MTN Mobile Money', amount: 150000 },
+      { date: '15 Oct 2026', method: 'Airtel Money', amount: 250000 },
+    ],
+    // Daniel's term as his records hold it (the mockup's figures were illustrative): his maths mark this term, the
+    // topic of his latest passed maths work, his live classes, Skill Tree, marked work and finished books.
+    highlight: { subject: 'Mathematics', from: 88, to: 92 },
+    prompt: 'Ask Daniel to walk you through Quadratic Equations.',
+    learning: { liveAttended: 0, liveHeld: 4, skills: 0, passed: 12, marked: 12, books: 3 },
+    // The month's "Your Investment in Learning" report, from Daniel's December records.
+    report: {
+      month: 'December',
+      monthName: 'December 2026',
+      mastered: [],
+      improvements: [
+        { subject: 'Mathematics', from: 88, to: 92 },
+        { subject: 'Biology', from: 86, to: 90 },
+        { subject: 'Chemistry', from: 84, to: 88 },
+        { subject: 'Geography', from: 83, to: 87 },
+      ],
+      feedback: [
+        {
+          subject: 'Mathematics',
+          work: 'S3 Factorising Expressions — Foundation Exercise',
+          teacher: 'Ms. Achieng',
+          comment: 'Strong CBC competency working. Watch the sign when expanding −(x − 3).',
+          date: '11 Dec',
+        },
+      ],
+      support: [{ subject: 'Mathematics', topic: 'Quadratic Equations' }],
+    },
+  } as ParentFeesData,
   term: 'Term 2, 2026',
   academics: {
     subjects: [

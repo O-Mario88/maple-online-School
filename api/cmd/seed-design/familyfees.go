@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
@@ -26,10 +27,14 @@ func (s *seeder) seedFamilyFees() error {
 func (s *seeder) billFamily(fin *finance.PostgresStore, head int64, invoices []apiInvoice, items map[int64]finance.FeeItem) error {
 	school := s.schools[1]
 	term := s.terms[school]
-	issued := termStart(time.Now())
-	early := issued.AddDate(0, 0, earlyPaymentDays).Add(2 * time.Hour)
+	now := time.Now()
+	opens := termStart(now)
+	early := opens.AddDate(0, 0, earlyPaymentDays).Add(2 * time.Hour)
 	for i := len(invoices) - 1; i >= 0; i-- {
 		inv := invoices[i]
+		// The sample lists some invoices' payments: they keep their methods and days, and the invoice goes out first.
+		sampled, _ := apiList[apiPayment](s.data, fmt.Sprintf("/api/v1/finance/invoices/%d/payments/", inv.ID))
+		issued, plan := familyPayments(sampled, opens, now)
 		name := s.fakeStudents[inv.Student]
 		// "Daniel O." is the parent's Daniel, the design learner, not the ledger's Primary 4A namesake.
 		student, err := s.user(name)
@@ -57,7 +62,12 @@ func (s *seeder) billFamily(fin *finance.PostgresStore, head int64, invoices []a
 		if err != nil {
 			return fmt.Errorf("%s's invoice: %w", name, err)
 		}
-		if inv.PaidMinor > 0 {
+		for _, p := range plan {
+			if err := s.payInvoice(fin, invoice, p.amount, p.method, p.ref, head, &p.at); err != nil {
+				return fmt.Errorf("payment on %s: %w", inv.Number, err)
+			}
+		}
+		if len(sampled) == 0 && inv.PaidMinor > 0 {
 			if err := s.payInvoice(fin, invoice, inv.PaidMinor, "bank", fmt.Sprintf("FAKE-%d", i+1), head, &early); err != nil {
 				return fmt.Errorf("payment on %s: %w", inv.Number, err)
 			}
@@ -88,4 +98,36 @@ func familyBill(inv apiInvoice, items map[int64]finance.FeeItem) ([]finance.FeeI
 		return nil, nil, fmt.Errorf("due date %q: %w", inv.DueDate, err)
 	}
 	return lines, &due, nil
+}
+
+// familyPayment is one payment billFamily records on a sample invoice.
+type familyPayment struct {
+	amount int64
+	method string
+	ref    string
+	at     time.Time
+}
+
+// familyPayments is when a sample invoice goes out (when term opens, or the morning of its first payment if that
+// came sooner) and its payments that have happened, oldest first, each at paymentHour on its own day.
+func familyPayments(sampled []apiPayment, opens, now time.Time) (time.Time, []familyPayment) {
+	issued := opens
+	var plan []familyPayment
+	for _, p := range sampled {
+		done, err := time.Parse(time.RFC3339, p.CompletedAt)
+		if err != nil {
+			continue
+		}
+		d := done.In(seedZone)
+		at := time.Date(d.Year(), d.Month(), d.Day(), paymentHour, 0, 0, 0, seedZone)
+		if at.After(now) {
+			continue
+		}
+		if morning := at.Add((8 - paymentHour) * time.Hour); morning.Before(issued) {
+			issued = morning
+		}
+		plan = append(plan, familyPayment{amount: p.AmountMinor, method: p.Method, ref: "family-" + p.ReceiptNumber, at: at})
+	}
+	slices.SortFunc(plan, func(a, b familyPayment) int { return a.at.Compare(b.at) })
+	return issued, plan
 }

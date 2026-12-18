@@ -59,6 +59,14 @@ func TestTheParentsTermProgressComesFromTheChildsTerm(t *testing.T) {
 			t.Errorf("%s = %v, want %v", k, got, v)
 		}
 	}
+	var fullName, level string
+	if err := iw.w.Pool.QueryRow(ctx, `SELECT u.full_name, l.name FROM accounts_user u, classes_class c JOIN curriculum_classlevel l ON l.id = c.class_level_id
+		WHERE u.id = $1 AND c.id = $2`, iw.learner, iw.class).Scan(&fullName, &level); err != nil {
+		t.Fatal(err)
+	}
+	if body["child_full_name"] != fullName || body["level"] != level {
+		t.Errorf("child = %v / %v, want %s / %s", body["child_full_name"], body["level"], fullName, level)
+	}
 	if tm, _ := body["term"].(map[string]any); tm["name"] != "Term 3 2026" || number(t, tm, "id") != float64(term) {
 		t.Errorf("term = %v, want the one under way", body["term"])
 	}

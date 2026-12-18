@@ -15697,6 +15697,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/children/{id}/monthly-report/": {
+        parameters: {
+            query?: {
+                /** @description A month up to this one, as 2026-12 (default this one) */
+                month?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Your Investment in Learning: the child's month from their records (an approved parent or guardian)
+         * @description Skills newly mastered in the month (as the Skill Tree shows them), subject marks that rose, teachers' feedback on work marked in it, and the Skill Tree's weakest skills, where help at home counts most.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description A month up to this one, as 2026-12 (default this one) */
+                    month?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The child's month */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MonthlyReport"];
+                    };
+                };
+                /** @description Not a child id */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parent/progress/": {
         parameters: {
             query?: never;
@@ -54615,12 +54673,44 @@ export interface components {
             /** Format: int64 */
             balance_minor: number;
         };
+        MonthlyReport: {
+            /** Format: int64 */
+            child_id: number;
+            /** @description The child's first name */
+            child_name: string;
+            /** @example 2026-12 */
+            month: string;
+            /** @example December 2026 */
+            month_name: string;
+            mastered: components["schemas"]["ReportSkill"][];
+            improvements: {
+                subject: string;
+                from_pct: number;
+                to_pct: number;
+            }[];
+            feedback: {
+                subject: string;
+                work: string;
+                teacher: string;
+                comment: string;
+                /** Format: date */
+                date: string;
+            }[];
+            support: components["schemas"]["ReportSkill"][];
+        };
+        ReportSkill: {
+            subject: string;
+            topic: string;
+        };
         /** @description What the child did with a term, from their records: live classes held for them and attended, Skill Tree skills mastered in it, marked work passed (at the mastery policy's pass mark) out of all marked, textbooks finished, and the subject whose mark rose most with a topic to ask them about. */
         TermProgress: {
             /** Format: int64 */
             child_id: number;
             /** @description The child's first name */
             child_name: string;
+            child_full_name: string;
+            /** @description The child's class level ("Senior 3") */
+            level: string;
             term: components["schemas"]["TermRef"];
             /** @description The school's terms */
             terms: components["schemas"]["TermRef"][];

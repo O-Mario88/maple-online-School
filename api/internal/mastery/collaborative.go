@@ -37,6 +37,7 @@ func (h *Handler) mountCollaborative(r chi.Router) {
 	r.Get(pathParentChildIntel, h.parentChildIntelligence)
 	r.Post(pathParentEncouragements, h.sendEncouragement)
 	r.Get(pathParentTermProgress, h.parentTermProgress)
+	r.Get(pathParentMonthlyReport, h.parentMonthlyReport)
 	r.Get(pathInstitutionIntelligence, h.institutionIntelligence)
 }
 

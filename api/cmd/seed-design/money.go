@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 )
@@ -204,7 +207,7 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 			}
 			level = &id
 		}
-		item, err := s.feeItem(fin, s.schools[1], it.Name, it.AmountMinor, level)
+		item, err := s.sampleFeeItem(fin, it.Name, it.AmountMinor, level)
 		if err != nil {
 			return err
 		}
@@ -212,6 +215,24 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 	}
 	s.fakeFeeItems = created
 	return nil
+}
+
+// sampleFeeItem is the school's fee item the sample API names: the school's own when it has one of the same name
+// and amount (the Activity Fee the ledger bills and retires, so the fee structures page still leaves it off), else a
+// new one.
+func (s *seeder) sampleFeeItem(fin *finance.PostgresStore, name string, amountMinor int64, level *int64) (finance.FeeItem, error) {
+	school := s.schools[1]
+	item := finance.FeeItem{School: school, Name: name, AmountMinor: amountMinor, ClassLevel: level}
+	err := s.pool.QueryRow(s.ctx, `SELECT id, currency, term_id, applies_to FROM fin_fee_items
+		WHERE school_id = $1 AND term_id = $2 AND name = $3 AND amount_minor = $4 AND class_level_id IS NOT DISTINCT FROM $5
+		ORDER BY id LIMIT 1`, school, s.terms[school], name, amountMinor, level).Scan(&item.ID, &item.Currency, &item.Term, &item.AppliesTo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s.feeItem(fin, school, name, amountMinor, level)
+	}
+	if err != nil {
+		return finance.FeeItem{}, fmt.Errorf("fee item %s: %w", name, err)
+	}
+	return item, nil
 }
 
 // designFeeItems sets up every fee structure the fees design lists, saying who pays each, and answers the ones that
