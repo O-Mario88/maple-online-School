@@ -6939,6 +6939,52 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/navigation/sidebar/{scope}/:
+    parameters:
+      - name: scope
+        in: path
+        required: true
+        schema: { type: string, enum: [command, school, institution_teacher] }
+      - name: institution_id
+        in: query
+        description: Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise.
+        schema: { type: integer, format: int64, minimum: 1 }
+    get:
+      summary: A sidebar's saved state, badges and context
+      description: >-
+        command is Maple Command (platform administrators), school the school admin sidebar. institution_teacher is a
+        school teacher's menu at one school: it needs an active teaching place at that active school, and answers
+        with that school's roles, capabilities, ungraded-marking badge and the preferences' revision (also the ETag).
+      responses:
+        "200":
+          description: The sidebar state
+          content: { application/json: { schema: { $ref: "#/components/schemas/SidebarNavigation" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Save a sidebar's collapsed state and open groups
+      description: >-
+        For institution_teacher, If-Match must carry the revision last read (0 before the first save); a save that
+        lost the race answers 412 and changes nothing. Only collapsed and expanded_groups are accepted.
+      parameters:
+        - name: If-Match
+          in: header
+          description: The revision last read; required for institution_teacher.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SidebarPreferencesInput" } } }
+      responses:
+        "200":
+          description: The saved sidebar state
+          content: { application/json: { schema: { $ref: "#/components/schemas/SidebarNavigation" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "412":
+          description: Another save came first; read again and retry
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/teacher/workspaces/:
     get:
       summary: The workspaces the signed-in teacher can choose
@@ -26766,12 +26812,53 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, roles]
+            required: [id, name, roles, capabilities]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
               roles: { type: array, items: { type: string } }
+              capabilities:
+                description: The teaching tools the roles there carry; empty for staff who don't teach.
+                type: array
+                items: { $ref: "#/components/schemas/TeacherCapability" }
         personal: { type: boolean }
+    TeacherCapability:
+      type: string
+      enum: [classes.read, attendance.record, assignments.grade, learners.read, live.host, resources.author]
+    SidebarNavigation:
+      type: object
+      required: [scope, collapsed, expanded_groups]
+      properties:
+        scope: { type: string, enum: [command, school, institution_teacher] }
+        collapsed: { type: boolean }
+        expanded_groups: { type: array, items: { type: string } }
+        updated_at: { type: string, format: date-time }
+        health:
+          type: object
+          properties:
+            status: { type: string, enum: [healthy, degraded, unavailable] }
+            summary: { type: string }
+            open_incidents: { type: integer }
+            critical_incidents: { type: integer }
+            last_reading_at: { type: string, format: date-time }
+        badges: { type: object, additionalProperties: { type: integer } }
+        school_context:
+          type: object
+          required: [school_id, school_name, role]
+          properties:
+            school_id: { type: integer, format: int64 }
+            school_name: { type: string }
+            role: { type: string }
+            roles: { type: array, items: { type: string } }
+        capabilities: { type: array, items: { $ref: "#/components/schemas/TeacherCapability" } }
+        revision: { type: integer, format: int64 }
+    SidebarPreferencesInput:
+      type: object
+      additionalProperties: false
+      required: [collapsed, expanded_groups]
+      properties:
+        collapsed: { type: boolean }
+        expanded_groups: { type: array, items: { type: string } }
     NewTeacherClassSpace:
       type: object
       required: [title]

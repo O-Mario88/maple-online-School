@@ -22,6 +22,8 @@ const (
 	sidebarNavPath = "/api/v1/navigation/sidebar/{scope}/"
 	scopeCommand   = "command"
 	scopeSchool    = "school"
+	// scopeInstitutionTeacher is a school teacher's menu at one school (teacher_sidebar.go).
+	scopeInstitutionTeacher = "institution_teacher"
 )
 
 var validSidebarGroups = map[string][]string{
@@ -75,6 +77,8 @@ type SidebarSchoolContext struct {
 	SchoolID   int64  `json:"school_id"`
 	SchoolName string `json:"school_name"`
 	Role       string `json:"role"`
+	// Roles are all the person's roles at the school (the institution_teacher scope only).
+	Roles []string `json:"roles,omitempty"`
 }
 
 // SidebarNavigationResponse is returned by GET and PUT /api/v1/navigation/sidebar/{scope}/.
@@ -86,6 +90,9 @@ type SidebarNavigationResponse struct {
 	Health         *SidebarHealth        `json:"health,omitempty"`
 	Badges         map[string]int64      `json:"badges,omitempty"`
 	SchoolContext  *SidebarSchoolContext `json:"school_context,omitempty"`
+	// Capabilities and Revision belong to the institution_teacher scope only.
+	Capabilities []string `json:"capabilities,omitempty"`
+	Revision     *int64   `json:"revision,omitempty"`
 }
 
 type sidebarPreferenceInput struct {
@@ -122,7 +129,7 @@ func (h *Handler) authorizeSidebarScope(ctx context.Context, user identity.User,
 		}
 		return nil, http.StatusForbidden, "forbidden", "Only institution staff can access School Admin navigation."
 	default:
-		return nil, http.StatusBadRequest, "invalid_scope", "Sidebar scope must be 'command' or 'school'."
+		return nil, http.StatusBadRequest, "invalid_scope", "Sidebar scope must be 'command', 'school' or 'institution_teacher'."
 	}
 }
 
@@ -289,6 +296,10 @@ func (h *Handler) getSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	scope := strings.TrimSpace(chi.URLParam(r, "scope"))
 	user := identity.UserFrom(r.Context())
+	if scope == scopeInstitutionTeacher {
+		h.getTeacherSidebar(w, r, user)
+		return
+	}
 
 	schoolCtx, status, code, msg := h.authorizeSidebarScope(r.Context(), user, scope)
 	if status != http.StatusOK {
@@ -309,6 +320,10 @@ func (h *Handler) putSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	scope := strings.TrimSpace(chi.URLParam(r, "scope"))
 	user := identity.UserFrom(r.Context())
+	if scope == scopeInstitutionTeacher {
+		h.putTeacherSidebar(w, r, user)
+		return
+	}
 
 	schoolCtx, status, code, msg := h.authorizeSidebarScope(r.Context(), user, scope)
 	if status != http.StatusOK {

@@ -18453,6 +18453,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/navigation/sidebar/{scope}/": {
+        parameters: {
+            query?: {
+                /** @description Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise. */
+                institution_id?: number;
+            };
+            header?: never;
+            path: {
+                scope: "command" | "school" | "institution_teacher";
+            };
+            cookie?: never;
+        };
+        /**
+         * A sidebar's saved state, badges and context
+         * @description command is Maple Command (platform administrators), school the school admin sidebar. institution_teacher is a school teacher's menu at one school: it needs an active teaching place at that active school, and answers with that school's roles, capabilities, ungraded-marking badge and the preferences' revision (also the ETag).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise. */
+                    institution_id?: number;
+                };
+                header?: never;
+                path: {
+                    scope: "command" | "school" | "institution_teacher";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The sidebar state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SidebarNavigation"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /**
+         * Save a sidebar's collapsed state and open groups
+         * @description For institution_teacher, If-Match must carry the revision last read (0 before the first save); a save that lost the race answers 412 and changes nothing. Only collapsed and expanded_groups are accepted.
+         */
+        put: {
+            parameters: {
+                query?: {
+                    /** @description Required for institution_teacher, the school the teacher's menu is for. Ignored otherwise. */
+                    institution_id?: number;
+                };
+                header?: {
+                    /** @description The revision last read; required for institution_teacher. */
+                    "If-Match"?: string;
+                };
+                path: {
+                    scope: "command" | "school" | "institution_teacher";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SidebarPreferencesInput"];
+                };
+            };
+            responses: {
+                /** @description The saved sidebar state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SidebarNavigation"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Another save came first; read again and retry */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/workspaces/": {
         parameters: {
             query?: never;
@@ -54069,8 +54168,46 @@ export interface components {
                 id: number;
                 name: string;
                 roles: string[];
+                /** @description The teaching tools the roles there carry; empty for staff who don't teach. */
+                capabilities: components["schemas"]["TeacherCapability"][];
             }[];
             personal: boolean;
+        };
+        /** @enum {string} */
+        TeacherCapability: "classes.read" | "attendance.record" | "assignments.grade" | "learners.read" | "live.host" | "resources.author";
+        SidebarNavigation: {
+            /** @enum {string} */
+            scope: "command" | "school" | "institution_teacher";
+            collapsed: boolean;
+            expanded_groups: string[];
+            /** Format: date-time */
+            updated_at?: string;
+            health?: {
+                /** @enum {string} */
+                status?: "healthy" | "degraded" | "unavailable";
+                summary?: string;
+                open_incidents?: number;
+                critical_incidents?: number;
+                /** Format: date-time */
+                last_reading_at?: string;
+            };
+            badges?: {
+                [key: string]: number;
+            };
+            school_context?: {
+                /** Format: int64 */
+                school_id: number;
+                school_name: string;
+                role: string;
+                roles?: string[];
+            };
+            capabilities?: components["schemas"]["TeacherCapability"][];
+            /** Format: int64 */
+            revision?: number;
+        };
+        SidebarPreferencesInput: {
+            collapsed: boolean;
+            expanded_groups: string[];
         };
         NewTeacherClassSpace: {
             title: string;
