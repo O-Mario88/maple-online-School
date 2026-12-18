@@ -13894,6 +13894,31 @@ paths:
         "502": { description: "The provider wouldn't start the payment; the booking is payment_failed and can be paid again", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/tutoring/times/:
+    post:
+      summary: "Book one of a teacher's open times (learners), as a 1:1 or a seat in their group class, paid by mobile money or card: it waits as awaiting_payment and is booked at its time once the payment is approved"
+      parameters: [{ name: Idempotency-Key, in: header, required: true, description: "A unique key per tap; a retry with the same key returns the first booking and charges nothing", schema: { type: string, maxLength: 100 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tutor, mode, starts_at, method]
+              properties:
+                tutor: { type: integer, format: int64 }
+                mode: { type: string, enum: [one, group] }
+                starts_at: { type: string, format: date-time, description: "One of the times the teacher's page offers" }
+                method: { type: string, enum: [mtn_momo, airtel_money, card] }
+                phone: { type: string, description: "The mobile money number that pays (not needed for a card)" }
+      responses:
+        "202": { description: "Booked, waiting for the payment to be approved on the payer's phone", content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "200": { description: The same Idempotency-Key booked before; this is that booking, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "The teacher isn't taking bookings, or runs no group class", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The time isn't open any more (taken, full, passed or outside the teacher's hours)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "The provider wouldn't start the payment; the booking is payment_failed and can be paid again", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/wallet/:
     get:
       summary: Your Maple wallet balance and latest movements
@@ -15689,6 +15714,23 @@ components:
             added_on: { type: string, format: date, nullable: true }
             progress: { type: number, description: How far this learner is through it, 0 to 1 }
             assigned_by: { type: string, description: The teacher who set it this learner; empty for none }
+    TutoringOpenDay:
+      type: object
+      required: [date, day, label, times]
+      properties:
+        date: { type: string, format: date }
+        day: { type: string, description: "Mon" }
+        label: { type: string, description: "Dec 21" }
+        times:
+          type: array
+          items:
+            type: object
+            required: [starts_at, time, one, group_seats_left]
+            properties:
+              starts_at: { type: string, format: date-time }
+              time: { type: string, description: "9:00 AM" }
+              one: { type: boolean, description: Whether a 1:1 can still be booked at this hour }
+              group_seats_left: { type: integer, description: "Group class seats left at this hour; 0 when full, blocked or the teacher runs none" }
     StorefrontFollow:
       type: object
       required: [following]
@@ -15718,13 +15760,27 @@ components:
           type: object
           nullable: true
           description: The teacher's one-to-one tutoring offer; null when they don't tutor on Maple
-          required: [subject, price_minor, currency, minutes, available]
+          required: [tutor_id, subject, price_minor, currency, minutes, available, group]
           properties:
+            tutor_id: { type: integer, format: int64, description: "Who to book (POST /api/v1/tutoring/times/)" }
             subject: { type: string }
             price_minor: { type: integer, format: int64 }
             currency: { type: string }
             minutes: { type: integer }
             available: { type: boolean }
+            group:
+              type: object
+              nullable: true
+              description: The teacher's small group class; null when they run none
+              required: [price_minor, minutes, seats]
+              properties:
+                price_minor: { type: integer, format: int64 }
+                minutes: { type: integer }
+                seats: { type: integer }
+            days:
+              type: array
+              description: "The times a visitor can book over the next five days from tomorrow, from the tutoring hours the teacher publishes, on the hour, in the teacher's time zone"
+              items: { $ref: "#/components/schemas/TutoringOpenDay" }
         figures:
           type: object
           description: Counted, with what is brought forward from before Maple's records

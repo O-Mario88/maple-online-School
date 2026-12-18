@@ -38350,6 +38350,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutoring/times/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book one of a teacher's open times (learners), as a 1:1 or a seat in their group class, paid by mobile money or card: it waits as awaiting_payment and is booked at its time once the payment is approved */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description A unique key per tap; a retry with the same key returns the first booking and charges nothing */
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        tutor: number;
+                        /** @enum {string} */
+                        mode: "one" | "group";
+                        /**
+                         * Format: date-time
+                         * @description One of the times the teacher's page offers
+                         */
+                        starts_at: string;
+                        /** @enum {string} */
+                        method: "mtn_momo" | "airtel_money" | "card";
+                        /** @description The mobile money number that pays (not needed for a card) */
+                        phone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The same Idempotency-Key booked before; this is that booking */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutorBooking"];
+                    };
+                };
+                /** @description Booked, waiting for the payment to be approved on the payer's phone */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutorBooking"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The teacher isn't taking bookings, or runs no group class */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The time isn't open any more (taken, full, passed or outside the teacher's hours) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The provider wouldn't start the payment; the booking is payment_failed and can be paid again */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wallet/": {
         parameters: {
             query?: never;
@@ -43456,6 +43551,24 @@ export interface components {
             /** @description The teacher who set it this learner; empty for none */
             assigned_by: string;
         };
+        TutoringOpenDay: {
+            /** Format: date */
+            date: string;
+            /** @description Mon */
+            day: string;
+            /** @description Dec 21 */
+            label: string;
+            times: {
+                /** Format: date-time */
+                starts_at: string;
+                /** @description 9:00 AM */
+                time: string;
+                /** @description Whether a 1:1 can still be booked at this hour */
+                one: boolean;
+                /** @description Group class seats left at this hour; 0 when full, blocked or the teacher runs none */
+                group_seats_left: number;
+            }[];
+        };
         StorefrontFollow: {
             following: boolean;
         };
@@ -43481,12 +43594,26 @@ export interface components {
             }[];
             /** @description The teacher's one-to-one tutoring offer; null when they don't tutor on Maple */
             tutoring: {
+                /**
+                 * Format: int64
+                 * @description Who to book (POST /api/v1/tutoring/times/)
+                 */
+                tutor_id: number;
                 subject: string;
                 /** Format: int64 */
                 price_minor: number;
                 currency: string;
                 minutes: number;
                 available: boolean;
+                /** @description The teacher's small group class; null when they run none */
+                group: {
+                    /** Format: int64 */
+                    price_minor: number;
+                    minutes: number;
+                    seats: number;
+                } | null;
+                /** @description The times a visitor can book over the next five days from tomorrow, from the tutoring hours the teacher publishes, on the hour, in the teacher's time zone */
+                days?: components["schemas"]["TutoringOpenDay"][];
             } | null;
             /** @description Counted, with what is brought forward from before Maple's records */
             figures: {

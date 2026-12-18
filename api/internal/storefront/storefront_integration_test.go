@@ -65,11 +65,16 @@ func TestVisitorsSeeATeachersStorefront(t *testing.T) {
 	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title, banner_asset, quotes, tags, about, highlights, badges, credentials)
 		VALUES ($1, $2, 'Mathematics Teacher', 'teststore/banner.jpg', '{"Better students."}', '{Mathematics,STEM}', '{"Hi, I teach maths."}',
 		        '{"Clear explanations"}', '[{"label": "MSc Education", "icon": "school"}]', '[{"title": "MSc", "detail": "University of Nairobi", "icon": "school"}]')`, teacher, handle)
-	exec(t, w, `INSERT INTO tutor_profiles (user_id, subject, short, levels, price_minor, currency, session_minutes, meeting_link, available)
-		VALUES ($1, 'Mathematics', 'Maths', 'Primary', 25000, 'UGX', 50, 'https://meet.google.com/abc-defg-hij', true)`, teacher)
+	exec(t, w, `INSERT INTO tutor_profiles (user_id, subject, short, levels, price_minor, currency, session_minutes, meeting_link, available,
+		group_price_minor, group_minutes, group_seats)
+		VALUES ($1, 'Mathematics', 'Maths', 'Primary', 25000, 'UGX', 50, 'https://meet.google.com/abc-defg-hij', true, 12000, 60, 6)`, teacher)
 	t.Cleanup(func() {
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM tutor_profiles WHERE user_id = $1`, teacher)
 	})
+	// Tutoring hours of 9 AM to noon every day: the page offers 9, 10 and 11 AM on each of the next five days.
+	exec(t, w, `UPDATE teacher_storefronts SET editor_config = jsonb_build_object('tutoring_hours', (SELECT jsonb_agg(jsonb_build_object(
+		'day', d, 'start', '9:00 AM', 'end', '12:00 PM', 'available', true)) FROM unnest('{Mon,Tue,Wed,Thu,Fri,Sat,Sun}'::text[]) d))
+		WHERE user_id = $1`, teacher)
 	// Two learners tutored, one of them reviewing: two students taught, rating 4.0 from one review.
 	tutored(t, w, teacher, 1, 4)
 	tutored(t, w, teacher, 2, 0)
@@ -94,8 +99,16 @@ func TestVisitorsSeeATeachersStorefront(t *testing.T) {
 	if r := s["reviews"].([]any); len(r) != 1 || r[0].(map[string]any)["text"] != "Her explanations are so clear." {
 		t.Errorf("reviews with words: %v", r)
 	}
-	if b := s["tutoring"].(map[string]any); b["price_minor"] != float64(25000) || b["minutes"] != float64(50) || b["available"] != true {
+	if b := s["tutoring"].(map[string]any); b["price_minor"] != float64(25000) || b["minutes"] != float64(50) || b["available"] != true ||
+		b["tutor_id"] != float64(teacher) {
 		t.Errorf("the tutoring offer: %v", b)
+	}
+	tutoring := s["tutoring"].(map[string]any)
+	if g, _ := tutoring["group"].(map[string]any); g["price_minor"] != float64(12000) || g["minutes"] != float64(60) || g["seats"] != float64(6) {
+		t.Errorf("the group class: %v", tutoring["group"])
+	}
+	if days, _ := tutoring["days"].([]any); len(days) != 5 || len(days[0].(map[string]any)["times"].([]any)) != 3 {
+		t.Errorf("five days of times from the tutoring hours: %v", tutoring["days"])
 	}
 	if c := s["courses"].([]any); len(c) != 1 || c[0].(map[string]any)["title"] != "Fractions" {
 		t.Errorf("the teacher's courses: %v", c)

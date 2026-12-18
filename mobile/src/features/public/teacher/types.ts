@@ -36,6 +36,10 @@ export interface BookingDay {
   day: string;
   date: string;
   slots: readonly string[];
+  /** Times with group seats left, where they differ from the 1:1 times. */
+  groupSlots?: readonly string[];
+  /** In a real build, each time's instant, to book it. */
+  startsAt?: Readonly<Record<string, string>>;
 }
 
 export interface TeacherCourse {
@@ -89,6 +93,8 @@ export interface TeacherPage {
   highlights: readonly string[];
   credentials: readonly TeacherCredential[];
   booking: {
+    /** In a real build, who to book. */
+    tutor?: number;
     modes: readonly BookingMode[];
     /** Open times to pick from; without them, booking starts in the Live hub. */
     days?: readonly BookingDay[];

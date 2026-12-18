@@ -6987,6 +6987,12 @@ type TeacherEarningsSetting struct {
 	UpdatedAt          pgtype.Timestamptz
 }
 
+type TeacherFollow struct {
+	FollowerID int64
+	TeacherID  int64
+	CreatedAt  pgtype.Timestamptz
+}
+
 type TeacherHostBreakout struct {
 	ID            int64
 	SessionID     int64
@@ -7387,16 +7393,19 @@ type TutorBooking struct {
 }
 
 type TutorProfile struct {
-	UserID         int64
-	Subject        string
-	Short          string
-	Levels         string
-	PriceMinor     int64
-	Currency       string
-	SessionMinutes int32
-	MeetingLink    string
-	Available      bool
-	CreatedAt      pgtype.Timestamptz
+	UserID          int64
+	Subject         string
+	Short           string
+	Levels          string
+	PriceMinor      int64
+	Currency        string
+	SessionMinutes  int32
+	MeetingLink     string
+	Available       bool
+	CreatedAt       pgtype.Timestamptz
+	GroupPriceMinor pgtype.Int8
+	GroupMinutes    pgtype.Int4
+	GroupSeats      pgtype.Int4
 }
 
 type TutorReview struct {

@@ -51,9 +51,14 @@ type storefrontExport struct {
 	Booking     struct {
 		Modes []struct {
 			Key      string `json:"key"`
+			Title    string `json:"title"`
 			PriceUGX int64  `json:"priceUGX"`
 			Minutes  int32  `json:"minutes"`
 		} `json:"modes"`
+		Days []struct {
+			Day   string   `json:"day"`
+			Slots []string `json:"slots"`
+		} `json:"days"`
 	} `json:"booking"`
 	Courses []struct {
 		Title    string   `json:"title"`
@@ -70,9 +75,50 @@ type storefrontExport struct {
 }
 
 type sampleTutoring struct {
-	subject string
-	price   int64
-	minutes int32
+	subject                  string
+	price                    int64
+	minutes                  int32
+	groupPrice               int64 // 0 without a group class
+	groupMinutes, groupSeats int32
+	hours                    json.RawMessage // the storefront editor's tutoring_hours
+}
+
+// sampleDayHours is one day of the storefront editor's tutoring hours.
+type sampleDayHours struct {
+	Day       string  `json:"day"`
+	Start     *string `json:"start"`
+	End       *string `json:"end"`
+	Available bool    `json:"available"`
+}
+
+// groupSeats reads a group class's seats from its title, "Small Group Class (up to 6)".
+var groupSeatsPattern = regexp.MustCompile(`\(up to (\d+)\)`)
+
+// tutoringHours are the hours the design's times come from: each day from its first time to an hour after its last
+// (the times are on the hour), and none on a day the design shows without times or doesn't show.
+func tutoringHours(days []struct {
+	Day   string   `json:"day"`
+	Slots []string `json:"slots"`
+}) (json.RawMessage, error) {
+	slots := map[string][]string{}
+	for _, d := range days {
+		slots[d.Day] = d.Slots
+	}
+	out := make([]sampleDayHours, 0, 7)
+	for _, day := range []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"} {
+		times := slots[day]
+		if len(times) == 0 {
+			out = append(out, sampleDayHours{Day: day})
+			continue
+		}
+		last, err := time.Parse("3:04 PM", times[len(times)-1])
+		if err != nil {
+			return nil, fmt.Errorf("sample time %q: %w", times[len(times)-1], err)
+		}
+		start, end := times[0], last.Add(time.Hour).Format("3:04 PM")
+		out = append(out, sampleDayHours{Day: day, Start: &start, End: &end, Available: true})
+	}
+	return json.Marshal(out)
 }
 
 type sampleReview struct{ learner, text string }
@@ -151,6 +197,17 @@ func storefrontFromExport(raw json.RawMessage) (storefrontSeed, error) {
 	for _, m := range e.Booking.Modes {
 		if m.Key == "one" {
 			s.tutoring = &sampleTutoring{subject: subject, price: m.PriceUGX, minutes: m.Minutes}
+		}
+	}
+	if s.tutoring != nil {
+		for _, m := range e.Booking.Modes {
+			if seats := groupSeatsPattern.FindStringSubmatch(m.Title); m.Key == "group" && seats != nil {
+				n, _ := strconv.Atoi(seats[1])
+				s.tutoring.groupPrice, s.tutoring.groupMinutes, s.tutoring.groupSeats = m.PriceUGX, m.Minutes, int32(n)
+			}
+		}
+		if s.tutoring.hours, err = tutoringHours(e.Booking.Days); err != nil {
+			return storefrontSeed{}, err
 		}
 	}
 	for _, c := range e.Courses {
@@ -288,9 +345,20 @@ func seedStorefront(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, 
 // seedTutoring stores the teacher's tutoring offer and the design's reviews as finished, reviewed sessions.
 func seedTutoring(ctx context.Context, tx pgx.Tx, teacher int64, s storefrontSeed, now time.Time) error {
 	t := s.tutoring
-	if _, err := tx.Exec(ctx, `INSERT INTO tutor_profiles (user_id, subject, price_minor, currency, session_minutes, meeting_link, available)
-		VALUES ($1, $2, $3, 'UGX', $4, $5, true)`, teacher, t.subject, t.price, t.minutes, hubRoom); err != nil {
+	group := func(v int64) any {
+		if t.groupPrice == 0 {
+			return nil
+		}
+		return v
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO tutor_profiles (user_id, subject, price_minor, currency, session_minutes, meeting_link, available,
+		group_price_minor, group_minutes, group_seats) VALUES ($1, $2, $3, 'UGX', $4, $5, true, $6, $7, $8)`,
+		teacher, t.subject, t.price, t.minutes, hubRoom, group(t.groupPrice), group(int64(t.groupMinutes)), group(int64(t.groupSeats))); err != nil {
 		return fmt.Errorf("tutoring offer: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE teacher_storefronts SET editor_config = COALESCE(editor_config, '{}'::jsonb) ||
+		jsonb_build_object('tutoring_hours', $2::jsonb) WHERE user_id = $1`, teacher, string(t.hours)); err != nil {
+		return fmt.Errorf("tutoring hours: %w", err)
 	}
 	for i, r := range s.reviews {
 		learner, err := upsertPerson(ctx, tx, r.learner, "student")

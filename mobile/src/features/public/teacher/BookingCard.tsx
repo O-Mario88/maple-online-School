@@ -66,10 +66,13 @@ function OfferBooking({ t }: { t: TeacherPage }) {
 function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly BookingDay[] }) {
   const b = { ...t.booking, days };
   const [modeKey, setModeKey] = useState(b.modes[0].key);
-  const firstOpen = b.days.find((d) => d.slots.length > 0) ?? b.days[0];
+  // A group class has its own times where a 1:1 is taken but seats are left.
+  const slotsOf = (d: BookingDay, key: string): readonly string[] => (key === 'group' && d.groupSlots ? d.groupSlots : d.slots);
+  const firstOpen = b.days.find((d) => slotsOf(d, modeKey).length > 0) ?? b.days[0];
   const [dayKey, setDayKey] = useState(firstOpen.key);
   const day = b.days.find((d) => d.key === dayKey) ?? firstOpen;
-  const [slot, setSlot] = useState<string | null>(day.slots[0] ?? null);
+  const daySlots = slotsOf(day, modeKey);
+  const [slot, setSlot] = useState<string | null>(daySlots[0] ?? null);
   const mode = b.modes.find((m) => m.key === modeKey) ?? b.modes[0];
   const quote = bookingQuote(mode.priceUGX, refParam);
   const pct = Math.round(quote.commissionRate * 100);
@@ -78,7 +81,18 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
   const pickDay = (key: string) => {
     const next = b.days.find((d) => d.key === key);
     setDayKey(key);
-    setSlot(next?.slots[0] ?? null);
+    setSlot(next ? (slotsOf(next, modeKey)[0] ?? null) : null);
+  };
+  const pickMode = (key: string) => {
+    setModeKey(key);
+    const open = slotsOf(day, key);
+    setSlot(slot && open.includes(slot) ? slot : (open[0] ?? null));
+  };
+  // A real build books the time's instant through checkout; the design build opens its sample checkout.
+  const book = () => {
+    const at = slot ? day.startsAt?.[slot] : undefined;
+    if (at) router.push({ pathname: '/checkout', params: { teacher: t.handle, mode: mode.key, at } });
+    else router.push('/checkout');
   };
 
   return (
@@ -88,7 +102,7 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
         {b.modes.map((m) => {
           const on = m.key === modeKey;
           return (
-            <Pressable key={m.key} style={[styles.mode, on && styles.modeOn]} onPress={() => setModeKey(m.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+            <Pressable key={m.key} style={[styles.mode, on && styles.modeOn]} onPress={() => pickMode(m.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
               <Text style={[styles.modeText, on && styles.modeTextOn]}>{m.label}</Text>
             </Pressable>
           );
@@ -97,7 +111,7 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
       <View style={styles.days}>
         {b.days.map((d) => {
           const on = d.key === dayKey;
-          const full = d.slots.length === 0;
+          const full = slotsOf(d, modeKey).length === 0;
           return (
             <Pressable
               key={d.key}
@@ -114,8 +128,8 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
         })}
       </View>
       <View style={styles.slots}>
-        {day.slots.length === 0 ? <Text style={styles.muted}>Fully booked. Pick another day.</Text> : null}
-        {day.slots.map((s) => {
+        {daySlots.length === 0 ? <Text style={styles.muted}>Fully booked. Pick another day.</Text> : null}
+        {daySlots.map((s) => {
           const on = s === slot;
           return (
             <Pressable key={s} style={[styles.slot, on && styles.slotOn]} onPress={() => setSlot(s)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
@@ -138,7 +152,7 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
             ? `You came through ${firstName}'s own link, so the full amount goes to the teacher (0% commission).`
             : `Booked through Maple: ${firstName} receives ${formatMoney(quote.teacherGetsUGX, 'UGX')} after Maple's ${pct}% fee. Use the teacher's own link and they keep 100%.`}
         </Text>
-        <Pressable style={[styles.book, !slot && styles.disabled]} disabled={!slot} onPress={() => router.push('/checkout')} accessibilityRole="button">
+        <Pressable style={[styles.book, !slot && styles.disabled]} disabled={!slot} onPress={book} accessibilityRole="button">
           <Icon name="calendar" size={18} color={Brand.surface} />
           <Text style={styles.bookText}>{slot ? `Book ${day.day} ${slot}` : 'Pick a time'}</Text>
         </Pressable>

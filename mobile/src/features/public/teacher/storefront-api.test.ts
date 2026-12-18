@@ -17,7 +17,7 @@ const storefront = (extra: Partial<Storefront> = {}): Storefront => ({
   highlights: ['Clear explanations'],
   badges: [{ label: 'MSc Education', icon: 'school' }],
   credentials: [{ title: 'MSc', detail: 'University of Nairobi', icon: 'school' }],
-  tutoring: { subject: 'Mathematics', price_minor: 25000, currency: 'UGX', minutes: 50, available: true },
+  tutoring: { tutor_id: 7, subject: 'Mathematics', price_minor: 25000, currency: 'UGX', minutes: 50, available: true, group: null },
   figures: { students: 1250, rating: 4.8, reviews: 4, pass_rate: null, countries: 0, courses: 1, shorts: 0 },
   reviews: [{ learner: 'Amina N.', rating: 4, text: 'So clear.', at: '2026-11-20T10:00:00Z' }],
   courses: [{ slug: 'fractions', kind: 'course', title: 'Fractions', meta: 'UNEB · P7', photo_url: '/api/v1/site/assets/storefront/c1.jpg', price_ugx: 120000, was_ugx: 160000 }],
@@ -67,6 +67,32 @@ describe('a teacher storefront from the API', () => {
     expect(t.booking.days).toBeUndefined();
     expect(t.booking.available).toBe(true);
     expect(pageFromStorefront(storefront({ tutoring: null })).booking.modes).toEqual([]);
+  });
+
+  it("offers the teacher's group class and the times from their tutoring hours, each 1:1 or group time as still open", () => {
+    const at = (h: number) => `2026-12-21T0${h - 3}:00:00Z`;
+    const tutoring = {
+      tutor_id: 7, subject: 'Mathematics', price_minor: 25000, currency: 'UGX', minutes: 50, available: true,
+      group: { price_minor: 12000, minutes: 60, seats: 6 },
+      days: [
+        { date: '2026-12-21', day: 'Mon', label: 'Dec 21', times: [
+          { starts_at: at(9), time: '9:00 AM', one: false, group_seats_left: 0 },
+          { starts_at: at(10), time: '10:00 AM', one: false, group_seats_left: 5 },
+          { starts_at: at(11), time: '11:00 AM', one: true, group_seats_left: 6 },
+        ] },
+        { date: '2026-12-22', day: 'Tue', label: 'Dec 22', times: [] },
+      ],
+    };
+    const t = pageFromStorefront(storefront({ tutoring }));
+    expect(t.booking.modes).toEqual([
+      { key: 'one', label: '1:1 Tutoring', title: '1:1 Online Tutoring', priceUGX: 25000, minutes: 50 },
+      { key: 'group', label: 'Group Class', title: 'Small Group Class (up to 6)', priceUGX: 12000, minutes: 60 },
+    ]);
+    expect(t.booking.days).toEqual([
+      { key: '2026-12-21', day: 'Mon', date: 'Dec 21', slots: ['11:00 AM'], groupSlots: ['10:00 AM', '11:00 AM'],
+        startsAt: { '9:00 AM': at(9), '10:00 AM': at(10), '11:00 AM': at(11) } },
+      { key: '2026-12-22', day: 'Tue', date: 'Dec 22', slots: [], groupSlots: [], startsAt: {} },
+    ]);
   });
 
   it("lists the teacher's courses and reviews, and counts only the tabs that have something behind them", () => {

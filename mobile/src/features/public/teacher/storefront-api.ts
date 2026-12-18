@@ -11,7 +11,7 @@ import { api, API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 
-import type { TeacherPage, TeacherStat } from './types';
+import type { BookingMode, TeacherPage, TeacherStat } from './types';
 
 type Storefront = components['schemas']['Storefront'];
 
@@ -68,10 +68,7 @@ export function pageFromStorefront(s: Storefront, base: string = API_URL): Teach
     about: s.about,
     highlights: s.highlights,
     credentials: s.credentials.map((c) => ({ title: c.title, detail: c.detail, icon: c.icon as IconName })),
-    booking: {
-      modes: tutoring ? [{ key: 'one', label: '1:1 Tutoring', title: '1:1 Online Tutoring', priceUGX: tutoring.price_minor, minutes: tutoring.minutes }] : [],
-      available: tutoring?.available ?? false,
-    },
+    booking: booking(tutoring),
     courses: s.courses.map((c) => {
       const photo = image(c.photo_url);
       return {
@@ -90,6 +87,25 @@ export function pageFromStorefront(s: Storefront, base: string = API_URL): Teach
     canFollow: true,
     canMessage: false,
   };
+}
+
+type Tutoring = NonNullable<Storefront['tutoring']>;
+
+/** The 1:1 and the group class the teacher offers, and the times from their tutoring hours still open for each. */
+function booking(tutoring: Storefront['tutoring']): TeacherPage['booking'] {
+  if (!tutoring) return { modes: [], available: false };
+  const modes: BookingMode[] = [{ key: 'one', label: '1:1 Tutoring', title: '1:1 Online Tutoring', priceUGX: tutoring.price_minor, minutes: tutoring.minutes }];
+  const g = tutoring.group;
+  if (g) modes.push({ key: 'group', label: 'Group Class', title: `Small Group Class (up to ${g.seats})`, priceUGX: g.price_minor, minutes: g.minutes });
+  const days = tutoring.days?.map((d: NonNullable<Tutoring['days']>[number]) => ({
+    key: d.date,
+    day: d.day,
+    date: d.label,
+    slots: d.times.filter((x) => x.one).map((x) => x.time),
+    groupSlots: d.times.filter((x) => x.group_seats_left > 0).map((x) => x.time),
+    startsAt: Object.fromEntries(d.times.map((x) => [x.time, x.starts_at])),
+  }));
+  return { tutor: tutoring.tutor_id, modes, available: tutoring.available, ...(days ? { days } : {}) };
 }
 
 export type StorefrontState =

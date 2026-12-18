@@ -25,11 +25,15 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 )
 
 // validHandle matches the handles teacher_storefronts accepts; anything else can't be a storefront.
 var validHandle = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
 var slugClean = regexp.MustCompile(`[^a-z0-9-]+`)
+
+// bookingDays is how many days of times a teacher's page offers, from tomorrow.
+const bookingDays = 5
 
 var (
 	// ErrNotFound is an unknown, unpublished or inactive teacher's storefront.
@@ -51,11 +55,17 @@ type Credential struct {
 
 // Tutoring is the teacher's one-to-one offer, present only when they tutor on Maple.
 type Tutoring struct {
+	// TutorID is who to book (POST /api/v1/tutoring/times/).
+	TutorID    int64  `json:"tutor_id"`
 	Subject    string `json:"subject"`
 	PriceMinor int64  `json:"price_minor"`
 	Currency   string `json:"currency"`
 	Minutes    int32  `json:"minutes"`
 	Available  bool   `json:"available"`
+	// Group is the teacher's small group class, when they run one.
+	Group *tutoring.Group `json:"group"`
+	// Days are the times a visitor can book over the next few days, from the tutoring hours the teacher publishes.
+	Days []tutoring.OpenDay `json:"days,omitempty"`
 }
 
 // Figures are counted, with what is brought forward from before Maple's records; never stored as totals.
@@ -223,8 +233,14 @@ func (s *PostgresStore) ByHandle(ctx context.Context, handle string) (Storefront
 	}
 	if row.TutorPriceMinor.Valid {
 		out.Tutoring = &Tutoring{
-			Subject: row.TutorSubject.String, PriceMinor: row.TutorPriceMinor.Int64, Currency: strings.TrimSpace(row.TutorCurrency.String),
+			TutorID: row.UserID, Subject: row.TutorSubject.String, PriceMinor: row.TutorPriceMinor.Int64, Currency: strings.TrimSpace(row.TutorCurrency.String),
 			Minutes: row.TutorMinutes.Int32, Available: row.TutorAvailable,
+		}
+		if out.Tutoring.Group, err = tutoring.GroupClass(ctx, s.pool, row.UserID); err != nil {
+			return Storefront{}, err
+		}
+		if out.Tutoring.Days, err = tutoring.OpenDays(ctx, s.pool, row.UserID, time.Now(), bookingDays); err != nil {
+			return Storefront{}, err
 		}
 	}
 	if out.Figures, out.Reviews, err = s.counted(ctx, row.UserID); err != nil {

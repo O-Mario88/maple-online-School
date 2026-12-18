@@ -207,6 +207,9 @@ func (s *PostgresStore) paid(ctx context.Context, q *dbgen.Queries, p dbgen.Tuto
 	if b.Status != statusAwaitingPayment && b.Status != statusPaymentFailed {
 		return q.SetTutoringRefund(ctx, dbgen.SetTutoringRefundParams{ID: p.ID, RefundStatus: refundDue})
 	}
+	if b.Kind == kindSlot || b.Kind == kindGroup {
+		return s.bookedAtTime(ctx, q, b)
+	}
 	if b.Kind == kindRescue {
 		if err := q.StartPaidRescue(ctx, dbgen.StartPaidRescueParams{ID: b.ID, StartsAt: pgtype.Timestamptz{Time: time.Now(), Valid: true}}); err != nil {
 			return fmt.Errorf("start rescue: %w", err)

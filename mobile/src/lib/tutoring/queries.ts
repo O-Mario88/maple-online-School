@@ -88,3 +88,28 @@ export function useAnswerRequest() {
     onSuccess: () => client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] }),
   });
 }
+
+/** What a learner sends to book one of a teacher's open times. */
+export type TimeBooking = { tutor: number; mode: 'one' | 'group'; at: string; method: 'mtn_momo' | 'airtel_money' | 'card'; phone: string };
+
+/**
+ * Books one of a teacher's open times, a 1:1 or a seat in their group class, paid by mobile money or card: the
+ * booking waits until the payer approves the payment, then it is booked at its time. One key per attempt.
+ */
+export function useBookTime() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ key, ...b }: TimeBooking & { key: string }): Promise<ApiBooking> => {
+      const { data, error } = await api.POST('/api/v1/tutoring/times/', {
+        params: { header: { 'Idempotency-Key': key } },
+        body: { tutor: b.tutor, mode: b.mode, starts_at: b.at, method: b.method, ...(b.method === 'card' ? {} : { phone: b.phone }) },
+      });
+      if (error || !data) fail(error, 'Could not book the session.');
+      return data;
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] });
+      void client.invalidateQueries({ queryKey: ['storefront'] });
+    },
+  });
+}

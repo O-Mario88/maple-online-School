@@ -18,7 +18,9 @@ const sampleStorefront = `{
   "credentials": [{"title": "MSc in Mathematics Education", "detail": "University of Nairobi", "icon": "school"}],
   "booking": {"modes": [
     {"key": "one", "label": "1:1 Tutoring", "title": "1:1 Online Tutoring", "priceUGX": 25000, "minutes": 50},
-    {"key": "group", "label": "Group Class", "title": "Small Group Class (up to 6)", "priceUGX": 12000, "minutes": 60}]},
+    {"key": "group", "label": "Group Class", "title": "Small Group Class (up to 6)", "priceUGX": 12000, "minutes": 60}],
+    "days": [{"key": "mon", "day": "Mon", "date": "Nov 3", "slots": ["9:00 AM", "10:00 AM", "11:00 AM"]},
+      {"key": "thu", "day": "Thu", "date": "Nov 6", "slots": []}]},
   "courses": [
     {"title": "Complete Mathematics for Primary 7 (2024 Curriculum)", "photo": {"$asset": "src/mock/images/teacher-course-1.jpg"},
      "meta": "UNEB · Primary 7", "rating": 4.9, "reviews": "4.9K", "priceUGX": 120000, "wasUGX": 160000, "tint": "#223A58"},
@@ -47,9 +49,17 @@ func TestTheSampleStorefrontBecomesATeachersStorefront(t *testing.T) {
 		string(s.credentials) != `[{"detail":"University of Nairobi","icon":"school","title":"MSc in Mathematics Education"}]` {
 		t.Errorf("badges and credentials: %s %s", s.badges, s.credentials)
 	}
-	// Only one-to-one tutoring exists on Maple; the group mode has nothing behind it, so it isn't stored.
-	if s.tutoring == nil || s.tutoring.price != 25000 || s.tutoring.minutes != 50 || s.tutoring.subject != "Mathematics" {
+	// The 1:1 and the group class (its seats from its title), and the tutoring hours the design's times come from:
+	// each day from its first time to an hour after its last, and no hours on a day without times.
+	if s.tutoring == nil || s.tutoring.price != 25000 || s.tutoring.minutes != 50 || s.tutoring.subject != "Mathematics" ||
+		s.tutoring.groupPrice != 12000 || s.tutoring.groupMinutes != 60 || s.tutoring.groupSeats != 6 {
 		t.Errorf("the tutoring offer: %+v", s.tutoring)
+	}
+	if string(s.tutoring.hours) != `[{"day":"Mon","start":"9:00 AM","end":"12:00 PM","available":true},`+
+		`{"day":"Tue","start":null,"end":null,"available":false},{"day":"Wed","start":null,"end":null,"available":false},`+
+		`{"day":"Thu","start":null,"end":null,"available":false},{"day":"Fri","start":null,"end":null,"available":false},`+
+		`{"day":"Sat","start":null,"end":null,"available":false},{"day":"Sun","start":null,"end":null,"available":false}]` {
+		t.Errorf("the tutoring hours: %s", s.tutoring.hours)
 	}
 	if len(s.courses) != 2 {
 		t.Fatalf("every course: %+v", s.courses)

@@ -406,11 +406,12 @@ export const teacherStorefront = {
       { key: 'group', label: 'Group Class', title: 'Small Group Class (up to 6)', priceUGX: 12000, minutes: 60 },
     ],
     days: [
-      { key: 'mon', day: 'Mon', date: 'Nov 3', slots: ['9:00 AM', '11:00 AM', '2:00 PM'] },
-      { key: 'tue', day: 'Tue', date: 'Nov 4', slots: ['9:00 AM', '10:00 AM', '11:00 AM', '1:00 PM', '2:00 PM', '3:00 PM'] },
-      { key: 'wed', day: 'Wed', date: 'Nov 5', slots: ['10:00 AM', '4:00 PM'] },
+      // The times are Ms. Kimani's tutoring hours on the hour (aligned with the seeded hours, 18 Dec 2026).
+      { key: 'mon', day: 'Mon', date: 'Nov 3', slots: ['9:00 AM', '10:00 AM', '11:00 AM'] },
+      { key: 'tue', day: 'Tue', date: 'Nov 4', slots: ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM'] },
+      { key: 'wed', day: 'Wed', date: 'Nov 5', slots: ['10:00 AM', '11:00 AM'] },
       { key: 'thu', day: 'Thu', date: 'Nov 6', slots: [] as string[] },
-      { key: 'fri', day: 'Fri', date: 'Nov 7', slots: ['9:00 AM', '1:00 PM', '3:00 PM'] },
+      { key: 'fri', day: 'Fri', date: 'Nov 7', slots: ['9:00 AM', '10:00 AM', '11:00 AM'] },
     ],
   },
   courses: [

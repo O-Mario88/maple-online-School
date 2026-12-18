@@ -100,6 +100,7 @@ type Store interface {
 	Wallet(ctx context.Context, user int64) (Wallet, error)
 	Schedule(ctx context.Context, tutor, id int64, at time.Time) (Booking, error)
 	Decline(ctx context.Context, tutor, id int64) (Booking, error)
+	BookTime(ctx context.Context, in TimeBooking) (Booking, bool, error)
 }
 
 type PostgresStore struct {
@@ -235,6 +236,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"tutors/", h.tutors)
 		r.Get(prefix+"bookings/", h.bookings)
 		r.Post(prefix+"bookings/", h.book)
+		r.Post(prefix+"times/", h.bookTime)
 		r.Post(prefix+"bookings/{id}/schedule/", h.schedule)
 		r.Post(prefix+"bookings/{id}/decline/", h.decline)
 		r.Post(prefix+"bookings/{id}/pay/", h.payAgain)
