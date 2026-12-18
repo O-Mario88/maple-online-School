@@ -41,6 +41,7 @@ func newWorld(t *testing.T) *testkit.World {
 	w := testkit.New(t)
 	r := chi.NewRouter()
 	NewHandler(NewPostgresStore(w.Pool)).Mount(r)
+	NewEngagementHandler(NewPostgresStore(w.Pool)).Mount(r, w.Auth.RequireUser)
 	w.Router = r
 	t.Cleanup(func() {
 		ctx := context.Background()

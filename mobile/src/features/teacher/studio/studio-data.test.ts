@@ -34,6 +34,8 @@ function course(over: Record<string, unknown> = {}) {
     certificate: 'all_modules' as const,
     cover_file_id: null,
     cover_url: null,
+    preview: { poster_url: null, seconds: 0 },
+    sample_question: null,
     item_id: null,
     published_at: null,
     checks: { lessons: 3, without_content: 3, without_notes: 3, cover: false, priced: true, ready: false },
@@ -82,6 +84,26 @@ describe('Teach › Studio on the API', () => {
     expect(s.lesson).toMatchObject({ title: 'Number Bases', length: '120 min' });
   });
 
+  it('lists the first three lessons of a level, as the design does, and counts them all', () => {
+    const many = [11, 12, 13, 14].map((id) => ({ id, title: `Lesson ${id}`, kind: 'lesson' as const, questions: 0, type: 'video' as const, minutes: 20, topic: null }));
+    const [one] = studioFromApi({ course: course({ modules: [{ id: 1, title: 'Number Systems', lessons: many }] }), files, choices }).levels;
+    expect(one.lessons).toBe(4);
+    expect(one.items.map((i) => i.title)).toEqual(['Lesson 11', 'Lesson 12', 'Lesson 13']);
+  });
+
+  it("previews the course's first video by its poster and length, and asks its first question", () => {
+    const s = studioFromApi({
+      course: course({ preview: { poster_url: '/poster.jpg', seconds: 755 }, sample_question: { id: 1, question: 'What is the value of 7 in 347,892?', answer: '7,000', options: [] } }),
+      files,
+      choices,
+      link: (path) => `http://api${path}`,
+    });
+    expect(s.lesson).toEqual({ title: 'Number Bases', length: '12:35', video: { uri: 'http://api/poster.jpg' } });
+    expect(s.quiz).toEqual({ kind: 'Short Answer', marks: '1 mark', question: 'What is the value of 7 in 347,892?', options: ['7,000'], answer: 0 });
+    const choice = studioFromApi({ course: course({ sample_question: { id: 2, question: 'Convert ¾ to a percentage.', answer: '75%', options: ['25%', '50%', '75%', '100%'] } }), files, choices });
+    expect(choice.quiz).toEqual({ kind: 'Multiple Choice', marks: '1 mark', question: 'Convert ¾ to a percentage.', options: ['25%', '50%', '75%', '100%'], answer: 2 });
+  });
+
   it('opens the settings at the course’s own choices', () => {
     const s = studioFromApi({ course: course(), files, choices });
     expect(s.settings.map((x) => x.at)).toEqual([1, 1, 2]);
@@ -110,5 +132,28 @@ describe('Teach › Studio on the API', () => {
     expect(sourceNotes('https://youtube.com/playlist?list=x')).toBe('Source link: https://youtube.com/playlist?list=x');
     expect(sourceNotes('Pasted notes', 'Week 1: number bases')).toBe('Week 1: number bases');
     expect(sourceNotes('Mathematics S1')).toBeNull();
+  });
+});
+
+describe("Studio's design is today's page (approved 17 Dec 2026)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the sample is only read here
+  const { studioNew } = require('@/mock/teacher-studio') as typeof import('@/mock/teacher-studio');
+  const real = studioFromApi({ course: null, files: [], choices: [] });
+
+  test('the design build says what the real build says: no AI wording', () => {
+    expect(studioNew.words).toEqual(real.words);
+    expect(studioNew.steps).toEqual(real.steps);
+    expect(studioNew.promo).toEqual(real.promo);
+    expect(JSON.stringify([studioNew.words, studioNew.steps, studioNew.promo])).not.toMatch(/\bAI\b/);
+  });
+
+  test('the design build offers the subject-and-class choice, the teacher’s own classes first', () => {
+    expect(studioNew.subjects.length).toBeGreaterThan(1);
+    expect(studioNew.subjects[0].label).toMatch(/\(your class\)$/);
+  });
+
+  test('a real build lists the subjects it can build from', () => {
+    const c = { subject_id: 1, class_level_id: 3, subject: 'Mathematics', level: 'S3', topics: 21, mine: true };
+    expect(studioFromApi({ course: null, files: [], choices: [c] }).subjects).toEqual([{ key: '1:3', label: 'Mathematics · S3 (your class)' }]);
   });
 });

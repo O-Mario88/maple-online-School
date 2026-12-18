@@ -1,7 +1,7 @@
 /**
  * Maps GET /api/v1/command/accounting/ onto the approved LedgerViews shape and builds CSV exports.
  */
-import type { BankItem, Period } from '@/features/command/logic/ledger';
+import type { BankItem, LastYearFigures, Period } from '@/features/command/logic/ledger';
 import { type Account, entryTotals } from '@/features/school/accounting/books';
 import type { LedgerEntry } from '@/mock/command-center/pf-ledger';
 
@@ -56,6 +56,8 @@ export interface ApiLedgerPage {
     revenue: number[];
     expenses: number[];
   };
+  /** Last year's statement figures on the same day. */
+  last_year: LastYearFigures;
 }
 
 const GROUPS: LedgerBooks['groups'] = [
@@ -104,6 +106,7 @@ export function ledgerBooks(data: ApiLedgerPage): LedgerBooks {
     bank: data.bank,
     bankItems: data.bank_items,
     incomeTrend: data.income_trend,
+    lastYear: data.last_year,
   };
 }
 

@@ -48,6 +48,7 @@ const SORTS: readonly { value: LessonSort; label: string }[] = [
 ];
 /** Cards shown before "View all". */
 const FIRST = 8;
+const WAIT_FOR_WIFI = 'Downloads wait for Wi-Fi. To use mobile data, turn off “Download lessons on Wi-Fi only” in Settings.';
 
 /** Everything both layouts need: tabs, filters, what is saved, and what the buttons do. */
 export function useVideoLessons(hub: Hub, startSubject?: string) {
@@ -73,6 +74,7 @@ export function useVideoLessons(hub: Hub, startSubject?: string) {
       toast("Couldn't save that. Please try again.");
     });
   };
+  const flipDownload = toggle('downloaded', downloaded, setDownloaded, 'Downloaded for offline viewing.', 'Download removed.');
   const list = filterLessons(hub.lessons, { tab, subject, level: level === 'all' ? undefined : level, topic: topic === 'all' ? undefined : topic, sort, saved: { downloaded, later } });
   const cont = continueWatching(hub.lessons, subject);
   const topics = topicsOf(hub.lessons, subject);
@@ -116,7 +118,10 @@ export function useVideoLessons(hub: Hub, startSubject?: string) {
     isLater: (l: VideoLessonItem) => later.includes(l.id),
     isDownloaded: (l: VideoLessonItem) => downloaded.includes(l.id),
     toggleLater: toggle('later', later, setLater, 'Saved to Watch Later.', 'Removed from Watch Later.'),
-    toggleDownload: toggle('downloaded', downloaded, setDownloaded, 'Downloaded for offline viewing.', 'Download removed.'),
+    toggleDownload: async (l: VideoLessonItem) => {
+      if (!downloaded.includes(l.id) && hub.keep?.canDownload && !(await hub.keep.canDownload())) return toast(WAIT_FOR_WIFI);
+      flipDownload(l);
+    },
     open: (l: VideoLessonItem) => router.push(`/learn/lesson?id=${l.id}` as Href),
     restart: async (l: VideoLessonItem) => {
       toast(`Starting ${l.title} from the beginning.`);

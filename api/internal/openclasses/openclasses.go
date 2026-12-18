@@ -42,17 +42,19 @@ var kampala = schoolday.Zone
 
 // Class is one open class as a learner sees it.
 type Class struct {
-	ID       int64     `json:"id"`
-	Title    string    `json:"title"`
-	Subject  string    `json:"subject"`
-	Kind     string    `json:"kind"`
-	Host     *int64    `json:"host"`
-	HostName string    `json:"host_name"`
-	PhotoURL *string   `json:"photo_url"`
-	Domain   *string   `json:"domain"`
-	StartsAt time.Time `json:"starts_at"`
-	EndsAt   time.Time `json:"ends_at"`
-	Saved    bool      `json:"saved"`
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	// ShortTitle is the class's name on a phone's schedule; empty for the full name.
+	ShortTitle string    `json:"short_title"`
+	Subject    string    `json:"subject"`
+	Kind       string    `json:"kind"`
+	Host       *int64    `json:"host"`
+	HostName   string    `json:"host_name"`
+	PhotoURL   *string   `json:"photo_url"`
+	Domain     *string   `json:"domain"`
+	StartsAt   time.Time `json:"starts_at"`
+	EndsAt     time.Time `json:"ends_at"`
+	Saved      bool      `json:"saved"`
 	// The homepage card's details: curriculum, level, the class's and host's site images, and how
 	// many learners added it to their calendar.
 	Board          string  `json:"board"`
@@ -60,6 +62,8 @@ type Class struct {
 	ClassPhotoURL  *string `json:"class_photo_url"`
 	HostPhotoAsset *string `json:"-"`
 	Learners       int64   `json:"learners"`
+	// Watching is how many learners have joined the class's room (only while it's open can anyone join).
+	Watching int64 `json:"watching"`
 }
 
 var (
@@ -80,6 +84,8 @@ type Store interface {
 	Classes(ctx context.Context, learner int64, curriculum pgtype.Int8, from, to time.Time) ([]Class, error)
 	Save(ctx context.Context, learner, class, curriculum int64, saved bool) error
 	Join(ctx context.Context, class, curriculum int64, now time.Time) (string, error)
+	// Joined records the learner let into the class's room, once.
+	Joined(ctx context.Context, class, learner int64) error
 	InSchool(ctx context.Context, learner int64) (bool, error)
 	// Curriculum is the curriculum the learner's request is for: 0 while they have none, which leaves only the
 	// classes for any curriculum; academic.ErrNotYours for one they don't study.
@@ -99,9 +105,9 @@ func (s *PostgresStore) Classes(ctx context.Context, learner int64, curriculum p
 	}
 	out := make([]Class, 0, len(rows))
 	for _, r := range rows {
-		c := Class{ID: r.ID, Title: r.Title, Subject: r.Subject, Kind: r.Kind, HostName: r.HostName, StartsAt: r.StartsAt.Time,
+		c := Class{ID: r.ID, Title: r.Title, ShortTitle: r.ShortTitle, Subject: r.Subject, Kind: r.Kind, HostName: r.HostName, StartsAt: r.StartsAt.Time,
 			EndsAt: r.StartsAt.Time.Add(time.Duration(r.Minutes) * time.Minute), Saved: r.Saved,
-			Board: r.Board, Level: r.Level, Learners: r.Learners}
+			Board: r.Board, Level: r.Level, Learners: r.Learners, Watching: r.Watching}
 		if r.PhotoAsset.Valid {
 			url := site.AssetURL(r.PhotoAsset.String)
 			c.ClassPhotoURL = &url
@@ -178,6 +184,13 @@ func (s *PostgresStore) Join(ctx context.Context, class, curriculum int64, now t
 		return "", errEnded
 	}
 	return c.MeetingLink, nil
+}
+
+func (s *PostgresStore) Joined(ctx context.Context, class, learner int64) error {
+	if err := s.q.RecordOpenClassJoin(ctx, dbgen.RecordOpenClassJoinParams{ClassID: class, LearnerID: learner}); err != nil {
+		return fmt.Errorf("record open class join: %w", err)
+	}
+	return nil
 }
 
 // Handler serves open classes.
@@ -377,6 +390,10 @@ func (h *Handler) admit(w http.ResponseWriter, r *http.Request, learner, class i
 	case !admitted:
 		httpx.WriteError(w, http.StatusForbidden, "live_limit", access.LiveLimitMessage)
 	default:
+		if err := h.store.Joined(r.Context(), class, learner); err != nil {
+			serverError(w, err)
+			return
+		}
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"meeting_link": link})
 	}
 }

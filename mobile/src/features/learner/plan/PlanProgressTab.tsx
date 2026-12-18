@@ -7,7 +7,7 @@
  * - Provides a single compact segmented strip to switch between Skill Tree, NCDC Measures,
  *   Subjects & Outcomes, Generic Skills, and Portfolio.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -27,10 +27,13 @@ import {
   SubjectTabs,
 } from '@/features/learner/progress/ProgressParts';
 import { Legend, PhoneTree, SkillTreeCard } from '@/features/learner/progress/SkillTree';
-import { useProgress } from '@/features/learner/progress/useProgress';
-import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
+import { type Progress, useProgress } from '@/features/learner/progress/useProgress';
+import { useLearnerProgress, useSubjectsProgress } from '@/lib/curriculum/progress-queries';
+import { useLearnerActivity, useLearnerMastery } from '@/lib/mastery/queries';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
+
+import { skillTreeProgress, topicOutcomes } from './skill-tree-data';
 
 type SubView = 'tree' | 'mastery' | 'overview' | 'subjects' | 'skills' | 'portfolio';
 
@@ -45,7 +48,7 @@ const SUB_VIEWS: readonly { key: SubView; label: string; icon: IconName }[] = [
 
 export function PlanProgressTab({ phone }: { phone: boolean }) {
   const mock = mockData();
-  const [sub, setSub] = useState<SubView>(mock ? 'tree' : 'overview');
+  const [sub, setSub] = useState<SubView>('tree');
   const [openSubject, setOpenSubject] = useState<string | null>(null);
   const progress = useLearnerProgress();
 
@@ -80,16 +83,10 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
         <MasteryIntelligenceSection />
       ) : sub === 'tree' ? (
         mock ? (
-          <SkillTreeWorkspace phone={phone} />
-        ) : progress.data ? (
-          <ProgressSubjects
-            subjects={progress.data.subjects}
-            open={openSubject}
-            onOpen={setOpenSubject}
-          />
-        ) : progress.isPending ? (
-          <Loading label="Loading your skill tree" />
-        ) : null
+          <SkillTreeWorkspaceInner p={mock.learner.progressMap} phone={phone} />
+        ) : (
+          <LiveSkillTree phone={phone} curriculum={progress.data?.curriculum ?? null} subjectKeys={progress.data?.subjects.map((x) => x.subject.key) ?? []} />
+        )
       ) : sub === 'portfolio' ? (
         <ProgressPortfolio />
       ) : progress.isPending ? (
@@ -129,19 +126,61 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
   );
 }
 
-function SkillTreeWorkspace({ phone }: { phone: boolean }) {
-  const mock = mockData();
-  if (!mock) return null;
-  return <SkillTreeWorkspaceInner p={mock.learner.progressMap} phone={phone} />;
+/**
+ * The Skill Tree on the learner's mastery from the API: the signed-in learner's own, or with `viewed` a learner their
+ * class teacher or parent reads, read-only and named in its copy.
+ */
+export function LiveSkillTree({
+  phone,
+  curriculum,
+  subjectKeys,
+  viewed,
+}: {
+  phone: boolean;
+  curriculum: string | null;
+  subjectKeys: readonly string[];
+  viewed?: { id: number; name: string };
+}) {
+  const mastery = useLearnerMastery(undefined, viewed?.id);
+  const activity = useLearnerActivity(true, viewed?.id);
+  const outcomes = useSubjectsProgress(subjectKeys, topicOutcomes, viewed?.id);
+  const p = useMemo(
+    () =>
+      mastery.data
+        ? {
+            ...skillTreeProgress(mastery.data, { curriculum, now: new Date(), activity: activity.data, outcomes, learner: viewed?.name }),
+            readOnly: Boolean(viewed),
+          }
+        : null,
+    [mastery.data, curriculum, activity.data, outcomes, viewed],
+  );
+  if (mastery.isPending) return <Loading label={viewed ? `Loading ${viewed.name}'s skill tree` : 'Loading your skill tree'} />;
+  if (mastery.isError) {
+    return (
+      <View style={st.errorBox}>
+        <ErrorText message={mastery.error.message} />
+        <View style={st.row}>
+          <Button label="Try Again" variant="secondary" size="compact" onPress={() => void mastery.refetch()} />
+        </View>
+      </View>
+    );
+  }
+  if (!p || p.subjects.length === 0) {
+    return (
+      <View style={st.errorBox}>
+        <Type role="body">
+          {viewed
+            ? `${viewed.name}'s skill tree appears once their subjects have topics to master.`
+            : 'Your skill tree appears once your subjects have topics to master.'}
+        </Type>
+      </View>
+    );
+  }
+  return <SkillTreeWorkspaceInner p={p} phone={phone} />;
 }
 
-function SkillTreeWorkspaceInner({
-  p,
-  phone,
-}: {
-  p: NonNullable<ReturnType<typeof mockData>>['learner']['progressMap'];
-  phone: boolean;
-}) {
+/** The Skill Tree with its rail: subject tabs, the tree (or the phone's list), milestone, mastery and learning time. */
+export function SkillTreeWorkspaceInner({ p, phone }: { p: Progress; phone: boolean }) {
   const s = useProgress(p);
   return (
     <View style={st.treeWrap}>

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -50,6 +51,46 @@ type Digest struct {
 	Feedback  []Feedback  `json:"feedback"`
 	Subjects  []string    `json:"subjects"`
 	Fees      *DigestFees `json:"fees"`
+	// LearnerPhoto is the child's picture, or null.
+	LearnerPhoto *string `json:"learner_photo"`
+	// Voice is the newest voice note one of the child's teachers left the family for the week, or null.
+	Voice *DigestVoice `json:"voice"`
+	// Photos are the newest photos the child's teachers posted of their classes in the week.
+	Photos []DigestPhoto `json:"photos"`
+	// Competencies are the learning outcomes a teacher last assessed the child at Demonstrating, newest first: the
+	// key skills the Skill Tree counts as mastered.
+	Competencies []DigestCompetency `json:"competencies"`
+	// Marks are the child's mark in each subject for their newest term with marks.
+	Marks []DigestMark `json:"marks"`
+}
+
+// DigestVoice is a teacher's voice note to the family: a signed link to the recording, and its words.
+type DigestVoice struct {
+	Teacher      string  `json:"teacher"`
+	Role         string  `json:"role"`
+	TeacherPhoto *string `json:"teacher_photo"`
+	Audio        string  `json:"audio"`
+	DurationMs   int32   `json:"duration_ms"`
+	Transcript   string  `json:"transcript"`
+}
+
+// DigestPhoto is a photo of one of the child's classes.
+type DigestPhoto struct {
+	Photo   string `json:"photo"`
+	Caption string `json:"caption"`
+}
+
+// DigestCompetency is a learning outcome the child demonstrated, with its topic and subject.
+type DigestCompetency struct {
+	Title   string `json:"title"`
+	Topic   string `json:"topic"`
+	Subject string `json:"subject"`
+}
+
+// DigestMark is the child's term mark in a subject, as a percentage.
+type DigestMark struct {
+	Subject string  `json:"subject"`
+	Score   float64 `json:"score"`
 }
 
 // DigestDay is a school day's register mark: present, late or absent, or empty when no mark was saved.
@@ -149,7 +190,98 @@ func (h *Handler) weekOf(r *http.Request, link dbgen.DigestLinkByHashRow) (Diges
 			out.Feedback = append(out.Feedback, f)
 		}
 	}
+	if link.StudentPhotoKey != "" {
+		photo := siteAsset(link.StudentPhotoKey)
+		out.LearnerPhoto = &photo
+	}
+	if err := h.digestExtras(r, link, &out); err != nil {
+		return Digest{}, err
+	}
 	return out, nil
+}
+
+// digestExtras adds what the child's teachers sent for the week (a voice note, class photos), the outcomes they
+// demonstrated and their term marks.
+func (h *Handler) digestExtras(r *http.Request, link dbgen.DigestLinkByHashRow, out *Digest) error {
+	ctx := r.Context()
+	monday := link.WeekStart.Time
+	voice, err := h.digestVoice(r, link)
+	if err != nil {
+		return err
+	}
+	out.Voice = voice
+	photos, err := h.q.DigestClassPhotos(ctx, dbgen.DigestClassPhotosParams{
+		LearnerID: link.StudentID, FromDate: link.WeekStart,
+		ToDate: pgtype.Date{Time: monday.AddDate(0, 0, 6), Valid: true}, MaxPhotos: digestPhotoCount,
+	})
+	if err != nil {
+		return err
+	}
+	out.Photos = make([]DigestPhoto, 0, len(photos))
+	for _, p := range photos {
+		if link := h.fileLink(p.MediaID); link != "" {
+			out.Photos = append(out.Photos, DigestPhoto{Photo: link, Caption: p.Caption})
+		}
+	}
+	competencies, err := h.q.DigestCompetencies(ctx, link.StudentID)
+	if err != nil {
+		return err
+	}
+	out.Competencies = make([]DigestCompetency, 0, len(competencies))
+	for _, c := range competencies {
+		out.Competencies = append(out.Competencies, DigestCompetency{Title: c.Description, Topic: c.TopicName, Subject: c.SubjectName})
+	}
+	marks, err := h.q.DigestSubjectMarks(ctx, link.StudentID)
+	if err != nil {
+		return err
+	}
+	out.Marks = make([]DigestMark, 0, len(marks))
+	for _, m := range marks {
+		out.Marks = append(out.Marks, DigestMark{Subject: m.Name, Score: m.Score})
+	}
+	return nil
+}
+
+// digestVoice is the week's newest voice note to the family, or nil when there is none or no link can be signed.
+func (h *Handler) digestVoice(r *http.Request, link dbgen.DigestLinkByHashRow) (*DigestVoice, error) {
+	v, err := h.q.DigestVoiceNote(r.Context(), dbgen.DigestVoiceNoteParams{LearnerID: link.StudentID, WeekStart: link.WeekStart})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	audio := h.fileLink(v.MediaID)
+	if audio == "" {
+		return nil, nil
+	}
+	out := &DigestVoice{Teacher: v.TeacherName, Role: teacherRole(v.LevelName, v.Teaches), Audio: audio,
+		DurationMs: v.DurationMs, Transcript: v.Transcript}
+	photos, err := h.files.Links(r.Context(), []int64{v.TeacherID})
+	if err != nil {
+		return nil, err
+	}
+	if p, ok := photos[v.TeacherID]; ok {
+		out.TeacherPhoto = &p
+	}
+	return out, nil
+}
+
+// teacherRole is "S3 Mathematics Teacher": what the teacher teaches the child, at the child's level.
+func teacherRole(level, teaches string) string {
+	words := strings.TrimSpace(teaches)
+	if level != "" && !strings.HasPrefix(words, level) {
+		words = strings.TrimSpace(level + " " + words)
+	}
+	if words == "" {
+		return "Teacher"
+	}
+	return words + " Teacher"
+}
+
+// siteAsset is a picture stored with the site's own (site_assets), by its key.
+func siteAsset(key string) string {
+	return "/api/v1/site/assets/" + key
 }
 
 func (h *Handler) digestFees(r *http.Request, student int64) (*DigestFees, error) {

@@ -4,6 +4,7 @@ import type { MicState } from '@/lib/classroom';
 
 import { alignmentLevel } from './command-center/alignment';
 import { settlements } from './command-center/settlements';
+import { learnerDashboard } from './learner-dashboard';
 import { photos } from './photos';
 import { subjectLibraryResponse } from './subject-library';
 import { bodyOf, teacherApplicationResponse } from './teacher-application';
@@ -620,6 +621,53 @@ interface SampleSummary {
 
 const minsAgo = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString();
 
+const SAMPLE_INBOX = [
+  {
+    id: 1,
+    title: 'Mathematics live class in 2 hours',
+    body: 'Ms. Sarah N. scheduled O-Level Mathematics at 3:00 PM.',
+    kind: 'lesson',
+    read_at: null,
+    created_at: '2026-10-26T10:00:00Z',
+    link: '/learn/live',
+  },
+  {
+    id: 2,
+    title: 'Assignment graded: Fractions test',
+    body: 'You scored 92% on End of Topic Test – Fractions.',
+    kind: 'grade',
+    read_at: null,
+    created_at: '2026-10-25T14:20:00Z',
+    link: '/learn/assignments',
+  },
+  {
+    id: 3,
+    title: 'Voice note from your teacher',
+    body: 'Ms. Sarah N. shared a 20-second progress update.',
+    kind: 'message',
+    read_at: '2026-10-24T18:00:00Z',
+    created_at: '2026-10-24T09:15:00Z',
+    link: '/messages',
+  },
+];
+
+/**
+ * Daniel's notifications as the design database holds them: his home's notices, newest first, and then the
+ * sample inbox (api cmd/seed-design/learnerhome.go), so the top bar's count matches the real build's.
+ */
+function learnerInbox() {
+  const notices = learnerDashboard.notices.map((n, i) => ({
+    id: 100 + i,
+    title: n.title,
+    body: n.detail,
+    kind: 'announcement',
+    read_at: null as string | null,
+    created_at: minsAgo(60 * (i + 1)),
+    link: n.href,
+  }));
+  return [...notices, ...SAMPLE_INBOX];
+}
+
 const SAMPLE_RECIPIENTS = [
   { id: 201, name: 'Mary N.', class_name: 'O-Level Mathematics', parent_name: 'Grace Namukasa' },
   { id: 202, name: 'Daniel Okello', class_name: 'O-Level Science', parent_name: 'Grace Namukasa' },
@@ -1081,38 +1129,11 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     return jsonResponse(getActiveDemoAccount().me);
   }
   if (path === '/api/v1/inbox/summary/') {
-    return jsonResponse({ unread: 3 });
+    const unread = activeDemoKey === 'student' ? learnerInbox().filter((n) => n.read_at === null).length : 3;
+    return jsonResponse({ unread });
   }
   if (path === '/api/v1/inbox/') {
-    return listResponse([
-      {
-        id: 1,
-        title: 'Mathematics live class in 2 hours',
-        body: 'Ms. Sarah N. scheduled O-Level Mathematics at 3:00 PM.',
-        kind: 'lesson',
-        read_at: null,
-        created_at: '2026-10-26T10:00:00Z',
-        link: '/learn/live',
-      },
-      {
-        id: 2,
-        title: 'Assignment graded: Fractions test',
-        body: 'You scored 92% on End of Topic Test – Fractions.',
-        kind: 'grade',
-        read_at: null,
-        created_at: '2026-10-25T14:20:00Z',
-        link: '/learn/assignments',
-      },
-      {
-        id: 3,
-        title: 'Voice note from your teacher',
-        body: 'Ms. Sarah N. shared a 20-second progress update.',
-        kind: 'message',
-        read_at: '2026-10-24T18:00:00Z',
-        created_at: '2026-10-24T09:15:00Z',
-        link: '/messages',
-      },
-    ]);
+    return listResponse(activeDemoKey === 'student' ? learnerInbox() : SAMPLE_INBOX);
   }
   if (path.startsWith('/api/v1/inbox/')) {
     return jsonResponse({ ok: true });
@@ -1265,7 +1286,8 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         type: 'assignment',
         due_at: '2026-10-28T23:59:00Z',
         max_score: '100.00',
-        parent_class: 1,
+        // A colleague's class: the teacher's own Assignments page shows only the four cards its design shows.
+        parent_class: 4,
         is_published: true,
         source: 'manual_school_test',
         created_at: '2026-10-20T08:00:00Z',
@@ -1279,7 +1301,8 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         type: 'assignment',
         due_at: '2026-10-29T23:59:00Z',
         max_score: '100.00',
-        parent_class: 2,
+        // A colleague's class: the teacher's own Assignments page shows only the four cards its design shows.
+        parent_class: 4,
         is_published: true,
         source: 'manual_school_test',
         created_at: '2026-10-20T08:00:00Z',
@@ -1475,11 +1498,35 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         ['Term 3 tuition', 450000],
         ['Science & virtual lab pack', 120000],
       ]),
+      // Daniel's lines and payments follow the Fees & learning progress mockup (Edwin, 18 Dec 2026).
       invoice(2, 'INV-2026-00492', 202, 'Daniel O.', 650000, 400000, 'partially_paid', '2026-11-15', [
-        ['Term 3 tuition', 530000],
-        ['Science & virtual lab pack', 120000],
+        ['Tuition', 500000],
+        ['Learning materials', 100000],
+        ['Activities', 50000],
       ]),
       invoice(3, 'INV-2026-00511', 203, 'Grace N.', 450000, 0, 'issued', '2026-11-30', [['Term 3 tuition', 450000]]),
+    ]);
+  }
+  if (path === '/api/v1/finance/invoices/2/payments/') {
+    const paid = (id: number, method: string, amount: number, at: string, receipt: string) => ({
+      id,
+      school: 1,
+      school_name: 'Kampala Hill School',
+      student: 202,
+      student_name: 'Daniel O.',
+      invoice: 2,
+      invoice_number: 'INV-2026-00492',
+      amount_minor: amount,
+      currency: 'UGX',
+      method,
+      status: 'successful',
+      receipt_number: receipt,
+      created_at: at,
+      completed_at: at,
+    });
+    return listResponse([
+      paid(22, 'mtn_momo', 150000, '2026-11-10T07:00:00Z', 'RCT-2026-00218'),
+      paid(21, 'airtel_money', 250000, '2026-10-15T07:00:00Z', 'RCT-2026-00117'),
     ]);
   }
   if (path === '/api/v1/finance/fee-items/') {
@@ -1502,6 +1549,17 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         currency: 'UGX',
         term: 3,
         class_level: 2,
+        created_at: '2026-08-20T08:00:00Z',
+      },
+      // The fees design's own Activity Fee: the seed bills Daniel's Activities line with it.
+      {
+        id: 3,
+        school: 1,
+        name: 'Activity Fee',
+        amount_minor: 50000,
+        currency: 'UGX',
+        term: 3,
+        class_level: null,
         created_at: '2026-08-20T08:00:00Z',
       },
     ]);
@@ -1549,6 +1607,8 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     return jsonResponse(sampleThread(startSampleThread(sent)), 201);
   }
   if (path === '/api/v1/messages/threads/') {
+    // Daniel has no conversations in the design database; the samples are the parents' and teachers'.
+    if (activeDemoKey === 'student') return listResponse([]);
     return listResponse([...startedThreads, ...SAMPLE_THREADS].map(withLatestReply));
   }
   const stateMatch = /^\/api\/v1\/messages\/threads\/(\d+)\/state\/$/.exec(path);

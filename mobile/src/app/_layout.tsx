@@ -11,8 +11,9 @@ import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
+import { useReportPresence } from '@/lib/presence';
 import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
-import { DESIGN_DATA, DESIGN_FROM_DATABASE } from '@/lib/mock';
+import { DESIGN_DATA, DESIGN_FROM_DATABASE, mockData } from '@/lib/mock';
 import { DesignPagesGate } from '@/components/shell/DesignPagesGate';
 import { Maple } from '@/constants/maple';
 
@@ -60,6 +61,8 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { status, guest, demo } = useAuth();
+  // A teacher's page says Online now only while they have Maple open (lib/presence.ts); design builds report nothing.
+  useReportPresence(mockData() == null);
   const current = sessionOf(status, demo);
   const path = usePathname();
   const previous = useRef(current);

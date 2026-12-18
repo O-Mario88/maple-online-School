@@ -21,6 +21,9 @@ describe('ownFrame', () => {
     expect(ownFrame('school', '/command/overview')).toBe('school');
     expect(ownFrame('command', '/command/alignment')).toBe('school');
     expect(ownFrame('parent', '/family/academics')).toBe('parent');
+    // Fees & learning progress draws the parent frame (Edwin, 18 Dec 2026); a learner's Fees keeps the layout's.
+    expect(ownFrame('parent', '/fees')).toBe('parent');
+    expect(ownFrame('learner', '/fees')).toBeNull();
     expect(ownFrame('learner', '/teach/studio')).toBe('teacher');
     expect(ownFrame('learner', '/learn/library')).toBe('learner');
   });
@@ -78,11 +81,19 @@ describe('buildLayoutFrame', () => {
     expect(buildLayoutFrame('school', '/learn/live', false)).toBe('school');
   });
 
-  it("keeps the parent and teacher frames to design builds until their live frames are ported", () => {
-    expect(buildLayoutFrame('parent', '/family/attendance', false)).toBeNull();
-    expect(buildLayoutFrame('teacher', '/learn/live', false)).toBeNull();
-    expect(buildLayoutFrame('parent', '/family/attendance', true)).toBe('parent');
+  it('draws the teacher frame around teacher pages in a real build too, naming the signed-in teacher', () => {
+    expect(buildLayoutFrame('teacher', '/learn/live', false)).toBe('teacher');
     expect(buildLayoutFrame('teacher', '/learn/live', true)).toBe('teacher');
+    expect(buildLayoutFrame('teacher', '/learn/library', false)).toBeNull();
+  });
+
+  it('draws the parent frame around parent pages in a real build too, naming the signed-in parent and their children', () => {
+    expect(buildLayoutFrame('parent', '/family/attendance', false)).toBe('parent');
+    expect(buildLayoutFrame('parent', '/family/approvals', false)).toBe('parent');
+    // Fees & learning progress draws the parent frame itself on real data (18 Dec 2026).
+    expect(buildLayoutFrame('parent', '/fees', false)).toBeNull();
+    expect(buildLayoutFrame('parent', '/family/attendance', true)).toBe('parent');
+    expect(buildLayoutFrame('parent', '/messages', false)).toBeNull();
   });
 
   it('still draws nothing around a school page that draws its own frame', () => {
@@ -115,6 +126,12 @@ describe('hidesAppBars', () => {
     expect(page('/learn/library/b1')).toBe(false);
   });
 
+  it('lets Q&A with Learners draw its own bars and trial card, in both builds', () => {
+    expect(page('/network/questions/1')).toBe(true);
+    expect(page('/network/questions/1', { design: true })).toBe(true);
+    expect(page('/network/teaching')).toBe(false);
+  });
+
   it('keeps the bars on other pages, and on a page the free month no longer covers', () => {
     expect(page('/learn/progress', { readerFocus: true })).toBe(false);
     expect(page('/learn/library/b1', { readerFocus: true, locked: true })).toBe(false);
@@ -131,6 +148,10 @@ describe('hidesAppBars', () => {
 describe('drawsPortalTabs', () => {
   it("gives a page the school layout frames its portal's phone tab bar, in real builds too", () => {
     expect(drawsPortalTabs(false, 'school')).toBe(true);
+  });
+
+  it("gives a page the parent layout frames the parent's phone tab bar, as the parent designs draw it", () => {
+    expect(drawsPortalTabs(false, 'parent')).toBe(true);
   });
 
   it('keeps the shared tab bar on a real page with no portal frame, and the portal bar on designed pages', () => {

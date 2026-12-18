@@ -45,22 +45,11 @@ func TestStakeholderAuthorizationAndSecurityBoundaries(t *testing.T) {
 		t.Fatalf("expected mastery_affected=false, got %#v", evOut)
 	}
 
-	// 3. Parent can view verified child intelligence (never exposing private notes or answers) and send private encouragement,
-	//    but CANNOT create teacher interventions or alter mastery policies.
+	// 3. Parent can send private encouragement, but CANNOT create teacher interventions or alter mastery policies. (The
+	//    weekly report is read from the child's records: TestTheParentsWeeklyReportComesFromTheChildsWeek.)
 	hPar := testHandler(nil, identity.User{ID: 501, Role: "parent"})
 	rPar := chi.NewRouter()
 	hPar.Mount(rPar)
-
-	recChild := httptest.NewRecorder()
-	rPar.ServeHTTP(recChild, httptest.NewRequest(http.MethodGet, "/api/v1/parent/children/202/intelligence/", nil))
-	if recChild.Code != http.StatusOK {
-		t.Fatalf("expected 200 for verified parent child view, got %d", recChild.Code)
-	}
-	var childOut map[string]any
-	_ = json.Unmarshal(recChild.Body.Bytes(), &childOut)
-	if childOut["restricted_answers_shown"] != false || childOut["private_notes_shown"] != false || childOut["peer_messages_shown"] != false {
-		t.Fatalf("parent response must protect restricted answers, private notes, and peer chat: %#v", childOut)
-	}
 
 	recEnc := httptest.NewRecorder()
 	rPar.ServeHTTP(recEnc, httptest.NewRequest(http.MethodPost, "/api/v1/parent/children/202/encouragements/", bytes.NewBufferString(`{"message":"Proud of your Physics effort!"}`)))

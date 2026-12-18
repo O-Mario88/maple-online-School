@@ -2,6 +2,7 @@
  * Maps GET /api/v1/command/revenue-recognition/ onto the approved RecognitionViews shape and builds CSV exports.
  */
 import type { Kpi } from '@/features/command/kit/CmdParts';
+import { changeOn } from '@/features/command/logic/ledger';
 import { cancelItem, type Method, recognise } from '@/features/command/logic/recognition';
 import type { RecRow } from '@/mock/command-center/pf-revenue';
 
@@ -48,6 +49,8 @@ export interface ApiRecognitionPage {
     deferred: number[];
   };
   upcoming: { date: string; amount: number }[];
+  /** Last year's cash and earned revenue to the same day. */
+  last_year: { cash: number; earned: number };
 }
 
 const DEFAULT_POLICY: readonly { bold: string; text: string }[] = [
@@ -77,8 +80,8 @@ export function recognitionBooks(data: ApiRecognitionPage, apiBase: string): Rec
 
   const t = data.totals;
   const recStats: readonly Kpi[] = [
-    { label: 'Cash Received (YTD)', value: ugx(t.cash), delta: '14.8%', icon: 'wallet', tone: 'blue' },
-    { label: 'Revenue Earned (YTD)', value: ugx(t.earned), delta: '12.1%', icon: 'layers', tone: 'green' },
+    { label: 'Cash Received (YTD)', value: ugx(t.cash), ...changeOn(t.cash, data.last_year.cash), icon: 'wallet', tone: 'blue' },
+    { label: 'Revenue Earned (YTD)', value: ugx(t.earned), ...changeOn(t.earned, data.last_year.earned), icon: 'layers', tone: 'green' },
     { label: 'Deferred Revenue (Unearned)', value: ugx(t.deferred), icon: 'clock', tone: 'orange', valueTone: 'orange' },
     { label: 'Recognition This Month', value: ugx(t.month), icon: 'chart', tone: 'purple' },
     { label: 'Adjustments & Refunds', value: ugx(t.adjustments), icon: 'ticket', tone: 'red', valueTone: 'red' },

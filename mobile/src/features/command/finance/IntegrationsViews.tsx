@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { type Kpi, OutlineBtn, PrimaryBtn } from '@/features/command/kit/CmdParts';
 import { canUseFeed, ingest, maskSecret, nextRetry, resolveException, rotationDue, webhookHealth } from '@/features/command/logic/integrations';
+import { changeOn } from '@/features/command/logic/ledger';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { type Column, DataTable } from '@/features/school/kit/AdminKit';
@@ -17,7 +18,7 @@ import { Maple } from '@/constants/maple';
 /** What the page draws: the design's sample, or Maple's integrations from the API in the same shape. */
 export interface IntegrationsOps {
   integrations: readonly Integration[];
-  intStats: { syncedYtd: number; banks: number; gateways: number; exports: number; webhooks: number; exceptions: number };
+  intStats: { syncedYtd: number; syncedLastYear?: number; banks: number; gateways: number; exports: number; webhooks: number; exceptions: number };
   imports: { ok: number; warnings: number; failed: number };
   webhooks: readonly { name: string; healthy: boolean; ms: number; success: number }[];
   exceptions: readonly IntException[];
@@ -255,8 +256,9 @@ function useIntegrations(o: O, me: string, live?: IntegrationsLive) {
   const count = (xs: readonly Integration[], t: IntegrationType) => xs.filter((i) => i.type === t).length;
   const kept = (t: IntegrationType, base: number) => base + count(shownList, t) - count(o.integrations, t);
   const open = o.intStats.exceptions - o.exceptions.filter((e) => e.status !== 'Resolved').length + shownExceptions.filter((e) => e.status !== 'Resolved').length;
+  const syncedYtd = o.intStats.syncedYtd + shownImports.ok - o.imports.ok;
   const stats: readonly Kpi[] = [
-    { label: 'Sync Transactions (YTD)', value: num(o.intStats.syncedYtd + shownImports.ok - o.imports.ok), delta: '18.6%', icon: 'layers', tone: 'green' },
+    { label: 'Sync Transactions (YTD)', value: num(syncedYtd), ...(o.intStats.syncedLastYear === undefined ? { delta: '18.6%' } : changeOn(syncedYtd, o.intStats.syncedLastYear)), icon: 'layers', tone: 'green' },
     { label: 'Connected Banks', value: String(kept('Bank Feed', o.intStats.banks)), caption: 'All Active', icon: 'building', tone: 'blue' },
     { label: 'Payment Gateways', value: String(kept('Payment Gateway', o.intStats.gateways)), caption: 'Healthy', icon: 'wallet', tone: 'purple' },
     { label: 'Accounting Exports', value: String(kept('Accounting Export', o.intStats.exports)), caption: 'Scheduled', icon: 'doc', tone: 'blue' },

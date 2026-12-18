@@ -47,7 +47,7 @@ export function CommandCurriculumCard() {
         title="Library review"
         detail={waiting > 0 ? `${plural(waiting, 'Maple-wide item')} waiting for academic review` : 'No Maple-wide items waiting for academic review'}
         badge={<Badge label={waiting > 0 ? `${waiting} waiting` : 'Clear'} tone={waiting > 0 ? 'warning' : 'good'} />}
-        onPress={() => router.push('/learn/library')}
+        onPress={() => router.push('/library-review')}
       />
       <Row
         icon="edit"

@@ -18,7 +18,7 @@ WHERE (c.institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
 -- name: ListVisibleLiveSessions :many
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
        s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id,
-       l.title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
+       l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
 JOIN lessons_lesson l ON l.id = s.lesson_id
@@ -39,7 +39,7 @@ LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 -- name: GetVisibleLiveSession :one
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
        s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id,
-       l.title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
+       l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
 JOIN lessons_lesson l ON l.id = s.lesson_id

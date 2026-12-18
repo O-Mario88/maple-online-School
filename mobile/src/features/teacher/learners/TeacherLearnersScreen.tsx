@@ -3,6 +3,7 @@
  * Standardized to match the learner side's smaller typography (<Type> / TypeScale),
  * Space, Radii, Tap, Button, Panel, Sheet, and unified white top-bar / sidebar chrome.
  */
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -24,6 +25,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
+import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { MasteryHeatmap } from '@/mock/teacher-learners';
@@ -121,6 +123,7 @@ export function LiveTeacherLearnersScreen() {
     <TeacherLearnersBoard
       vm={vm}
       busy={createCohort.isPending || createInterventions.isPending || upsertScore.isPending}
+      onSkillTree={(st) => router.push(viewedProgressHref(st.id, st.name))}
       onSelectCohort={(id) => setCohortId(id)}
       onCreateCohort={async (input) => {
         const created = await createCohort.mutateAsync(input);
@@ -197,6 +200,8 @@ export function SampleTeacherLearnersScreen({ m }: { m: MasteryHeatmap }) {
 interface BoardProps {
   vm: MasteryViewModel;
   busy: boolean;
+  /** Opens the learner's Skill Tree and progress, read-only; the real app only. */
+  onSkillTree?: (student: { id: number; name: string }) => void;
   onSelectCohort: (id: number) => void;
   onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey }) => Promise<void>;
   onLogIntervention: (input: {
@@ -225,6 +230,7 @@ function TeacherLearnersBoard({
   onCreateCohort,
   onLogIntervention,
   onUpdateScore,
+  onSkillTree,
 }: BoardProps) {
   const { wide } = useShell();
   const [mainTab, setMainTab] = useState<MainTab>('heatmap');
@@ -957,7 +963,7 @@ function TeacherLearnersBoard({
                 {/* TAB 3: INTERVENTION CENTRE */}
                 {mainTab === 'interventions' ? (
                   <View style={styles.tabBody}>
-                    <TeacherSupportCasePanel />
+                    <TeacherSupportCasePanel learnerId={selectedStudent?.id} />
                     {vm.groups.length > 0 ? (
                       <View style={styles.sectionBlock}>
                         <Type role="label">Active Small Groups ({vm.groups.length})</Type>
@@ -1136,6 +1142,15 @@ function TeacherLearnersBoard({
                         />
                       </View>
                     </View>
+                    {onSkillTree ? (
+                      <Button
+                        label="Skill Tree"
+                        icon="share"
+                        variant="secondary"
+                        size="compact"
+                        onPress={() => onSkillTree({ id: selectedStudent.id, name: selectedStudent.name })}
+                      />
+                    ) : null}
                   </View>
 
                   <View style={styles.drawerTabs}>

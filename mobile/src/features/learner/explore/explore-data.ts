@@ -247,7 +247,7 @@ function openFrom(c: OpenClass, base: string, fallback: Picture | null): Explore
     start: localStamp(starts),
     minutes: Math.round((new Date(c.ends_at).getTime() - starts.getTime()) / MINUTE_MS),
     photo: c.class_photo_url ? { uri: `${base}${c.class_photo_url}` } : fallback,
-    attendees: null,
+    attendees: c.watching > 0 ? c.watching : null,
   };
 }
 

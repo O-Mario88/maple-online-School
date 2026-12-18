@@ -25,6 +25,8 @@ export interface ProfileArt {
 const n = (x: number) => x.toLocaleString('en-GB');
 const and = (xs: readonly string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} & ${xs.at(-1)}` : (xs[0] ?? ''));
 const firstLine = (p: ApiNetPost) => p.title || p.body.split('\n')[0];
+/** A post's first sentence, with any emoji that closes it, as the design names the latest update. */
+const firstSentence = (p: ApiNetPost) => p.title || (/^.+?[.!?](?:\s*\p{Extended_Pictographic}\uFE0F?)*(?=\s|$)/u.exec(firstLine(p))?.[0] ?? firstLine(p));
 
 function place(s: ApiSchool): string {
   const parts = [s.town, s.district].filter((x, i, all) => x && all.indexOf(x) === i);
@@ -133,7 +135,7 @@ export function profileFrom(s: ApiSchool, posts: readonly ApiNetPost[], x: { api
       photo: art.photo,
     },
     highlights: highlights(s, x.now),
-    updates: latest ? [{ title: firstLine(latest), ago: agoLabel(latest.created_at, x.now), image: latest.images[0] ? { uri: x.apiBase + latest.images[0] } : x.art.photo }] : [],
+    updates: latest ? [{ title: firstSentence(latest), ago: agoLabel(latest.created_at, x.now), image: latest.images[0] ? { uri: x.apiBase + latest.images[0] } : x.art.photo }] : [],
     // On its own page a post is the school's: it carries its crest, with no button to follow it.
     posts: own.map((p) => {
       const fp = feedPostFrom(p, x.apiBase, x.now);

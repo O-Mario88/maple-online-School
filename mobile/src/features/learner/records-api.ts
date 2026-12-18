@@ -197,6 +197,8 @@ export interface ApiLearnerSquadsResponse {
     goal: { label: string; done: number; target: number; daysLeft: number; mine: number };
     streak: { days: number; week: ('done' | 'today' | 'next')[] };
     scores: Record<string, { week: number; month: number }>;
+    /** Mates who switched the squad leaderboard off: no points, not on the board. */
+    offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
     chat: { id: string; who: string; time: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
     sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string }[];

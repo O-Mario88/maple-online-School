@@ -541,3 +541,32 @@ func TestTeachersSetWorkOnlyForTheirOwnClasses(t *testing.T) {
 		}
 	}
 }
+
+func TestTeachersCanListOnlyTheWorkTheySet(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Mine School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	colleague := w.person("teacher", "subject_teacher", school)
+	student := w.person("student", "student", school)
+	mySpace := w.class(teacher, school, student)
+	theirSpace := w.class(colleague, school, student)
+
+	_, mine := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{
+		"title": "Mine", "instructions": "Mine.", "max_score": "10", "is_published": true,
+	}, mySpace))
+	_, theirs := w.call(colleague, http.MethodPost, assessmentsURL, setFor(map[string]any{
+		"title": "Theirs", "instructions": "Theirs.", "max_score": "10", "is_published": true,
+	}, theirSpace))
+
+	_, all := w.call(teacher, http.MethodGet, assessmentsURL, nil)
+	if !contains(ids(all), idOf(mine)) || !contains(ids(all), idOf(theirs)) {
+		t.Fatalf("staff still see the school's work without ?mine: %v", ids(all))
+	}
+	_, own := w.call(teacher, http.MethodGet, assessmentsURL+"?mine=1", nil)
+	if !contains(ids(own), idOf(mine)) || contains(ids(own), idOf(theirs)) {
+		t.Fatalf("?mine=1 should list only the teacher's own work: %v", ids(own))
+	}
+	if count, _ := own["count"].(float64); int(count) != 1 {
+		t.Fatalf("?mine=1 count: want 1, got %v", own["count"])
+	}
+}

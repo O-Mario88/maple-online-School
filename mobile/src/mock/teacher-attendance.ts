@@ -235,7 +235,7 @@ export const attendanceRegister = {
       id: 'ch-5',
       timestamp: '35:35',
       title: 'Worked Example 2',
-      duration: '14:20',
+      duration: '14:35',
       thumb: photos.teacherHome.live,
     },
     {

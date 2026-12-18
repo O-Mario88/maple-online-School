@@ -8,7 +8,8 @@ import type { AlignmentLevelPage } from '@/lib/curriculum/alignment';
 import type { ThreadSummary } from '@/lib/messages/queries';
 import type { SubjectMark } from '@/lib/reports/queries';
 
-import { mockApiFetch } from './shared';
+import { learnerDashboard } from './learner-dashboard';
+import { mockApiFetch, setActiveDemoAccount } from './shared';
 
 /** The API's lower-secondary scale, highest first. */
 const BANDS: readonly [number, string, string][] = [
@@ -31,6 +32,9 @@ async function list<T>(path: string): Promise<T[]> {
 }
 
 describe('the sample API', () => {
+  beforeEach(() => setActiveDemoAccount('parent'));
+  afterAll(() => setActiveDemoAccount('student'));
+
   it('grades the learner’s subject marks by the API’s scale', async () => {
     const marks = await list<SubjectMark>('/api/v1/grading/subjects/');
     expect(marks.length).toBeGreaterThan(0);
@@ -62,6 +66,16 @@ describe('the sample API', () => {
   it('names classes the way Maple does', async () => {
     const threads = await list<ThreadSummary>('/api/v1/messages/threads/');
     expect(threads.some((t) => /Form \d/.test(t.class_name ?? ''))).toBe(false);
+  });
+
+  it('gives the learner the notifications and conversations the design database holds for Daniel', async () => {
+    setActiveDemoAccount('student');
+    const inbox = await list<{ title: string; read_at: string | null }>('/api/v1/inbox/');
+    expect(inbox.slice(0, learnerDashboard.notices.length).map((n) => n.title)).toEqual(learnerDashboard.notices.map((n) => n.title));
+    const summary = (await (await mockApiFetch('/api/v1/inbox/summary/')).json()) as { unread: number };
+    expect(summary.unread).toBe(inbox.filter((n) => n.read_at === null).length);
+    expect(summary.unread).toBe(5);
+    expect(await list<ThreadSummary>('/api/v1/messages/threads/')).toEqual([]);
   });
 
   it('answers Command’s Settlements with the mockup’s December batches', async () => {

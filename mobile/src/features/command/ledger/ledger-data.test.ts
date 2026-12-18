@@ -35,9 +35,14 @@ const SAMPLE: ApiLedgerPage = {
   bank: { account: 'Corporate Main Account – Stanbic Bank (UGX)', code: '1100', statement: 5_920_400_000, income: '4900', charges: '6800' },
   bank_items: [{ id: 'BI-1', description: 'Interest credited by Stanbic, Oct 31', amount: 2_400_000, booked: false }],
   income_trend: { labels: ['Sep', 'Oct'], revenue: [910, 480], expenses: [590, 492] },
+  last_year: { assets: 4_100_000_000, revenue: 2_900_000_000, expenses: 2_100_000_000, surplus: 800_000_000 },
 };
 
 describe('ledgerBooks and ledgerCsv', () => {
+  it("carries last year's statement figures for the tiles' changes", () => {
+    expect(ledgerBooks(SAMPLE).lastYear).toEqual({ assets: 4_100_000_000, revenue: 2_900_000_000, expenses: 2_100_000_000, surplus: 800_000_000 });
+  });
+
   it('maps the Go API response onto the approved LedgerBooks shape', () => {
     const books = ledgerBooks(SAMPLE);
     expect(books.TODAY).toBe('2026-10-31');

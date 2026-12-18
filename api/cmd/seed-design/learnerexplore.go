@@ -51,12 +51,13 @@ type sampleExplore struct {
 		Done  bool   `json:"done"`
 	} `json:"goals"`
 	Sessions []struct {
-		Title   string   `json:"title"`
-		Subject string   `json:"subject"`
-		Teacher string   `json:"teacher"`
-		Start   string   `json:"start"`
-		Minutes int      `json:"minutes"`
-		Photo   assetRef `json:"photo"`
+		Title     string   `json:"title"`
+		Subject   string   `json:"subject"`
+		Teacher   string   `json:"teacher"`
+		Start     string   `json:"start"`
+		Minutes   int      `json:"minutes"`
+		Attendees int      `json:"attendees"`
+		Photo     assetRef `json:"photo"`
 	} `json:"sessions"`
 }
 
@@ -76,6 +77,7 @@ type exploreClass struct {
 	title, subject, host, level, photo string
 	starts                             time.Time
 	minutes                            int
+	watching                           int // learners in its room, joined by the design's other learners
 }
 
 type learnerExploreSeed struct {
@@ -141,7 +143,7 @@ func learnerExploreFromExport(raw json.RawMessage) (learnerExploreSeed, error) {
 			return learnerExploreSeed{}, fmt.Errorf("the live class %s starts at %q: %w", x.Title, x.Start, err)
 		}
 		e.classes = append(e.classes, exploreClass{title: x.Title, subject: x.Subject, host: x.Teacher, level: strings.Fields(x.Title)[0],
-			photo: image(x.Photo), starts: starts, minutes: x.Minutes})
+			photo: image(x.Photo), starts: starts, minutes: x.Minutes, watching: x.Attendees})
 	}
 	return e, nil
 }
@@ -192,7 +194,7 @@ func seedLearnerExplore(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 		if err := storeExploreGoals(ctx, tx, e, who, now); err != nil {
 			return err
 		}
-		return storeExploreClasses(ctx, tx, e.classes)
+		return storeExploreClasses(ctx, tx, e.classes, who)
 	})
 	if err != nil {
 		return 0, err
@@ -288,14 +290,35 @@ func storeExploreGoals(ctx context.Context, tx pgx.Tx, e learnerExploreSeed, lea
 	return nil
 }
 
-// storeExploreClasses stores the sample's live classes as Uganda open classes, once each.
-func storeExploreClasses(ctx context.Context, tx pgx.Tx, classes []exploreClass) error {
+// storeExploreClasses stores the sample's live classes as Uganda open classes, once each, with the design's other
+// learners in the room of one that has people watching.
+func storeExploreClasses(ctx context.Context, tx pgx.Tx, classes []exploreClass, learner int64) error {
 	for _, c := range classes {
 		if _, err := tx.Exec(ctx, `INSERT INTO open_classes (title, subject, kind, host_label, starts_at, minutes, meeting_link, board, level, photo_asset)
 			SELECT $1, $2, 'class', $3, $4, $5, $6, 'UNEB', $7, $8
 			WHERE NOT EXISTS (SELECT 1 FROM open_classes WHERE title = $1 AND starts_at = $4)`,
 			c.title, c.subject, c.host, c.starts, c.minutes, hubRoom, c.level, c.photo); err != nil {
 			return fmt.Errorf("the live class %s: %w", c.title, err)
+		}
+		if c.watching == 0 {
+			continue
+		}
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO open_class_joins (class_id, learner_id)
+			SELECT o.id, u.id FROM open_classes o
+			CROSS JOIN (SELECT id FROM accounts_user WHERE role = 'student' AND id <> $3 ORDER BY id LIMIT $4) u
+			WHERE o.title = $1 AND o.starts_at = $2
+			ON CONFLICT (class_id, learner_id) DO NOTHING`, c.title, c.starts, learner, c.watching)
+		if err != nil {
+			return fmt.Errorf("the learners watching %s: %w", c.title, err)
+		}
+		var joined int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM open_class_joins j JOIN open_classes o ON o.id = j.class_id
+			WHERE o.title = $1 AND o.starts_at = $2`, c.title, c.starts).Scan(&joined); err != nil {
+			return fmt.Errorf("the learners watching %s: %w", c.title, err)
+		}
+		if joined != c.watching {
+			return fmt.Errorf("%s has %d watching in the sample, but %d other learners joined (%d new)", c.title, c.watching, joined, tag.RowsAffected())
 		}
 	}
 	return nil

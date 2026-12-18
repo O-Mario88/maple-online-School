@@ -37,7 +37,8 @@ WHERE ((NOT sqlc.arg(as_learner)::boolean
                                       AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
                             OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
                                        WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
-  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published);
+  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
+  AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id));
 
 -- name: ListVisibleAssessments :many
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
@@ -59,6 +60,7 @@ WHERE ((NOT sqlc.arg(as_learner)::boolean
                             OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
                                        WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
+  AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id))
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 

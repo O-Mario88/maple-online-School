@@ -70,3 +70,21 @@ func TestTheSampleIsShiftedToTheSeedDay(t *testing.T) {
 		t.Errorf("MTN MoMo's rotation: %s", got)
 	}
 }
+
+// Last year's syncs to the same day are chosen so this year's give the design's 18.6% rise, whatever rows of
+// the sample fall in last year when it is seeded in January.
+func TestLastYearsSyncsGiveTheDesignsRise(t *testing.T) {
+	for _, day := range []time.Time{mockupDay, time.Date(2027, time.January, 3, 0, 0, 0, 0, time.UTC)} {
+		rows := sampleIntegrationTraffic(day)
+		sameDay := day.AddDate(-1, 0, 0)
+		var recorded int64
+		for _, r := range rows {
+			if r.outcome != "failed" && r.day.Year() == sameDay.Year() && !r.day.After(sameDay) {
+				recorded += r.deliveries
+			}
+		}
+		if got := recorded + syncedLastYearBroughtForward(rows, day); got != 2_096_391 {
+			t.Errorf("seeded %s: last year's syncs %d, want 2,096,391", day.Format(time.DateOnly), got)
+		}
+	}
+}

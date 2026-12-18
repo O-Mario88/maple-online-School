@@ -3,7 +3,7 @@ import type { components } from '@/lib/api/schema';
 import { wizardFromApi } from '@/features/auth/onboarding/wizard';
 import { learnerAccount } from '@/mock/learner-account';
 
-import { accountFromApi, accountFromSample, gradeLabel, gradeWindow, setupChoiceFor, studyTimeKey } from './account';
+import { accountFromApi, accountFromSample, gradeLabel, gradeWindow, settingsWith, setupChoiceFor, studyTimeKey } from './account';
 
 type LearnerAccount = components['schemas']['LearnerAccount'];
 type Programme = components['schemas']['Programme'];
@@ -46,6 +46,7 @@ const account: LearnerAccount = {
   phone: '•••• 418',
   daily_goal_minutes: 30,
   study_time: 'after_school',
+  settings: { low_data: true, wifi_only_downloads: true, study_reminders: false, squad_leaderboard: true, sms_from_teachers: false },
 };
 
 describe('the learner account from the API', () => {
@@ -67,10 +68,20 @@ describe('the learner account from the API', () => {
     expect(a.studyTime).toBe('After school');
   });
 
-  it('leaves out the switches and requests Maple cannot act on yet', () => {
+  it("shows the design's five switches as the learner set them, and leaves out the data request", () => {
     const a = accountFromApi(account, wizard);
-    expect(a.settings).toEqual([]);
+    expect(a.settings).toEqual([
+      { key: 'low_data', label: 'Low-data mode', detail: 'Audio and whiteboard only in live classes', on: true },
+      { key: 'wifi_only_downloads', label: 'Download lessons on Wi-Fi only', detail: 'Saves your mobile data', on: true },
+      { key: 'study_reminders', label: 'Study reminders', detail: 'A nudge at your study time', on: false },
+      { key: 'squad_leaderboard', label: 'Show me on squad leaderboards', detail: 'Squad mates see your weekly points', on: true },
+      { key: 'sms_from_teachers', label: 'Messages from teachers by SMS', detail: 'When you have no internet', on: false },
+    ]);
     expect(a.canAskForData).toBe(false);
+  });
+
+  it('saves every switch with the one the learner flipped', () => {
+    expect(settingsWith(account.settings, 'study_reminders', true)).toEqual({ ...account.settings, study_reminders: true });
   });
 
   it('shows only the records the school holds, and nothing picked before the learner picks', () => {

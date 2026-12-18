@@ -6,10 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { useShell } from '@/components/ui';
 import { BookCard, CompletedItem, ContinueItem, DoneMark, Filters, Head, Hero, Levels, MyLibrary, MySubjects, Shelf, SidePanel, Subjects } from '@/features/learner/library/ShelfParts';
-import { LiveLibrary } from '@/features/learner/library/LiveLibrary';
 import { type Hub, type ShelfState, useShelf } from '@/features/learner/library/useShelf';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
-import { useMe } from '@/lib/auth/auth-context';
 import { LibraryStatus, useLiveLibraryHub } from '@/lib/library/live';
 import { mockData } from '@/lib/mock';
 import { Maple, TypeScale } from '@/constants/maple';
@@ -205,17 +203,10 @@ function Phone({ hub, avatar, s, onFilters }: { hub: Hub; avatar?: number; s: Sh
 
 export default function LibraryHubScreen() {
   const mock = useMemo(() => mockData(), []);
-  // Real builds: learners get the designed library on the API's items. Design builds, and the app on the
+  // Real builds: everyone gets the designed library on the API's items (staff tools are on /library-review). Design builds, and the app on the
   // local design database (which loads the same sample shelves from it), keep the reference's shelves.
-  if (!mock) return <LiveLibraryScreen />;
+  if (!mock) return <LiveLearnerLibrary />;
   return <LibraryView hub={mock.learner.libraryHub} avatar={mock.learner.learnerHome.avatar} />;
-}
-
-/** Learners get the designed library; teachers, school staff and parents keep the library with their upload and reading-list tools. */
-function LiveLibraryScreen() {
-  const me = useMe();
-  if (me.data && me.data.role !== 'student') return <LiveLibrary />;
-  return <LiveLearnerLibrary />;
 }
 
 function LiveLearnerLibrary() {

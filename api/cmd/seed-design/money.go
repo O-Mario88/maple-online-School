@@ -1,9 +1,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 )
@@ -160,6 +163,14 @@ func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor
 	if err != nil {
 		return fmt.Errorf("no invoice for %s to pay: %w", studentName, err)
 	}
+	if err := s.payInvoice(fin, invoiceID, amountMinor, how, ref, by, at); err != nil {
+		return fmt.Errorf("payment by %s: %w", studentName, err)
+	}
+	return nil
+}
+
+// payInvoice records a payment on the invoice, up to its balance.
+func (s *seeder) payInvoice(fin *finance.PostgresStore, invoiceID, amountMinor int64, how, ref string, by int64, at *time.Time) error {
 	invoice, err := fin.Invoice(s.ctx, invoiceID)
 	if err != nil {
 		return err
@@ -170,10 +181,7 @@ func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor
 		// Sample history: two equal installments on one invoice are meant, not a slip.
 		ConfirmDuplicate: true,
 	})
-	if err != nil {
-		return fmt.Errorf("payment by %s: %w", studentName, err)
-	}
-	return nil
+	return err
 }
 
 func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
@@ -199,41 +207,32 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 			}
 			level = &id
 		}
-		item, err := s.feeItem(fin, s.schools[1], it.Name, it.AmountMinor, level)
+		item, err := s.sampleFeeItem(fin, it.Name, it.AmountMinor, level)
 		if err != nil {
 			return err
 		}
 		created[it.ID] = item
 	}
-	invoices, err := apiList[apiInvoice](s.data, "/api/v1/finance/invoices/")
-	if err != nil {
-		return err
-	}
-	billed := map[int64]bool{}
-	for _, inv := range invoices {
-		if billed[inv.Class] {
-			continue
-		}
-		billed[inv.Class] = true
-		var lines []finance.FeeItem
-		for _, l := range inv.Lines {
-			lines = append(lines, created[l.FeeItem])
-		}
-		if err := s.bill(fin, s.classes[inv.Class], head, lines, nil); err != nil {
-			return err
-		}
-	}
-	early := termStart(time.Now()).AddDate(0, 0, earlyPaymentDays).Add(2 * time.Hour)
-	for i, inv := range invoices {
-		// The ledger design's learner pays as that design shows, not as the sample API's invoice did, and the design
-		// learner isn't in the fake API's billed classes (see isDesignLearner), so has no bill there.
-		if inv.PaidMinor > 0 && s.fakeStudents[inv.Student] != s.ledgerStudent && !s.isDesignLearner(s.fakeStudents[inv.Student]) {
-			if err := s.pay(fin, s.fakeStudents[inv.Student], inv.PaidMinor, "bank", fmt.Sprintf("FAKE-%d", i+1), head, &early); err != nil {
-				return err
-			}
-		}
-	}
+	s.fakeFeeItems = created
 	return nil
+}
+
+// sampleFeeItem is the school's fee item the sample API names: the school's own when it has one of the same name
+// and amount (the Activity Fee the ledger bills and retires, so the fee structures page still leaves it off), else a
+// new one.
+func (s *seeder) sampleFeeItem(fin *finance.PostgresStore, name string, amountMinor int64, level *int64) (finance.FeeItem, error) {
+	school := s.schools[1]
+	item := finance.FeeItem{School: school, Name: name, AmountMinor: amountMinor, ClassLevel: level}
+	err := s.pool.QueryRow(s.ctx, `SELECT id, currency, term_id, applies_to FROM fin_fee_items
+		WHERE school_id = $1 AND term_id = $2 AND name = $3 AND amount_minor = $4 AND class_level_id IS NOT DISTINCT FROM $5
+		ORDER BY id LIMIT 1`, school, s.terms[school], name, amountMinor, level).Scan(&item.ID, &item.Currency, &item.Term, &item.AppliesTo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s.feeItem(fin, school, name, amountMinor, level)
+	}
+	if err != nil {
+		return finance.FeeItem{}, fmt.Errorf("fee item %s: %w", name, err)
+	}
+	return item, nil
 }
 
 // designFeeItems sets up every fee structure the fees design lists, saying who pays each, and answers the ones that

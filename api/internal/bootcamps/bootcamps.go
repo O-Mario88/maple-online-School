@@ -58,18 +58,20 @@ type Bootcamp struct {
 
 // Session is one live session of a learner's bootcamp.
 type Session struct {
-	ID            int64     `json:"id"`
-	Bootcamp      int64     `json:"bootcamp"`
-	BootcampTitle string    `json:"bootcamp_title"`
-	Subject       string    `json:"subject"`
-	Position      int       `json:"position"`
-	Title         string    `json:"title"`
-	Short         string    `json:"short"`
-	HostName      string    `json:"host_name"`
-	StartsAt      time.Time `json:"starts_at"`
-	EndsAt        time.Time `json:"ends_at"`
-	Attended      bool      `json:"attended"`
-	ReplayURL     *string   `json:"replay_url"`
+	ID            int64  `json:"id"`
+	Bootcamp      int64  `json:"bootcamp"`
+	BootcampTitle string `json:"bootcamp_title"`
+	Subject       string `json:"subject"`
+	Position      int    `json:"position"`
+	Title         string `json:"title"`
+	Short         string `json:"short"`
+	// Detail is the line under the session's name, such as "S3 CBC Double Period (80 min)"; empty for the default.
+	Detail    string    `json:"detail"`
+	HostName  string    `json:"host_name"`
+	StartsAt  time.Time `json:"starts_at"`
+	EndsAt    time.Time `json:"ends_at"`
+	Attended  bool      `json:"attended"`
+	ReplayURL *string   `json:"replay_url"`
 }
 
 var (
@@ -219,7 +221,7 @@ func (s *PostgresStore) Sessions(ctx context.Context, learner int64, from, to ti
 	out := make([]Session, 0, len(rows))
 	for _, r := range rows {
 		x := Session{ID: r.ID, Bootcamp: r.BootcampID, BootcampTitle: r.BootcampTitle, Subject: r.Subject, Position: int(r.Position),
-			Title: r.Title, Short: r.Short, HostName: r.HostName, StartsAt: r.StartsAt.Time,
+			Title: r.Title, Short: r.Short, Detail: r.Detail, HostName: r.HostName, StartsAt: r.StartsAt.Time,
 			EndsAt: r.StartsAt.Time.Add(time.Duration(r.Minutes) * time.Minute), Attended: r.Attended}
 		if r.ReplayUrl.Valid {
 			replay := r.ReplayUrl.String

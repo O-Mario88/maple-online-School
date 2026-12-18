@@ -20,6 +20,7 @@ const live = (id: number, start: string | null, extra: Partial<LiveSession> = {}
     artifact_sync_status: 'none',
     lesson: id,
     title: 'Fractions and Decimals',
+    short_title: '',
     hostName: 'Ms. Achieng',
     subject: 'Mathematics',
     level: 'S3',
@@ -56,6 +57,10 @@ describe('the classes hub from the API', () => {
     expect(hub.walletUGX).toBe(42000);
     expect(hub.hero).toBe(9);
     expect(hub.nowIcon).toBe(NOW_ART);
+  });
+
+  it("has no wallet for someone without Study Credits, such as a teacher", () => {
+    expect(hubFromApi({ ...input, credits: null }).walletUGX).toBe(0);
   });
 
   it('puts school classes on the schedule, leaving out unscheduled and cancelled ones', () => {
@@ -119,7 +124,7 @@ describe('the classes hub from the API', () => {
       ...input,
       live: [],
       campSessions: [
-        { id: 7, bootcamp: 3, bootcamp_title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', position: 8, title: 'Session 8', short: 'Maths Exam Prep', host_name: 'Ms. Achieng', starts_at: '2026-10-19T13:00:00Z', ends_at: '2026-10-19T14:00:00Z', attended: true, replay_url: null },
+        { id: 7, bootcamp: 3, bootcamp_title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', position: 8, title: 'Session 8', short: 'Maths Exam Prep', detail: '', host_name: 'Ms. Achieng', starts_at: '2026-10-19T13:00:00Z', ends_at: '2026-10-19T14:00:00Z', attended: true, replay_url: null },
       ],
       bookings: [
         { id: 4, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:10:00Z', ends_at: '2026-10-21T06:25:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'cancelled', meeting_link: 'x', payer: 0 },
@@ -157,10 +162,29 @@ describe('the classes hub from the API', () => {
   });
 });
 
+describe('short names on a phone', () => {
+  it('uses the short name a lesson, an open class or a bootcamp session was given', () => {
+    const hub = hubFromApi({
+      ...input,
+      live: [live(1, '2026-10-21T06:00:00Z', { short_title: 'S3 Maths · Fractions' })],
+      openClasses: [
+        {
+          id: 7, title: 'S3 AoI & Topic Q&A: Ask a Teacher', short_title: 'CBC Topic Q&A', subject: 'General', kind: 'help', host: null,
+          host_name: 'Multiple Teachers', photo_url: null, domain: null, starts_at: '2026-10-21T13:00:00Z', ends_at: '2026-10-21T13:40:00Z',
+          saved: true, board: '', level: '', class_photo_url: null, learners: 0, watching: 0,
+        },
+      ],
+    });
+    expect(hub.sessions.find((x) => x.id === 'live-1')?.short).toBe('S3 Maths · Fractions');
+    expect(hub.sessions.find((x) => x.id === 'open-7')?.short).toBe('CBC Topic Q&A');
+  });
+});
+
 describe('open classes on the hub', () => {
   const open = (id: number, start: string, extra: Partial<ApiOpenClass> = {}): ApiOpenClass => ({
     id,
     title: `Open ${id}`,
+    short_title: '',
     subject: 'Mathematics',
     kind: 'class',
     host: 9,
@@ -174,6 +198,7 @@ describe('open classes on the hub', () => {
     level: '',
     class_photo_url: null,
     learners: 0,
+    watching: 0,
     ...extra,
   });
   // Wednesday 21 Oct 2026, 09:20 in Kampala.

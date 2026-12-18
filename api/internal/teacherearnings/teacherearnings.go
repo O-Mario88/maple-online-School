@@ -102,6 +102,10 @@ type Dashboard struct {
 	Transactions  []Transaction   `json:"transactions"`
 	PayoutMethods []PayoutMethod  `json:"payout_methods"`
 	Payouts       []PayoutRequest `json:"payouts"`
+	// Impact is the teacher's commitment, achievements and school leaderboard from their records.
+	Impact Impact `json:"impact"`
+	// Settings are the teacher's term goal and payout preferences.
+	Settings Settings `json:"settings"`
 }
 
 type WithdrawInput struct {
@@ -135,6 +139,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post("/api/v1/teacher/earnings/withdraw/", h.withdraw)
 		r.Post("/api/v1/teacher/earnings/methods/", h.addMethod)
 		r.Delete("/api/v1/teacher/earnings/methods/{id}/", h.deleteMethod)
+		r.Put(settingsPath, h.putSettings)
 		r.Get(commandPayoutsPath, h.commandPayouts)
 		r.Get(taxProfilePath, h.getTaxProfile)
 		r.Put(taxProfilePath, h.putTaxProfile)
@@ -236,9 +241,17 @@ func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange,
 			IsPrimary: m.IsPrimary, CreatedAt: m.CreatedAt.Time,
 		})
 	}
+	impact, err := h.impact(ctx, teacherID, time.Now())
+	if err != nil {
+		return Dashboard{}, err
+	}
+	settings, err := h.settingsOf(ctx, teacherID)
+	if err != nil {
+		return Dashboard{}, err
+	}
 	return Dashboard{
 		Range: p.key, Month: p.month, Summary: summary, MonthlyBars: bars.list,
-		Transactions: txList, PayoutMethods: methodList, Payouts: payoutList,
+		Transactions: txList, PayoutMethods: methodList, Payouts: payoutList, Impact: impact, Settings: settings,
 	}, nil
 }
 

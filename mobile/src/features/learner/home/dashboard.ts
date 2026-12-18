@@ -10,7 +10,7 @@ import type { components } from '@/lib/api/schema';
 import { dueLabel, longDate, shortDate, timeOfDay } from '@/lib/format/dates';
 import { greeting } from '@/lib/home';
 import type { IconName } from '@/lib/icons';
-import { appLink, timeAgo, type Notification } from '@/lib/inbox/inbox';
+import { appLink, type Notification } from '@/lib/inbox/inbox';
 import type { WorkItem, WorkState } from '@/lib/learning/work';
 import { upcomingLessons, type Lesson } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
@@ -160,12 +160,33 @@ function upcomingThisWeek(src: DashboardSources, now: Date): number {
   return sessions.length + lessons.length;
 }
 
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/** How long ago an announcement came, as the home's design writes it: "40m ago", "2h ago", "1d ago", then its date. */
+export function shortAgo(iso: string, now: Date): string {
+  const diff = now.getTime() - Date.parse(iso);
+  if (diff < MINUTE_MS) return 'Just now';
+  if (diff < HOUR_MS) return `${Math.floor(diff / MINUTE_MS)}m ago`;
+  if (diff < DAY_MS) return `${Math.floor(diff / HOUR_MS)}h ago`;
+  if (diff < WEEK_MS) return `${Math.floor(diff / DAY_MS)}d ago`;
+  return shortDate(iso, now);
+}
+
 function notices(src: readonly Notification[], now: Date): DashboardNotice[] {
   return src
     .filter((n) => n.kind === ANNOUNCEMENT)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, ROWS)
-    .map((n) => ({ id: String(n.id), title: n.title, detail: n.body, ago: timeAgo(n.created_at, now), icon: 'megaphone' as const, href: appLink(n.link) as Href }));
+    .map((n) => ({ id: String(n.id), title: n.title, detail: n.body, ago: shortAgo(n.created_at, now), icon: 'megaphone' as const, href: appLink(n.link) as Href }));
+}
+
+/** How the term average moved this week, as the design writes it ("+4% this week"); null when it can't be told. */
+export function weekChangeLabel(change: number | null | undefined): string | null {
+  if (change == null) return null;
+  if (change === 0) return 'No change this week';
+  return `${change > 0 ? '+' : '−'}${Math.abs(change)}% this week`;
 }
 
 /** The home as the design draws it, from the API; pictures are served from base. */
@@ -174,11 +195,11 @@ export function dashboardFromApi(src: DashboardSources, base: string, now: Date)
   const home = src.home;
   const reading = home?.reading;
   return {
-    date: longDate(now).toUpperCase(),
+    date: longDate(now).replace(' ', ', ').toUpperCase(),
     greeting: `${greeting(now)}, ${src.firstName}`,
     hero: pic(home?.photos.hero),
     progress: termAverage(src.marks),
-    progressDelta: null,
+    progressDelta: weekChangeLabel(home?.progress.week_change),
     toDo: src.work.filter((w) => w.state === 'todo').length,
     marked: src.work.filter((w) => w.state === 'graded').length,
     upcoming: upcomingThisWeek(src, now),

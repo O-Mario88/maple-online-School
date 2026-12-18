@@ -28,6 +28,10 @@ func TestTeacherGradingFromExport(t *testing.T) {
 	if got.subs[0].status != "needs_review" || got.subs[1].status != "ai_scored" || got.subs[2].status != "graded" {
 		t.Fatalf("unexpected statuses: %+v", got.subs)
 	}
+	// The teacher home's ungraded count includes the two papers not marked yet.
+	if got.ungraded() != 2 {
+		t.Fatalf("ungraded = %d, want 2", got.ungraded())
+	}
 	if got.assets["teacher-grading/a.jpg"] != "assets/a.jpg" {
 		t.Fatalf("unexpected asset map: %+v", got.assets)
 	}
@@ -71,5 +75,20 @@ func TestTeacherAssignmentCardsFromExport(t *testing.T) {
 	// A quiz is stored as one, so the API reads it back as a quiz.
 	if cards[2].kind != "quiz" || !cards[0].viva {
 		t.Fatalf("cards = %+v", cards)
+	}
+}
+
+// The grader's set is one of the board's cards, so it falls due when the board says; without a card, in three days.
+func TestGraderDue(t *testing.T) {
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, kampala)
+	cards := []teacherAssignmentCard{
+		{title: "Lab Draft", dueAt: now.AddDate(0, 0, 7)},
+		{title: "Problem Set 2", dueAt: time.Date(2026, 12, 17, 23, 59, 0, 0, kampala)},
+	}
+	if got, want := graderDue(cards, "Problem Set 2", now), time.Date(2026, 12, 17, 23, 59, 0, 0, kampala); !got.Equal(want) {
+		t.Errorf("due %v, want the board's %v", got, want)
+	}
+	if got, want := graderDue(cards, "Not on the board", now), now.Add(3*24*time.Hour); !got.Equal(want) {
+		t.Errorf("due %v, want %v", got, want)
 	}
 }

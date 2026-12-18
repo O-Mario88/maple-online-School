@@ -13,12 +13,11 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Body, Button, Loading, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { useTeacherApplication, useUploadDocument } from '@/features/public/for-teachers/apply/application-api';
-import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
+import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import { useTeacherStorefrontApi } from '@/features/teacher/storefront/storefront-api';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
-import { useUnreadCount } from '@/lib/inbox/queries';
 import { pickUpload } from '@/lib/pick-file';
 import { toast } from '@/lib/toast';
 
@@ -32,10 +31,9 @@ export function LiveVerification() {
   const storefront = useTeacherStorefrontApi();
   const upload = useUploadDocument();
   const me = useMe();
-  const unread = useUnreadCount();
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  const person: TeacherMe = { name: me.data?.full_name ?? '', notifications: unread.data ?? 0, mode: 'Teacher Mode' };
+  const person = useTeacherMe();
 
   const sf = storefront.data;
   const view = useMemo(() => {

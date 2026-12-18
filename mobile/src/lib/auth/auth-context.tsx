@@ -100,6 +100,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [signedIn]);
 
   const signOut = useCallback(async () => {
+    // Online now ends at once rather than when the reports stop (lib/presence.ts).
+    await api.DELETE('/api/v1/presence/').catch(() => undefined);
     await session.signOut();
     queryClient.clear();
     setGuest(false);

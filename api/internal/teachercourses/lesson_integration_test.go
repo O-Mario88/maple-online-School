@@ -65,6 +65,13 @@ func TestALessonKeepsItsSettingsNotesBlocksAndQuestions(t *testing.T) {
 	if ref := list(t, list(t, course["modules"])[0]["lessons"])[0]; ref["questions"] != 2.0 {
 		t.Fatalf("the lesson's question count: %v", ref)
 	}
+	// Studio's review previews the course's first video and its first question.
+	if pv, _ := course["preview"].(map[string]any); pv["seconds"] != 755.0 || pv["poster_url"] != nil {
+		t.Fatalf("the course's preview: %v", course["preview"])
+	}
+	if q, _ := course["sample_question"].(map[string]any); q["question"] != "What is the value of 7 in 347,892?" || q["answer"] != "7,000" || len(list(t, q["options"])) != 0 {
+		t.Fatalf("the course's sample question: %v", course["sample_question"])
+	}
 
 	// Saving the blocks again replaces them.
 	s.call(t, s.teacher, http.MethodPut, path+"blocks/", map[string]any{"blocks": placeValueBlocks[1:2]}, http.StatusOK)

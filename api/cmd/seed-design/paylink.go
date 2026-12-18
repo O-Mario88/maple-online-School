@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,8 +14,8 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 )
 
-// The design's payment link (/pay/<token>): a link the school's fees staff sent for the design school's first
-// invoice that still owes money. A real link's token is random and shown once; the design's is fixed, so the
+// The design's payment link (/pay/<token>): a link the school's fees staff sent for the invoice the sample's
+// payment page shows, the design family's. A real link's token is random and shown once; the design's is fixed, so the
 // real-build crawl can open it (e2e/real/routes.json). It is derived from a phrase, never used outside a *_design
 // database, and only its hash is stored. The invoice, its fees and its payments are read live from the ledger;
 // the logos of the methods Maple collects are stored with the site's pictures (site_assets, payLogoKeys).
@@ -51,9 +52,30 @@ func payLogos(pages pagesExport) (map[string]string, error) {
 	return out, nil
 }
 
-// seedPayLink stores the design pay link and the logos, and returns the invoice number it opens.
+// payInvoiceNumber is the invoice the sample's payment page shows (publicPages.invoicePage.invoice).
+func payInvoiceNumber(pages pagesExport) (string, error) {
+	var public struct {
+		InvoicePage *struct {
+			Invoice string `json:"invoice"`
+		} `json:"invoicePage"`
+	}
+	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil {
+		return "", fmt.Errorf("the sample's public pages: %w", err)
+	}
+	if public.InvoicePage == nil || strings.TrimSpace(public.InvoicePage.Invoice) == "" {
+		return "", errors.New("the sample's payment page names no invoice (publicPages.invoicePage.invoice)")
+	}
+	return strings.TrimSpace(public.InvoicePage.Invoice), nil
+}
+
+// seedPayLink stores the design pay link and the logos. The link opens the invoice the sample's payment page shows,
+// which the family's fees store (seedFamilyFees), and it returns that invoice's number.
 func seedPayLink(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot string, now time.Time) (string, error) {
 	logos, err := payLogos(pages)
+	if err != nil {
+		return "", err
+	}
+	want, err := payInvoiceNumber(pages)
 	if err != nil {
 		return "", err
 	}
@@ -64,16 +86,16 @@ func seedPayLink(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, app
 		}
 		err := tx.QueryRow(ctx, `
 			WITH owed AS (
-			    SELECT id, number, issued_by FROM fin_invoices WHERE status IN ('issued', 'partially_paid') ORDER BY id LIMIT 1
+			    SELECT id, number, issued_by FROM fin_invoices WHERE number = $3 ORDER BY id LIMIT 1
 			)
 			INSERT INTO fin_pay_links (token_hash, invoice_id, issued_by, expires_at)
 			SELECT $1, id, issued_by, $2 FROM owed
 			ON CONFLICT (token_hash) DO UPDATE SET invoice_id = EXCLUDED.invoice_id, issued_by = EXCLUDED.issued_by,
 			  created_at = now(), expires_at = EXCLUDED.expires_at
 			RETURNING (SELECT number FROM owed)`,
-			finance.HashPayLinkToken(designPayToken), now.Add(payLife)).Scan(&number)
+			finance.HashPayLinkToken(designPayToken), now.Add(payLife), want).Scan(&number)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return errors.New("no design invoice owes money, so the pay link has nothing to open")
+			return fmt.Errorf("no invoice %s is stored, so the pay link has nothing to open", want)
 		}
 		if err != nil {
 			return fmt.Errorf("the design pay link: %w", err)

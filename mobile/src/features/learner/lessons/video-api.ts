@@ -2,7 +2,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useMySwitches } from '@/features/learner/account/account-api';
 import { api, API_URL } from '@/lib/api/client';
+import { onMobileData } from '@/lib/network/mobile-data';
 
 import { videoHubFromApi } from './video-data';
 import type { LessonKeeper } from './videoLessons';
@@ -26,9 +28,13 @@ export function useVideoHub() {
   });
 }
 
-/** Keeps what the learner saves and where they are in a lesson (PUT/DELETE …/{id}/saved/{list}/, PUT …/{id}/progress/). */
+/**
+ * Keeps what the learner saves and where they are in a lesson (PUT/DELETE …/{id}/saved/{list}/, PUT …/{id}/progress/),
+ * and holds downloads on mobile data while their "Download lessons on Wi-Fi only" switch is on.
+ */
 export function useLessonKeeper(): LessonKeeper {
   const client = useQueryClient();
+  const wifiOnly = useMySwitches()?.wifi_only_downloads ?? true;
   return useMemo<LessonKeeper>(() => {
     const done = async (error: unknown, fallback: string) => {
       if (error) throw new Error(problem(error, fallback));
@@ -46,6 +52,7 @@ export function useLessonKeeper(): LessonKeeper {
         const { error } = await api.PUT('/api/v1/learner/video-lessons/{id}/progress/', { params: { path: { id: Number(id) } }, body: { seconds } });
         await done(error, 'Could not keep your place in the lesson.');
       },
+      canDownload: async () => !wifiOnly || !(await onMobileData()),
     };
-  }, [client]);
+  }, [client, wifiOnly]);
 }

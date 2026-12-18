@@ -25,11 +25,15 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 )
 
 // validHandle matches the handles teacher_storefronts accepts; anything else can't be a storefront.
 var validHandle = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
 var slugClean = regexp.MustCompile(`[^a-z0-9-]+`)
+
+// bookingDays is how many days of times a teacher's page offers, from tomorrow.
+const bookingDays = 5
 
 var (
 	// ErrNotFound is an unknown, unpublished or inactive teacher's storefront.
@@ -51,18 +55,38 @@ type Credential struct {
 
 // Tutoring is the teacher's one-to-one offer, present only when they tutor on Maple.
 type Tutoring struct {
+	// TutorID is who to book (POST /api/v1/tutoring/times/).
+	TutorID    int64  `json:"tutor_id"`
 	Subject    string `json:"subject"`
 	PriceMinor int64  `json:"price_minor"`
 	Currency   string `json:"currency"`
 	Minutes    int32  `json:"minutes"`
 	Available  bool   `json:"available"`
+	// Group is the teacher's small group class, when they run one.
+	Group *tutoring.Group `json:"group"`
+	// Days are the times a visitor can book over the next few days, from the tutoring hours the teacher publishes.
+	Days []tutoring.OpenDay `json:"days,omitempty"`
 }
 
-// Figures are counted, never stored.
+// Figures are counted, with what is brought forward from before Maple's records; never stored as totals.
 type Figures struct {
 	Students int64   `json:"students"`
 	Rating   float64 `json:"rating"`
 	Reviews  int64   `json:"reviews"`
+	// PassRate is the percentage of exam sittings passed; nil with no sittings.
+	PassRate  *int64 `json:"pass_rate"`
+	Countries int64  `json:"countries"`
+	Courses   int64  `json:"courses"`
+	Shorts    int64  `json:"shorts"`
+}
+
+// passRate is the whole percentage of sittings passed, or nil when there were none.
+func passRate(sitters, passes int64) *int64 {
+	if sitters <= 0 {
+		return nil
+	}
+	rate := (passes*100 + sitters/2) / sitters
+	return &rate
 }
 
 type Review struct {
@@ -80,29 +104,35 @@ type Course struct {
 	PhotoURL *string `json:"photo_url"`
 	PriceUGX int64   `json:"price_ugx"`
 	WasUGX   *int64  `json:"was_ugx"`
+	// Lessons is how many lessons the course's outline holds (0 without an outline).
+	Lessons int32 `json:"lessons"`
 }
 
 // Storefront is a teacher's public page as a visitor sees it.
 type Storefront struct {
-	Handle        string          `json:"handle"`
-	Name          string          `json:"name"`
-	Title         string          `json:"title"`
-	BannerURL     *string         `json:"banner_url"`
-	AvatarURL     *string         `json:"avatar_url"`
-	IntroVideoURL *string         `json:"intro_video_url"`
-	Quotes        []string        `json:"quotes"`
-	Tags          []string        `json:"tags"`
-	About         []string        `json:"about"`
-	Highlights    []string        `json:"highlights"`
-	Badges        []Badge         `json:"badges"`
-	Credentials   []Credential    `json:"credentials"`
-	Tutoring      *Tutoring       `json:"tutoring"`
-	Figures       Figures         `json:"figures"`
-	Reviews       []Review        `json:"reviews"`
-	Courses       []Course        `json:"courses"`
-	Published     *bool           `json:"published,omitempty"`
-	EditorConfig  json.RawMessage `json:"editor_config,omitempty"`
-	UpdatedAt     *time.Time      `json:"updated_at,omitempty"`
+	Handle        string       `json:"handle"`
+	Name          string       `json:"name"`
+	Title         string       `json:"title"`
+	BannerURL     *string      `json:"banner_url"`
+	AvatarURL     *string      `json:"avatar_url"`
+	IntroVideoURL *string      `json:"intro_video_url"`
+	Quotes        []string     `json:"quotes"`
+	Tags          []string     `json:"tags"`
+	About         []string     `json:"about"`
+	Highlights    []string     `json:"highlights"`
+	Badges        []Badge      `json:"badges"`
+	Credentials   []Credential `json:"credentials"`
+	Tutoring      *Tutoring    `json:"tutoring"`
+	Figures       Figures      `json:"figures"`
+	Reviews       []Review     `json:"reviews"`
+	Courses       []Course     `json:"courses"`
+	// Upcoming is what a visitor can join next: open group tutoring sessions and live classes (upcoming.go).
+	Upcoming []Upcoming `json:"upcoming"`
+	// Online is whether the teacher has Maple open now (presence.go).
+	Online       bool            `json:"online"`
+	Published    *bool           `json:"published,omitempty"`
+	EditorConfig json.RawMessage `json:"editor_config,omitempty"`
+	UpdatedAt    *time.Time      `json:"updated_at,omitempty"`
 }
 
 // EditorSaveInput is what a teacher submits from /teach/storefront.
@@ -122,6 +152,11 @@ type Store interface {
 	ByHandle(ctx context.Context, handle string) (Storefront, error)
 	ByUser(ctx context.Context, userID int64) (Storefront, error)
 	Save(ctx context.Context, userID int64, in EditorSaveInput) (Storefront, error)
+	Following(ctx context.Context, user int64, handle string) (bool, error)
+	SetFollow(ctx context.Context, user int64, handle string, on bool) error
+	TeacherOnline(ctx context.Context, handle string) (Presence, error)
+	Report(ctx context.Context, user int64) error
+	Leave(ctx context.Context, user int64) error
 }
 
 type PostgresStore struct {
@@ -207,14 +242,26 @@ func (s *PostgresStore) ByHandle(ctx context.Context, handle string) (Storefront
 	}
 	if row.TutorPriceMinor.Valid {
 		out.Tutoring = &Tutoring{
-			Subject: row.TutorSubject.String, PriceMinor: row.TutorPriceMinor.Int64, Currency: strings.TrimSpace(row.TutorCurrency.String),
+			TutorID: row.UserID, Subject: row.TutorSubject.String, PriceMinor: row.TutorPriceMinor.Int64, Currency: strings.TrimSpace(row.TutorCurrency.String),
 			Minutes: row.TutorMinutes.Int32, Available: row.TutorAvailable,
 		}
+		if out.Tutoring.Group, err = tutoring.GroupClass(ctx, s.pool, row.UserID); err != nil {
+			return Storefront{}, err
+		}
+		if out.Tutoring.Days, err = tutoring.OpenDays(ctx, s.pool, row.UserID, time.Now(), bookingDays); err != nil {
+			return Storefront{}, err
+		}
+	}
+	if out.Online, err = s.online(ctx, row.UserID); err != nil {
+		return Storefront{}, err
 	}
 	if out.Figures, out.Reviews, err = s.counted(ctx, row.UserID); err != nil {
 		return Storefront{}, err
 	}
 	if out.Courses, err = s.courses(ctx, row.UserID); err != nil {
+		return Storefront{}, err
+	}
+	if out.Upcoming, err = s.upcoming(ctx, row.UserID, time.Now()); err != nil {
 		return Storefront{}, err
 	}
 	return out, nil
@@ -400,7 +447,8 @@ func (s *PostgresStore) counted(ctx context.Context, teacher int64) (Figures, []
 	for _, r := range rows {
 		reviews = append(reviews, Review{Learner: r.Learner, Rating: r.Rating, Text: r.Comment, At: r.CreatedAt.Time})
 	}
-	return Figures{Students: fig.Students, Rating: fig.Rating, Reviews: fig.Reviews}, reviews, nil
+	return Figures{Students: fig.Students, Rating: fig.Rating, Reviews: fig.Reviews, PassRate: passRate(fig.Sitters, fig.Passes),
+		Countries: fig.Countries, Courses: fig.Courses, Shorts: fig.Shorts}, reviews, nil
 }
 
 func (s *PostgresStore) courses(ctx context.Context, teacher int64) ([]Course, error) {
@@ -410,7 +458,7 @@ func (s *PostgresStore) courses(ctx context.Context, teacher int64) ([]Course, e
 	}
 	out := make([]Course, 0, len(rows))
 	for _, r := range rows {
-		c := Course{Slug: r.Slug, Kind: r.Kind, Title: r.Title, Meta: r.Meta, PhotoURL: assetURL(r.PhotoAsset), PriceUGX: r.PriceUgx}
+		c := Course{Slug: r.Slug, Kind: r.Kind, Title: r.Title, Meta: r.Meta, PhotoURL: assetURL(r.PhotoAsset), PriceUGX: r.PriceUgx, Lessons: r.Lessons}
 		if r.WasUgx.Valid {
 			was := r.WasUgx.Int64
 			c.WasUGX = &was

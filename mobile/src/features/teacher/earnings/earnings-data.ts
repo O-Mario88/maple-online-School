@@ -75,6 +75,38 @@ export interface EarningsViewModel {
   readonly transactions: readonly EarningsTransaction[];
   readonly payoutMethods: readonly SavedPayoutMethod[];
   readonly payouts: readonly PayoutRecord[];
+  readonly impact: ImpactRecord;
+  readonly settings: EarningsSettings;
+}
+
+/** The teacher's term goal and payout preferences, as saved. */
+export interface EarningsSettings {
+  readonly termTargetMinor: number | null;
+  readonly autoWithdraw: boolean;
+  readonly payoutAlerts: boolean;
+  readonly escrowAlerts: boolean;
+}
+
+/** The texts the design's sample shows in place of those worked out from a teacher's records. */
+export interface ImpactCopy {
+  readonly band: string;
+  readonly standing: string;
+  readonly commitInfo: string;
+  readonly boardTitle: string;
+  readonly boardNote: string;
+}
+
+/** The teacher's commitment over the last six weeks, from their live classes, attendance and marking. */
+export interface ImpactRecord {
+  readonly commitmentPct: number | null;
+  readonly livePct: number | null;
+  readonly engagementPct: number | null;
+  readonly onTimePct: number | null;
+  readonly rank: number;
+  readonly peers: number;
+  readonly achievements: readonly TeacherAchievement[];
+  readonly leaderboard: readonly LeaderboardTeacher[];
+  readonly copy?: ImpactCopy;
 }
 
 export interface TeacherEarningsApiResponse {
@@ -129,6 +161,40 @@ export interface TeacherEarningsApiResponse {
     reference: string;
     created_at: string;
   }[];
+  impact: {
+    commitment_pct: number | null;
+    live_held: number;
+    live_scheduled: number;
+    live_pct: number | null;
+    engagement_pct: number | null;
+    graded: number;
+    graded_on_time: number;
+    on_time_pct: number | null;
+    classes_taught: number;
+    rank: number;
+    peers: number;
+    achievements: {
+      id: string;
+      title: string;
+      detail: string;
+      icon: TeacherAchievement['icon'];
+      earned: boolean;
+    }[];
+    leaderboard: {
+      rank: number;
+      name: string;
+      subject: string;
+      commitment_pct: number | null;
+      classes_count: number;
+      is_me: boolean;
+    }[];
+  };
+  settings: {
+    term_target_minor: number | null;
+    auto_withdraw: boolean;
+    payout_alerts: boolean;
+    escrow_alerts: boolean;
+  };
 }
 
 export const RANGE_OPTIONS: readonly { key: EarningsRange; label: string }[] = [
@@ -168,19 +234,47 @@ export interface LeaderboardTeacher {
   readonly rank: number;
   readonly name: string;
   readonly subject: string;
-  readonly commitmentPct: number;
+  /** null while the teacher has nothing to measure. */
+  readonly commitmentPct: number | null;
   readonly classesCount: number;
   readonly isMe?: boolean;
 }
 
-export interface TeachingImpactMetrics {
+export interface TeachingImpactMetrics extends ImpactCopy {
   readonly classesTaught: number;
   readonly learnersReached: number;
   readonly resourcesSold: number;
   readonly avgEarningsPerClass: number;
-  readonly commitmentPct: number;
+  readonly commitmentPct: number | null;
   readonly achievements: readonly TeacherAchievement[];
   readonly leaderboard: readonly LeaderboardTeacher[];
+}
+
+/** The meter's pill for a commitment score. */
+export function commitmentBand(pct: number | null): string {
+  if (pct === null) return 'Not yet measured';
+  if (pct >= 90) return 'Excellent!';
+  if (pct >= 75) return 'Good';
+  if (pct >= 50) return 'Fair';
+  return 'Needs attention';
+}
+
+const pctOrNone = (pct: number | null) => (pct === null ? 'none yet' : `${pct}%`);
+
+/** The meter's texts, worked out from the teacher's record. */
+export function impactCopy(r: ImpactRecord): ImpactCopy {
+  let standing = `You're ranked ${r.rank} of ${r.peers} teachers at your school over the last 6 weeks.`;
+  if (r.commitmentPct === null) standing = 'Hold live classes or mark work to get a commitment score.';
+  else if (r.peers <= 1) standing = "You're the only teacher ranked at your school so far.";
+  return {
+    band: commitmentBand(r.commitmentPct),
+    standing,
+    commitInfo:
+      `Score combines live session attendance (${pctOrNone(r.livePct)}), learner engagement (${pctOrNone(r.engagementPct)}), ` +
+      `and on-time assignment grading (${pctOrNone(r.onTimePct)}) over the last 6 weeks.`,
+    boardTitle: 'Top Committed Teachers · Last 6 Weeks',
+    boardNote: 'Ranked by live attendance consistency, on-time grading, and learner engagement across your school.',
+  };
 }
 
 export function buildImpactMetrics(
@@ -189,54 +283,21 @@ export function buildImpactMetrics(
   learnersCount: number,
 ): TeachingImpactMetrics {
   const avgPerClass = classesCount > 0 ? Math.round(vm.summary.totalMinor / classesCount) : 0;
-
   return {
     classesTaught: classesCount,
     learnersReached: learnersCount,
     resourcesSold: vm.summary.resourcesSold,
     avgEarningsPerClass: avgPerClass,
-    commitmentPct: 92,
-    achievements: [
-      {
-        id: 'ach-1',
-        title: 'Consistent Teacher',
-        detail: '100% live class attendance across the last 6 weeks.',
-        icon: 'crown',
-        earned: true,
-      },
-      {
-        id: 'ach-2',
-        title: 'High Engagement',
-        detail: '94% average learner participation in live sessions.',
-        icon: 'star',
-        earned: true,
-      },
-      {
-        id: 'ach-3',
-        title: 'On-Time Delivery',
-        detail: 'All assignments graded within 48 hours of due date.',
-        icon: 'sparkle',
-        earned: true,
-      },
-      {
-        id: 'ach-4',
-        title: '10+ Classes Taught',
-        detail: 'Completed over 10 curriculum-aligned online classes.',
-        icon: 'trophy',
-        earned: true,
-      },
-    ],
-    leaderboard: [
-      { rank: 1, name: 'Dr. Grace Okello', subject: 'O-Level Physics', commitmentPct: 96, classesCount: 6 },
-      { rank: 2, name: 'Sarah N.', subject: 'O-Level Mathematics', commitmentPct: 92, classesCount: classesCount, isMe: true },
-      { rank: 3, name: 'Mr. David Kato', subject: 'O-Level Chemistry', commitmentPct: 90, classesCount: 5 },
-      { rank: 4, name: 'Mrs. Esther Atim', subject: 'Form 3 English', commitmentPct: 88, classesCount: 4 },
-    ],
+    commitmentPct: vm.impact.commitmentPct,
+    achievements: vm.impact.achievements,
+    leaderboard: vm.impact.leaderboard,
+    ...(vm.impact.copy ?? impactCopy(vm.impact)),
   };
 }
 
 export interface RevenueMixSummary {
-  readonly termTargetMinor: number;
+  /** null until the teacher sets a goal. */
+  readonly termTargetMinor: number | null;
   readonly goalProgressPct: number;
   readonly byosPct: number;
   readonly marketplacePct: number;
@@ -247,9 +308,8 @@ export interface RevenueMixSummary {
 
 export function buildRevenueMix(vm: EarningsViewModel): RevenueMixSummary {
   const total = Math.max(0, vm.summary.totalMinor);
-  // Cleanly round a realistic term target (~18-25% above current total, rounded to nearest 500k)
-  const rawTarget = Math.max(5_000_000, Math.ceil((total * 1.18) / 500_000) * 500_000);
-  const goalProgressPct = total > 0 ? Math.min(100, Math.round((total / rawTarget) * 100)) : 0;
+  const target = vm.settings.termTargetMinor;
+  const goalProgressPct = target && total > 0 ? Math.min(100, Math.round((total / target) * 100)) : 0;
 
   const byosPct = sharePct(vm.summary.byosMinor, total);
   const marketPct = sharePct(vm.summary.marketplaceMinor, total);
@@ -259,7 +319,7 @@ export function buildRevenueMix(vm: EarningsViewModel): RevenueMixSummary {
   const lastPayout = vm.payouts[0] ?? null;
 
   return {
-    termTargetMinor: rawTarget,
+    termTargetMinor: target,
     goalProgressPct,
     byosPct,
     marketplacePct: marketPct,
@@ -388,12 +448,75 @@ export function fromApi(api: TeacherEarningsApiResponse): EarningsViewModel {
       reference: p.reference,
       createdAt: p.created_at,
     })),
+    impact: {
+      commitmentPct: api.impact?.commitment_pct ?? null,
+      livePct: api.impact?.live_pct ?? null,
+      engagementPct: api.impact?.engagement_pct ?? null,
+      onTimePct: api.impact?.on_time_pct ?? null,
+      rank: api.impact?.rank ?? 0,
+      peers: api.impact?.peers ?? 0,
+      achievements: (api.impact?.achievements ?? []).map((a) => ({ ...a })),
+      leaderboard: (api.impact?.leaderboard ?? []).map((r) => ({
+        rank: r.rank,
+        name: r.name,
+        subject: r.subject,
+        commitmentPct: r.commitment_pct,
+        classesCount: r.classes_count,
+        isMe: r.is_me,
+      })),
+    },
+    settings: {
+      termTargetMinor: api.settings?.term_target_minor ?? null,
+      autoWithdraw: api.settings?.auto_withdraw ?? false,
+      payoutAlerts: api.settings?.payout_alerts ?? true,
+      escrowAlerts: api.settings?.escrow_alerts ?? true,
+    },
   };
+}
+
+/** The design's sample teaching impact: Sarah's commitment, badges and the leaderboard the mockup shows. */
+function sampleImpact(classesCount: number): ImpactRecord {
+  return {
+    commitmentPct: 92,
+    livePct: 98,
+    engagementPct: 94,
+    onTimePct: 100,
+    rank: 2,
+    peers: 4,
+    achievements: [
+      { id: 'ach-1', title: 'Consistent Teacher', detail: '100% live class attendance across the last 6 weeks.', icon: 'crown', earned: true },
+      { id: 'ach-2', title: 'High Engagement', detail: '94% average learner participation in live sessions.', icon: 'star', earned: true },
+      { id: 'ach-3', title: 'On-Time Delivery', detail: 'All assignments graded within 48 hours of due date.', icon: 'sparkle', earned: true },
+      { id: 'ach-4', title: '10+ Classes Taught', detail: 'Completed over 10 curriculum-aligned online classes.', icon: 'trophy', earned: true },
+    ],
+    leaderboard: [
+      { rank: 1, name: 'Dr. Grace Okello', subject: 'O-Level Physics', commitmentPct: 96, classesCount: 6 },
+      { rank: 2, name: 'Sarah N.', subject: 'O-Level Mathematics', commitmentPct: 92, classesCount, isMe: true },
+      { rank: 3, name: 'Mr. David Kato', subject: 'O-Level Chemistry', commitmentPct: 90, classesCount: 5 },
+      { rank: 4, name: 'Mrs. Esther Atim', subject: 'Form 3 English', commitmentPct: 88, classesCount: 4 },
+    ],
+    copy: {
+      band: 'Excellent!',
+      standing: "You're in the top 10% of committed teachers this term. Keep it up!",
+      commitInfo:
+        'Score combines live session attendance (98%), learner engagement (94%), and on-time assignment grading (100%).',
+      boardTitle: 'Top Committed Teachers · Term 3',
+      boardNote:
+        'Ranked by live attendance consistency, on-time grading, and learner engagement across Maple Online School.',
+    },
+  };
+}
+
+/** The design's sample goal: about a fifth above the sample's total, to the nearest 500k. */
+function sampleTarget(totalMinor: number): number {
+  return Math.max(5_000_000, Math.ceil((Math.max(0, totalMinor) * 1.18) / 500_000) * 500_000);
 }
 
 export function fromMock(e: EarningsLedger): EarningsViewModel {
   const parse = (s: string) => parseNumericAmount(s);
   return {
+    impact: sampleImpact(e.classesCount),
+    settings: { termTargetMinor: sampleTarget(parse(e.totalEarnings)), autoWithdraw: false, payoutAlerts: true, escrowAlerts: true },
     range: '30d',
     summary: {
       currency: 'UGX',

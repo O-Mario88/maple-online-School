@@ -89,13 +89,21 @@ type Question struct {
 	FigureURL   *string  `json:"figure_url"`
 	FigureLabel string   `json:"figure_label"`
 	Options     []string `json:"options"`
-	Answer      int      `json:"answer"`
 	Domain      string   `json:"domain"`
-	Summary     string   `json:"summary"`
-	Steps       []Step   `json:"steps"`
-	Scheme      Scheme   `json:"scheme"`
 	Topic       Topic    `json:"topic"`
-	// Walkthrough is the teacher's filmed walkthrough of the question; nil where none was filmed.
+	// Solution is sent only once the learner has answered the question or submitted the paper; nil until then.
+	Solution *Solution `json:"solution"`
+	// key is the question's solution as stored, which the server marks from and never sends while locked.
+	key Solution
+}
+
+// Solution is a question's right option, its one-line answer, the worked steps, how the scheme awards it, and the
+// teacher's filmed walkthrough (nil where none was filmed).
+type Solution struct {
+	Answer      int          `json:"answer"`
+	Summary     string       `json:"summary"`
+	Steps       []Step       `json:"steps"`
+	Scheme      Scheme       `json:"scheme"`
 	Walkthrough *Walkthrough `json:"walkthrough"`
 }
 
@@ -143,6 +151,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathPapers, h.list)
 		r.Get(pathPapers+"{id}/", h.paper)
+		r.Post(pathPapers+"{id}/answers/", h.answer)
 		h.mountRecord(r)
 	})
 }
@@ -210,6 +219,9 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = h.describe(r.Context(), &paper, identity.UserFrom(r.Context()).ID)
 	}
+	if err == nil && paper.Resume != nil {
+		paper.unlock(answeredIn(paper.Resume.Answers))
+	}
 	switch {
 	case errors.Is(err, errNotFound):
 		notFound(w)
@@ -265,9 +277,11 @@ func questionFrom(row dbgen.PracticeQuestionsRow) (Question, error) {
 	}
 	return Question{
 		N: int(row.N), Text: row.Text, FigureURL: figureURL(row.FigureAsset), FigureLabel: row.FigureLabel,
-		Options: orEmpty(row.Options), Answer: int(row.Answer), Domain: row.Domain, Summary: row.Summary,
-		Steps: orEmpty(steps), Scheme: Scheme{Award: scheme.Award, Answer: scheme.Answer, Notes: orEmpty(scheme.Notes)},
-		Topic: topic,
+		Options: orEmpty(row.Options), Domain: row.Domain, Topic: topic,
+		key: Solution{
+			Answer: int(row.Answer), Summary: row.Summary, Steps: orEmpty(steps),
+			Scheme: Scheme{Award: scheme.Award, Answer: scheme.Answer, Notes: orEmpty(scheme.Notes)},
+		},
 	}, nil
 }
 

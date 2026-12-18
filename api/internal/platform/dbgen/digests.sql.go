@@ -11,6 +11,38 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addClassPhoto = `-- name: AddClassPhoto :one
+INSERT INTO class_photos (class_id, teacher_id, media_id, caption, taken_on)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, created_at
+`
+
+type AddClassPhotoParams struct {
+	ClassID   int64
+	TeacherID int64
+	MediaID   pgtype.UUID
+	Caption   string
+	TakenOn   pgtype.Date
+}
+
+type AddClassPhotoRow struct {
+	ID        int64
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) AddClassPhoto(ctx context.Context, arg AddClassPhotoParams) (AddClassPhotoRow, error) {
+	row := q.db.QueryRow(ctx, addClassPhoto,
+		arg.ClassID,
+		arg.TeacherID,
+		arg.MediaID,
+		arg.Caption,
+		arg.TakenOn,
+	)
+	var i AddClassPhotoRow
+	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
 const addDigestLink = `-- name: AddDigestLink :one
 INSERT INTO digest_links (token_hash, parent_id, student_id, week_start, expires_at)
 VALUES ($1, $2, $3, $4, $5)
@@ -36,6 +68,24 @@ func (q *Queries) AddDigestLink(ctx context.Context, arg AddDigestLinkParams) (i
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const deleteClassPhoto = `-- name: DeleteClassPhoto :execrows
+DELETE FROM class_photos WHERE id = $1 AND class_id = $2 AND teacher_id = $3
+`
+
+type DeleteClassPhotoParams struct {
+	ID        int64
+	ClassID   int64
+	TeacherID int64
+}
+
+func (q *Queries) DeleteClassPhoto(ctx context.Context, arg DeleteClassPhotoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteClassPhoto, arg.ID, arg.ClassID, arg.TeacherID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const digestAttendance = `-- name: DigestAttendance :many
@@ -67,6 +117,105 @@ func (q *Queries) DigestAttendance(ctx context.Context, arg DigestAttendancePara
 	for rows.Next() {
 		var i DigestAttendanceRow
 		if err := rows.Scan(&i.RecordDate, &i.Status); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const digestClassPhotos = `-- name: DigestClassPhotos :many
+SELECT p.media_id, p.caption
+FROM class_photos p
+JOIN classes_classenrollment e ON e.enrolled_class_id = p.class_id AND e.student_id = $1 AND e.status = 'active'
+WHERE p.taken_on BETWEEN $2::date AND $3::date
+ORDER BY p.taken_on DESC, p.id DESC
+LIMIT $4
+`
+
+type DigestClassPhotosParams struct {
+	LearnerID int64
+	FromDate  pgtype.Date
+	ToDate    pgtype.Date
+	MaxPhotos int32
+}
+
+type DigestClassPhotosRow struct {
+	MediaID pgtype.UUID
+	Caption string
+}
+
+// The newest photos teachers posted of the child's classes in the week, newest first.
+func (q *Queries) DigestClassPhotos(ctx context.Context, arg DigestClassPhotosParams) ([]DigestClassPhotosRow, error) {
+	rows, err := q.db.Query(ctx, digestClassPhotos,
+		arg.LearnerID,
+		arg.FromDate,
+		arg.ToDate,
+		arg.MaxPhotos,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DigestClassPhotosRow{}
+	for rows.Next() {
+		var i DigestClassPhotosRow
+		if err := rows.Scan(&i.MediaID, &i.Caption); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const digestCompetencies = `-- name: DigestCompetencies :many
+WITH latest AS (
+    SELECT DISTINCT ON (ev.competency_id) ev.competency_id, ev.level, ev.recorded_at
+    FROM competency_evidence ev
+    WHERE ev.learner_id = $1
+    ORDER BY ev.competency_id, ev.recorded_at DESC, ev.id DESC
+)
+SELECT tc.id, tc.description, t.name AS topic_name, COALESCE(s.name, '')::text AS subject_name, latest.recorded_at
+FROM latest
+JOIN curriculum_topiccompetency tc ON tc.id = latest.competency_id
+JOIN curriculum_topic t ON t.id = tc.topic_id
+LEFT JOIN curriculum_subject s ON s.id = t.subject_id
+WHERE latest.level = 'demonstrating'
+ORDER BY latest.recorded_at DESC, tc.id
+`
+
+type DigestCompetenciesRow struct {
+	ID          int64
+	Description string
+	TopicName   string
+	SubjectName string
+	RecordedAt  pgtype.Timestamptz
+}
+
+// The learning outcomes the child's teachers last assessed at Demonstrating, newest first: what the Skill Tree
+// counts as a key skill mastered.
+func (q *Queries) DigestCompetencies(ctx context.Context, learnerID int64) ([]DigestCompetenciesRow, error) {
+	rows, err := q.db.Query(ctx, digestCompetencies, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DigestCompetenciesRow{}
+	for rows.Next() {
+		var i DigestCompetenciesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Description,
+			&i.TopicName,
+			&i.SubjectName,
+			&i.RecordedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -118,6 +267,7 @@ func (q *Queries) DigestInvoice(ctx context.Context, studentID int64) (DigestInv
 const digestLinkByHash = `-- name: DigestLinkByHash :one
 
 SELECT d.id, d.parent_id, d.student_id, d.week_start, d.expires_at, su.full_name AS student_name,
+       COALESCE(su.photo_key, '')::text AS student_photo_key,
        EXISTS (
            SELECT 1 FROM parent_portal_parentstudentlink l
            JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
@@ -130,13 +280,14 @@ WHERE d.token_hash = $1 AND su.is_active
 `
 
 type DigestLinkByHashRow struct {
-	ID          int64
-	ParentID    int64
-	StudentID   int64
-	WeekStart   pgtype.Date
-	ExpiresAt   pgtype.Timestamptz
-	StudentName string
-	Approved    bool
+	ID              int64
+	ParentID        int64
+	StudentID       int64
+	WeekStart       pgtype.Date
+	ExpiresAt       pgtype.Timestamptz
+	StudentName     string
+	StudentPhotoKey string
+	Approved        bool
 }
 
 // A family's weekly digest link (migration 00092) and what the digest reads for its week.
@@ -151,7 +302,205 @@ func (q *Queries) DigestLinkByHash(ctx context.Context, tokenHash []byte) (Diges
 		&i.WeekStart,
 		&i.ExpiresAt,
 		&i.StudentName,
+		&i.StudentPhotoKey,
 		&i.Approved,
 	)
 	return i, err
+}
+
+const digestSubjectMarks = `-- name: DigestSubjectMarks :many
+SELECT s.name, g.total_score::float8 AS score
+FROM grading_subjectgrade g
+JOIN classes_class c ON c.id = g.assigned_class_id
+LEFT JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
+JOIN curriculum_subject s ON s.id = COALESCE(g.subject_id, i.subject_id)
+WHERE g.student_id = $1 AND g.total_score IS NOT NULL
+  AND g.term_id = (SELECT max(x.term_id) FROM grading_subjectgrade x WHERE x.student_id = $1)
+ORDER BY s.name
+`
+
+type DigestSubjectMarksRow struct {
+	Name  string
+	Score float64
+}
+
+// The child's mark in each subject for their newest term with marks, as their report card and Fees page read it.
+func (q *Queries) DigestSubjectMarks(ctx context.Context, learnerID int64) ([]DigestSubjectMarksRow, error) {
+	rows, err := q.db.Query(ctx, digestSubjectMarks, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DigestSubjectMarksRow{}
+	for rows.Next() {
+		var i DigestSubjectMarksRow
+		if err := rows.Scan(&i.Name, &i.Score); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const digestVoiceNote = `-- name: DigestVoiceNote :one
+SELECT v.media_id, v.duration_ms, v.transcript, v.teacher_id, t.full_name AS teacher_name,
+       COALESCE((SELECT c.title FROM classes_class c
+                 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id
+                 WHERE c.teacher_id = v.teacher_id AND e.student_id = v.learner_id AND e.status = 'active'
+                 ORDER BY c.title, c.id LIMIT 1), '')::text AS teaches,
+       COALESCE((SELECT l.name FROM classes_class c
+                 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id
+                 JOIN curriculum_classlevel l ON l.id = c.class_level_id
+                 WHERE c.teacher_id = v.teacher_id AND e.student_id = v.learner_id AND e.status = 'active'
+                 ORDER BY c.title, c.id LIMIT 1), '')::text AS level_name
+FROM digest_voice_notes v
+JOIN accounts_user t ON t.id = v.teacher_id
+WHERE v.learner_id = $1 AND v.week_start = $2::date
+ORDER BY v.created_at DESC, v.id DESC
+LIMIT 1
+`
+
+type DigestVoiceNoteParams struct {
+	LearnerID int64
+	WeekStart pgtype.Date
+}
+
+type DigestVoiceNoteRow struct {
+	MediaID     pgtype.UUID
+	DurationMs  int32
+	Transcript  string
+	TeacherID   int64
+	TeacherName string
+	Teaches     string
+	LevelName   string
+}
+
+// The newest voice note a teacher of the child left their family for the week, with who left it and what they teach
+// the child (their first class with the child, by name).
+func (q *Queries) DigestVoiceNote(ctx context.Context, arg DigestVoiceNoteParams) (DigestVoiceNoteRow, error) {
+	row := q.db.QueryRow(ctx, digestVoiceNote, arg.LearnerID, arg.WeekStart)
+	var i DigestVoiceNoteRow
+	err := row.Scan(
+		&i.MediaID,
+		&i.DurationMs,
+		&i.Transcript,
+		&i.TeacherID,
+		&i.TeacherName,
+		&i.Teaches,
+		&i.LevelName,
+	)
+	return i, err
+}
+
+const listClassPhotos = `-- name: ListClassPhotos :many
+SELECT id, media_id, caption, taken_on
+FROM class_photos
+WHERE class_id = $1
+ORDER BY taken_on DESC, id DESC
+LIMIT 50
+`
+
+type ListClassPhotosRow struct {
+	ID      int64
+	MediaID pgtype.UUID
+	Caption string
+	TakenOn pgtype.Date
+}
+
+// A class's photos, newest first, for its teacher.
+func (q *Queries) ListClassPhotos(ctx context.Context, classID int64) ([]ListClassPhotosRow, error) {
+	rows, err := q.db.Query(ctx, listClassPhotos, classID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClassPhotosRow{}
+	for rows.Next() {
+		var i ListClassPhotosRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.MediaID,
+			&i.Caption,
+			&i.TakenOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const saveDigestVoiceNote = `-- name: SaveDigestVoiceNote :one
+INSERT INTO digest_voice_notes (teacher_id, learner_id, week_start, media_id, duration_ms, transcript)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (teacher_id, learner_id, week_start) DO UPDATE
+SET media_id = EXCLUDED.media_id, duration_ms = EXCLUDED.duration_ms, transcript = EXCLUDED.transcript, created_at = now()
+RETURNING id
+`
+
+type SaveDigestVoiceNoteParams struct {
+	TeacherID  int64
+	LearnerID  int64
+	WeekStart  pgtype.Date
+	MediaID    pgtype.UUID
+	DurationMs int32
+	Transcript string
+}
+
+// A teacher's voice note to the learner's family for the week; a second one that week replaces the first.
+func (q *Queries) SaveDigestVoiceNote(ctx context.Context, arg SaveDigestVoiceNoteParams) (int64, error) {
+	row := q.db.QueryRow(ctx, saveDigestVoiceNote,
+		arg.TeacherID,
+		arg.LearnerID,
+		arg.WeekStart,
+		arg.MediaID,
+		arg.DurationMs,
+		arg.Transcript,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const teacherOwnsClass = `-- name: TeacherOwnsClass :one
+SELECT EXISTS (SELECT 1 FROM classes_class WHERE id = $1 AND teacher_id = $2)::boolean
+`
+
+type TeacherOwnsClassParams struct {
+	ClassID   int64
+	TeacherID int64
+}
+
+func (q *Queries) TeacherOwnsClass(ctx context.Context, arg TeacherOwnsClassParams) (bool, error) {
+	row := q.db.QueryRow(ctx, teacherOwnsClass, arg.ClassID, arg.TeacherID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const teacherTeachesLearner = `-- name: TeacherTeachesLearner :one
+SELECT EXISTS (
+    SELECT 1 FROM classes_class c
+    JOIN classes_classenrollment e ON e.enrolled_class_id = c.id
+    WHERE c.teacher_id = $1 AND e.student_id = $2 AND e.status = 'active'
+)::boolean
+`
+
+type TeacherTeachesLearnerParams struct {
+	TeacherID int64
+	LearnerID int64
+}
+
+// Whether the teacher teaches the learner in a class they are active in.
+func (q *Queries) TeacherTeachesLearner(ctx context.Context, arg TeacherTeachesLearnerParams) (bool, error) {
+	row := q.db.QueryRow(ctx, teacherTeachesLearner, arg.TeacherID, arg.LearnerID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }

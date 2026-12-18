@@ -96,12 +96,13 @@ func (q *Queries) LearnerDayGoals(ctx context.Context, arg LearnerDayGoalsParams
 }
 
 const learnerReading = `-- name: LearnerReading :one
-SELECT i.id, i.title, COALESCE(s.name, '')::text AS subject, COALESCE(t.name, '')::text AS topic,
+SELECT i.id, i.title, COALESCE(s.name, '')::text AS subject, COALESCE(t.name, NULLIF(p.supplementary_topic, ''), '')::text AS topic,
        e.completion_percentage, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN library_item_placements p ON p.item_id = i.id
 WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 1
@@ -116,7 +117,8 @@ type LearnerReadingRow struct {
 	Thumbnail            string
 }
 
-// The library item the learner opened last and hasn't finished.
+// The library item the learner opened last and hasn't finished; its topic is the curriculum's, or the one Maple
+// filed a book outside the curriculum's topics under.
 func (q *Queries) LearnerReading(ctx context.Context, studentID int64) (LearnerReadingRow, error) {
 	row := q.db.QueryRow(ctx, learnerReading, studentID)
 	var i LearnerReadingRow
@@ -187,6 +189,41 @@ func (q *Queries) LearnerRecordedLessons(ctx context.Context, arg LearnerRecorde
 		return nil, err
 	}
 	return items, nil
+}
+
+const learnerTermAverageChange = `-- name: LearnerTermAverageChange :one
+WITH now_avg AS (
+    SELECT round(avg(g.total_score)) AS avg FROM grading_subjectgrade g
+    WHERE g.student_id = $1 AND g.total_score IS NOT NULL
+), then_avg AS (
+    SELECT round(avg(h.total_score)) AS avg FROM grading_subjectgrade g
+    JOIN LATERAL (SELECT total_score FROM grading_subjectgrade_history
+                  WHERE subjectgrade_id = g.id AND recorded_at <= $2::timestamptz
+                  ORDER BY recorded_at DESC, id DESC LIMIT 1) h ON true
+    WHERE g.student_id = $1
+)
+SELECT COALESCE(now_avg.avg - then_avg.avg, 0)::int AS change, (now_avg.avg IS NOT NULL AND then_avg.avg IS NOT NULL)::bool AS known
+FROM now_avg, then_avg
+`
+
+type LearnerTermAverageChangeParams struct {
+	StudentID int64
+	Cutoff    pgtype.Timestamptz
+}
+
+type LearnerTermAverageChangeRow struct {
+	Change int32
+	Known  bool
+}
+
+// How many points the learner's term average (the mean of their subject totals, rounded, as their home and report card
+// show it) moved since the cutoff: each total as it stood then (grading_subjectgrade_history, migration 00299), against
+// each total now. No figure when no total had been given by then.
+func (q *Queries) LearnerTermAverageChange(ctx context.Context, arg LearnerTermAverageChangeParams) (LearnerTermAverageChangeRow, error) {
+	row := q.db.QueryRow(ctx, learnerTermAverageChange, arg.StudentID, arg.Cutoff)
+	var i LearnerTermAverageChangeRow
+	err := row.Scan(&i.Change, &i.Known)
+	return i, err
 }
 
 const learnerTermTarget = `-- name: LearnerTermTarget :one

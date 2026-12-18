@@ -1,6 +1,35 @@
 import { isLiveDesign } from './live-designs';
 
+const COMMAND_DESIGNED = [
+  '/command/overview',
+  '/command/ops',
+  '/command/alignment',
+  '/command/communications',
+  '/command/communications/announcements',
+  '/command/communications/broadcasts',
+  '/command/security',
+  '/command/security/audit-logs',
+  '/command/security/data-requests',
+  '/command/security/support',
+  '/command/finance/accounting',
+  '/command/finance/revenue-recognition',
+  '/command/finance/forecast',
+  '/command/finance/profitability',
+  '/command/finance/receivables',
+  '/command/finance/reports',
+];
+
 describe('isLiveDesign', () => {
+  it("lets the parent's Messages and Settings draw only their designed parent frame", () => {
+    expect(isLiveDesign('/messages', 'parent')).toBe(true);
+    expect(isLiveDesign('/family/settings', 'parent')).toBe(true);
+    expect(isLiveDesign('/messages', 'school')).toBe(false);
+  });
+
+  it.each(COMMAND_DESIGNED)('lets the Command page %s draw only its own designed frame', (path) => {
+    expect(isLiveDesign(path)).toBe(true);
+  });
+
   it('is true for designed pages that run on real data, so the shell lets them draw their own frame', () => {
     expect(isLiveDesign('/admin/academics')).toBe(true);
   });
@@ -93,6 +122,17 @@ describe('isLiveDesign', () => {
 
   it("includes the school admin's Report Cards", () => {
     expect(isLiveDesign('/admin/report-cards')).toBe(true);
+  });
+
+  // Its design draws the parent's own top bar and sidebar on the API's parent and children, so the app's sidebar
+  // left beside it squeezed the page until its tables wrapped a letter at a time (Edwin, 17 Dec 2026).
+  it("includes the parent's Academics", () => {
+    expect(isLiveDesign('/family/academics', 'parent')).toBe(true);
+  });
+
+  it("includes the parent's Fees & learning progress, for parents only", () => {
+    expect(isLiveDesign('/fees', 'parent')).toBe(true);
+    expect(isLiveDesign('/fees', 'learner')).toBe(false);
   });
 
   it('is false for pages still on the plain layout or still design-only', () => {

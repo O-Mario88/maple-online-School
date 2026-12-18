@@ -72,6 +72,13 @@ type RecognitionUpcomingDTO struct {
 	Amount int64  `json:"amount"`
 }
 
+// RecognitionLastYearDTO holds last year's cash and earned revenue to the same day, brought
+// forward as "previous:<measure>"; the YTD tiles' changes come from it.
+type RecognitionLastYearDTO struct {
+	Cash   int64 `json:"cash"`
+	Earned int64 `json:"earned"`
+}
+
 type RecognitionPage struct {
 	Today    string                   `json:"today"`
 	Items    []RecognitionItemDTO     `json:"items"`
@@ -80,6 +87,7 @@ type RecognitionPage struct {
 	Position RecognitionPositionDTO   `json:"position"`
 	Trend    RecognitionTrendDTO      `json:"trend"`
 	Upcoming []RecognitionUpcomingDTO `json:"upcoming"`
+	LastYear RecognitionLastYearDTO   `json:"last_year"`
 }
 
 var allowedRecRules = map[string]bool{
@@ -254,6 +262,7 @@ func (h *Handler) loadRecognition(ctx context.Context) (RecognitionPage, error) 
 		Adjustments: max(int64(0), liveReversed+bfAll["adjustments"]),
 		Records:     max(int64(0), int64(len(page.Items))+bfAll["records"]),
 	}
+	page.LastYear = RecognitionLastYearDTO{Cash: bfAll["previous:cash"], Earned: bfAll["previous:earned"]}
 	page.Position = RecognitionPositionDTO{
 		Opening:       max(int64(0), bfAll["pos_opening"]),
 		Prepayments:   max(int64(0), bfAll["pos_prepayments"]),

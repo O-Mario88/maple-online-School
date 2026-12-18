@@ -4,6 +4,7 @@ const NOW = new Date('2026-12-15T07:00:00Z');
 const open = (id: number, startsInHours: number, saved = false) => ({
   id,
   title: `Class ${id}`,
+  short_title: '',
   subject: 'Mathematics',
   kind: 'class' as const,
   host: 1,
@@ -17,6 +18,7 @@ const open = (id: number, startsInHours: number, saved = false) => ({
   level: '',
   class_photo_url: null,
   learners: 0,
+  watching: 0,
 });
 
 describe('suggestLiveLessons', () => {

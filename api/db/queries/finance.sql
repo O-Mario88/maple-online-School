@@ -204,6 +204,23 @@ WHERE p.school_id = $1
 ORDER BY p.created_at DESC, p.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
+-- name: InvoicePayments :many
+-- An invoice's settled payments, newest first: the history and receipts its family sees.
+SELECT p.id, p.school_id, p.student_id, u.full_name AS student_name, p.invoice_id, p.amount_minor, p.currency, p.method,
+       p.status, p.payer_phone, p.provider, p.provider_reference, p.failure_reason, p.receipt_number,
+       p.created_at, p.completed_at, s.name AS school_name, COALESCE(i.number, '')::text AS invoice_number
+FROM fin_payments p
+JOIN accounts_user u ON u.id = p.student_id
+JOIN institutions_institution s ON s.id = p.school_id
+LEFT JOIN fin_invoices i ON i.id = p.invoice_id
+WHERE p.invoice_id = $1 AND p.status = 'successful'
+ORDER BY coalesce(p.completed_at, p.created_at) DESC, p.id DESC;
+
+-- name: StatementNames :one
+-- The learner and school a printed statement names.
+SELECT u.full_name AS student_name, s.name AS school_name
+FROM accounts_user u, institutions_institution s WHERE u.id = sqlc.arg(student_id) AND s.id = sqlc.arg(school_id);
+
 -- name: CountSchoolPayments :one
 SELECT count(*) FROM fin_payments WHERE school_id = $1;
 

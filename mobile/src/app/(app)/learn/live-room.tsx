@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, Loading } from '@/components/ui';
 import { ClassroomView } from '@/features/classroom/ClassroomView';
+import { useMySwitches } from '@/features/learner/account/account-api';
 import { resolveSharedAssets, useSharedClassroom } from '@/features/shared/shared-pages-api';
 import { LightOnly } from '@/hooks/use-theme';
 import { API_URL } from '@/lib/api/client';
@@ -14,6 +15,7 @@ type Room = MockData['shared']['classroom'];
 
 function LiveRoomFromApi({ slug }: { slug: string }) {
   const query = useSharedClassroom(slug);
+  const switches = useMySwitches();
   const room = useMemo(() => (query.data ? (resolveSharedAssets(query.data.room, API_URL) as Room) : null), [query.data]);
 
   if (query.isPending && !room) {
@@ -37,7 +39,8 @@ function LiveRoomFromApi({ slug }: { slug: string }) {
       </LightOnly>
     );
   }
-  return <ClassroomView room={room} />;
+  // Remounted when the learner's switches arrive, so low-data mode decides how the room opens.
+  return <ClassroomView key={switches ? 'switches' : 'defaults'} room={room} lowData={switches?.low_data ?? false} />;
 }
 
 /**

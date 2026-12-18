@@ -1,4 +1,4 @@
-import { addSessions, bookSession, canContinue, extraSessionsQuote, joinState, MAX_EXTRA_SESSIONS, cancelSession, compassProgress, type Counseling, openSlots, slotLabel, upcoming } from './compass';
+import { addSessions, bookSession, canContinue, counselingFromTomorrow, extraSessionsQuote, joinState, MAX_EXTRA_SESSIONS, cancelSession, compassProgress, type Counseling, openSlots, slotLabel, upcoming } from './compass';
 
 const slot = (id: string, at: string) => ({ id, counselorId: 'c1', at });
 
@@ -106,5 +106,24 @@ describe('career compass planning', () => {
     const c: Counseling = { credits: 0, sessions: [] };
     expect(addSessions(c, 2)).toEqual({ credits: 2, sessions: [] });
     expect(c.credits).toBe(0);
+  });
+});
+
+describe('the sample counselling, moved to today', () => {
+  const sample = {
+    slots: [slot('s1', '2026-11-10T16:00'), slot('s2', '2026-11-12T10:00')],
+    booked: [{ id: '900001', slotId: 's1', counselorId: 'c1', at: '2026-11-10T16:00', topic: 'x' }],
+  };
+
+  test('moves every time by whole days so the first falls tomorrow at its hour, as the seed does', () => {
+    const moved = counselingFromTomorrow(sample, '2026-12-18T09:30');
+    expect(moved.slots.map((s) => s.at)).toEqual(['2026-12-19T16:00', '2026-12-21T10:00']);
+    expect(moved.booked[0].at).toBe('2026-12-19T16:00');
+    expect(sample.slots[0].at).toBe('2026-11-10T16:00');
+  });
+
+  test('crosses a month and a year end without losing the hour', () => {
+    const moved = counselingFromTomorrow(sample, '2027-01-31T23:10');
+    expect(moved.slots.map((s) => s.at)).toEqual(['2027-02-01T16:00', '2027-02-03T10:00']);
   });
 });

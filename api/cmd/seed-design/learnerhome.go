@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"path"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -20,24 +19,26 @@ import (
 
 // The learner home redesign's sample (learner.learnerDashboard, /) becomes the design learner's own
 // records: his term target, a class for each of his subjects at the sample's level with its mark this
-// term (in place of his other marks), the recorded lessons of those classes he hasn't watched, marked
-// work handed in on each day of his streak, the book he is reading and his school's announcements. The
+// term (in place of his other marks), each mark as it stood last week (the sample's "+4% this week") and his school's
+// announcements; the recorded lessons he hasn't watched are
+// the Video Lessons sample's newest (videolessons.go), which give the classes their level. His marked work, handed in on each day of his streak, is the Assignments sample's
+// (learnerwork.go), which must count the home's marked work; the book he is reading is the library's first in
+// Continue Reading (learnerlibrary.go). The
 // home's pictures become site images under learner-home/. What the home counts from other records
 // (work to do, live classes) comes from their own seeds.
 
 const (
 	homePictureDir = "learner-home/"
 	markedOutOf    = 100
-	// When marked work was marked, after it was handed in.
-	markedAfter = 20 * time.Hour
-	// workSetDaysAgo is when the learner's open work was set; handedInHoursAgo when he handed work in.
-	workSetDaysAgo   = 2
-	handedInHoursAgo = 3
+	// The sample's earlier marks are kept from a little over a week ago, so the home counts them as last week's.
+	lastWeekMarks = 8 * 24 * time.Hour
 )
 
 var (
 	clockLength = regexp.MustCompile(`^(\d+):([0-5]\d)$`)
 	timeAgo     = regexp.MustCompile(`^(\d+)([hd]) ago$`)
+	// How the term average moved, as the home writes it: "+4% this week".
+	weekChange = regexp.MustCompile(`^([+−-])(\d+)% this week$`)
 )
 
 type sampleLearnerHome struct {
@@ -46,6 +47,8 @@ type sampleLearnerHome struct {
 	LiveArt *assetRef `json:"liveArt"`
 	WorkArt *assetRef `json:"workArt"`
 	Marked  int       `json:"marked"`
+	Delta   *string   `json:"progressDelta"`
+	ToDo    int       `json:"toDo"`
 	Goal    int       `json:"goal"`
 	Streak  struct {
 		Days int `json:"days"`
@@ -94,14 +97,6 @@ type homeRecordedSeed struct {
 	seconds        int
 }
 
-// homeWorkSeed is work set for one of the learner's subject classes: open and due some days from
-// today, or handed in and waiting to be marked.
-type homeWorkSeed struct {
-	title, subject string
-	dueInDays      int
-	handedIn       bool
-}
-
 type homeNoticeSeed struct {
 	title, detail string
 	hoursAgo      int
@@ -109,14 +104,16 @@ type homeNoticeSeed struct {
 
 type learnerHomeSeed struct {
 	goal, streak, marked int
-	level                string
-	subjects             []homeSubjectSeed
-	reading              *homeReadingSeed
-	recorded             []homeRecordedSeed
-	work                 []homeWorkSeed
-	notices              []homeNoticeSeed
-	pictures             learnerhome.Pictures
-	assets               map[string]string
+	// weekChange is how many points the term average rose this week (null when the sample doesn't say): each subject's
+	// mark a week ago was that much lower.
+	weekChange *int
+	level      string
+	subjects   []homeSubjectSeed
+	reading    *homeReadingSeed
+	recorded   []homeRecordedSeed
+	notices    []homeNoticeSeed
+	pictures   learnerhome.Pictures
+	assets     map[string]string
 }
 
 func homePictureKey(p string) string { return homePictureDir + strings.ToLower(path.Base(p)) }
@@ -185,10 +182,10 @@ func learnerHomeFromExport(raw json.RawMessage) (learnerHomeSeed, error) {
 		return learnerHomeSeed{}, err
 	}
 	out.subjects = subjects
-	if err := homeRecorded(s, &out, picture); err != nil {
+	if out.weekChange, err = homeWeekChange(s.Delta, subjects); err != nil {
 		return learnerHomeSeed{}, err
 	}
-	if out.work, err = homeWork(s, subjects); err != nil {
+	if err := homeRecorded(s, &out, picture); err != nil {
 		return learnerHomeSeed{}, err
 	}
 	for _, n := range s.Notices {
@@ -210,6 +207,27 @@ func learnerHomeFromExport(raw json.RawMessage) (learnerHomeSeed, error) {
 	return out, nil
 }
 
+// homeWeekChange reads "+4% this week": each subject's mark, less the change, must still be a mark.
+func homeWeekChange(delta *string, subjects []homeSubjectSeed) (*int, error) {
+	if delta == nil {
+		return nil, nil
+	}
+	m := weekChange.FindStringSubmatch(strings.TrimSpace(*delta))
+	if m == nil {
+		return nil, fmt.Errorf("the sample's progress change %q isn't like \"+4%% this week\"", *delta)
+	}
+	change, _ := strconv.Atoi(m[2])
+	if m[1] != "+" {
+		change = -change
+	}
+	for _, sub := range subjects {
+		if was := sub.score - change; was < 0 || was > markedOutOf {
+			return nil, fmt.Errorf("the %s mark %d a week ago would be %d, which isn't a mark", sub.name, sub.score, was)
+		}
+	}
+	return &change, nil
+}
+
 func homeSubjects(s sampleLearnerHome) ([]homeSubjectSeed, error) {
 	if len(s.Subjects) == 0 {
 		return nil, errors.New("the sample learner home has no subjects")
@@ -222,81 +240,6 @@ func homeSubjects(s sampleLearnerHome) ([]homeSubjectSeed, error) {
 		out = append(out, homeSubjectSeed{name: sub.Subject, score: sub.Score})
 	}
 	return out, nil
-}
-
-// subjectWords are the short names the sample's work titles give subjects.
-var subjectWords = map[string]string{"Maths": "Mathematics"}
-
-// sampleWorkSubjects are the subject classes the approved sample's work is set for: its titles don't
-// name one ("Algebra Worksheet"). The lab report goes to Physics, the first science Daniel takes.
-var sampleWorkSubjects = map[string]string{
-	"Algebra Worksheet":                   "Mathematics",
-	"Science Lab Report":                  "Physics",
-	"Quadratic Equations – Problem Set 2": "Mathematics",
-}
-
-// workSubject is the subject a piece of the sample's work is set in: the one its title starts with
-// ("S3 Maths · Topic"), or the one sampleWorkSubjects gives it.
-func workSubject(title string) string {
-	if subject, ok := sampleWorkSubjects[title]; ok {
-		return subject
-	}
-	level, _, ok := strings.Cut(title, " · ")
-	if !ok {
-		return ""
-	}
-	_, word, _ := strings.Cut(level, " ")
-	if full, short := subjectWords[word]; short {
-		return full
-	}
-	return word
-}
-
-// homeWork reads the learner's work, each piece in a subject the learner takes (workSubject). Open work
-// falls due as many days after today as it does after the sample's date.
-func homeWork(s sampleLearnerHome, subjects []homeSubjectSeed) ([]homeWorkSeed, error) {
-	out := make([]homeWorkSeed, 0, len(s.Work))
-	for _, w := range s.Work {
-		subject := workSubject(w.Title)
-		if subject == "" || !slices.ContainsFunc(subjects, func(x homeSubjectSeed) bool { return x.name == subject }) {
-			return nil, fmt.Errorf("the work %q isn't in a subject the learner takes", w.Title)
-		}
-		seed := homeWorkSeed{title: w.Title, subject: subject, handedIn: w.State == "submitted"}
-		if !seed.handedIn && w.Due != nil {
-			days, err := daysAfter(s.Date, *w.Due)
-			if err != nil {
-				return nil, fmt.Errorf("the work %q: %w", w.Title, err)
-			}
-			seed.dueInDays = days
-		}
-		out = append(out, seed)
-	}
-	return out, nil
-}
-
-var dayAndMonth = regexp.MustCompile(`(\d{1,2}) ([A-Za-z]{3})`)
-
-// daysAfter is how many days the second date ("Due Fri, 4 Dec") falls after the first ("WEDNESDAY, 2 DECEMBER").
-func daysAfter(from, to string) (int, error) {
-	parse := func(text string) (time.Time, error) {
-		m := dayAndMonth.FindStringSubmatch(text)
-		if m == nil {
-			return time.Time{}, fmt.Errorf("no day and month in %q", text)
-		}
-		return time.Parse("2 Jan", m[1]+" "+strings.ToUpper(m[2][:1])+strings.ToLower(m[2][1:]))
-	}
-	a, err := parse(from)
-	if err != nil {
-		return 0, err
-	}
-	b, err := parse(to)
-	if err != nil {
-		return 0, err
-	}
-	if b.Before(a) {
-		b = b.AddDate(1, 0, 0)
-	}
-	return int(b.Sub(a).Hours() / 24), nil
 }
 
 // homeRecorded reads the recorded lessons; their level is the level of every subject class.
@@ -391,18 +334,6 @@ func storeLearnerHome(ctx context.Context, tx pgx.Tx, h learnerHomeSeed, learner
 	if err := storeHomeSubjects(ctx, tx, &k, h, now); err != nil {
 		return err
 	}
-	if err := storeHomeRecorded(ctx, tx, &k, h, now); err != nil {
-		return err
-	}
-	if err := storeHomeMarked(ctx, tx, k, h, now); err != nil {
-		return err
-	}
-	if err := storeHomeWork(ctx, tx, k, h, now); err != nil {
-		return err
-	}
-	if err := storeHomeReading(ctx, tx, k, h, now); err != nil {
-		return err
-	}
 	for _, n := range h.notices {
 		if _, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link, created_at)
 			VALUES ($1, 'announcement', $2, $3, '/inbox', $4)`, k.learner, n.title, n.detail, now.Add(-time.Duration(n.hoursAgo)*time.Hour)); err != nil {
@@ -459,113 +390,18 @@ func storeHomeSubjects(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerH
 			return err
 		}
 		formative := float64(s.score) * formativeShare
-		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, finalized_by_id, student_id, term_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, formative, float64(s.score)-formative, s.score, now, class, k.teachers[s.name], k.learner, k.term); err != nil {
+		var grade int64
+		if err := tx.QueryRow(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, finalized_by_id, student_id, term_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, formative, float64(s.score)-formative, s.score, now, class, k.teachers[s.name], k.learner, k.term).Scan(&grade); err != nil {
 			return fmt.Errorf("the %s mark: %w", s.name, err)
 		}
-	}
-	return nil
-}
-
-// storeHomeRecorded adds the recorded lessons, newest first from yesterday back, that the learner hasn't watched.
-func storeHomeRecorded(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerHomeSeed, now time.Time) error {
-	for i, r := range h.recorded {
-		class, err := subjectClass(ctx, tx, k, r.subject, now)
-		if err != nil {
-			return err
+		// The mark as it stood last week, so the home says how the term average moved (migration 00299 keeps today's).
+		if h.weekChange != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade_history (subjectgrade_id, total_score, recorded_at) VALUES ($1, $2, $3)`,
+				grade, s.score-*h.weekChange, now.Add(-lastWeekMarks)); err != nil {
+				return fmt.Errorf("the %s mark last week: %w", s.name, err)
+			}
 		}
-		at := now.AddDate(0, 0, -(i + 1))
-		var lesson int64
-		if err := tx.QueryRow(ctx, `INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
-			VALUES ($1, 'published', $2, $2, $2, $3) RETURNING id`, r.title, at, class).Scan(&lesson); err != nil {
-			return fmt.Errorf("the lesson %s: %w", r.title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ($1, $2, $3, $4)`,
-			fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), r.seconds, at, lesson); err != nil {
-			return fmt.Errorf("the recording of %s: %w", r.title, err)
-		}
-	}
-	return nil
-}
-
-// storeHomeMarked adds the learner's marked work, handed in across his streak, one subject after another.
-func storeHomeMarked(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHomeSeed, now time.Time) error {
-	for i, daysAgo := range markedDays(h.streak, h.marked) {
-		s := h.subjects[i%len(h.subjects)]
-		title := fmt.Sprintf("%s: Topic quiz %d", s.name, i/len(h.subjects)+1)
-		handedIn := now.Add(-time.Duration(daysAgo)*24*time.Hour - 5*time.Minute)
-		marked := handedIn.Add(markedAfter)
-		if marked.After(now) {
-			marked = now
-		}
-		var assessment, submission int64
-		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, term_id, created_by_id, instructions, is_published, title, due_at)
-			VALUES ($1, $2, $3, $4, $5, $6, 'Answer every question.', true, $7, $8) RETURNING id`,
-			assessmentKind, assessmentSource, markedOutOf, handedIn.AddDate(0, 0, -5), k.term, k.teachers[s.name], title, handedIn.AddDate(0, 0, 1)).Scan(&assessment); err != nil {
-			return fmt.Errorf("the work %s: %w", title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessment, k.classes[s.name]); err != nil {
-			return fmt.Errorf("the class of %s: %w", title, err)
-		}
-		if err := tx.QueryRow(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
-			VALUES ('graded', $1, '{"text": "Answered every question."}', $2, $3, $4) RETURNING id`, handedIn, s.score, assessment, k.learner).Scan(&submission); err != nil {
-			return fmt.Errorf("the learner's answer to %s: %w", title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO grading_graderecord (score, teacher_feedback, graded_at, submission_id) VALUES ($1, 'Well done.', $2, $3)`,
-			s.score, marked, submission); err != nil {
-			return fmt.Errorf("the mark for %s: %w", title, err)
-		}
-	}
-	return nil
-}
-
-// storeHomeWork sets the learner's open and handed-in work for his subject classes.
-func storeHomeWork(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHomeSeed, now time.Time) error {
-	for _, w := range h.work {
-		set, due := now.AddDate(0, 0, -workSetDaysAgo), endOfSchoolDay(now.AddDate(0, 0, w.dueInDays))
-		if w.handedIn {
-			due = endOfSchoolDay(now.AddDate(0, 0, 1))
-		}
-		var assessment int64
-		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, term_id, created_by_id, instructions, is_published, title, due_at)
-			VALUES ($1, $2, $3, $4, $5, $6, 'Answer every question and show your working.', true, $7, $8) RETURNING id`,
-			assessmentKind, assessmentSource, markedOutOf, set, k.term, k.teachers[w.subject], w.title, due).Scan(&assessment); err != nil {
-			return fmt.Errorf("the work %s: %w", w.title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessment, k.classes[w.subject]); err != nil {
-			return fmt.Errorf("the class of %s: %w", w.title, err)
-		}
-		if !w.handedIn {
-			continue
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
-			VALUES ('submitted', $1, '{"text": "My answers."}', $2, $3)`, now.Add(-handedInHoursAgo*time.Hour), assessment, k.learner); err != nil {
-			return fmt.Errorf("the learner's answer to %s: %w", w.title, err)
-		}
-	}
-	return nil
-}
-
-// storeHomeReading puts the book the learner is reading in the library, opened today and part read.
-func storeHomeReading(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHomeSeed, now time.Time) error {
-	r := h.reading
-	if r == nil {
-		return nil
-	}
-	var item string
-	if err := tx.QueryRow(ctx, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope,
-		publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version,
-		is_featured, created_at, updated_at, uploaded_by_id, thumbnail, published_at, subject_id)
-		SELECT gen_random_uuid(), $1, '', 'textbook', 'platform', 'secondary', 'global', 'published', 'approved', '', '', '', '', 'none', 'en', 1,
-		       false, $2, $2, $3, $4, $2, s.id FROM curriculum_subject s ORDER BY (s.name = $5) DESC, s.id ASC LIMIT 1
-		RETURNING id::text`, r.title, now, k.teacher, r.cover, r.subject).Scan(&item); err != nil {
-		return fmt.Errorf("the book %s: %w", r.title, err)
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO resources_contentengagement (id, view_count, active_time_seconds, completion_percentage, last_position, is_completed,
-		first_accessed, last_accessed, content_item_id, student_id, status)
-		VALUES (gen_random_uuid(), 3, 1800, $1, 0, false, $2, $3, $4::uuid, $5, 'in_progress')`,
-		r.percent, now.AddDate(0, 0, -3), now.Add(-2*time.Hour), item, k.learner); err != nil {
-		return fmt.Errorf("the learner's progress in %s: %w", r.title, err)
 	}
 	return nil
 }

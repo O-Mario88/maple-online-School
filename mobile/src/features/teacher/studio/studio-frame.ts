@@ -11,6 +11,40 @@ import type { TeacherDest } from '@/lib/teacher-home';
 export type SourceKey = 'file' | 'youtube' | 'classroom' | 'text' | 'paper';
 
 export const STUDIO_FRAME = {
+  /**
+   * The page's words. Studio builds from Maple's own curriculum without AI, so the design says what happens in plain
+   * words (owner's choice A, 15 Dec 2026; the design was updated to match, 17 Dec 2026).
+   */
+  words: {
+    sideTitle: 'Subject Studio',
+    title: 'Create a New Subject',
+    subtitle: 'Choose a subject and class, and Maple builds a three-level draft from its curriculum.',
+    how: [
+      'Choose the subject and class level. Your own classes come first.',
+      "Maple puts the curriculum's topics in order in three levels, one lesson for each topic, tagged with its competency.",
+      'Add your file, link or notes, check everything, change what you like, then publish. Nothing goes live until you say so.',
+    ],
+    phoneTitle: 'Subject Studio',
+    phoneSub: "Build a subject from Maple's curriculum in seconds.",
+    processing: 'Building Your Draft',
+    processingSub: "Maple builds the draft from its curriculum topics for the subject you chose.",
+    building: 'Building your draft…',
+    buildingSub: 'This takes a few seconds.',
+    done: 'Draft ready to review!',
+    reviewWaiting: 'Your draft appears here as soon as it is built.',
+    reviewDone: "Your draft is built from Maple's curriculum. Edit the lessons, quizzes and settings before publishing.",
+    search: 'Search documents, topics, or subjects...',
+    /** Whether each build step shows the seconds it took. */
+    times: false as boolean,
+  },
+  steps: [
+    { label: 'Reading the curriculum topics...', phone: 'Reading topics...', at: 2 },
+    { label: 'Putting the topics in order...', phone: 'Ordering topics...', at: 8 },
+    { label: 'Splitting them into three levels...', phone: 'Making three levels...', at: 18 },
+    { label: 'Making a lesson for each topic...', phone: 'Making lessons...', at: 32 },
+    { label: 'Adding objectives and competency tags...', phone: 'Adding competency tags...', at: 45 },
+    { label: 'Saving your draft...', phone: 'Done!', at: 58 },
+  ] as { label: string; phone: string; at: number }[],
   sources: [
     { key: 'file', label: 'Upload File', icon: 'upload', color: Maple.blue },
     { key: 'youtube', label: 'YouTube Playlist', short: 'YouTube', icon: 'playFill', color: Maple.error },
@@ -48,4 +82,12 @@ export const STUDIO_FRAME = {
   /** The sidebar card's art, drawn as the design draws it: sparkle tiles. */
   robot: iconArt('sparkle', 'blue') as Picture,
   spark: iconArt('sparkle', 'blue') as Picture,
+};
+
+/** The sidebar card: what Studio does, beside its art. */
+export const STUDIO_PROMO = {
+  robot: STUDIO_FRAME.robot,
+  spark: STUDIO_FRAME.spark,
+  title: "Build a subject\nfrom Maple's\ncurriculum in seconds.",
+  points: ['Every topic in order', 'Three levels', 'Competency tags', 'Your files, links and notes', 'Edit before you publish'],
 };

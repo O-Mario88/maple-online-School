@@ -57,7 +57,7 @@ function Rows({ schoolId, schoolName, canArrange }: { schoolId: number; schoolNa
         title="Library review"
         detail={reviewed ? `${plural(toReview, 'item')} waiting for review before learners see them` : 'Items are published without academic review'}
         badge={<Badge label={toReview > 0 ? `${toReview} to review` : reviewed ? 'Review on' : 'Review off'} tone={toReview > 0 ? 'warning' : reviewed ? 'good' : 'neutral'} />}
-        onPress={() => router.push('/learn/library')}
+        onPress={() => router.push('/library-review')}
       />
       <Row
         icon="book"

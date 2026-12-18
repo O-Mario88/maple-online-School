@@ -18,8 +18,8 @@ export const riversideProfile: SchoolProfile = {
     title: 'About Our School',
     body: 'A leading secondary school nurturing confident, creative and globally prepared learners.',
     chips: [
-      { label: 'O’Level & A’Level', icon: 'building' },
-      { label: 'Boarding & Day', icon: 'building' },
+      { label: 'O-Level & A-Level', icon: 'building' },
+      { label: 'Day & Boarding', icon: 'building' },
       { label: 'STEM, Arts & Sports', icon: 'people' },
     ],
     photo: img.robotics,

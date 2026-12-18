@@ -29,6 +29,36 @@ export function statements(accounts: readonly Account[], entries: readonly Entry
   return { assets: sumType('Asset', accounts, entries), liabilities: sumType('Liability', accounts, entries), equity: sumType('Equity', accounts, entries) + surplus, revenue, expenses, surplus };
 }
 
+/** Last year's statement figures on the same day, the base for the tiles' changes. */
+export interface LastYearFigures {
+  assets: number;
+  revenue: number;
+  expenses: number;
+  surplus: number;
+}
+
+export interface TileChange {
+  delta?: string;
+  down?: boolean;
+}
+
+/** A tile's change on an earlier figure ("11.9%", turned down for a fall); none without one. */
+export const changeOn = (now: number, before: number): TileChange => {
+  if (!before) return {};
+  const pct = ((now - before) / Math.abs(before)) * 100;
+  return pct < 0 ? { delta: `${Math.abs(pct).toFixed(1)}%`, down: true } : { delta: `${pct.toFixed(1)}%` };
+};
+
+/** Each statement tile's change on last year; none where last year has no figure. */
+export function statementChanges(st: LastYearFigures, lastYear: LastYearFigures): Record<keyof LastYearFigures, TileChange> {
+  return {
+    assets: changeOn(st.assets, lastYear.assets),
+    revenue: changeOn(st.revenue, lastYear.revenue),
+    expenses: changeOn(st.expenses, lastYear.expenses),
+    surplus: changeOn(st.surplus, lastYear.surplus),
+  };
+}
+
 export interface Period {
   name: string;
   start: string;

@@ -50,10 +50,12 @@ type Session struct {
 	ArtifactSyncStatus string     `json:"artifact_sync_status"`
 	Lesson             int64      `json:"lesson"`
 	Title              string     `json:"title"`
-	Description        *string    `json:"description"`
-	HostName           string     `json:"hostName"`
-	Subject            string     `json:"subject"`
-	Level              string     `json:"level"` // the class's level, such as S3
+	// ShortTitle is the lesson's name on a phone's schedule, such as "S3 Maths · Quadratics"; empty for the full name.
+	ShortTitle  string  `json:"short_title"`
+	Description *string `json:"description"`
+	HostName    string  `json:"hostName"`
+	Subject     string  `json:"subject"`
+	Level       string  `json:"level"` // the class's level, such as S3
 	// Period is the school day's lesson period the session starts on, counted without the breaks; nil off a period.
 	Period            *int32     `json:"period"`
 	ScheduledStartAlt *time.Time `json:"scheduledStart"`

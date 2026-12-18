@@ -90,3 +90,26 @@ describe("a real Video Lessons page keeps the learner's lessons", () => {
     expect(result.current.quizzes).toBe(false);
   });
 });
+
+describe('Download lessons on Wi-Fi only', () => {
+  it('holds a download on mobile data and says how to allow it', async () => {
+    const keep = { ...keeper(), canDownload: jest.fn(() => Promise.resolve(false)) };
+    const { result } = await renderHook(() => useVideoLessons(hubWith(keep)));
+
+    await act(async () => result.current.toggleDownload(lesson));
+
+    expect(keep.save).not.toHaveBeenCalled();
+    expect(result.current.isDownloaded(lesson)).toBe(false);
+    expect(toast).toHaveBeenCalledWith('Downloads wait for Wi-Fi. To use mobile data, turn off “Download lessons on Wi-Fi only” in Settings.');
+  });
+
+  it('still removes a download on mobile data', async () => {
+    const keep = { ...keeper(), canDownload: jest.fn(() => Promise.resolve(false)) };
+    const { result } = await renderHook(() => useVideoLessons(hubWith(keep, { saved: { later: [], downloaded: ['7'] } })));
+
+    await act(async () => result.current.toggleDownload(lesson));
+
+    expect(keep.save).toHaveBeenLastCalledWith('7', 'downloaded', false);
+    expect(keep.canDownload).not.toHaveBeenCalled();
+  });
+});

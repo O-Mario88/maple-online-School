@@ -256,9 +256,14 @@ type Store interface {
 	Asset(ctx context.Context, key string) (Asset, error)
 }
 
-type PostgresStore struct{ q *dbgen.Queries }
+type PostgresStore struct {
+	q    *dbgen.Queries
+	pool *pgxpool.Pool
+}
 
-func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{q: dbgen.New(pool)} }
+func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
+	return &PostgresStore{q: dbgen.New(pool), pool: pool}
+}
 
 // Home is the homepage's content with its figures counted now; ErrNotFound before any is stored.
 func (s *PostgresStore) Home(ctx context.Context) (Home, error) {

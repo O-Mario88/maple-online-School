@@ -111,3 +111,15 @@ describe('registerChange', () => {
     expect(registerChange({ studentId: 2, status: 'Late' })).toEqual({ student: 2, status: 'late', reason_code: '', notes: '' });
   });
 });
+
+describe('the sample recording', () => {
+  const { attendanceRegister } = jest.requireActual('@/mock/teacher-attendance');
+  const seconds = (stamp: string) => stamp.split(':').reduce((n, part) => n * 60 + Number(part), 0);
+
+  it('gives each chapter, but the last, the length up to the next one, as the real page works it out', () => {
+    const chapters: { timestamp: string; duration: string }[] = attendanceRegister.chapters;
+    chapters.slice(0, -1).forEach((c, i) => {
+      expect(seconds(c.duration)).toBe(seconds(chapters[i + 1].timestamp) - seconds(c.timestamp));
+    });
+  });
+});

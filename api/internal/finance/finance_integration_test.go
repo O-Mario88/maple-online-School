@@ -517,6 +517,34 @@ func TestImportedHistoryKeepsItsDates(t *testing.T) {
 	}
 }
 
+func TestAnImportedInvoiceKeepsItsOwnNumber(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	store := NewPostgresStore(s.w.Pool)
+	item, err := store.CreateFeeItem(ctx, FeeItem{School: s.id, Name: "Tuition", AmountMinor: 500000, Currency: "UGX"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.GenerateInvoices(ctx, Generate{School: s.id, Class: s.class, Items: []FeeItem{item}, By: s.bursar, Number: "INV-2026-00492"}); err == nil {
+		t.Error("a number for a whole class is refused: each invoice needs its own")
+	}
+	if _, _, err := store.GenerateInvoices(ctx, Generate{School: s.id, Class: s.class, Items: []FeeItem{item}, By: s.bursar, Student: &s.student, Number: "INV-2026-00492"}); err != nil {
+		t.Fatal(err)
+	}
+	_, page := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.student), nil)
+	inv, err := store.Invoice(ctx, testkit.IDs(page)[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inv.Number != "INV-2026-00492" {
+		t.Errorf("number = %q", inv.Number)
+	}
+	var ref string
+	if err := s.w.Pool.QueryRow(ctx, `SELECT j.reference FROM fin_journals j JOIN fin_invoices i ON i.journal_id = j.id WHERE i.id = $1`, inv.ID).Scan(&ref); err != nil || ref != inv.Number {
+		t.Errorf("the journal names the same invoice: %q %v", ref, err)
+	}
+}
+
 func TestAnInstallmentPlanSetsWhenFeesFallDue(t *testing.T) {
 	s := newSchool(t)
 	invoice := s.billed(t) // 650,000 each, due 2026-12-01

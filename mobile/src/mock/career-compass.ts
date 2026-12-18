@@ -551,8 +551,8 @@ export const careerCompass = {
       { id: 's5', counselorId: 'c2', at: '2026-11-13T17:00' },
       { id: 's7', counselorId: 'c2', at: '2026-11-24T10:00' },
     ],
-    /** The session the learner has booked (it used one of the included sessions). */
-    booked: [{ id: 'session-s1', slotId: 's1', counselorId: 'c1', at: '2026-11-10T16:00', topic: 'Choosing A-Level subjects' }],
+    /** The session the learner has booked (it used one of the included sessions); its id is the seeded session's. */
+    booked: [{ id: '900001', slotId: 's1', counselorId: 'c1', at: '2026-11-10T16:00', topic: 'Choosing A-Level subjects' }],
     topics: ['Exploring careers', 'Choosing A-Level subjects', 'University and program choices', 'Scholarships and funding', 'Application review'],
   },
 

@@ -53,3 +53,19 @@ func TestTheSampleSchoolCardsKeepTheDesignsReviewsPicturesAndDistances(t *testin
 		t.Errorf("an online school has no campus to place")
 	}
 }
+
+// The directory lists the network profile's school too, but its record is the profile's (profileschool.go): the
+// directory's sample card for it is the profile school as the directory draws it, so the cards leave it alone.
+func TestTheProfileSchoolsCardLeavesItsRecordAlone(t *testing.T) {
+	raw := json.RawMessage(`{"schools": [
+	  {"id": "lakeview", "district": "Kampala", "km": 12, "rating": 4.8, "reviews": 286, "mode": "Physical"},
+	  {"id": "riverside-secondary", "district": "Kampala", "km": null, "rating": null, "reviews": 0, "mode": "Physical"}],
+	  "prefs": {}, "saved": []}`)
+	net, err := schoolCardsFromExport(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(net.Schools) != 1 || net.Schools[0].ID != "lakeview" {
+		t.Errorf("only the directory's own schools: %+v", net.Schools)
+	}
+}

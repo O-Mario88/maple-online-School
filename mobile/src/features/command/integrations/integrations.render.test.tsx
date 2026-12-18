@@ -27,6 +27,7 @@ const API: IntegrationsApi = {
   audit: [],
   schedule: '15 minutes',
   synced_ytd: 2_486_320,
+  synced_last_year: 2_096_391,
 };
 
 const mockActions = { syncAll: jest.fn(), add: jest.fn(), act: jest.fn(), handle: jest.fn(), schedule: jest.fn() };

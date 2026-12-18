@@ -44,10 +44,10 @@ type Shelf = (typeof SHELF)[number]['label'];
 /** Shelves that list the visitor's own activity, so they need an account. */
 const PERSONAL: readonly Shelf[] = ['My Bookmarks', 'Watched', 'My Learning'];
 /**
- * A real build keeps no views, upload dates, bookmarks or watch history for a short, so it shows only
- * the shelves that need none of them.
+ * A real build counts views (Trending sorts by them) but keeps no upload dates, bookmarks or watch history for
+ * a short, so it shows only the shelves that need none of those.
  */
-const LIVE_SHELVES: readonly Shelf[] = ['Shorts Home', 'My Learning'];
+const LIVE_SHELVES: readonly Shelf[] = ['Shorts Home', 'Trending', 'My Learning'];
 const SIDEBAR = 240;
 const NO_CLIPS: readonly ShortView[] = [];
 
@@ -66,9 +66,10 @@ function onShelf<T extends ShortView>(clips: readonly T[], filters: ShortFilters
 }
 
 /**
- * Inventory 10: the public Maple Shorts feed. The design's sample plays each clip from its own shareable
- * link; a real build lists the clips Maple stored (GET /api/v1/site/shorts/) without play, counts or the
- * trending list, since no clip has a video yet and nothing counts who watched one.
+ * Inventory 10: the public Maple Shorts feed. Each clip plays from its own shareable link, full screen and swiped
+ * one after another like YouTube Shorts or Facebook Reels (Edwin, 18 Dec 2026). A real build lists the clips Maple
+ * stored (GET /api/v1/site/shorts/) with their views, likes and comments, and keeps each view, rating and comment;
+ * the design's trending strip is made up, so it stays in design builds.
  */
 export default function ShortsScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -87,8 +88,7 @@ export default function ShortsScreen() {
   const [trend, setTrend] = useState<string | null>(null);
   const { status } = useAuth();
   const shelves = sample ? SHELF : SHELF.filter((s) => LIVE_SHELVES.includes(s.label));
-  const sampleShown = sample ? onShelf(sample.clips, filters, shelf) : [];
-  const shown = sample ? sampleShown : onShelf(clips, filters, shelf);
+  const shown = onShelf(clips, filters, shelf);
   const openShelf = (label: Shelf) => {
     if (PERSONAL.includes(label) && status !== 'signedIn') return router.push('/sign-in');
     if (label === 'My Learning') return router.push('/');
@@ -99,10 +99,11 @@ export default function ShortsScreen() {
     return <PreviewScreen title="Maple Shorts">{() => null}</PreviewScreen>;
   }
 
-  // In the sample, the clip in the link (?id=) plays; otherwise the first one.
-  const current = sample ? (sample.clips.find((c) => c.id === id) ?? sample.clips[0]) : undefined;
-  // The sample's short in the link opens full screen.
-  const opened = sample && id ? sample.clips.find((c) => c.id === id) : undefined;
+  // The clip in the link (?id=) plays; otherwise the first one.
+  const current = clips.find((c) => c.id === id) ?? clips[0];
+  // The short in the link opens full screen.
+  const opened = id ? clips.find((c) => c.id === id) : undefined;
+  const viewerClips = shown.some((c) => c.id === opened?.id) ? shown : clips;
   const select = (clipId: string) => router.setParams({ id: clipId });
   const close = () => router.setParams({ id: undefined });
   const toggle = (key: ListKey, value: string) =>
@@ -154,13 +155,9 @@ export default function ShortsScreen() {
     }
     return (
       <View style={styles.grid}>
-        {shown.map((c) =>
-          sample ? (
-            <ShortCard key={c.id} clip={c} active={c.id === (wide ? opened?.id : current?.id)} onPress={() => select(c.id)} />
-          ) : (
-            <ShortCard key={c.id} clip={c} cropCounts />
-          ),
-        )}
+        {shown.map((c) => (
+          <ShortCard key={c.id} clip={c} active={c.id === (wide ? opened?.id : current?.id)} onPress={() => select(c.id)} cropCounts={!sample} />
+        ))}
       </View>
     );
   })();
@@ -186,7 +183,7 @@ export default function ShortsScreen() {
           </ScrollView>
         ) : null}
         <PageScroll style={styles.flex} contentContainerStyle={styles.main}>
-          {!wide && sample && current ? <ShortPlayer clip={current} courseSlug={sample.courseSlug} /> : null}
+          {!wide && feed && current ? <ShortPlayer key={current.id} clip={current} courseSlug={feed.courseSlug} live={!sample} /> : null}
           <ShortsHero promises={feed?.promises ?? []} wide={wide} photo={feed?.heroPhoto} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist" accessibilityLabel="Topics">
             {(feed?.topics ?? []).map((t) => {
@@ -231,14 +228,8 @@ export default function ShortsScreen() {
       </View>
       {sample ? <VideoSheet visible={trend != null} title={trend ?? ''} seconds={60} onClose={() => setTrend(null)} /> : null}
       {/* An opened short plays full screen, YouTube Shorts style; no side player on the web. */}
-      {sample && opened && focused ? (
-        <ShortsViewer
-          clips={sampleShown.some((c) => c.id === opened.id) ? sampleShown : sample.clips}
-          startId={opened.id}
-          courseSlug={sample.courseSlug}
-          onChange={select}
-          onClose={close}
-        />
+      {feed && opened && focused ? (
+        <ShortsViewer clips={viewerClips} startId={opened.id} courseSlug={feed.courseSlug} live={!sample} onChange={select} onClose={close} />
       ) : null}
     </SafeAreaView>
     </LightOnly>

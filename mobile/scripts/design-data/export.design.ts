@@ -51,6 +51,7 @@ const ENDPOINTS: readonly string[] = [
   '/api/v1/grading/subjects/',
   '/api/v1/finance/fee-items/',
   '/api/v1/finance/invoices/',
+  '/api/v1/finance/invoices/2/payments/',
   '/api/v1/library/items/',
   '/api/v1/messages/threads/',
   '/api/v1/inbox/',

@@ -90,8 +90,8 @@ const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] =
 /** Who the frame shows in its header: name, photo, unread alerts and mode (as the reference prints it). */
 export interface TeacherMe {
   name: string;
-  /** Their picture; real builds have none for now, so the chip shows their initials in its place. */
-  avatar?: number;
+  /** Their picture: the sample's in design builds, their account photo in real ones; without one the chip shows their initials. */
+  avatar?: number | { uri: string };
   notifications: number;
   mode: string;
 }

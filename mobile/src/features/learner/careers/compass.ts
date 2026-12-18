@@ -55,6 +55,25 @@ const toMs = (at: string) => {
   return dayNumber(date) * DAY_MS + h * HOUR_MS + min * 60_000;
 };
 
+const moveDays = (at: string, days: number) => {
+  const [date, time = '00:00'] = at.split('T');
+  return `${new Date((dayNumber(date) + days) * DAY_MS).toISOString().slice(0, 10)}T${time}`;
+};
+
+/**
+ * The sample's counselling times moved by whole days so the first falls tomorrow at its own hour, the rest keeping
+ * their distance from it: what the design database's seed does, so a design build's sessions stay ahead of today.
+ */
+export function counselingFromTomorrow<S extends Slot, B extends Session>(c: { slots: readonly S[]; booked: readonly B[] }, now: string): { slots: S[]; booked: B[] } {
+  const firsts = c.slots.map((s) => dayNumber(s.at.split('T')[0]));
+  if (firsts.length === 0) return { slots: [...c.slots], booked: [...c.booked] };
+  const shift = dayNumber(now.split('T')[0]) + 1 - Math.min(...firsts);
+  return {
+    slots: c.slots.map((s) => ({ ...s, at: moveDays(s.at, shift) })),
+    booked: c.booked.map((b) => ({ ...b, at: moveDays(b.at, shift) })),
+  };
+}
+
 export const openSlots = <T extends Slot>(slots: readonly T[], c: Counseling): T[] => slots.filter((s) => !c.sessions.some((x) => x.slotId === s.id));
 
 export function bookSession(c: Counseling, slot: Slot, topic: string): { ok: true; next: Counseling } | { ok: false; reason: 'no-credits' | 'taken' } {

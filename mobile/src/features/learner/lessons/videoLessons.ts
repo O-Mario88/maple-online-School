@@ -54,6 +54,8 @@ export interface LessonKeeper {
   save(id: string, list: SavedList, on: boolean): Promise<void>;
   /** Where the learner is in the lesson, in seconds from the start. */
   place(id: string, seconds: number): Promise<void>;
+  /** False while the learner keeps downloads to Wi-Fi and is on mobile data; a hub without it always downloads. */
+  canDownload?(): Promise<boolean>;
 }
 
 /** The tabs with something behind them: My Subjects only when some lesson is from elsewhere, saves only where they're kept. */

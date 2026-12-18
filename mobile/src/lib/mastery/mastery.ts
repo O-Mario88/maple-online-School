@@ -206,6 +206,16 @@ export interface VerifiedAchievement {
   is_official_qualification: boolean;
 }
 
+/** A day's learning time from GET /api/v1/learner/activity/, in minutes of each kind. */
+export interface ActivityDay {
+  date: string;
+  video_minutes: number;
+  practice_minutes: number;
+  assignment_minutes: number;
+  live_minutes: number;
+  reading_minutes: number;
+}
+
 export interface MasteryIntelligence {
   learner_id: string;
   analytics_engine?: string;

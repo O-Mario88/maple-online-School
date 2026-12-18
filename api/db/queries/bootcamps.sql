@@ -39,7 +39,7 @@ INSERT INTO bootcamp_enrolments (bootcamp_id, learner_id) VALUES ($1, $2) ON CON
 
 -- name: MyBootcampSessions :many
 -- The sessions of the learner's bootcamps between two instants, with whether they joined.
-SELECT s.id, s.bootcamp_id, b.title AS bootcamp_title, b.subject, s.position, s.title, s.short, s.starts_at, s.minutes,
+SELECT s.id, s.bootcamp_id, b.title AS bootcamp_title, b.subject, s.position, s.title, s.short, s.detail, s.starts_at, s.minutes,
        u.full_name AS host_name, s.replay_url,
        EXISTS (SELECT 1 FROM bootcamp_attendance a WHERE a.session_id = s.id AND a.learner_id = sqlc.arg(learner)) AS attended
 FROM bootcamp_sessions s

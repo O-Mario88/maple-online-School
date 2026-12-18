@@ -119,3 +119,46 @@ func TestALearnerSetsAReminderThatArrivesBeforeTheClass(t *testing.T) {
 		t.Errorf("a reminder is sent once (%d more sent)", again)
 	}
 }
+
+func TestALearnerWhoAskedIsRemindedAtTheirStudyTimeOnceADay(t *testing.T) {
+	w, _, _ := newWorld(t)
+	ctx := context.Background()
+	store := NewPostgresStore(w.Pool)
+	asked := w.Person("student", "", 0)
+	didNot := w.Person("student", "", 0)
+	evening := w.Person("student", "", 0)
+	for _, p := range []struct {
+		id     int64
+		time   string
+		remind bool
+	}{{asked, "after_school", true}, {didNot, "after_school", false}, {evening, "evening", true}} {
+		if _, err := w.Pool.Exec(ctx, `INSERT INTO learner_preferences (account_id, daily_goal_minutes, study_time) VALUES ($1, 30, $2)`, p.id, p.time); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Pool.Exec(ctx, `INSERT INTO learner_settings (account_id, study_reminders) VALUES ($1, $2)`, p.id, p.remind); err != nil {
+			t.Fatal(err)
+		}
+	}
+	monday := time.Date(2026, 10, 26, 16, 40, 0, 0, time.FixedZone("EAT", 3*60*60))
+	if _, err := store.DeliverStudy(ctx, monday); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.DeliverStudy(ctx, monday.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	notes := func(id int64) int64 {
+		return scalar(t, w, `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'study_reminder' AND title = 'Time to study' AND body LIKE 'Your goal today is 30 minutes.%'`, id)
+	}
+	if n := notes(asked); n != 1 {
+		t.Errorf("the learner who asked is reminded once at their study time: %d", n)
+	}
+	if n := notes(didNot) + notes(evening); n != 0 {
+		t.Errorf("no reminder for a learner who didn't ask, or whose study time hasn't come: %d", n)
+	}
+	if _, err := store.DeliverStudy(ctx, monday.Add(24*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if n := notes(asked); n != 2 {
+		t.Errorf("and again the next day: %d", n)
+	}
+}

@@ -12,7 +12,7 @@ import { mockApi, mockData } from '@/lib/mock';
 import type { Portal } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { SwitcherContext } from '@/lib/switcher-context';
-import { type Mode, modesFrom, type TeacherWorkspaces } from '@/lib/switcher-modes';
+import { type Mode, modesFrom, startingMode, type TeacherWorkspaces } from '@/lib/switcher-modes';
 import { openTeacherWorkspace, teacherWorkspace, workspaceToOpen } from '@/lib/teacher-workspace';
 
 import { useTeacherWorkspaces } from './use-teacher-menu';
@@ -144,7 +144,7 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
   const current =
     modes.find((m) => m.key === chosen && m.portal === portal) ??
     modes.find((m) => m.portal === portal && workspace !== null && m.workspace === workspace) ??
-    modes.find((m) => m.portal === portal) ??
+    startingMode(modes, portal) ??
     modes[0];
 
   const choose = (m: Mode) => {

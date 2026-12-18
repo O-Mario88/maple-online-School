@@ -7,6 +7,7 @@ package command
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 
@@ -53,6 +54,10 @@ type AnnouncementsPage struct {
 	Totals        map[string]int64  `json:"totals"`
 	AudienceSizes map[string]int64  `json:"audience_sizes"`
 	Ranges        []string          `json:"ranges"`
+	// Figures holds the users the published announcements reached, brought forward ("reach").
+	Figures map[string]int64 `json:"figures"`
+	// Changes are the tiles' changes on last month in whole percent, brought forward ("change:<tile>").
+	Changes map[string]int64 `json:"changes"`
 }
 
 type BroadcastDTO struct {
@@ -83,6 +88,36 @@ type BroadcastsPage struct {
 	Schools       []string               `json:"schools"`
 	Templates     []BroadcastTemplateDTO `json:"templates"`
 	Ranges        []string               `json:"ranges"`
+	// Figures are messages sent and the open and click rates, from the rows' deliveries plus the earlier ones
+	// brought forward ("messages", "reach", "opens", "clicks").
+	Figures map[string]int64 `json:"figures"`
+	// Changes are the tiles' changes on last month in whole percent, brought forward ("change:<tile>").
+	Changes map[string]int64 `json:"changes"`
+}
+
+// broadcastDeliveries adds up a sent broadcast's deliveries: one message per person per channel, and the people
+// who opened and clicked from its rates.
+func broadcastDeliveries(b BroadcastDTO, sum map[string]int64) {
+	if b.Reach == nil {
+		return
+	}
+	reach := int64(*b.Reach)
+	sum["messages"] += reach * int64(len(b.Channels))
+	sum["reach"] += reach
+	if b.Open != nil {
+		sum["opens"] += int64(math.Round(float64(reach) * float64(*b.Open) / 100))
+	}
+	if b.Click != nil {
+		sum["clicks"] += int64(math.Round(float64(reach) * float64(*b.Click) / 100))
+	}
+}
+
+// percentOf is n as a whole percent of all, or 0 when there is nothing to divide by.
+func percentOf(n, all int64) int64 {
+	if all <= 0 {
+		return 0
+	}
+	return int64(math.Round(float64(100*n) / float64(all)))
 }
 
 func assetPath(key string) string {
@@ -99,6 +134,8 @@ func (h *Handler) loadAnnouncements(ctx context.Context) (AnnouncementsPage, err
 		Totals:        map[string]int64{"all": 0, "Published": 0, "Scheduled": 0, "Draft": 0, "Archived": 0},
 		AudienceSizes: map[string]int64{"Students": 31240, "Parents": 18620, "Teachers": 3480, "School Administrators": 412},
 		Ranges:        []string{"Oct 1, 2026 – Oct 31, 2026", "Sep 1, 2026 – Sep 30, 2026", "Jul 1, 2026 – Sep 30, 2026"},
+		Figures:       map[string]int64{"reach": 0},
+		Changes:       map[string]int64{"all": 0, "published": 0, "scheduled": 0},
 	}
 
 	rows, err := h.pool.Query(ctx, `
@@ -157,9 +194,13 @@ func (h *Handler) loadAnnouncements(ctx context.Context) (AnnouncementsPage, err
 			page.AudienceSizes["Teachers"] = amt
 		case "aud_school_admins":
 			page.AudienceSizes["School Administrators"] = amt
+		case "reach":
+			page.Figures["reach"] = amt
 		default:
 			if strings.HasPrefix(m, "base_") {
 				base[strings.TrimPrefix(m, "base_")] = amt
+			} else if tile, ok := strings.CutPrefix(m, "change:"); ok {
+				page.Changes[tile] = amt
 			}
 		}
 	}
@@ -445,7 +486,9 @@ func (h *Handler) loadBroadcasts(ctx context.Context) (BroadcastsPage, error) {
 		Schools:       []string{},
 		Templates:     []BroadcastTemplateDTO{},
 		Ranges:        []string{"Oct 1, 2026 – Oct 31, 2026", "Sep 1, 2026 – Sep 30, 2026", "Jul 1, 2026 – Sep 30, 2026"},
+		Changes:       map[string]int64{"all": 0, "messages": 0, "open_rate": 0, "click_rate": 0},
 	}
+	sent := map[string]int64{}
 
 	bRows, err := h.pool.Query(ctx, `
 		SELECT ref_id, seq_no, title, preview, audience, channels, status, when_label, reach, open_rate, click_rate, thumb_key
@@ -464,6 +507,7 @@ func (h *Handler) loadBroadcasts(ctx context.Context) (BroadcastsPage, error) {
 		}
 		b.Thumb = assetPath(thumbKey)
 		page.Broadcasts = append(page.Broadcasts, b)
+		broadcastDeliveries(b, sent)
 		counts["all"]++
 		switch b.Status {
 		case "Sent", "Completed":
@@ -521,8 +565,15 @@ func (h *Handler) loadBroadcasts(ctx context.Context) (BroadcastsPage, error) {
 		if err := bfRows.Scan(&p, &m, &amt); err != nil {
 			return page, fmt.Errorf("scan broadcasts bf: %w", err)
 		}
-		if p == "broadcasts" && strings.HasPrefix(m, "base_") {
-			base[strings.TrimPrefix(m, "base_")] = amt
+		if p == "broadcasts" {
+			switch tile, isChange := strings.CutPrefix(m, "change:"); {
+			case strings.HasPrefix(m, "base_"):
+				base[strings.TrimPrefix(m, "base_")] = amt
+			case isChange:
+				page.Changes[tile] = amt
+			case m == "messages" || m == "reach" || m == "opens" || m == "clicks":
+				sent[m] += amt
+			}
 		} else if p == "announcements" {
 			switch m {
 			case "aud_students":
@@ -545,6 +596,11 @@ func (h *Handler) loadBroadcasts(ctx context.Context) (BroadcastsPage, error) {
 			v = counts[k]
 		}
 		page.Totals[k] = v
+	}
+	page.Figures = map[string]int64{
+		"messages":   sent["messages"],
+		"open_rate":  percentOf(sent["opens"], sent["reach"]),
+		"click_rate": percentOf(sent["clicks"], sent["reach"]),
 	}
 
 	return page, nil

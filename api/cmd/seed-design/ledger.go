@@ -149,6 +149,36 @@ func ledgerFromExport(raw json.RawMessage) (ledgerSeed, error) {
 	return out, nil
 }
 
+// The design's Accounting tiles show each statement figure's change on the same day last
+// year. The books start this year, so last year's figures are stored brought forward, chosen
+// so the API's figures over this year's journals give the design's changes.
+var ledgerDesignChanges = map[string]float64{"assets": 0.119, "revenue": 0.182, "expenses": 0.146, "surplus": 0.278}
+
+// ledgerLastYear works out this year's statement figures from the posted journals, as the
+// page does, and gives last year's figures that make the design's changes.
+func ledgerLastYear(seed ledgerSeed) map[string]int64 {
+	kind := map[string]string{}
+	for _, a := range seed.accounts {
+		kind[a.code] = a.accType
+	}
+	sums := map[string]int64{}
+	for _, e := range seed.entries {
+		if e.status != "Posted" && e.status != "Reversing" {
+			continue
+		}
+		for _, l := range e.lines {
+			sums[kind[l.account]] += l.debit - l.credit
+		}
+	}
+	now := map[string]int64{"assets": sums["Asset"], "revenue": -sums["Income"], "expenses": sums["Expense"]}
+	now["surplus"] = now["revenue"] - now["expenses"]
+	out := map[string]int64{}
+	for m, d := range ledgerDesignChanges {
+		out[m] = int64(math.Round(float64(now[m]) / (1 + d)))
+	}
+	return out
+}
+
 func seedGeneralLedger(ctx context.Context, pool *pgxpool.Pool, pages pagesExport) (int, error) {
 	var cc struct {
 		PlatformFinance struct {
@@ -245,6 +275,11 @@ func seedGeneralLedger(ctx context.Context, pool *pgxpool.Pool, pages pagesExpor
 		}
 		if err := putBF("bank_statement_ugx", "all", seed.bankStmtUGX); err != nil {
 			return err
+		}
+		for m, v := range ledgerLastYear(seed) {
+			if err := putBF("previous:"+m, "all", v); err != nil {
+				return err
+			}
 		}
 		for i, lbl := range seed.trendLabels {
 			period, ok := arMonthPeriod[lbl]

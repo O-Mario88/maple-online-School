@@ -14,8 +14,10 @@ import (
 )
 
 // The design's Maple Shorts feed (publicPages.shortsFeed, /shorts), stored as site content "shorts"
-// (internal/site/shorts.go) with its pictures in site_assets. The sample's views, likes, comments and
-// shares, and its trending list, are made up, so they are left behind.
+// (internal/site/shorts.go) with its pictures in site_assets. Each clip's views, likes and comments are what it
+// gathered before Maple kept its own records, so they are brought forward (maple_brought_forward, page "shorts";
+// internal/site/shorts_engagement.go adds the records to them). Nothing counts shares, and the trending list is
+// made up, so both are left behind.
 
 type sampleShort struct {
 	ID           string            `json:"id"`
@@ -35,26 +37,24 @@ type sampleShort struct {
 	Emoji        string            `json:"emoji"`
 	Desc         string            `json:"desc"`
 	Tags         []string          `json:"tags"`
+	Views        int64             `json:"views"`
+	Likes        int64             `json:"likes"`
+	Comments     int64             `json:"comments"`
 }
 
 type sampleShorts struct {
-	Topics    []string      `json:"topics"`
-	HeroPhoto *assetRef     `json:"heroPhoto"`
-	Promises  []string      `json:"promises"`
-	Clips     []sampleShort `json:"clips"`
+	CourseSlug string        `json:"courseSlug"`
+	Topics     []string      `json:"topics"`
+	HeroPhoto  *assetRef     `json:"heroPhoto"`
+	Promises   []string      `json:"promises"`
+	Clips      []sampleShort `json:"clips"`
 }
 
 // shortsFromExport reads the sample feed; it returns the content and the pictures it names, by site key.
 func shortsFromExport(pages pagesExport) (site.StoredShorts, map[string]string, error) {
-	var public struct {
-		ShortsFeed *sampleShorts `json:"shortsFeed"`
-	}
-	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil || public.ShortsFeed == nil {
-		return site.StoredShorts{}, nil, fmt.Errorf("the export has no sample shorts: %v", err)
-	}
-	feed := public.ShortsFeed
-	if len(feed.Clips) == 0 {
-		return site.StoredShorts{}, nil, errors.New("the sample shorts have no clips")
+	feed, err := sampleFeed(pages)
+	if err != nil {
+		return site.StoredShorts{}, nil, err
 	}
 	pictures := map[string]string{}
 	picture := func(ref *assetRef, name string) *string {
@@ -66,7 +66,7 @@ func shortsFromExport(pages pagesExport) (site.StoredShorts, map[string]string, 
 		return &key
 	}
 	out := site.StoredShorts{
-		Topics: feed.Topics, Promises: feed.Promises, HeroPhoto: picture(feed.HeroPhoto, "hero"),
+		CourseSlug: feed.CourseSlug, Topics: feed.Topics, Promises: feed.Promises, HeroPhoto: picture(feed.HeroPhoto, "hero"),
 		Clips: make([]site.StoredShort, 0, len(feed.Clips)),
 	}
 	for _, c := range feed.Clips {
@@ -82,9 +82,43 @@ func shortsFromExport(pages pagesExport) (site.StoredShorts, map[string]string, 
 	return out, pictures, nil
 }
 
-// seedShorts stores the sample feed and its pictures; it returns how many clips it holds.
+// sampleFeed is the design's Shorts feed, which must have clips.
+func sampleFeed(pages pagesExport) (*sampleShorts, error) {
+	var public struct {
+		ShortsFeed *sampleShorts `json:"shortsFeed"`
+	}
+	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil || public.ShortsFeed == nil {
+		return nil, fmt.Errorf("the export has no sample shorts: %v", err)
+	}
+	if len(public.ShortsFeed.Clips) == 0 {
+		return nil, errors.New("the sample shorts have no clips")
+	}
+	return public.ShortsFeed, nil
+}
+
+// shortCountsFromExport is each clip's views, likes and comments, by brought-forward measure ("views:s1").
+func shortCountsFromExport(pages pagesExport) (map[string]int64, error) {
+	feed, err := sampleFeed(pages)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]int64{}
+	for _, c := range feed.Clips {
+		out["views:"+c.ID] = c.Views
+		out["likes:"+c.ID] = c.Likes
+		out["comments:"+c.ID] = c.Comments
+	}
+	return out, nil
+}
+
+// seedShorts stores the sample feed, its pictures and its counts brought forward; it returns how many clips it
+// holds. Seeding again replaces the counts brought forward and leaves Maple's own records alone.
 func seedShorts(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot string) (int, error) {
 	content, pictures, err := shortsFromExport(pages)
+	if err != nil {
+		return 0, err
+	}
+	forward, err := shortCountsFromExport(pages)
 	if err != nil {
 		return 0, err
 	}
@@ -99,6 +133,13 @@ func seedShorts(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appR
 		if _, err := tx.Exec(ctx, `INSERT INTO site_content (key, body) VALUES ('shorts', $1)
 			ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, updated_at = now()`, body); err != nil {
 			return fmt.Errorf("shorts content: %w", err)
+		}
+		// Upserted, so seeding again replaces each figure in place.
+		for measure, amount := range forward {
+			if _, err := tx.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ('shorts', $1, 'all', $2)
+				ON CONFLICT (page, measure, period) DO UPDATE SET amount = EXCLUDED.amount`, measure, amount); err != nil {
+				return fmt.Errorf("shorts counts %s: %w", measure, err)
+			}
 		}
 		return nil
 	})

@@ -75,4 +75,25 @@ describe('adaptParentMessages', () => {
     expect(out.messages.meetings[0].id).toBe(7);
     expect(out.messages.helpArt).toEqual({ uri: 'http://localhost:8088/api/v1/site/assets/parent/pp-help-art.png' });
   });
+
+  it('keeps who wrote each message in a child’s conversation from a teacher’s page', () => {
+    const out = adaptParentMessages(
+      {
+        ...sample,
+        messages_by_thread: {
+          'dm-4': [
+            { id: 1, from: 'child', by: 'Daniel', text: 'Can you help me with fractions?', time: '9:00 AM' },
+            { id: 2, from: 'teacher', text: 'Yes, book a time on my page.', time: '9:05 AM' },
+            { id: 3, from: 'me', text: 'Thank you.', time: '9:06 AM' },
+          ],
+        },
+      },
+      'http://localhost:8088',
+    );
+    expect(out.messages.messagesByThread?.['dm-4']?.map((m) => [m.from, m.by])).toEqual([
+      ['child', 'Daniel'],
+      ['teacher', undefined],
+      ['me', undefined],
+    ]);
+  });
 });

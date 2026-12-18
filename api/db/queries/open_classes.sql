@@ -11,10 +11,11 @@ RETURNING id;
 -- name: OpenClasses :many
 -- Published open classes starting between two instants, with whether the learner saved each. With a curriculum, only
 -- its classes and those for any curriculum (0 leaves only the latter); without, all of them (the public homepage).
-SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
+SELECT o.id, o.title, o.short_title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
        o.starts_at, o.minutes, o.board, o.level, o.photo_asset, o.host_photo_asset,
        EXISTS (SELECT 1 FROM open_class_saves v WHERE v.class_id = o.id AND v.learner_id = sqlc.arg(learner)) AS saved,
-       (SELECT count(*) FROM open_class_saves v WHERE v.class_id = o.id)::bigint AS learners
+       (SELECT count(*) FROM open_class_saves v WHERE v.class_id = o.id)::bigint AS learners,
+       (SELECT count(*) FROM open_class_joins j WHERE j.class_id = o.id)::bigint AS watching
 FROM open_classes o
 LEFT JOIN accounts_user u ON u.id = o.host_id
 WHERE o.published AND o.starts_at >= sqlc.arg(from_at)::timestamptz AND o.starts_at < sqlc.arg(to_at)::timestamptz
@@ -36,3 +37,8 @@ DELETE FROM open_class_saves WHERE class_id = $1 AND learner_id = $2;
 -- name: LearnerInSchool :one
 -- Whether a learner is enrolled in an active class at a Maple school (LP-008: open classes are theirs).
 SELECT EXISTS (SELECT 1 FROM classes_classenrollment WHERE student_id = $1 AND status = 'active')::boolean;
+
+-- name: RecordOpenClassJoin :exec
+-- A learner let into an open class's room, counted once however often they join.
+INSERT INTO open_class_joins (class_id, learner_id) VALUES (sqlc.arg(class_id), sqlc.arg(learner_id))
+ON CONFLICT (class_id, learner_id) DO NOTHING;

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ClassRail, type RailItem, type RailKey } from '@/features/classroom/ClassRail';
 import { isSheetRail, LayoutSheet, RailSheet, SettingsSheet, type SheetRail } from '@/features/classroom/ClassSheets';
+import { roomOpening } from '@/features/classroom/live-classroom';
 import { ClassroomTopBar } from '@/features/classroom/ClassroomTopBar';
 import { NotesPanel } from '@/features/classroom/NotesPanel';
 import {
@@ -42,7 +43,9 @@ const NO_DRAWERS: readonly string[] = [];
  * Active live lesson / bootcamp interface (designed for a LiveKit room; not connected yet):
  * Teacher stage, participant video strip, dark left rail, Lesson Notes / Chat / Transcript / Assignments side panel, and 4 bottom panels.
  */
-export function ClassroomView({ room }: { room: Room }) {
+/** lowData: the learner's low-data mode, which opens the room on the whiteboard with the data saver on. */
+export function ClassroomView({ room, lowData = false }: { room: Room; lowData?: boolean }) {
+  const opening = roomOpening(lowData);
   const { width } = useWindowDimensions();
   const wide = width >= CLASSROOM_WIDE;
   const [messages, setMessages] = useState<readonly ChatMessage[]>(() => room.chat);
@@ -53,7 +56,7 @@ export function ClassroomView({ room }: { room: Room }) {
   const [sheet, setSheet] = useState<SheetRail | null>(null);
   const [barSheet, setBarSheet] = useState<'layout' | 'settings' | null>(null);
   const [teacherOnly, setTeacherOnly] = useState(false);
-  const [whiteboardOpen, setWhiteboardOpen] = useState(false);
+  const [whiteboardOpen, setWhiteboardOpen] = useState(opening.whiteboard);
   const [elements, setElements] = useState<readonly ExcalidrawElement[]>(() => initialFractionElements(room.teacher));
   const [packets, setPackets] = useState<readonly ExcalidrawDeltaPacket[]>([]);
   // Only the teacher grants drawing; in the learner's view nobody else has been given the pen yet.
@@ -198,7 +201,7 @@ export function ClassroomView({ room }: { room: Room }) {
           controls={{ layout, onLayout: setLayout, onOpenLayout: () => setBarSheet('layout'), onOpenSettings: () => setBarSheet('settings') }}
         />
         <LayoutSheet visible={barSheet === 'layout'} layout={layout} onPick={setLayout} onClose={() => setBarSheet(null)} />
-        <SettingsSheet visible={barSheet === 'settings'} onClose={() => setBarSheet(null)} />
+        <SettingsSheet visible={barSheet === 'settings'} saver={opening.saver} onClose={() => setBarSheet(null)} />
         <RailSheet
           rail={sheet}
           room={room}

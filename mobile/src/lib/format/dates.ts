@@ -79,12 +79,16 @@ export function whenLabel(d: DateLike, now: Date = new Date()): string {
   return `${shortDate(d, now)}, ${timeOfDay(d)}`;
 }
 
-/** "Today, 10:24 AM", or "Oct 18, 2026, 9:00 AM" before today: when something happened, as the designed pages' activity lists write it. */
-export function designWhen(d: DateLike, now: Date = new Date()): string {
+/** "10:00 AM": a time of day in Kampala on the 12-hour clock, as the designed pages write it. */
+export function designClock(d: DateLike): string {
   const p = parts(d, { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' });
   const hour = Number(p.hour);
-  const clock = `${hour % 12 || 12}:${p.minute} ${hour < 12 ? 'AM' : 'PM'}`;
-  return `${schoolDay(d) === schoolDay(now) ? 'Today' : monthDayYear(d)}, ${clock}`;
+  return `${hour % 12 || 12}:${p.minute} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "Today, 10:24 AM", or "Oct 18, 2026, 9:00 AM" before today: when something happened, as the designed pages' activity lists write it. */
+export function designWhen(d: DateLike, now: Date = new Date()): string {
+  return `${schoolDay(d) === schoolDay(now) ? 'Today' : monthDayYear(d)}, ${designClock(d)}`;
 }
 
 /** Kampala keeps UTC+3 all year (no daylight saving), so 17:00 there is 14:00 UTC. */

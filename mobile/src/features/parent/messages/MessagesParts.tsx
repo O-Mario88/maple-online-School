@@ -63,12 +63,16 @@ export function ThreadRow({ t, selected, onPress, size = 'desk' }: { t: Thread; 
   );
 }
 
-/** A bubble in the conversation: the teacher's on the left, the parent's on the right. */
+/**
+ * A bubble in the conversation: the teacher's on the left, the parent's on the right. In a child's conversation
+ * from a teacher's page the child's (and another parent's) sit on the left too, under their name.
+ */
 function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: { name: string; size: string }) => void }) {
   const [playing, setPlaying] = useState(false);
   const mine = m.from === 'me';
   return (
     <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
+      {m.by ? <Text style={styles.bubbleBy}>{m.by}</Text> : null}
       {m.voice ? (
         <View style={styles.voice}>
           <PlayButton playing={playing} onPress={() => setPlaying((p) => !p)} size={40} label="voice note" />
@@ -151,7 +155,7 @@ export function ChatPane({
           {t.child ? (
             <View style={styles.online}>
               <View style={[styles.onlineDot, !t.online && styles.offlineDot]} />
-              <Text style={[styles.chatMeta, styles.flex]} numberOfLines={1}>{`${t.child.split(' ')[0]}  •  ${t.child.replace(/^.*\(|\)$/g, '')}`}</Text>
+              <Text style={[styles.chatMeta, styles.flex]} numberOfLines={1}>{t.child.includes('(') ? `${t.child.split(' ')[0]}  •  ${t.child.replace(/^.*\(|\)$/g, '')}` : t.child}</Text>
             </View>
           ) : null}
         </View>
@@ -581,6 +585,7 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '86%', gap: 10, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 10, borderRadius: 16 },
   bubbleTheirs: { alignSelf: 'flex-start', backgroundColor: Maple.blueSoft, borderTopLeftRadius: 4 },
   bubbleMine: { alignSelf: 'flex-end', backgroundColor: Maple.blueSelected, borderTopRightRadius: 4 },
+  bubbleBy: { fontSize: 12, fontWeight: '700', color: BLUE, marginBottom: 2 },
   bubbleText: { fontSize: 15, lineHeight: 22, color: Maple.body },
   bubbleFoot: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6 },
   // BODY, not MUTED: the muted grey is too faint on the message bubbles' tints (WCAG contrast).

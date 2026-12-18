@@ -36,6 +36,22 @@ const (
 // allowed are the image types Maple stores, by their contents (never by the name or the header).
 var allowed = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
 
+// voices are the sniffed types a voice note arrives as, and the audio type each is stored as: an iPhone or
+// Android recording is AAC in MP4, a browser's is WebM or Ogg.
+var voices = map[string]string{"video/mp4": "audio/mp4", "audio/mp4": "audio/mp4", "video/webm": "audio/webm",
+	"audio/webm": "audio/webm", "application/ogg": "audio/ogg", "audio/ogg": "audio/ogg", "audio/mpeg": "audio/mpeg"}
+
+// kinds says what each upload kind accepts and how to word a refusal. An upload is an image unless it asks
+// to be a voice note or a document (a PDF, or a picture of a page).
+var kinds = map[string]struct {
+	accept func(sniffed string) (string, bool)
+	refuse string
+}{
+	"image":    {func(t string) (string, bool) { return t, allowed[t] }, "Upload a JPEG, PNG or WebP image."},
+	"voice":    {func(t string) (string, bool) { v, ok := voices[t]; return v, ok }, "Record a voice note (MP4, WebM, Ogg or MP3 audio)."},
+	"document": {func(t string) (string, bool) { return t, t == "application/pdf" || allowed[t] }, "Upload a PDF or a JPEG, PNG or WebP image."},
+}
+
 // File is a stored image.
 type File struct {
 	ID          string
@@ -125,7 +141,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Get(prefix+"{id}/", h.serve)
 }
 
-// readImage takes the image from a raw body or a phone's form upload (field "file"), at most maxBytes.
+// readImage takes the upload from a raw body or a phone's form upload (field "file"), at most maxBytes.
 func readImage(w http.ResponseWriter, r *http.Request) ([]byte, int) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+formOverhead)
 	var src io.Reader = r.Body
@@ -155,15 +171,24 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	data, problem := readImage(w, r)
 	switch problem {
 	case http.StatusRequestEntityTooLarge:
-		httpx.WriteError(w, problem, "too_large", "Images can be up to 5 MB.")
+		httpx.WriteError(w, problem, "too_large", "Uploads can be up to 5 MB.")
 		return
 	case http.StatusBadRequest:
 		httpx.WriteError(w, problem, "invalid", "Send one image, as the body or a form's \"file\".")
 		return
 	}
-	kind := http.DetectContentType(data)
-	if !allowed[kind] {
-		httpx.WriteError(w, http.StatusUnsupportedMediaType, "unsupported", "Upload a JPEG, PNG or WebP image.")
+	as := r.URL.Query().Get("kind")
+	if as == "" {
+		as = "image"
+	}
+	rule, known := kinds[as]
+	if !known {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "An upload is an image, a voice note or a document.")
+		return
+	}
+	kind, ok := rule.accept(http.DetectContentType(data))
+	if !ok {
+		httpx.WriteError(w, http.StatusUnsupportedMediaType, "unsupported", rule.refuse)
 		return
 	}
 	sum := sha256.Sum256(data)
@@ -231,6 +256,10 @@ func (h *Handler) setPhoto(w http.ResponseWriter, r *http.Request) {
 	f, err := h.store.Get(r.Context(), in.Media)
 	if errors.Is(err, errNotFound) || (err == nil && f.Owner != user.ID) {
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Your photo has to be an image you uploaded.")
+		return
+	}
+	if err == nil && !allowed[f.ContentType] {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Your photo has to be a JPEG, PNG or WebP image.")
 		return
 	}
 	if err == nil {

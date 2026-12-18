@@ -1,5 +1,5 @@
 // Package learnerhome serves what a learner's home (/) shows that no other endpoint does: the term
-// average they aim for, their learning streak, the book they are reading, the recorded lessons they
+// average they aim for and how it moved this week, their learning streak, the book they are reading, the recorded lessons they
 // haven't attended and the home's pictures (site_content 'learner-home'). Their work, marks, live
 // classes and announcements come from those modules' own endpoints.
 package learnerhome
@@ -34,14 +34,17 @@ const (
 	PicturesKey = "learner-home"
 	// How many recorded lessons the home offers.
 	recordedRows = 3
-	minTarget    = 50
-	maxTarget    = 100
-	day          = 24 * time.Hour
+	// The home says how the term average moved over this long ("+4% this week").
+	progressWindow = 7 * day
+	minTarget      = 50
+	maxTarget      = 100
+	day            = 24 * time.Hour
 )
 
 // Home is GET /api/v1/learner/home/.
 type Home struct {
 	Goal     Goal       `json:"goal"`
+	Progress Progress   `json:"progress"`
 	Streak   Streak     `json:"streak"`
 	Reading  *Reading   `json:"reading"`
 	Recorded []Recorded `json:"recorded"`
@@ -51,6 +54,12 @@ type Home struct {
 // Goal is the term average the learner aims for (null until they set one).
 type Goal struct {
 	Target *int32 `json:"target"`
+}
+
+// Progress is how many points the learner's term average moved in the last week; null when nothing had been marked
+// a week ago.
+type Progress struct {
+	WeekChange *int32 `json:"week_change"`
 }
 
 // Streak is the run of days, up to today or yesterday, on which the learner attended a lesson,
@@ -175,6 +184,14 @@ func (h *Handler) home(ctx context.Context, learnerID int64) (Home, error) {
 		out.Goal.Target = &target
 	case !errors.Is(err, pgx.ErrNoRows):
 		return Home{}, fmt.Errorf("read the term target: %w", err)
+	}
+	change, err := q.LearnerTermAverageChange(ctx, dbgen.LearnerTermAverageChangeParams{
+		StudentID: learnerID, Cutoff: pgtype.Timestamptz{Time: time.Now().Add(-progressWindow), Valid: true}})
+	if err != nil {
+		return Home{}, fmt.Errorf("read the term average's change: %w", err)
+	}
+	if change.Known {
+		out.Progress.WeekChange = &change.Change
 	}
 	if out.Streak, err = streak(ctx, q, learnerID); err != nil {
 		return Home{}, err

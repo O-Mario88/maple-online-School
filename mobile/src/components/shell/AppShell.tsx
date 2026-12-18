@@ -82,9 +82,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const readerFocus = path.startsWith('/learn/library/') && focusOn;
   const hostConsole = path === '/teach/host' || path.startsWith('/teach/live-host');
   const noBars = hidesAppBars({ path, design, locked, readerFocus: focusOn });
-  // Every signed-in phone page has the one top bar (Dec 2026), except the full-screen rooms: the live
-  // classroom, the host console and a book holding the screen, in any build.
-  const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus;
+  // Every signed-in phone page has the one top bar (Dec 2026), except the full-screen rooms (the live
+  // classroom, the host console and a book holding the screen, in any build) and a page that draws its
+  // own bars, such as Q&A with Learners.
+  const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus || noBars;
   const phoneTop = !wide && !fullScreen;
   // The phone host console has a dark header: white status bar icons there, the theme's (over the white
   // top bar) everywhere else. Set here from the route so leaving the console always puts them back.

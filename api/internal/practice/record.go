@@ -152,7 +152,7 @@ func mark(paper Paper, answers map[string]int) (answered, correct int, err error
 			return 0, 0, fmt.Errorf("question %d has no option %d", n, option)
 		}
 		answered++
-		if option == q.Answer {
+		if option == q.key.Answer {
 			correct++
 		}
 	}
@@ -167,6 +167,10 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 	var in attemptIn
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	if err := h.walkthroughs(r.Context(), &paper); err != nil {
+		serverError(w, err)
 		return
 	}
 	answered, correct, err := mark(paper, in.Answers)
@@ -190,7 +194,7 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, err)
 	default:
-		httpx.WriteJSON(w, http.StatusCreated, saved)
+		httpx.WriteJSON(w, http.StatusCreated, Kept{Attempt: saved, Solutions: paper.unlocked(answeredIn(in.Answers), in.Completed)})
 	}
 }
 

@@ -38,28 +38,30 @@ const book = (id: string, title: string, subject: string, tag: string, cover: nu
 });
 
 const books: ShelfBook[] = [
+  // In the order the library lists them: the recommended (featured) books first, newest first, then the rest newest
+  // first, so the topic chips come in the same order as on the real page.
+  book('climate-change', 'Chemistry: Acids, Bases & Salts (S3)', 'Chemistry', 'Chemistry', l('t-climate-change'), 4.8, { level: 'Senior 3', topic: 'Acids, Bases and Salts', publisher: 'Maple' }),
+  book('fractions', 'Mathematics: Quadratic Equations & Graphs (S3)', 'Mathematics', 'Mathematics', l('t-fractions'), 4.9, { level: 'Senior 3', topic: 'Quadratic Equations', publisher: 'Maple' }),
+  book('solar-system', 'Physics: Linear Motion & Forces (S3)', 'Physics', 'Physics', l('t-solar-system'), 4.9, { level: 'Senior 3', topic: 'Linear & Non-Linear Motion', type: 'Videos', publisher: 'Maple' }),
+  book('life-skills', 'Biology: Respiration & Gaseous Exchange (S3)', 'Biology', 'Biology', l('t-life-skills'), 4.8, { level: 'Senior 3', topic: 'Respiration', publisher: 'Maple' }),
+  book('child-story', 'English: Formal Writing & Comprehension (S3)', 'English', 'English', l('t-child-story'), 4.7, { level: 'Senior 3', topic: 'Formal Letters & Reports', publisher: 'Fountain' }),
+  book('maps-world', 'Geography: Map Reading & Fieldwork (S3)', 'Geography', 'Geography', l('t-maps-world'), 4.8, { level: 'Senior 3', topic: 'Map Work & Relief', publisher: 'Maple' }),
   book('p6-maths', 'Primary Mathematics Learner’s Book 6', 'Mathematics', 'Mathematics', l('rec-1'), 4.8, { level: 'Primary 6', topic: 'Fractions and Decimals', publisher: 'NCDC' }),
   book('p6-english', 'English for Primary 6 (Maple CBC)', 'English', 'English', l('t-p6-english'), 4.7, { level: 'Primary 6', topic: 'Comprehension & Composition', publisher: 'Fountain' }),
   book('p6-science', 'Integrated Science Learner’s Book 6', 'Integrated Science', 'Integrated Science', l('rec-3'), 4.6, { level: 'Primary 6', topic: 'Classification of Animals', publisher: 'NCDC' }),
   book('our-uganda', 'Social Studies: Our Uganda (P6)', 'Social Studies', 'Social Studies', l('t-our-uganda'), 4.6, { level: 'Primary 6', topic: 'East African Community', publisher: 'Fountain' }),
+  book('money-me', 'History & Political Education: East Africa (S3)', 'History', 'History', l('t-money-me'), 4.8, { level: 'Senior 3', topic: 'East Africa Since 1800', publisher: 'Maple' }),
+  book('science-home', 'Chemistry: Chemical Bonding & Structure (S3)', 'Chemistry', 'Chemistry', l('t-science-home'), 4.8, { level: 'Senior 3', topic: 'Chemical Bonding', publisher: 'Maple' }),
   book('p6-ict', 'ICT: Spreadsheets & Databases (S3)', 'ICT', 'ICT', l('rec-5'), 4.7, { level: 'Senior 3', topic: 'Electronic Spreadsheets', publisher: 'Maple' }),
   book('p6-cre', 'Christian Religious Education (S2)', 'Religious Education', 'R.E.', l('rec-6'), 4.7, { level: 'Senior 2', topic: 'Respect for Human Life', publisher: 'Maple' }),
   book('animal-world', 'Biology: Cells, Tissues & Classification (S1)', 'Biology', 'Biology', l('t-animal-world'), 4.8, { level: 'Senior 1', topic: 'Cells & Microscopes', publisher: 'Maple' }),
-  book('fractions', 'Mathematics: Quadratic Equations & Graphs (S3)', 'Mathematics', 'Mathematics', l('t-fractions'), 4.9, { level: 'Senior 3', topic: 'Quadratic Equations', publisher: 'Maple' }),
-  book('solar-system', 'Physics: Linear Motion & Forces (S3)', 'Physics', 'Physics', l('t-solar-system'), 4.9, { level: 'Senior 3', topic: 'Linear & Non-Linear Motion', type: 'Videos', publisher: 'Maple' }),
-  book('life-skills', 'Biology: Respiration & Gaseous Exchange (S3)', 'Biology', 'Biology', l('t-life-skills'), 4.8, { level: 'Senior 3', topic: 'Respiration', publisher: 'Maple' }),
   book('coding-kids', 'ICT: Web Design & Digital Safety (S2)', 'ICT', 'ICT', l('t-coding-kids'), 4.8, { level: 'Senior 2', topic: 'Web Authoring', publisher: 'Maple' }),
-  book('child-story', 'English: Formal Writing & Comprehension (S3)', 'English', 'English', l('t-child-story'), 4.7, { level: 'Senior 3', topic: 'Formal Letters & Reports', publisher: 'Fountain' }),
   book('healthy-habits', 'Biology: Nutrition & Human Health (S2)', 'Biology', 'Biology', l('t-healthy-habits'), 4.7, { level: 'Senior 2', topic: 'Nutrition in Humans', type: 'Videos', publisher: 'Maple' }),
-  book('maps-world', 'Geography: Map Reading & Fieldwork (S3)', 'Geography', 'Geography', l('t-maps-world'), 4.8, { level: 'Senior 3', topic: 'Map Work & Relief', publisher: 'Maple' }),
   book('christian-values', 'Religious Education: Ethics & Values (S3)', 'Religious Education', 'R.E.', l('t-christian-values'), 4.7, { level: 'Senior 3', topic: 'Justice & Peace', publisher: 'Maple' }),
   book('simple-machines', 'Physics: Work, Energy & Simple Machines (S2)', 'Physics', 'Physics', l('t-simple-machines'), 4.6, { level: 'Senior 2', topic: 'Work, Energy & Power', type: 'Videos', publisher: 'Maple' }),
-  book('climate-change', 'Chemistry: Acids, Bases & Salts (S3)', 'Chemistry', 'Chemistry', l('t-climate-change'), 4.8, { level: 'Senior 3', topic: 'Acids, Bases and Salts', publisher: 'Maple' }),
   book('creative-writing', 'English: Essay Writing & Summary (S4)', 'English', 'English', l('t-creative-writing'), 4.7, { level: 'Senior 4', topic: 'Argumentative Writing', publisher: 'Oxford' }),
-  book('money-me', 'History & Political Education: East Africa (S3)', 'History', 'History', l('t-money-me'), 4.8, { level: 'Senior 3', topic: 'East Africa Since 1800', publisher: 'Maple' }),
   book('digital-safety', 'ICT: Computer Hardware & Networks (S1)', 'ICT', 'ICT', l('t-digital-safety'), 4.6, { level: 'Senior 1', topic: 'Computer Hardware', type: 'Videos', publisher: 'Maple' }),
   book('uganda-stories', 'Social Studies: Peoples of Uganda (P5)', 'Social Studies', 'Social Studies', l('t-uganda-stories'), 4.7, { level: 'Primary 5', topic: 'Ethnic Groups of Uganda', language: 'Luganda', publisher: 'Fountain' }),
-  book('science-home', 'Chemistry: Chemical Bonding & Structure (S3)', 'Chemistry', 'Chemistry', l('t-science-home'), 4.8, { level: 'Senior 3', topic: 'Chemical Bonding', publisher: 'Maple' }),
   book('model-essays', 'Model Essays & Marking Guide (S4)', 'English', 'English', l('t-model-essays'), 4.8, { level: 'Senior 4', topic: 'UCE Composition Skills', type: 'Teacher Guides', publisher: 'Maple' }),
   book('ple-top100', 'UNEB PLE Mathematics Practice Pack (P7)', 'Mathematics', 'Mathematics', l('t-ple-top100'), 4.8, { level: 'Primary 7', topic: 'PLE Revision & Problem Solving', type: 'Practice Papers', publisher: 'Maple' }),
   book('our-environment', 'Integrated Science: Matter & Energy (P7)', 'Integrated Science', 'Integrated Science', l('t-our-environment'), 4.7, { level: 'Primary 7', topic: 'Simple Machines & Energy', publisher: 'Maple' }),
@@ -70,6 +72,8 @@ const books: ShelfBook[] = [
   book('water-cycle', 'Chemistry: Mole Concept & Stoichiometry (S5)', 'Chemistry', 'Chemistry', l('c-water-cycle'), 4.8, { level: 'Senior 5', topic: 'Physical Chemistry Foundations', publisher: 'Maple' }),
   book('reading-comp', 'Physics: Mechanics & Properties of Matter (S6)', 'Physics', 'Physics', l('c-reading-comp'), 4.7, { level: 'Senior 6', topic: 'Circular Motion & Gravitation', publisher: 'Maple' }),
   book('maths-olevel', 'Senior 1 Mathematics Learner’s Book', 'Mathematics', 'Mathematics', l('book'), 4.8, { level: 'Senior 1', topic: 'Number Bases & Integers', publisher: 'NCDC' }),
+  // The book Daniel is reading today (the learner home's Continue Reading).
+  book('our-changing-earth', 'Our Changing Earth', 'Geography', 'Geography', photos.learnerDashboard.earth, 4.7, { level: 'Senior 3', topic: 'Chapter 3', publisher: 'Maple' }),
 ];
 
 /** 48 cards: eight written ones, then simplifying practice made from fraction pairs. */
@@ -113,6 +117,7 @@ export const libraryHub = {
     { name: 'History', count: '680 resources', icon: l('subj-social') },
     { name: 'ICT', count: '986 resources', icon: l('subj-ict') },
     { name: 'Religious Education', count: '512 resources', icon: l('subj-re') },
+    { name: 'Social Studies', count: '640 resources', icon: l('subj-social') },
   ],
   levels: [
     'Primary 4',
@@ -126,12 +131,15 @@ export const libraryHub = {
     'Senior 5',
     'Senior 6',
   ],
-  recommended: ['fractions', 'solar-system', 'climate-change', 'life-skills', 'child-story', 'maps-world'],
-  /** Reading progress, with the small square thumbnails the side column uses. */
+  recommended: ['fractions', 'solar-system', 'climate-change', 'life-skills', 'maps-world', 'child-story'],
+  /**
+   * Reading progress, the three most recently opened, with the small square thumbnails the side column uses: the
+   * book the learner home shows him reading today comes first.
+   */
   continue: [
+    { id: 'our-changing-earth', progress: 0.65, thumb: photos.learnerDashboard.earth },
     { id: 'fractions', progress: 0.68, thumb: l('c-fractions') },
     { id: 'child-story', progress: 0.4, thumb: l('c-child-story') },
-    { id: 'simple-machines', progress: 0.25, thumb: l('c-simple-machines') },
   ],
   completed: [
     { id: 'water-cycle', on: 'Oct 20, 2026', thumb: l('c-water-cycle') },
@@ -145,7 +153,7 @@ export const libraryHub = {
     { title: 'My Books', meta: '24 books saved', icon: l('my-1') },
     { title: 'Bookmarks', meta: '18 bookmarks', icon: l('my-2') },
     { title: 'Notes & Highlights', meta: '36 notes', icon: l('my-3') },
-    { title: 'Recently Viewed', meta: '8 items', icon: l('my-4') },
+    { title: 'Recently Viewed', meta: '7 items', icon: l('my-4') },
   ],
   filters: {
     types: [
