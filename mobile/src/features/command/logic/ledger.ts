@@ -42,7 +42,8 @@ export interface TileChange {
   down?: boolean;
 }
 
-const changeOn = (now: number, before: number): TileChange => {
+/** A tile's change on an earlier figure ("11.9%", turned down for a fall); none without one. */
+export const changeOn = (now: number, before: number): TileChange => {
   if (!before) return {};
   const pct = ((now - before) / Math.abs(before)) * 100;
   return pct < 0 ? { delta: `${Math.abs(pct).toFixed(1)}%`, down: true } : { delta: `${pct.toFixed(1)}%` };

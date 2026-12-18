@@ -35,3 +35,10 @@ func TestRecognitionFromExport(t *testing.T) {
 		t.Fatalf("unexpected cancellation eval: earned=%d deferred=%d reversed=%d", e2, d2, r2)
 	}
 }
+
+func TestRecognitionLastYearReproducesTheDesignsChanges(t *testing.T) {
+	got := recognitionLastYear(recTotalsSeed{cash: 5_918_700_000, earned: 3_705_503_125})
+	if got["cash"] != 5_155_662_021 || got["earned"] != 3_305_533_564 {
+		t.Fatalf("last year = %v, want cash 5155662021 and earned 3305533564", got)
+	}
+}
