@@ -20,6 +20,12 @@ const COMMAND_DESIGNED = [
 ];
 
 describe('isLiveDesign', () => {
+  it("lets the parent's Messages and Settings draw only their designed parent frame", () => {
+    expect(isLiveDesign('/messages', 'parent')).toBe(true);
+    expect(isLiveDesign('/family/settings', 'parent')).toBe(true);
+    expect(isLiveDesign('/messages', 'school')).toBe(false);
+  });
+
   it.each(COMMAND_DESIGNED)('lets the Command page %s draw only its own designed frame', (path) => {
     expect(isLiveDesign(path)).toBe(true);
   });

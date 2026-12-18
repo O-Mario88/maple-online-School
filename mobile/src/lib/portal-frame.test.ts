@@ -84,9 +84,11 @@ describe('buildLayoutFrame', () => {
     expect(buildLayoutFrame('teacher', '/learn/library', false)).toBeNull();
   });
 
-  it('keeps the parent frame to design builds until its live frame is ported', () => {
-    expect(buildLayoutFrame('parent', '/family/attendance', false)).toBeNull();
+  it('draws the parent frame around parent pages in a real build too, naming the signed-in parent and their children', () => {
+    expect(buildLayoutFrame('parent', '/family/attendance', false)).toBe('parent');
+    expect(buildLayoutFrame('parent', '/fees', false)).toBe('parent');
     expect(buildLayoutFrame('parent', '/family/attendance', true)).toBe('parent');
+    expect(buildLayoutFrame('parent', '/messages', false)).toBeNull();
   });
 
   it('still draws nothing around a school page that draws its own frame', () => {

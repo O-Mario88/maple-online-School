@@ -2,6 +2,7 @@ import { type ReactNode, useContext, useMemo } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ShellContext, useShell } from '@/components/ui';
+import { useParentFrame } from '@/features/parent/frame-api';
 import { PARENT_NAV, ParentTopBar, PORTAL_TOP_HEIGHT, SchoolTopBar, SideNav } from '@/features/portal/PortalFrame';
 import { CANVAS, DESK_MIN_WIDTH } from '@/features/portal/tokens';
 import { ADMIN_NAV, type AdminMe, useAdminMe } from '@/features/school/kit/AdminKit';
@@ -81,10 +82,14 @@ function SchoolTop() {
   return <SchoolTopBar search="Search students, payments, or reports..." me={me} nav={ADMIN_NAV} />;
 }
 
+/** Design builds name the sample parent; real builds the signed-in one and their children, from the API. */
 function ParentTop() {
   const p = mockData()?.portal.parent;
-  if (!p) return null;
-  return <ParentTopBar list={p.children} me={p.me} search="Search classes, messages, or resources..." />;
+  const live = useParentFrame(!p);
+  const list = p?.children ?? live?.list;
+  const me = p?.me ?? live?.me;
+  if (!list || !me) return null;
+  return <ParentTopBar list={list} me={me} search="Search classes, messages, or resources..." />;
 }
 
 function TeacherTop({ path }: { path: string }) {
