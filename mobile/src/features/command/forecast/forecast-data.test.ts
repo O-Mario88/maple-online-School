@@ -30,6 +30,7 @@ const SAMPLE_API: ApiForecastPage = {
     bank: { account: 'Stanbic Bank (UG)', code: '1100', statement: 5_920_400_000, income: '4900', charges: '6800' },
     bank_items: [],
     income_trend: { labels: [], revenue: [], expenses: [] },
+    last_year: { assets: 0, revenue: 0, expenses: 0, surplus: 0 },
   },
   months: ['Nov 2026', 'Dec 2026'],
   plan: [

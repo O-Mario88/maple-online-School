@@ -6,7 +6,7 @@ import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
-import { approveClose, type BankItem, bankRec, bookItem, canPostOn, type Period, requestClose, statements, trialBalance } from '@/features/command/logic/ledger';
+import { approveClose, type BankItem, bankRec, bookItem, canPostOn, type LastYearFigures, type Period, requestClose, statementChanges, statements, trialBalance } from '@/features/command/logic/ledger';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, TONES, type Tone } from '@/features/portal/tokens';
 import { type Account, accountBalance, entryTotals, postEntry, reverseEntry, validateEntry } from '@/features/school/accounting/books';
@@ -20,6 +20,9 @@ import { amount, type FormAsk, FormModal } from './FinForm';
 import { ActionGrid, FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, SumLine, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 
+/** The design's sample changes, shown only where the books give no last-year figures. */
+const SAMPLE_CHANGES = { assets: { delta: '11.9%' }, revenue: { delta: '18.2%' }, expenses: { delta: '14.6%' }, surplus: { delta: '27.8%' } } as const;
+
 export interface LedgerBooks {
   TODAY: string;
   LEDGER: string;
@@ -32,6 +35,8 @@ export interface LedgerBooks {
   bank: { account: string; code: string; statement: number; income: string; charges: string };
   bankItems: readonly BankItem[];
   incomeTrend: { labels: readonly string[]; revenue: readonly number[]; expenses: readonly number[] };
+  /** Last year's figures from the books; the design's sample changes stand without them. */
+  lastYear?: LastYearFigures;
 }
 
 export interface LedgerData {
@@ -268,13 +273,14 @@ function useLedger(d: D, me: string, preparer: string, approvers: readonly strin
     toast(`General ledger exported: ${shown.length} journals with lines and audit fields (CSV).`);
   };
 
+  const ch = d.lastYear ? statementChanges(st, d.lastYear) : SAMPLE_CHANGES;
   const stats: readonly Kpi[] = [
-    { label: 'Total Assets', value: ugx(st.assets), delta: '11.9%', icon: 'layers', tone: 'green' },
+    { label: 'Total Assets', value: ugx(st.assets), ...ch.assets, icon: 'layers', tone: 'green' },
     { label: 'Total Liabilities', value: ugx(st.liabilities), icon: 'layers', tone: 'red', valueTone: 'red' },
     { label: 'Total Equity', value: ugx(st.equity), icon: 'shield', tone: 'blue' },
-    { label: 'Total Revenue (YTD)', value: ugx(st.revenue), delta: '18.2%', icon: 'chart', tone: 'purple' },
-    { label: 'Total Expenses (YTD)', value: ugx(st.expenses), delta: '14.6%', icon: 'database', tone: 'orange', valueTone: 'red' },
-    { label: 'Net Surplus (YTD)', value: ugx(st.surplus), delta: '27.8%', icon: 'chart', tone: 'green' },
+    { label: 'Total Revenue (YTD)', value: ugx(st.revenue), ...ch.revenue, icon: 'chart', tone: 'purple' },
+    { label: 'Total Expenses (YTD)', value: ugx(st.expenses), ...ch.expenses, icon: 'database', tone: 'orange', valueTone: 'red' },
+    { label: 'Net Surplus (YTD)', value: ugx(st.surplus), ...ch.surplus, icon: 'chart', tone: 'green' },
   ];
   const pick = (x: string) => {
     setTab(x);
