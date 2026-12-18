@@ -59,6 +59,14 @@ func TestHostConsole(t *testing.T) {
 	if _, ok := body["level"].(string); !ok {
 		t.Errorf("level = %v", body["level"])
 	}
+	var title string
+	if err := w.w.Pool.QueryRow(t.Context(), `SELECT c.title FROM lessons_lesson l JOIN classes_class c ON c.id = l.parent_class_id
+		WHERE l.id = $1`, w.lesson).Scan(&title); err != nil {
+		t.Fatalf("class title: %v", err)
+	}
+	if body["class"] != title {
+		t.Errorf("class = %v, want the class's title %q", body["class"], title)
+	}
 }
 
 // Ending a class saves even when its stored room link is one Maple no longer accepts: only a changed link is checked.

@@ -22969,9 +22969,10 @@ components:
           items: { $ref: "#/components/schemas/Lesson" }
     LiveHostConsole:
       type: object
-      required: [session, level, learners, materials]
+      required: [session, class, level, learners, materials]
       properties:
         session: { $ref: "#/components/schemas/LiveSession" }
+        class: { type: string, description: "The class's title, such as O-Level Mathematics" }
         level: { type: string, description: "The class level's name, or empty" }
         learners:
           type: array

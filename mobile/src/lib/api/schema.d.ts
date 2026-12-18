@@ -50386,6 +50386,8 @@ export interface components {
         };
         LiveHostConsole: {
             session: components["schemas"]["LiveSession"];
+            /** @description The class's title, such as O-Level Mathematics */
+            class: string;
             /** @description The class level's name, or empty */
             level: string;
             learners: {

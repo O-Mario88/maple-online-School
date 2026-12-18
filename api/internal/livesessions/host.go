@@ -29,7 +29,9 @@ type HostMaterial struct {
 
 // HostConsole is what the teacher's host console draws for one session.
 type HostConsole struct {
-	Session   Session        `json:"session"`
+	Session Session `json:"session"`
+	// Class is the class's title, such as O-Level Mathematics: the console's heading.
+	Class     string         `json:"class"`
 	Level     string         `json:"level"`
 	Learners  []HostLearner  `json:"learners"`
 	Materials []HostMaterial `json:"materials"`
@@ -53,13 +55,13 @@ func (h *Handler) hostConsole(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, console)
 }
 
-// HostConsole loads the class level, the class's active learners (by name, with whether they have joined the
+// HostConsole loads the class's title and level, the class's active learners (by name, with whether they have joined the
 // lesson) and the lesson's files.
 func (s *PostgresStore) HostConsole(ctx context.Context, sess Session) (HostConsole, error) {
 	out := HostConsole{Session: sess, Learners: []HostLearner{}, Materials: []HostMaterial{}}
-	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(cl.name, '') FROM classes_class c
-		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = $1`, sess.class).Scan(&out.Level); err != nil {
-		return out, fmt.Errorf("class level: %w", err)
+	if err := s.pool.QueryRow(ctx, `SELECT c.title, COALESCE(cl.name, '') FROM classes_class c
+		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = $1`, sess.class).Scan(&out.Class, &out.Level); err != nil {
+		return out, fmt.Errorf("class and level: %w", err)
 	}
 	learners, err := s.hostLearners(ctx, sess)
 	if err != nil {
