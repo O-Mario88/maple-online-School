@@ -53095,6 +53095,11 @@ export interface components {
             schedule: string;
             /** Format: int64 */
             synced_ytd: number;
+            /**
+             * Format: int64
+             * @description Last year's syncs from 1 January to the same day; the YTD tile's change compares with it.
+             */
+            synced_last_year: number;
         };
         MapleIntegrationException: {
             /** @example EX-018 */

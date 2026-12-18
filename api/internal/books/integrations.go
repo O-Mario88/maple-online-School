@@ -174,7 +174,10 @@ func readIntegrationsPage(ctx context.Context, tx pgx.Tx, today time.Time, out m
 	if out["schedule"], err = scheduleOf(ctx, tx); err != nil {
 		return err
 	}
-	out["synced_ytd"], err = syncedThisYear(ctx, tx, today)
+	if out["synced_ytd"], err = syncedThisYear(ctx, tx, today); err != nil {
+		return err
+	}
+	out["synced_last_year"], err = syncedLastYearToDate(ctx, tx, today)
 	return err
 }
 
@@ -268,6 +271,22 @@ func syncedThisYear(ctx context.Context, tx pgx.Tx, today time.Time) (int64, err
 		jan1, integrationsPage, today.Format("2006")).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("the year's syncs: %w", err)
+	}
+	return n, nil
+}
+
+// syncedLastYearToDate is last year's deliveries from 1 January to the same day, with the figure brought forward
+// from before the records (page "integrations", measure "synced_to_date", period last year). The YTD tile's change
+// compares this year's syncs with it.
+func syncedLastYearToDate(ctx context.Context, tx pgx.Tx, today time.Time) (int64, error) {
+	sameDay := today.AddDate(-1, 0, 0)
+	jan1 := time.Date(sameDay.Year(), time.January, 1, 0, 0, 0, 0, time.UTC)
+	var n int64
+	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT sum(deliveries) FROM maple_integration_traffic WHERE day >= $1 AND day <= $2 AND outcome <> 'failed'), 0)::bigint
+		+ COALESCE((SELECT sum(amount) FROM maple_brought_forward WHERE page = $3 AND measure = 'synced_to_date' AND period = $4), 0)::bigint`,
+		jan1, sameDay, integrationsPage, sameDay.Format("2006")).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("last year's syncs: %w", err)
 	}
 	return n, nil
 }

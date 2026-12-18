@@ -25644,7 +25644,7 @@ components:
         byos_transactions: { type: integer, format: int64 }
     MapleIntegrations:
       type: object
-      required: [as_of, integrations, imports, webhooks, exceptions, open_exceptions, sync_log, audit, schedule, synced_ytd]
+      required: [as_of, integrations, imports, webhooks, exceptions, open_exceptions, sync_log, audit, schedule, synced_ytd, synced_last_year]
       properties:
         as_of: { type: string, format: date }
         integrations:
@@ -25687,6 +25687,7 @@ components:
             properties: { at: { type: string, format: date-time }, by: { type: string }, line: { type: string } }
         schedule: { type: string }
         synced_ytd: { type: integer, format: int64 }
+        synced_last_year: { type: integer, format: int64, description: "Last year's syncs from 1 January to the same day; the YTD tile's change compares with it." }
     MapleIntegrationException:
       type: object
       required: [id, at, source, issue, status, attempts, log]

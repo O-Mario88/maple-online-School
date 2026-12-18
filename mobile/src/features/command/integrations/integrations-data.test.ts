@@ -21,6 +21,7 @@ const API: IntegrationsApi = {
   audit: [{ at: '2026-12-14T09:05:00Z', by: 'Grace Admin', line: 'paused Centenary Bank' }],
   schedule: '15 minutes',
   synced_ytd: 2_486_320,
+  synced_last_year: 2_096_391,
 };
 
 test('maps the page onto the design’s integrations', () => {
@@ -29,7 +30,7 @@ test('maps the page onto the design’s integrations', () => {
   expect(mtn).toMatchObject({ id: 'INT-02', type: 'Payment Gateway', badge: 'MTN', status: 'Connected', lastSync: 'Dec 14, 2026, 10:40 AM', today: 14_860, lastRotated: '2026-08-11' });
   expect(maskSecret(mtn.secret)).toBe('mtn_demo_••••••••7784');
   expect(centenary).toMatchObject({ badge: 'CE', lastSync: 'Never', status: 'Paused' });
-  expect(v.ops.intStats).toEqual({ syncedYtd: 2_486_320, banks: 1, gateways: 1, exports: 0, webhooks: 1, exceptions: 5 });
+  expect(v.ops.intStats).toEqual({ syncedYtd: 2_486_320, syncedLastYear: 2_096_391, banks: 1, gateways: 1, exports: 0, webhooks: 1, exceptions: 5 });
   expect(v.ops.exceptions[0]).toMatchObject({ id: 'EX-018', at: 'Dec 14, 2026, 09:52 AM', status: 'Open' });
   expect(v.ops.syncLog[0]).toEqual({ at: 'Dec 14, 2026, 10:30 AM', integration: 'QuickBooks Online', activity: 'GL export (daily) completed', records: null });
   expect(v.today).toBe('2026-12-14');
