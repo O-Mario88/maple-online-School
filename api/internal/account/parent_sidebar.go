@@ -44,11 +44,20 @@ type ParentWorkspaces struct {
 	Children []ParentChild `json:"children"`
 }
 
-// SidebarParentContext is the child a parent's menu answers for.
+// The two parents Maple serves (Edwin, 18 Dec 2026): a school learner's parent pays the school; an independent
+// learner's parent pays Maple. Each has their own menu.
+const (
+	parentKindSchool      = "school"
+	parentKindIndependent = "independent"
+)
+
+// SidebarParentContext is the child a parent's menu answers for, and so which parent's menu it is.
 type SidebarParentContext struct {
 	Child     string          `json:"child"`
 	ChildName string          `json:"child_name"`
 	Schools   []LearnerSchool `json:"schools"`
+	// Kind is school while the chosen child learns at a school, else independent.
+	Kind string `json:"kind"`
 }
 
 type parentSidebarInput struct {
@@ -211,7 +220,11 @@ func parentContext(children []ParentChild, saved *string) *SidebarParentContext 
 			chosen = children[i]
 		}
 	}
-	return &SidebarParentContext{Child: chosen.Key, ChildName: chosen.Name, Schools: chosen.Schools}
+	kind := parentKindIndependent
+	if len(chosen.Schools) > 0 {
+		kind = parentKindSchool
+	}
+	return &SidebarParentContext{Child: chosen.Key, ChildName: chosen.Name, Schools: chosen.Schools, Kind: kind}
 }
 
 func (h *Handler) writeParentSidebar(w http.ResponseWriter, r *http.Request, user identity.User, children []ParentChild) {

@@ -29,6 +29,7 @@ import { type FrameRule, FrameRuleContext } from './PortalScreen';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
 import { useSavedChild } from '@/features/parent/frame-api';
+import { useParentKind } from '@/features/parent/parent-menu';
 
 /**
  * The signed-in frame: a sidebar beside the page on wide screens, a tab bar
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { portal } = usePortal();
   // A parent opens on the child they last chose, on any device (the parent menu's saved state).
   useSavedChild(portal === 'parent');
+  const parentKind = useParentKind(portal === 'parent');
   const mode = useNavMode();
   const path = usePathname();
   // A page outside this account's role (typed in, or an old link) shows why instead of opening.
@@ -131,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const teacherRef = (teacherFrame && designed) || layout === 'teacher';
   // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance;
   // a school page in the school layout frame gets the school's.
-  const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
+  const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path, parentKind)) : null;
   // The menu a wide phone's extra tabs come from: the one whose designed tabs the bar draws.
   const tabsMenu = portal === 'command' || isCommandRefPath(path) ? 'command' : portal === 'parent' && !isSchoolRefPath(path) ? 'parent' : 'school';
 

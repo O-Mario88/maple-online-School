@@ -209,9 +209,9 @@ const academicsTab = (key: string, label: string, tab: string, icon: IconName, d
   designHref: design,
 });
 const PARENT_HOME_MENU: readonly NavItem[] = [
-  home,
-  item('home-classes', 'Classes', '/learn/live', 'book'),
-  academicsTab('home-assignments', 'Assignments', 'assignments', 'clipboard', '/learn/assignments'),
+  tab(1, home),
+  tab(2, item('home-classes', 'Classes', '/learn/live', 'book')),
+  tab(3, academicsTab('home-assignments', 'Assignments', 'assignments', 'clipboard', '/learn/assignments')),
   academicsTab('home-tests', 'Tests & Quizzes', 'grades', 'sparkle', '/learn/paper'),
   p('home-projects', 'Projects', '/learn/projects', 'folder'),
   academicsTab('home-progress', 'Progress', 'skill-tree', 'chart', '/learn/progress'),
@@ -220,9 +220,36 @@ const PARENT_HOME_MENU: readonly NavItem[] = [
   item('home-live-classes', 'Live Classes', '/learn/live', 'calendar'),
   item('home-live-tutoring', 'Live Tutoring', '/learn/live', 'mic'),
   item('home-teachers', 'My Teachers', '/messages', 'people'),
-  item('home-messages', 'Messages', '/messages', 'mail'),
+  tab(4, item('home-messages', 'Messages', '/messages', 'mail')),
   item('home-settings', 'Settings', '/family/settings', 'settings'),
 ];
+
+/**
+ * The two parents Maple serves (Edwin, 18 Dec 2026): the school learner's parent pays the school, the independent
+ * learner's parent pays Maple. Which one a parent is follows the chosen child (the API's parent_context).
+ */
+export type ParentKind = 'school' | 'independent';
+
+/**
+ * A parent's menu: the 9-item parent sidebar for a school learner's parent, the navy 13-item one for an independent
+ * learner's parent. Until the API names the chosen child (and in the design build) it is the 9-item one, which the
+ * parent pages are drawn with.
+ */
+export function parentMenu(kind: ParentKind | undefined, mock = false): readonly NavItem[] {
+  return kind === 'independent' ? parentHomeMenu(mock) : navFor('parent', mock);
+}
+
+/**
+ * Which item a parent page lights: the page's own (`label`) where the menu has it; otherwise, for the independent
+ * parent's menu, the first item that opens this page on this tab (Tests & Quizzes on Academics' grades), or on this
+ * page at all. Empty when the menu has no way here.
+ */
+export function parentActiveLabel(items: readonly NavItem[], label: string, path: string, tab: string | undefined): string {
+  if (items.some((i) => i.label === label)) return label;
+  const opens = items.filter((i) => i.href.split('?')[0] === path);
+  const onTab = tab ? opens.find((i) => new URLSearchParams(i.href.split('?')[1] ?? '').get('tab') === tab) : undefined;
+  return (onTab ?? opens[0])?.label ?? '';
+}
 
 /** The parent home sidebar's items for this build (the design build shows the whole design). */
 export function parentHomeMenu(mock = false): readonly NavItem[] {

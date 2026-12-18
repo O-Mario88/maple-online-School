@@ -199,11 +199,12 @@ export interface ApiParentHomeResponse {
 }
 
 /** The keys of the parent menu's counts (GET /api/v1/navigation/sidebar/parent/ badges) each home item shows. */
-const HOME_BADGES: Readonly<Record<string, string>> = { 'home-assignments': 'assignments', 'home-messages': 'messages' };
+const HOME_BADGES: Readonly<Record<string, string>> = { 'home-assignments': 'assignments', 'home-messages': 'messages', messages: 'messages' };
 
 /**
- * The parent home sidebar from the parent registry, with the API's counts: Assignments the chosen child's open
- * homework, Messages the parent's unread messages. A count the API did not give is not shown.
+ * The parent home sidebar from the parent registry (the parent's own menu: school or independent), with the API's
+ * counts: Assignments the chosen child's open homework, Messages the parent's unread messages. A count the API did not
+ * give is not shown.
  */
 export function parentHomeNav(items: readonly NavItem[], badges: Readonly<Record<string, number>> | undefined): ParentHomeNavItem[] {
   return items.map((i) => {

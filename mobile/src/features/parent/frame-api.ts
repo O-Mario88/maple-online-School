@@ -5,10 +5,11 @@ import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { API_URL, session } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { mockApi } from '@/lib/mock';
-import { fetchContextSidebar, PARENT_SIDEBAR_SCOPE, saveContextSidebar, type SidebarNavigationPayload } from '@/lib/navigation-prefs-api';
+import { PARENT_SIDEBAR_SCOPE, saveContextSidebar, type SidebarNavigationPayload } from '@/lib/navigation-prefs-api';
 import { usePortal } from '@/lib/portal-context';
 
 import { type ApiParentFrame, childLearner, childSync, type ParentFrame, parentFrame } from './frame-data';
+import { PARENT_MENU_KEY, useParentMenu } from './parent-menu';
 
 export const PARENT_FRAME_KEY = ['family', 'frame'] as const;
 
@@ -40,18 +41,6 @@ export function useChosenChildLearner(): { learner: number | undefined; waiting:
   const learner = parent ? childLearner(frame, current) : undefined;
   // Until the account loads, the portal is only the default, so it isn't yet known whose context to ask for.
   return { learner, waiting: me.data === undefined || (parent && learner === undefined) };
-}
-
-const PARENT_MENU_KEY = ['navigation', PARENT_SIDEBAR_SCOPE] as const;
-
-/** The parent menu's saved state, chosen child and counts (GET /api/v1/navigation/sidebar/parent/). */
-function useParentMenu(enabled: boolean) {
-  return useQuery({
-    queryKey: PARENT_MENU_KEY,
-    enabled,
-    staleTime: 5 * 60_000,
-    queryFn: () => fetchContextSidebar(PARENT_SIDEBAR_SCOPE, null),
-  });
 }
 
 /**

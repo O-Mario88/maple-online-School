@@ -27862,10 +27862,14 @@ components:
             school_name: { type: string }
         parent_context:
           type: object
-          required: [child, child_name, schools]
+          required: [child, child_name, schools, kind]
           properties:
             child: { type: string }
             child_name: { type: string }
+            kind:
+              type: string
+              enum: [school, independent]
+              description: "Which parent's menu this is: school while the chosen child learns at a school (the parent pays the school), else independent (the parent pays Maple)."
             schools:
               type: array
               items:

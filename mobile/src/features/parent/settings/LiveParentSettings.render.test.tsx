@@ -10,7 +10,8 @@ jest.mock('@/lib/api/client', () => ({
   session: { fetch: (...args: unknown[]) => mockFetch(...args) },
 }));
 jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
-jest.mock('@/lib/access/use-role', () => ({ useCanOpen: () => () => true }));
+// The parent sidebar lists the parent's own menu (every page open here; a parent, not a learner).
+jest.mock('@/lib/access/use-role', () => ({ useCanOpen: () => () => true, useOptionalCanOpen: () => () => true, useIsLearnerAccount: () => false }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },

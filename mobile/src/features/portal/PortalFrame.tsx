@@ -1,5 +1,5 @@
 import { Image, type Picture } from '@/components/picture';
-import { router, usePathname } from 'expo-router';
+import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
@@ -17,7 +17,7 @@ import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
 import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
-import { fitPhoneTabs, navFor, phoneTabSlots, type Portal, tabBar } from '@/lib/navigation';
+import { fitPhoneTabs, navFor, parentActiveLabel, type ParentKind, parentMenu, phoneTabSlots, type Portal, tabBar } from '@/lib/navigation';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -244,14 +244,21 @@ export function ParentTopBar({
       </View>
       <ChildPills list={list} compact={!search} />
       <View style={styles.flex} />
-      {search ? <SearchField placeholder={search} style={styles.topSearch} items={PARENT_NAV} /> : null}
+      {search ? <ParentSearch placeholder={search} /> : null}
       <Bell count={me.notifications} />
       <MeChip name={me.name} role={me.mode} avatar={me.avatar} />
     </View>
   );
 }
 
-/** The parent sidebar: the parent menu (lib/navigation's one registry), as the approved design draws it. */
+/** The parent top bar's search, over this parent's own menu. */
+function ParentSearch({ placeholder }: { placeholder: string }) {
+  const items = useOptionalPortalMenu('parent');
+  const nav = useMemo(() => items.map(({ label, icon, href }): NavItem => ({ label, icon, href })), [items]);
+  return <SearchField placeholder={placeholder} style={styles.topSearch} items={nav} />;
+}
+
+/** The school parent's sidebar (lib/navigation's one registry), as the approved design draws it. */
 export const PARENT_NAV: readonly NavItem[] = navFor('parent').map(({ label, icon, href }) => ({ label, icon, href }));
 
 /** A parent desktop page: top bar, the "Parent" sidebar and the page beside it. */
@@ -272,11 +279,23 @@ export function ParentDesk({
     <DeskHost>
       <ParentTopBar list={list} me={me} search={search} />
       <View style={styles.body}>
-        <SideNav heading="Parent" items={PARENT_NAV} active={active} />
+        <ParentSideNav active={active} />
         <View style={styles.main}>{children}</View>
       </View>
     </DeskHost>
   );
+}
+
+/**
+ * The parent sidebar in the approved design's look, listing this parent's own menu (the school parent's 9 items, or
+ * the independent parent's) and lighting the page's item.
+ */
+export function ParentSideNav({ active }: { active: string }) {
+  const items = useOptionalPortalMenu('parent');
+  const path = usePathname();
+  const { tab } = useGlobalSearchParams<{ tab?: string }>();
+  const nav = useMemo(() => items.map(({ label, icon, href }): NavItem => ({ label, icon, href })), [items]);
+  return <SideNav heading="Parent" items={nav} active={parentActiveLabel(items, active, path, typeof tab === 'string' ? tab : undefined)} />;
 }
 
 /** The school-admin desktop top bar: logo, a wide search, optional help, alerts and the admin. */
@@ -372,11 +391,15 @@ export interface PortalTab {
   badge?: number;
 }
 
-/** The parent phone bar: the menu's four named tabs, then More (the approved design's bar). */
-const PARENT_TABS: readonly PortalTab[] = [
-  ...tabBar(navFor('parent')).tabs.map(({ label, icon, href }): PortalTab => ({ label, icon, href })),
-  { label: 'More', icon: 'more', href: '/more' },
-];
+/** A parent's phone bar: their menu's four named tabs, then More (the school parent's is the approved design's bar). */
+export function parentPhoneTabs(kind: ParentKind | undefined): readonly PortalTab[] {
+  return [
+    ...tabBar(parentMenu(kind)).tabs.map(({ label, icon, href }): PortalTab => ({ label, icon, href })),
+    { label: 'More', icon: 'more', href: '/more' },
+  ];
+}
+
+const PARENT_TABS = { school: parentPhoneTabs('school'), independent: parentPhoneTabs('independent') } as const;
 
 const ONBOARDING_TABS: readonly PortalTab[] = [
   { label: 'Home', icon: 'home', href: '/' },
@@ -425,10 +448,10 @@ function schoolTabs(path: string): readonly PortalTab[] {
 }
 
 /** The reference tab bar for this mode and page in a design build, or null for the shared one. */
-export function portalTabsFor(portal: string, path: string): readonly PortalTab[] | null {
+export function portalTabsFor(portal: string, path: string, parentKind?: ParentKind): readonly PortalTab[] | null {
   // Every page in the school portal keeps the school tab bar, not just the /admin ones.
   if (isSchoolRefPath(path) || portal === 'school') return schoolTabs(path);
-  if (portal === 'parent') return PARENT_TABS;
+  if (portal === 'parent') return PARENT_TABS[parentKind ?? 'school'];
   return null;
 }
 

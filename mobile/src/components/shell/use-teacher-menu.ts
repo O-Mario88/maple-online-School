@@ -4,7 +4,8 @@ import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api/client';
 import { useCanOpen, useIsLearnerAccount, useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
-import { forLearnerContext, forWorkspace, learnerMenuContext, type NavItem, navFor, onlyAllowed, type Portal } from '@/lib/navigation';
+import { useParentKind } from '@/features/parent/parent-menu';
+import { forLearnerContext, forWorkspace, learnerMenuContext, type NavItem, navFor, onlyAllowed, parentMenu, type Portal } from '@/lib/navigation';
 import type { components } from '@/lib/api/schema';
 import {
   type ContextSidebarScope,
@@ -91,11 +92,14 @@ function useMenuFor(portal: Portal, may: ((href: string) => boolean) | null): Na
   const caps = workspaceCapabilities(useTeacherWorkspaces(teacher), chosen);
   const learner = portal === 'learner';
   const schools = useLearnerWorkspaces(learner)?.schools ?? null;
+  // A parent's menu is the school parent's or the independent parent's, as the API decides from the chosen child.
+  const parentKind = useParentKind(portal === 'parent');
   return useMemo(() => {
-    const scoped = forWorkspace(navFor(portal, DESIGN_DATA), chosen, caps);
+    const menu = portal === 'parent' ? parentMenu(parentKind, DESIGN_DATA) : navFor(portal, DESIGN_DATA);
+    const scoped = forWorkspace(menu, chosen, caps);
     const items = learner ? forLearnerContext(scoped, schools) : scoped;
     return may ? onlyAllowed(items, may) : [...items];
-  }, [portal, chosen, caps, learner, schools, may]);
+  }, [portal, chosen, caps, learner, schools, parentKind, may]);
 }
 
 const MORE_GROUP = 'more';

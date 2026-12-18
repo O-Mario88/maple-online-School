@@ -1,4 +1,4 @@
-import { childLearner, childSync, parentFrame } from './frame-data';
+import { childLearner, childSync, parentChildKind, parentFrame } from './frame-data';
 
 describe('parentFrame', () => {
   it('maps the API frame onto the top bar: the parent, and a pill for each child with its photo', () => {
@@ -51,5 +51,16 @@ describe('keeping the chosen child across devices', () => {
     expect(childSync('student-7', 'student-9', 'student-7')).toEqual({ lastSeen: 'student-9', save: 'student-9' });
     expect(childSync('student-9', 'student-9', 'student-9')).toEqual({ lastSeen: 'student-9' });
     expect(childSync('student-9', 'student-7', 'student-7')).toEqual({ lastSeen: 'student-7' });
+  });
+});
+
+describe('which parent the menu is for', () => {
+  test('is the one the API names for the chosen child: school (pays the school) or independent (pays Maple)', () => {
+    expect(parentChildKind({ child: 'student-1', child_name: 'Brian', schools: [{ id: 1, name: 'Kampala Hill School' }], kind: 'school' })).toBe('school');
+    expect(parentChildKind({ child: 'student-2', child_name: 'Amina', schools: [], kind: 'independent' })).toBe('independent');
+  });
+
+  test('is unknown until the API has named the chosen child, and for a parent with no children', () => {
+    expect(parentChildKind(undefined)).toBeUndefined();
   });
 });

@@ -104,6 +104,10 @@ func TestParentSidebarKeepsTheChosenChildOnlyWhileTheyAreTheirs(t *testing.T) {
 	if code != http.StatusOK || body["scope"] != "parent" || body["revision"] != float64(0) || pc["child"] != childKey(atSchool) {
 		t.Fatalf("first read = %d %v", code, body)
 	}
+	// A child at a school makes it the school parent's menu (they pay the school).
+	if pc["kind"] != "school" {
+		t.Fatalf("kind for a school child = %v, want school", pc["kind"])
+	}
 	if schools, _ := pc["schools"].([]any); len(schools) != 1 || int64(schools[0].(map[string]any)["id"].(float64)) != school {
 		t.Fatalf("chosen child's schools = %v", pc["schools"])
 	}
@@ -137,6 +141,10 @@ func TestParentSidebarKeepsTheChosenChildOnlyWhileTheyAreTheirs(t *testing.T) {
 	}
 	if schools, _ := pc["schools"].([]any); len(schools) != 0 {
 		t.Fatalf("independent child's schools = %v, want none", schools)
+	}
+	// A child learning on their own makes it the independent parent's menu (they pay Maple).
+	if pc["kind"] != "independent" {
+		t.Fatalf("kind for an independent child = %v, want independent", pc["kind"])
 	}
 	if code, _ := save(childKey(atSchool), `"0"`); code != http.StatusPreconditionFailed {
 		t.Fatalf("stale save = %d, want 412", code)

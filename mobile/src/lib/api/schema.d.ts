@@ -56413,6 +56413,11 @@ export interface components {
             parent_context?: {
                 child: string;
                 child_name: string;
+                /**
+                 * @description Which parent's menu this is: school while the chosen child learns at a school (the parent pays the school), else independent (the parent pays Maple).
+                 * @enum {string}
+                 */
+                kind: "school" | "independent";
                 schools: {
                     /** Format: int64 */
                     id: number;

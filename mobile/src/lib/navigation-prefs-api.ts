@@ -49,7 +49,8 @@ export interface SidebarNavigationPayload {
   /** learner only: the learning context the menu answers for. */
   learner_context?: { kind: 'independent' | 'school'; school_id?: number; school_name?: string };
   /** parent only: the chosen child (the one last saved while still theirs, else the first) and their schools. */
-  parent_context?: { child: string; child_name: string; schools: { id: number; name: string }[] };
+  /** The parent scope's chosen child, and which parent's menu it makes (school or independent), as the API decides. */
+  parent_context?: { child: string; child_name: string; schools: { id: number; name: string }[]; kind: 'school' | 'independent' };
 }
 
 function isLiveApiEnabled(): boolean {

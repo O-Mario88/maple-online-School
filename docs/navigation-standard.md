@@ -28,7 +28,8 @@ design wins and the change waits for Edwin's approval.
    - for a teacher, a staff role at the school;
    - for a learner, an active class enrolment or an active learner place;
    - for a parent, an approved link to the child (a link waiting for consent, or revoked, does not count). The
-     parent then sees the child's schools only through that child.
+     parent then sees the child's schools only through that child. The API also says which parent the menu is for
+     (`parent_context.kind`): `school` while the chosen child learns at a school, else `independent`.
 
    A school context never removes a person's independent context, and an independent context never shows a school's
    records.
@@ -43,8 +44,8 @@ design wins and the change waits for Edwin's approval.
 | --- | --- | --- | --- |
 | Learner (independent and school) | `MENUS.learner` in `mobile/src/lib/navigation.ts` | `components/shell/LearnerChrome.tsx` (`PortalNav`, `TopTabs`, `NavDrawer`), the phone tab bar, `/more` | `features/learner/home/learner-nav-consistency.test.ts`, `lib/navigation.test.ts` |
 | Teacher (school and independent tutor) | `MENUS.teacher` in `lib/navigation.ts` | `LearnerChrome.tsx` (shared shell), `features/teacher/frame` | `lib/navigation.test.ts`, `lib/teacher-workspace.test.ts` |
-| Parent (every page but the home) | `MENUS.parent` in `lib/navigation.ts` (`PARENT_NAV` and the phone bar in `features/portal/PortalFrame.tsx` are derived from it) | `PortalFrame` (`ParentDesk`, `ParentTopBar` search, `PortalTabBar`), `components/shell/PortalScreen.tsx`, `/more` | `features/parent/parent-nav-consistency.test.ts`, `lib/navigation.test.ts` |
-| Parent home | `PARENT_HOME_MENU` in `lib/navigation.ts`, read through `parentHomeMenu()` (the design build's `mock/family.ts` and the real build's `features/parent/home-data.ts` both use it) | `ParentHomeViews.tsx` (`ParentSidebar`) | `features/parent/parent-nav-consistency.test.ts` |
+| School learner's parent | `MENUS.parent` in `lib/navigation.ts`, chosen by `parentMenu('school')` (the phone bar in `features/portal/PortalFrame.tsx` is derived from it) | `PortalFrame` (`ParentSideNav`, `ParentTopBar` search, `PortalTabBar`), `components/shell/PortalScreen.tsx`, the parent home's `ParentSidebar`, `/more` | `features/parent/parent-nav-consistency.test.ts`, `lib/navigation.test.ts` |
+| Independent learner's parent | `PARENT_HOME_MENU` in `lib/navigation.ts`, chosen by `parentMenu('independent')` (the design build's `mock/family.ts` draws it on the parent home) | the same places as the school parent's | `features/parent/parent-nav-consistency.test.ts` |
 | School administration | `SCHOOL_NAV_ITEMS` in `features/school/navigation/school-navigation.ts` | `UnifiedSchoolSidebar`, `AdminKit` (`ADMIN_NAV = toSchoolFlatNav()`), `BooksFrame` (`toSchoolNavGroups()`), `MENUS.school` | `features/school/navigation/school-navigation.test.ts`, `features/school/kit/school-nav-consistency.test.ts` |
 | Maple Command and Finance | `COMMAND_NAV_ITEMS` in `features/command/navigation/command-navigation.ts` | `UnifiedCommandSidebar`, `CommandDesk`, `FinDesk`, `MENUS.command` | `features/command/navigation/command-navigation.test.ts` |
 
@@ -165,31 +166,39 @@ A reorganization is a visible change, so it needs approval before it is built.
   only in independent tutoring.
 - A learner's school fees show only when they have a school context. Everything else in the learner menu is the
   same in both contexts.
-- The parent menu is the approved parent sidebar: Home, Children, Academics, Messages, Calendar, Approvals, Fees,
-  Library, Settings, in that order. The phone bar is Home, Academics, Messages, Calendar and More, and wider phones
-  add the next menu items before More.
+- **Two parents, two menus (Edwin, 18 Dec 2026).** A school learner's parent pays the school; an independent
+  learner's parent pays Maple. Which one a parent is follows the chosen child, as the API says
+  (`parent_context.kind`). Every parent page, the parent home, the phone bar, More and the top bar's search draw
+  that parent's menu. Each page keeps its own approved look (the white portal sidebar, or the home's navy one).
+  Until the API answers, a page shows the sidebar it was drawn with.
+- The school learner's parent's menu is the approved parent sidebar: Home, Children, Academics, Messages, Calendar,
+  Approvals, Fees, Library, Settings, in that order. The phone bar is Home, Academics, Messages, Calendar and More,
+  and wider phones add the next menu items before More.
+- The independent learner's parent's menu is the parent home's approved navy sidebar: Home, Classes, Assignments,
+  Tests & Quizzes, Projects, Progress, Results, Library, Live Classes, Live Tutoring, My Teachers, Messages,
+  Settings. The phone bar is Home, Classes, Assignments, Messages and More. It has no school pages (Fees,
+  Calendar for attendance, Approvals). On a page the menu has no item for, the item that opens that page and tab
+  lights (Tests & Quizzes on Academics' Grades tab).
 - Children opens Settings on its Children tab (`/family/settings?tab=children`). Settings owns the page, so Settings
   lights there, as the approved settings page draws it.
 - Lessons (`/learn/live`) is not in the parent menu, as the design has no such item. Parents reach live classes from
   the home page's quick links.
-- The parent home keeps its own approved sidebar (Home, Classes, Assignments, Tests & Quizzes, Projects, Progress,
-  Results, Library, Live Classes, Live Tutoring, My Teachers, Messages, Settings). It is a launcher drawn only on the
-  home page, where Home lights; the pages it opens are owned by the parent menu. In a real build:
+- In the independent parent's menu, in a real build:
   - Assignments, Tests & Quizzes, Progress and Results open the chosen child's Academics on the Assignments, Grades,
     Skill Tree and Report Cards tabs (`/family/academics?tab=…`), because the learner's own pages answer only the
     learner. The design build opens the design's sample pages.
   - Projects shows only in the design build until a parent projects page exists.
   - The Assignments and Messages counts come from the parent menu's badges (the chosen child's open homework this
-    term, the parent's unread messages). The design's sample 3 and 2 appear only in the design build.
-- Fees shows to every parent: it is "Fees & learning progress", which covers independent children too.
-- A parent's menu is the same for every child. The chosen child only changes what the pages show, and the API
-  checks the child on every request.
+    term, the parent's unread messages). The design's sample 3 and 2 appear only in the design build. The school
+    parent's Messages shows the same unread count.
+- A parent with a school child and an independent child gets the menu of whichever child is chosen. The API checks
+  the child on every request.
 
 **Open (need a design before they're built):**
 
-- **One parent menu or two.** The approved parent home sidebar (13 child-centred items) and the approved sidebar on
-  every other parent page (9 items) differ. Both are kept as approved; merging them into one list is a visible change
-  that needs Edwin's choice of which design wins.
+- **Paying Maple from the independent parent's menu.** The navy sidebar has no billing item, and the access API
+  holds plans only for learners, teachers and schools. A parent's Billing & Subscriptions page needs a design and a
+  parent payer before it joins the menu.
 
 - **A learner context switch.** The app keeps a learner's menu state in their first school's context, else their
   independent one. Showing a choice between "School" and "Independent" learning, like the teacher's School Teacher

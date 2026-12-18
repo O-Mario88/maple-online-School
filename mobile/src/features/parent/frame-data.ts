@@ -1,3 +1,6 @@
+import type { ParentKind } from '@/lib/navigation';
+import type { SidebarNavigationPayload } from '@/lib/navigation-prefs-api';
+
 /**
  * The parent frame's top bar in real builds: GET /api/v1/family/frame/ names the signed-in parent and gives
  * a pill for each linked child, as the designs' top bar shows them.
@@ -48,4 +51,15 @@ export function childSync(lastSeen: string | null, current: string, saved: strin
   if (lastSeen === null) return current === saved ? { lastSeen: saved } : { lastSeen: saved, restore: saved };
   if (current === lastSeen) return { lastSeen };
   return current === saved ? { lastSeen: current } : { lastSeen: current, save: current };
+}
+
+export type { ParentKind } from '@/lib/navigation';
+
+/**
+ * Which parent the menu is for, as the API decides from the chosen child (GET /api/v1/navigation/sidebar/parent/):
+ * the school parent's while the child learns at a school, else the independent parent's. Undefined until the API
+ * answers, and for a parent with no children.
+ */
+export function parentChildKind(context: SidebarNavigationPayload['parent_context']): ParentKind | undefined {
+  return context?.kind;
 }
