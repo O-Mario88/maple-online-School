@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -133,7 +134,9 @@ func (h *Handler) monthlyReportOf(ctx context.Context, child int64, since, until
 	return rep, nil
 }
 
-// newlyMastered are the Skill Tree's mastered skills that the child came to master in the window.
+// newlyMastered are the key skills the child came to master in the window, as the Skill Tree counts them: on a topic
+// with no learning outcomes the skills the engine reads as mastered, then the outcomes a teacher first assessed at
+// Demonstrating in the window (named by their own words).
 func (h *Handler) newlyMastered(ctx context.Context, child int64, states []skillState, since, until time.Time) ([]reportSkill, error) {
 	rows, err := h.pool.Query(ctx, `
 		SELECT DISTINCT skill_code FROM learner_mastery_history
@@ -154,11 +157,73 @@ func (h *Handler) newlyMastered(ctx context.Context, child int64, states []skill
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("newly mastered: %w", err)
 	}
+	withOutcomes, err := h.topicsWithOutcomes(ctx, states)
+	if err != nil {
+		return nil, err
+	}
 	out := []reportSkill{}
 	for _, s := range states {
-		if s.Status == "mastered" && came[s.Skill.SkillID] {
+		if s.Status == "mastered" && came[s.Skill.SkillID] && !withOutcomes[s.Skill.TopicID] {
 			out = append(out, reportSkill{Subject: s.Skill.SubjectName, Topic: s.Skill.TopicName})
 		}
+	}
+	demonstrated, err := h.outcomesFirstDemonstrated(ctx, child, since, until)
+	if err != nil {
+		return nil, err
+	}
+	return append(out, demonstrated...), nil
+}
+
+// topicsWithOutcomes are the skills' topics that have learning outcomes, by the skills' topic ids.
+func (h *Handler) topicsWithOutcomes(ctx context.Context, states []skillState) (map[string]bool, error) {
+	ids := make([]string, 0, len(states))
+	for _, s := range states {
+		ids = append(ids, s.Skill.TopicID)
+	}
+	rows, err := h.pool.Query(ctx, `SELECT DISTINCT topic_id::text FROM curriculum_topiccompetency WHERE topic_id::text = ANY($1::text[])`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("topics with outcomes: %w", err)
+	}
+	topics, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("topics with outcomes: %w", err)
+	}
+	out := make(map[string]bool, len(topics))
+	for _, t := range topics {
+		out[t] = true
+	}
+	return out, nil
+}
+
+// outcomesFirstDemonstrated are the learning outcomes whose latest assessment by the window's end is Demonstrating
+// and that were first assessed at Demonstrating in the window, in that order.
+func (h *Handler) outcomesFirstDemonstrated(ctx context.Context, child int64, since, until time.Time) ([]reportSkill, error) {
+	rows, err := h.pool.Query(ctx, `
+		WITH latest AS (
+		    SELECT DISTINCT ON (competency_id) competency_id, level FROM competency_evidence
+		    WHERE learner_id = $1 AND recorded_at < $3
+		    ORDER BY competency_id, recorded_at DESC, id DESC
+		), first AS (
+		    SELECT competency_id, min(recorded_at) AS at FROM competency_evidence
+		    WHERE learner_id = $1 AND level = 'demonstrating' GROUP BY competency_id
+		)
+		SELECT COALESCE(s.name, '')::text, tc.description
+		FROM latest
+		JOIN first ON first.competency_id = latest.competency_id
+		JOIN curriculum_topiccompetency tc ON tc.id = latest.competency_id
+		JOIN curriculum_topic t ON t.id = tc.topic_id
+		LEFT JOIN curriculum_subject s ON s.id = t.subject_id
+		WHERE latest.level = 'demonstrating' AND first.at >= $2 AND first.at < $3
+		ORDER BY first.at, tc.id`, child, since, until)
+	if err != nil {
+		return nil, fmt.Errorf("outcomes demonstrated: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (reportSkill, error) {
+		var s reportSkill
+		return s, r.Scan(&s.Subject, &s.Topic)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("outcomes demonstrated: %w", err)
 	}
 	return out, nil
 }

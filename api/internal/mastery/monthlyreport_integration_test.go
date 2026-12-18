@@ -86,6 +86,49 @@ func TestTheParentsMonthlyReportComesFromTheChildsMonth(t *testing.T) {
 		t.Errorf("support = %v", m)
 	}
 
+	// An outcome a teacher first assessed at Demonstrating this month is newly mastered too, as the Skill Tree counts
+	// it; one already demonstrated before the month is not.
+	var track, version int64
+	if err := iw.w.Pool.QueryRow(ctx, `SELECT e.track_id FROM classes_class c JOIN curriculum_classlevel l ON l.id = c.class_level_id
+		JOIN curriculum_educationlevel e ON e.id = l.level_id WHERE c.id = $1`, iw.class).Scan(&track); err != nil {
+		t.Fatal(err)
+	}
+	if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_curriculumversion (version_label, is_active, release_date, track_id)
+		VALUES ('test-monthly-report', true, current_date, $1) RETURNING id`, track).Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	outcomes := map[string]int64{}
+	for _, d := range []string{"Describe uniform motion", "Read a distance-time graph"} {
+		var id int64
+		if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id)
+			VALUES ($1, $2, $3) RETURNING id`, d, version, iw.topics[1]).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		outcomes[d] = id
+	}
+	t.Cleanup(func() {
+		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_topiccompetency WHERE curriculum_version_id = $1`, version)
+		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_curriculumversion WHERE id = $1`, version)
+	})
+	for _, ev := range []struct {
+		outcome string
+		at      string
+	}{{"Describe uniform motion", "now()"}, {"Read a distance-time graph", "now() - interval '75 days'"}, {"Read a distance-time graph", "now()"}} {
+		if _, err := iw.w.Pool.Exec(ctx, `INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by, recorded_at)
+			VALUES ($1, $2, 'demonstrating', 'project', 1, $3, `+ev.at+`)`, iw.learner, outcomes[ev.outcome], iw.teacher); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, body = iw.w.Call(iw.parent, http.MethodGet, path, nil)
+	var got []string
+	for _, m := range body["mastered"].([]any) {
+		m, _ := m.(map[string]any)
+		got = append(got, fmt.Sprintf("%v · %v", m["topic"], m["subject"]))
+	}
+	if want := []string{"Measurement · " + iw.subjectName, "Describe uniform motion · " + iw.subjectName}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("mastered with outcomes = %v, want %v", got, want)
+	}
+
 	// Last month had none of this month's work.
 	last := now.AddDate(0, -1, -now.Day()+1).Format("2006-01")
 	_, before := iw.w.Call(iw.parent, http.MethodGet, path+"?month="+last, nil)

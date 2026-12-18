@@ -82,6 +82,48 @@ func TestTheParentsTermProgressComesFromTheChildsTerm(t *testing.T) {
 		t.Errorf("home prompt = %q", p)
 	}
 
+	// Skills mastered are the Skill Tree's key skills: the outcomes a teacher last assessed at Demonstrating, and on a
+	// topic with no outcomes the skills the engine reads as mastered. An outcome demonstrated on Motion adds one; once
+	// Measurement has an outcome (still developing) its skill the engine mastered no longer counts.
+	var track int64
+	if err := iw.w.Pool.QueryRow(ctx, `SELECT e.track_id FROM classes_class c JOIN curriculum_classlevel l ON l.id = c.class_level_id
+		JOIN curriculum_educationlevel e ON e.id = l.level_id WHERE c.id = $1`, iw.class).Scan(&track); err != nil {
+		t.Fatal(err)
+	}
+	var version, motion, measurement int64
+	if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_curriculumversion (version_label, is_active, release_date, track_id)
+		VALUES ('test-term-progress', true, current_date, $1) RETURNING id`, track).Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	for topic, id := range map[int64]*int64{iw.topics[1]: &motion, iw.topics[0]: &measurement} {
+		if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id)
+			VALUES ('An outcome', $1, $2) RETURNING id`, version, topic).Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, []int64{motion, measurement})
+		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_curriculumversion WHERE id = $1`, version)
+	})
+	for _, ev := range []struct {
+		outcome int64
+		level   string
+	}{{motion, "developing"}, {motion, "demonstrating"}, {measurement, "developing"}} {
+		if _, err := iw.w.Pool.Exec(ctx, `INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
+			VALUES ($1, $2, $3, 'project', 1, $4)`, iw.learner, ev.outcome, ev.level, iw.teacher); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, now := iw.w.Call(iw.parent, http.MethodGet, path, nil); number(t, now, "skills_mastered") != 1 {
+		t.Errorf("skills mastered with outcomes = %v, want the one outcome demonstrated", now["skills_mastered"])
+	}
+	if _, err := iw.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = $1`, measurement); err != nil {
+		t.Fatal(err)
+	}
+	if _, now := iw.w.Call(iw.parent, http.MethodGet, path, nil); number(t, now, "skills_mastered") != 2 {
+		t.Errorf("skills mastered = %v, want the outcome demonstrated and Measurement's skill", now["skills_mastered"])
+	}
+
 	// An earlier term has none of this term's work.
 	_, before := iw.w.Call(iw.parent, http.MethodGet, fmt.Sprintf("%s?term=%d", path, earlier), nil)
 	if number(t, before, "live_held") != 0 || number(t, before, "assignments_marked") != 0 || before["highlight"] != nil {

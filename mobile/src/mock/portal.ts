@@ -127,12 +127,18 @@ export const parent = {
     // topic of his latest passed maths work, his live classes, Skill Tree, marked work and finished books.
     highlight: { subject: 'Mathematics', from: 88, to: 92 },
     prompt: 'Ask Daniel to walk you through Quadratic Equations.',
-    learning: { liveAttended: 18, liveHeld: 20, skills: 0, passed: 12, marked: 12, books: 6 },
+    // Skills mastered as his Skill Tree counts them: the three outcomes Ms. Achieng assessed at Demonstrating.
+    learning: { liveAttended: 18, liveHeld: 20, skills: 3, passed: 12, marked: 12, books: 6 },
     // The month's "Your Investment in Learning" report, from Daniel's December records.
     report: {
       month: 'December',
       monthName: 'December 2026',
-      mastered: [],
+      // The outcomes he first demonstrated this month, in that order.
+      mastered: [
+        { topic: 'Find the areas of plane shapes', subject: 'Mathematics' },
+        { topic: 'Solve simultaneous linear equations', subject: 'Mathematics' },
+        { topic: 'Draw and read straight-line graphs', subject: 'Mathematics' },
+      ],
       improvements: [
         { subject: 'Mathematics', from: 88, to: 92 },
         { subject: 'Biology', from: 86, to: 90 },

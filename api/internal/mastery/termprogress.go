@@ -195,17 +195,32 @@ func termWindow(t termRef, now time.Time) (time.Time, time.Time, error) {
 	return start, until, nil
 }
 
-// masteredNow is how many skills the child's Skill Tree shows mastered.
+// masteredNow is how many key skills the child's Skill Tree shows mastered: the learning outcomes a teacher last
+// assessed at Demonstrating, and on a topic with no outcomes the skills the engine reads as mastered.
 func (h *Handler) masteredNow(ctx context.Context, child int64) (int, error) {
 	states, err := h.skillStates(ctx, child)
 	if err != nil {
 		return 0, err
 	}
-	n := 0
+	topics := make([]int64, 0, len(states))
 	for _, s := range states {
 		if s.Status == "mastered" {
-			n++
+			topic, _ := strconv.ParseInt(s.Skill.TopicID, 10, 64)
+			topics = append(topics, topic)
 		}
+	}
+	var n int
+	err = h.pool.QueryRow(ctx, `
+		WITH latest AS (
+		    SELECT DISTINCT ON (competency_id) competency_id, level FROM competency_evidence
+		    WHERE learner_id = $1 ORDER BY competency_id, recorded_at DESC, id DESC
+		)
+		SELECT (SELECT count(*) FROM latest WHERE level = 'demonstrating')
+		     + (SELECT count(*) FROM unnest($2::bigint[]) AS t(id)
+		        WHERE NOT EXISTS (SELECT 1 FROM curriculum_topiccompetency c WHERE c.topic_id = t.id))`,
+		child, topics).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("key skills mastered: %w", err)
 	}
 	return n, nil
 }
