@@ -373,7 +373,7 @@ export function SampleTeacherClassSpacesScreen({
       weekDays={weekStrip.days}
       initialDay={0}
       weekSlots={weekSlots}
-      pendingTasksCount={home.ungraded.count + home.flagged.length}
+      pendingTasksCount={home.ungraded.count + home.followUps}
       tasks={tasks}
       busy={false}
       onCreate={async (input) => {

@@ -469,20 +469,45 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscop
 	return out, nil
 }
 
+// flaggedCandidate is one flagged learner in one class, before the list is cut and given photos.
+type flaggedCandidate struct {
+	row        FlaggedRow
+	rank       int
+	hasAverage bool
+	userID     int64
+}
+
+// orderFlagged puts the most urgent first; within a level, the lowest marks come first, and learners
+// with no marked work yet (whose score of 0 is no mark at all) come after everyone with marks.
+func orderFlagged(all []flaggedCandidate) []flaggedCandidate {
+	out := slices.Clone(all)
+	slices.SortStableFunc(out, func(a, b flaggedCandidate) int {
+		if a.rank != b.rank {
+			return a.rank - b.rank
+		}
+		if a.hasAverage != b.hasAverage {
+			if a.hasAverage {
+				return -1
+			}
+			return 1
+		}
+		if a.row.Score != b.row.Score {
+			return a.row.Score - b.row.Score
+		}
+		return strings.Compare(a.row.Name, b.row.Name)
+	})
+	return out
+}
+
 func (h *Handler) buildFlagged(ctx context.Context, rows []dbgen.TeacherLearnerSignalsRow, pics Pictures, todayStart time.Time) ([]FlaggedRow, int, error) {
-	type candidate struct {
-		row    FlaggedRow
-		rank   int
-		userID int64
-	}
-	var all []candidate
+	var all []flaggedCandidate
 	for _, r := range rows {
 		sig := insights.Signals{
 			DaysMarked: int(r.DaysMarked), DaysAttended: int(r.DaysAttended),
 			WorkSet: int(r.WorkSet), WorkDone: int(r.WorkDone),
 		}
-		score := 0
-		if r.Average >= 0 {
+		score, hasAverage := 0, r.Average >= 0
+		if hasAverage {
 			avg := r.Average
 			sig.Average = &avg
 			score = int(math.Round(avg * 100))
@@ -500,9 +525,10 @@ func (h *Handler) buildFlagged(ctx context.Context, rows []dbgen.TeacherLearnerS
 			rank = 0
 		}
 		intervenedToday := r.LastInterventionAt.Valid && !r.LastInterventionAt.Time.In(kampala).Before(todayStart)
-		all = append(all, candidate{
-			rank:   rank,
-			userID: r.StudentID,
+		all = append(all, flaggedCandidate{
+			rank:       rank,
+			hasAverage: hasAverage,
+			userID:     r.StudentID,
 			row: FlaggedRow{
 				StudentID:       r.StudentID,
 				ClassID:         r.ClassID,
@@ -515,15 +541,7 @@ func (h *Handler) buildFlagged(ctx context.Context, rows []dbgen.TeacherLearnerS
 			},
 		})
 	}
-	slices.SortStableFunc(all, func(a, b candidate) int {
-		if a.rank != b.rank {
-			return a.rank - b.rank
-		}
-		if a.row.Score != b.row.Score {
-			return a.row.Score - b.row.Score
-		}
-		return strings.Compare(a.row.Name, b.row.Name)
-	})
+	all = orderFlagged(all)
 	total := len(all)
 	if len(all) > maxFlaggedRows {
 		all = all[:maxFlaggedRows]
