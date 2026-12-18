@@ -15839,6 +15839,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/learners/{id}/digest-voice-note/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send a learner's family a voice note for this week's digest
+         * @description One of the learner's teachers records a voice note to the family about the child's week (migration 00308): their own upload of an audio file, up to three minutes, with the words they said. A second note from the same teacher this school week replaces the first. The family's weekly digest shows the week's newest. 404 unless the teacher teaches the learner in an active class.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description The teacher's own audio upload
+                         */
+                        media: string;
+                        /** Format: int32 */
+                        duration_ms: number;
+                        transcript?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved for the school week starting on week_start */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            week_start: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{id}/photos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A class's photos, newest first (its teacher) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's photos */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            photos: components["schemas"]["ClassPhoto"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Post a photo of the class with a caption
+         * @description The class's teacher posts their own image upload with a caption (migration 00308). The weekly digest of each learner in the class shows the week's newest photos of their classes. 404 unless the signed-in teacher teaches the class.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description The teacher's own image upload
+                         */
+                        media: string;
+                        caption: string;
+                        /** Format: date */
+                        taken_on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The photo */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassPhoto"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{id}/photos/{photo}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take down one of the class's photos */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    photo: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken down */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/schools/{school}/delivery/": {
         parameters: {
             query?: never;
@@ -45639,6 +45821,50 @@ export interface components {
                 /** @enum {string} */
                 status: "issued" | "partially_paid" | "paid";
             } | null;
+            /** @description The child's picture */
+            learner_photo: string | null;
+            /** @description The newest voice note one of the child's teachers left the family for the week */
+            voice: {
+                teacher: string;
+                /** @description What they teach the child, such as S3 Mathematics Teacher */
+                role: string;
+                teacher_photo: string | null;
+                /** @description A signed link to the recording */
+                audio: string;
+                /** Format: int32 */
+                duration_ms: number;
+                transcript: string;
+            } | null;
+            /** @description The newest photos (up to three) the child's teachers posted of their classes that week */
+            photos: {
+                /** @description A signed link */
+                photo: string;
+                caption: string;
+            }[];
+            /** @description The learning outcomes a teacher last assessed the child at Demonstrating, newest first: the key skills the Skill Tree counts as mastered */
+            competencies: {
+                title: string;
+                topic: string;
+                subject: string;
+            }[];
+            /** @description The child's mark in each subject for their newest term with marks */
+            marks: {
+                subject: string;
+                /**
+                 * Format: double
+                 * @description A percentage
+                 */
+                score: number;
+            }[];
+        };
+        ClassPhoto: {
+            /** Format: int64 */
+            id: number;
+            /** @description A signed link */
+            photo: string;
+            caption: string;
+            /** Format: date */
+            taken_on: string;
         };
         Certificate: {
             code: string;
@@ -54692,6 +54918,7 @@ export interface components {
             month: string;
             /** @example December 2026 */
             month_name: string;
+            /** @description Key skills newly mastered in the month: on a topic with no learning outcomes the engine's newly mastered skills (topic is the skill's topic), then the outcomes first assessed at Demonstrating (topic is the outcome's words) */
             mastered: components["schemas"]["ReportSkill"][];
             improvements: {
                 subject: string;
@@ -54726,6 +54953,7 @@ export interface components {
             terms: components["schemas"]["TermRef"][];
             live_attended: number;
             live_held: number;
+            /** @description The key skills the child's Skill Tree shows mastered: while the term is under way, the learning outcomes a teacher last assessed at Demonstrating and, on a topic with no outcomes, the skills the engine reads as mastered; for a past term, the skills the engine read as newly mastered in it */
             skills_mastered: number;
             assignments_passed: number;
             assignments_marked: number;

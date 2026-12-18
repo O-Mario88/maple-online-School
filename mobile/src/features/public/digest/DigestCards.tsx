@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { type Href, router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +11,7 @@ import { formatMoney } from '@/lib/finance/fees';
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
 
-import type { DayMark, DigestView } from './digest-data';
+import { type DayMark, type DigestView, initialsOf } from './digest-data';
 
 type Digest = DigestView;
 
@@ -95,12 +96,15 @@ export function CompetenciesCard({ d }: { d: Digest }) {
   );
 }
 
-/** The teacher's 20-second voice note with its transcript. */
+/** The teacher's voice note with its transcript: a real one plays its recording, the sample's plays on a clock. */
 export function VoiceNoteCard({ d }: { d: Digest }) {
-  return d.voice ? <VoiceNote v={d.voice} /> : null;
+  if (!d.voice) return null;
+  return d.voice.audio ? <RecordedVoiceNote v={d.voice} audio={d.voice.audio} /> : <SampleVoiceNote v={d.voice} />;
 }
 
-function VoiceNote({ v }: { v: NonNullable<Digest['voice']> }) {
+type Voice = NonNullable<Digest['voice']>;
+
+function SampleVoiceNote({ v }: { v: Voice }) {
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -123,19 +127,42 @@ function VoiceNote({ v }: { v: NonNullable<Digest['voice']> }) {
     if (!playing && elapsed >= v.seconds) setElapsed(0);
     setPlaying((p) => !p);
   };
-  const played = Math.round((elapsed / v.seconds) * WAVE.length);
+  return <VoiceNote v={v} playing={playing} elapsed={elapsed} onToggle={toggle} />;
+}
 
+function RecordedVoiceNote({ v, audio }: { v: Voice; audio: string }) {
+  const player = useAudioPlayer(audio);
+  const status = useAudioPlayerStatus(player);
+  const toggle = () => {
+    if (status.playing) {
+      player.pause();
+      return;
+    }
+    if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration)) void player.seekTo(0);
+    player.play();
+  };
+  return <VoiceNote v={v} playing={status.playing} elapsed={Math.floor(status.currentTime)} onToggle={toggle} />;
+}
+
+function VoiceNote({ v, playing, elapsed, onToggle }: { v: Voice; playing: boolean; elapsed: number; onToggle: () => void }) {
+  const played = Math.round((Math.min(elapsed, v.seconds) / v.seconds) * WAVE.length);
   return (
     <Card title="A Message from the Teacher" icon={<Icon name="person" size={18} color={Brand.ink} />}>
       <View style={styles.teacherRow}>
-        <Image source={v.photo} style={styles.teacherPhoto} contentFit="cover" accessibilityLabel={v.teacher} />
+        {v.photo ? (
+          <Image source={v.photo} style={styles.teacherPhoto} contentFit="cover" accessibilityLabel={v.teacher} />
+        ) : (
+          <View style={[styles.teacherPhoto, styles.initials]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={styles.initialsText}>{initialsOf(v.teacher)}</Text>
+          </View>
+        )}
         <View>
           <Text style={styles.strong}>{v.teacher}</Text>
           <Text style={styles.muted}>{v.role}</Text>
         </View>
       </View>
       <View style={styles.player}>
-        <Pressable style={styles.play} onPress={toggle} accessibilityRole="button" accessibilityLabel={playing ? 'Pause the voice note' : 'Play the voice note'}>
+        <Pressable style={styles.play} onPress={onToggle} accessibilityRole="button" accessibilityLabel={playing ? 'Pause the voice note' : 'Play the voice note'}>
           <Text style={styles.playIcon}>{playing ? '❚❚' : '▶'}</Text>
         </Pressable>
         <View style={styles.wave} accessibilityElementsHidden>
@@ -145,7 +172,7 @@ function VoiceNote({ v }: { v: NonNullable<Digest['voice']> }) {
         </View>
         <Text style={styles.time}>{`${clockOf(elapsed)} / ${clockOf(v.seconds)}`}</Text>
       </View>
-      <Text style={styles.body}>{`“${v.transcript}”`}</Text>
+      {v.transcript ? <Text style={styles.body}>{`“${v.transcript}”`}</Text> : null}
     </Card>
   );
 }
@@ -289,6 +316,8 @@ const styles = StyleSheet.create({
   mastered: { fontSize: 11, fontWeight: '700', color: Brand.green, backgroundColor: Brand.greenSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   teacherRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   teacherPhoto: { width: 58, height: 58, borderRadius: 29 },
+  initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.blue },
+  initialsText: { fontSize: 18, fontWeight: '800', color: Brand.surface },
   player: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 999, borderWidth: 1, borderColor: Brand.line },
   play: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
   playIcon: { fontSize: 15, color: Brand.surface },

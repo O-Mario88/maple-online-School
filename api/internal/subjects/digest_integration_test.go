@@ -1,9 +1,12 @@
 package subjects
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
@@ -97,5 +100,103 @@ func TestGuessingDigestLinksIsSlowedDown(t *testing.T) {
 	}
 	if last != http.StatusTooManyRequests {
 		t.Errorf("after %d tries: want 429, got %d", digestAttempts, last)
+	}
+}
+
+// mediaOf stores an upload of the given type as the person's own, as the media upload would.
+func (aw activityWorld) mediaOf(t *testing.T, owner int64, contentType string) string {
+	t.Helper()
+	id := aw.scalarText(`INSERT INTO media_files (owner_id, content_type, size_bytes, sha256, storage_key)
+		VALUES ($1, $2, 1, 'x', 'test/' || gen_random_uuid()) RETURNING id::text`, owner, contentType)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		for _, q := range []string{`DELETE FROM digest_voice_notes WHERE media_id = $1::uuid`, `DELETE FROM class_photos WHERE media_id = $1::uuid`,
+			`DELETE FROM media_files WHERE id = $1::uuid`} {
+			_, _ = aw.w.Pool.Exec(ctx, q, id)
+		}
+	})
+	return id
+}
+
+func TestTheDigestCarriesTheTeachersVoiceNoteClassPhotosOutcomesAndMarks(t *testing.T) {
+	aw := newActivityWorld(t)
+	parent := aw.w.Person("parent", "parent", aw.school)
+	aw.w.LinkParent(parent, aw.learner, "approved")
+	aw.doWater(t, "demonstrating", "Well reasoned.")
+	aw.exec(`UPDATE accounts_user SET photo_key = 'people/learner.png' WHERE id = $1`, aw.learner)
+	term := aw.w.Term(aw.school)
+	aw.exec(`INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, student_id, term_id)
+		VALUES (40, 48, 88, now(), $1, $2, $3)`, aw.class, aw.learner, term)
+	monday := thisMonday()
+
+	// The learner's teacher leaves the family a voice note; another teacher of the school can't, nor can a sound
+	// they didn't upload or a picture go as one.
+	voice := aw.mediaOf(t, aw.teacher, "audio/mp4")
+	path := fmt.Sprintf("/api/v1/teacher/learners/%d/digest-voice-note/", aw.learner)
+	note := map[string]any{"media": voice, "duration_ms": 20000, "transcript": "A fantastic week. Keep encouraging the practice at home."}
+	if code, body := aw.w.Call(aw.outsider, http.MethodPut, path, note); code != http.StatusNotFound {
+		t.Errorf("a teacher who doesn't teach the learner = %d %v, want 404", code, body)
+	}
+	picture := aw.mediaOf(t, aw.teacher, "image/jpeg")
+	for name, bad := range map[string]map[string]any{
+		"a picture":           {"media": picture, "duration_ms": 20000},
+		"another's recording": {"media": aw.mediaOf(t, aw.teacher2, "audio/mp4"), "duration_ms": 20000},
+		"a silent note":       {"media": voice, "duration_ms": 0},
+	} {
+		if code, _ := aw.w.Call(aw.teacher, http.MethodPut, path, bad); code != http.StatusBadRequest {
+			t.Errorf("%s as a voice note = %d, want 400", name, code)
+		}
+	}
+	if code, body := aw.w.Call(aw.teacher, http.MethodPut, path, note); code != http.StatusOK {
+		t.Fatalf("the voice note = %d %v", code, body)
+	}
+
+	// The teacher posts a photo of their class; a teacher of another class can't.
+	photos := fmt.Sprintf("/api/v1/teacher/classes/%d/photos/", aw.class)
+	photo := map[string]any{"media": picture, "caption": "Measuring the water we use", "taken_on": monday.Format(dateLayout)}
+	if code, _ := aw.w.Call(aw.teacher2, http.MethodPost, photos, photo); code != http.StatusNotFound {
+		t.Errorf("another teacher's class photo = %d, want 404", code)
+	}
+	if code, _ := aw.w.Call(aw.teacher, http.MethodPost, photos, map[string]any{"media": voice, "caption": "x", "taken_on": monday.Format(dateLayout)}); code != http.StatusBadRequest {
+		t.Errorf("a sound as a class photo = %d, want 400", code)
+	}
+	code, posted := aw.w.Call(aw.teacher, http.MethodPost, photos, photo)
+	if code != http.StatusCreated {
+		t.Fatalf("the class photo = %d %v", code, posted)
+	}
+	if code, listed := aw.w.Call(aw.teacher, http.MethodGet, photos, nil); code != http.StatusOK || len(list(listed["photos"])) != 1 {
+		t.Errorf("the class's photos = %d %v", code, listed)
+	}
+
+	token := digestToken(t)
+	aw.exec(`INSERT INTO digest_links (token_hash, parent_id, student_id, week_start, expires_at) VALUES ($1, $2, $3, $4, now() + interval '1 day')`,
+		HashDigestToken(token), parent, aw.learner, monday)
+	code, week := aw.w.Call(0, http.MethodGet, "/api/v1/digests/"+token+"/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("digest = %d %v", code, week)
+	}
+	if week["learner_photo"] != "/api/v1/site/assets/people/learner.png" {
+		t.Errorf("learner_photo = %v", week["learner_photo"])
+	}
+	v, _ := week["voice"].(map[string]any)
+	if v == nil || v["transcript"] != note["transcript"] || num(v["duration_ms"]) != 20000 || v["teacher"] == "" ||
+		!strings.Contains(fmt.Sprint(v["audio"]), voice) {
+		t.Errorf("voice = %v", week["voice"])
+	}
+	if ps := list(week["photos"]); len(ps) != 1 || ps[0]["caption"] != "Measuring the water we use" || !strings.Contains(fmt.Sprint(ps[0]["photo"]), picture) {
+		t.Errorf("photos = %v", week["photos"])
+	}
+	if cs := list(week["competencies"]); len(cs) != 1 || cs[0]["title"] != "Compares fractions in a real situation" {
+		t.Errorf("competencies = %v, want the outcome assessed at Demonstrating", week["competencies"])
+	}
+	if ms := list(week["marks"]); len(ms) != 1 || ms[0]["score"] != 88.0 {
+		t.Errorf("marks = %v, want the term's mark", week["marks"])
+	}
+
+	if code, _ := aw.w.Call(aw.teacher, http.MethodDelete, fmt.Sprintf("%s%d/", photos, int64(num(posted["id"]))), nil); code != http.StatusNoContent {
+		t.Errorf("deleting the photo = %d", code)
+	}
+	if _, after := aw.w.Call(0, http.MethodGet, "/api/v1/digests/"+token+"/", nil); len(list(after["photos"])) != 0 {
+		t.Errorf("a deleted photo still shows: %v", after["photos"])
 	}
 }

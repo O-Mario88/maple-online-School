@@ -38,3 +38,38 @@ func TestTheDigestPictureComesFromTheSample(t *testing.T) {
 		t.Error("a sample without a digest picture is accepted")
 	}
 }
+
+func TestTheDigestWeekComesFromTheSample(t *testing.T) {
+	got, err := digestWeekSample(pagesWith(`{"parentDigest": {
+		"voice": {"teacher": "Ms. Achieng", "seconds": 18, "transcript": "A strong week.", "recording": "assets/audio/digest-voice-note.m4a"},
+		"highlights": [{"caption": "Graphs", "subject": "Mathematics", "photo": {"$asset": "assets/images/mock/a.png"}}]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Voice.Teacher != "Ms. Achieng" || got.Voice.Seconds != 18 || got.Voice.Transcript != "A strong week." || got.Voice.Recording != "assets/audio/digest-voice-note.m4a" {
+		t.Errorf("voice = %+v", got.Voice)
+	}
+	if len(got.Highlights) != 1 || got.Highlights[0].Subject != "Mathematics" || got.Highlights[0].Photo.Path != "assets/images/mock/a.png" {
+		t.Errorf("highlights = %+v", got.Highlights)
+	}
+	if _, err := digestWeekSample(pagesWith(`{"parentDigest": {"highlights": []}}`)); err == nil {
+		t.Error("a sample without a voice note is accepted")
+	}
+}
+
+func TestADigestWeeksRegisterRunsFromMondayToToday(t *testing.T) {
+	monday := time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)
+	for now, want := range map[string]int{
+		"2026-12-14T08:00:00+03:00": 1, // Monday
+		"2026-12-16T15:00:00+03:00": 3, // Wednesday
+		"2026-12-19T10:00:00+03:00": 5, // Saturday
+	} {
+		at, err := time.Parse(time.RFC3339, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if days := schoolDaysSoFar(monday, at); len(days) != want || days[0] != "2026-12-14" {
+			t.Errorf("by %s the register runs %v, want %d days from Monday", now, days, want)
+		}
+	}
+}

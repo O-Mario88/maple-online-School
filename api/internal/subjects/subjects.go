@@ -18,6 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/academic"
@@ -25,6 +26,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -155,10 +157,27 @@ type Handler struct {
 	catalogue   Catalogue
 	activities  *activities.Service
 	requireUser func(http.Handler) http.Handler
+	// files signs links to uploads (a digest's voice note and class photos) and people's photos; nil leaves them out.
+	files *media.PhotoLinks
 }
 
 func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, q: dbgen.New(pool), catalogue: catalogue, activities: activities.New(pool), requireUser: requireUser}
+}
+
+// WithMedia lets the handler sign links to uploads and people's photos.
+func (h *Handler) WithMedia(files *media.PhotoLinks) *Handler {
+	h.files = files
+	return h
+}
+
+// fileLink is a signed link to an upload, or "" when the handler signs none.
+func (h *Handler) fileLink(id pgtype.UUID) string {
+	if h.files == nil || !id.Valid {
+		return ""
+	}
+	b := id.Bytes
+	return h.files.File(fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]))
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -179,6 +198,8 @@ func (h *Handler) Mount(r chi.Router) {
 		// A parent's report of each approved child, and a teacher's next steps for a class (7d).
 		r.Get(pathParentProgress, h.parentProgress)
 		r.Get(pathClassSupport, h.classSupport)
+		// What a teacher adds to a family's weekly digest: a voice note, and photos of their class.
+		h.mountDigestNotes(r)
 		// A school's curriculum delivery, class by class and subject by subject, for its leaders (7e).
 		r.Get(pathSchoolDelivery, h.schoolDelivery)
 		r.Get(pathSchoolDelivery+"classes/{class}/", h.classDelivery)

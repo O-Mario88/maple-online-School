@@ -15,7 +15,7 @@ export const PUBLIC_PREVIEWS = [
   { href: '/courses/complete-mathematics-primary-7', route: 'courses/[slug]', label: 'Subject page', icon: 'book' },
   { href: '/event', label: 'Live event', icon: 'live' },
   { href: '/digest', label: 'Weekly digest', icon: 'chat' },
-  { href: '/p/digest/eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature', route: 'p/digest/[token]', label: 'Parent Sunday digest', icon: 'chat' },
+  { href: '/p/digest/eyJjaGlsZCI6ImRhbmllbC1va2VsbG8iLCJ3ZWVrIjoiMjAyNi0xMS0wMiIsImV4cCI6MTc5NDg2Mjc0MDAwMH0.demo-signature', route: 'p/digest/[token]', label: 'Parent Sunday digest', icon: 'chat' },
   { href: '/pay', label: 'Fee payment link', icon: 'wallet' },
   { href: '/pay/eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDA0OTIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature', route: 'pay/[token]', label: 'One-tap checkout', icon: 'wallet' },
   { href: '/verify', label: 'Certificate check', icon: 'check' },

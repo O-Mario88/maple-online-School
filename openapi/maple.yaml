@@ -5921,6 +5921,88 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/ClassSupport" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/{id}/digest-voice-note/:
+    put:
+      summary: Send a learner's family a voice note for this week's digest
+      description: >-
+        One of the learner's teachers records a voice note to the family about the child's week (migration 00308): their
+        own upload of an audio file, up to three minutes, with the words they said. A second note from the same teacher
+        this school week replaces the first. The family's weekly digest shows the week's newest. 404 unless the teacher
+        teaches the learner in an active class.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [media, duration_ms]
+              properties:
+                media: { type: string, format: uuid, description: The teacher's own audio upload }
+                duration_ms: { type: integer, format: int32, minimum: 1, maximum: 180000 }
+                transcript: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Saved for the school week starting on week_start
+          content:
+            application/json:
+              schema: { type: object, required: [week_start], properties: { week_start: { type: string, format: date } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/classes/{id}/photos/:
+    get:
+      summary: A class's photos, newest first (its teacher)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class's photos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [photos]
+                properties: { photos: { type: array, items: { $ref: "#/components/schemas/ClassPhoto" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Post a photo of the class with a caption
+      description: >-
+        The class's teacher posts their own image upload with a caption (migration 00308). The weekly digest of each
+        learner in the class shows the week's newest photos of their classes. 404 unless the signed-in teacher teaches
+        the class.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [media, caption, taken_on]
+              properties:
+                media: { type: string, format: uuid, description: The teacher's own image upload }
+                caption: { type: string, maxLength: 120 }
+                taken_on: { type: string, format: date }
+      responses:
+        "201":
+          description: The photo
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassPhoto" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/classes/{id}/photos/{photo}/:
+    delete:
+      summary: Take down one of the class's photos
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: photo, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Taken down }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/schools/{school}/delivery/:
     get:
       summary: A school's curriculum delivery, class by class and subject by subject (its leaders)
@@ -18154,7 +18236,7 @@ components:
         programs: { type: array, items: { $ref: "#/components/schemas/CompassProgram" } }
     Digest:
       type: object
-      required: [learner, levels, schools, week_start, expires_at, days, assessed, feedback, subjects, fees]
+      required: [learner, levels, schools, week_start, expires_at, days, assessed, feedback, subjects, fees, learner_photo, voice, photos, competencies, marks]
       properties:
         learner: { $ref: "#/components/schemas/ReportPerson" }
         levels: { type: array, items: { type: string } }
@@ -18187,6 +18269,57 @@ components:
             credited_minor: { type: integer, format: int64, description: Bursaries awarded against it }
             balance_minor: { type: integer, format: int64 }
             status: { type: string, enum: [issued, partially_paid, paid] }
+        learner_photo: { type: string, nullable: true, description: The child's picture }
+        voice:
+          type: object
+          nullable: true
+          description: The newest voice note one of the child's teachers left the family for the week
+          required: [teacher, role, teacher_photo, audio, duration_ms, transcript]
+          properties:
+            teacher: { type: string }
+            role: { type: string, description: "What they teach the child, such as S3 Mathematics Teacher" }
+            teacher_photo: { type: string, nullable: true }
+            audio: { type: string, description: A signed link to the recording }
+            duration_ms: { type: integer, format: int32 }
+            transcript: { type: string }
+        photos:
+          type: array
+          description: The newest photos (up to three) the child's teachers posted of their classes that week
+          items:
+            type: object
+            required: [photo, caption]
+            properties:
+              photo: { type: string, description: A signed link }
+              caption: { type: string }
+        competencies:
+          type: array
+          description: >-
+            The learning outcomes a teacher last assessed the child at Demonstrating, newest first: the key skills the
+            Skill Tree counts as mastered
+          items:
+            type: object
+            required: [title, topic, subject]
+            properties:
+              title: { type: string }
+              topic: { type: string }
+              subject: { type: string }
+        marks:
+          type: array
+          description: The child's mark in each subject for their newest term with marks
+          items:
+            type: object
+            required: [subject, score]
+            properties:
+              subject: { type: string }
+              score: { type: number, format: double, description: A percentage }
+    ClassPhoto:
+      type: object
+      required: [id, photo, caption, taken_on]
+      properties:
+        id: { type: integer, format: int64 }
+        photo: { type: string, description: A signed link }
+        caption: { type: string }
+        taken_on: { type: string, format: date }
     Certificate:
       type: object
       required: [code, holder, title, issuer, issued_on, competencies, status]
@@ -26827,7 +26960,13 @@ components:
         child_name: { type: string, description: The child's first name }
         month: { type: string, example: "2026-12" }
         month_name: { type: string, example: "December 2026" }
-        mastered: { type: array, items: { $ref: "#/components/schemas/ReportSkill" } }
+        mastered:
+          type: array
+          description: >-
+            Key skills newly mastered in the month: on a topic with no learning outcomes the engine's newly mastered
+            skills (topic is the skill's topic), then the outcomes first assessed at Demonstrating (topic is the
+            outcome's words)
+          items: { $ref: "#/components/schemas/ReportSkill" }
         improvements:
           type: array
           items:
@@ -26871,7 +27010,12 @@ components:
         terms: { type: array, description: The school's terms, newest first, items: { $ref: "#/components/schemas/TermRef" } }
         live_attended: { type: integer }
         live_held: { type: integer }
-        skills_mastered: { type: integer }
+        skills_mastered:
+          type: integer
+          description: >-
+            The key skills the child's Skill Tree shows mastered: while the term is under way, the learning outcomes a
+            teacher last assessed at Demonstrating and, on a topic with no outcomes, the skills the engine reads as
+            mastered; for a past term, the skills the engine read as newly mastered in it
         assignments_passed: { type: integer }
         assignments_marked: { type: integer }
         books_read: { type: integer }

@@ -609,8 +609,8 @@ export const photos = {
     greenhill: require('@/assets/images/mock/crest-greenhill.jpg') as Photo,
   },
   digestHero: require('@/assets/images/mock/digest-hero.jpg') as Photo,
-  digestChild: require('@/assets/images/mock/digest-child.jpg') as Photo,
-  digestTeacher: require('@/assets/images/mock/digest-teacher.jpg') as Photo,
+  // Ms. Achieng, as her profile photo shows her.
+  digestTeacher: require('@/assets/images/mock/livehub-tutor-1.png') as Photo,
   digestHighlights: [require('@/assets/images/mock/digest-highlight-1.jpg') as Photo, require('@/assets/images/mock/digest-highlight-2.jpg') as Photo, require('@/assets/images/mock/digest-highlight-3.jpg') as Photo],
   payChild: require('@/assets/images/mock/pay-child.jpg') as Photo,
   payMethods: {

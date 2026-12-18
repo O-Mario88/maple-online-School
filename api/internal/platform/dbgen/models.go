@@ -654,6 +654,16 @@ type ClassCover struct {
 	ImageKey string
 }
 
+type ClassPhoto struct {
+	ID        int64
+	ClassID   int64
+	TeacherID int64
+	MediaID   pgtype.UUID
+	Caption   string
+	TakenOn   pgtype.Date
+	CreatedAt pgtype.Timestamptz
+}
+
 type ClassTopicGuide struct {
 	ClassID     int64
 	TopicID     int64
@@ -1781,6 +1791,17 @@ type DigestLink struct {
 	WeekStart pgtype.Date
 	ExpiresAt pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
+}
+
+type DigestVoiceNote struct {
+	ID         int64
+	TeacherID  int64
+	LearnerID  int64
+	WeekStart  pgtype.Date
+	MediaID    pgtype.UUID
+	DurationMs int32
+	Transcript string
+	CreatedAt  pgtype.Timestamptz
 }
 
 type EducationLevelExam struct {

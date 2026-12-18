@@ -636,21 +636,25 @@ export { schoolResultsCohort, schoolResultsWords } from './school-results';
 export const SAMPLE_LINKS_OPENED_AT = Date.parse('2026-11-09T09:00:00+03:00');
 
 /** A sample signed digest link (valid until Sun 16 Nov 2026, 11:59 PM EAT) and an expired one, for design builds. */
-export const SAMPLE_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';
-export const EXPIRED_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTA4ODgzNDAwMDB9.demo-signature';
+export const SAMPLE_DIGEST_TOKEN = 'eyJjaGlsZCI6ImRhbmllbC1va2VsbG8iLCJ3ZWVrIjoiMjAyNi0xMS0wMiIsImV4cCI6MTc5NDg2Mjc0MDAwMH0.demo-signature';
+export const EXPIRED_DIGEST_TOKEN = 'eyJjaGlsZCI6ImRhbmllbC1va2VsbG8iLCJ3ZWVrIjoiMjAyNi0xMS0wMiIsImV4cCI6MTc5MDg4ODM0MDAwMH0.demo-signature';
 
+// Daniel's week, as the seeded digest link shows it: the outcomes Ms. Achieng assessed him at Demonstrating (the
+// three his Skill Tree counts as mastered), his Term 3 marks, her feedback and voice note, photos his teachers
+// posted of his classes (each names its class) and his Term 3 invoice. The seeder stores the voice note's recording
+// and the photos; the rest are records other pages already seed.
 export const parentDigest = {
-  childSlug: 'aisha-namutebi',
+  childSlug: 'daniel-okello',
   heroPhoto: photos.digestHero,
   week: 'Week of 2 – 6 Nov 2026',
   validUntil: 'Sun, 16 Nov 2026 · 11:59 PM',
-  child: { name: 'Aisha Namutebi', level: 'Primary 7', school: 'Kampala Hill School', photo: photos.digestChild },
+  child: { name: 'Daniel Okello', level: 'S3', school: 'Kampala Hill School', photo: photos.roles.daniel },
   stats: [
     { value: '5/5', label: 'Days Attended', icon: 'check' as const, tint: Maple.successText },
-    { value: '12', label: 'Competencies Mastered', icon: 'sparkle' as const, tint: Maple.warning },
-    { value: '4', label: 'Subjects Active', icon: 'star' as const, tint: Maple.warning },
+    { value: '3', label: 'Competencies Mastered', icon: 'sparkle' as const, tint: Maple.warning },
+    { value: '6', label: 'Subjects Active', icon: 'star' as const, tint: Maple.warning },
   ],
-  quote: { text: 'Great progress this week! Aisha is showing more confidence in problem solving and participates actively in class.', by: 'Ms. Sarah Kimani, Class Teacher' },
+  quote: { text: 'Good work. Look at the outcomes still developing and practise them again.', by: 'Ms. Achieng, on Linear Algebra: Activity of Integration' },
   attendance: [
     { day: 'Mon', date: 'Nov 2', present: true },
     { day: 'Tue', date: 'Nov 3', present: true },
@@ -659,30 +663,34 @@ export const parentDigest = {
     { day: 'Fri', date: 'Nov 6', present: true },
   ],
   competencies: [
-    { title: 'Fractions and Decimals', detail: 'Add and subtract fractions with different denominators', icon: 'chart' as const, tint: Maple.blue },
-    { title: 'Reading Comprehension', detail: 'Identify main ideas and supporting details', icon: 'book' as const, tint: '#F97316' },
-    { title: 'Scientific Investigation', detail: 'Plan and carry out a simple experiment', icon: 'sparkle' as const, tint: Maple.blue },
-    { title: 'Creative Writing', detail: 'Write a clear and well-structured paragraph', icon: 'notes' as const, tint: Maple.blue },
+    { title: 'Solve simultaneous linear equations', detail: 'Linear Algebra', icon: 'chart' as const, tint: Maple.blue },
+    { title: 'Draw and read straight-line graphs', detail: 'Linear Algebra', icon: 'chart' as const, tint: Maple.blue },
+    { title: 'Find the areas of plane shapes', detail: 'Geometry & Mensuration', icon: 'chart' as const, tint: Maple.blue },
   ],
   voice: {
-    teacher: 'Ms. Sarah Kimani',
-    role: 'Primary 7 Teacher',
+    teacher: 'Ms. Achieng',
+    role: 'S3 Mathematics Teacher',
     photo: photos.digestTeacher,
-    seconds: 20,
-    transcript: "Hi! This is Ms. Sarah. Aisha had a fantastic week. She worked very hard in Mathematics and showed great improvement in her reading. Keep encouraging her to practise at home!",
+    seconds: 18,
+    transcript:
+      'Hello, this is Ms. Achieng. Daniel had a strong week in Mathematics. He can now solve simultaneous equations and draw straight-line graphs on his own. Please keep encouraging him to practise at home, especially linear inequalities, and he will do even better next term.',
+    // The recording the seeder stores as her upload (design builds play the note on a clock).
+    recording: 'assets/audio/digest-voice-note.m4a',
   },
   subjects: [
-    { name: 'Mathematics', score: 0.85, tint: Maple.blue, icon: 'chart' as const },
-    { name: 'English', score: 0.78, tint: Maple.blue, icon: 'book' as const },
-    { name: 'Science', score: 0.92, tint: Maple.successText, icon: 'sparkle' as const },
-    { name: 'Social Studies', score: 0.8, tint: '#F97316', icon: 'globe' as const },
+    { name: 'Biology', score: 0.9, tint: Maple.successText, icon: 'sparkle' as const },
+    { name: 'Chemistry', score: 0.88, tint: Maple.successText, icon: 'sparkle' as const },
+    { name: 'English', score: 0.84, tint: Maple.blue, icon: 'book' as const },
+    { name: 'Geography', score: 0.87, tint: '#F97316', icon: 'globe' as const },
+    { name: 'Mathematics', score: 0.92, tint: Maple.blue, icon: 'chart' as const },
+    { name: 'Physics', score: 0.86, tint: Maple.successText, icon: 'sparkle' as const },
   ],
   highlights: [
-    { caption: 'Active participation in Mathematics', photo: photos.digestHighlights[0] },
-    { caption: 'Science experiment on plant growth', photo: photos.digestHighlights[1] },
-    { caption: 'Completed creative writing exercise', photo: photos.digestHighlights[2] },
+    { caption: 'Active participation in Mathematics', subject: 'Mathematics', photo: photos.digestHighlights[0] },
+    { caption: 'Biology practical on plant growth', subject: 'Biology', photo: photos.digestHighlights[1] },
+    { caption: 'Completed creative writing exercise', subject: 'English', photo: photos.digestHighlights[2] },
   ],
-  fees: { term: 'Term 3 Fees', totalUGX: 1_200_000, paidUGX: 600_000 },
+  fees: { term: 'Term 3 2026', totalUGX: 650_000, paidUGX: 400_000 },
 };
 
 /** A sample invoice payment link (valid until Sun 16 Nov 2026, 11:59 PM EAT), for design builds: Daniel's Term 3 invoice. */
