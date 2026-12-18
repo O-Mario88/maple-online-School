@@ -157,7 +157,10 @@ export interface Thread {
 
 export interface ChatMessage {
   id?: number;
-  from: 'teacher' | 'me';
+  /** In a child's conversation from a teacher's page the child ('child') or another parent ('family') writes too. */
+  from: 'teacher' | 'me' | 'child' | 'family';
+  /** The first name of a 'child' or 'family' writer. */
+  by?: string;
   text: string;
   time: string;
   voice?: string;

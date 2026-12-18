@@ -3534,7 +3534,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reply (the staff member and confirmed parents only) */
+        /** Reply (the staff member and confirmed parents; in a conversation from a teacher's page, the teacher, the learner and every parent linked to them) */
         post: {
             parameters: {
                 query?: never;
@@ -3563,6 +3563,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["Thread"];
                     };
+                };
+                /** @description The message is empty, too long, or (from a teacher's page) held back by the safety check: detail says why */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description School leaders read but don't write */
                 403: {
@@ -39999,6 +40006,75 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{handle}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Message this teacher from their page
+         * @description Anyone signed in writes; the message joins their one conversation with the teacher, or a parent's about the child they name (needed when they have several). Every parent linked to the learner reads and writes in it without confirming first. Messages pass the squad chat's safety check: no contact details, outside links or unkind words, at most 500 characters.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    handle: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                        /**
+                         * Format: int64
+                         * @description The child a parent writes about
+                         */
+                        student?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The conversation */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Thread"];
+                    };
+                };
+                /** @description Held back by the safety check, the teacher's own page, or a parent who must say which child: detail says why */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No published storefront with this handle */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

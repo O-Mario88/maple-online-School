@@ -4537,7 +4537,7 @@ type MsgMessage struct {
 
 type MsgThread struct {
 	ID            int64
-	SchoolID      int64
+	SchoolID      pgtype.Int8
 	StudentID     int64
 	StaffID       int64
 	Subject       string
@@ -4545,6 +4545,7 @@ type MsgThread struct {
 	CreatedAt     pgtype.Timestamptz
 	LastMessageAt pgtype.Timestamptz
 	Category      string
+	Kind          string
 }
 
 type MsgThreadState struct {

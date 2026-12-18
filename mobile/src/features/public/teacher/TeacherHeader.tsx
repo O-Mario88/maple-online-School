@@ -41,7 +41,7 @@ export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
   return (
     <View>
       {intro ? <VideoSheet visible={watching} poster={t.bannerPhoto} title={`${t.name}: introduction`} seconds={lengthSeconds(intro)} onClose={() => setWatching(false)} /> : null}
-      {canMessage ? <MessageSheet teacher={t.name} visible={writing} onClose={() => setWriting(false)} /> : null}
+      {canMessage ? <MessageSheet teacher={t.name} handle={t.handle} live={mockData() == null} visible={writing} onClose={() => setWriting(false)} /> : null}
       {t.bannerPhoto && intro ? (
         // The reference banner already shows her quotes and the "Watch my introduction" button.
         <Pressable style={[styles.banner, wide && styles.bannerPhotoWide]} accessibilityRole="button" accessibilityLabel={`Watch ${t.name}'s introduction, ${intro}`} onPress={() => setWatching(true)}>

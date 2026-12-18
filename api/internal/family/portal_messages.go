@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 )
 
 const messagesPrefix = "/api/v1/family/messages/"
@@ -31,6 +32,9 @@ type ParentChatMessage struct {
 	Time  string       `json:"time"`
 	Voice string       `json:"voice,omitempty"`
 	File  *MessageFile `json:"file,omitempty"`
+	// By names a writer who is neither the parent nor the teacher (the child, another parent) in a conversation
+	// from a teacher's page; From is then "child" or "family".
+	By string `json:"by,omitempty"`
 }
 
 type ParentMessageThread struct {
@@ -255,6 +259,10 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 		return resp, err
 	}
 
+	if err := s.loadDirect(ctx, userID, &resp); err != nil {
+		return resp, err
+	}
+
 	// Meetings
 	mtRows, err := s.pool.Query(ctx, `
 		SELECT id, teacher_name, subject, child_label, meeting_type, mode, when_label, status, avatar_asset
@@ -306,6 +314,9 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 }
 
 func (s *PostgresStore) SendParentMessage(ctx context.Context, userID int64, threadKey string, in SendParentMessageInput) (ParentChatMessage, error) {
+	if id, ok := directID(threadKey); ok {
+		return s.sendDirect(ctx, userID, id, in.Text)
+	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return ParentChatMessage{}, err
@@ -362,6 +373,9 @@ func (s *PostgresStore) SendParentMessage(ctx context.Context, userID int64, thr
 }
 
 func (s *PostgresStore) MarkParentThreadRead(ctx context.Context, userID int64, threadKey string) error {
+	if id, ok := directID(threadKey); ok {
+		return s.readDirect(ctx, userID, id)
+	}
 	tag, err := s.pool.Exec(ctx, `
 		UPDATE parent_message_threads
 		   SET unread_count = 0, updated_at = NOW()
@@ -494,7 +508,10 @@ func (h *Handler) postMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := identity.UserFrom(r.Context()).ID
 	msg, err := h.store.SendParentMessage(r.Context(), userID, threadKey, in)
+	var held messages.HeldBack
 	switch {
+	case errors.As(err, &held):
+		httpx.WriteError(w, http.StatusBadRequest, "held_back", held.Reason)
 	case errors.Is(err, ErrNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Conversation not found.")
 	case err != nil:

@@ -1,7 +1,7 @@
 /**
  * What the storefront page (/@handle) draws. Sample builds pass the design's sample teacher; real
  * builds pass the API's storefront (storefront-api.ts), which leaves out what the platform has not
- * got (presence, an intro video, following, messages, time slots, shorts) so the page hides it.
+ * got (presence, an intro video, shorts) so the page hides it.
  */
 import type { Href } from 'expo-router';
 

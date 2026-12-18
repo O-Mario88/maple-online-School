@@ -1,8 +1,8 @@
 /**
  * A teacher's storefront from the API (GET /api/v1/storefronts/{handle}/), drawn with the design's
- * components. Its figures, rating and reviews are counted from the database, and visitors follow the
- * teacher through the API; what the platform has not got yet (presence, messages, time slots, shorts)
- * is left out so the page hides it. The design database seeds the sample teacher, so a local real build looks like it.
+ * components. Its figures, rating and reviews are counted from the database, visitors follow and message the
+ * teacher and book times through the API; what the platform has not got yet (presence, shorts) is left out so
+ * the page hides it. The design database seeds the sample teacher, so a local real build looks like it.
  */
 import { useQuery } from '@tanstack/react-query';
 
@@ -85,7 +85,7 @@ export function pageFromStorefront(s: Storefront, base: string = API_URL): Teach
     rating: s.figures.rating,
     reviewCount: s.figures.reviews,
     canFollow: true,
-    canMessage: false,
+    canMessage: true,
   };
 }
 

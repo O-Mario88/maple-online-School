@@ -1,4 +1,4 @@
-import type { ParentMessagesPortalData, SubjectTone, Thread } from '@/features/portal/portalTypes';
+import type { ChatMessage, ParentMessagesPortalData, SubjectTone, Thread } from '@/features/portal/portalTypes';
 import type { IconName } from '@/lib/icons';
 
 import { type ApiPortalChild, type ApiPortalMe, resolveSiteAsset } from '../settings/settings-data';
@@ -10,6 +10,7 @@ export interface ApiParentChatMessage {
   time: string;
   voice?: string;
   file?: { name: string; size: string };
+  by?: string;
 }
 
 export interface ApiParentThread {
@@ -85,17 +86,22 @@ function toTone(raw: string): SubjectTone {
   return (VALID_TONES.has(raw) ? raw : 'orange') as SubjectTone;
 }
 
+function toFrom(raw: string): ChatMessage['from'] {
+  return raw === 'me' || raw === 'child' || raw === 'family' ? raw : 'teacher';
+}
+
 function toKind(raw: string): Thread['kind'] {
   if (raw === 'announcements' || raw === 'support') return raw;
   return 'teacher';
 }
 
 export function adaptParentMessages(api: ApiParentMessagesResponse, apiUrl: string): ParentMessagesPortalData {
-  const byThread: Record<string, { id: number; from: 'teacher' | 'me'; text: string; time: string; voice?: string; file?: { name: string; size: string } }[]> = {};
+  const byThread: Record<string, (ChatMessage & { id: number })[]> = {};
   for (const [k, list] of Object.entries(api.messages_by_thread ?? {})) {
     byThread[k] = (list ?? []).map((m) => ({
       id: m.id,
-      from: m.from === 'me' ? 'me' : 'teacher',
+      from: toFrom(m.from),
+      by: m.by || undefined,
       text: m.text,
       time: m.time,
       voice: m.voice || undefined,

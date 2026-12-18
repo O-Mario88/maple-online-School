@@ -35,15 +35,20 @@ func (q *Queries) AddMessage(ctx context.Context, arg AddMessageParams) (AddMess
 
 const countThreadsFor = `-- name: CountThreadsFor :one
 SELECT count(*) FROM msg_threads t
-WHERE (t.staff_id = $1::bigint AND EXISTS (
+WHERE (t.staff_id = $1::bigint AND (t.kind = 'direct' OR EXISTS (
          SELECT 1 FROM institutions_institutionmembership sm
          WHERE sm.user_id = t.staff_id AND sm.institution_id = t.school_id AND sm.status = 'active'
-           AND sm.role = ANY($2::text[])))
+           AND sm.role = ANY($2::text[]))))
    OR t.school_id = ANY($3::bigint[])
    OR EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
               JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
               JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
               WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status = 'approved')
+   OR (t.kind = 'direct' AND (t.student_id = $1::bigint OR EXISTS (
+         SELECT 1 FROM parent_portal_parentstudentlink l
+         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+         WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status <> 'revoked')))
 `
 
 type CountThreadsForParams struct {
@@ -59,6 +64,32 @@ func (q *Queries) CountThreadsFor(ctx context.Context, arg CountThreadsForParams
 	return count, err
 }
 
+const createDirectThread = `-- name: CreateDirectThread :one
+INSERT INTO msg_threads (kind, student_id, staff_id, subject, category, created_by)
+VALUES ('direct', $1::bigint, $2::bigint, $3::text, 'academic', $4::bigint)
+ON CONFLICT (staff_id, student_id) WHERE kind = 'direct' DO UPDATE SET last_message_at = msg_threads.last_message_at
+RETURNING id
+`
+
+type CreateDirectThreadParams struct {
+	Student   int64
+	Staff     int64
+	Subject   string
+	CreatedBy int64
+}
+
+func (q *Queries) CreateDirectThread(ctx context.Context, arg CreateDirectThreadParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createDirectThread,
+		arg.Student,
+		arg.Staff,
+		arg.Subject,
+		arg.CreatedBy,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createThread = `-- name: CreateThread :one
 INSERT INTO msg_threads (school_id, student_id, staff_id, subject, category, created_by)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -66,7 +97,7 @@ RETURNING id
 `
 
 type CreateThreadParams struct {
-	SchoolID  int64
+	SchoolID  pgtype.Int8
 	StudentID int64
 	StaffID   int64
 	Subject   string
@@ -88,8 +119,24 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (int
 	return id, err
 }
 
+const directThread = `-- name: DirectThread :one
+SELECT id FROM msg_threads WHERE kind = 'direct' AND staff_id = $1::bigint AND student_id = $2::bigint
+`
+
+type DirectThreadParams struct {
+	Staff   int64
+	Student int64
+}
+
+func (q *Queries) DirectThread(ctx context.Context, arg DirectThreadParams) (int64, error) {
+	row := q.db.QueryRow(ctx, directThread, arg.Staff, arg.Student)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getThread = `-- name: GetThread :one
-SELECT t.id, t.school_id, t.student_id, su.full_name AS student_name, t.staff_id, st.full_name AS staff_name,
+SELECT t.id, COALESCE(t.school_id, 0)::bigint AS school_id, t.kind, t.student_id, su.full_name AS student_name, t.staff_id, st.full_name AS staff_name,
        t.subject, t.category, t.created_at, t.last_message_at,
        COALESCE((
          SELECT c.title
@@ -108,6 +155,7 @@ WHERE t.id = $1
 type GetThreadRow struct {
 	ID            int64
 	SchoolID      int64
+	Kind          string
 	StudentID     int64
 	StudentName   string
 	StaffID       int64
@@ -125,6 +173,7 @@ func (q *Queries) GetThread(ctx context.Context, id int64) (GetThreadRow, error)
 	err := row.Scan(
 		&i.ID,
 		&i.SchoolID,
+		&i.Kind,
 		&i.StudentID,
 		&i.StudentName,
 		&i.StaffID,
@@ -180,6 +229,92 @@ func (q *Queries) IsApprovedParent(ctx context.Context, arg IsApprovedParentPara
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const isLinkedParent = `-- name: IsLinkedParent :one
+SELECT EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
+               JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+               JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+               WHERE pp.user_id = $1::bigint AND sp.user_id = $2::bigint
+                 AND l.consent_status <> 'revoked')
+`
+
+type IsLinkedParentParams struct {
+	Parent  int64
+	Student int64
+}
+
+// Any parent linked to the learner, confirmed or not (a revoked link doesn't count): they read every direct
+// conversation between their child and a teacher (Edwin, 18 Dec 2026).
+func (q *Queries) IsLinkedParent(ctx context.Context, arg IsLinkedParentParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isLinkedParent, arg.Parent, arg.Student)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const linkedChildren = `-- name: LinkedChildren :many
+SELECT DISTINCT sp.user_id::bigint AS student_id, u.full_name
+FROM parent_portal_parentstudentlink l
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+JOIN accounts_user u ON u.id = sp.user_id
+WHERE pp.user_id = $1::bigint AND l.consent_status <> 'revoked'
+ORDER BY 2, 1
+`
+
+type LinkedChildrenRow struct {
+	StudentID int64
+	FullName  string
+}
+
+func (q *Queries) LinkedChildren(ctx context.Context, parent int64) ([]LinkedChildrenRow, error) {
+	rows, err := q.db.Query(ctx, linkedChildren, parent)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LinkedChildrenRow{}
+	for rows.Next() {
+		var i LinkedChildrenRow
+		if err := rows.Scan(&i.StudentID, &i.FullName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const linkedParents = `-- name: LinkedParents :many
+SELECT DISTINCT pp.user_id::bigint AS parent_id
+FROM parent_portal_parentstudentlink l
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+WHERE sp.user_id = $1::bigint AND l.consent_status <> 'revoked'
+ORDER BY 1
+`
+
+func (q *Queries) LinkedParents(ctx context.Context, student int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, linkedParents, student)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var parent_id int64
+		if err := rows.Scan(&parent_id); err != nil {
+			return nil, err
+		}
+		items = append(items, parent_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markThreadRead = `-- name: MarkThreadRead :exec
@@ -242,6 +377,24 @@ func (q *Queries) MessageContacts(ctx context.Context, arg MessageContactsParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const pageTeacher = `-- name: PageTeacher :one
+SELECT s.user_id, u.full_name FROM teacher_storefronts s JOIN accounts_user u ON u.id = s.user_id
+WHERE lower(s.handle) = lower($1::text) AND s.published AND u.is_active
+`
+
+type PageTeacherRow struct {
+	UserID   int64
+	FullName string
+}
+
+// The teacher behind a published storefront handle.
+func (q *Queries) PageTeacher(ctx context.Context, handle string) (PageTeacherRow, error) {
+	row := q.db.QueryRow(ctx, pageTeacher, handle)
+	var i PageTeacherRow
+	err := row.Scan(&i.UserID, &i.FullName)
+	return i, err
 }
 
 const sharedSchool = `-- name: SharedSchool :one
@@ -397,7 +550,7 @@ func (q *Queries) ThreadMessages(ctx context.Context, threadID int64) ([]ThreadM
 }
 
 const threadsFor = `-- name: ThreadsFor :many
-SELECT t.id, t.school_id, t.student_id, su.full_name AS student_name, t.staff_id, st.full_name AS staff_name,
+SELECT t.id, COALESCE(t.school_id, 0)::bigint AS school_id, t.student_id, su.full_name AS student_name, t.staff_id, st.full_name AS staff_name,
        t.subject, t.category, t.last_message_at,
        COALESCE(lm.body, '')::text AS last_body,
        COALESCE(la.full_name, '')::text AS last_author,
@@ -422,15 +575,20 @@ JOIN accounts_user st ON st.id = t.staff_id
 LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1::bigint
 LEFT JOIN LATERAL (SELECT m.body, m.author_id FROM msg_messages m WHERE m.thread_id = t.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) lm ON true
 LEFT JOIN accounts_user la ON la.id = lm.author_id
-WHERE (t.staff_id = $1::bigint AND EXISTS (
+WHERE (t.staff_id = $1::bigint AND (t.kind = 'direct' OR EXISTS (
          SELECT 1 FROM institutions_institutionmembership sm
          WHERE sm.user_id = t.staff_id AND sm.institution_id = t.school_id AND sm.status = 'active'
-           AND sm.role = ANY($2::text[])))
+           AND sm.role = ANY($2::text[]))))
    OR t.school_id = ANY($3::bigint[])
    OR EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
               JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
               JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
               WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status = 'approved')
+   OR (t.kind = 'direct' AND (t.student_id = $1::bigint OR EXISTS (
+         SELECT 1 FROM parent_portal_parentstudentlink l
+         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+         WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status <> 'revoked')))
 ORDER BY t.last_message_at DESC, t.id DESC
 LIMIT $5 OFFSET $4
 `
@@ -464,7 +622,8 @@ type ThreadsForRow struct {
 }
 
 // Conversations the person takes part in (as the staff member or a confirmed
-// parent) or can read as a leader of the school. Most recent first.
+// parent) or can read as a leader of the school, and direct conversations from a teacher's page they take
+// part in (the teacher, the learner, or any parent linked to the learner). Most recent first.
 func (q *Queries) ThreadsFor(ctx context.Context, arg ThreadsForParams) ([]ThreadsForRow, error) {
 	rows, err := q.db.Query(ctx, threadsFor,
 		arg.Viewer,

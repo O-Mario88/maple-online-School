@@ -1,7 +1,8 @@
 // Package messages carries conversations between a school's staff and a
 // learner's family, about that learner. The staff member and the learner's
 // confirmed parents take part; the school's leaders can read every
-// conversation for safeguarding but don't write in it.
+// conversation for safeguarding but don't write in it. It also carries direct
+// conversations started from a teacher's page (direct.go).
 package messages
 
 import (
@@ -203,7 +204,7 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 		return 0, ErrNotFound
 	}
 	id, err := q.CreateThread(ctx, dbgen.CreateThreadParams{
-		SchoolID:  school,
+		SchoolID:  pgtype.Int8{Int64: school, Valid: true},
 		StudentID: in.Student,
 		StaffID:   staff,
 		Subject:   in.Subject,
@@ -236,7 +237,11 @@ func post(ctx context.Context, q *dbgen.Queries, threadID, author int64, authorN
 	}
 	note := inbox.Note{
 		Kind: noteKind, Title: authorName + " wrote about " + t.StudentName + ": " + t.Subject,
-		Body: preview(body), Link: "/messages/" + strconv.FormatInt(threadID, 10),
+		Body: preview(body), Link: threadLink(threadID),
+	}
+	if t.Kind == directKind {
+		note.Title = authorName + " wrote to you on Maple"
+		return notifyDirect(ctx, q, t, author, note)
 	}
 	if author == t.StaffID {
 		return inbox.NotifyParents(ctx, q, t.StudentID, note)
@@ -261,6 +266,9 @@ const (
 )
 
 func accessTo(ctx context.Context, q *dbgen.Queries, viewer int64, t dbgen.GetThreadRow) (access, error) {
+	if t.Kind == directKind {
+		return directAccess(ctx, q, viewer, t)
+	}
 	if t.StaffID == viewer {
 		// Only while they still work at the school.
 		works, err := q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: viewer, StaffRoles: roles.Staff})
@@ -363,6 +371,9 @@ func (s *PostgresStore) Reply(ctx context.Context, viewer int64, viewerName stri
 		return ErrNotFound
 	case readOnly:
 		return ErrReadOnly
+	}
+	if reason := unsafe(body); t.Kind == directKind && reason != "" {
+		return HeldBack{reason}
 	}
 	if err := post(ctx, q, id, viewer, viewerName, body); err != nil {
 		return err
@@ -527,6 +538,7 @@ type Store interface {
 	Threads(ctx context.Context, viewer int64, page httpx.Page) ([]ThreadSummary, int64, error)
 	Contacts(ctx context.Context, viewer, student int64) ([]Contact, error)
 	Recipients(ctx context.Context, viewer int64) ([]Recipient, error)
+	WritePage(ctx context.Context, writer identity.User, handle string, in PageMessage) (int64, error)
 }
 
 type Handler struct {
@@ -548,6 +560,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.With(httpx.RateLimit(writeLimit, time.Minute)).Patch(prefix+"{id}/state/", h.state)
 		r.Get("/api/v1/messages/contacts/", h.contacts)
 		r.Get("/api/v1/messages/recipients/", h.recipients)
+		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post("/api/v1/storefronts/{handle}/messages/", h.writePage)
 	})
 	r.HandleFunc("/api/v1/messages/*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
@@ -639,7 +652,10 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
 	id := threadID(r)
 	err := h.store.Reply(r.Context(), user.ID, user.FullName, id, body)
+	var held HeldBack
 	switch {
+	case errors.As(err, &held):
+		httpx.WriteError(w, http.StatusBadRequest, "held_back", held.Reason)
 	case errors.Is(err, ErrNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 	case errors.Is(err, ErrReadOnly):

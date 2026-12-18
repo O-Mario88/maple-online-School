@@ -1213,12 +1213,13 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
-      summary: Reply (the staff member and confirmed parents only)
+      summary: Reply (the staff member and confirmed parents; in a conversation from a teacher's page, the teacher, the learner and every parent linked to them)
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, maxLength: 4000 } } } } }
       responses:
         "201": { description: The conversation, content: { application/json: { schema: { $ref: "#/components/schemas/Thread" } } } }
+        "400": { description: "The message is empty, too long, or (from a teacher's page) held back by the safety check: detail says why" }
         "403": { description: School leaders read but don't write }
         "404": { description: Not yours to see }
   /api/v1/command/subscriptions/:
@@ -14413,6 +14414,30 @@ paths:
       summary: Stop following this teacher
       responses:
         "200": { description: Not following, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
+  /api/v1/storefronts/{handle}/messages/:
+    parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: Message this teacher from their page
+      description: >-
+        Anyone signed in writes; the message joins their one conversation with the teacher, or a parent's about the
+        child they name (needed when they have several). Every parent linked to the learner reads and writes in it
+        without confirming first. Messages pass the squad chat's safety check: no contact details, outside links or
+        unkind words, at most 500 characters.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, maxLength: 500 }
+                student: { type: integer, format: int64, description: The child a parent writes about }
+      responses:
+        "201": { description: The conversation, content: { application/json: { schema: { $ref: "#/components/schemas/Thread" } } } }
+        "400": { description: "Held back by the safety check, the teacher's own page, or a parent who must say which child: detail says why" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: No published storefront with this handle }
   /api/v1/storefronts/{handle}/:
