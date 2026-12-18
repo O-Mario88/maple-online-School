@@ -41105,7 +41105,7 @@ export interface paths {
         };
         /**
          * Maple Shorts (no sign-in), the clips Maple lists with their topics and the page's promises
-         * @description Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order. Nothing counts who watched, liked, commented on or shared a short, so no such figure is sent. Not found until Maple writes the page.
+         * @description Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order, with its views, likes and comments (what it gathered before Maple kept records is brought forward). Nothing counts shares. Not found until Maple writes the page.
          */
         get: {
             parameters: {
@@ -41130,6 +41130,233 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/shorts/{id}/views/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count a view of a short (no sign-in); the viewer sends one each time a short comes on screen */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Counted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/shorts/{id}/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** A short's comment count and its newest 50 comments (no sign-in) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The comments, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShortComments"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shorts/reactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The shorts the signed-in person liked and disliked */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their ratings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            liked: string[];
+                            disliked: string[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shorts/{id}/reaction/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Like (1), dislike (-1) or take back the rating (0); one rating each */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        value: -1 | 0 | 1;
+                    };
+                };
+            };
+            responses: {
+                /** @description The short's likes and the person's rating now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            likes: number;
+                            /** @enum {integer} */
+                            mine: -1 | 0 | 1;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shorts/{id}/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comment on a short
+         * @description Comments are public and pass the squad chat's safety check: no contact details, outside links or unkind words, at most 500 characters (400 held_back with the reason). Everyone sees only the writer's first name and initial.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The comment */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShortComment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -46770,7 +46997,26 @@ export interface components {
                 [key: string]: "registered" | "interested";
             };
         };
+        ShortComment: {
+            /** Format: int64 */
+            id: number;
+            /** @description First name and initial, e.g. Daniel O. */
+            author: string;
+            body: string;
+            /** Format: date-time */
+            at: string;
+        };
+        ShortComments: {
+            /**
+             * Format: int64
+             * @description Every comment, those brought forward included
+             */
+            count: number;
+            comments: components["schemas"]["ShortComment"][];
+        };
         SiteShorts: {
+            /** @description The course the viewer's Full subject link opens; empty hides it */
+            course_slug: string;
             /** @description The topic chips; the first is For You, which shows every clip */
             topics: string[];
             promises: string[];
@@ -46800,6 +47046,12 @@ export interface components {
                 description: string;
                 tags: string[];
                 photo_url: string | null;
+                /** Format: int64 */
+                views: number;
+                /** Format: int64 */
+                likes: number;
+                /** Format: int64 */
+                comments: number;
             }[];
         };
         SiteHelp: {

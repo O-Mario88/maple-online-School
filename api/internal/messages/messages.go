@@ -28,6 +28,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 )
 
 const (
@@ -372,7 +373,7 @@ func (s *PostgresStore) Reply(ctx context.Context, viewer int64, viewerName stri
 	case readOnly:
 		return ErrReadOnly
 	}
-	if reason := unsafe(body); t.Kind == directKind && reason != "" {
+	if reason := safety.Check(body); t.Kind == directKind && reason != "" {
 		return HeldBack{reason}
 	}
 	if err := post(ctx, q, id, viewer, viewerName, body); err != nil {

@@ -1,4 +1,4 @@
-package messages
+package safety
 
 import (
 	"regexp"
@@ -6,9 +6,9 @@ import (
 	"unicode/utf8"
 )
 
-// The safety check squad chat runs in the app (mobile/src/lib/squad.ts), kept here so the server holds every
-// message between a learner and a teacher to it too: no contact details, outside links or unkind words. The
-// two lists must stay the same.
+// Package safety is the check squad chat runs in the app (mobile/src/lib/squad.ts), kept here so the server
+// holds every message between a learner and a teacher, and every public comment on a short, to it too: no
+// contact details, outside links or unkind words. The two lists must stay the same.
 
 const (
 	maxSafeMessage = 500
@@ -24,10 +24,11 @@ var (
 	unkindPattern = regexp.MustCompile(`(?i)\b(stupid|idiot|dumb|loser|ugly|shut up|hate you)\b`)
 )
 
-const contactHidden = "Phone numbers and email addresses are hidden to keep everyone safe."
+// ContactHidden is the reason given for a phone number or an email address.
+const ContactHidden = "Phone numbers and email addresses are hidden to keep everyone safe."
 
-// unsafe is why a message is held back, worded for the person writing it; "" when it may be sent.
-func unsafe(raw string) string {
+// Check is why a message is held back, worded for the person writing it; "" when it may be sent.
+func Check(raw string) string {
 	text := strings.TrimSpace(raw)
 	switch {
 	case text == "":
@@ -37,12 +38,12 @@ func unsafe(raw string) string {
 	}
 	for _, run := range phonePattern.FindAllString(text, -1) {
 		if len(digitPattern.ReplaceAllString(run, "")) >= phoneDigits {
-			return contactHidden
+			return ContactHidden
 		}
 	}
 	switch {
 	case emailPattern.MatchString(text):
-		return contactHidden
+		return ContactHidden
 	case linkPattern.MatchString(text):
 		return "Share links through Shared Resources so a teacher can check them first."
 	case unkindPattern.MatchString(text):

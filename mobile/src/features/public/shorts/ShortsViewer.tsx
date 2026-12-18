@@ -8,12 +8,14 @@ import { FlatList, Modal, Platform, Pressable, Share, StyleSheet, Text, useWindo
 import { Icon } from '@/components/icon';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { formatCount, ncdcDomain, stepClip } from '@/lib/shorts';
-import type { ShortEntry } from '@/mock/public';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Brand } from '../palette';
 import { Caption } from './ShortCard';
+import { ShortCommentsSheet } from './ShortCommentsSheet';
+import { countView, useShortRating } from './engagement';
+import type { ShortView } from './shorts-data';
 import { Maple, Radii } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
 import { Overlay } from '@/constants/palette';
@@ -27,7 +29,7 @@ const DARK = Maple.navy;
 const BUTTON = Maple.navy;
 const VIEWABLE = { itemVisiblePercentThreshold: 60 };
 /** The part of a FlatList "viewable item" this screen reads. */
-type Visible = { index?: number | null; item: ShortEntry };
+type Visible = { index?: number | null; item: ShortView };
 
 function initial(name: string): string {
   return name.replace(/^(Mr|Ms|Mrs|Dr)\.\s*/, '').slice(0, 1);
@@ -43,12 +45,16 @@ function RailButton({ label, a11y, onPress, children }: { label: string; a11y: s
 }
 
 interface PageProps {
-  clip: ShortEntry;
+  clip: ShortView;
   active: boolean;
   width: number;
   height: number;
   stage: boolean;
   courseSlug: string;
+  /** A real build keeps views, ratings and comments through the API; a design build only on the screen. */
+  live: boolean;
+  /** Closes the viewer, before signing in. */
+  leave: () => void;
 }
 
 /** Tap to pause or play, and the progress line; plays while on screen and loops, like YouTube Shorts. */
@@ -77,13 +83,21 @@ function Playback({ active }: { active: boolean }) {
 }
 
 /** One short, full height: the video, its buttons, the teacher and the course link. */
-function ShortPage({ clip, active, width, height, stage, courseSlug }: PageProps) {
+function ShortPage({ clip, active, width, height, stage, courseSlug, live, leave }: PageProps) {
   // On phones the video fills the screen, so keep text and buttons clear of the home indicator.
   const safe = useSafeAreaInsets();
   const bottomInset = stage ? 0 : safe.bottom;
-  const [liked, setLiked] = useState(false);
-  const [disliked, setDisliked] = useState(false);
+  const { rating, likes, rate } = useShortRating(clip, live, leave);
+  const liked = rating === 1;
+  const disliked = rating === -1;
+  const [comments, setComments] = useState(clip.comments);
+  const [reading, setReading] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // Each time a short comes on screen counts as a view, as on YouTube Shorts.
+  useEffect(() => {
+    if (live && active) countView(clip.id);
+  }, [live, active, clip.id]);
   const [following, setFollowing] = useState(false);
 
   const share = async () => {
@@ -94,26 +108,20 @@ function ShortPage({ clip, active, width, height, stage, courseSlug }: PageProps
       // Closing the share sheet is not an error worth showing.
     }
   };
-  const like = () => {
-    setLiked((l) => !l);
-    setDisliked(false);
-  };
-  const dislike = () => {
-    setDisliked((d) => !d);
-    setLiked(false);
-  };
+  const like = () => void rate(1);
+  const dislike = () => void rate(-1);
 
   const videoH = stage ? height - STAGE_PAD * 2 : height;
   const videoW = stage ? Math.min((videoH * 9) / 16, width - 200) : width;
   const rail = (
     <View style={[styles.railCol, !stage && styles.railOverlay, !stage && { bottom: 110 + bottomInset }]}>
-      <RailButton label={formatCount(clip.likes + (liked ? 1 : 0))} a11y={liked ? 'Remove like' : 'Like'} onPress={like}>
+      <RailButton label={formatCount(likes)} a11y={liked ? 'Remove like' : 'Like'} onPress={like}>
         <Icon name="thumbUp" size={22} color={liked ? Maple.blue : Brand.surface} />
       </RailButton>
       <RailButton label="Dislike" a11y={disliked ? 'Remove dislike' : 'Dislike'} onPress={dislike}>
         <Icon name="thumbDown" size={22} color={disliked ? Maple.blue : Brand.surface} />
       </RailButton>
-      <RailButton label={formatCount(clip.comments)} a11y={`${clip.comments} comments`}>
+      <RailButton label={formatCount(comments)} a11y={`${comments} comments`} onPress={live ? () => setReading(true) : undefined}>
         <Icon name="chat" size={21} color={Brand.surface} />
       </RailButton>
       <RailButton label="Share" a11y="Share this short" onPress={share}>
@@ -152,34 +160,40 @@ function ShortPage({ clip, active, width, height, stage, courseSlug }: PageProps
                 <DomainChip domain={ncdcDomain(clip) ?? 'knowledge'} long />
               </View>
             ) : null}
-            <Pressable style={styles.course} onPress={() => router.push(`/courses/${courseSlug}`)} accessibilityRole="link">
-              <Text style={styles.courseText} numberOfLines={1}>
-                {`▶ Full subject with ${clip.teacher}`}
-              </Text>
-            </Pressable>
+            {courseSlug ? (
+              <Pressable style={styles.course} onPress={() => router.push(`/courses/${courseSlug}`)} accessibilityRole="link">
+                <Text style={styles.courseText} numberOfLines={1}>
+                  {`▶ Full subject with ${clip.teacher}`}
+                </Text>
+              </Pressable>
+            ) : null}
           </LinearGradient>
           {stage ? null : rail}
         </View>
         {stage ? rail : null}
       </View>
+      {live ? (
+        <ShortCommentsSheet id={clip.id} title={clip.title} visible={reading} onClose={() => setReading(false)} onPosted={() => setComments((n) => n + 1)} leave={leave} />
+      ) : null}
     </View>
   );
 }
 
 interface ViewerProps {
-  clips: readonly ShortEntry[];
+  clips: readonly ShortView[];
   startId: string;
   courseSlug: string;
+  live: boolean;
   onChange: (id: string) => void;
   onClose: () => void;
 }
 
 /** Full-screen Shorts, one at a time: scroll, swipe, the arrow buttons or the arrow keys move between them. */
-export function ShortsViewer({ clips, startId, courseSlug, onChange, onClose }: ViewerProps) {
+export function ShortsViewer({ clips, startId, courseSlug, live, onChange, onClose }: ViewerProps) {
   const { width, height } = useWindowDimensions();
   const stage = width >= STAGE_MIN;
   const insets = useSafeAreaInsets();
-  const list = useRef<ComponentRef<typeof FlatList<ShortEntry>>>(null);
+  const list = useRef<ComponentRef<typeof FlatList<ShortView>>>(null);
   const start = Math.max(0, clips.findIndex((c) => c.id === startId));
   const [index, setIndex] = useState(start);
 
@@ -239,7 +253,9 @@ export function ShortsViewer({ clips, startId, courseSlug, onChange, onClose }: 
           getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
           onViewableItemsChanged={onViewable}
           viewabilityConfig={VIEWABLE}
-          renderItem={({ item, index: i }) => <ShortPage clip={item} active={i === index} width={width} height={height} stage={stage} courseSlug={courseSlug} />}
+          renderItem={({ item, index: i }) => (
+            <ShortPage clip={item} active={i === index} width={width} height={height} stage={stage} courseSlug={courseSlug} live={live} leave={onClose} />
+          )}
         />
         <View style={[styles.top, { top: insets.top + 12 }]} pointerEvents="box-none">
           <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close Shorts">

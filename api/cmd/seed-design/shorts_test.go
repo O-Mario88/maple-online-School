@@ -61,7 +61,31 @@ func TestTheSampleShortsBecomeMapleShorts(t *testing.T) {
 	}
 	for _, invented := range []string{"views", "likes", "comments", "shares", "trending", "Top 10 Algebra Tips"} {
 		if strings.Contains(string(body), invented) {
-			t.Errorf("the sample's made-up counts and trending list are not stored (%s): %s", invented, body)
+			t.Errorf("the counts are brought forward, not stored with the clips, and the trending list is left behind (%s): %s", invented, body)
+		}
+	}
+	if s.CourseSlug != "s3-algebra" {
+		t.Errorf("the course the viewer links to: %q", s.CourseSlug)
+	}
+}
+
+// Edwin, 18 Dec 2026: "Add the view counts, ratings and comments." The sample's figures are what each clip
+// gathered before Maple kept its own records, so they are brought forward; nothing counts shares.
+func TestTheSampleShortsCountsAreBroughtForward(t *testing.T) {
+	forward, err := shortCountsFromExport(publicPagesWith(shortsSample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int64{
+		"views:s1": 1200000, "likes:s1": 34000, "comments:s1": 1200,
+		"views:s2": 980000, "likes:s2": 27000, "comments:s2": 1500,
+	}
+	if len(forward) != len(want) {
+		t.Fatalf("views, likes and comments for each clip, no shares: %v", forward)
+	}
+	for k, v := range want {
+		if forward[k] != v {
+			t.Errorf("%s: want %d, got %d", k, v, forward[k])
 		}
 	}
 }

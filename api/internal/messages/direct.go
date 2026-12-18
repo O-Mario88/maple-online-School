@@ -15,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 )
 
 // Messages from a teacher's page (Edwin, 18 Dec 2026). Anyone signed in writes to the teacher from the page's
@@ -75,7 +76,7 @@ func side(ctx context.Context, q *dbgen.Queries, writer int64, role string, stud
 // WritePage adds the writer's message to their conversation with the teacher behind handle, starting it if
 // need be, and returns the conversation.
 func (s *PostgresStore) WritePage(ctx context.Context, writer identity.User, handle string, in PageMessage) (int64, error) {
-	if reason := unsafe(in.Body); reason != "" {
+	if reason := safety.Check(in.Body); reason != "" {
 		return 0, HeldBack{reason}
 	}
 	tx, err := s.pool.Begin(ctx)

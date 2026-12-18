@@ -14763,7 +14763,7 @@ paths:
   /api/v1/site/shorts/:
     get:
       summary: Maple Shorts (no sign-in), the clips Maple lists with their topics and the page's promises
-      description: "Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order. Nothing counts who watched, liked, commented on or shared a short, so no such figure is sent. Not found until Maple writes the page."
+      description: "Each clip's title, topic, curriculum, level, subject, kind, language, teacher, caption, tint and picture, in Maple's order, with its views, likes and comments (what it gathered before Maple kept records is brought forward). Nothing counts shares. Not found until Maple writes the page."
       security: []
       responses:
         "200":
@@ -14771,6 +14771,91 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SiteShorts" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/shorts/{id}/views/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: Count a view of a short (no sign-in); the viewer sends one each time a short comes on screen
+      security: []
+      responses:
+        "204": { description: Counted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/shorts/{id}/comments/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: A short's comment count and its newest 50 comments (no sign-in)
+      security: []
+      responses:
+        "200":
+          description: The comments, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShortComments" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/shorts/reactions/:
+    get:
+      summary: The shorts the signed-in person liked and disliked
+      responses:
+        "200":
+          description: Their ratings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [liked, disliked]
+                properties:
+                  liked: { type: array, items: { type: string } }
+                  disliked: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/shorts/{id}/reaction/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    put:
+      summary: Like (1), dislike (-1) or take back the rating (0); one rating each
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: integer, enum: [-1, 0, 1] }
+      responses:
+        "200":
+          description: The short's likes and the person's rating now
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [likes, mine]
+                properties:
+                  likes: { type: integer, format: int64 }
+                  mine: { type: integer, enum: [-1, 0, 1] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/shorts/{id}/comments/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: Comment on a short
+      description: "Comments are public and pass the squad chat's safety check: no contact details, outside links or unkind words, at most 500 characters (400 held_back with the reason). Everyone sees only the writer's first name and initial."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, maxLength: 500 }
+      responses:
+        "201":
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShortComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/past-papers/{board}/{subject}/{year}/:
     parameters:
@@ -18870,10 +18955,25 @@ components:
         registrations:
           type: object
           additionalProperties: { type: string, enum: [registered, interested] }
+    ShortComment:
+      type: object
+      required: [id, author, body, at]
+      properties:
+        id: { type: integer, format: int64 }
+        author: { type: string, description: "First name and initial, e.g. Daniel O." }
+        body: { type: string }
+        at: { type: string, format: date-time }
+    ShortComments:
+      type: object
+      required: [count, comments]
+      properties:
+        count: { type: integer, format: int64, description: "Every comment, those brought forward included" }
+        comments: { type: array, items: { $ref: "#/components/schemas/ShortComment" } }
     SiteShorts:
       type: object
-      required: [topics, promises, hero_photo_url, clips]
+      required: [course_slug, topics, promises, hero_photo_url, clips]
       properties:
+        course_slug: { type: string, description: "The course the viewer's Full subject link opens; empty hides it" }
         topics: { type: array, items: { type: string }, description: "The topic chips; the first is For You, which shows every clip" }
         promises: { type: array, items: { type: string } }
         hero_photo_url: { type: string, nullable: true }
@@ -18881,7 +18981,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, title, topic, board, level, subject, type, language, teacher, teacher_title, meta, caption, tint, emoji, description, tags, photo_url]
+            required: [id, title, topic, board, level, subject, type, language, teacher, teacher_title, meta, caption, tint, emoji, description, tags, photo_url, views, likes, comments]
             properties:
               id: { type: string }
               title: { type: string }
@@ -18906,6 +19006,9 @@ components:
               description: { type: string }
               tags: { type: array, items: { type: string } }
               photo_url: { type: string, nullable: true }
+              views: { type: integer, format: int64 }
+              likes: { type: integer, format: int64 }
+              comments: { type: integer, format: int64 }
     SiteHelp:
       type: object
       required: [topics]
