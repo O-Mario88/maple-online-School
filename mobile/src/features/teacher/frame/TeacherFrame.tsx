@@ -1,5 +1,5 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { type ReactNode, useCallback } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -10,6 +10,9 @@ import { useClasses } from '@/lib/school/queries';
 import { useSwitcher } from '@/lib/switcher-context';
 import type { TeacherDest } from '@/lib/teacher-home';
 import { openMenuPage } from '@/lib/menu-nav';
+import { hiddenInWorkspace } from '@/lib/navigation';
+import { analyticsTarget } from '@/lib/teacher-workspace';
+import { useChosenWorkspace } from '@/components/shell/use-teacher-menu';
 
 import { BLUE, BODY, INK, LINE, RED } from './TeacherParts';
 import { Maple } from '@/constants/maple';
@@ -21,30 +24,39 @@ import { Overlay } from '@/constants/palette';
 /** The teacher top bar's height at the designs' scale. */
 export const TEACHER_BAR_HEIGHT = 62;
 
-/** Follows a teacher link. "analytics" opens the first class's learners view, or Classes when there is none yet. */
+/**
+ * Follows a teacher link. "analytics" needs one class of the chosen workspace: it opens that class's learners view,
+ * the Students page to choose among several, or Classes (with its empty state) when the workspace has none.
+ */
 export function useTeacherGo(): (dest: TeacherDest) => void {
   const classes = useClasses();
-  const first = classes.data?.[0];
+  const target = analyticsTarget(classes.data, useChosenWorkspace());
   return useCallback(
     (dest: TeacherDest) => {
       if (dest !== 'analytics') {
         openMenuPage(dest);
         return;
       }
-      if (first) router.push({ pathname: '/learners/[id]', params: { id: String(first.id), title: first.title } });
-      else router.push('/learn/live');
+      if (target.kind === 'class') router.push({ pathname: '/learners/[id]', params: { id: String(target.id), title: target.title } });
+      else openMenuPage(target.kind === 'choose' ? ('/teach/learners' as Href) : '/teach/class-spaces');
     },
-    [first],
+    [target],
   );
+}
+
+/** A teacher design's own menu entries without those the chosen workspace leaves out (personal commerce in a school). */
+function useWorkspaceItems<T extends { go: TeacherDest }>(items: readonly T[]): readonly T[] {
+  const workspace = useChosenWorkspace();
+  return items.filter((i) => typeof i.go !== 'string' || !hiddenInWorkspace(i.go, workspace));
 }
 
 export type TopTab = 'Home' | 'Classes' | 'Students' | 'Assignments' | 'Library' | 'Analytics' | 'Earnings' | 'Studio' | 'Calendar' | 'Live';
 
 const TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
-  { label: 'Classes', icon: 'book', go: '/learn/live' },
+  { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
   { label: 'Library', icon: 'folder', go: '/teach/library' as TeacherDest },
   { label: 'Analytics', icon: 'chart', go: 'analytics' },
   { label: 'Earnings', icon: 'wallet', go: '/teach/earnings' },
@@ -53,9 +65,9 @@ const TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
 
 const CALENDAR_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
-  { label: 'Classes', icon: 'book', go: '/learn/live' },
+  { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
   { label: 'Studio', icon: 'sparkle', go: '/teach/studio' },
   { label: 'Calendar', icon: 'calendar', go: '/teach/calendar' },
   { label: 'Library', icon: 'folder', go: '/teach/library' as TeacherDest },
@@ -67,7 +79,7 @@ const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] =
   { label: 'Home', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
   { label: 'Studio', icon: 'sparkle', go: '/teach/studio' },
   { label: 'Calendar', icon: 'calendar', go: '/teach/calendar' },
   { label: 'Live', icon: 'screen', go: '/teach/host' },
@@ -119,12 +131,13 @@ export function TeacherTopBar({
 }) {
   const go = useTeacherGo();
   const switcher = useSwitcher();
-  const tabs =
+  const tabs = useWorkspaceItems(
     tabsVariant === 'live'
       ? LIVE_TABS
       : tabsVariant === 'calendar' || active === 'Calendar'
         ? CALENDAR_TABS
-        : TABS;
+        : TABS,
+  );
   return (
     <View style={styles.bar}>
       <Logo />
@@ -194,8 +207,9 @@ interface SideNavProps {
 }
 
 /** The left menu each teacher reference draws, with an optional heading and footer cards. */
-export function TeacherSideNav({ title, items, active, onItem, dense = false, children }: SideNavProps) {
+export function TeacherSideNav({ title, items: all, active, onItem, dense = false, children }: SideNavProps) {
   const go = useTeacherGo();
+  const items = useWorkspaceItems(all);
   const pick = (n: SideItem) => {
     if (!onItem?.(n)) go(n.go);
   };
@@ -234,7 +248,7 @@ const TEACHER_MAIN_NAV: readonly SideItem[] = [
   { label: 'Dashboard', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
   { label: 'Calendar', icon: 'calendar', go: '/teach/calendar' },
   { label: 'Live', icon: 'screen', go: '/teach/host' },
   { label: 'Analytics', icon: 'chart', go: 'analytics' },
@@ -261,6 +275,8 @@ export function TeacherGrowSideNav({
   children?: ReactNode;
 }) {
   const go = useTeacherGo();
+  const mainItems = useWorkspaceItems(TEACHER_MAIN_NAV);
+  const shownGrowItems = useWorkspaceItems(growItems);
   const renderList = (items: readonly SideItem[]) =>
     items.map((n) => {
       const on = n.label === active;
@@ -282,10 +298,10 @@ export function TeacherGrowSideNav({
   return (
     <View style={styles.growSide}>
       <Text style={styles.growHeading}>Teacher</Text>
-      <View style={styles.growList}>{renderList(TEACHER_MAIN_NAV)}</View>
+      <View style={styles.growList}>{renderList(mainItems)}</View>
       <View style={styles.growDivider} />
       <Text style={styles.growHeading}>Grow & Share</Text>
-      <View style={styles.growList}>{renderList(growItems)}</View>
+      <View style={styles.growList}>{renderList(shownGrowItems)}</View>
       <View style={styles.flex} />
       {children}
     </View>

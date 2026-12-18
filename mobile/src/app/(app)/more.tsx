@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
 import { Badge, Banner, Body, Button, Card, ErrorText, Field, Row, Screen } from '@/components/ui';
 import { Spacing, type Theme, Type } from '@/constants/theme';
 import { typedCode, useApproveCode } from '@/features/auth/quick/quick-api';
@@ -25,8 +26,7 @@ import {
 import { useStyles } from '@/hooks/use-styles';
 import { useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA } from '@/lib/mock';
-import { forWorkspace, navFor, PORTAL_LABELS, tabBar } from '@/lib/navigation';
-import { teacherWorkspace } from '@/lib/teacher-workspace';
+import { PORTAL_LABELS, tabBar } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 
 /** A signed-in phone signs a shared computer in: it types the code the computer shows (/qr-sign-in). */
@@ -209,14 +209,14 @@ function SchoolAdminMoreMenu() {
 /** On phones: everything in the portal's menu that the tab bar can't fit. */
 export default function MoreScreen() {
   const { portal } = usePortal();
+  // A teacher's list keeps to the workspace they chose and what their roles there carry, like the menu.
+  const all = useOptionalPortalMenu(portal);
   if (portal === 'command') {
     return <CommandAdminMoreMenu />;
   }
   if (portal === 'school') {
     return <SchoolAdminMoreMenu />;
   }
-  // A teacher's list keeps to the workspace they chose, like the menu.
-  const all = forWorkspace(navFor(portal, DESIGN_DATA), portal === 'teacher' ? teacherWorkspace() : null);
   const { tabs } = tabBar(all);
   const rest = all.filter((i) => !tabs.includes(i));
   return (

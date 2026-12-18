@@ -1,4 +1,4 @@
-import { activeKey, forWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, forWorkspace, hiddenInWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -435,5 +435,47 @@ describe('the teacher menu in a workspace', () => {
 
   it('shows everything before a workspace is chosen, as before', () => {
     expect(keys(null)).toEqual(navFor('teacher', true).map((i) => i.key));
+  });
+});
+
+describe("the teacher menu follows what the teacher's roles at the chosen school carry", () => {
+  const ALL = ['classes.read', 'attendance.record', 'assignments.grade', 'learners.read', 'live.host', 'resources.author'];
+  const keys = (workspace: string | null, caps: readonly string[] | null) =>
+    forWorkspace(navFor('teacher', true), workspace, caps).map((i) => i.key);
+
+  it("a class's own teacher keeps the whole school menu, so the approved design is unchanged", () => {
+    expect(keys('7', ALL)).toEqual(keys('7', null));
+  });
+
+  it('a counsellor sees Students but not Classes, Assignments, Attendance or the authoring tools', () => {
+    const shown = keys('7', ['learners.read']);
+    expect(shown).toEqual(expect.arrayContaining(['home', 'learners-heatmap', 'messages', 'library']));
+    for (const hidden of ['lessons', 'grading', 'attendance-register', 'course-editor', 'studio', 'shorts-creator', 'host']) {
+      expect(shown).not.toContain(hidden);
+    }
+  });
+
+  it('staff who teach nothing there keep only the shared pages', () => {
+    expect(keys('7', [])).toEqual(expect.arrayContaining(['home', 'messages', 'library', 'curriculum']));
+    expect(keys('7', [])).not.toContain('grading');
+  });
+
+  it('capabilities never narrow the personal workspace, nor a menu not chosen yet', () => {
+    expect(keys('personal', [])).toEqual(keys('personal', null));
+    expect(keys(null, [])).toEqual(keys(null, null));
+  });
+});
+
+describe("the teacher designs' own menus keep personal commerce out of a school's workspace", () => {
+  it('hides Storefront and Earnings links (and the storefront pages behind Published Subjects) in a school', () => {
+    expect(hiddenInWorkspace('/teach/storefront', '7')).toBe(true);
+    expect(hiddenInWorkspace('/teach/earnings', '7')).toBe(true);
+    expect(hiddenInWorkspace('/teach/library', '7')).toBe(false);
+    expect(hiddenInWorkspace('analytics', '7')).toBe(false);
+  });
+
+  it('keeps them for independent tutoring and before a workspace is chosen', () => {
+    expect(hiddenInWorkspace('/teach/storefront', 'personal')).toBe(false);
+    expect(hiddenInWorkspace('/teach/earnings', null)).toBe(false);
   });
 });

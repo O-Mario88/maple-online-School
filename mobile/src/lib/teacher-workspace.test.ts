@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
-import { openTeacherWorkspace, setTeacherWorkspace, subscribeTeacherWorkspace, teacherWorkspace, withTeacherWorkspace, WORKSPACE_HEADER, workspaceName, workspaceToOpen } from './teacher-workspace';
+import { analyticsTarget, openTeacherWorkspace, setTeacherWorkspace, workspaceCapabilities, subscribeTeacherWorkspace, teacherWorkspace, withTeacherWorkspace, WORKSPACE_HEADER, workspaceName, workspaceToOpen } from './teacher-workspace';
 
 const API = 'http://localhost:8000';
 
@@ -65,8 +65,40 @@ describe('opening a workspace', () => {
     expect(teacherWorkspace()).toBe('personal');
     expect(client.getQueryState(['me'])?.isInvalidated).toBe(false);
     expect(client.getQueryState(['teacher', 'workspaces'])?.isInvalidated).toBe(false);
-    expect(client.getQueryState(['teacher', 'home'])?.isInvalidated).toBe(true);
+    expect(client.getQueryData(['teacher', 'home'])).toBeUndefined();
     client.clear();
+  });
+
+  test("the last school's rows and counts are cleared, not left showing while the new school loads", async () => {
+    const client = new QueryClient();
+    client.setQueryData(['teacher', 'class-spaces'], ['Lakeview O-Level Mathematics']);
+    client.setQueryData(['navigation', 'institution_teacher', 9], { badges: { ungraded: 4 } });
+    await openTeacherWorkspace(client, '10');
+    expect(client.getQueryData(['teacher', 'class-spaces'])).toBeUndefined();
+    expect(client.getQueryData(['navigation', 'institution_teacher', 9])).toBeUndefined();
+    client.clear();
+  });
+});
+
+describe("the chosen school's capabilities", () => {
+  const list = {
+    personal: true,
+    schools: [
+      { id: 9, name: 'Lakeview', capabilities: ['learners.read'] },
+      { id: 10, name: 'Kampala Hill', capabilities: ['classes.read', 'assignments.grade'] },
+    ],
+  };
+
+  test("are the chosen school's own", () => {
+    expect(workspaceCapabilities(list, '10')).toEqual(['classes.read', 'assignments.grade']);
+    expect(workspaceCapabilities(list, '9')).toEqual(['learners.read']);
+  });
+
+  test('are unknown for personal teaching, no choice, an unloaded list or a school not in it', () => {
+    expect(workspaceCapabilities(list, 'personal')).toBeNull();
+    expect(workspaceCapabilities(list, null)).toBeNull();
+    expect(workspaceCapabilities(undefined, '9')).toBeNull();
+    expect(workspaceCapabilities(list, '11')).toBeNull();
   });
 });
 
@@ -118,5 +150,27 @@ describe('the name of the workspace', () => {
     expect(workspaceName(undefined, '7')).toBeNull();
     expect(workspaceName(workspaces, null)).toBeNull();
     expect(workspaceName(workspaces, '99')).toBeNull();
+  });
+});
+
+describe('where class analytics opens', () => {
+  const lakeview = { id: 3, title: 'O-Level Mathematics', institution: 9 };
+  const kampala = { id: 4, title: 'O-Level Mathematics', institution: 10 };
+  const kampalaS2 = { id: 5, title: 'S2 Physics', institution: 10 };
+
+  test("a school's one class opens straight away, never the same-named class at another school", () => {
+    expect(analyticsTarget([lakeview, kampala], '10')).toEqual({ kind: 'class', id: 4, title: 'O-Level Mathematics' });
+    expect(analyticsTarget([kampala, lakeview], '9')).toEqual({ kind: 'class', id: 3, title: 'O-Level Mathematics' });
+  });
+
+  test('several classes ask the teacher to choose one', () => {
+    expect(analyticsTarget([lakeview, kampala, kampalaS2], '10')).toEqual({ kind: 'choose' });
+    expect(analyticsTarget([lakeview, kampala], null)).toEqual({ kind: 'choose' });
+  });
+
+  test('no class in the workspace, or personal teaching, shows the empty classes page', () => {
+    expect(analyticsTarget([lakeview], '10')).toEqual({ kind: 'none' });
+    expect(analyticsTarget([lakeview], 'personal')).toEqual({ kind: 'none' });
+    expect(analyticsTarget(undefined, '10')).toEqual({ kind: 'none' });
   });
 });

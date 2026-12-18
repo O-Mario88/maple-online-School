@@ -204,6 +204,8 @@ const school: FeedFrame = {
   promos: [{ kind: 'promo', title: 'Grow Your School’s Reach', body: 'Showcase programs, achievements, facilities, and admissions to the right audience.', action: 'Create a Post', art: img.campus, icon: 'megaphone' }],
 };
 
+// Teacher links follow the institution teacher proposal (15 Dec 2026): My Classes opens the class hub, Assignments the
+// assignments hub (creating one is an action there), and staff are never sent to the learners' school browser.
 const teacher: FeedFrame = {
   role: 'teacher',
   nav: [
@@ -217,15 +219,15 @@ const teacher: FeedFrame = {
         ['collaborations', 'Collaborations', 'people', '/network/teaching'],
         ['pd', 'Professional Development', 'chart', '/network/teaching'],
         ['events', 'Events & Webinars', 'calendar', '/teach/calendar'],
-        ['opportunities', 'Opportunities', 'calendar', '/learn/schools'],
+        ['opportunities', 'Opportunities', 'calendar', '/network'],
       ]),
     },
     {
       title: 'MY TEACHING SPACE',
       items: nav([
         ['my-school', 'My School', 'building', MY_SCHOOL],
-        ['my-classes', 'My Classes', 'people', '/network/teaching'],
-        ['assignments', 'Assignments', 'clipboard', '/teach/assignments/new'],
+        ['my-classes', 'My Classes', 'people', '/teach/class-spaces'],
+        ['assignments', 'Assignments', 'clipboard', '/teach/assignments'],
         ['analytics', 'Learning Analytics', 'chart', '/teach/grading'],
         ['saved', 'Saved', 'bookmark', '/network'],
       ]),
@@ -280,14 +282,14 @@ const teacherSpace: FeedFrame = {
     {
       items: nav([
         ['home', 'Home', 'home', '/network/teaching'],
-        ['classes', 'My Classes', 'people', '/teach/learners'],
+        ['classes', 'My Classes', 'people', '/teach/class-spaces'],
         ['qa', 'Q&A with Learners', 'help', '/network/teaching', 12],
-        ['projects', 'Projects & Assignments', 'clipboard', '/teach/assignments/new'],
+        ['projects', 'Projects & Assignments', 'clipboard', '/teach/assignments'],
         ['ideas', 'Teaching Ideas', 'sparkle', '/network'],
         ['resources', 'Resources Library', 'book', '/teach/library'],
         ['collaborations', 'Collaborations', 'people', '/network'],
         ['pd', 'Professional Development', 'chart', '/network'],
-        ['opportunities', 'Teaching Opportunities', 'briefcase', '/learn/schools'],
+        ['opportunities', 'Teaching Opportunities', 'briefcase', '/network'],
         ['events', 'Events', 'calendar', '/teach/calendar'],
         ['messages', 'Messages', 'chat', '/messages'],
       ]),

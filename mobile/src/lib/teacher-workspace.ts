@@ -36,8 +36,17 @@ export function subscribeTeacherWorkspace(heard: () => void): () => void {
 
 /** The schools a teacher works at, as GET /api/v1/teacher/workspaces/ lists them. */
 interface WorkspaceList {
-  schools: readonly { id: number; name: string }[];
+  schools: readonly { id: number; name: string; capabilities?: readonly string[] }[];
   personal: boolean;
+}
+
+/**
+ * What the teacher's roles at the chosen school let them do there, for the menu; null when that isn't a question
+ * (personal teaching, nothing chosen) or isn't known yet. The API still checks every record itself.
+ */
+export function workspaceCapabilities(list: WorkspaceList | undefined, chosen: string | null): readonly string[] | null {
+  if (!list || chosen === null || chosen === 'personal') return null;
+  return list.schools.find((s) => String(s.id) === chosen)?.capabilities ?? null;
 }
 
 export const PERSONAL_WORKSPACE_NAME = 'Independent Tutor';
@@ -64,12 +73,13 @@ const belongsToWorkspace = (q: Query) => q.queryKey[0] !== 'me' && !(q.queryKey[
 
 /**
  * Opens a workspace and has every page load again for it. A request still under way was sent for the old
- * workspace, and React Query would hand its answer to the reload, so it is called off first.
+ * workspace, and React Query would hand its answer to the reload, so it is called off first. The old workspace's
+ * rows and counts are then dropped, not kept on screen while the new school loads.
  */
 export async function openTeacherWorkspace(client: QueryClient, workspace: string): Promise<void> {
   setTeacherWorkspace(workspace);
   await client.cancelQueries({ predicate: belongsToWorkspace });
-  await client.invalidateQueries({ predicate: belongsToWorkspace });
+  await client.resetQueries({ predicate: belongsToWorkspace });
 }
 
 /**
@@ -80,4 +90,22 @@ export function workspaceToOpen(chosen: string | null, available: readonly strin
   if (available.length === 0) return null;
   if (chosen !== null && available.includes(chosen)) return null;
   return available[0];
+}
+
+/** Where a teacher's Analytics link goes: one authorised class, a choice among several, or none at all. */
+export type AnalyticsTarget = { kind: 'class'; id: number; title: string } | { kind: 'choose' } | { kind: 'none' };
+
+/**
+ * Class analytics needs one explicit class (the institution teacher proposal, 15 Dec 2026), never "the first class
+ * found": in a school's workspace only that school's classes count, personal teaching has no school class, and with
+ * several the teacher chooses.
+ */
+export function analyticsTarget(
+  classes: readonly { id: number; title: string; institution: number }[] | undefined,
+  workspace: string | null,
+): AnalyticsTarget {
+  if (!classes || workspace === 'personal') return { kind: 'none' };
+  const here = workspace === null ? classes : classes.filter((c) => String(c.institution) === workspace);
+  if (here.length === 1) return { kind: 'class', id: here[0].id, title: here[0].title };
+  return here.length === 0 ? { kind: 'none' } : { kind: 'choose' };
 }

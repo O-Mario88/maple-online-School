@@ -29,7 +29,7 @@ describe('the role switcher cards', () => {
 });
 
 describe("a teacher's workspaces in the switcher", () => {
-  const schools = { schools: [{ id: 1, name: 'Lakeview International School', roles: ['subject_teacher'] }, { id: 2, name: 'Kampala Hill School', roles: ['subject_teacher'] }], personal: true };
+  const schools = { schools: [{ id: 1, name: 'Lakeview International School', roles: ['subject_teacher'], capabilities: [] }, { id: 2, name: 'Kampala Hill School', roles: ['subject_teacher'], capabilities: [] }], personal: true };
 
   test("each school is a School Teacher card named after it, then the Independent Tutor card", () => {
     const modes = modesFrom(['learner', 'teacher'], designed, schools);

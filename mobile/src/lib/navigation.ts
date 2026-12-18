@@ -50,7 +50,15 @@ export interface NavItem {
   tab?: number;
   /** Shown only in the teacher's personal (independent tutor) workspace, such as Storefront and Earnings. */
   personalOnly?: boolean;
+  /**
+   * In a school's workspace, the teaching capability the teacher's roles there must carry for the item to show
+   * (GET /api/v1/teacher/workspaces/; api/internal/teacherscope/capabilities.go). A class's own teacher carries them all.
+   */
+  needs?: TeacherCapability;
 }
+
+/** What a teacher's roles at one school let them do there (the Go API's teacherscope capabilities). */
+export type TeacherCapability = 'classes.read' | 'attendance.record' | 'assignments.grade' | 'learners.read' | 'live.host' | 'resources.author';
 
 // Matches the Go API's roles: Leaders, Finance and Staff.
 const SCHOOL_ROLES = new Set(['headteacher', 'deputy', 'dos', 'exam_officer', 'ict_admin', 'registrar']);
@@ -128,26 +136,32 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   ],
   teacher: [
     tab(1, home),
-    tab(2, { ...item('lessons', 'Classes', '/teach/class-spaces', 'live'), short: 'Classes', also: ['/teach/class-spaces', '/learn/live', '/learn/lessons'] }),
+    tab(2, {
+      ...item('lessons', 'Classes', '/teach/class-spaces', 'live'),
+      short: 'Classes',
+      also: ['/teach/class-spaces', '/learn/live', '/learn/lessons'],
+      needs: 'classes.read',
+    }),
     tab(3, {
       ...item('grading', 'Assignments', '/teach/assignments', 'clipboard'),
       short: 'Assignments',
       also: ['/teach/assignments', '/teach/assignments/new', '/teach/grading', '/new-assignment'],
+      needs: 'assignments.grade',
     }),
     tab(4, { ...messages, short: 'Messages' }),
     { ...item('library', 'Library', '/teach/library', 'library'), also: ['/teach/library', '/learn/library', '/learn/past-papers'] },
     { ...item('calendar', 'Schedule', '/teach/calendar', 'calendar'), also: ['/teach/calendar', '/teach/new-session'] },
-    { ...item('learners-heatmap', 'Students', '/teach/learners', 'people'), also: ['/learners'] },
+    { ...item('learners-heatmap', 'Students', '/teach/learners', 'people'), also: ['/learners'], needs: 'learners.read' },
     ...inGroup('More', [
       curriculum,
       { ...item('storefront', 'Storefront', '/teach/storefront', 'person'), personalOnly: true },
       { ...item('earnings', 'Earnings', '/teach/earnings', 'wallet'), personalOnly: true },
       item('verification', 'Verification', '/teach/verification', 'check'),
-      item('attendance-register', 'Attendance', '/teach/attendance', 'calendar'),
-      item('course-editor', 'Subject builder', '/teach/course-editor', 'book'),
-      item('host', 'Live host', '/teach/host', 'live'),
-      item('studio', 'AI studio', '/teach/studio', 'sparkle'),
-      item('shorts-creator', 'Shorts creator', '/teach/shorts', 'play'),
+      { ...item('attendance-register', 'Attendance', '/teach/attendance', 'calendar'), needs: 'attendance.record' },
+      { ...item('course-editor', 'Subject builder', '/teach/course-editor', 'book'), needs: 'resources.author' },
+      { ...item('host', 'Live host', '/teach/host', 'live'), needs: 'live.host' },
+      { ...item('studio', 'AI studio', '/teach/studio', 'sparkle'), needs: 'resources.author' },
+      { ...item('shorts-creator', 'Shorts creator', '/teach/shorts', 'play'), needs: 'resources.author' },
       item('teacher-network', 'School Network', '/network/teaching', 'globe'),
       pricing,
     ]),
@@ -233,10 +247,24 @@ export function topBarSplit(items: readonly NavItem[], slots: number): { tabs: N
 /**
  * A teacher's menu for the workspace they chose (Edwin's proposal, section 10): a school's workspace leaves out the
  * personal commercial tools, which stay in the independent tutor workspace. Before one is chosen, everything shows.
+ * With the school's capabilities (the institution teacher proposal, 15 Dec 2026), only the tools its roles carry show.
  */
-export function forWorkspace(items: readonly NavItem[], workspace: string | null): readonly NavItem[] {
+export function forWorkspace(items: readonly NavItem[], workspace: string | null, capabilities: readonly string[] | null = null): readonly NavItem[] {
   if (workspace === null || workspace === 'personal') return items;
-  return items.filter((i) => !i.personalOnly);
+  // In a school, also leave out the tools the teacher's roles there don't carry, once those are known.
+  return items.filter((i) => !i.personalOnly && (capabilities === null || i.needs === undefined || capabilities.includes(i.needs)));
+}
+
+/** Where the teacher menu's personal-only items go (Storefront, Earnings). */
+const PERSONAL_ONLY_HREFS: ReadonlySet<string> = new Set(MENUS.teacher.filter((i) => i.personalOnly).map((i) => i.href));
+
+/**
+ * Whether a teacher design's own link (a top bar tab, a side menu entry) is left out in the chosen workspace: the same
+ * rule as forWorkspace, so the designs' menus never offer a personal storefront or earnings while working for a school.
+ */
+export function hiddenInWorkspace(dest: string, workspace: string | null): boolean {
+  if (workspace === null || workspace === 'personal') return false;
+  return PERSONAL_ONLY_HREFS.has(dest.split('?')[0]);
 }
 
 export function onlyAllowed(items: readonly NavItem[], may: (href: string) => boolean): NavItem[] {

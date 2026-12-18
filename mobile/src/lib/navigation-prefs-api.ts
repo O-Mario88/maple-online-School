@@ -11,6 +11,9 @@ import { DESIGN_DATA } from '@/lib/mock';
 
 export type SidebarScope = 'command' | 'school';
 
+/** A school teacher's menu at one school (api/internal/account/teacher_sidebar.go). */
+export const TEACHER_SIDEBAR_SCOPE = 'institution_teacher';
+
 export interface SidebarHealthPayload {
   status: 'healthy' | 'degraded' | 'unavailable';
   summary: string;
@@ -33,6 +36,9 @@ export interface SidebarNavigationPayload {
   health?: SidebarHealthPayload;
   badges?: Record<string, number>;
   school_context?: SidebarSchoolContextPayload;
+  /** institution_teacher only: what the teacher's roles at the school carry, and the preferences' revision. */
+  capabilities?: string[];
+  revision?: number;
 }
 
 function isLiveApiEnabled(): boolean {
@@ -104,4 +110,39 @@ export function scheduleSidebarNavigationSave(
     delete saveTimers[scope];
     void saveSidebarNavigation(scope, collapsed, activeGroups);
   }, 250);
+}
+
+/** The teacher menu's writable state: nothing else is accepted. */
+export interface TeacherSidebarPrefs {
+  collapsed: boolean;
+  expanded_groups: string[];
+}
+
+/** A read of a school teacher's menu, or (with prefs) a save against the revision last read. */
+export function teacherSidebarRequest(base: string, school: number, prefs?: TeacherSidebarPrefs, revision?: number): Request {
+  const url = `${base}/api/v1/navigation/sidebar/${TEACHER_SIDEBAR_SCOPE}/?institution_id=${school}`;
+  if (!prefs) return new Request(url, { method: 'GET', headers: { Accept: 'application/json' } });
+  return new Request(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'If-Match': `"${revision ?? 0}"` },
+    body: JSON.stringify(prefs),
+  });
+}
+
+/** Loads a school teacher's menu state; throws so the caller keeps its defaults on failure. */
+export async function fetchTeacherSidebar(school: number): Promise<SidebarNavigationPayload> {
+  const res = await session.fetch(teacherSidebarRequest(API_URL, school));
+  if (!res.ok) throw new Error(`Could not load your menu (${res.status}).`);
+  return (await res.json()) as SidebarNavigationPayload;
+}
+
+/**
+ * Saves a school teacher's menu state against the revision last read. Returns the saved state, or 'stale' when
+ * another device saved first (412): the caller reloads and shows the last confirmed state.
+ */
+export async function saveTeacherSidebar(school: number, prefs: TeacherSidebarPrefs, revision: number): Promise<SidebarNavigationPayload | 'stale'> {
+  const res = await session.fetch(teacherSidebarRequest(API_URL, school, prefs, revision));
+  if (res.status === 412) return 'stale';
+  if (!res.ok) throw new Error(`Could not save your menu (${res.status}).`);
+  return (await res.json()) as SidebarNavigationPayload;
 }
