@@ -283,8 +283,9 @@ func (s *seeder) seedMemberships() error {
 	if err != nil {
 		return err
 	}
-	for _, school := range s.schools {
-		if err := s.member(head, school, "headteacher"); err != nil {
+	// In the schools' order, not the map's, so the first school is the head's first membership on every seed.
+	for _, fakeID := range schoolOrder() {
+		if err := s.member(head, s.schools[fakeID], "headteacher"); err != nil {
 			return err
 		}
 	}
