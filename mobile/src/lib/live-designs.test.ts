@@ -1,6 +1,29 @@
 import { isLiveDesign } from './live-designs';
 
+const COMMAND_DESIGNED = [
+  '/command/overview',
+  '/command/ops',
+  '/command/alignment',
+  '/command/communications',
+  '/command/communications/announcements',
+  '/command/communications/broadcasts',
+  '/command/security',
+  '/command/security/audit-logs',
+  '/command/security/data-requests',
+  '/command/security/support',
+  '/command/finance/accounting',
+  '/command/finance/revenue-recognition',
+  '/command/finance/forecast',
+  '/command/finance/profitability',
+  '/command/finance/receivables',
+  '/command/finance/reports',
+];
+
 describe('isLiveDesign', () => {
+  it.each(COMMAND_DESIGNED)('lets the Command page %s draw only its own designed frame', (path) => {
+    expect(isLiveDesign(path)).toBe(true);
+  });
+
   it('is true for designed pages that run on real data, so the shell lets them draw their own frame', () => {
     expect(isLiveDesign('/admin/academics')).toBe(true);
   });
