@@ -34,6 +34,10 @@ export interface ApiAnnouncementsPage {
   totals: Record<string, number>;
   audience_sizes: Record<string, number>;
   ranges: string[];
+  /** The users the published announcements reached. */
+  figures: { reach: number };
+  /** Each tile's change on last month, in whole percent. */
+  changes: { all: number; published: number; scheduled: number };
 }
 
 export interface ApiBroadcast {
@@ -59,6 +63,23 @@ export interface ApiBroadcastsPage {
   schools: string[];
   templates: { title: string; content: string }[];
   ranges: string[];
+  /** Messages sent across every channel, and the open and click rates in whole percent. */
+  figures: { messages: number; open_rate: number; click_rate: number };
+  /** Each tile's change on last month, in whole percent. */
+  changes: { all: number; messages: number; open_rate: number; click_rate: number };
+}
+
+/** A tile's change as the design writes it ("42%", turned down for a fall); none when nothing changed. */
+function change(pct: number | undefined): Pick<Kpi, 'delta' | 'down'> {
+  if (!pct) return {};
+  return pct < 0 ? { delta: `${Math.abs(pct)}%`, down: true } : { delta: `${pct}%` };
+}
+
+/** A count as the tile writes it: "1.2M", "42.6K" or "860". */
+function shortCount(n: number): string {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1e4) return `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
+  return n.toLocaleString('en-US');
 }
 
 function resolveAsset(path: string, apiBase: string): string {
@@ -106,10 +127,10 @@ export function announcementsBooks(api: ApiAnnouncementsPage, apiBase: string): 
   };
 
   const announcementStats: readonly Kpi[] = [
-    { label: 'Total Announcements', value: String(totals.all), delta: '42%', caption: 'vs. last month', icon: 'megaphone', tone: 'blue' },
-    { label: 'Published', value: String(totals.Published), delta: '28%', caption: 'reach 42,560 users', icon: 'send', tone: 'green' },
+    { label: 'Total Announcements', value: String(totals.all), ...change(api.changes?.all), caption: 'vs. last month', icon: 'megaphone', tone: 'blue' },
+    { label: 'Published', value: String(totals.Published), ...change(api.changes?.published), caption: `reach ${(api.figures?.reach ?? 0).toLocaleString('en-US')} users`, icon: 'send', tone: 'green' },
     { label: 'Drafts', value: String(totals.Draft), caption: 'not published', icon: 'edit', tone: 'grey' },
-    { label: 'Scheduled', value: String(totals.Scheduled), delta: '100%', caption: 'upcoming releases', icon: 'clock', tone: 'grey' },
+    { label: 'Scheduled', value: String(totals.Scheduled), ...change(api.changes?.scheduled), caption: 'upcoming releases', icon: 'clock', tone: 'grey' },
   ];
 
   const comms: AnnouncementsComms = {
@@ -151,10 +172,10 @@ export function broadcastsBooks(api: ApiBroadcastsPage, apiBase: string): { comm
   };
 
   const broadcastStats: readonly Kpi[] = [
-    { label: 'Total Broadcasts', value: String(totals.all), delta: '28%', caption: 'vs. last month', icon: 'send', tone: 'green' },
-    { label: 'Messages Sent', value: '1.2M', delta: '42%', caption: 'across all channels', icon: 'people', tone: 'orange' },
-    { label: 'Average Open Rate', value: '86%', delta: '12%', caption: 'vs. last month', icon: 'chart', tone: 'blue' },
-    { label: 'Click Rate', value: '24%', delta: '8%', caption: 'vs. last month', icon: 'link', tone: 'blue' },
+    { label: 'Total Broadcasts', value: String(totals.all), ...change(api.changes?.all), caption: 'vs. last month', icon: 'send', tone: 'green' },
+    { label: 'Messages Sent', value: shortCount(api.figures?.messages ?? 0), ...change(api.changes?.messages), caption: 'across all channels', icon: 'people', tone: 'orange' },
+    { label: 'Average Open Rate', value: `${api.figures?.open_rate ?? 0}%`, ...change(api.changes?.open_rate), caption: 'vs. last month', icon: 'chart', tone: 'blue' },
+    { label: 'Click Rate', value: `${api.figures?.click_rate ?? 0}%`, ...change(api.changes?.click_rate), caption: 'vs. last month', icon: 'link', tone: 'blue' },
   ];
 
   const comms: BroadcastsComms = {

@@ -33,3 +33,22 @@ func TestCommsPublishFromExport(t *testing.T) {
 		t.Fatalf("unexpected templates/audienceSizes: %+v / %+v", seed.templates, seed.audienceSizes)
 	}
 }
+
+// The earlier deliveries brought forward make the Broadcasts tiles the design shows: 1.2M messages sent, an 86%
+// open rate and a 24% click rate, whatever the sample rows add.
+func TestBroadcastsBroughtForwardGiveTheDesignsTiles(t *testing.T) {
+	n := func(v int) *int { return &v }
+	rows := []bcSeed{
+		{Channels: []string{"Email", "SMS"}, Reach: n(10_000), Open: n(90), Click: n(30)},
+		{Channels: []string{"Email"}, Reach: n(5_001), Open: n(81), Click: n(19)},
+		{Channels: []string{"SMS"}},
+	}
+	bf := broadcastsBroughtForward(rows)
+	messages := int64(25_001) + bf["messages"]
+	reach := int64(15_001) + bf["reach"]
+	opens := int64(9_000+4_051) + bf["opens"]
+	clicks := int64(3_000+950) + bf["clicks"]
+	if messages != 1_200_000 || reach != 300_000 || opens*100 != 86*reach || clicks*100 != 24*reach {
+		t.Fatalf("messages %d, reach %d, opens %d, clicks %d", messages, reach, opens, clicks)
+	}
+}
