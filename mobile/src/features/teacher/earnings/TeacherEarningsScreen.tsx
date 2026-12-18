@@ -1659,11 +1659,16 @@ function EarningsBoard({
                 <Icon name="chart" size={16} color={Maple.blue} />
                 <Type role="cardTitle">Term Earnings Goal</Type>
               </View>
-              {mix.termTargetMinor ? (
-                <Badge label={`${mix.goalProgressPct}%`} tone="info" />
-              ) : (
-                <Badge label="No goal yet" tone="neutral" />
-              )}
+              <View style={styles.goalHeadRight}>
+                <Tap label={mix.termTargetMinor ? 'Edit term goal' : 'Set a goal'} onPress={openGoalSheet}>
+                  <Text style={[TypeScale.meta, styles.linkBlue]}>{mix.termTargetMinor ? 'Edit' : 'Set a goal'}</Text>
+                </Tap>
+                {mix.termTargetMinor ? (
+                  <Badge label={`${mix.goalProgressPct}%`} tone="info" />
+                ) : (
+                  <Badge label="No goal yet" tone="neutral" />
+                )}
+              </View>
             </View>
 
             <View style={styles.goalBlock}>
@@ -1674,14 +1679,9 @@ function EarningsBoard({
                 <Text style={[TypeScale.meta, styles.goalStrong]}>
                   {formatMoney(vm.summary.totalMinor, curr)}
                 </Text>
-                <Tap
-                  label={mix.termTargetMinor ? 'Edit term goal' : 'Set a goal'}
-                  onPress={openGoalSheet}>
-                  <Text style={[TypeScale.meta, styles.railCardMuted]}>
-                    {mix.termTargetMinor ? `of ${formatMoney(mix.termTargetMinor, curr)} target · ` : ''}
-                    <Text style={styles.linkBlue}>{mix.termTargetMinor ? 'Edit' : 'Set a goal'}</Text>
-                  </Text>
-                </Tap>
+                <Text style={[TypeScale.meta, styles.railCardMuted]}>
+                  {mix.termTargetMinor ? `of ${formatMoney(mix.termTargetMinor, curr)} target` : 'No term goal set'}
+                </Text>
               </View>
             </View>
 
@@ -1801,7 +1801,7 @@ function EarningsBoard({
                 </Type>
                 <Type role="meta">
                   {row.subject ? `${row.subject} · ` : ''}
-                  {row.classesCount} classes
+                  {row.classesCount} {row.classesCount === 1 ? 'class' : 'classes'}
                 </Type>
               </View>
               <Badge
@@ -2511,6 +2511,7 @@ const styles = StyleSheet.create({
   },
   excellentText: { color: Maple.successText, fontWeight: '700' },
   attentionPill: { backgroundColor: Maple.warningSoft },
+  goalHeadRight: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   attentionText: { color: Maple.warningText },
   meterSub: { color: Maple.secondary },
 
