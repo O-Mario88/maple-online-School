@@ -160,6 +160,14 @@ func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor
 	if err != nil {
 		return fmt.Errorf("no invoice for %s to pay: %w", studentName, err)
 	}
+	if err := s.payInvoice(fin, invoiceID, amountMinor, how, ref, by, at); err != nil {
+		return fmt.Errorf("payment by %s: %w", studentName, err)
+	}
+	return nil
+}
+
+// payInvoice records a payment on the invoice, up to its balance.
+func (s *seeder) payInvoice(fin *finance.PostgresStore, invoiceID, amountMinor int64, how, ref string, by int64, at *time.Time) error {
 	invoice, err := fin.Invoice(s.ctx, invoiceID)
 	if err != nil {
 		return err
@@ -170,10 +178,7 @@ func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor
 		// Sample history: two equal installments on one invoice are meant, not a slip.
 		ConfirmDuplicate: true,
 	})
-	if err != nil {
-		return fmt.Errorf("payment by %s: %w", studentName, err)
-	}
-	return nil
+	return err
 }
 
 func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
@@ -205,34 +210,7 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 		}
 		created[it.ID] = item
 	}
-	invoices, err := apiList[apiInvoice](s.data, "/api/v1/finance/invoices/")
-	if err != nil {
-		return err
-	}
-	billed := map[int64]bool{}
-	for _, inv := range invoices {
-		if billed[inv.Class] {
-			continue
-		}
-		billed[inv.Class] = true
-		var lines []finance.FeeItem
-		for _, l := range inv.Lines {
-			lines = append(lines, created[l.FeeItem])
-		}
-		if err := s.bill(fin, s.classes[inv.Class], head, lines, nil); err != nil {
-			return err
-		}
-	}
-	early := termStart(time.Now()).AddDate(0, 0, earlyPaymentDays).Add(2 * time.Hour)
-	for i, inv := range invoices {
-		// The ledger design's learner pays as that design shows, not as the sample API's invoice did, and the design
-		// learner isn't in the fake API's billed classes (see isDesignLearner), so has no bill there.
-		if inv.PaidMinor > 0 && s.fakeStudents[inv.Student] != s.ledgerStudent && !s.isDesignLearner(s.fakeStudents[inv.Student]) {
-			if err := s.pay(fin, s.fakeStudents[inv.Student], inv.PaidMinor, "bank", fmt.Sprintf("FAKE-%d", i+1), head, &early); err != nil {
-				return err
-			}
-		}
-	}
+	s.fakeFeeItems = created
 	return nil
 }
 

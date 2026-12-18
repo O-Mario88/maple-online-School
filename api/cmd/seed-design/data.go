@@ -130,13 +130,18 @@ type apiFeeItem struct {
 }
 
 type apiInvoice struct {
-	Student   int64  `json:"student"`
-	Class     int64  `json:"class"`
-	PaidMinor int64  `json:"paid_minor"`
-	DueDate   string `json:"due_date"`
-	Lines     []struct {
-		FeeItem int64 `json:"fee_item"`
-	} `json:"lines"`
+	Student   int64            `json:"student"`
+	Class     int64            `json:"class"`
+	Number    string           `json:"number"`
+	PaidMinor int64            `json:"paid_minor"`
+	DueDate   string           `json:"due_date"`
+	Lines     []apiInvoiceLine `json:"lines"`
+}
+
+type apiInvoiceLine struct {
+	FeeItem     int64  `json:"fee_item"`
+	Description string `json:"description"`
+	AmountMinor int64  `json:"amount_minor"`
 }
 
 type apiLibraryItem struct {

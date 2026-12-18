@@ -31,6 +31,8 @@ type Generate struct {
 	IssuedAt *time.Time
 	// Student bills one learner of the class (one admitted late); nil bills the whole class.
 	Student *int64
+	// Number keeps an imported invoice's own number; empty numbers it next. Only for one learner's invoice.
+	Number string
 }
 
 // NewPayment is money to record or collect.
@@ -169,6 +171,9 @@ func (s *PostgresStore) ClassSchool(ctx context.Context, classID int64) (int64, 
 // who already have an open invoice for the term are skipped, so running it
 // twice can't bill anyone twice.
 func (s *PostgresStore) GenerateInvoices(ctx context.Context, g Generate) (created, skipped int, err error) {
+	if g.Number != "" && g.Student == nil {
+		return 0, 0, errors.New("an invoice number is for one learner's invoice, not a whole class")
+	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		accts, err := ledgerAccounts(ctx, q, g.School)
@@ -208,11 +213,14 @@ func (s *PostgresStore) GenerateInvoices(ctx context.Context, g Generate) (creat
 }
 
 func invoiceOne(ctx context.Context, q *dbgen.Queries, accts map[string]int64, g Generate, student, total int64) error {
-	count, err := q.CountSchoolInvoices(ctx, g.School)
-	if err != nil {
-		return fmt.Errorf("number invoice: %w", err)
+	number := g.Number
+	if number == "" {
+		count, err := q.CountSchoolInvoices(ctx, g.School)
+		if err != nil {
+			return fmt.Errorf("number invoice: %w", err)
+		}
+		number = fmt.Sprintf("INV-%06d", count+1)
 	}
-	number := fmt.Sprintf("INV-%06d", count+1)
 	currency := g.Items[0].Currency
 	journal, err := q.CreateJournal(ctx, dbgen.CreateJournalParams{
 		SchoolID: g.School, Kind: "invoice", Reference: number, Memo: "School fees", CreatedBy: person(g.By), CreatedAt: stamp(g.IssuedAt),
