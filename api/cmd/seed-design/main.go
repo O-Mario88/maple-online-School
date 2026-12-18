@@ -110,11 +110,11 @@ func run() error {
 		return fmt.Errorf("catalogue: %w", err)
 	}
 	fmt.Printf("Stored the Explore catalogue: %d items.\n", catalogueItems)
-	handle, err := seedStorefront(ctx, pool, exported, *appRoot, time.Now())
+	storefront, err := seedStorefront(ctx, pool, exported, *appRoot, time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher storefront: %w", err)
 	}
-	fmt.Printf("Stored the teacher storefront /@%s.\n", handle)
+	fmt.Printf("Stored the teacher storefront /@%s.\n", storefront.handle)
 	course, err := seedCourse(ctx, pool, exported, *appRoot)
 	if err != nil {
 		return fmt.Errorf("course page: %w", err)
@@ -696,6 +696,19 @@ func run() error {
 		return fmt.Errorf("the classes work is set for: %w", err)
 	}
 	fmt.Printf("Set %d pieces of work for the classes of the learners who handed them in.\n", linked)
+	// Last of all, once every page has put its learners in the storefront teachers' classes.
+	for _, sf := range []struct {
+		handle string
+		totals storefrontTotals
+	}{
+		{storefront.handle, storefront.totals},
+		{editor.handle, storefrontTotals{"students": editor.students, "reviews": editor.reviewCount, "review_stars": editor.stars}},
+	} {
+		if err := s.settleStorefrontFigures(sf.handle, sf.totals); err != nil {
+			return fmt.Errorf("the storefront @%s's figures: %w", sf.handle, err)
+		}
+	}
+	fmt.Println("Brought the storefronts' figures forward, so each adds up to its design's.")
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

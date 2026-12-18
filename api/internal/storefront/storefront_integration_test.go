@@ -192,7 +192,9 @@ func TestAStorefrontAddsTheFiguresBroughtForward(t *testing.T) {
 	handle := fmt.Sprintf("teststore-%d", teacher)
 	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, $2, 'Mathematics Teacher')`, teacher, handle)
 	exec(t, w, `INSERT INTO teacher_brought_forward (teacher_id, measure, period, amount)
-		VALUES ($1, 'students', 'all', 100), ($1, 'reviews', 'all', 125), ($1, 'review_stars', 'all', 612)`, teacher)
+		VALUES ($1, 'students', 'all', 100), ($1, 'reviews', 'all', 125), ($1, 'review_stars', 'all', 612),
+		  ($1, 'exam_sitters', 'all', 50), ($1, 'exam_passes', 'all', 48), ($1, 'countries', 'all', 14), ($1, 'courses', 'all', 5),
+		  ($1, 'shorts', 'all', 39)`, teacher)
 	exec(t, w, `INSERT INTO tutor_profiles (user_id, subject, short, levels, price_minor, currency, session_minutes, meeting_link, available)
 		VALUES ($1, 'Mathematics', 'Maths', 'O-Level', 40000, 'UGX', 60, 'https://meet.google.com/abc-defg-hij', true)`, teacher)
 	t.Cleanup(func() {
@@ -209,5 +211,22 @@ func TestAStorefrontAddsTheFiguresBroughtForward(t *testing.T) {
 	// 100 + 1 learners; 125 + 1 reviews; (612 + 5) stars over 126 reviews is 4.9.
 	if fig := s["figures"].(map[string]any); fig["students"] != float64(101) || fig["reviews"] != float64(126) || fig["rating"] != 4.9 {
 		t.Errorf("figures with those brought forward: %v", fig)
+	}
+	// 48 of 50 passed: 96%. The learner tutored here is from a country the 14 brought forward don't count.
+	if fig := s["figures"].(map[string]any); fig["pass_rate"] != float64(96) || fig["countries"] != float64(15) || fig["courses"] != float64(5) ||
+		fig["shorts"] != float64(39) {
+		t.Errorf("the pass rate, countries, subjects and shorts with those brought forward: %v", fig)
+	}
+}
+
+// A teacher with no exam results, countries or subjects shows none: no pass rate is made up.
+func TestAStorefrontWithNoResultsHasNoPassRate(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	handle := fmt.Sprintf("teststore-%d", teacher)
+	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, $2, 'Mathematics Teacher')`, teacher, handle)
+	_, s := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+handle+"/", nil)
+	if fig := s["figures"].(map[string]any); fig["pass_rate"] != nil || fig["countries"] != float64(0) || fig["courses"] != float64(0) || fig["shorts"] != float64(0) {
+		t.Errorf("an empty storefront's figures: %v", fig)
 	}
 }

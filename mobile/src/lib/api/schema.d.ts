@@ -43370,7 +43370,7 @@ export interface components {
                 minutes: number;
                 available: boolean;
             } | null;
-            /** @description Counted, never stored */
+            /** @description Counted, with what is brought forward from before Maple's records */
             figures: {
                 /**
                  * Format: int64
@@ -43381,6 +43381,26 @@ export interface components {
                 rating: number;
                 /** Format: int64 */
                 reviews: number;
+                /**
+                 * Format: int64
+                 * @description Percentage of exam sittings passed; null with none
+                 */
+                pass_rate: number | null;
+                /**
+                 * Format: int64
+                 * @description Countries the learners taught are from
+                 */
+                countries: number;
+                /**
+                 * Format: int64
+                 * @description Subjects the teacher has listed
+                 */
+                courses: number;
+                /**
+                 * Format: int64
+                 * @description Maple Shorts the teacher has published
+                 */
+                shorts: number;
             };
             /** @description The latest six tutoring reviews with words */
             reviews: {

@@ -11,7 +11,9 @@ const sampleStorefront = `{
   "online": true, "introLength": "1:48",
   "quotes": ["Helping students build confidence in Mathematics."], "tags": ["Mathematics", "STEM"],
   "badges": [{"label": "MSc Education", "icon": "school"}],
-  "stats": [{"value": "25K+", "label": "Students taught", "icon": "people"}],
+  "stats": [{"value": "25K+", "label": "Students taught", "icon": "people"}, {"value": "96%", "label": "Exam pass rate", "icon": "chart"},
+    {"value": "4.9", "label": "2,340 reviews", "icon": "star"}, {"value": "15+", "label": "Countries", "icon": "globe"}],
+  "tabs": ["Overview", "Subjects (8)", "Live Classes", "Maple Shorts (42)", "Reviews (2.3K)", "Achievements", "About"],
   "about": ["Hi! I'm Sarah."], "highlights": ["Clear explanations"],
   "credentials": [{"title": "MSc in Mathematics Education", "detail": "University of Nairobi", "icon": "school"}],
   "booking": {"modes": [
@@ -61,9 +63,27 @@ func TestTheSampleStorefrontBecomesATeachersStorefront(t *testing.T) {
 	if b.board != "Any" || b.level != "" || b.was != nil {
 		t.Errorf("a course for every curriculum, without an old price: %+v", b)
 	}
-	// Reviews are real tutoring reviews from the learners the design names; the design's totals are counted, not stored.
+	// Reviews are real tutoring reviews from the learners the design names; the design's totals are brought forward.
 	if len(s.reviews) != 1 || s.reviews[0].learner != "Amina N." || s.reviews[0].text != "Her explanations are so clear." {
 		t.Errorf("reviews: %+v", s.reviews)
+	}
+}
+
+// The design's figures are its totals: the seed brings forward what the records don't count.
+func TestTheSampleStorefrontsFiguresAreItsTotals(t *testing.T) {
+	s, err := storefrontFromExport(json.RawMessage(sampleStorefront))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := storefrontTotals{"students": 25000, "exam_sitters": 100, "exam_passes": 96, "reviews": 2340, "review_stars": 11466,
+		"countries": 15, "courses": 8, "shorts": 42}
+	if len(s.totals) != len(want) {
+		t.Fatalf("the totals: %v", s.totals)
+	}
+	for m, n := range want {
+		if s.totals[m] != n {
+			t.Errorf("%s: got %d, want %d", m, s.totals[m], n)
+		}
 	}
 }
 

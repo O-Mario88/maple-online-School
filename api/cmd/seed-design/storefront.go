@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"path"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,8 +19,9 @@ import (
 // The design's teacher storefront (publicPages.teacherStorefront), stored as a real teacher with a
 // storefront (internal/storefront): their words and pictures, their one-to-one tutoring offer, their
 // courses as catalogue items, and the design's reviews as reviews of finished tutoring sessions by the
-// learners it names. The design's totals (25K+ students, 4.9 from 2,340 reviews, 96% pass rate) are
-// not stored: the API counts what is in the database.
+// learners it names. The design's totals (25K+ students, 96% pass rate, 4.9 from 2,340 reviews, 15+
+// countries, 8 subjects, 42 shorts) are not stored as totals: what the records don't count is brought
+// forward (teacher_brought_forward) once every page has stored its records, and the API adds the two.
 
 const (
 	// The design shows no stars per review, only its words; each is stored as five stars.
@@ -37,6 +41,13 @@ type storefrontExport struct {
 	Highlights  []string        `json:"highlights"`
 	Badges      json.RawMessage `json:"badges"`
 	Credentials json.RawMessage `json:"credentials"`
+	Stats       []struct {
+		Value string `json:"value"`
+		Label string `json:"label"`
+	} `json:"stats"`
+	Tabs        []string `json:"tabs"`
+	Rating      float64  `json:"rating"`
+	ReviewCount int64    `json:"reviewCount"`
 	Booking     struct {
 		Modes []struct {
 			Key      string `json:"key"`
@@ -74,6 +85,7 @@ type storefrontSeed struct {
 	courses                             []catalogueRow
 	reviews                             []sampleReview
 	assets                              map[string]string // site key → image path in the app
+	totals                              storefrontTotals  // the figures the design shows, by measure
 }
 
 // knownBoards are the curricula a course's meta line can start with ("UNEB · Primary 7").
@@ -156,7 +168,53 @@ func storefrontFromExport(raw json.RawMessage) (storefrontSeed, error) {
 	for _, r := range e.Reviews {
 		s.reviews = append(s.reviews, sampleReview{learner: r.Name, text: r.Text})
 	}
+	if s.totals, err = storefrontTotalsOf(e); err != nil {
+		return storefrontSeed{}, err
+	}
 	return s, nil
+}
+
+// examSittings is how many sittings a pass rate brought forward stands for: the rate is passes per hundred.
+const examSittings = 100
+
+var tabCountOf = regexp.MustCompile(`^(Subjects|Maple Shorts) \((\d+)\)$`)
+
+// storefrontTotalsOf reads the design's figures: its stats ("25K+", "96%", "15+"), its rating and review count,
+// and the counts on its Subjects and Maple Shorts tabs.
+func storefrontTotalsOf(e storefrontExport) (storefrontTotals, error) {
+	t := storefrontTotals{}
+	if e.ReviewCount > 0 {
+		t["reviews"], t["review_stars"] = e.ReviewCount, int64(math.Round(e.Rating*float64(e.ReviewCount)))
+	}
+	for _, st := range e.Stats {
+		switch st.Label {
+		case "Students taught":
+			n, err := compactAmount(strings.TrimSuffix(st.Value, "+"))
+			if err != nil {
+				return nil, fmt.Errorf("the storefront's students %q: %w", st.Value, err)
+			}
+			t["students"] = n
+		case "Exam pass rate":
+			rate, err := strconv.ParseInt(strings.TrimSuffix(st.Value, "%"), 10, 64)
+			if err != nil {
+				return nil, fmt.Errorf("the storefront's pass rate %q: %w", st.Value, err)
+			}
+			t["exam_sitters"], t["exam_passes"] = examSittings, rate
+		case "Countries":
+			n, err := strconv.ParseInt(strings.TrimSuffix(st.Value, "+"), 10, 64)
+			if err != nil {
+				return nil, fmt.Errorf("the storefront's countries %q: %w", st.Value, err)
+			}
+			t["countries"] = n
+		}
+	}
+	for _, tab := range e.Tabs {
+		if m := tabCountOf.FindStringSubmatch(tab); m != nil {
+			n, _ := strconv.ParseInt(m[2], 10, 64)
+			t[map[string]string{"Subjects": "courses", "Maple Shorts": "shorts"}[m[1]]] = n
+		}
+	}
+	return t, nil
 }
 
 // upsertPerson is an account for a sample person who doesn't sign in (an unusable password).
@@ -181,16 +239,16 @@ func nullIfEmpty(s string) *string {
 }
 
 // seedStorefront stores the sample teacher's storefront; it returns the teacher's handle.
-func seedStorefront(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot string, now time.Time) (string, error) {
+func seedStorefront(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot string, now time.Time) (storefrontSeed, error) {
 	var public struct {
 		Storefront json.RawMessage `json:"teacherStorefront"`
 	}
 	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil || len(public.Storefront) == 0 {
-		return "", fmt.Errorf("the sample pages have no storefront (publicPages.teacherStorefront): %v", err)
+		return storefrontSeed{}, fmt.Errorf("the sample pages have no storefront (publicPages.teacherStorefront): %v", err)
 	}
 	s, err := storefrontFromExport(public.Storefront)
 	if err != nil {
-		return "", err
+		return storefrontSeed{}, err
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		if err := storeSiteAssets(ctx, tx, appRoot, s.assets); err != nil {
@@ -222,9 +280,9 @@ func seedStorefront(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, 
 		return seedTutoring(ctx, tx, teacher, s, now)
 	})
 	if err != nil {
-		return "", err
+		return storefrontSeed{}, err
 	}
-	return s.handle, nil
+	return s, nil
 }
 
 // seedTutoring stores the teacher's tutoring offer and the design's reviews as finished, reviewed sessions.

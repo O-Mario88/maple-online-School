@@ -58,11 +58,25 @@ type Tutoring struct {
 	Available  bool   `json:"available"`
 }
 
-// Figures are counted, never stored.
+// Figures are counted, with what is brought forward from before Maple's records; never stored as totals.
 type Figures struct {
 	Students int64   `json:"students"`
 	Rating   float64 `json:"rating"`
 	Reviews  int64   `json:"reviews"`
+	// PassRate is the percentage of exam sittings passed; nil with no sittings.
+	PassRate  *int64 `json:"pass_rate"`
+	Countries int64  `json:"countries"`
+	Courses   int64  `json:"courses"`
+	Shorts    int64  `json:"shorts"`
+}
+
+// passRate is the whole percentage of sittings passed, or nil when there were none.
+func passRate(sitters, passes int64) *int64 {
+	if sitters <= 0 {
+		return nil
+	}
+	rate := (passes*100 + sitters/2) / sitters
+	return &rate
 }
 
 type Review struct {
@@ -400,7 +414,8 @@ func (s *PostgresStore) counted(ctx context.Context, teacher int64) (Figures, []
 	for _, r := range rows {
 		reviews = append(reviews, Review{Learner: r.Learner, Rating: r.Rating, Text: r.Comment, At: r.CreatedAt.Time})
 	}
-	return Figures{Students: fig.Students, Rating: fig.Rating, Reviews: fig.Reviews}, reviews, nil
+	return Figures{Students: fig.Students, Rating: fig.Rating, Reviews: fig.Reviews, PassRate: passRate(fig.Sitters, fig.Passes),
+		Countries: fig.Countries, Courses: fig.Courses, Shorts: fig.Shorts}, reviews, nil
 }
 
 func (s *PostgresStore) courses(ctx context.Context, teacher int64) ([]Course, error) {

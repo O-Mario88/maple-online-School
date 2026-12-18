@@ -82,26 +82,39 @@ ON CONFLICT (user_id) DO UPDATE SET
 
 -- name: StorefrontFigures :one
 -- The learners the teacher has taught (in their classes or tutoring) and their tutoring rating: what Maple counts
--- plus what it brings forward from before its records (teacher_brought_forward).
+-- plus what it brings forward from before its records (teacher_brought_forward). Also the countries those learners
+-- are from, the exam sittings and passes behind the pass rate, the subjects listed and the Maple Shorts published,
+-- each with what is brought forward.
 WITH bf AS (
   SELECT COALESCE(sum(amount) FILTER (WHERE measure = 'students'), 0)::bigint     AS students,
          COALESCE(sum(amount) FILTER (WHERE measure = 'reviews'), 0)::bigint      AS reviews,
-         COALESCE(sum(amount) FILTER (WHERE measure = 'review_stars'), 0)::bigint AS stars
-  FROM teacher_brought_forward WHERE teacher_id = sqlc.arg(teacher) AND period = 'all'
+         COALESCE(sum(amount) FILTER (WHERE measure = 'review_stars'), 0)::bigint AS stars,
+         COALESCE(sum(amount) FILTER (WHERE measure = 'exam_sitters'), 0)::bigint AS sitters,
+         COALESCE(sum(amount) FILTER (WHERE measure = 'exam_passes'), 0)::bigint  AS passes,
+         COALESCE(sum(amount) FILTER (WHERE measure = 'countries'), 0)::bigint    AS countries,
+         COALESCE(sum(amount) FILTER (WHERE measure = 'courses'), 0)::bigint      AS courses,
+         COALESCE(sum(amount) FILTER (WHERE measure = 'shorts'), 0)::bigint       AS shorts
+  FROM teacher_brought_forward WHERE teacher_id = sqlc.arg(teacher)::bigint AND period = 'all'
 ), counted AS (
   SELECT count(*)::bigint AS reviews, COALESCE(sum(r.rating), 0)::bigint AS stars
   FROM tutor_reviews r JOIN tutor_bookings b ON b.id = r.booking_id WHERE b.tutor_id = sqlc.arg(teacher)
+), taught AS (
+  SELECT e.student_id AS learner FROM classes_classenrollment e
+  JOIN classes_class c ON c.id = e.enrolled_class_id
+  WHERE c.teacher_id = sqlc.arg(teacher) AND e.status = 'active'
+  UNION
+  SELECT b.learner_id FROM tutor_bookings b WHERE b.tutor_id = sqlc.arg(teacher) AND b.status <> 'cancelled'
 )
 SELECT
-  ((SELECT count(DISTINCT x.learner) FROM (
-     SELECT e.student_id AS learner FROM classes_classenrollment e
-     JOIN classes_class c ON c.id = e.enrolled_class_id
-     WHERE c.teacher_id = sqlc.arg(teacher) AND e.status = 'active'
-     UNION
-     SELECT b.learner_id FROM tutor_bookings b WHERE b.tutor_id = sqlc.arg(teacher) AND b.status <> 'cancelled'
-   ) x) + bf.students)::bigint AS students,
+  ((SELECT count(*) FROM taught) + bf.students)::bigint AS students,
   COALESCE(round((counted.stars + bf.stars)::numeric / NULLIF(counted.reviews + bf.reviews, 0), 1), 0)::float8 AS rating,
-  (counted.reviews + bf.reviews)::bigint AS reviews
+  (counted.reviews + bf.reviews)::bigint AS reviews,
+  bf.sitters::bigint AS sitters,
+  bf.passes::bigint AS passes,
+  ((SELECT count(DISTINCT u.country_code) FROM taught x JOIN accounts_user u ON u.id = x.learner WHERE u.country_code <> '')
+    + bf.countries)::bigint AS countries,
+  ((SELECT count(*) FROM catalogue_items i WHERE i.teacher_id = sqlc.arg(teacher)::bigint AND i.published) + bf.courses)::bigint AS courses,
+  ((SELECT count(*) FROM maple_shorts m WHERE m.teacher_user_id = sqlc.arg(teacher) AND m.status = 'published') + bf.shorts)::bigint AS shorts
 FROM bf, counted;
 
 -- name: StorefrontReviews :many

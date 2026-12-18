@@ -15,17 +15,44 @@ import type { TeacherPage, TeacherStat } from './types';
 
 type Storefront = components['schemas']['Storefront'];
 
+/** Countries are shown rounded down to five past ten ("15+"), as the design does. */
+const COUNTRY_STEP = 5;
+const COUNTRY_ROUNDED = 10;
+
+function countries(n: number): string {
+  return n < COUNTRY_ROUNDED ? String(n) : `${Math.floor(n / COUNTRY_STEP) * COUNTRY_STEP}+`;
+}
+
+/** A tab's count: "2.3K" past a thousand. */
+function tabCount(n: number): string {
+  return n < 1000 ? String(n) : `${(Math.floor(n / 100) / 10).toString()}K`;
+}
+
 function stats(f: Storefront['figures']): TeacherStat[] {
-  const taught: TeacherStat = { value: figure(f.students), label: 'Students taught', icon: 'people' };
-  if (f.reviews === 0) return [taught];
-  return [taught, { value: f.rating.toFixed(1), label: `${f.reviews.toLocaleString('en-US')} ${f.reviews === 1 ? 'review' : 'reviews'}`, icon: 'star' }];
+  const out: TeacherStat[] = [{ value: figure(f.students), label: 'Students taught', icon: 'people' }];
+  if (f.pass_rate != null) out.push({ value: `${f.pass_rate}%`, label: 'Exam pass rate', icon: 'chart' });
+  if (f.reviews > 0) out.push({ value: f.rating.toFixed(1), label: `${f.reviews.toLocaleString('en-US')} ${f.reviews === 1 ? 'review' : 'reviews'}`, icon: 'star' });
+  if (f.countries > 0) out.push({ value: countries(f.countries), label: 'Countries', icon: 'globe' });
+  return out;
+}
+
+/** The design's tabs; those with a count show only when there is something to count. */
+function tabs(f: Storefront['figures']): string[] {
+  return [
+    'Overview',
+    ...(f.courses > 0 ? [`Subjects (${tabCount(f.courses)})`] : []),
+    'Live Classes',
+    ...(f.shorts > 0 ? [`Maple Shorts (${tabCount(f.shorts)})`] : []),
+    ...(f.reviews > 0 ? [`Reviews (${tabCount(f.reviews)})`] : []),
+    'Achievements',
+    'About',
+  ];
 }
 
 /** The API's storefront as the designed page's content. */
 export function pageFromStorefront(s: Storefront, base: string = API_URL): TeacherPage {
   const image = (url: string | null) => (url ? { uri: `${base}${url}` } : undefined);
   const tutoring = s.tutoring;
-  const tabs = ['Overview', ...(s.courses.length > 0 ? [`Subjects (${s.courses.length})`] : []), ...(s.figures.reviews > 0 ? [`Reviews (${s.figures.reviews})`] : [])];
   return {
     handle: s.handle,
     name: s.name,
@@ -37,7 +64,7 @@ export function pageFromStorefront(s: Storefront, base: string = API_URL): Teach
     badges: s.badges.map((b) => ({ label: b.label, icon: b.icon as IconName })),
     tags: s.tags,
     stats: stats(s.figures),
-    tabs,
+    tabs: tabs(s.figures),
     about: s.about,
     highlights: s.highlights,
     credentials: s.credentials.map((c) => ({ title: c.title, detail: c.detail, icon: c.icon as IconName })),

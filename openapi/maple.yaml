@@ -15701,12 +15701,16 @@ components:
             available: { type: boolean }
         figures:
           type: object
-          description: Counted, never stored
-          required: [students, rating, reviews]
+          description: Counted, with what is brought forward from before Maple's records
+          required: [students, rating, reviews, pass_rate, countries, courses, shorts]
           properties:
             students: { type: integer, format: int64, description: Learners taught in the teacher's classes or tutoring }
             rating: { type: number, description: "Mean tutoring rating to one decimal; 0 with none" }
             reviews: { type: integer, format: int64 }
+            pass_rate: { type: integer, format: int64, nullable: true, description: Percentage of exam sittings passed; null with none }
+            countries: { type: integer, format: int64, description: Countries the learners taught are from }
+            courses: { type: integer, format: int64, description: Subjects the teacher has listed }
+            shorts: { type: integer, format: int64, description: Maple Shorts the teacher has published }
         reviews:
           type: array
           description: The latest six tutoring reviews with words
