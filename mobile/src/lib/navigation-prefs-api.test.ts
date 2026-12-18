@@ -1,4 +1,4 @@
-import { learnerSidebarRequest, teacherSidebarRequest } from './navigation-prefs-api';
+import { learnerSidebarRequest, parentSidebarRequest, teacherSidebarRequest } from './navigation-prefs-api';
 
 describe("a school teacher's menu request", () => {
   test('names the school, and a save names the revision it read', () => {
@@ -27,5 +27,15 @@ describe("a learner's menu request", () => {
     expect(save.method).toBe('PUT');
     expect(save.headers.get('If-Match')).toBe('"2"');
     expect(JSON.parse(await save.text())).toEqual({ collapsed: false, expanded_groups: ['more'] });
+  });
+});
+
+describe("a parent's menu request", () => {
+  test('has no context in the address: the chosen child travels in the saved state', async () => {
+    expect(parentSidebarRequest('http://api.test').url).toBe('http://api.test/api/v1/navigation/sidebar/parent/');
+    const save = parentSidebarRequest('http://api.test', { collapsed: false, expanded_groups: [], child: 'student-7' }, 4);
+    expect(save.method).toBe('PUT');
+    expect(save.headers.get('If-Match')).toBe('"4"');
+    expect(JSON.parse(await save.text())).toEqual({ collapsed: false, expanded_groups: [], child: 'student-7' });
   });
 });

@@ -1,4 +1,4 @@
-import { activeKey, fitPhoneTabs, forWorkspace, hiddenInWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, fitPhoneTabs, forWorkspace, hiddenInWorkspace, isLearnerAccount, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -196,7 +196,9 @@ describe('navFor', () => {
     /* eslint-enable @typescript-eslint/no-require-imports */
     const app = path.join(dirname, '..', 'app', '(app)');
     for (const item of navFor(portal, true)) {
-      const base = item.href === '/' ? 'index' : item.href.slice(1);
+      // A query (Children opens Settings on its Children tab) is not part of the route's file.
+      const route = item.href.split('?')[0];
+      const base = route === '/' ? 'index' : route.slice(1);
       const found = [`${base}.tsx`, path.join(base, 'index.tsx')].some((f) => fs.existsSync(path.join(app, f)));
       expect({ href: item.href, found }).toEqual({ href: item.href, found: true });
     }
@@ -530,5 +532,14 @@ describe("the teacher designs' own menus keep personal commerce out of a school'
   it('keeps them for independent tutoring and before a workspace is chosen', () => {
     expect(hiddenInWorkspace('/teach/storefront', 'personal')).toBe(false);
     expect(hiddenInWorkspace('/teach/earnings', null)).toBe(false);
+  });
+});
+
+describe('isLearnerAccount', () => {
+  it('is true only for a learner, so other accounts never ask for learner contexts (the API answers them 403)', () => {
+    expect(isLearnerAccount(person('student'))).toBe(true);
+    expect(isLearnerAccount(person('parent', [], 2))).toBe(false);
+    expect(isLearnerAccount(person('teacher'))).toBe(false);
+    expect(isLearnerAccount(null)).toBe(false);
   });
 });

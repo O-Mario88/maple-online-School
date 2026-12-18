@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -9,7 +9,7 @@ import type { ParentAcademicsPortalData } from '@/features/portal/portalTypes';
 import { BLUE, BODY, CANVAS, NAVY } from '@/features/portal/tokens';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
-import type { ParentAcademicsLive } from './academics-data';
+import { ACADEMICS_TABS, type AcademicsTab, academicsStartTab, type ParentAcademicsLive } from './academics-data';
 import {
   FeedbackCard,
   GradesList,
@@ -22,15 +22,16 @@ import {
   TermPicker,
 } from './AcademicsCards';
 
-// The Skill Tree tab follows Report Cards (Edwin, 17 Dec 2026).
-const TABS = ['Overview', 'Assignments', 'Grades', 'Report Cards', 'Skill Tree'] as const;
-type Tab = (typeof TABS)[number];
+const TABS = ACADEMICS_TABS;
+type Tab = AcademicsTab;
 
 /** The tablet reference (no sidebar) is drawn at this width and scaled to the window. */
 const TABLET_WIDTH = 1480;
 
+/** The open tab, starting on the one the address names (?tab=, from the parent home sidebar). */
 function useTab(): [Tab, (t: string) => void] {
-  const [tab, setTab] = useState<Tab>('Overview');
+  const { tab: slug } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(() => academicsStartTab(slug));
   return [tab, (t: string) => setTab(t as Tab)];
 }
 

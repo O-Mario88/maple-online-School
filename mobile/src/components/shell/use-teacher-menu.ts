@@ -2,7 +2,7 @@ import { QueryClient, QueryClientContext, useQuery, useQueryClient } from '@tans
 import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 
 import { api } from '@/lib/api/client';
-import { useCanOpen, useOptionalCanOpen } from '@/lib/access/use-role';
+import { useCanOpen, useIsLearnerAccount, useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
 import { forLearnerContext, forWorkspace, learnerMenuContext, type NavItem, navFor, onlyAllowed, type Portal } from '@/lib/navigation';
 import type { components } from '@/lib/api/schema';
@@ -52,10 +52,12 @@ export type LearnerWorkspaces = components['schemas']['LearnerWorkspaces'];
  */
 export function useLearnerWorkspaces(enabled: boolean): LearnerWorkspaces | undefined {
   const client = useContext(QueryClientContext);
+  // Only a learner has learner contexts; a parent or teacher drawing a learner menu doesn't ask (the API answers 403).
+  const learner = useIsLearnerAccount();
   const { data } = useQuery(
     {
       queryKey: ['learner', 'workspaces'],
-      enabled: enabled && client !== undefined && !mockApi(),
+      enabled: enabled && learner && client !== undefined && !mockApi(),
       staleTime: 5 * 60_000,
       queryFn: async () => {
         const { data: body, error } = await api.GET('/api/v1/learner/workspaces/');

@@ -28,6 +28,7 @@ import { SignedInPhoneTop } from './PhoneTop';
 import { type FrameRule, FrameRuleContext } from './PortalScreen';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
+import { useSavedChild } from '@/features/parent/frame-api';
 
 /**
  * The signed-in frame: a sidebar beside the page on wide screens, a tab bar
@@ -38,6 +39,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
   const wide = width >= Breakpoints.wide;
   const { portal } = usePortal();
+  // A parent opens on the child they last chose, on any device (the parent menu's saved state).
+  useSavedChild(portal === 'parent');
   const mode = useNavMode();
   const path = usePathname();
   // A page outside this account's role (typed in, or an old link) shows why instead of opening.

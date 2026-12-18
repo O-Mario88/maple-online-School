@@ -37,3 +37,15 @@ export function childLearner(frame: Pick<ParentFrame, 'learners'> | undefined, c
   const learners = frame?.learners ?? [];
   return (learners.find((l) => l.key === current) ?? learners[0])?.learner;
 }
+
+/**
+ * One step of keeping the chosen child across devices, given the child last seen (null until the saved menu is
+ * first read), the child chosen now and the child the server last confirmed (undefined until known, or with no
+ * children): open once on the saved child (restore), then save each new pick (save).
+ */
+export function childSync(lastSeen: string | null, current: string, saved: string | undefined): { lastSeen: string | null; restore?: string; save?: string } {
+  if (saved === undefined) return { lastSeen };
+  if (lastSeen === null) return current === saved ? { lastSeen: saved } : { lastSeen: saved, restore: saved };
+  if (current === lastSeen) return { lastSeen };
+  return current === saved ? { lastSeen: current } : { lastSeen: current, save: current };
+}

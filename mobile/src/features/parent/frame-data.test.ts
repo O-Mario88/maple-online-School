@@ -1,4 +1,4 @@
-import { childLearner, parentFrame } from './frame-data';
+import { childLearner, childSync, parentFrame } from './frame-data';
 
 describe('parentFrame', () => {
   it('maps the API frame onto the top bar: the parent, and a pill for each child with its photo', () => {
@@ -33,5 +33,23 @@ describe('parentFrame', () => {
       'http://api',
     );
     expect(f.learners).toEqual([{ key: 'daniel', learner: 41 }]);
+  });
+});
+
+describe('keeping the chosen child across devices', () => {
+  test('nothing happens until the saved menu is known, or when the parent has no children', () => {
+    expect(childSync(null, 'daniel', undefined)).toEqual({ lastSeen: null });
+  });
+
+  test('opens on the child last saved, once', () => {
+    expect(childSync(null, 'daniel', 'student-7')).toEqual({ lastSeen: 'student-7', restore: 'student-7' });
+    expect(childSync(null, 'student-7', 'student-7')).toEqual({ lastSeen: 'student-7' });
+    expect(childSync('student-7', 'student-7', 'student-7')).toEqual({ lastSeen: 'student-7' });
+  });
+
+  test('saves a child the parent picks, and nothing when the pick is what was saved', () => {
+    expect(childSync('student-7', 'student-9', 'student-7')).toEqual({ lastSeen: 'student-9', save: 'student-9' });
+    expect(childSync('student-9', 'student-9', 'student-9')).toEqual({ lastSeen: 'student-9' });
+    expect(childSync('student-9', 'student-7', 'student-7')).toEqual({ lastSeen: 'student-7' });
   });
 });

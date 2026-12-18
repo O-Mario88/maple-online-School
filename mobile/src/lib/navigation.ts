@@ -70,6 +70,11 @@ const SCHOOL_ROLES = new Set(['headteacher', 'deputy', 'dos', 'exam_officer', 'i
 const TEACHING_ROLES = new Set(['class_teacher', 'subject_teacher', 'librarian', 'counselor']);
 
 /** The portals an account can use, its main one first. */
+/** Whether the account is a learner's: only they have learner contexts (GET /api/v1/learner/workspaces/). */
+export function isLearnerAccount(person: Person | null): boolean {
+  return person?.role === 'student';
+}
+
 export function portalsFor(person: Person): Portal[] {
   const active = person.memberships.filter((m) => m.status === 'active');
   const leads = active.some((m) => SCHOOL_ROLES.has(m.role));
@@ -175,23 +180,62 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
       pricing,
     ]),
   ],
+  // The parent menu is the approved parent sidebar (PortalFrame's ParentDesk draws it), in its order and words; the
+  // phone bar's four design tabs are named here. Children opens Settings on its Children tab, so Settings owns that page.
   parent: [
-    { ...home, label: 'Family' },
-    item('family-academics', 'Academics', '/family/academics', 'book'),
-    messages,
-    fees,
-    lessons,
-    library,
-    item('attendance', 'Attendance', '/family/attendance', 'calendar'),
+    tab(1, home),
+    item('children', 'Children', '/family/settings?tab=children', 'people'),
+    tab(2, item('family-academics', 'Academics', '/family/academics', 'book')),
+    tab(3, messages),
+    tab(4, item('attendance', 'Calendar', '/family/attendance', 'calendar')),
     item('approvals', 'Approvals', '/family/approvals', 'check'),
-    item('family-settings', 'Settings', '/family/settings', 'person'),
+    fees,
+    library,
+    item('family-settings', 'Settings', '/family/settings', 'settings'),
   ],
   school: [...schoolShellNavItems(), pricing],
   command: commandShellNavItems(),
 };
 
+/**
+ * The parent home's own sidebar, as the approved parent home design draws it (13 items in its order, words and icons).
+ * It is a launcher drawn only on the home page, where Home is lit; the pages it opens belong to the parent menu above.
+ * In a real build each item opens the parent page that serves it: the child's Academics on the matching tab, since the
+ * learner's own pages answer only the learner. The design build opens the design's sample pages (designHref).
+ * Projects has no parent page yet, so it shows only in the design build.
+ */
+const academicsTab = (key: string, label: string, tab: string, icon: IconName, design: string): NavItem => ({
+  ...item(key, label, `/family/academics?tab=${tab}`, icon),
+  designHref: design,
+});
+const PARENT_HOME_MENU: readonly NavItem[] = [
+  home,
+  item('home-classes', 'Classes', '/learn/live', 'book'),
+  academicsTab('home-assignments', 'Assignments', 'assignments', 'clipboard', '/learn/assignments'),
+  academicsTab('home-tests', 'Tests & Quizzes', 'grades', 'sparkle', '/learn/paper'),
+  p('home-projects', 'Projects', '/learn/projects', 'folder'),
+  academicsTab('home-progress', 'Progress', 'skill-tree', 'chart', '/learn/progress'),
+  academicsTab('home-results', 'Results', 'report-cards', 'trophy', '/learn/passport'),
+  item('home-library', 'Library', '/learn/library', 'book'),
+  item('home-live-classes', 'Live Classes', '/learn/live', 'calendar'),
+  item('home-live-tutoring', 'Live Tutoring', '/learn/live', 'mic'),
+  item('home-teachers', 'My Teachers', '/messages', 'people'),
+  item('home-messages', 'Messages', '/messages', 'mail'),
+  item('home-settings', 'Settings', '/family/settings', 'settings'),
+];
+
+/** The parent home sidebar's items for this build (the design build shows the whole design). */
+export function parentHomeMenu(mock = false): readonly NavItem[] {
+  return forBuild(PARENT_HOME_MENU, mock);
+}
+
 export function navFor(portal: Portal, mock = false): readonly NavItem[] {
-  const shown = MENUS[portal].filter((i) => mock || !i.preview);
+  return forBuild(MENUS[portal], mock);
+}
+
+/** A menu as a build shows it: previews only in the design build, which opens each item's designHref. */
+function forBuild(items: readonly NavItem[], mock: boolean): readonly NavItem[] {
+  const shown = items.filter((i) => mock || !i.preview);
   return mock ? shown.map((i) => (i.designHref ? { ...i, href: i.designHref } : i)) : shown;
 }
 

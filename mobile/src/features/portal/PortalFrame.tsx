@@ -17,7 +17,7 @@ import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
 import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
-import { fitPhoneTabs, phoneTabSlots, type Portal } from '@/lib/navigation';
+import { fitPhoneTabs, navFor, phoneTabSlots, type Portal, tabBar } from '@/lib/navigation';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -186,11 +186,13 @@ export function useCurrentChild(): [string, (id: string) => void] {
     () => currentChild,
     () => currentChild,
   );
-  const set = (next: string) => {
-    currentChild = next;
-    childListeners.forEach((cb) => cb());
-  };
-  return [id, set];
+  return [id, setCurrentChild];
+}
+
+/** Chooses the child every parent page shows (one stable function, so effects can depend on it). */
+function setCurrentChild(next: string): void {
+  currentChild = next;
+  childListeners.forEach((cb) => cb());
 }
 
 /** The parent top bar's child switcher: one pill per child, then "Add Child". */
@@ -249,17 +251,8 @@ export function ParentTopBar({
   );
 }
 
-export const PARENT_NAV: readonly NavItem[] = [
-  { label: 'Home', icon: 'home', href: '/' },
-  { label: 'Children', icon: 'people', href: '/family/settings' },
-  { label: 'Academics', icon: 'book', href: '/family/academics' },
-  { label: 'Messages', icon: 'chat', href: '/messages' },
-  { label: 'Calendar', icon: 'calendar', href: '/family/attendance' },
-  { label: 'Approvals', icon: 'check', href: '/family/approvals' },
-  { label: 'Fees', icon: 'wallet', href: '/fees' },
-  { label: 'Library', icon: 'library', href: '/learn/library' },
-  { label: 'Settings', icon: 'settings', href: '/family/settings' },
-];
+/** The parent sidebar: the parent menu (lib/navigation's one registry), as the approved design draws it. */
+export const PARENT_NAV: readonly NavItem[] = navFor('parent').map(({ label, icon, href }) => ({ label, icon, href }));
 
 /** A parent desktop page: top bar, the "Parent" sidebar and the page beside it. */
 export function ParentDesk({
@@ -379,11 +372,9 @@ export interface PortalTab {
   badge?: number;
 }
 
+/** The parent phone bar: the menu's four named tabs, then More (the approved design's bar). */
 const PARENT_TABS: readonly PortalTab[] = [
-  { label: 'Home', icon: 'home', href: '/' },
-  { label: 'Academics', icon: 'book', href: '/family/academics' },
-  { label: 'Messages', icon: 'chat', href: '/messages' },
-  { label: 'Calendar', icon: 'calendar', href: '/family/attendance' },
+  ...tabBar(navFor('parent')).tabs.map(({ label, icon, href }): PortalTab => ({ label, icon, href })),
   { label: 'More', icon: 'more', href: '/more' },
 ];
 

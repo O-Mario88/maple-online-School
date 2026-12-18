@@ -6,10 +6,12 @@ import { Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
+import { parentHomeMenu } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 
 import { useClaimParentHomeChild, useParentHome } from './home-api';
-import { adaptParentHome, type ParentHomeLive } from './home-data';
+import { useParentMenuCounts } from './frame-api';
+import { adaptParentHome, type ParentHomeLive, parentHomeNav } from './home-data';
 import { PARENT_HOME_REF_WIDTH, ParentHomeDesk, ParentHomePhone } from './ParentHomeViews';
 
 export function LiveParentHome() {
@@ -18,7 +20,12 @@ export function LiveParentHome() {
   const query = useParentHome();
   const claim = useClaimParentHomeChild();
 
-  const viewData = useMemo(() => (query.data && query.data.children_profiles.length > 0 ? adaptParentHome(query.data, API_URL) : null), [query.data]);
+  const counts = useParentMenuCounts();
+  const viewData = useMemo(() => {
+    if (!query.data || query.data.children_profiles.length === 0) return null;
+    // The sidebar's counts come from the parent menu (the chosen child's homework, the parent's unread messages).
+    return { ...adaptParentHome(query.data, API_URL), nav: parentHomeNav(parentHomeMenu(false), counts) };
+  }, [query.data, counts]);
 
   if (query.isPending && !viewData) {
     return (

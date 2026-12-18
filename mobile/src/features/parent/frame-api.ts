@@ -1,11 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { API_URL, session } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
+import { mockApi } from '@/lib/mock';
+import { fetchContextSidebar, PARENT_SIDEBAR_SCOPE, saveContextSidebar, type SidebarNavigationPayload } from '@/lib/navigation-prefs-api';
 import { usePortal } from '@/lib/portal-context';
 
-import { type ApiParentFrame, childLearner, type ParentFrame, parentFrame } from './frame-data';
+import { type ApiParentFrame, childLearner, childSync, type ParentFrame, parentFrame } from './frame-data';
 
 export const PARENT_FRAME_KEY = ['family', 'frame'] as const;
 
@@ -37,4 +40,53 @@ export function useChosenChildLearner(): { learner: number | undefined; waiting:
   const learner = parent ? childLearner(frame, current) : undefined;
   // Until the account loads, the portal is only the default, so it isn't yet known whose context to ask for.
   return { learner, waiting: me.data === undefined || (parent && learner === undefined) };
+}
+
+const PARENT_MENU_KEY = ['navigation', PARENT_SIDEBAR_SCOPE] as const;
+
+/** The parent menu's saved state, chosen child and counts (GET /api/v1/navigation/sidebar/parent/). */
+function useParentMenu(enabled: boolean) {
+  return useQuery({
+    queryKey: PARENT_MENU_KEY,
+    enabled,
+    staleTime: 5 * 60_000,
+    queryFn: () => fetchContextSidebar(PARENT_SIDEBAR_SCOPE, null),
+  });
+}
+
+/**
+ * Keeps the child chosen in the parent top bar across devices (the parent menu's saved state, checked by the API):
+ * a parent opens on the child they last chose while that child is still theirs, and each new pick is saved. A pick
+ * that loses to another device takes the state the server confirms. Real builds only; mounted once by the shell.
+ */
+export function useSavedChild(enabled: boolean): void {
+  const live = enabled && !mockApi();
+  const client = useQueryClient();
+  const { data } = useParentMenu(live);
+  const [current, setCurrent] = useCurrentChild();
+  const lastSeen = useRef<string | null>(null);
+  useEffect(() => {
+    if (!live || !data) return;
+    const step = childSync(lastSeen.current, current, data.parent_context?.child);
+    lastSeen.current = step.lastSeen;
+    if (step.restore) setCurrent(step.restore);
+    if (!step.save) return;
+    saveContextSidebar(PARENT_SIDEBAR_SCOPE, null, { collapsed: data.collapsed, expanded_groups: [], child: step.save }, data.revision ?? 0)
+      .then((saved) => {
+        if (saved !== 'stale') {
+          client.setQueryData<SidebarNavigationPayload>(PARENT_MENU_KEY, saved);
+          return;
+        }
+        lastSeen.current = null;
+        void client.invalidateQueries({ queryKey: PARENT_MENU_KEY });
+      })
+      // A failed save leaves the pick on this device; the next pick or visit tries again.
+      .catch(() => undefined);
+  }, [live, data, current, setCurrent, client]);
+}
+
+/** The parent menu's counts (messages, the chosen child's assignments) from the API; undefined until read, or on failure. */
+export function useParentMenuCounts(): Readonly<Record<string, number>> | undefined {
+  const { data } = useParentMenu(!mockApi());
+  return data?.badges;
 }

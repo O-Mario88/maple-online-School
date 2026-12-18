@@ -26,7 +26,9 @@ design wins and the change waits for Edwin's approval.
 6. **Contexts are checked by the server.** A school context needs an active place at an active school, checked on
    every request. The places that count are:
    - for a teacher, a staff role at the school;
-   - for a learner, an active class enrolment or an active learner place.
+   - for a learner, an active class enrolment or an active learner place;
+   - for a parent, an approved link to the child (a link waiting for consent, or revoked, does not count). The
+     parent then sees the child's schools only through that child.
 
    A school context never removes a person's independent context, and an independent context never shows a school's
    records.
@@ -41,7 +43,8 @@ design wins and the change waits for Edwin's approval.
 | --- | --- | --- | --- |
 | Learner (independent and school) | `MENUS.learner` in `mobile/src/lib/navigation.ts` | `components/shell/LearnerChrome.tsx` (`PortalNav`, `TopTabs`, `NavDrawer`), the phone tab bar, `/more` | `features/learner/home/learner-nav-consistency.test.ts`, `lib/navigation.test.ts` |
 | Teacher (school and independent tutor) | `MENUS.teacher` in `lib/navigation.ts` | `LearnerChrome.tsx` (shared shell), `features/teacher/frame` | `lib/navigation.test.ts`, `lib/teacher-workspace.test.ts` |
-| Parent | `MENUS.parent` in `lib/navigation.ts`; the design frame's `PARENT_NAV` in `features/portal/PortalFrame.tsx` | `PortalFrame` | `features/parent/parent-nav-consistency.test.ts` |
+| Parent (every page but the home) | `MENUS.parent` in `lib/navigation.ts` (`PARENT_NAV` and the phone bar in `features/portal/PortalFrame.tsx` are derived from it) | `PortalFrame` (`ParentDesk`, `ParentTopBar` search, `PortalTabBar`), `components/shell/PortalScreen.tsx`, `/more` | `features/parent/parent-nav-consistency.test.ts`, `lib/navigation.test.ts` |
+| Parent home | `PARENT_HOME_MENU` in `lib/navigation.ts`, read through `parentHomeMenu()` (the design build's `mock/family.ts` and the real build's `features/parent/home-data.ts` both use it) | `ParentHomeViews.tsx` (`ParentSidebar`) | `features/parent/parent-nav-consistency.test.ts` |
 | School administration | `SCHOOL_NAV_ITEMS` in `features/school/navigation/school-navigation.ts` | `UnifiedSchoolSidebar`, `AdminKit` (`ADMIN_NAV = toSchoolFlatNav()`), `BooksFrame` (`toSchoolNavGroups()`), `MENUS.school` | `features/school/navigation/school-navigation.test.ts`, `features/school/kit/school-nav-consistency.test.ts` |
 | Maple Command and Finance | `COMMAND_NAV_ITEMS` in `features/command/navigation/command-navigation.ts` | `UnifiedCommandSidebar`, `CommandDesk`, `FinDesk`, `MENUS.command` | `features/command/navigation/command-navigation.test.ts` |
 
@@ -79,20 +82,27 @@ page to another item, move the claim; don't add a second one.
 | `school` | School staff | Their school membership | `user_sidebar_preferences` | `authorizeSidebarScope` |
 | `institution_teacher` | School teachers | `?institution_id=` (required) | `teacher_sidebar_preferences` (00320) | `teacherSchoolPlace`, on every read and write |
 | `learner` | Learners | `?institution_id=` for a school, none for independent learning | `learner_sidebar_preferences` (00321) | `learnerContext`, on every read and write |
+| `parent` | Parents (or accounts with approved children) | The chosen child, saved in the body as `child` | `parent_sidebar_preferences` (00322) | `parentAccount` and the child list, on every read and write |
 
 - All scopes are served by `GET`/`PUT /api/v1/navigation/sidebar/{scope}/` (`api/internal/account`).
-- The `institution_teacher` and `learner` scopes keep one row per context. Every save sends `If-Match` with the
+- The `institution_teacher` and `learner` scopes keep one row per context. The `parent` scope keeps one row per
+  parent, holding the chosen child: the read answers with that child while they are still the parent's, else the
+  first child, and a save naming a child who isn't theirs is refused with 403.
+- These three scopes save against a revision. Every save sends `If-Match` with the
   revision it read (`0` before the first save). A save that lost the race answers 412 and changes nothing; the app
   then reloads the confirmed state.
-- Only `collapsed` and `expanded_groups` (the menu's own groups, today `more`) can be written. Anything else is
-  refused with 400.
+- Only `collapsed` and `expanded_groups` (the menu's own groups, today `more`) can be written, plus `child` for
+  parents. The parent menu has no groups, so its `expanded_groups` must be empty. Anything else is refused with 400.
 - Contexts are listed by the server:
   - `GET /api/v1/teacher/workspaces/` gives a teacher's schools, with roles and capabilities, and whether they also
     teach independently. The chosen one travels in the `X-Maple-School` header.
   - `GET /api/v1/learner/workspaces/` gives a learner's independent learning (always) and their schools.
+  - `GET /api/v1/parent/workspaces/` gives a parent's children (by the key the family frame uses) and each child's
+    schools. A child learning on their own has none.
 - The app reads contexts and saved state through `components/shell/use-teacher-menu.ts`: `usePortalMenu`,
-  `useSavedMoreGroup`, `useTeacherWorkspaces` and `useLearnerWorkspaces`. In the design build none of these call the
-  API and the menu is the whole design.
+  `useSavedMoreGroup`, `useTeacherWorkspaces` and `useLearnerWorkspaces`. A parent's chosen child is restored and
+  saved by `useSavedChild` (`features/parent/frame-api.ts`), mounted once by `AppShell`. In the design build none of
+  these call the API and the menu is the whole design.
 
 ## 5. How to add, move or rename a page
 
@@ -155,8 +165,31 @@ A reorganization is a visible change, so it needs approval before it is built.
   only in independent tutoring.
 - A learner's school fees show only when they have a school context. Everything else in the learner menu is the
   same in both contexts.
+- The parent menu is the approved parent sidebar: Home, Children, Academics, Messages, Calendar, Approvals, Fees,
+  Library, Settings, in that order. The phone bar is Home, Academics, Messages, Calendar and More, and wider phones
+  add the next menu items before More.
+- Children opens Settings on its Children tab (`/family/settings?tab=children`). Settings owns the page, so Settings
+  lights there, as the approved settings page draws it.
+- Lessons (`/learn/live`) is not in the parent menu, as the design has no such item. Parents reach live classes from
+  the home page's quick links.
+- The parent home keeps its own approved sidebar (Home, Classes, Assignments, Tests & Quizzes, Projects, Progress,
+  Results, Library, Live Classes, Live Tutoring, My Teachers, Messages, Settings). It is a launcher drawn only on the
+  home page, where Home lights; the pages it opens are owned by the parent menu. In a real build:
+  - Assignments, Tests & Quizzes, Progress and Results open the chosen child's Academics on the Assignments, Grades,
+    Skill Tree and Report Cards tabs (`/family/academics?tab=…`), because the learner's own pages answer only the
+    learner. The design build opens the design's sample pages.
+  - Projects shows only in the design build until a parent projects page exists.
+  - The Assignments and Messages counts come from the parent menu's badges (the chosen child's open homework this
+    term, the parent's unread messages). The design's sample 3 and 2 appear only in the design build.
+- Fees shows to every parent: it is "Fees & learning progress", which covers independent children too.
+- A parent's menu is the same for every child. The chosen child only changes what the pages show, and the API
+  checks the child on every request.
 
 **Open (need a design before they're built):**
+
+- **One parent menu or two.** The approved parent home sidebar (13 child-centred items) and the approved sidebar on
+  every other parent page (9 items) differ. Both are kept as approved; merging them into one list is a visible change
+  that needs Edwin's choice of which design wins.
 
 - **A learner context switch.** The app keeps a learner's menu state in their first school's context, else their
   independent one. Showing a choice between "School" and "Independent" learning, like the teacher's School Teacher
