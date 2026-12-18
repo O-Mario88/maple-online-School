@@ -6,8 +6,10 @@ import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native
 
 import { Icon } from '@/components/icon';
 import { lengthSeconds, VideoSheet } from '@/features/shared/VideoSheet';
+import { mockData } from '@/lib/mock';
 
 import { Brand } from '../palette';
+import { useTeacherFollow } from './follow';
 import { MessageSheet } from './MessageSheet';
 import type { TeacherPage } from './types';
 import { Maple } from '@/constants/maple';
@@ -17,7 +19,7 @@ const SCRIPT_FONT = Platform.select({ web: '"Segoe Print", "Bradley Hand", cursi
 
 /** Intro-video banner, then the profile card: photo, name, badges, tags, stats and Follow, Share, Message. */
 export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
-  const [following, setFollowing] = useState(false);
+  const follow = useTeacherFollow(t.handle, mockData() == null);
   const [shared, setShared] = useState(false);
   const [watching, setWatching] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -115,8 +117,8 @@ export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
           </View>
           <View style={styles.actions}>
             {canFollow ? (
-              <Pressable style={styles.ghost} onPress={() => setFollowing((f) => !f)} accessibilityRole="button">
-                <Text style={styles.ghostText}>{following ? '♥ Following' : '♡ Follow'}</Text>
+              <Pressable style={styles.ghost} onPress={() => void follow.toggle()} accessibilityRole="button">
+                <Text style={styles.ghostText}>{follow.following ? '♥ Following' : '♡ Follow'}</Text>
               </Pressable>
             ) : null}
             <Pressable style={styles.ghost} onPress={share} accessibilityRole="button" accessibilityLabel="Share this page">

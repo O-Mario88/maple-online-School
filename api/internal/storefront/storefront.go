@@ -136,6 +136,8 @@ type Store interface {
 	ByHandle(ctx context.Context, handle string) (Storefront, error)
 	ByUser(ctx context.Context, userID int64) (Storefront, error)
 	Save(ctx context.Context, userID int64, in EditorSaveInput) (Storefront, error)
+	Following(ctx context.Context, user int64, handle string) (bool, error)
+	SetFollow(ctx context.Context, user int64, handle string, on bool) error
 }
 
 type PostgresStore struct {

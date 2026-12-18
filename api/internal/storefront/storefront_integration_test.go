@@ -18,6 +18,7 @@ func newWorld(t *testing.T) *testkit.World {
 	h := NewHandler(NewPostgresStore(w.Pool))
 	h.Mount(r)
 	h.MountEditor(r, w.Auth.RequireUser)
+	h.MountFollow(r, w.Auth.RequireUser)
 	w.Router = r
 	t.Cleanup(func() {
 		ctx := context.Background()
@@ -228,5 +229,40 @@ func TestAStorefrontWithNoResultsHasNoPassRate(t *testing.T) {
 	_, s := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+handle+"/", nil)
 	if fig := s["figures"].(map[string]any); fig["pass_rate"] != nil || fig["countries"] != float64(0) || fig["courses"] != float64(0) || fig["shorts"] != float64(0) {
 		t.Errorf("an empty storefront's figures: %v", fig)
+	}
+}
+
+// A signed-in visitor follows a teacher from their page, and can stop; a visitor must sign in first. The follows go
+// with the people (teacher_follows cascades), so the world's own clean-up removes them.
+func TestAVisitorFollowsATeacher(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	learner := w.Person("student", "", 0)
+	handle := fmt.Sprintf("teststore-%d", teacher)
+	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, $2, 'Mathematics Teacher')`, teacher, handle)
+	path := "/api/v1/storefronts/" + handle + "/follow/"
+
+	if code, _ := w.Call(0, http.MethodPut, path, nil); code != http.StatusUnauthorized {
+		t.Errorf("a visitor who isn't signed in: want 401, got %d", code)
+	}
+	if code, got := w.Call(learner, http.MethodGet, path, nil); code != http.StatusOK || got["following"] != false {
+		t.Errorf("before following: %d %v", code, got)
+	}
+	for range 2 { // following twice is still following once
+		if code, got := w.Call(learner, http.MethodPut, path, nil); code != http.StatusOK || got["following"] != true {
+			t.Errorf("follow: %d %v", code, got)
+		}
+	}
+	if _, got := w.Call(learner, http.MethodGet, path, nil); got["following"] != true {
+		t.Errorf("after following: %v", got)
+	}
+	if code, got := w.Call(learner, http.MethodDelete, path, nil); code != http.StatusOK || got["following"] != false {
+		t.Errorf("unfollow: %d %v", code, got)
+	}
+	if code, _ := w.Call(teacher, http.MethodPut, path, nil); code != http.StatusBadRequest {
+		t.Errorf("a teacher can't follow themselves: want 400, got %d", code)
+	}
+	if code, _ := w.Call(learner, http.MethodPut, "/api/v1/storefronts/no-such-teacher-x/follow/", nil); code != http.StatusNotFound {
+		t.Errorf("an unknown teacher: want 404, got %d", code)
 	}
 }

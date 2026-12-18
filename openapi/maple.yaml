@@ -14328,6 +14328,27 @@ paths:
                   class: { type: string, example: S3, description: "The learner's own class; empty with no curriculum yet" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/storefronts/{handle}/follow/:
+    parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: Whether you follow this teacher
+      responses:
+        "200": { description: Whether you follow them, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
+    put:
+      summary: Follow this teacher; following twice changes nothing
+      responses:
+        "200": { description: Following, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
+        "400": { description: A teacher can't follow their own page }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
+    delete:
+      summary: Stop following this teacher
+      responses:
+        "200": { description: Not following, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: No published storefront with this handle }
   /api/v1/storefronts/{handle}/:
     parameters: [{ name: handle, in: path, required: true, schema: { type: string }, description: "e.g. sarah-kimani" }]
     get:
@@ -15668,6 +15689,11 @@ components:
             added_on: { type: string, format: date, nullable: true }
             progress: { type: number, description: How far this learner is through it, 0 to 1 }
             assigned_by: { type: string, description: The teacher who set it this learner; empty for none }
+    StorefrontFollow:
+      type: object
+      required: [following]
+      properties:
+        following: { type: boolean }
     Storefront:
       type: object
       required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses]

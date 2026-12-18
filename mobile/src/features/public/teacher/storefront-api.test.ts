@@ -81,11 +81,11 @@ describe('a teacher storefront from the API', () => {
     expect(t.shorts).toEqual([]);
   });
 
-  it('hides what the real platform has not got: presence, an intro without a video, following and messages', () => {
+  it('offers Follow, and hides what the real platform has not got yet: presence, an intro without a video and messages', () => {
     const t = pageFromStorefront(storefront());
     expect(t.online).toBe(false);
     expect(t.introLength).toBeUndefined();
-    expect(t.canFollow).toBe(false);
+    expect(t.canFollow).toBe(true);
     expect(t.canMessage).toBe(false);
   });
 });
