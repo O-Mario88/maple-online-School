@@ -54586,6 +54586,14 @@ export interface components {
         PayLink: {
             school: string;
             learner: string;
+            /** @description Where the site serves the learner's photo, when one is stored */
+            learner_photo: string | null;
+            /** @description The billed class's level, such as S3, or empty */
+            level: string;
+            /** @description The guardian whose link to the learner the school approved, or empty */
+            guardian: string;
+            /** @description The year the invoice's term starts in, or empty */
+            academic_year: string;
             /** @description The invoice number */
             invoice: string;
             /** @description The invoice's term, or empty */

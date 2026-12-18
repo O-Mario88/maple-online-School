@@ -35,3 +35,14 @@ func TestThePayLinkLogosComeFromTheSample(t *testing.T) {
 		t.Error("a sample missing a method's logo is accepted")
 	}
 }
+
+// The link opens the invoice the sample's payment page shows, so both builds draw the same family's fees.
+func TestThePayLinkOpensTheSamplesInvoice(t *testing.T) {
+	got, err := payInvoiceNumber(pagesWith(`{"invoicePage": {"invoice": " INV-2026-00492 "}}`))
+	if err != nil || got != "INV-2026-00492" {
+		t.Errorf("the link's invoice = %q, %v", got, err)
+	}
+	if _, err := payInvoiceNumber(pagesWith(`{"invoicePage": {"invoice": ""}}`)); err == nil {
+		t.Error("a sample payment page without an invoice is accepted")
+	}
+}

@@ -16,11 +16,15 @@ const TOKEN = 'BegzIqZ8Cw6h6dkmjr9WO7zkCK-MNlBFrVMNVneBt2E';
 const retry = jest.fn();
 const pay = jest.fn();
 
-const ready: PayLinkState = {
+const ready: Extract<PayLinkState, { status: 'ready' }> = {
   status: 'ready',
   link: {
     school: 'Kampala Hill School',
     learner: 'Grace N.',
+    learner_photo: null,
+    level: 'S3',
+    guardian: '',
+    academic_year: '2026',
     invoice: 'INV-000003',
     term: 'Term 3',
     currency: 'UGX',

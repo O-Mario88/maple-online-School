@@ -46,7 +46,7 @@ const NOON = 12;
 const SIGN_IN = '/sign-in';
 
 /** The sample's pay link, for the design build's Pay Now. */
-const SAMPLE_PAY = '/pay/eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDAwNDU4IiwiZXhwIjoxNzk0ODYyNzQwMDAwfQ.demo-signature';
+const SAMPLE_PAY = '/pay/eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDA0OTIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';
 
 export function digestFromSample(d: Sample): DigestView {
   return {

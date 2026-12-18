@@ -685,18 +685,21 @@ export const parentDigest = {
   fees: { term: 'Term 3 Fees', totalUGX: 1_200_000, paidUGX: 600_000 },
 };
 
-/** A sample invoice payment link (valid until Sun 16 Nov 2026, 11:59 PM EAT), for design builds. */
-export const SAMPLE_PAY_TOKEN = 'eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDAwNDU4IiwiZXhwIjoxNzk0ODYyNzQwMDAwfQ.demo-signature';
+/** A sample invoice payment link (valid until Sun 16 Nov 2026, 11:59 PM EAT), for design builds: Daniel's Term 3 invoice. */
+export const SAMPLE_PAY_TOKEN = 'eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDA0OTIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';
 
 export const invoicePage = {
-  invoice: 'INV-2026-000458',
+  // Daniel's Term 3 invoice, as his parent's Fees & learning progress page shows it, the one the seed's link opens.
+  invoice: 'INV-2026-00492',
   validUntil: 'Sun, 16 Nov 2026 · 11:59 PM',
-  child: { name: 'Aisha Namutebi', level: 'Primary 7', school: 'Kampala Hill School', guardian: 'Sarah Namutebi', year: '2026', photo: photos.payChild },
+  child: { name: 'Daniel Okello', level: 'S3', school: 'Kampala Hill School', guardian: 'Grace Namukasa', year: '2026', photo: photos.roles.daniel },
   items: [
-    { title: 'Term 3 School Fees', detail: 'Primary 7 · 2026', ugx: 1_200_000, icon: 'book' as const, tint: Maple.blue },
-    { title: 'Mathematics Online Subject', detail: 'P7 Exam Revision Bootcamp', ugx: 80_000, icon: 'school' as const, tint: Maple.successText },
-    { title: 'Learning Materials', detail: 'Workbooks and Digital Resources', ugx: 40_000, icon: 'notes' as const, tint: Maple.blue },
+    { title: 'Tuition', detail: 'Term 3 2026', ugx: 500_000, icon: 'book' as const, tint: Maple.blue },
+    { title: 'Learning materials', detail: 'Term 3 2026', ugx: 100_000, icon: 'notes' as const, tint: Maple.blue },
+    { title: 'Activities', detail: 'Term 3 2026', ugx: 50_000, icon: 'notes' as const, tint: Maple.blue },
   ],
+  /** Paid so far (UGX 250,000 by Airtel Money and UGX 150,000 by MTN), leaving UGX 250,000. */
+  paidUGX: 400_000,
   methods: photos.payMethods,
   promises: [
     { title: 'Secure & Encrypted', detail: '256-bit security', icon: 'lock' as const },
