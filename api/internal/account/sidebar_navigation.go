@@ -90,11 +90,13 @@ type SidebarNavigationResponse struct {
 	Health         *SidebarHealth        `json:"health,omitempty"`
 	Badges         map[string]int64      `json:"badges,omitempty"`
 	SchoolContext  *SidebarSchoolContext `json:"school_context,omitempty"`
-	// Capabilities belong to the institution_teacher scope only; Revision to it and the learner scope.
+	// Capabilities belong to the institution_teacher scope only; Revision to it and the learner and parent scopes.
 	Capabilities []string `json:"capabilities,omitempty"`
 	Revision     *int64   `json:"revision,omitempty"`
 	// LearnerContext belongs to the learner scope only (learner_sidebar.go).
 	LearnerContext *SidebarLearnerContext `json:"learner_context,omitempty"`
+	// ParentContext belongs to the parent scope only (parent_sidebar.go): the chosen child.
+	ParentContext *SidebarParentContext `json:"parent_context,omitempty"`
 }
 
 type sidebarPreferenceInput struct {
@@ -108,6 +110,7 @@ func (h *Handler) mountSidebarNavigation(r chi.Router) {
 		r.Get(sidebarNavPath, h.getSidebarNavigation)
 		r.Put(sidebarNavPath, h.putSidebarNavigation)
 		r.Get(learnerWorkspacesPath, h.getLearnerWorkspaces)
+		r.Get(parentWorkspacesPath, h.getParentWorkspaces)
 	})
 }
 
@@ -132,7 +135,7 @@ func (h *Handler) authorizeSidebarScope(ctx context.Context, user identity.User,
 		}
 		return nil, http.StatusForbidden, "forbidden", "Only institution staff can access School Admin navigation."
 	default:
-		return nil, http.StatusBadRequest, "invalid_scope", "Sidebar scope must be 'command', 'school', 'institution_teacher' or 'learner'."
+		return nil, http.StatusBadRequest, "invalid_scope", "Sidebar scope must be 'command', 'school', 'institution_teacher', 'learner' or 'parent'."
 	}
 }
 
@@ -306,6 +309,9 @@ func (h *Handler) getSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 	case scopeLearner:
 		h.getLearnerSidebar(w, r, user)
 		return
+	case scopeParent:
+		h.getParentSidebar(w, r, user)
+		return
 	}
 
 	schoolCtx, status, code, msg := h.authorizeSidebarScope(r.Context(), user, scope)
@@ -333,6 +339,9 @@ func (h *Handler) putSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 		return
 	case scopeLearner:
 		h.putLearnerSidebar(w, r, user)
+		return
+	case scopeParent:
+		h.putParentSidebar(w, r, user)
 		return
 	}
 

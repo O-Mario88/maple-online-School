@@ -18968,13 +18968,13 @@ export interface paths {
             };
             header?: never;
             path: {
-                scope: "command" | "school" | "institution_teacher" | "learner";
+                scope: "command" | "school" | "institution_teacher" | "learner" | "parent";
             };
             cookie?: never;
         };
         /**
          * A sidebar's saved state, badges and context
-         * @description command is Maple Command (platform administrators), school the school admin sidebar. institution_teacher is a school teacher's menu at one school: it needs an active teaching place at that active school, and answers with that school's roles, capabilities, ungraded-marking badge and the preferences' revision (also the ETag). learner is a learner's menu in one learning context: their independent learning, or a school where they hold an active class enrolment or learner place (checked on every read and write). It answers with that context and the context's own revision (also the ETag).
+         * @description command is Maple Command (platform administrators), school the school admin sidebar. institution_teacher is a school teacher's menu at one school: it needs an active teaching place at that active school, and answers with that school's roles, capabilities, ungraded-marking badge and the preferences' revision (also the ETag). learner is a learner's menu in one learning context: their independent learning, or a school where they hold an active class enrolment or learner place (checked on every read and write). It answers with that context and the context's own revision (also the ETag). parent is a parent's menu: parents (or accounts with approved children) only. It answers with the chosen child (the one last saved while still linked to them, else the first) and that child's schools, the revision (also the ETag), and badges: messages (the parent's unread messages) and assignments (the chosen child's open homework this term). A count that could not be read is left out.
          */
         get: {
             parameters: {
@@ -18984,7 +18984,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    scope: "command" | "school" | "institution_teacher" | "learner";
+                    scope: "command" | "school" | "institution_teacher" | "learner" | "parent";
                 };
                 cookie?: never;
             };
@@ -19006,7 +19006,7 @@ export interface paths {
         };
         /**
          * Save a sidebar's collapsed state and open groups
-         * @description For institution_teacher and learner, If-Match must carry the revision last read (0 before the first save); a save that lost the race answers 412 and changes nothing. Only collapsed and expanded_groups are accepted.
+         * @description For institution_teacher, learner and parent, If-Match must carry the revision last read (0 before the first save); a save that lost the race answers 412 and changes nothing. Only collapsed and expanded_groups are accepted, and for parent also child: the chosen child's key, required when the parent has children and refused (403) unless the child is linked to them. The parent menu has no groups, so its expanded_groups is always empty.
          */
         put: {
             parameters: {
@@ -19015,11 +19015,11 @@ export interface paths {
                     institution_id?: number;
                 };
                 header?: {
-                    /** @description The revision last read; required for institution_teacher and learner. */
+                    /** @description The revision last read; required for institution_teacher, learner and parent. */
                     "If-Match"?: string;
                 };
                 path: {
-                    scope: "command" | "school" | "institution_teacher" | "learner";
+                    scope: "command" | "school" | "institution_teacher" | "learner" | "parent";
                 };
                 cookie?: never;
             };
@@ -19086,6 +19086,47 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["LearnerWorkspaces"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/workspaces/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in parent's children and the schools each learns at
+         * @description Each child as the parent top bar names them (the parent's own rows and every approved family link; a link still waiting for consent is not listed), with the active schools where that child holds an active class enrolment or learner place. A child learning on their own has none. Parents, or accounts with approved children, only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The parent's children */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ParentWorkspaces"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -56317,11 +56358,25 @@ export interface components {
                 name: string;
             }[];
         };
+        ParentWorkspaces: {
+            children: {
+                /** @description The child's key in the parent frame (GET /api/v1/family/frame/) */
+                key: string;
+                name: string;
+                /** Format: int64 */
+                learner_id?: number;
+                schools: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                }[];
+            }[];
+        };
         /** @enum {string} */
         TeacherCapability: "classes.read" | "attendance.record" | "assignments.grade" | "learners.read" | "live.host" | "resources.author";
         SidebarNavigation: {
             /** @enum {string} */
-            scope: "command" | "school" | "institution_teacher" | "learner";
+            scope: "command" | "school" | "institution_teacher" | "learner" | "parent";
             collapsed: boolean;
             expanded_groups: string[];
             /** Format: date-time */
@@ -56355,10 +56410,21 @@ export interface components {
                 school_id?: number;
                 school_name?: string;
             };
+            parent_context?: {
+                child: string;
+                child_name: string;
+                schools: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                }[];
+            };
         };
         SidebarPreferencesInput: {
             collapsed: boolean;
             expanded_groups: string[];
+            /** @description parent scope only: the chosen child's key */
+            child?: string;
         };
         NewTeacherClassSpace: {
             title: string;
