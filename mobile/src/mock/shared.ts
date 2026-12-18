@@ -2,6 +2,8 @@
 
 import type { MicState } from '@/lib/classroom';
 
+import { alignmentLevel } from './command-center/alignment';
+import { settlements } from './command-center/settlements';
 import { photos } from './photos';
 import { subjectLibraryResponse } from './subject-library';
 import { bodyOf, teacherApplicationResponse } from './teacher-application';
@@ -1066,6 +1068,12 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       refresh: 'mock-demo-refresh-token',
     });
   }
+  if (/^\/api\/v1\/curriculum\/alignment\/levels\/\d+\/$/.test(path) && method === 'GET') {
+    return jsonResponse(alignmentLevel);
+  }
+  if (path === '/api/v1/command/settlements/' && method === 'GET') {
+    return jsonResponse(settlements);
+  }
   if (path === '/api/v1/auth/logout/') {
     return jsonResponse({ ok: true });
   }
@@ -1585,51 +1593,6 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
   // sample here: a design build answers "not found" so those views show their error line instead of misreading an empty list.
   if (method === 'GET' && ['/api/v1/curriculum/coverage/', '/api/v1/curriculum/content-queue/', '/api/v1/curriculum/book-plans/', '/api/v1/curriculum/alignment/items/', '/api/v1/curriculum/alignment/papers/'].some((p) => path.startsWith(p))) {
     return jsonResponse({ detail: 'This needs the Go API; the design build has no sample of it.' }, 404);
-  }
-  const alignmentLevel = path.match(/^\/api\/v1\/curriculum\/alignment\/levels\/(\d+)\/$/);
-  if (alignmentLevel && method === 'GET') {
-    // A level's curriculum review in the shape the Go API answers it, so the Command page draws in a design build.
-    const id = Number(alignmentLevel[1]);
-    const secondary = id !== 1;
-    const curriculum = secondary
-      ? { id: 2, name: 'Uganda Lower Secondary Curriculum (CBC)', short_name: 'Uganda Lower Secondary CBC' }
-      : { id: 1, name: 'Uganda Primary Curriculum', short_name: 'Uganda Primary' };
-    const resource = (rid: string, title: string, type: string, className: string, subject: string, status: string, mappings: number) => ({
-      kind: 'items' as const,
-      id: rid,
-      title,
-      type,
-      class_name: className,
-      subject_name: subject,
-      status,
-      paper_label: '',
-      mappings,
-      reviewed_at: status === 'unverified' ? null : '2026-12-10T09:00:00Z',
-    });
-    const resources = secondary
-      ? [
-          resource('it-301', 'Biology S1: Cells and Their Functions', 'textbook', 'S1', 'Biology', 'aligned', 6),
-          resource('it-302', 'Mathematics S2: Linear Equations', 'notes', 'S2', 'Mathematics', 'partially_aligned', 3),
-          resource('it-303', 'Chemistry S3: Acids, Bases and Salts', 'video', 'S3', 'Chemistry', 'unverified', 0),
-          resource('it-304', 'Geography S1: Map Reading', 'exercise', 'S1', 'Geography', 'supplementary', 1),
-        ]
-      : [
-          resource('it-101', 'Primary 5 Mathematics: Fractions', 'textbook', 'P5', 'Mathematics', 'aligned', 4),
-          resource('it-102', 'Primary 6 Science: The Human Body', 'notes', 'P6', 'Integrated Science', 'unverified', 0),
-        ];
-    const counts = Object.fromEntries(
-      ['unverified', 'aligned', 'partially_aligned', 'supplementary', 'legacy', 'misclassified', 'archived'].map((st) => [st, resources.filter((r) => r.status === st).length]),
-    );
-    const status = parsed.searchParams.get('status');
-    const shown = status ? resources.filter((r) => r.status === status) : resources;
-    return jsonResponse({
-      level: { id, name: secondary ? 'Lower Secondary' : 'Primary', curriculum },
-      counts,
-      total: shown.length,
-      page: 1,
-      page_size: 20,
-      resources: shown,
-    });
   }
   if (path.startsWith('/api/v1/curriculum/programmes/')) {
     // The real programme shape: tracks → levels → classes → subjects, plus the track's rules.

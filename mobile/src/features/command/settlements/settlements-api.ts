@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 import { api } from '@/lib/api/client';
 
 import type { SettlementActions } from './SettlementDrawer';
+import { checkedSettlements } from './settlements-model';
 
 const KEY = ['command', 'settlements'] as const;
 const LOAD_FAILED = 'Could not load the settlement batches.';
@@ -28,7 +29,7 @@ export function useCommandSettlements(month: string) {
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/command/settlements/', { params: { query: { month } } });
       if (error || !data) throw new Error(LOAD_FAILED);
-      return data;
+      return checkedSettlements(data);
     },
   });
 }
