@@ -101,6 +101,8 @@ type Store interface {
 	Schedule(ctx context.Context, tutor, id int64, at time.Time) (Booking, error)
 	Decline(ctx context.Context, tutor, id int64) (Booking, error)
 	BookTime(ctx context.Context, in TimeBooking) (Booking, bool, error)
+	MyLearners(ctx context.Context, teacher int64) ([]Learner, error)
+	CreateSession(ctx context.Context, teacher int64, in SessionInput) (Session, error)
 }
 
 type PostgresStore struct {
@@ -237,6 +239,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"bookings/", h.bookings)
 		r.Post(prefix+"bookings/", h.book)
 		r.Post(prefix+"times/", h.bookTime)
+		r.Get(prefix+"sessions/learners/", h.myLearners)
+		r.Post(prefix+"sessions/", h.createSession)
 		r.Post(prefix+"bookings/{id}/schedule/", h.schedule)
 		r.Post(prefix+"bookings/{id}/decline/", h.decline)
 		r.Post(prefix+"bookings/{id}/pay/", h.payAgain)

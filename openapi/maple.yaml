@@ -856,7 +856,7 @@ paths:
   /api/v1/tutoring/bookings/{id}/pay/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: Pay again for a session whose payment failed (whoever pays for it)
+      summary: "Pay for a session whose payment failed, or a place the teacher invited the learner to (whoever pays for it)"
       requestBody:
         required: true
         content:
@@ -13919,6 +13919,47 @@ paths:
         "404": { description: "The teacher isn't taking bookings, or runs no group class", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: "The time isn't open any more (taken, full, passed or outside the teacher's hours)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "502": { description: "The provider wouldn't start the payment; the booking is payment_failed and can be paid again", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/tutoring/sessions/learners/:
+    get:
+      summary: "The teacher's learners, to add to a tutoring session: those in the classes they teach and those they have tutored"
+      responses:
+        "200":
+          description: The learners, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  results: { type: array, items: { $ref: "#/components/schemas/TutoringLearner" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/tutoring/sessions/:
+    post:
+      summary: "Create a tutoring session (teachers), the way a live class is scheduled: a 1:1 or a group at a time, with a price. The learners added are invited and pay to confirm their place; an open session takes registrations on the teacher's page"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, mode, starts_at, minutes, price_minor]
+              properties:
+                title: { type: string, maxLength: 160 }
+                mode: { type: string, enum: [one, group] }
+                starts_at: { type: string, format: date-time }
+                minutes: { type: integer, minimum: 15, maximum: 120 }
+                seats: { type: integer, minimum: 1, maximum: 30, description: "2 to 30 for a group; a 1:1 has one" }
+                price_minor: { type: integer, format: int64, minimum: 1 }
+                open: { type: boolean, description: "Learners may register for the seats left from the teacher's page" }
+                learners: { type: array, items: { type: integer, format: int64 }, description: "The teacher's own learners to invite" }
+      responses:
+        "201": { description: The session, content: { application/json: { schema: { $ref: "#/components/schemas/TutoringSession" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "The time clashes with the teacher's calendar, or the teacher hasn't set up tutoring", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/wallet/:
     get:
       summary: Your Maple wallet balance and latest movements
@@ -15714,6 +15755,36 @@ components:
             added_on: { type: string, format: date, nullable: true }
             progress: { type: number, description: How far this learner is through it, 0 to 1 }
             assigned_by: { type: string, description: The teacher who set it this learner; empty for none }
+    TutoringLearner:
+      type: object
+      required: [id, name, detail]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        detail: { type: string, description: "The class they are in with this teacher, or Tutoring" }
+    TutoringSession:
+      type: object
+      required: [id, title, mode, starts_at, minutes, seats, seats_left, price_minor, currency, open, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        mode: { type: string, enum: [one, group] }
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        seats: { type: integer }
+        seats_left: { type: integer }
+        price_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        open: { type: boolean }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, status]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              status: { type: string }
     TutoringOpenDay:
       type: object
       required: [date, day, label, times]
@@ -15731,6 +15802,14 @@ components:
               time: { type: string, description: "9:00 AM" }
               one: { type: boolean, description: Whether a 1:1 can still be booked at this hour }
               group_seats_left: { type: integer, description: "Group class seats left at this hour; 0 when full, blocked or the teacher runs none" }
+              session:
+                type: object
+                description: "Set when this is a session the teacher created: it is booked at its own title, price and length"
+                required: [title, price_minor, minutes]
+                properties:
+                  title: { type: string }
+                  price_minor: { type: integer, format: int64 }
+                  minutes: { type: integer }
     StorefrontFollow:
       type: object
       required: [following]
@@ -18078,7 +18157,7 @@ components:
           required: [id, source, subject, topic, starts_at, duration_minutes, enrolled, meeting_link, thumb]
           properties:
             id: { type: integer, format: int64 }
-            source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring] }
+            source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring, tutoring_session] }
             subject: { type: string }
             topic: { type: string }
             starts_at: { type: string, format: date-time }
@@ -18142,7 +18221,7 @@ components:
             required: [id, source, title, subject, kind, starts_at, duration_minutes, now]
             properties:
               id: { type: string }
-              source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring] }
+              source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring, tutoring_session] }
               title: { type: string }
               subject: { type: string }
               kind: { type: string }
@@ -24215,7 +24294,7 @@ components:
         minutes: { type: integer }
         price_minor: { type: integer, format: int64 }
         currency: { type: string }
-        status: { type: string, enum: [awaiting_payment, payment_failed, requested, booked, done, cancelled], description: "awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)" }
+        status: { type: string, enum: [invited, awaiting_payment, payment_failed, requested, booked, done, cancelled], description: "invited when the teacher added the learner to their session (pay to confirm the place); awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)" }
         meeting_link: { type: string }
         payer: { type: integer, format: int64, description: "Who paid when it wasn't the learner (a parent booking for their child), else 0" }
     WalletEntry:

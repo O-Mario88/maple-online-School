@@ -28,6 +28,7 @@ const (
 	statusAwaitingPayment = "awaiting_payment"
 	statusPaymentFailed   = "payment_failed"
 	statusRequested       = "requested"
+	statusInvited         = "invited"
 	kindRescue            = "rescue"
 	kindRequest           = "request"
 	methodCard            = "card"
@@ -250,7 +251,7 @@ func (s *PostgresStore) PayAgain(ctx context.Context, user, id int64, pay Pay) (
 		switch b.Status {
 		case statusAwaitingPayment:
 			return errPaymentWaits
-		case statusPaymentFailed:
+		case statusPaymentFailed, statusInvited:
 		default:
 			return errNotPayable
 		}

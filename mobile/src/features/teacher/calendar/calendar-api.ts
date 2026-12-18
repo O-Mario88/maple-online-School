@@ -4,11 +4,12 @@
  * - PUT /api/v1/teacher/calendar/settings/
  * - POST /api/v1/teacher/calendar/events/
  * - DELETE /api/v1/teacher/calendar/events/{id}/
+ * - GET /api/v1/tutoring/sessions/learners/ and POST /api/v1/tutoring/sessions/ (tutoring sessions)
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
-import type { components } from '@/lib/api/schema';
+import type { components, paths } from '@/lib/api/schema';
 import { TEACHER_HOME_KEY } from '@/features/teacher/home/home-api';
 
 const STALE_MS = 30_000;
@@ -72,6 +73,37 @@ export function useDeleteCalendarEvent() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: TEACHER_CALENDAR_KEY });
       void client.invalidateQueries({ queryKey: TEACHER_HOME_KEY });
+    },
+  });
+}
+
+/** The teacher's learners, to add to a tutoring session. */
+export function useTutoringLearners(enabled: boolean) {
+  return useQuery({
+    queryKey: ['tutoring', 'sessions', 'learners'],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/tutoring/sessions/learners/');
+      if (error || !data) throw new Error(problem(error, 'Could not load your learners.'));
+      return data.results;
+    },
+    staleTime: STALE_MS,
+  });
+}
+
+/** Creates a tutoring session; the learners added are invited to pay for their place. */
+export function useCreateTutoringSession() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: NonNullable<paths['/api/v1/tutoring/sessions/']['post']['requestBody']>['content']['application/json']) => {
+      const { data, error } = await api.POST('/api/v1/tutoring/sessions/', { body });
+      if (error || !data) throw new Error(problem(error, 'Could not create that tutoring session.'));
+      return data;
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: TEACHER_CALENDAR_KEY });
+      void client.invalidateQueries({ queryKey: TEACHER_HOME_KEY });
+      void client.invalidateQueries({ queryKey: ['storefront'] });
     },
   });
 }

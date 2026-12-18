@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,6 +46,16 @@ type OpenTime struct {
 	Time           string    `json:"time"`
 	One            bool      `json:"one"`
 	GroupSeatsLeft int       `json:"group_seats_left"`
+	// Session is the teacher's own session at this time, booked at its price and length; nil for their hours.
+	Session *SessionOffer `json:"session,omitempty"`
+	session *session
+}
+
+// SessionOffer is what a time in the teacher's own session is booked as.
+type SessionOffer struct {
+	Title      string `json:"title"`
+	PriceMinor int64  `json:"price_minor"`
+	Minutes    int    `json:"minutes"`
 }
 
 // OpenDay is one day of a teacher's times, written in the teacher's time zone.
@@ -80,6 +91,67 @@ type offer struct {
 type taken struct {
 	start, end time.Time
 	group      bool
+}
+
+// session is a tutoring session the teacher created, with the places taken in it; subject is its title, which
+// its bookings carry.
+type session struct {
+	id                int64
+	group, open       bool
+	start             time.Time
+	minutes, seats    int
+	price             int64
+	currency, subject string
+	takenSeats        int
+}
+
+func (s session) end() time.Time { return s.start.Add(time.Duration(s.minutes) * time.Minute) }
+
+// seatsLeft is the places still free in the session.
+func (s session) seatsLeft() int { return max(s.seats-s.takenSeats, 0) }
+
+// sessionsBetween is the tutor's sessions overlapping from–to, with how many places are taken (invited, waiting
+// for payment or booked).
+func sessionsBetween(ctx context.Context, q Querier, tutor int64, from, to time.Time) ([]session, error) {
+	rows, err := q.Query(ctx, `SELECT s.id, s.kind = 'group', s.open, s.starts_at, s.minutes, s.seats, s.price_minor, s.currency, s.title,
+		(SELECT count(*) FROM tutor_bookings b WHERE b.session_id = s.id AND b.status IN ('invited', 'awaiting_payment', 'requested', 'booked'))
+		FROM tutoring_sessions s JOIN tutor_profiles p ON p.user_id = s.tutor_id
+		WHERE s.tutor_id = $1 AND s.starts_at < $3 AND s.starts_at + s.minutes * interval '1 minute' > $2 ORDER BY s.starts_at`, tutor, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("tutor %d sessions: %w", tutor, err)
+	}
+	defer rows.Close()
+	var out []session
+	for rows.Next() {
+		var x session
+		if err := rows.Scan(&x.id, &x.group, &x.open, &x.start, &x.minutes, &x.seats, &x.price, &x.currency, &x.subject, &x.takenSeats); err != nil {
+			return nil, err
+		}
+		x.currency = strings.TrimSpace(x.currency)
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// schedule is what holds a tutor's time: bookings outside their own sessions, and the sessions.
+type schedule struct {
+	held     []taken
+	sessions []session
+}
+
+func scheduleBetween(ctx context.Context, q Querier, tutor int64, from, to time.Time) (schedule, error) {
+	held, err := busy(ctx, q, tutor, from, to)
+	if err != nil {
+		return schedule{}, err
+	}
+	sessions, err := sessionsBetween(ctx, q, tutor, from, to)
+	if err != nil {
+		return schedule{}, err
+	}
+	for _, x := range sessions {
+		held = append(held, taken{start: x.start, end: x.end()})
+	}
+	return schedule{held: held, sessions: sessions}, nil
 }
 
 // dayHours is one day of the hours the storefront editor saves.
@@ -164,7 +236,7 @@ func loadOffer(ctx context.Context, q Querier, tutor int64) (offer, error) {
 // busy is the sessions holding the tutor's time between from and to.
 func busy(ctx context.Context, q Querier, tutor int64, from, to time.Time) ([]taken, error) {
 	rows, err := q.Query(ctx, `SELECT starts_at, minutes, kind FROM tutor_bookings
-		WHERE tutor_id = $1 AND starts_at IS NOT NULL AND status IN ('awaiting_payment', 'requested', 'booked')
+		WHERE tutor_id = $1 AND session_id IS NULL AND starts_at IS NOT NULL AND status IN ('awaiting_payment', 'requested', 'booked')
 		  AND starts_at < $3 AND starts_at + minutes * interval '1 minute' > $2`, tutor, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("tutor %d sessions: %w", tutor, err)
@@ -221,18 +293,37 @@ func (o offer) shortest() int {
 	return o.oneMinutes
 }
 
-// day is the times on the day that starts at midnight (in the teacher's zone), leaving out hours that have passed.
-func (o offer) day(midnight, now time.Time, held []taken) OpenDay {
+// day is the times on the day that starts at midnight (in the teacher's zone), leaving out hours that have passed:
+// the hours on the hour, and the teacher's own open sessions in their place.
+func (o offer) day(midnight, now time.Time, sc schedule) OpenDay {
 	out := OpenDay{Date: midnight.Format(time.DateOnly), Day: midnight.Format("Mon"), Label: midnight.Format("Jan 2"), Times: []OpenTime{}}
-	h, ok := o.hours[midnight.Weekday()]
-	if !ok || !o.available {
+	if !o.available {
 		return out
 	}
-	for m := h.from; m+o.shortest() <= h.to; m += 60 {
-		if t := midnight.Add(time.Duration(m) * time.Minute); t.After(now) {
-			out.Times = append(out.Times, o.at(t, m, h, held))
+	next := midnight.AddDate(0, 0, 1)
+	own := map[int64]OpenTime{}
+	for i, x := range sc.sessions {
+		if x.open && x.start.After(now) && !x.start.Before(midnight) && x.start.Before(next) {
+			t := OpenTime{StartsAt: x.start, Time: x.start.In(o.loc).Format("3:04 PM"), session: &sc.sessions[i],
+				Session: &SessionOffer{Title: x.subject, PriceMinor: x.price, Minutes: x.minutes}}
+			if x.group {
+				t.GroupSeatsLeft = x.seatsLeft()
+			} else {
+				t.One = x.seatsLeft() > 0
+			}
+			own[x.start.Unix()] = t
+			out.Times = append(out.Times, t)
 		}
 	}
+	if h, ok := o.hours[midnight.Weekday()]; ok {
+		for m := h.from; m+o.shortest() <= h.to; m += 60 {
+			t := midnight.Add(time.Duration(m) * time.Minute)
+			if _, mine := own[t.Unix()]; t.After(now) && !mine {
+				out.Times = append(out.Times, o.at(t, m, h, sc.held))
+			}
+		}
+	}
+	slices.SortFunc(out.Times, func(a, b OpenTime) int { return a.StartsAt.Compare(b.StartsAt) })
 	return out
 }
 
@@ -244,13 +335,13 @@ func OpenDays(ctx context.Context, q Querier, tutor int64, now time.Time, n int)
 	}
 	local := now.In(o.loc)
 	first := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, o.loc)
-	held, err := busy(ctx, q, tutor, first, first.AddDate(0, 0, n))
+	sc, err := scheduleBetween(ctx, q, tutor, first, first.AddDate(0, 0, n))
 	if err != nil {
 		return nil, err
 	}
 	out := make([]OpenDay, 0, n)
 	for i := range n {
-		out = append(out, o.day(first.AddDate(0, 0, i), now, held))
+		out = append(out, o.day(first.AddDate(0, 0, i), now, sc))
 	}
 	return out, nil
 }
@@ -283,23 +374,23 @@ type TimeBooking struct {
 	Pay            Pay
 }
 
-// openAt checks the time is still open for the mode, in the caller's transaction (the tutor is locked).
-func openAt(ctx context.Context, q Querier, o offer, tutor int64, mode string, at, now time.Time) error {
+// openAt is the time if it is still open for the mode, in the caller's transaction (the tutor is locked).
+func openAt(ctx context.Context, q Querier, o offer, tutor int64, mode string, at, now time.Time) (OpenTime, error) {
 	if !at.After(now) || at.After(now.AddDate(0, 0, daysAhead)) {
-		return errTimeTaken
+		return OpenTime{}, errTimeTaken
 	}
 	local := at.In(o.loc)
 	midnight := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, o.loc)
-	held, err := busy(ctx, q, tutor, midnight, midnight.AddDate(0, 0, 1))
+	sc, err := scheduleBetween(ctx, q, tutor, midnight, midnight.AddDate(0, 0, 1))
 	if err != nil {
-		return err
+		return OpenTime{}, err
 	}
-	for _, t := range o.day(midnight, now, held).Times {
+	for _, t := range o.day(midnight, now, sc).Times {
 		if t.StartsAt.Equal(at) && ((mode == modeOne && t.One) || (mode == modeGroup && t.GroupSeatsLeft > 0)) {
-			return nil
+			return t, nil
 		}
 	}
-	return errTimeTaken
+	return OpenTime{}, errTimeTaken
 }
 
 // BookTime books the time, waiting for the learner's payment, and sends the payment to its provider. created is
@@ -333,23 +424,29 @@ func (s *PostgresStore) BookTime(ctx context.Context, in TimeBooking) (Booking, 
 		if err != nil {
 			return err
 		}
-		if !o.available || (in.Mode == modeGroup && o.groupSeats == 0) {
+		if !o.available {
 			return errNoTutor
 		}
-		if err := openAt(ctx, tx, o, in.Tutor, in.Mode, in.StartsAt, time.Now()); err != nil {
+		t, err := openAt(ctx, tx, o, in.Tutor, in.Mode, in.StartsAt, time.Now())
+		if err != nil {
 			return err
 		}
-		kind, price, minutes := kindSlot, o.onePrice, o.oneMinutes
+		kind, price, minutes, currency, subject := kindSlot, o.onePrice, o.oneMinutes, o.currency, o.subject
 		if in.Mode == modeGroup {
 			kind, price, minutes = kindGroup, o.groupPrice, o.groupMinutes
 		}
+		var inSession *int64
+		if t.session != nil {
+			// A place in the teacher's own session: its price, length and title.
+			price, minutes, currency, subject, inSession = t.session.price, t.session.minutes, t.session.currency, t.session.subject, &t.session.id
+		}
 		if err := tx.QueryRow(ctx, `INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency,
-			status, idempotency_key, kind) VALUES ($1, $2, $3, $4, $5, $6, $7, 'awaiting_payment', $8, $9) RETURNING id`,
-			in.Learner, in.Tutor, o.subject, in.StartsAt, minutes, price, o.currency, in.Key, kind).Scan(&id); err != nil {
+			status, idempotency_key, kind, session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, 'awaiting_payment', $8, $9, $10) RETURNING id`,
+			in.Learner, in.Tutor, subject, in.StartsAt, minutes, price, currency, in.Key, kind, inSession).Scan(&id); err != nil {
 			return fmt.Errorf("create booking: %w", err)
 		}
 		created = true
-		return addPayment(ctx, q, id, in.Learner, pay, price, o.currency)
+		return addPayment(ctx, q, id, in.Learner, pay, price, currency)
 	})
 	if err != nil {
 		return Booking{}, false, err

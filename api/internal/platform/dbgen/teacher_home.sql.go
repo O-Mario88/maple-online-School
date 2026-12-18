@@ -335,23 +335,47 @@ FROM (
 
     UNION ALL
 
+    -- Booked times outside the teacher's own sessions; a group class's learners at one time are one item.
     SELECT 'tutoring' AS source,
-           tb.id AS item_id,
+           min(tb.id) AS item_id,
            tb.subject AS title,
            tb.subject AS subject,
-           '1-on-1 Tutoring' AS kind,
+           CASE WHEN tb.kind = 'group' THEN 'Group Tutoring' ELSE '1-on-1 Tutoring' END AS kind,
            tb.starts_at AS starts_at,
-           tb.minutes AS duration_minutes,
-           1 AS enrolled,
+           max(tb.minutes) AS duration_minutes,
+           count(*)::int AS enrolled,
            p.meeting_link AS meeting_link,
            ''::text AS photo_asset
     FROM tutor_bookings tb
     JOIN tutor_profiles p ON p.user_id = tb.tutor_id
     WHERE tb.tutor_id = $1
+      AND tb.session_id IS NULL
       AND tb.status = 'booked'
       AND tb.starts_at IS NOT NULL
       AND tb.starts_at >= $2::timestamptz
       AND tb.starts_at < $3::timestamptz
+    GROUP BY tb.subject, tb.kind, tb.starts_at, p.meeting_link, CASE WHEN tb.kind = 'group' THEN 0 ELSE tb.id END
+
+    UNION ALL
+
+    -- Sessions the teacher created, once each, with how many of the seats are paid for.
+    SELECT 'tutoring_session' AS source,
+           ts.id AS item_id,
+           ts.title AS title,
+           ts.title AS subject,
+           CASE WHEN ts.kind = 'group'
+                THEN 'Group Tutoring (' || (SELECT count(*) FROM tutor_bookings b WHERE b.session_id = ts.id AND b.status = 'booked') || ' of ' || ts.seats || ')'
+                ELSE '1-on-1 Tutoring' END AS kind,
+           ts.starts_at AS starts_at,
+           ts.minutes AS duration_minutes,
+           (SELECT count(*)::int FROM tutor_bookings b WHERE b.session_id = ts.id AND b.status = 'booked') AS enrolled,
+           p.meeting_link AS meeting_link,
+           ''::text AS photo_asset
+    FROM tutoring_sessions ts
+    JOIN tutor_profiles p ON p.user_id = ts.tutor_id
+    WHERE ts.tutor_id = $1
+      AND ts.starts_at >= $2::timestamptz
+      AND ts.starts_at < $3::timestamptz
 ) x
 ORDER BY x.starts_at ASC, x.item_id ASC
 LIMIT 40

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 
 import { Banner, Button, Card, Chip, ChipRow, ErrorText, Field, KeyValue, Loading, Screen } from '@/components/ui';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
-import { TimeCheckout } from '@/features/public/teacher/TimeCheckout';
+import { InvitedCheckout, TimeCheckout } from '@/features/public/teacher/TimeCheckout';
 import { usePaySharedCheckout, useSharedCheckout } from '@/features/shared/shared-pages-api';
 import { formatMoney } from '@/lib/finance/fees';
 import { mockData } from '@/lib/mock';
@@ -107,8 +107,9 @@ export default function CheckoutScreen() {
   const [method, setMethod] = useState('MTN MoMo');
   const [useWallet, setUseWallet] = useState(true);
   const mock = useMemo(() => mockData(), []);
-  const booked = useLocalSearchParams<{ teacher?: string; mode?: string; at?: string }>();
+  const booked = useLocalSearchParams<{ teacher?: string; mode?: string; at?: string; booking?: string }>();
   if (!mock && booked.teacher && booked.mode && booked.at) return <TimeCheckout handle={booked.teacher} mode={booked.mode} at={booked.at} />;
+  if (!mock && Number(booked.booking) > 0) return <InvitedCheckout booking={Number(booked.booking)} />;
   if (!mock) return <LiveCheckout />;
   return (
     <PreviewScreen back title="Checkout" width="narrow">

@@ -38,6 +38,16 @@ describe('booking a time on a teacher’s page', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/checkout', params: { teacher: page.handle, mode: 'group', at: at(10) } });
   });
 
+  it('shows a session’s own title and price when its time is picked', async () => {
+    const days = [{ ...page.booking.days![0], sessions: { '10:00 AM': { title: 'Fractions clinic', priceUGX: 15000, minutes: 60 } } }];
+    await render(<BookingCard t={{ ...page, booking: { ...page.booking, days } }} refParam={undefined} />);
+    await fireEvent.press(screen.getByText('Group Class'));
+    expect(screen.getByText('Small Group Class (up to 6)')).toBeTruthy();
+    await fireEvent.press(screen.getByText('10:00 AM'));
+    expect(screen.getByText('Fractions clinic')).toBeTruthy();
+    expect(screen.getByText('UGX 15,000 / 60 minutes')).toBeTruthy();
+  });
+
   it('keeps the design build’s sample checkout where the times have no instants', async () => {
     await render(<BookingCard t={teacherStorefront as unknown as TeacherPage} refParam={undefined} />);
     await fireEvent.press(screen.getByText(/^Book (Mon|Tue|Wed|Thu|Fri) /));

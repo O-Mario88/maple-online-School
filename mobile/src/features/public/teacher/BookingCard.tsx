@@ -74,7 +74,9 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
   const daySlots = slotsOf(day, modeKey);
   const [slot, setSlot] = useState<string | null>(daySlots[0] ?? null);
   const mode = b.modes.find((m) => m.key === modeKey) ?? b.modes[0];
-  const quote = bookingQuote(mode.priceUGX, refParam);
+  // A time in a session the teacher created is booked at the session's own title, price and length.
+  const offer = (slot ? day.sessions?.[slot] : undefined) ?? mode;
+  const quote = bookingQuote(offer.priceUGX, refParam);
   const pct = Math.round(quote.commissionRate * 100);
   const firstName = t.name.replace(/^(Mr|Ms|Mrs|Dr)\.\s*/, '').split(' ')[0];
 
@@ -140,12 +142,12 @@ function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly Book
       </View>
       <View style={styles.quote}>
         <View style={styles.between}>
-          <Text style={styles.quoteTitle}>{mode.title}</Text>
+          <Text style={styles.quoteTitle}>{offer.title}</Text>
           <Text style={[styles.commission, quote.direct ? styles.commissionZero : styles.commissionStd]}>{`${pct}% Commission`}</Text>
         </View>
         <Text style={styles.price}>
-          {formatMoney(mode.priceUGX, 'UGX')}
-          <Text style={styles.muted}>{` / ${mode.minutes} minutes`}</Text>
+          {formatMoney(offer.priceUGX, 'UGX')}
+          <Text style={styles.muted}>{` / ${offer.minutes} minutes`}</Text>
         </Text>
         <Text style={styles.muted}>
           {quote.direct

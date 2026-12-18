@@ -113,3 +113,21 @@ export function useBookTime() {
     },
   });
 }
+
+/** Pays for a booking still waiting to be paid: a place the teacher invited the learner to, or a failed payment. */
+export function usePayBooking() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, method, phone }: { id: number; method: TimeBooking['method']; phone: string }): Promise<ApiBooking> => {
+      const { data, error } = await api.POST('/api/v1/tutoring/bookings/{id}/pay/', {
+        params: { path: { id } },
+        body: { method, ...(method === 'card' ? {} : { phone }) },
+      });
+      if (error || !data) fail(error, 'Could not start the payment.');
+      return data;
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] });
+    },
+  });
+}

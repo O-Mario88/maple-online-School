@@ -95,6 +95,19 @@ describe('a teacher storefront from the API', () => {
     ]);
   });
 
+  it("offers the teacher's own sessions at their own title, price and length, with a group tab for a group session", () => {
+    const at = '2026-12-19T14:00:00Z';
+    const session = { title: 'Fractions clinic', price_minor: 15000, minutes: 60 };
+    const tutoring = {
+      tutor_id: 7, subject: 'Mathematics', price_minor: 25000, currency: 'UGX', minutes: 50, available: true, group: null,
+      days: [{ date: '2026-12-19', day: 'Sat', label: 'Dec 19', times: [{ starts_at: at, time: '5:00 PM', one: false, group_seats_left: 4, session }] }],
+    };
+    const t = pageFromStorefront(storefront({ tutoring }));
+    expect(t.booking.modes.map((m) => m.key)).toEqual(['one', 'group']);
+    expect(t.booking.modes[1]).toEqual({ key: 'group', label: 'Group Class', title: 'Small Group Class', priceUGX: 15000, minutes: 60 });
+    expect(t.booking.days?.[0].sessions).toEqual({ '5:00 PM': { title: 'Fractions clinic', priceUGX: 15000, minutes: 60 } });
+  });
+
   it("lists the teacher's courses and reviews, and counts only the tabs that have something behind them", () => {
     const t = pageFromStorefront(storefront(), 'http://api.test');
     expect(t.courses).toEqual([

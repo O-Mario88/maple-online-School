@@ -7390,6 +7390,7 @@ type TutorBooking struct {
 	CreatedAt      pgtype.Timestamptz
 	PayerID        pgtype.Int8
 	Kind           string
+	SessionID      pgtype.Int8
 }
 
 type TutorProfile struct {
@@ -7431,6 +7432,20 @@ type TutoringPayment struct {
 	RefundReference   string
 	CreatedAt         pgtype.Timestamptz
 	SettledAt         pgtype.Timestamptz
+}
+
+type TutoringSession struct {
+	ID         int64
+	TutorID    int64
+	Title      string
+	Kind       string
+	StartsAt   pgtype.Timestamptz
+	Minutes    int32
+	Seats      int32
+	PriceMinor int64
+	Currency   string
+	Open       bool
+	CreatedAt  pgtype.Timestamptz
 }
 
 type UserSidebarPreference struct {

@@ -2335,7 +2335,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pay again for a session whose payment failed (whoever pays for it) */
+        /** Pay for a session whose payment failed, or a place the teacher invited the learner to (whoever pays for it) */
         post: {
             parameters: {
                 query?: never;
@@ -38445,6 +38445,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutoring/sessions/learners/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's learners, to add to a tutoring session: those in the classes they teach and those they have tutored */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learners, by name */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next?: string | null;
+                            previous?: string | null;
+                            results: components["schemas"]["TutoringLearner"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tutoring/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a tutoring session (teachers), the way a live class is scheduled: a 1:1 or a group at a time, with a price. The learners added are invited and pay to confirm their place; an open session takes registrations on the teacher's page */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        /** @enum {string} */
+                        mode: "one" | "group";
+                        /** Format: date-time */
+                        starts_at: string;
+                        minutes: number;
+                        /** @description 2 to 30 for a group; a 1:1 has one */
+                        seats?: number;
+                        /** Format: int64 */
+                        price_minor: number;
+                        /** @description Learners may register for the seats left from the teacher's page */
+                        open?: boolean;
+                        /** @description The teacher's own learners to invite */
+                        learners?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The session */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutoringSession"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The time clashes with the teacher's calendar, or the teacher hasn't set up tutoring */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wallet/": {
         parameters: {
             query?: never;
@@ -43551,6 +43659,35 @@ export interface components {
             /** @description The teacher who set it this learner; empty for none */
             assigned_by: string;
         };
+        TutoringLearner: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description The class they are in with this teacher, or Tutoring */
+            detail: string;
+        };
+        TutoringSession: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            mode: "one" | "group";
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            seats: number;
+            seats_left: number;
+            /** Format: int64 */
+            price_minor: number;
+            currency: string;
+            open: boolean;
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                status: string;
+            }[];
+        };
         TutoringOpenDay: {
             /** Format: date */
             date: string;
@@ -43567,6 +43704,13 @@ export interface components {
                 one: boolean;
                 /** @description Group class seats left at this hour; 0 when full, blocked or the teacher runs none */
                 group_seats_left: number;
+                /** @description Set when this is a session the teacher created: it is booked at its own title, price and length */
+                session?: {
+                    title: string;
+                    /** Format: int64 */
+                    price_minor: number;
+                    minutes: number;
+                };
             }[];
         };
         StorefrontFollow: {
@@ -45820,7 +45964,7 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 /** @enum {string} */
-                source: "live_session" | "open_class" | "bootcamp_session" | "tutoring";
+                source: "live_session" | "open_class" | "bootcamp_session" | "tutoring" | "tutoring_session";
                 subject: string;
                 topic: string;
                 /** Format: date-time */
@@ -45875,7 +46019,7 @@ export interface components {
             schedule: {
                 id: string;
                 /** @enum {string} */
-                source: "live_session" | "open_class" | "bootcamp_session" | "tutoring";
+                source: "live_session" | "open_class" | "bootcamp_session" | "tutoring" | "tutoring_session";
                 title: string;
                 subject: string;
                 kind: string;
@@ -52035,10 +52179,10 @@ export interface components {
             price_minor: number;
             currency: string;
             /**
-             * @description awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)
+             * @description invited when the teacher added the learner to their session (pay to confirm the place); awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)
              * @enum {string}
              */
-            status: "awaiting_payment" | "payment_failed" | "requested" | "booked" | "done" | "cancelled";
+            status: "invited" | "awaiting_payment" | "payment_failed" | "requested" | "booked" | "done" | "cancelled";
             meeting_link: string;
             /**
              * Format: int64

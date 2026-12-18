@@ -96,15 +96,23 @@ function booking(tutoring: Storefront['tutoring']): TeacherPage['booking'] {
   if (!tutoring) return { modes: [], available: false };
   const modes: BookingMode[] = [{ key: 'one', label: '1:1 Tutoring', title: '1:1 Online Tutoring', priceUGX: tutoring.price_minor, minutes: tutoring.minutes }];
   const g = tutoring.group;
+  const times = (tutoring.days ?? []).flatMap((d) => d.times);
+  // A teacher who runs no group class of their own still offers the group sessions they created.
+  const groupSession = times.find((x) => x.session && x.group_seats_left > 0)?.session;
   if (g) modes.push({ key: 'group', label: 'Group Class', title: `Small Group Class (up to ${g.seats})`, priceUGX: g.price_minor, minutes: g.minutes });
-  const days = tutoring.days?.map((d: NonNullable<Tutoring['days']>[number]) => ({
-    key: d.date,
-    day: d.day,
-    date: d.label,
-    slots: d.times.filter((x) => x.one).map((x) => x.time),
-    groupSlots: d.times.filter((x) => x.group_seats_left > 0).map((x) => x.time),
-    startsAt: Object.fromEntries(d.times.map((x) => [x.time, x.starts_at])),
-  }));
+  else if (groupSession) modes.push({ key: 'group', label: 'Group Class', title: 'Small Group Class', priceUGX: groupSession.price_minor, minutes: groupSession.minutes });
+  const days = tutoring.days?.map((d: NonNullable<Tutoring['days']>[number]) => {
+    const sessions = d.times.flatMap((x) => (x.session ? [[x.time, { title: x.session.title, priceUGX: x.session.price_minor, minutes: x.session.minutes }] as const] : []));
+    return {
+      key: d.date,
+      day: d.day,
+      date: d.label,
+      slots: d.times.filter((x) => x.one).map((x) => x.time),
+      groupSlots: d.times.filter((x) => x.group_seats_left > 0).map((x) => x.time),
+      startsAt: Object.fromEntries(d.times.map((x) => [x.time, x.starts_at])),
+      ...(sessions.length > 0 ? { sessions: Object.fromEntries(sessions) } : {}),
+    };
+  });
   return { tutor: tutoring.tutor_id, modes, available: tutoring.available, ...(days ? { days } : {}) };
 }
 

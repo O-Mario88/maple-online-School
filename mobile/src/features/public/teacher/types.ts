@@ -40,6 +40,14 @@ export interface BookingDay {
   groupSlots?: readonly string[];
   /** In a real build, each time's instant, to book it. */
   startsAt?: Readonly<Record<string, string>>;
+  /** Times that are sessions the teacher created, booked at their own title, price and length. */
+  sessions?: Readonly<Record<string, SessionOffer>>;
+}
+
+export interface SessionOffer {
+  title: string;
+  priceUGX: number;
+  minutes: number;
 }
 
 export interface TeacherCourse {
