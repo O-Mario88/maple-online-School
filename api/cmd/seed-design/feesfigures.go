@@ -130,7 +130,8 @@ const (
 	termInvoicesSQL = `
 		SELECT i.student_id, i.total_minor, COALESCE(i.due_date::text, ''), (i.created_at AT TIME ZONE 'Africa/Kampala')::date::text,
 		       COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint,
-		       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint
+		       (COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+		        + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint
 		FROM fin_invoices i WHERE i.school_id = $1 AND i.term_id = $2 AND i.status <> 'void' AND i.voided_at IS NULL`
 	termPaymentsSQL = `
 		SELECT p.amount_minor, to_char(COALESCE(p.completed_at, p.created_at) AT TIME ZONE 'Africa/Kampala', 'YYYY-MM')

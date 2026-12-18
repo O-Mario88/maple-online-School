@@ -401,7 +401,10 @@ func run() error {
 	if err := seedAccountPhotos(ctx, pool, exported, *appRoot, s.accountEmails); err != nil {
 		return fmt.Errorf("account photos: %w", err)
 	}
-	fmt.Println("Stored the design learner's and teacher's photos.")
+	if err := s.seedLedgerPhoto(*appRoot); err != nil {
+		return fmt.Errorf("the ledger learner's photo: %w", err)
+	}
+	fmt.Println("Stored the design learner's, teacher's and ledger learner's photos.")
 	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
 	if err != nil {
 		return fmt.Errorf("video lessons: %w", err)

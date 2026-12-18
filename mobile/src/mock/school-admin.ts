@@ -452,15 +452,16 @@ export interface LedgerTx {
 
 export const ledger = {
   student: { name: 'Daniel Okello', adm: 'P4A-001', code: 'ADM00123', cls: 'Primary 4A', type: 'Day Scholar', avatar: face.daniel },
-  totals: { fees: 1200000, paid: 920000, outstanding: 280000, adjusted: 100000, refunded: 0 },
+  // As the transactions below add up: 970,000 paid and the 100,000 scholarship against 1,200,000 billed.
+  totals: { fees: 1200000, paid: 970000, outstanding: 130000, adjusted: 100000, refunded: 0 },
   tabs: ['Ledger', 'Invoices & Receipts', 'Payments', 'Adjustments', 'Statements', 'Reconciliation', 'Audit Log'],
   breakdown: [
     { n: 1, item: 'Tuition Fee', amount: 450000, paid: 450000, status: 'Paid' },
     { n: 2, item: 'Boarding Fee', amount: 0, paid: 0, status: 'N/A' },
     { n: 3, item: 'Lunch Fee', amount: 150000, paid: 150000, status: 'Paid' },
-    { n: 4, item: 'Examination Fee', amount: 200000, paid: 120000, status: 'Partial' },
+    { n: 4, item: 'Examination Fee', amount: 200000, paid: 200000, status: 'Paid' },
     { n: 5, item: 'Development Fee', amount: 100000, paid: 100000, status: 'Paid' },
-    { n: 6, item: 'ICT Fee', amount: 250000, paid: 100000, status: 'Partial' },
+    { n: 6, item: 'ICT Fee', amount: 250000, paid: 170000, status: 'Partial' },
     { n: 7, item: 'Activity Fee', amount: 50000, paid: 0, status: 'Unpaid' },
   ],
   trend: { labels: ['Aug', 'Sep', 'Oct', 'Nov', 'Dec'], payments: [130, 280, 360, 420, 420], outstanding: [200, 190, 260, 280, 190] },

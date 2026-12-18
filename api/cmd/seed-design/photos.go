@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -71,4 +72,38 @@ func seedAccountPhotos(ctx context.Context, pool *pgxpool.Pool, pages pagesExpor
 		}
 		return nil
 	})
+}
+
+// ledgerPhotoFromExport reads the Student Ledger sample's learner and photo.
+func ledgerPhotoFromExport(pages pagesExport) (string, accountPhoto, error) {
+	var admin struct {
+		Ledger struct {
+			Student struct {
+				Name   string    `json:"name"`
+				Avatar *assetRef `json:"avatar"`
+			} `json:"student"`
+		} `json:"ledger"`
+	}
+	if err := json.Unmarshal(pages.Pages["schoolAdmin"], &admin); err != nil {
+		return "", accountPhoto{}, fmt.Errorf("the ledger sample: %w", err)
+	}
+	s := admin.Ledger.Student
+	if s.Name == "" || s.Avatar == nil || s.Avatar.Path == "" {
+		return "", accountPhoto{}, errors.New("the ledger sample has no learner photo")
+	}
+	return s.Name, accountPhoto{key: accountPhotoDir + strings.ToLower(path.Base(s.Avatar.Path)), path: s.Avatar.Path}, nil
+}
+
+// seedLedgerPhoto gives the ledger's learner, the Primary 4A namesake of the design learner, the ledger sample's photo
+// as his profile photo, which the ledger shows beside his name.
+func (s *seeder) seedLedgerPhoto(appRoot string) error {
+	name, photo, err := ledgerPhotoFromExport(s.pages)
+	if err != nil {
+		return err
+	}
+	learner, err := s.schoolLearner(name)
+	if err != nil {
+		return err
+	}
+	return s.sharedProfilePhoto(mediaBlobs(), learner, filepath.Join(appRoot, photo.path))
 }
