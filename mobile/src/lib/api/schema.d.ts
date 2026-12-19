@@ -15217,6 +15217,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/discover/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** School Connect discovery: the listed schools that match, ranked by fixed, published weights from evidence on Maple (a part without evidence earns nothing), with live sponsored placements listed apart, labelled and never re-scored */
+        get: {
+            parameters: {
+                query?: {
+                    district?: string;
+                    level?: string;
+                    curriculum?: string;
+                    /** @description Only verified examination centres taking external candidates for this examination */
+                    exam?: string;
+                    /** @description The district to measure distance from; defaults to the learner's saved district */
+                    near?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ranking */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["RankedSchoolFacts"][];
+                            count: number;
+                            near: string;
+                            method: {
+                                [key: string]: unknown;
+                            };
+                            sponsored: {
+                                /** Format: int64 */
+                                school: number;
+                                name: string;
+                                slug: string;
+                                town: string;
+                                district: string;
+                                score: number;
+                                evidenced: number;
+                                /** @enum {string} */
+                                label: "Sponsored";
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/compare/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Two to four listed schools side by side, in the order asked, each with the same ranking breakdown */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Comma-separated school ids */
+                    ids: string;
+                    near?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The comparison */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["RankedSchoolFacts"][];
+                            near: string;
+                            method: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/sponsored/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A Maple administrator places a verified school's sponsored listing for up to a year. It never changes the school's score or place. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        school: number;
+                        starts_on: string;
+                        ends_on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Placed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/national-exams/": {
         parameters: {
             query?: never;
@@ -48765,6 +48930,39 @@ export interface components {
                 }[];
                 choices: string[];
             }[];
+        };
+        RankedSchoolFacts: {
+            /** Format: int64 */
+            school: number;
+            name: string;
+            /** @description Points out of 100 */
+            score: number;
+            /** @description How many of the 100 points had evidence */
+            evidenced: number;
+            parts: {
+                /** @enum {string} */
+                key: "results" | "cbc" | "projects" | "resources" | "teaching" | "improvement" | "facilities" | "co_curricular" | "location" | "support";
+                label: string;
+                weight: number;
+                points: number | null;
+                basis: string;
+            }[];
+            slug: string;
+            town: string;
+            district: string;
+            stay: string;
+            mode: string;
+            levels: string[];
+            curricula: string[];
+            fees: {
+                [key: string]: unknown;
+            };
+            pass: {
+                [key: string]: unknown;
+            };
+            exam_centre: {
+                [key: string]: unknown;
+            };
         };
         NationalExamRequirementInput: {
             exam: string;

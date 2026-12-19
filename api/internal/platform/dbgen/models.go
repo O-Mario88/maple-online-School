@@ -4927,6 +4927,15 @@ type NetworkSafe struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type NetworkSponsoredPlacement struct {
+	ID        int64
+	SchoolID  int64
+	StartsOn  pgtype.Date
+	EndsOn    pgtype.Date
+	CreatedBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+}
+
 type NetworkVacancy struct {
 	ID        int64
 	SchoolID  int64

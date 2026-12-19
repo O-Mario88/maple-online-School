@@ -5679,6 +5679,87 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/network/discover/:
+    get:
+      summary: >-
+        School Connect discovery: the listed schools that match, ranked by fixed, published weights from evidence on
+        Maple (a part without evidence earns nothing), with live sponsored placements listed apart, labelled and never
+        re-scored
+      parameters:
+        - { name: district, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: level, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: curriculum, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: exam, in: query, description: Only verified examination centres taking external candidates for this examination, schema: { type: string } }
+        - { name: near, in: query, description: The district to measure distance from; defaults to the learner's saved district, schema: { type: string } }
+      responses:
+        "200":
+          description: The ranking
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, count, sponsored, near, method]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/RankedSchoolFacts" } }
+                  count: { type: integer }
+                  near: { type: string }
+                  method: { type: object, additionalProperties: true }
+                  sponsored:
+                    type: array
+                    items:
+                      type: object
+                      required: [school, name, slug, town, district, score, evidenced, label]
+                      properties:
+                        school: { type: integer, format: int64 }
+                        name: { type: string }
+                        slug: { type: string }
+                        town: { type: string }
+                        district: { type: string }
+                        score: { type: number }
+                        evidenced: { type: integer }
+                        label: { type: string, enum: [Sponsored] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/network/compare/:
+    get:
+      summary: Two to four listed schools side by side, in the order asked, each with the same ranking breakdown
+      parameters:
+        - { name: ids, in: query, required: true, description: Comma-separated school ids, schema: { type: string } }
+        - { name: near, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The comparison
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, near, method]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/RankedSchoolFacts" } }
+                  near: { type: string }
+                  method: { type: object, additionalProperties: true }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/network/sponsored/:
+    put:
+      summary: A Maple administrator places a verified school's sponsored listing for up to a year. It never changes the school's score or place.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [school, starts_on, ends_on]
+              properties:
+                school: { type: integer, format: int64 }
+                starts_on: { type: string }
+                ends_on: { type: string }
+      responses:
+        "200": { description: Placed, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/national-exams/:
     get:
       summary: "Maple School Connect: the national examinations, each sitting's live requirements as Maple verified them against the board's notice (source and date), and where today falls in its window"
@@ -19598,6 +19679,35 @@ components:
                     action: { type: string }
                     at: { type: string }
               choices: { type: array, items: { type: string } }
+    RankedSchoolFacts:
+      type: object
+      required: [school, name, score, evidenced, parts, slug, town, district, stay, mode, levels, curricula, fees, pass, exam_centre]
+      properties:
+        school: { type: integer, format: int64 }
+        name: { type: string }
+        score: { type: number, description: Points out of 100 }
+        evidenced: { type: integer, description: How many of the 100 points had evidence }
+        parts:
+          type: array
+          items:
+            type: object
+            required: [key, label, weight, points, basis]
+            properties:
+              key: { type: string, enum: [results, cbc, projects, resources, teaching, improvement, facilities, co_curricular, location, support] }
+              label: { type: string }
+              weight: { type: integer }
+              points: { type: number, nullable: true }
+              basis: { type: string }
+        slug: { type: string }
+        town: { type: string }
+        district: { type: string }
+        stay: { type: string }
+        mode: { type: string }
+        levels: { type: array, items: { type: string } }
+        curricula: { type: array, items: { type: string } }
+        fees: { type: object, additionalProperties: true }
+        pass: { type: object, additionalProperties: true }
+        exam_centre: { type: object, additionalProperties: true }
     NationalExamRequirementInput:
       type: object
       required: [exam, year, category, opens_on, closes_on, board_fee_ugx, source_url, verified_on]
