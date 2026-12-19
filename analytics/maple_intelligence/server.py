@@ -5,6 +5,7 @@ Strictly analytical (no operational auth or direct operational database writes):
 - POST /v1/mastery/evaluate
 - POST /v1/mastery/events
 - POST /v1/mastery/policy/validate
+- POST /v1/study/rank (deterministic study-plan ranking, study_plan.py)
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ from .engagement import (
 )
 from .events import MasteryEventProcessor
 from .mastery_engine import evaluate_learner_intelligence
+from .study_plan import handle_rank_payload
 
 
 def _parse_policy(raw: dict[str, Any] | None) -> MasteryPolicy:
@@ -301,6 +303,11 @@ def make_handler(processor: MasteryEventProcessor):
                     self._send(HTTPStatus.OK, to_dict(outcome))
                 except (KeyError, TypeError, ValueError) as exc:
                     self._send(HTTPStatus.BAD_REQUEST, {"error": "invalid_event", "detail": str(exc)})
+                return
+
+            if self.path == "/v1/study/rank":
+                code, out = handle_rank_payload(body)
+                self._send(HTTPStatus(code), out)
                 return
 
             if self.path == "/v1/mastery/policy/validate":
