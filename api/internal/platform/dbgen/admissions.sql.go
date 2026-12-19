@@ -406,7 +406,7 @@ SELECT
     (SELECT count(*) FROM network_applications a
       WHERE a.school_id = $1::bigint AND a.started_at >= $2::date AND a.started_at < $3::date + 1) AS started,
     (SELECT count(*) FROM network_applications a
-      WHERE a.school_id = $1::bigint AND a.status = 'submitted'
+      WHERE a.school_id = $1::bigint AND a.submitted_at IS NOT NULL
         AND a.submitted_at >= $2::date AND a.submitted_at < $3::date + 1) AS submitted
 `
 

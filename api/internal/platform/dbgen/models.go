@@ -3181,6 +3181,18 @@ type LearnerSupportGoal struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type LearnerTransition struct {
+	ID            int64
+	LearnerID     int64
+	SchoolID      int64
+	FromKind      string
+	FromSchoolID  pgtype.Int8
+	ApplicationID pgtype.Int8
+	IntakeYear    int16
+	ConfirmedBy   pgtype.Int8
+	ConfirmedAt   pgtype.Timestamptz
+}
+
 type LearnerWorkDraft struct {
 	AssessmentID int64
 	StudentID    int64
@@ -4798,6 +4810,10 @@ type NetworkApplication struct {
 	SubmittedAt pgtype.Timestamptz
 	Draft       []byte
 	DraftStep   pgtype.Text
+	DecidedAt   pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+	EnrolledAt  pgtype.Timestamptz
+	SchoolNote  string
 }
 
 type NetworkDistrictCentre struct {

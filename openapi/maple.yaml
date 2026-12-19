@@ -5760,6 +5760,87 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/recruitment/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: >-
+        Recruitment & transitions for the school's leaders and registrar: figures, the last 30 days from discovery to
+        admission (visitor figures hidden below min_cohort), twelve months of discovery, the applicants who sent their
+        details and the admitted learners awaiting enrolment
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kpis, funnel, trend, prospective, admitted, min_cohort]
+                properties:
+                  kpis:
+                    type: object
+                    required: [external_candidates, active_enrolments, conversion_rate, transitions_12m, transitions_prior_12m, independent_transitions_12m, independent_transitions_prior_12m, admissions_this_month, admissions_last_month]
+                    properties:
+                      external_candidates: { type: integer }
+                      active_enrolments: { type: integer }
+                      conversion_rate: { type: number, nullable: true }
+                      transitions_12m: { type: integer }
+                      transitions_prior_12m: { type: integer }
+                      independent_transitions_12m: { type: integer }
+                      independent_transitions_prior_12m: { type: integer }
+                      admissions_this_month: { type: integer }
+                      admissions_last_month: { type: integer }
+                  funnel:
+                    type: object
+                    required: [days, discovery, engaged, applied, admitted]
+                    properties:
+                      days: { type: integer }
+                      discovery: { type: integer, nullable: true }
+                      engaged: { type: integer, nullable: true }
+                      applied: { type: integer }
+                      admitted: { type: integer }
+                  trend:
+                    type: array
+                    items: { type: object, required: [month, discovery], properties: { month: { type: string }, discovery: { type: integer, nullable: true } } }
+                  prospective: { type: array, items: { $ref: "#/components/schemas/RecruitmentApplicant" } }
+                  admitted: { type: array, items: { $ref: "#/components/schemas/RecruitmentApplicant" } }
+                  min_cohort: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/recruitment/applications/{app}/{action}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: action, in: path, required: true, schema: { type: string, enum: [admit, decline, enrol] } }
+    post:
+      summary: >-
+        Offer a place, decline, or confirm an admitted learner's enrolment. Enrolment makes them a student of the
+        school and records their move into it once per intake year; confirming again counts nothing.
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { note: { type: string, maxLength: 1000 } } } } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: integer, format: int64 }
+                  status: { type: string, enum: [admitted, declined, enrolled] }
+                  counted: { type: boolean }
+                  transition:
+                    type: object
+                    nullable: true
+                    properties:
+                      from: { type: string, enum: [independent, school] }
+                      from_school: { type: integer, format: int64, nullable: true }
+                      intake_year: { type: integer }
+                      confirmed_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not at a stage for that }
   /api/v1/national-exams/:
     get:
       summary: "Maple School Connect: the national examinations, each sitting's live requirements as Maple verified them against the board's notice (source and date), and where today falls in its window"
@@ -19708,6 +19789,18 @@ components:
         fees: { type: object, additionalProperties: true }
         pass: { type: object, additionalProperties: true }
         exam_centre: { type: object, additionalProperties: true }
+    RecruitmentApplicant:
+      type: object
+      required: [id, learner, name, applying_for, context, status, submitted_at, decided_at]
+      properties:
+        id: { type: integer, format: int64 }
+        learner: { type: integer, format: int64 }
+        name: { type: string }
+        applying_for: { type: string }
+        context: { type: string }
+        status: { type: string }
+        submitted_at: { type: string, format: date-time }
+        decided_at: { type: string, format: date-time, nullable: true }
     NationalExamRequirementInput:
       type: object
       required: [exam, year, category, opens_on, closes_on, board_fee_ugx, source_url, verified_on]
@@ -20775,7 +20868,7 @@ components:
         id: { type: integer, format: int64 }
         school: { type: integer, format: int64 }
         school_name: { type: string }
-        status: { type: string, enum: [started, submitted] }
+        status: { type: string, enum: [started, submitted, admitted, declined, enrolled], description: "admitted, declined and enrolled are the school's decisions; all but started were sent" }
         shared: { allOf: [{ $ref: "#/components/schemas/NetworkShared" }], nullable: true }
         started_at: { type: string, format: date-time }
         submitted_at: { type: string, format: date-time, nullable: true }

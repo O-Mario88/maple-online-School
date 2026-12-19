@@ -117,12 +117,12 @@ WITH t AS (
         (SELECT COALESCE(sum(views), 0) FROM network_profile_views WHERE school_id = sqlc.arg(school_id)::bigint)::bigint AS views,
         (SELECT count(*) FROM network_saves WHERE school_id = sqlc.arg(school_id)::bigint) AS saves,
         (SELECT count(*) FROM network_applications WHERE school_id = sqlc.arg(school_id)::bigint) AS starts,
-        (SELECT count(*) FROM network_applications WHERE school_id = sqlc.arg(school_id)::bigint AND status = 'submitted') AS submissions,
+        (SELECT count(*) FROM network_applications WHERE school_id = sqlc.arg(school_id)::bigint AND submitted_at IS NOT NULL) AS submissions,
         (SELECT count(DISTINCT a.user_id) FROM network_applications a
          JOIN institutions_institutionmembership m
            ON m.user_id = a.user_id AND m.institution_id = a.school_id AND m.role = 'student' AND m.status = 'active'
           AND m.joined_at >= a.submitted_at
-         WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.status = 'submitted') AS enrolments
+         WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.submitted_at IS NOT NULL) AS enrolments
 )
 SELECT network_cohort_total(views, sqlc.arg(min_cohort)::bigint) AS profile_views,
        network_cohort_total(saves, sqlc.arg(min_cohort)::bigint) AS saves,

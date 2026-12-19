@@ -123,7 +123,7 @@ export function networkData({ schools, saved, applications, prefs, plans, today,
     curricula: choices(cards.map((c) => c.curricula)),
     levels: choices(cards.map((c) => c.levels)),
     saved: saved.map((x) => String(x.school)),
-    applications: applications.map((x) => ({ schoolId: String(x.school), submitted: x.status === 'submitted' })),
+    applications: applications.map((x) => ({ schoolId: String(x.school), submitted: x.status !== 'started' })),
     apply: { ...baseForm(today), ...draftOf(applications) },
     vacancies,
     // The design names the plans without "Maple".

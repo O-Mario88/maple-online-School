@@ -15382,6 +15382,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/recruitment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** Recruitment & transitions for the school's leaders and registrar: figures, the last 30 days from discovery to admission (visitor figures hidden below min_cohort), twelve months of discovery, the applicants who sent their details and the admitted learners awaiting enrolment */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            kpis: {
+                                external_candidates: number;
+                                active_enrolments: number;
+                                conversion_rate: number | null;
+                                transitions_12m: number;
+                                transitions_prior_12m: number;
+                                independent_transitions_12m: number;
+                                independent_transitions_prior_12m: number;
+                                admissions_this_month: number;
+                                admissions_last_month: number;
+                            };
+                            funnel: {
+                                days: number;
+                                discovery: number | null;
+                                engaged: number | null;
+                                applied: number;
+                                admitted: number;
+                            };
+                            trend: {
+                                month: string;
+                                discovery: number | null;
+                            }[];
+                            prospective: components["schemas"]["RecruitmentApplicant"][];
+                            admitted: components["schemas"]["RecruitmentApplicant"][];
+                            min_cohort: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/recruitment/applications/{app}/{action}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+                action: "admit" | "decline" | "enrol";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offer a place, decline, or confirm an admitted learner's enrolment. Enrolment makes them a student of the school and records their move into it once per intake year; confirming again counts nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                    action: "admit" | "decline" | "enrol";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            /** @enum {string} */
+                            status: "admitted" | "declined" | "enrolled";
+                            counted?: boolean;
+                            transition?: {
+                                /** @enum {string} */
+                                from?: "independent" | "school";
+                                /** Format: int64 */
+                                from_school?: number | null;
+                                intake_year?: number;
+                                /** Format: date-time */
+                                confirmed_at?: string;
+                            } | null;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not at a stage for that */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/national-exams/": {
         parameters: {
             query?: never;
@@ -48964,6 +49107,20 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        RecruitmentApplicant: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            applying_for: string;
+            context: string;
+            status: string;
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date-time */
+            decided_at: string | null;
+        };
         NationalExamRequirementInput: {
             exam: string;
             year: number;
@@ -50020,8 +50177,11 @@ export interface components {
             /** Format: int64 */
             school: number;
             school_name: string;
-            /** @enum {string} */
-            status: "started" | "submitted";
+            /**
+             * @description admitted, declined and enrolled are the school's decisions; all but started were sent
+             * @enum {string}
+             */
+            status: "started" | "submitted" | "admitted" | "declined" | "enrolled";
             shared: components["schemas"]["NetworkShared"] | null;
             /** Format: date-time */
             started_at: string;

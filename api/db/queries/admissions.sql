@@ -36,7 +36,7 @@ SELECT
     (SELECT count(*) FROM network_applications a
       WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.started_at >= sqlc.arg(starts)::date AND a.started_at < sqlc.arg(ends)::date + 1) AS started,
     (SELECT count(*) FROM network_applications a
-      WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.status = 'submitted'
+      WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.submitted_at IS NOT NULL
         AND a.submitted_at >= sqlc.arg(starts)::date AND a.submitted_at < sqlc.arg(ends)::date + 1) AS submitted;
 
 -- name: BroughtForward :many
