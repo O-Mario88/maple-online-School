@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, ErrorText, Loading, useShell } from '@/components/ui';
+import { Button, EmptyState, ErrorText, Loading, useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
@@ -34,6 +35,20 @@ export function LiveParentHome() {
     return (
       <View style={styles.stateWrap}>
         <Loading label="Loading family dashboard" />
+      </View>
+    );
+  }
+
+  if (query.data && query.data.children_profiles.length === 0) {
+    // A parent with no linked child yet: the home has no child to show, so it asks them to link one.
+    return (
+      <View style={styles.stateWrap}>
+        <EmptyState
+          icon="people"
+          title="No child linked yet"
+          body="Link your child with the code or QR card from their school, or their Maple sign-in, to follow their learning here."
+          action={<Button label="Link your child" onPress={() => router.push('/claim-child')} />}
+        />
       </View>
     );
   }

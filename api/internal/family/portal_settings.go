@@ -161,12 +161,15 @@ func (s *PostgresStore) loadPortalMeAndPrefs(ctx context.Context, userID int64) 
 		prefs.DigestNote = digestNote
 	}
 
-	// Count unread notifications for the top bar bell badge.
-	var unreadNotes int
-	_ = s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications_notification WHERE user_id = $1 AND is_read = FALSE`, userID).Scan(&unreadNotes)
-	if unreadNotes == 0 {
-		// Fall back to default seeded indicator if notification table is empty/unused.
-		unreadNotes = 3
+	// The top bar's bell and messages badges are the parent's own unread notifications and messages.
+	unreadNotes, err := s.unreadNotifications(ctx, userID)
+	if err != nil {
+		return me, prefs, err
+	}
+	var unreadMessages int
+	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(SUM(unread_count), 0) FROM parent_message_threads WHERE parent_user_id = $1`,
+		userID).Scan(&unreadMessages); err != nil {
+		return me, prefs, fmt.Errorf("count unread messages: %w", err)
 	}
 
 	avatarKey := prefAvatar
@@ -181,7 +184,7 @@ func (s *PostgresStore) loadPortalMeAndPrefs(ctx context.Context, userID int64) 
 		Mode:           "Parent Mode",
 		Avatar:         assetPath(avatarKey),
 		Notifications:  unreadNotes,
-		UnreadMessages: 3,
+		UnreadMessages: unreadMessages,
 	}
 	return me, prefs, nil
 }
@@ -223,7 +226,11 @@ func (s *PostgresStore) loadPortalChildren(ctx context.Context, userID int64) ([
 
 	// Merge any newly approved family links not yet present in parent_portal_children.
 	linkRows, err := s.pool.Query(ctx, `
-		SELECT su.id, su.full_name, COALESCE(i.name, 'Maple Online School')
+		SELECT su.id, su.full_name, COALESCE(i.name, (
+		         SELECT mi.name FROM institutions_institutionmembership m
+		           JOIN institutions_institution mi ON mi.id = m.institution_id
+		          WHERE m.user_id = su.id AND m.role = 'student' AND m.status = 'active'
+		          ORDER BY m.id DESC LIMIT 1), 'Maple Online School')
 		  FROM parent_portal_parentstudentlink l
 		  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 		  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id

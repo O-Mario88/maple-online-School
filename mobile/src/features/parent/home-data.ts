@@ -283,7 +283,7 @@ export function adaptParentHome(api: ApiParentHomeResponse, apiUrl: string): Par
   const profiles = (api.children_profiles ?? []).map((c) => mapProfile(c, apiUrl));
   const claimable = api.claimable_child ? mapProfile(api.claimable_child, apiUrl) : profiles[0];
   return {
-    weekRange: api.week_range || '20 – 26 Oct 2026',
+    weekRange: api.week_range ?? '',
     unreadNotifications: api.unread_notifications ?? 0,
     sidebarBooksArt: resolveSiteAsset(api.sidebar_books_art, apiUrl),
     heroBooksArt: resolveSiteAsset(api.hero_books_art, apiUrl),

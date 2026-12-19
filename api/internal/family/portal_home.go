@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -191,17 +192,16 @@ func scanHomeProfile(rows pgx.Rows) (ParentHomeChildProfile, bool, string, error
 
 func (s *PostgresStore) ParentHome(ctx context.Context, userID int64) (ParentHomeResponse, error) {
 	resp := ParentHomeResponse{
-		WeekRange:           "20 – 26 Oct 2026",
-		UnreadNotifications: 4,
-		SidebarBooksArt:     assetPath("parent-home/pdash-sidebar-promo.jpg"),
-		HeroBooksArt:        assetPath("parent-home/pdash-hero-books.jpg"),
-		ChildrenProfiles:    []ParentHomeChildProfile{},
+		WeekRange:        weekRange(time.Now()),
+		SidebarBooksArt:  assetPath("parent-home/pdash-sidebar-promo.jpg"),
+		HeroBooksArt:     assetPath("parent-home/pdash-hero-books.jpg"),
+		ChildrenProfiles: []ParentHomeChildProfile{},
 	}
-
-	var unread int
-	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications_notification WHERE user_id = $1 AND is_read = FALSE`, userID).Scan(&unread); err == nil && unread > 0 {
-		resp.UnreadNotifications = unread
+	unread, err := s.unreadNotifications(ctx, userID)
+	if err != nil {
+		return resp, err
 	}
+	resp.UnreadNotifications = unread
 
 	rows, err := s.pool.Query(ctx, `
 		SELECT child_key, is_claimable, tab_name, tab_grade, first_name, full_name,
@@ -235,6 +235,9 @@ func (s *PostgresStore) ParentHome(ctx context.Context, userID int64) (ParentHom
 		}
 	}
 	if err := rows.Err(); err != nil {
+		return resp, err
+	}
+	if err := s.addRecordProfiles(ctx, userID, &resp); err != nil {
 		return resp, err
 	}
 

@@ -352,6 +352,8 @@ function ParentTeacherVoiceCard({ child }: { child: ParentChildProfile }) {
   const styles = useParentSheet();
   const [playing, setPlaying] = useState(false);
   const m = child.teacherMessage;
+  // A child whose home is built from their records has no teacher's voice note: the card is left out.
+  if (!m.quote && !m.heading) return null;
   return (
     <Card>
       <View style={styles.voiceRow}>
@@ -534,7 +536,8 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
   const visibleTips = moreTips ? [...child.homeTips.items, ...extraTips] : child.homeTips.items;
   return (
     <View style={styles.rightCol}>
-      {/* Home Learning Tips */}
+      {/* Home Learning Tips (left out while the child has none) */}
+      {child.homeTips.items.length === 0 ? null : (
       <Card style={styles.tipsCard}>
         <View style={styles.cardHeaderRow}>
           <View style={[styles.headerIconTile, { backgroundColor: Maple.warningSoft }]}>
@@ -564,8 +567,10 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
           <Text style={styles.moreTipsText}>{moreTips ? 'Show Fewer Tips' : 'View More Tips'}</Text>
         </Pressable>
       </Card>
+      )}
 
-      {/* Continue Reading */}
+      {/* Continue Reading (left out while the child is reading nothing) */}
+      {!cr.title ? null : (
       <Card>
         <View style={styles.cardHeaderRow}>
           <Icon name="book" size={15} color={BLUE} />
@@ -598,8 +603,10 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
           </View>
         </Pressable>
       </Card>
+      )}
 
-      {/* Completed */}
+      {/* Completed (left out while the child has finished no book) */}
+      {child.completedReading.length === 0 ? null : (
       <Card>
         <View style={styles.cardHeaderRow}>
           <View style={styles.completedHeaderDot}>
@@ -635,6 +642,7 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
           ))}
         </View>
       </Card>
+      )}
 
       {/* Quick Links */}
       <Card>

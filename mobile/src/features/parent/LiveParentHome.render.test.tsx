@@ -162,4 +162,42 @@ describe('LiveParentHome', () => {
       expect(calls.some((c) => c.method === 'POST' && c.url.includes('/api/v1/family/home/claim/'))).toBe(true);
     });
   });
+
+  it('asks a parent with no linked child to link one instead of showing an error', async () => {
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    mockFetch.mockImplementation(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ...mockPayload, children_profiles: [], claimable_child: undefined }),
+    }) as Response);
+
+    await renderLive();
+
+    expect(await screen.findByText('No child linked yet')).toBeTruthy();
+    expect(screen.queryByText(/Could not load/)).toBeNull();
+    await fireEvent.press(screen.getByText('Link your child'));
+    expect(router.push).toHaveBeenCalledWith('/claim-child');
+  });
+
+  it('leaves out the teacher message and reading cards a child has no records for', async () => {
+    const child = mockPayload.children_profiles[0];
+    const fromRecords = {
+      ...child,
+      teacherMessage: { heading: '', teacherName: '', teacherRole: '', avatar: '', duration: '', quote: '' },
+      continueReading: { title: '', meta: '', progress: 0, percentLabel: '', thumb: '' },
+      homeTips: { subtitle: '', items: [] },
+    };
+    mockFetch.mockImplementation(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ...mockPayload, children_profiles: [fromRecords] }),
+    }) as Response);
+
+    await renderLive();
+
+    expect(await screen.findByText('A great week, Mary!')).toBeTruthy();
+    expect(screen.queryByText('Continue Reading')).toBeNull();
+    expect(screen.queryByText('Home Learning Tips')).toBeNull();
+    expect(screen.queryByLabelText(/voice message/i)).toBeNull();
+  });
 });

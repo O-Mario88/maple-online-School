@@ -5,8 +5,10 @@
 package learnerwork
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sort"
@@ -89,7 +91,23 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := h.pool.Query(r.Context(), `
+	out, err := ForLearner(r.Context(), h.pool, user.ID)
+	if err != nil {
+		fail(w, "list the learner's work", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
+}
+
+// Querier runs a query; a pool or a transaction.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// ForLearner is every published piece of work set for a class the learner is in, open work first, then drafts,
+// handed-in and marked work, each newest first. The parent home reads it for a linked child.
+func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error) {
+	rows, err := db.Query(ctx, `
 		SELECT a.id, a.title, a.type,
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,class_level_name}', ''), cls.level, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,subject_name}', ''), cls.subject, ''),
@@ -113,10 +131,9 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		                   WHERE assessment_id = a.id AND student_id = $1 ORDER BY id DESC LIMIT 1) sub ON true
 		LEFT JOIN grading_graderecord g ON g.submission_id = sub.id
 		WHERE `+visible+`
-		ORDER BY a.created_at DESC, a.id DESC`, user.ID)
+		ORDER BY a.created_at DESC, a.id DESC`, learnerID)
 	if err != nil {
-		fail(w, "list the learner's work", err)
-		return
+		return nil, fmt.Errorf("list the learner's work: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Work, error) {
 		var wk Work
@@ -127,12 +144,14 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return wk, err
 	})
 	if err != nil {
-		fail(w, "read the learner's work", err)
-		return
+		return nil, fmt.Errorf("read the learner's work: %w", err)
 	}
 	// Open work first, then drafts, handed-in and marked work, each newest first (the query's order).
 	sort.SliceStable(out, func(i, j int) bool { return stateRank[out[i].State] < stateRank[out[j].State] })
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
+	if out == nil {
+		out = []Work{}
+	}
+	return out, nil
 }
 
 var stateRank = map[string]int{"due": 0, "draft": 1, "submitted": 2, "graded": 3}
