@@ -227,13 +227,27 @@ WHERE c.teacher_id = sqlc.arg(teacher) AND c.institution_id = sqlc.arg(school)
 ORDER BY c.id
 LIMIT 1;
 
--- name: AssignStudyItem :exec
+-- name: AssignStudyItem :one
 -- A teacher assigns one library item to one learner (their assigned reading), recommended, with a note.
+-- The learner's library keeps one assignment per item: setting it again reactivates it but never takes the
+-- attribution away from the teacher who set it first (each teacher's own note is in
+-- study_assignment_attributions).
 INSERT INTO resources_contentassignment (
     id, assigned_by_type, assignment_type, priority, note, due_date, is_active, created_at, updated_at,
     assigned_by_id, content_item_id, student_id, target_class_id)
 VALUES (gen_random_uuid(), 'teacher', 'recommended', 'medium', sqlc.arg(note), NULL, true, now(), now(),
         sqlc.arg(teacher), sqlc.arg(item_id), sqlc.arg(student), sqlc.arg(class_id))
 ON CONFLICT (content_item_id, student_id, assigned_by_type) DO UPDATE SET
-    note = EXCLUDED.note, is_active = true, target_class_id = EXCLUDED.target_class_id,
-    assigned_by_id = EXCLUDED.assigned_by_id, updated_at = now();
+    is_active = true, updated_at = now(),
+    note = CASE WHEN resources_contentassignment.assigned_by_id IS NOT DISTINCT FROM EXCLUDED.assigned_by_id
+                THEN EXCLUDED.note ELSE resources_contentassignment.note END,
+    target_class_id = COALESCE(resources_contentassignment.target_class_id, EXCLUDED.target_class_id),
+    assigned_by_id = COALESCE(resources_contentassignment.assigned_by_id, EXCLUDED.assigned_by_id)
+RETURNING id;
+
+-- name: RecordStudyAttribution :exec
+-- One teacher's own part in an assignment: their note and the class they set it through.
+INSERT INTO study_assignment_attributions (assignment_id, teacher_id, class_id, note)
+VALUES (sqlc.arg(assignment_id), sqlc.arg(teacher), sqlc.narg(class_id), sqlc.arg(note))
+ON CONFLICT (assignment_id, teacher_id) DO UPDATE SET
+    class_id = EXCLUDED.class_id, note = EXCLUDED.note, updated_at = now();

@@ -3049,6 +3049,16 @@ type LearnerShortFlashcard struct {
 	SavedAt       pgtype.Timestamptz
 }
 
+type LearnerSidebarPreference struct {
+	ID             int64
+	UserID         int64
+	InstitutionID  pgtype.Int8
+	Collapsed      bool
+	ExpandedGroups []string
+	Revision       int64
+	UpdatedAt      pgtype.Timestamptz
+}
+
 type LearnerSkillMastery struct {
 	LearnerID              int64
 	SkillCode              string
@@ -5187,6 +5197,15 @@ type ParentSchoolAnnouncement struct {
 	SortOrder    int32
 }
 
+type ParentSidebarPreference struct {
+	UserID         int64
+	ChildKey       pgtype.Text
+	Collapsed      bool
+	ExpandedGroups []string
+	Revision       int64
+	UpdatedAt      pgtype.Timestamptz
+}
+
 type ParentTeacherMeeting struct {
 	ID           int64
 	ParentUserID int64
@@ -6574,6 +6593,15 @@ type SmsOutbox struct {
 	AccountID pgtype.Int8
 }
 
+type StudyAssignmentAttribution struct {
+	AssignmentID pgtype.UUID
+	TeacherID    int64
+	ClassID      pgtype.Int8
+	Note         string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type StudyCreditRefund struct {
 	ID                int64
 	HolderID          int64
@@ -7292,6 +7320,15 @@ type TeacherShortsClip struct {
 	MomentLabel   string
 	Status        string
 	CreatedAt     pgtype.Timestamptz
+}
+
+type TeacherSidebarPreference struct {
+	UserID         int64
+	InstitutionID  int64
+	Collapsed      bool
+	ExpandedGroups []string
+	Revision       int64
+	UpdatedAt      pgtype.Timestamptz
 }
 
 type TeacherStorefront struct {

@@ -75,15 +75,19 @@ func (q *Queries) ApprovedParents(ctx context.Context, userID int64) ([]int64, e
 	return items, nil
 }
 
-const assignStudyItem = `-- name: AssignStudyItem :exec
+const assignStudyItem = `-- name: AssignStudyItem :one
 INSERT INTO resources_contentassignment (
     id, assigned_by_type, assignment_type, priority, note, due_date, is_active, created_at, updated_at,
     assigned_by_id, content_item_id, student_id, target_class_id)
 VALUES (gen_random_uuid(), 'teacher', 'recommended', 'medium', $1, NULL, true, now(), now(),
         $2, $3, $4, $5)
 ON CONFLICT (content_item_id, student_id, assigned_by_type) DO UPDATE SET
-    note = EXCLUDED.note, is_active = true, target_class_id = EXCLUDED.target_class_id,
-    assigned_by_id = EXCLUDED.assigned_by_id, updated_at = now()
+    is_active = true, updated_at = now(),
+    note = CASE WHEN resources_contentassignment.assigned_by_id IS NOT DISTINCT FROM EXCLUDED.assigned_by_id
+                THEN EXCLUDED.note ELSE resources_contentassignment.note END,
+    target_class_id = COALESCE(resources_contentassignment.target_class_id, EXCLUDED.target_class_id),
+    assigned_by_id = COALESCE(resources_contentassignment.assigned_by_id, EXCLUDED.assigned_by_id)
+RETURNING id
 `
 
 type AssignStudyItemParams struct {
@@ -95,15 +99,20 @@ type AssignStudyItemParams struct {
 }
 
 // A teacher assigns one library item to one learner (their assigned reading), recommended, with a note.
-func (q *Queries) AssignStudyItem(ctx context.Context, arg AssignStudyItemParams) error {
-	_, err := q.db.Exec(ctx, assignStudyItem,
+// The learner's library keeps one assignment per item: setting it again reactivates it but never takes the
+// attribution away from the teacher who set it first (each teacher's own note is in
+// study_assignment_attributions).
+func (q *Queries) AssignStudyItem(ctx context.Context, arg AssignStudyItemParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, assignStudyItem,
 		arg.Note,
 		arg.Teacher,
 		arg.ItemID,
 		arg.Student,
 		arg.ClassID,
 	)
-	return err
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const classTeachers = `-- name: ClassTeachers :many
@@ -293,6 +302,31 @@ func (q *Queries) RecommendationsFor(ctx context.Context, arg RecommendationsFor
 		return nil, err
 	}
 	return items, nil
+}
+
+const recordStudyAttribution = `-- name: RecordStudyAttribution :exec
+INSERT INTO study_assignment_attributions (assignment_id, teacher_id, class_id, note)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (assignment_id, teacher_id) DO UPDATE SET
+    class_id = EXCLUDED.class_id, note = EXCLUDED.note, updated_at = now()
+`
+
+type RecordStudyAttributionParams struct {
+	AssignmentID pgtype.UUID
+	Teacher      int64
+	ClassID      pgtype.Int8
+	Note         string
+}
+
+// One teacher's own part in an assignment: their note and the class they set it through.
+func (q *Queries) RecordStudyAttribution(ctx context.Context, arg RecordStudyAttributionParams) error {
+	_, err := q.db.Exec(ctx, recordStudyAttribution,
+		arg.AssignmentID,
+		arg.Teacher,
+		arg.ClassID,
+		arg.Note,
+	)
+	return err
 }
 
 const remedialItems = `-- name: RemedialItems :many

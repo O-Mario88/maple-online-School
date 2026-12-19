@@ -293,11 +293,18 @@ func assignSet(ctx context.Context, q *dbgen.Queries, teacher int64, rec dbgen.P
 		if err := item.Scan(it.ID); err != nil {
 			return nil, fmt.Errorf("library item %q: %w", it.ID, err)
 		}
-		if err := q.AssignStudyItem(ctx, dbgen.AssignStudyItemParams{
-			Note: "Practice for " + p.Topic, Teacher: pgtype.Int8{Int64: teacher, Valid: true}, ItemID: item,
+		note := "Practice for " + p.Topic
+		assignment, err := q.AssignStudyItem(ctx, dbgen.AssignStudyItemParams{
+			Note: note, Teacher: pgtype.Int8{Int64: teacher, Valid: true}, ItemID: item,
 			Student: rec.StudentID, ClassID: pgtype.Int8{Int64: class, Valid: true},
-		}); err != nil {
+		})
+		if err != nil {
 			return nil, fmt.Errorf("assign %s: %w", it.Title, err)
+		}
+		if err := q.RecordStudyAttribution(ctx, dbgen.RecordStudyAttributionParams{
+			AssignmentID: assignment, Teacher: teacher, ClassID: pgtype.Int8{Int64: class, Valid: true}, Note: note,
+		}); err != nil {
+			return nil, fmt.Errorf("credit %s: %w", it.Title, err)
 		}
 		titles = append(titles, it.Title)
 	}

@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 )
@@ -457,5 +459,61 @@ func TestAcceptingAssignsTheSetAndBooksTheTutor(t *testing.T) {
 	}
 	if got := s.recs(t, s.parent, "accepted"); len(got) != 1 {
 		t.Errorf("listed as accepted: %v", got)
+	}
+}
+
+// Two teachers who set the same library item for the same learner both keep their own attribution: the
+// second never takes over the first one's assignment, and each teacher's note and class are kept.
+func TestTwoTeachersSettingTheSameItemKeepTheirOwnAttribution(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	second := s.w.Person("teacher", "subject_teacher", s.id)
+	s.w.Enrol(s.w.Class(s.id, second), s.struggling)
+	var item string
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope, publication_status,
+		moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version, is_featured,
+		created_at, updated_at, uploaded_by_id, published_at)
+		VALUES (gen_random_uuid(), 'Brackets worked examples', '', 'worksheet', 'platform', 'primary', 'global', 'published', 'approved', '', '', '', '', 'none',
+		        'en', 1, false, now(), now(), $1, now()) RETURNING id::text`, s.teacher).Scan(&item); err != nil {
+		t.Fatalf("library item: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentassignment WHERE content_item_id = $1::uuid`, item)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE id = $1::uuid`, item)
+	})
+	q := dbgen.New(s.w.Pool)
+	for _, teacher := range []int64{s.teacher, second} {
+		payload, _ := json.Marshal(map[string]any{"topic": fmt.Sprintf("Brackets (%d)", teacher),
+			"items": []map[string]string{{"id": item, "title": "Brackets worked examples"}}})
+		rec := dbgen.PendingRecommendationRow{TenantID: s.id, RecType: "remedial_set", PayloadJson: payload, StudentID: s.struggling}
+		if _, err := assignSet(ctx, q, teacher, rec); err != nil {
+			t.Fatalf("teacher %d sets the item: %v", teacher, err)
+		}
+	}
+	var rows int
+	var first int64
+	if err := s.w.Pool.QueryRow(ctx, `SELECT count(*), min(assigned_by_id) FROM resources_contentassignment
+		WHERE student_id = $1 AND is_active`, s.struggling).Scan(&rows, &first); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 1 || first != s.teacher {
+		t.Errorf("one item in the learner's library, still credited to the first teacher: %d rows, by %d", rows, first)
+	}
+	got := map[int64]string{}
+	r, err := s.w.Pool.Query(ctx, `SELECT a.teacher_id, a.note FROM study_assignment_attributions a
+		JOIN resources_contentassignment c ON c.id = a.assignment_id WHERE c.student_id = $1 ORDER BY a.teacher_id`, s.struggling)
+	if err != nil {
+		t.Fatalf("attributions: %v", err)
+	}
+	for r.Next() {
+		var who int64
+		var note string
+		if err := r.Scan(&who, &note); err != nil {
+			t.Fatal(err)
+		}
+		got[who] = note
+	}
+	if len(got) != 2 || got[s.teacher] != fmt.Sprintf("Practice for Brackets (%d)", s.teacher) || got[second] != fmt.Sprintf("Practice for Brackets (%d)", second) {
+		t.Errorf("both teachers keep their own note: %v", got)
 	}
 }
