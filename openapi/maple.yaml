@@ -5679,6 +5679,274 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/national-exams/:
+    get:
+      summary: "Maple School Connect: the national examinations, each sitting's live requirements as Maple verified them against the board's notice (source and date), and where today falls in its window"
+      responses:
+        "200": { description: The examinations, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/NationalExam" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/national-exams/requirements/:
+    put:
+      summary: A Maple administrator saves a new version of a sitting's requirements, checked against the board's published notice. Earlier versions stay with the applications made under them.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NationalExamRequirementInput" } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, required: [id, version], properties: { id: { type: integer, format: int64 }, version: { type: integer } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/national-exams/centres/:
+    get:
+      summary: The verified examination centres that take external candidates for a sitting, with places left and the full fee (the board's fee plus the centre's approved charge)
+      parameters:
+        - { name: exam, in: query, required: true, schema: { type: string } }
+        - { name: year, in: query, required: true, schema: { type: integer } }
+        - { name: category, in: query, schema: { type: string, enum: [private, school, resit] } }
+      responses:
+        "200": { description: The centres, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/ExamCentre" } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/national-exams/applications/:
+    get:
+      summary: "My Applications: the learner's examination registration applications, newest first"
+      responses:
+        "200": { description: Their applications, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/ExamApplication" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Start an application (a draft) through a verified centre. One live application per learner, examination and year.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exam, year, school]
+              properties:
+                exam: { type: string }
+                year: { type: integer }
+                category: { type: string, enum: [private, school, resit] }
+                school: { type: integer, format: int64 }
+      responses:
+        "201": { description: The draft, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: A live application already exists, or the sitting isn't verified yet }
+  /api/v1/national-exams/applications/{app}/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The learner's application with its documents, fees, appointment and next action
+      responses:
+        "200": { description: The application, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      summary: Save the draft as the learner goes (while it is a draft, or sent back for information or correction)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                draft_step: { type: string }
+                personal: { type: object, additionalProperties: true }
+                academic: { type: object, additionalProperties: true }
+                subjects: { type: array, maxItems: 20, items: { type: string } }
+                guardian: { type: object, additionalProperties: true, description: "name, contact, relationship and consent (true) where the sitting needs them" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Past the stage of changes }
+  /api/v1/national-exams/applications/{app}/submit/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Send the application to the centre, once the required documents are attached and the window is open
+      responses:
+        "200": { description: Sent, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already sent, or the window isn't open }
+  /api/v1/national-exams/applications/{app}/withdraw/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Withdraw the application (not once officially registered)
+      responses:
+        "200": { description: Withdrawn, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Can't be withdrawn now }
+  /api/v1/national-exams/applications/{app}/documents/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Attach a document the sitting asks for (PDF, JPEG or PNG, at most 8 MB). A new file replaces the earlier one, which stays on record.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [doc_key, file]
+              properties:
+                doc_key: { type: string }
+                file: { type: string, format: binary }
+      responses:
+        "201": { description: Attached, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Documents can't be changed at this stage }
+  /api/v1/national-exams/applications/{app}/documents/{doc}/file/:
+    parameters:
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: doc, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: One of the learner's own documents
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/national-exams/applications/{app}/appointments/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Book one of the centre's times to bring original documents (once accepted; a full time can't be booked)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [slot], properties: { slot: { type: integer, format: int64 } } } } }
+      responses:
+        "200": { description: Booked, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not accepted yet, the time is full or has passed }
+  /api/v1/national-exams/applications/{app}/timeline/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: Every step of the learner's application, with who took it
+      responses:
+        "200": { description: The timeline, content: { application/json: { schema: { $ref: "#/components/schemas/ExamTimeline" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/exam-centre/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The school's examination centre as its leaders and registrar manage it, with Maple's verification, its sittings' places and its appointment times
+      responses:
+        "200": { description: The centre, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/exam-centre/offers/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: The centre's places and own charge for a sitting. Only a centre Maple has verified for the examination.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exam, year, capacity]
+              properties:
+                exam: { type: string }
+                year: { type: integer }
+                capacity: { type: integer, minimum: 0 }
+                centre_charge_ugx: { type: integer, format: int64, minimum: 0 }
+                register_by: { type: string, description: YYYY-MM-DD }
+      responses:
+        "200": { description: Saved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Not a verified centre for that examination }
+  /api/v1/schools/{school}/exam-centre/slots/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Add a time when the centre sees candidates in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [starts_at, ends_at, places, location]
+              properties:
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                places: { type: integer, minimum: 1, maximum: 500 }
+                location: { type: string }
+                office: { type: string }
+      responses:
+        "201": { description: Added, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Not a verified centre }
+  /api/v1/schools/{school}/exam-applications/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: status, in: query, schema: { type: string } }
+    get:
+      summary: The applications sent to the centre (never a learner's unsent draft)
+      responses:
+        "200": { description: The applications, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/ExamApplication" } } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/exam-applications/{app}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: One application sent to the centre
+      responses:
+        "200": { description: The application, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/exam-applications/{app}/documents/{doc}/file/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: doc, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A document sent with an application to the centre
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/exam-applications/{app}/documents/{doc}/review/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: doc, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Accept or reject a document; a rejection tells the learner why
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [accepted, rejected] }, note: { type: string } } } } }
+      responses:
+        "200": { description: Reviewed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/exam-applications/{app}/{action}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: action, in: path, required: true, schema: { type: string, enum: [review, request_info, return, accept, reject, waitlist, verified, missed, official_pending, confirm, unsuccessful] } }
+    post:
+      summary: >-
+        The centre moves the application on. Accepting holds one of the sitting's places and is not official
+        registration; confirm records official registration and needs the board's evidence. Nothing here enrols
+        the learner at the school.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 1000 }
+                evidence_kind: { type: string, enum: [index_number, registration_receipt, board_letter] }
+                evidence_ref: { type: string, maxLength: 100 }
+                evidence_document: { type: integer, format: int64 }
+      responses:
+        "200": { description: Moved on, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not at a stage for that action, or the centre's places are full }
   /api/v1/learner/careers/mine/:
     put:
       summary: Save the learner's own Career Compass
@@ -19330,6 +19598,114 @@ components:
                     action: { type: string }
                     at: { type: string }
               choices: { type: array, items: { type: string } }
+    NationalExamRequirementInput:
+      type: object
+      required: [exam, year, category, opens_on, closes_on, board_fee_ugx, source_url, verified_on]
+      properties:
+        exam: { type: string }
+        year: { type: integer }
+        category: { type: string, enum: [private, school, resit] }
+        opens_on: { type: string }
+        closes_on: { type: string }
+        late_closes_on: { type: string }
+        late_surcharge_pct: { type: integer }
+        board_fee_ugx: { type: integer, format: int64 }
+        eligibility: { type: array, items: { type: string } }
+        documents:
+          type: array
+          items: { type: object, required: [key, label, required], properties: { key: { type: string }, label: { type: string }, required: { type: boolean } } }
+        guardian_required: { type: boolean }
+        source_url: { type: string, description: The https address of the board's notice checked }
+        verified_on: { type: string }
+    NationalExam:
+      type: object
+      required: [code, board, name, level, requirements, note]
+      properties:
+        code: { type: string }
+        board: { type: string }
+        name: { type: string }
+        level: { type: string }
+        note: { type: string }
+        requirements:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              window: { type: string, enum: [upcoming, open, late, closed] }
+    ExamCentre:
+      type: object
+      required: [school, name, town, district, slug, verified, capacity, places_left, centre_charge_ugx, register_by, board_fee_ugx, total_fee_ugx]
+      properties:
+        school: { type: integer, format: int64 }
+        name: { type: string }
+        town: { type: string }
+        district: { type: string }
+        slug: { type: string }
+        verified: { type: boolean }
+        capacity: { type: integer }
+        places_left: { type: integer }
+        centre_charge_ugx: { type: integer, format: int64 }
+        register_by: { type: string }
+        board_fee_ugx: { type: integer, format: int64, nullable: true }
+        total_fee_ugx: { type: integer, format: int64, nullable: true }
+    ExamApplication:
+      type: object
+      required: [id, reference, learner, learner_name, school, school_name, exam, year, status, next_party, next_action, official, documents, missing_documents]
+      properties:
+        id: { type: integer, format: int64 }
+        reference: { type: string }
+        learner: { type: integer, format: int64 }
+        learner_name: { type: string }
+        school: { type: integer, format: int64 }
+        school_name: { type: string }
+        exam: { type: string }
+        year: { type: integer }
+        status: { type: string, enum: [draft, submitted, under_review, info_required, returned, accepted, appointment_scheduled, verification_completed, official_pending, official_confirmed, rejected, withdrawn, appointment_missed, expired, waitlisted, unsuccessful] }
+        next_party: { type: string, enum: [learner, school, none] }
+        next_action: { type: string }
+        official: { type: boolean, description: True only once the centre recorded the board's evidence }
+        draft_step: { type: string }
+        personal: { type: object, additionalProperties: true }
+        academic: { type: object, additionalProperties: true }
+        subjects: { type: array, items: { type: string }, nullable: true }
+        guardian: { type: object, additionalProperties: true }
+        school_note: { type: string }
+        requirement: { type: object, additionalProperties: true }
+        fees: { type: object, additionalProperties: true }
+        documents:
+          type: array
+          items:
+            type: object
+            required: [id, key, file_name, status, note, at]
+            properties:
+              id: { type: integer, format: int64 }
+              key: { type: string }
+              file_name: { type: string }
+              status: { type: string, enum: [pending, accepted, rejected] }
+              note: { type: string }
+              at: { type: string, format: date-time }
+        missing_documents: { type: array, items: { type: string } }
+        evidence: { type: object, nullable: true, additionalProperties: true }
+        appointment: { type: object, nullable: true, additionalProperties: true }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ExamTimeline:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            required: [to, note, at, by]
+            properties:
+              from: { type: string, nullable: true }
+              to: { type: string }
+              note: { type: string }
+              at: { type: string, format: date-time }
+              by: { type: string, enum: [learner, school] }
     LearnerPlanMine:
       type: object
       description: The learner's own plan, private to them.

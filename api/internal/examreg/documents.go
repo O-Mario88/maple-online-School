@@ -1,0 +1,248 @@
+package examreg
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+const (
+	maxDocBytes = 8 << 20
+	maxFileName = 200
+)
+
+// docTypes are the files a centre accepts: PDFs and photographs.
+var docTypes = []string{"application/pdf", "image/jpeg", "image/png"}
+
+func blobKey(app int64) (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("key: %w", err)
+	}
+	return fmt.Sprintf("exam-documents/%d/%s", app, hex.EncodeToString(b)), nil
+}
+
+// upload keeps a document the learner sends for their application; a new file for the same document replaces
+// the earlier one, which stays on record.
+func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
+	me, app, ok := h.own(w, r)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxDocBytes+1<<20)
+	if err := r.ParseMultipartForm(maxDocBytes); err != nil {
+		fail(w, r, bad("Send one file of at most 8 MB."))
+		return
+	}
+	key := strings.TrimSpace(r.FormValue("doc_key"))
+	file, header, err := r.FormFile("file")
+	if err != nil || key == "" {
+		fail(w, r, bad("Choose which document this is and attach the file."))
+		return
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxDocBytes+1))
+	if err != nil || len(data) == 0 || len(data) > maxDocBytes {
+		fail(w, r, bad("Send one file of at most 8 MB."))
+		return
+	}
+	mime := http.DetectContentType(data)
+	if !slices.Contains(docTypes, mime) {
+		fail(w, r, bad("Send a PDF, JPEG or PNG."))
+		return
+	}
+	name := header.Filename
+	if len(name) > maxFileName {
+		name = name[:maxFileName]
+	}
+	ctx := r.Context()
+	var id int64
+	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		status, _, err := lockOwn(ctx, tx, app, me)
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(editable, status) {
+			return conflict("Documents can't be changed at this stage.")
+		}
+		var known bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM exam_registration_applications a
+			JOIN national_exam_requirements q ON q.id = a.requirement_id, jsonb_array_elements(q.documents) d
+			WHERE a.id = $1 AND d->>'key' = $2)`, app, key).Scan(&known); err != nil {
+			return fmt.Errorf("document kind: %w", err)
+		}
+		if !known {
+			return bad("This sitting doesn't ask for that document.")
+		}
+		blob, err := blobKey(app)
+		if err != nil {
+			return err
+		}
+		if err := h.blobs.Put(ctx, blob, data); err != nil {
+			return fmt.Errorf("store: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE exam_application_documents SET status = 'replaced' WHERE application_id = $1 AND doc_key = $2 AND status <> 'replaced'`, app, key); err != nil {
+			return fmt.Errorf("replace: %w", err)
+		}
+		return tx.QueryRow(ctx, `INSERT INTO exam_application_documents (application_id, doc_key, file_name, mime_type, size_bytes, blob_key, uploaded_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, app, key, name, mime, len(data), blob, me).Scan(&id)
+	})
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "key": key, "file_name": name, "status": "pending"})
+}
+
+// serveDoc writes a document's file when where (with the document id as $1) finds it.
+func (h *Handler) serveDoc(w http.ResponseWriter, r *http.Request, where string, args ...any) {
+	var blob, mime, name string
+	err := h.pool.QueryRow(r.Context(), `SELECT d.blob_key, d.mime_type, d.file_name FROM exam_application_documents d
+		JOIN exam_registration_applications a ON a.id = d.application_id WHERE d.id = $1 AND `+where,
+		append([]any{pathID(r, "doc")}, args...)...).Scan(&blob, &mime, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		fail(w, r, errNotFound)
+		return
+	}
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	data, err := h.blobs.Get(r.Context(), blob)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", mime)
+	w.Header().Set("Content-Disposition", "attachment; filename="+strconv.Quote(name))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_, _ = w.Write(data)
+}
+
+func (h *Handler) learnerFile(w http.ResponseWriter, r *http.Request) {
+	me, app, ok := h.own(w, r)
+	if ok {
+		h.serveDoc(w, r, "a.id = $2 AND a.learner_id = $3", app, me)
+	}
+}
+
+func (h *Handler) schoolFile(w http.ResponseWriter, r *http.Request) {
+	_, school, ok := h.staff(w, r)
+	if ok {
+		h.serveDoc(w, r, "a.id = $2 AND a.school_id = $3 AND a.status <> 'draft'", pathID(r, "app"), school)
+	}
+}
+
+// reviewDoc accepts or rejects one document; a rejection tells the learner why.
+func (h *Handler) reviewDoc(w http.ResponseWriter, r *http.Request) {
+	u, school, ok := h.staff(w, r)
+	var in struct {
+		Status string `json:"status"`
+		Note   string `json:"note"`
+	}
+	if !ok || !decode(w, r, &in) {
+		return
+	}
+	if in.Status != "accepted" && in.Status != "rejected" {
+		fail(w, r, bad("Accept or reject the document."))
+		return
+	}
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		var learnerID int64
+		var label string
+		err := tx.QueryRow(ctx, `UPDATE exam_application_documents d SET status = $4, review_note = $5, reviewed_by = $6
+			FROM exam_registration_applications a WHERE d.id = $1 AND a.id = d.application_id AND a.id = $2 AND a.school_id = $3
+			  AND d.status <> 'replaced' AND a.status <> 'draft'
+			RETURNING a.learner_id, d.doc_key`, pathID(r, "doc"), pathID(r, "app"), school, in.Status, strings.TrimSpace(in.Note), u.ID).Scan(&learnerID, &label)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		if err != nil || in.Status == "accepted" {
+			return err
+		}
+		return tellLearner(ctx, tx, learnerID, pathID(r, "app"), "A document needs replacing", "The school couldn't accept your "+label+". "+in.Note, false)
+	})
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"status": in.Status})
+}
+
+// tellLearner notifies the learner, and with family their approved parents too.
+func tellLearner(ctx context.Context, tx pgx.Tx, learnerID, app int64, title, body string, family bool) error {
+	q := dbgen.New(tx)
+	n := inbox.Note{Kind: noteKind, Title: title, Body: body, Link: fmt.Sprintf("%s/%d", learnerAppsLink, app)}
+	if family {
+		return inbox.NotifyFamily(ctx, q, learnerID, n)
+	}
+	return inbox.Notify(ctx, q, learnerID, n)
+}
+
+// book reserves a time for the learner to bring their original documents. A full slot can't be booked, and a
+// new booking replaces the learner's earlier one.
+func (h *Handler) book(w http.ResponseWriter, r *http.Request) {
+	me, app, ok := h.own(w, r)
+	var in struct {
+		Slot int64 `json:"slot"`
+	}
+	if !ok || !decode(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		status, school, err := lockOwn(ctx, tx, app, me)
+		if err != nil {
+			return err
+		}
+		if status != stAccepted && status != stScheduled && status != stMissed {
+			return conflict("You can book a visit once the school accepts your application.")
+		}
+		var places, taken int
+		var starts time.Time
+		err = tx.QueryRow(ctx, `SELECT places, starts_at FROM exam_appointment_slots WHERE id = $1 AND school_id = $2 FOR UPDATE`, in.Slot, school).Scan(&places, &starts)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return bad("Choose one of the school's times.")
+		}
+		if err != nil {
+			return fmt.Errorf("slot: %w", err)
+		}
+		if !starts.After(time.Now()) {
+			return conflict("That time has passed.")
+		}
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM exam_registration_applications WHERE slot_id = $1 AND status = $2 AND id <> $3`,
+			in.Slot, stScheduled, app).Scan(&taken); err != nil {
+			return fmt.Errorf("slot places: %w", err)
+		}
+		if taken >= places {
+			return conflict("That time is full. Choose another.")
+		}
+		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, slot_id = $3, updated_at = now() WHERE id = $1`, app, stScheduled, in.Slot); err != nil {
+			return fmt.Errorf("book: %w", err)
+		}
+		if err := event(ctx, tx, app, status, stScheduled, me, "Appointment "+starts.Format(time.RFC3339)); err != nil {
+			return err
+		}
+		return tellSchool(ctx, tx, school, "A candidate booked a time to bring their original documents.", app)
+	})
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.writeApp(w, r, http.StatusOK, "a.id = $1", app)
+}

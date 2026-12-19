@@ -1809,6 +1809,79 @@ type EducationLevelExam struct {
 	Board            string
 }
 
+type ExamApplicationDocument struct {
+	ID            int64
+	ApplicationID int64
+	DocKey        string
+	FileName      string
+	MimeType      string
+	SizeBytes     int32
+	BlobKey       string
+	Status        string
+	ReviewNote    string
+	ReviewedBy    pgtype.Int8
+	UploadedBy    int64
+	CreatedAt     pgtype.Timestamptz
+}
+
+type ExamApplicationEvent struct {
+	ID            int64
+	ApplicationID int64
+	FromStatus    pgtype.Text
+	ToStatus      string
+	ActorID       int64
+	Note          string
+	CreatedAt     pgtype.Timestamptz
+}
+
+type ExamAppointmentSlot struct {
+	ID        int64
+	SchoolID  int64
+	StartsAt  pgtype.Timestamptz
+	EndsAt    pgtype.Timestamptz
+	Places    int32
+	Location  string
+	Office    string
+	CreatedBy int64
+	CreatedAt pgtype.Timestamptz
+}
+
+type ExamCentreOffer struct {
+	SchoolID        int64
+	ExamCode        string
+	ExamYear        int16
+	Capacity        int32
+	CentreChargeUgx int64
+	RegisterBy      pgtype.Date
+	UpdatedBy       int64
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type ExamRegistrationApplication struct {
+	ID                 int64
+	LearnerID          int64
+	SchoolID           int64
+	ExamCode           string
+	ExamYear           int16
+	RequirementID      int64
+	Status             string
+	DraftStep          string
+	Personal           []byte
+	Academic           []byte
+	Subjects           []string
+	Guardian           []byte
+	SchoolNote         string
+	SlotID             pgtype.Int8
+	SubmittedAt        pgtype.Timestamptz
+	EvidenceKind       pgtype.Text
+	EvidenceRef        pgtype.Text
+	EvidenceDocumentID pgtype.Int8
+	ConfirmedBy        pgtype.Int8
+	ConfirmedAt        pgtype.Timestamptz
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
 type Exercise struct {
 	ID                  int64
 	Title               string
@@ -4584,6 +4657,35 @@ type NationalExam struct {
 type NationalExamClass struct {
 	ClassLevelID int64
 	ExamCode     string
+}
+
+type NationalExamRequirement struct {
+	ID                int64
+	ExamCode          string
+	ExamYear          int16
+	CandidateCategory string
+	Version           int32
+	OpensOn           pgtype.Date
+	ClosesOn          pgtype.Date
+	LateClosesOn      pgtype.Date
+	LateSurchargePct  int16
+	BoardFeeUgx       int64
+	Eligibility       []string
+	Documents         []byte
+	GuardianRequired  bool
+	SourceUrl         string
+	VerifiedOn        pgtype.Date
+	VerifiedBy        int64
+	Active            bool
+	CreatedAt         pgtype.Timestamptz
+}
+
+type NationalExamType struct {
+	Code  string
+	Board string
+	Name  string
+	Level string
+	Sort  int16
 }
 
 type NetAnswer struct {

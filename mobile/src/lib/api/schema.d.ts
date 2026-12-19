@@ -15217,6 +15217,1024 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/national-exams/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple School Connect: the national examinations, each sitting's live requirements as Maple verified them against the board's notice (source and date), and where today falls in its window */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The examinations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["NationalExam"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/requirements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A Maple administrator saves a new version of a sitting's requirements, checked against the board's published notice. Earlier versions stay with the applications made under them. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NationalExamRequirementInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            version: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/centres/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The verified examination centres that take external candidates for a sitting, with places left and the full fee (the board's fee plus the centre's approved charge) */
+        get: {
+            parameters: {
+                query: {
+                    exam: string;
+                    year: number;
+                    category?: "private" | "school" | "resit";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The centres */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ExamCentre"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Applications: the learner's examination registration applications, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their applications */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ExamApplication"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Start an application (a draft) through a verified centre. One live application per learner, examination and year. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                        /** @enum {string} */
+                        category?: "private" | "school" | "resit";
+                        /** Format: int64 */
+                        school: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The draft */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description A live application already exists */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** The learner's application with its documents, fees, appointment and next action */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save the draft as the learner goes (while it is a draft, or sent back for information or correction) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        draft_step?: string;
+                        personal?: {
+                            [key: string]: unknown;
+                        };
+                        academic?: {
+                            [key: string]: unknown;
+                        };
+                        subjects?: string[];
+                        /** @description name, contact, relationship and consent (true) where the sitting needs them */
+                        guardian?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Past the stage of changes */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the application to the centre, once the required documents are attached and the window is open */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Already sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw the application (not once officially registered) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Withdrawn */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Can't be withdrawn now */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a document the sitting asks for (PDF, JPEG or PNG, at most 8 MB). A new file replaces the earlier one, which stays on record. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        doc_key: string;
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Attached */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Documents can't be changed at this stage */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/documents/{doc}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+                doc: number;
+            };
+            cookie?: never;
+        };
+        /** One of the learner's own documents */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                    doc: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/appointments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book one of the centre's times to bring original documents (once accepted; a full time can't be booked) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        slot: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Not accepted yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/timeline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** Every step of the learner's application, with who took it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The timeline */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamTimeline"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** The school's examination centre as its leaders and registrar manage it, with Maple's verification, its sittings' places and its appointment times */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The centre */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/offers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** The centre's places and own charge for a sitting. Only a centre Maple has verified for the examination. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                        capacity: number;
+                        /** Format: int64 */
+                        centre_charge_ugx?: number;
+                        /** @description YYYY-MM-DD */
+                        register_by?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not a verified centre for that examination */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/slots/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a time when the centre sees candidates in person */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        starts_at: string;
+                        /** Format: date-time */
+                        ends_at: string;
+                        places: number;
+                        location: string;
+                        office?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not a verified centre */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-applications/": {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** The applications sent to the centre (never a learner's unsent draft) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The applications */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ExamApplication"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-applications/{app}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** One application sent to the centre */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-applications/{app}/documents/{doc}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+                doc: number;
+            };
+            cookie?: never;
+        };
+        /** A document sent with an application to the centre */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                    doc: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-applications/{app}/documents/{doc}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+                doc: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept or reject a document; a rejection tells the learner why */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                    doc: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "accepted" | "rejected";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Reviewed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-applications/{app}/{action}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+                action: "review" | "request_info" | "return" | "accept" | "reject" | "waitlist" | "verified" | "missed" | "official_pending" | "confirm" | "unsuccessful";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The centre moves the application on. Accepting holds one of the sitting's places and is not official registration; confirm records official registration and needs the board's evidence. Nothing here enrols the learner at the school. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                    action: "review" | "request_info" | "return" | "accept" | "reject" | "waitlist" | "verified" | "missed" | "official_pending" | "confirm" | "unsuccessful";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                        /** @enum {string} */
+                        evidence_kind?: "index_number" | "registration_receipt" | "board_letter";
+                        evidence_ref?: string;
+                        /** Format: int64 */
+                        evidence_document?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Moved on */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not at a stage for that action */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/mine/": {
         parameters: {
             query?: never;
@@ -47746,6 +48764,132 @@ export interface components {
                     at: string;
                 }[];
                 choices: string[];
+            }[];
+        };
+        NationalExamRequirementInput: {
+            exam: string;
+            year: number;
+            /** @enum {string} */
+            category: "private" | "school" | "resit";
+            opens_on: string;
+            closes_on: string;
+            late_closes_on?: string;
+            late_surcharge_pct?: number;
+            /** Format: int64 */
+            board_fee_ugx: number;
+            eligibility?: string[];
+            documents?: {
+                key: string;
+                label: string;
+                required: boolean;
+            }[];
+            guardian_required?: boolean;
+            /** @description The https address of the board's notice checked */
+            source_url: string;
+            verified_on: string;
+        };
+        NationalExam: {
+            code: string;
+            board: string;
+            name: string;
+            level: string;
+            note: string;
+            requirements: ({
+                /** @enum {string} */
+                window?: "upcoming" | "open" | "late" | "closed";
+            } & {
+                [key: string]: unknown;
+            })[];
+        };
+        ExamCentre: {
+            /** Format: int64 */
+            school: number;
+            name: string;
+            town: string;
+            district: string;
+            slug: string;
+            verified: boolean;
+            capacity: number;
+            places_left: number;
+            /** Format: int64 */
+            centre_charge_ugx: number;
+            register_by: string;
+            /** Format: int64 */
+            board_fee_ugx: number | null;
+            /** Format: int64 */
+            total_fee_ugx: number | null;
+        };
+        ExamApplication: {
+            /** Format: int64 */
+            id: number;
+            reference: string;
+            /** Format: int64 */
+            learner: number;
+            learner_name: string;
+            /** Format: int64 */
+            school: number;
+            school_name: string;
+            exam: string;
+            year: number;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "under_review" | "info_required" | "returned" | "accepted" | "appointment_scheduled" | "verification_completed" | "official_pending" | "official_confirmed" | "rejected" | "withdrawn" | "appointment_missed" | "expired" | "waitlisted" | "unsuccessful";
+            /** @enum {string} */
+            next_party: "learner" | "school" | "none";
+            next_action: string;
+            /** @description True only once the centre recorded the board's evidence */
+            official: boolean;
+            draft_step?: string;
+            personal?: {
+                [key: string]: unknown;
+            };
+            academic?: {
+                [key: string]: unknown;
+            };
+            subjects?: string[] | null;
+            guardian?: {
+                [key: string]: unknown;
+            };
+            school_note?: string;
+            requirement?: {
+                [key: string]: unknown;
+            };
+            fees?: {
+                [key: string]: unknown;
+            };
+            documents: {
+                /** Format: int64 */
+                id: number;
+                key: string;
+                file_name: string;
+                /** @enum {string} */
+                status: "pending" | "accepted" | "rejected";
+                note: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            missing_documents: string[];
+            evidence?: {
+                [key: string]: unknown;
+            } | null;
+            appointment?: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            submitted_at?: string | null;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        ExamTimeline: {
+            events: {
+                from?: string | null;
+                to: string;
+                note: string;
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                by: "learner" | "school";
             }[];
         };
         /** @description The learner's own plan, private to them. */
