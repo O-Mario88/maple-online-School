@@ -23,7 +23,7 @@ const maxSubjects = 20
 // appRow is an application as both sides read it.
 const appSelect = `
 	SELECT a.id, a.learner_id, u.full_name, a.school_id, i.name, a.exam_code, a.exam_year, a.status, a.draft_step,
-	       a.personal, a.academic, a.subjects, a.guardian, a.school_note, a.requirement_id, q.version, q.board_fee_ugx,
+	       a.personal, a.academic, a.subjects, a.guardian, a.school_note, a.requirement_id, q.version, q.board_fee_ugx, q.registration_fee_ugx,
 	       COALESCE(o.centre_charge_ugx, 0), q.documents, COALESCE(a.evidence_kind, ''), COALESCE(a.evidence_ref, ''),
 	       a.confirmed_at, a.submitted_at, a.created_at, a.updated_at, a.slot_id,
 	       s.starts_at, s.ends_at, COALESCE(s.location, ''), COALESCE(s.office, ''),
@@ -100,7 +100,7 @@ func scanApp(row pgx.Row) (application, error) {
 	var a application
 	var reqID int64
 	var version int
-	var boardFee, charge int64
+	var boardFee, registrationFee, charge int64
 	var kind, ref string
 	var confirmed *time.Time
 	var starts, ends *time.Time
@@ -108,7 +108,7 @@ func scanApp(row pgx.Row) (application, error) {
 	var venueID *int64
 	var venue sittingCentre
 	err := row.Scan(&a.ID, &a.Learner, &a.LearnerName, &a.School, &a.SchoolName, &a.Exam, &a.Year, &a.Status, &a.DraftStep,
-		&a.Personal, &a.Academic, &a.Subjects, &a.Guardian, &a.SchoolNote, &reqID, &version, &boardFee, &charge, &a.docSpecs,
+		&a.Personal, &a.Academic, &a.Subjects, &a.Guardian, &a.SchoolNote, &reqID, &version, &boardFee, &registrationFee, &charge, &a.docSpecs,
 		&kind, &ref, &confirmed, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &starts, &ends, &location, &office,
 		&a.CentreNumber, &venueID, &venue.Code, &venue.Name, &venue.Hall, &venue.Address, &venue.Capacity)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -124,7 +124,8 @@ func scanApp(row pgx.Row) (application, error) {
 	}
 	a.NextParty, a.NextAction, a.Official = nextParty(a.Status), nextAction[a.Status], a.Status == stOfficial
 	a.Requirement = map[string]any{"id": reqID, "version": version, "documents": a.docSpecs}
-	a.Fees = map[string]any{"board_fee_ugx": boardFee, "centre_charge_ugx": charge, "total_ugx": boardFee + charge}
+	a.Fees = map[string]any{"board_fee_ugx": boardFee, "registration_fee_ugx": registrationFee,
+		"examination_fee_ugx": boardFee - registrationFee, "centre_charge_ugx": charge, "total_ugx": boardFee + charge}
 	if a.Official {
 		a.Evidence = map[string]any{"kind": kind, "ref": ref, "confirmed_at": confirmed}
 	}

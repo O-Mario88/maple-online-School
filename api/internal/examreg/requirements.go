@@ -26,19 +26,22 @@ type docSpec struct {
 
 // requirementIn is a sitting's requirements as a Maple administrator verified them against the board's notice.
 type requirementIn struct {
-	Exam             string    `json:"exam"`
-	Year             int       `json:"year"`
-	Category         string    `json:"category"`
-	OpensOn          string    `json:"opens_on"`
-	ClosesOn         string    `json:"closes_on"`
-	LateClosesOn     string    `json:"late_closes_on"`
-	LateSurchargePct int       `json:"late_surcharge_pct"`
-	BoardFeeUGX      int64     `json:"board_fee_ugx"`
-	Eligibility      []string  `json:"eligibility"`
-	Documents        []docSpec `json:"documents"`
-	GuardianRequired bool      `json:"guardian_required"`
-	SourceURL        string    `json:"source_url"`
-	VerifiedOn       string    `json:"verified_on"`
+	Exam             string `json:"exam"`
+	Year             int    `json:"year"`
+	Category         string `json:"category"`
+	OpensOn          string `json:"opens_on"`
+	ClosesOn         string `json:"closes_on"`
+	LateClosesOn     string `json:"late_closes_on"`
+	LateSurchargePct int    `json:"late_surcharge_pct"`
+	BoardFeeUGX      int64  `json:"board_fee_ugx"`
+	// RegistrationFeeUGX is the part of the board's fee its notice calls the registration fee; the rest is the
+	// examination fee.
+	RegistrationFeeUGX int64     `json:"registration_fee_ugx"`
+	Eligibility        []string  `json:"eligibility"`
+	Documents          []docSpec `json:"documents"`
+	GuardianRequired   bool      `json:"guardian_required"`
+	SourceURL          string    `json:"source_url"`
+	VerifiedOn         string    `json:"verified_on"`
 }
 
 func (in requirementIn) check() error {
@@ -47,6 +50,9 @@ func (in requirementIn) check() error {
 	}
 	if in.Year < 2020 || in.Year > 2100 || !contains(categories, in.Category) || in.BoardFeeUGX < 0 {
 		return bad("Give the examination year, candidate category and the board's fee.")
+	}
+	if in.RegistrationFeeUGX < 0 || in.RegistrationFeeUGX > in.BoardFeeUGX {
+		return bad("The registration fee is part of the board's fee, so it can't be more than it.")
 	}
 	for _, d := range []string{in.OpensOn, in.ClosesOn, in.VerifiedOn} {
 		if _, err := time.Parse(time.DateOnly, d); err != nil {
@@ -120,12 +126,13 @@ func (h *Handler) setRequirement(w http.ResponseWriter, r *http.Request) {
 		err := tx.QueryRow(r.Context(), `
 			INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version, opens_on, closes_on,
 			    late_closes_on, late_surcharge_pct, board_fee_ugx, eligibility, documents, guardian_required, source_url,
-			    verified_on, verified_by)
-			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+			    verified_on, verified_by, registration_fee_ugx)
+			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
 			FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2 AND candidate_category = $3
 			RETURNING id, version`,
 			in.Exam, in.Year, in.Category, in.OpensOn, in.ClosesOn, optDate(in.LateClosesOn), in.LateSurchargePct,
-			in.BoardFeeUGX, nonNil(in.Eligibility), docs, in.GuardianRequired, in.SourceURL, in.VerifiedOn, u.ID).Scan(&id, &version)
+			in.BoardFeeUGX, nonNil(in.Eligibility), docs, in.GuardianRequired, in.SourceURL, in.VerifiedOn, u.ID,
+			in.RegistrationFeeUGX).Scan(&id, &version)
 		if err != nil {
 			return fmt.Errorf("requirement: %w", err)
 		}

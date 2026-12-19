@@ -16165,6 +16165,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/national-exams/applications/{app}/centre/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** The application's Centre step, the learner's own only - the registration centre with its board number and places left, and every venue its candidates may sit at, the centre's own first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The centre and its venues */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplicationCentre"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/exam-centre/": {
         parameters: {
             query?: never;
@@ -49175,6 +49216,11 @@ export interface components {
             late_surcharge_pct?: number;
             /** Format: int64 */
             board_fee_ugx: number;
+            /**
+             * Format: int64
+             * @description The part of the board's fee its notice calls the registration fee; the rest is the examination fee
+             */
+            registration_fee_ugx?: number;
             eligibility?: string[];
             documents?: {
                 key: string;
@@ -49254,9 +49300,7 @@ export interface components {
             requirement?: {
                 [key: string]: unknown;
             };
-            fees?: {
-                [key: string]: unknown;
-            };
+            fees: components["schemas"]["ExamApplicationFees"];
             documents: {
                 /** Format: int64 */
                 id: number;
@@ -49281,6 +49325,50 @@ export interface components {
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        ExamApplicationFees: {
+            /** Format: int64 */
+            board_fee_ugx: number;
+            /** Format: int64 */
+            registration_fee_ugx: number;
+            /**
+             * Format: int64
+             * @description The board's fee less its registration fee
+             */
+            examination_fee_ugx: number;
+            /** Format: int64 */
+            centre_charge_ugx: number;
+            /** Format: int64 */
+            total_ugx: number;
+        };
+        ExamApplicationCentre: {
+            centre: {
+                /** Format: int64 */
+                school: number;
+                name: string;
+                centre_number: string;
+                capacity: number;
+                places_left: number;
+                exam: string;
+                exam_name: string;
+                board: string;
+                board_name: string;
+                country: string;
+                year: number;
+            };
+            venues: {
+                /** Format: int64 */
+                id: number;
+                code: string;
+                name: string;
+                /** @enum {string} */
+                kind: "main" | "annex";
+                hall: string;
+                address: string;
+                capacity: number;
+                lat: number | null;
+                lng: number | null;
+            }[];
         };
         ExamSittingCentre: {
             /** Format: int64 */

@@ -3,6 +3,7 @@
  * application and saved schools from the Go API, its controls opening the next pages of the journey.
  */
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -27,8 +28,10 @@ export function useExamHome() {
   });
 }
 
-// The journey's next pages (centres, the application, compare) join as each is built; until then their controls rest.
-const live: ExamHomeLive = {};
+// Continue opens the learner's application; the centres list and compare join as each is built.
+const live: ExamHomeLive = {
+  onContinue: (application) => router.push({ pathname: '/learn/exams/apply', params: { id: String(application) } }),
+};
 
 export function LiveExamHome() {
   const { wide } = useShell();

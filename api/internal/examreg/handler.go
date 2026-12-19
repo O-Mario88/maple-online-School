@@ -72,6 +72,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathApp+"documents/{doc}/file/", h.learnerFile)
 		r.Post(pathApp+"appointments/", h.book)
 		r.Get(pathApp+"timeline/", h.timeline)
+		r.Get(pathApp+"centre/", h.applicationCentre)
 		r.Put(pathSchool+"exam-centre/offers/", h.setOffer)
 		r.Get(pathSchool+"exam-centre/", h.centre)
 		r.Post(pathSchool+"exam-centre/slots/", h.addSlot)

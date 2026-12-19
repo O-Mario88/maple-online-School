@@ -24,6 +24,9 @@ type sampleExamVenue struct {
 	Hall     string `json:"hall"`
 	Address  string `json:"address"`
 	Capacity int    `json:"capacity"`
+	// Lat and Lng place the venue on the application's centre plan, when the sample says where it is.
+	Lat *float64 `json:"lat"`
+	Lng *float64 `json:"lng"`
 }
 
 type sampleExamCentre struct {
@@ -34,13 +37,15 @@ type sampleExamCentre struct {
 }
 
 type sampleExamRequirement struct {
-	Exam            string `json:"exam"`
-	Year            int    `json:"year"`
-	Category        string `json:"category"`
-	OpensOn         string `json:"opensOn"`
-	ClosesOn        string `json:"closesOn"`
-	BoardFeeUGX     int64  `json:"boardFeeUGX"`
-	CentreChargeUGX int64  `json:"centreChargeUGX"`
+	Exam        string `json:"exam"`
+	Year        int    `json:"year"`
+	Category    string `json:"category"`
+	OpensOn     string `json:"opensOn"`
+	ClosesOn    string `json:"closesOn"`
+	BoardFeeUGX int64  `json:"boardFeeUGX"`
+	// RegistrationFeeUGX is the part of the board's fee its notice calls the registration fee.
+	RegistrationFeeUGX int64 `json:"registrationFeeUGX"`
+	CentreChargeUGX    int64 `json:"centreChargeUGX"`
 }
 
 type sampleExamApplication struct {
@@ -160,15 +165,21 @@ func storeExamRequirement(s *seeder, tx pgx.Tx, r sampleExamRequirement, admin i
 	err := tx.QueryRow(s.ctx, `SELECT id FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2
 		AND candidate_category = $3 AND active`, r.Exam, r.Year, r.Category).Scan(&id)
 	if err == nil {
+		// A design database seeded before the fee split keeps its version and gains the split.
+		if _, err := tx.Exec(s.ctx, `UPDATE national_exam_requirements SET registration_fee_ugx = $2 WHERE id = $1`,
+			id, r.RegistrationFeeUGX); err != nil {
+			return 0, fmt.Errorf("the board's registration fee: %w", err)
+		}
 		return id, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return 0, fmt.Errorf("the sitting's requirements: %w", err)
 	}
 	err = tx.QueryRow(s.ctx, `INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version,
-			opens_on, closes_on, board_fee_ugx, source_url, verified_on, verified_by)
-		VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9) RETURNING id`,
-		r.Exam, r.Year, r.Category, r.OpensOn, r.ClosesOn, r.BoardFeeUGX, examBoardNotice, now.Format("2006-01-02"), admin).Scan(&id)
+			opens_on, closes_on, board_fee_ugx, registration_fee_ugx, source_url, verified_on, verified_by)
+		VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+		r.Exam, r.Year, r.Category, r.OpensOn, r.ClosesOn, r.BoardFeeUGX, r.RegistrationFeeUGX, examBoardNotice,
+		now.Format("2006-01-02"), admin).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("the sitting's requirements: %w", err)
 	}
@@ -183,11 +194,13 @@ func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequi
 		return fmt.Errorf("its centre number (is it a verified centre?): %w", err)
 	}
 	for _, v := range c.Venues {
-		if _, err := tx.Exec(s.ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		if _, err := tx.Exec(s.ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity,
+			  map_lat, map_lng, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 			ON CONFLICT (code) DO UPDATE SET school_id = EXCLUDED.school_id, name = EXCLUDED.name, kind = EXCLUDED.kind,
-			  hall = EXCLUDED.hall, address = EXCLUDED.address, capacity = EXCLUDED.capacity`,
-			school, v.Code, v.Name, v.Kind, v.Hall, v.Address, v.Capacity, admin); err != nil {
+			  hall = EXCLUDED.hall, address = EXCLUDED.address, capacity = EXCLUDED.capacity,
+			  map_lat = EXCLUDED.map_lat, map_lng = EXCLUDED.map_lng`,
+			school, v.Code, v.Name, v.Kind, v.Hall, v.Address, v.Capacity, v.Lat, v.Lng, admin); err != nil {
 			return fmt.Errorf("the venue %s: %w", v.Code, err)
 		}
 	}

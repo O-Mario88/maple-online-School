@@ -5995,6 +5995,13 @@ paths:
       responses:
         "200": { description: The timeline, content: { application/json: { schema: { $ref: "#/components/schemas/ExamTimeline" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/national-exams/applications/{app}/centre/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The application's Centre step, the learner's own only - the registration centre with its board number and places left, and every venue its candidates may sit at, the centre's own first
+      responses:
+        "200": { description: The centre and its venues, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplicationCentre" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/exam-centre/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -19821,6 +19828,7 @@ components:
         late_closes_on: { type: string }
         late_surcharge_pct: { type: integer }
         board_fee_ugx: { type: integer, format: int64 }
+        registration_fee_ugx: { type: integer, format: int64, description: The part of the board's fee its notice calls the registration fee; the rest is the examination fee }
         eligibility: { type: array, items: { type: string } }
         documents:
           type: array
@@ -19862,7 +19870,7 @@ components:
         total_fee_ugx: { type: integer, format: int64, nullable: true }
     ExamApplication:
       type: object
-      required: [id, reference, learner, learner_name, school, school_name, exam, year, status, next_party, next_action, official, documents, missing_documents]
+      required: [id, reference, learner, learner_name, school, school_name, exam, year, status, next_party, next_action, official, fees, documents, missing_documents]
       properties:
         id: { type: integer, format: int64 }
         reference: { type: string }
@@ -19885,7 +19893,7 @@ components:
         guardian: { type: object, additionalProperties: true }
         school_note: { type: string }
         requirement: { type: object, additionalProperties: true }
-        fees: { type: object, additionalProperties: true }
+        fees: { $ref: "#/components/schemas/ExamApplicationFees" }
         documents:
           type: array
           items:
@@ -19904,6 +19912,49 @@ components:
         submitted_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ExamApplicationFees:
+      type: object
+      required: [board_fee_ugx, registration_fee_ugx, examination_fee_ugx, centre_charge_ugx, total_ugx]
+      properties:
+        board_fee_ugx: { type: integer, format: int64 }
+        registration_fee_ugx: { type: integer, format: int64 }
+        examination_fee_ugx: { type: integer, format: int64, description: The board's fee less its registration fee }
+        centre_charge_ugx: { type: integer, format: int64 }
+        total_ugx: { type: integer, format: int64 }
+    ExamApplicationCentre:
+      type: object
+      required: [centre, venues]
+      properties:
+        centre:
+          type: object
+          required: [school, name, centre_number, capacity, places_left, exam, exam_name, board, board_name, country, year]
+          properties:
+            school: { type: integer, format: int64 }
+            name: { type: string }
+            centre_number: { type: string }
+            capacity: { type: integer }
+            places_left: { type: integer }
+            exam: { type: string }
+            exam_name: { type: string }
+            board: { type: string }
+            board_name: { type: string }
+            country: { type: string }
+            year: { type: integer }
+        venues:
+          type: array
+          items:
+            type: object
+            required: [id, code, name, kind, hall, address, capacity, lat, lng]
+            properties:
+              id: { type: integer, format: int64 }
+              code: { type: string }
+              name: { type: string }
+              kind: { type: string, enum: [main, annex] }
+              hall: { type: string }
+              address: { type: string }
+              capacity: { type: integer }
+              lat: { type: number, nullable: true }
+              lng: { type: number, nullable: true }
     ExamSittingCentre:
       type: object
       required: [id, code, name, hall, address, capacity]

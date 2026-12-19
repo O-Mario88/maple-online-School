@@ -9,12 +9,12 @@ const sampleExamRegistrationJSON = `{
   "learner": {"name": "Ruth Nakimuli"},
   "centres": [
     {"slug": "lakeview", "centreNumber": "U0421", "capacity": 1200, "venues": [
-      {"code": "U0421", "name": "Lakeview International School", "kind": "main", "hall": "Assembly Hall", "address": "Plot 18", "capacity": 1200},
+      {"code": "U0421", "name": "Lakeview International School", "kind": "main", "hall": "Assembly Hall", "address": "Plot 18", "capacity": 1200, "lat": 0.3239, "lng": 32.5796},
       {"code": "U0422", "name": "Lakeview Annex", "kind": "annex", "hall": "Main Hall", "address": "Plot 22", "capacity": 1500}]},
     {"slug": "greenhill", "centreNumber": "U0387", "capacity": 420, "venues": []}
   ],
   "requirement": {"exam": "UCE", "year": 2027, "category": "private", "opensOn": "2026-11-01", "closesOn": "2027-02-28",
-    "boardFeeUGX": 220000, "centreChargeUGX": 20000},
+    "boardFeeUGX": 220000, "registrationFeeUGX": 50000, "centreChargeUGX": 20000},
   "home": {
     "application": {"id": 27041, "exam": "UCE", "year": 2027, "status": "draft", "draft_step": "candidate",
       "school": {"slug": "lakeview"}, "sitting": {"code": "U0422"}},
@@ -32,6 +32,12 @@ func TestTheExamRegistrationSampleKeepsItsCentresVenuesApplicationAndSaves(t *te
 	}
 	if x.Requirement.BoardFeeUGX != 220000 || x.Requirement.CentreChargeUGX != 20000 || x.Requirement.ClosesOn != "2027-02-28" {
 		t.Errorf("the sitting's fees and window: %+v", x.Requirement)
+	}
+	if x.Requirement.RegistrationFeeUGX != 50000 {
+		t.Errorf("the board's registration fee: %+v", x.Requirement)
+	}
+	if v := x.Centres[0].Venues; v[0].Lat == nil || *v[0].Lat != 0.3239 || *v[0].Lng != 32.5796 || v[1].Lat != nil {
+		t.Errorf("where each venue is, when the sample says: %+v", v)
 	}
 	app := x.Home.Application
 	if app == nil || app.ID != 27041 || app.School.Slug != "lakeview" || app.Sitting == nil || app.Sitting.Code != "U0422" {

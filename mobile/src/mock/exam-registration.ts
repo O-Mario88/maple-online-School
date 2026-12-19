@@ -4,6 +4,7 @@
  * the School Network's own sample schools (mock/school-network.ts), so both pages tell the same story; the seeder
  * (api/cmd/seed-design/examregistration.go) stores all of it in the design database. Illustrative.
  */
+import type { CentreStepInput } from '@/features/learner/exams/apply/centreStep';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
 import { photos } from './photos';
@@ -17,15 +18,15 @@ const centres = [
     centreNumber: 'U0421',
     capacity: 1200,
     venues: [
-      { code: 'U0421', name: 'Lakeview International School', kind: 'main', hall: 'Assembly Hall', address: 'Plot 18, Lakeview Road, Nakasero, Kampala, Uganda', capacity: 1200 },
-      { code: 'U0422', name: 'Lakeview Annex', kind: 'annex', hall: 'Main Hall', address: 'Plot 22, Annex Close, Nakasero, Kampala, Uganda', capacity: 1500 },
+      { code: 'U0421', name: 'Lakeview International School', kind: 'main', hall: 'Assembly Hall', address: 'Plot 18, Lakeview Road, Nakasero, Kampala, Uganda', capacity: 1200, lat: 0.3239, lng: 32.5796 },
+      { code: 'U0422', name: 'Lakeview Annex', kind: 'annex', hall: 'Main Hall', address: 'Plot 22, Annex Close, Nakasero, Kampala, Uganda', capacity: 1500, lat: 0.3221, lng: 32.5848 },
     ],
   },
   { slug: 'greenhill', centreNumber: 'U0387', capacity: 420, venues: [] },
   { slug: 'kigezi', centreNumber: 'U0394', capacity: 350, venues: [] },
 ] as const;
 
-/** UCE 2027 for private candidates, as Maple keeps it: the board's fee (registration and examination) and the window. */
+/** UCE 2027 for private candidates, as Maple keeps it: the board's fee, of which its registration fee, and the window. */
 const requirement = {
   exam: 'UCE',
   year: 2027,
@@ -33,6 +34,7 @@ const requirement = {
   opensOn: '2026-11-01',
   closesOn: '2027-02-28',
   boardFeeUGX: 220_000,
+  registrationFeeUGX: 50_000,
   centreChargeUGX: 20_000,
 } as const;
 
@@ -61,10 +63,47 @@ const home: ExamHomeInput = {
   ],
 };
 
+const lakeview = centres[0];
+
+/** The application's Centre step (mockup 06): Lakeview registers her; she sits at its annex. */
+const centreStep: CentreStepInput = {
+  application: {
+    id: 27041,
+    reference: 'EX-27041',
+    status: 'draft',
+    sitting: { id: 2 },
+    fees: {
+      board_fee_ugx: requirement.boardFeeUGX,
+      registration_fee_ugx: requirement.registrationFeeUGX,
+      examination_fee_ugx: requirement.boardFeeUGX - requirement.registrationFeeUGX,
+      centre_charge_ugx: requirement.centreChargeUGX,
+      total_ugx: requirement.boardFeeUGX + requirement.centreChargeUGX,
+    },
+  },
+  centre: {
+    centre: {
+      school: 1,
+      name: 'Lakeview International School',
+      centre_number: lakeview.centreNumber,
+      capacity: lakeview.capacity,
+      places_left: 1163,
+      exam: 'UCE',
+      exam_name: 'Uganda Certificate of Education',
+      board: 'UNEB',
+      board_name: 'Uganda National Examinations Board',
+      country: 'Uganda',
+      year: 2027,
+    },
+    venues: lakeview.venues.map((v, i) => ({ ...v, id: i + 1 })),
+  },
+  offers: home.exams,
+};
+
 export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
   centres,
   requirement,
   home,
+  centreStep,
 };

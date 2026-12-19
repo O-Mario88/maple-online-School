@@ -14,10 +14,11 @@ import { Button, Tap } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { Overlay, Palette } from '@/constants/palette';
+import { Overlay } from '@/constants/palette';
 import type { IconName } from '@/lib/icons';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
+import { UgandaFlag } from './UgandaFlag';
 import type { ExamHomeApplication, ExamHomeChoice, ExamHomeData, ExamHomeSchool, ExamHomeStep, PillTone, StepKey } from './examHome';
 
 const HERO = require('@/assets/images/exam-registration-hero.jpg') as number;
@@ -42,17 +43,6 @@ const PILL: Record<PillTone, { ground: string; ink: string }> = {
   red: { ground: Maple.errorSoft, ink: Maple.errorText },
   slate: { ground: Maple.border, ink: Maple.secondary },
 };
-
-function UgandaFlag() {
-  return (
-    <View style={s.flag} accessibilityLabel="Uganda flag">
-      {[Palette.flagUgBlack, Palette.flagUgYellow, Palette.flagUgRed, Palette.flagUgBlack, Palette.flagUgYellow, Palette.flagUgRed].map((c, i) => (
-        <View key={i} style={[s.flagStripe, { backgroundColor: c }]} />
-      ))}
-      <View style={s.flagDisc} />
-    </View>
-  );
-}
 
 interface SelectProps<T extends string | number> {
   label: string;
@@ -343,9 +333,6 @@ const s = StyleSheet.create({
   optionText: { ...TypeScale.body, color: L.navy },
   browse: { width: 236 },
   browsePhone: { width: undefined },
-  flag: { width: 32, height: 22, borderRadius: Radii.control / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  flagStripe: { alignSelf: 'stretch', flex: 1 },
-  flagDisc: { position: 'absolute', width: 10, height: 10, borderRadius: Radii.pill, backgroundColor: Maple.white },
   app: { paddingHorizontal: Space.xl, paddingVertical: Space.lg },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   cardTitle: { ...TypeScale.sectionTitle, fontSize: TypeScale.displayCard.fontSize, lineHeight: TypeScale.displayCard.lineHeight, color: L.navy },
