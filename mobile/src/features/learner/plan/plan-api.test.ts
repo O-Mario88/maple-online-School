@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema';
 
-import { hrefText, mineOf, planFromApi } from './plan-api';
+import { hrefText, mineOf, planFromApi, withStudy } from './plan-api';
 
 type Api = components['schemas']['LearnerPlan'];
 
@@ -105,5 +105,76 @@ describe('saving the plan', () => {
   it('writes a link with its params filled in', () => {
     expect(hrefText('/learn/plan')).toBe('/learn/plan');
     expect(hrefText({ pathname: '/learn/subjects/[key]', params: { key: 'maths s3', tab: 'projects' } })).toBe('/learn/subjects/maths%20s3?tab=projects');
+  });
+});
+
+type Study = components['schemas']['StudyPlan'];
+type StudyItem = components['schemas']['StudyPlanItem'];
+
+const item = (id: string, over: Partial<StudyItem> = {}): StudyItem => ({
+  id,
+  recommendations: [Number(id.slice(4))],
+  subject: 'Mathematics',
+  skill: 'Equations with brackets',
+  goal: 'Solve equations with brackets',
+  criterion: '4 of 6 fresh questions correct',
+  purpose: 'support',
+  required: true,
+  resource: { kind: 'library_item', title: 'Algebra in Context', pages: '18-19', link: '/learn/library/abc?page=18' },
+  steps: [],
+  effort_minutes: 15,
+  due_on: '2026-12-23',
+  fallback: '',
+  state: 'assigned',
+  why: 'Ms Achieng set this for Equations with brackets. Done when: 4 of 6 fresh questions correct.',
+  teachers: [{ id: 7, name: 'Ms Achieng', note: '' }],
+  ...over,
+});
+const study = (over: Partial<Study> = {}): Study => ({
+  next_action: item('rec-5'),
+  alternatives: [item('rec-9', { required: false, purpose: 'challenge', resource: { kind: 'video', title: 'Brackets in 5 minutes', link: '' } })],
+  week: [item('rec-5')],
+  deferred: [],
+  conflicts: [],
+  ranking: 'python-rules',
+  rule_version: 'study-rank-pilot-2026-12',
+  weekly_minutes: 150,
+  ...over,
+});
+
+describe('teachers’ study tasks in the plan', () => {
+  it('puts the ranked study first in What to Do Next, once each, ahead of Maple’s own suggestions', () => {
+    const p = withStudy(planFromApi(api(), ctx), study());
+    expect(p.tips.map((t) => t.id)).toEqual(['rec-5', 'rec-9', 't1']);
+    expect(p.tips[0]).toMatchObject({
+      title: 'Algebra in Context, pages 18-19',
+      subject: 'Mathematics',
+      action: 'practice',
+      href: '/learn/library/abc?page=18',
+    });
+    expect(p.tips[0].sub).toContain('About 15 min, due 2026-12-23');
+    expect(p.tips[1]).toMatchObject({ action: 'lesson', href: '/learn/plan' });
+  });
+
+  it('keeps required work in the week’s focus even when the learner saved their own, and keeps their tick', () => {
+    const saved = api({ mine: { ...api().mine, focus: [{ id: 'rec-5', text: 'old', done: true, href: '/learn/library/abc' }, { id: 'f1', text: 'S3 Maths', done: false, href: '/learn/lessons' }] } });
+    const p = withStudy(planFromApi(saved, ctx), study({ next_action: item('rec-5'), week: [item('rec-5'), item('rec-6', { skill: 'Fractions' })] }));
+    expect(p.focus.map((f) => [f.id, f.done])).toEqual([
+      ['rec-6', false],
+      ['rec-5', true],
+      ['f1', false],
+    ]);
+    expect(p.focus[0].text).toBe('Mathematics · Algebra in Context, pages 18-19');
+  });
+
+  it('drops a teacher’s task from the saved focus once it is withdrawn, and keeps the learner’s own', () => {
+    const saved = api({ mine: { ...api().mine, focus: [{ id: 'rec-3', text: 'gone', done: false, href: '/learn/plan' }, { id: 'f1', text: 'S3 Maths', done: false, href: '/learn/lessons' }] } });
+    const p = withStudy(planFromApi(saved, ctx), study({ next_action: null, alternatives: [], week: [] }));
+    expect(p.focus.map((f) => f.id)).toEqual(['f1']);
+  });
+
+  it('leaves the plan as it was when there is no study', () => {
+    const plan = planFromApi(api(), ctx);
+    expect(withStudy(plan, undefined)).toBe(plan);
   });
 });

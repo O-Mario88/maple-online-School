@@ -30,7 +30,7 @@ import { useCareerCompass } from '@/features/learner/careers/compass-api';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
-import { useLearnerPlan, useSaveLearnerPlan } from '@/lib/learner-plan/queries';
+import { useLearnerPlan, useSaveLearnerPlan, useStudyPlan } from '@/lib/learner-plan/queries';
 import type { IconName } from '@/lib/icons';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
@@ -55,7 +55,7 @@ import { PlanProgressTab } from './PlanProgressTab';
 import { RecsTab } from './PlanRecs';
 import { ScheduleTab } from './PlanSchedule';
 import { SubjectsTab } from './PlanSubjects';
-import { type Kept, mineOf, planFromApi } from './plan-api';
+import { type Kept, mineOf, planFromApi, withStudy } from './plan-api';
 import { PlanSaveContext } from './plan-save';
 import { usePlan } from './PlanViews';
 
@@ -117,6 +117,8 @@ function useResolvedPlan(): Resolved {
   const live = !mock;
   const me = useMe();
   const planQuery = useLearnerPlan(live);
+  // Teachers' study tasks: when they can't load, the plan still opens without them.
+  const studyQuery = useStudyPlan(live);
   const subjectsQuery = useSubjectLibrary();
   const progressQuery = useLearnerProgress();
   const compassQuery = useCareerCompass(live);
@@ -170,17 +172,17 @@ function useResolvedPlan(): Resolved {
           { id: 'live-f2', text: 'Review your learning outcomes in My Skill Tree & Progress', done: false, href: '/learn/progress' as Href },
         ];
 
-    const plan = planFromApi(planQuery.data, {
+    const plan = withStudy(planFromApi(planQuery.data, {
       base: API_URL,
       level,
       look: (name) => ({ icon: subjectLook(name).icon, tint: SUBJECT_TILE_BG[name] ?? Maple.blue }),
       coverage,
       focus,
-    });
+    }), studyQuery.data);
     const compass = compassQuery.data;
     const goalCareer = compass?.compass.careers.find((c) => compass.mine.saved_careers.includes(c.id));
     return { state: 'ready', value: { plan, lessons: [], firstName, careerTitle: goalCareer?.title ?? CAREER_FALLBACK } };
-  }, [mock, me.data, planQuery.data, planQuery.isError, planQuery.error, subjectsQuery, progressQuery, compassQuery, assignmentsQuery.data, submissionsQuery.data, gradesQuery.data]);
+  }, [mock, me.data, planQuery.data, planQuery.isError, planQuery.error, subjectsQuery, progressQuery, compassQuery, assignmentsQuery.data, submissionsQuery.data, gradesQuery.data, studyQuery.data]);
 }
 
 export function PersonalizedPlanScreen({ startTab }: { startTab?: string }) {

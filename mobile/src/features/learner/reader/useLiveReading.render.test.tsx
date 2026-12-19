@@ -54,6 +54,13 @@ test('the book opens on the page Maple recorded, at the top of it on a new devic
   expect(result.current!.pages).toBe(12);
 });
 
+test('a teacher’s study task opens the book at the page it names, over where the learner left off', async () => {
+  mockSaved = { page: 6, offset: 0.4 };
+  const { result } = await renderHook(() => useLiveReading(book(6), 18));
+  await act(async () => pageView(result.current!.view).onLoad({ ...LOADED, pages: 40 }));
+  expect(pageView(result.current!.view).goTo).toMatchObject({ page: 18, offset: 0 });
+});
+
 test('on the device it was read on, it opens at the line the learner left', async () => {
   mockSaved = { page: 6, offset: 0.4 };
   const { result } = await renderHook(() => useLiveReading(book(6)));

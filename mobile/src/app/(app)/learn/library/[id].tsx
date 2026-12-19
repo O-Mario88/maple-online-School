@@ -29,8 +29,10 @@ function Missing() {
  * A design build's sample books open here too, answered from the sample (features/learner/reader/sample-api).
  */
 export default function LibraryReaderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return typeof id === 'string' && id ? <LiveReader key={id} id={id} /> : <Missing />;
+  const { id, page } = useLocalSearchParams<{ id: string; page?: string }>();
+  // ?page= is the first page a teacher's study task names (its pages, such as 18-19).
+  const openAt = typeof page === 'string' ? Number.parseInt(page, 10) || undefined : undefined;
+  return typeof id === 'string' && id ? <LiveReader key={id} id={id} openAt={openAt} /> : <Missing />;
 }
 
 /**
@@ -38,7 +40,7 @@ export default function LibraryReaderScreen() {
  * the reader as pages that scroll (recording the visit and the learner's page); a web address opens from
  * the reader's button and records a visit. Mark as Completed records it finished.
  */
-function LiveReader({ id }: { id: string }) {
+function LiveReader({ id, openAt }: { id: string; openAt?: number }) {
   const { pending, error, missing, book, retry } = useLiveBook(id);
   if (missing) return <Missing />;
   if (pending) return <Loading label="Loading the book" />;
@@ -50,13 +52,13 @@ function LiveReader({ id }: { id: string }) {
       </Screen>
     );
   }
-  return <LiveReaderView b={book} />;
+  return <LiveReaderView b={book} openAt={openAt} />;
 }
 
-function LiveReaderView({ b }: { b: LiveBook }) {
+function LiveReaderView({ b, openAt }: { b: LiveBook; openAt?: number }) {
   const { wide } = useShell();
   const record = useRecordProgress();
-  const reading = useLiveReading(b);
+  const reading = useLiveReading(b, openAt);
   const open = async () => {
     if (!b.href) return;
     // A visit, with no progress of its own (completion never goes down), keeping the learner's place.

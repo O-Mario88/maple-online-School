@@ -59,7 +59,8 @@ export interface LiveReading {
 
 const NONE: readonly LibraryHighlight[] = [];
 
-export function useLiveReading(b: LiveBook): LiveReading | null {
+/** openAt: a page a teacher's study task names; the book opens there instead of where the learner left off. */
+export function useLiveReading(b: LiveBook, openAt?: number): LiveReading | null {
   const { mutate } = useRecordProgress();
   const marks = useHighlights(b.id);
   const { add: addMark, remove: removeMark } = useHighlightActions(b.id);
@@ -98,11 +99,15 @@ export function useLiveReading(b: LiveBook): LiveReading | null {
         jump(clampPage(here.current.page, loaded.pages), here.current.offset);
         return;
       }
+      if (openAt && openAt > 0) {
+        jump(clampPage(openAt, loaded.pages), 0);
+        return;
+      }
       const page = startPage(resumeAt.current, loaded.pages);
       const kept = await savedSpot(b.id);
       jump(page, kept && kept.page === page ? kept.offset : 0);
     },
-    [b.id, jump],
+    [b.id, jump, openAt],
   );
 
   const onPosition = useCallback(

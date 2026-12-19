@@ -11,10 +11,13 @@ import type { MockData } from '@/mock';
 import type { Session } from './schedule';
 
 type Api = components['schemas']['LearnerPlan'];
+type Study = components['schemas']['StudyPlan'];
+type StudyItem = components['schemas']['StudyPlanItem'];
 type Body = components['schemas']['LearnerPlanMine'];
 export type Plan = MockData['learner']['learnerPlan'];
 type Focus = Plan['focus'][number];
 type SubjectRow = Plan['subjects'][number];
+type Tip = Plan['tips'][number];
 
 /** What the page knows besides the plan: the API's address, the learner's level and their records. */
 export interface PlanContext {
@@ -76,6 +79,45 @@ export function planFromApi(api: Api, ctx: PlanContext): Plan {
     picks: plan.picks,
     addable: plan.addable,
   };
+}
+
+const FOCUS_MAX = 20;
+const FOCUS_TEXT_MAX = 200;
+const TEACHER_TASK = 'rec-';
+const LESSON_KINDS: readonly string[] = ['video', 'live_session'];
+
+function studyTitle(it: StudyItem): string {
+  return it.resource.pages ? `${it.resource.title}, pages ${it.resource.pages}` : it.resource.title;
+}
+
+function studyTip(it: StudyItem): Tip {
+  const action: Tip['action'] = LESSON_KINDS.includes(it.resource.kind) ? 'lesson' : it.purpose === 'consolidation' ? 'review' : 'practice';
+  const when = `About ${it.effort_minutes} min${it.due_on ? `, due ${it.due_on}` : ''}.`;
+  return { id: it.id, title: studyTitle(it), sub: `${it.why} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
+}
+
+/**
+ * Teachers' study tasks (/api/v1/learner/study-recommendations/) merged into the plan by their stable ids:
+ * the ranked study leads What to Do Next ahead of Maple's own suggestions, and required work always joins the
+ * week's focus, even over a focus the learner saved, keeping their tick. A withdrawn task leaves the focus;
+ * the learner's own items stay as they are.
+ */
+export function withStudy(plan: Plan, study: Study | undefined): Plan {
+  if (!study) return plan;
+  const ranked = [study.next_action, ...study.alternatives, ...study.week].filter((it): it is StudyItem => it != null);
+  const byId = new Map<string, StudyItem>();
+  for (const it of ranked) if (!byId.has(it.id)) byId.set(it.id, it);
+  const items = [...byId.values()];
+  const tips = [...items.map(studyTip), ...plan.tips.filter((t) => !byId.has(t.id))];
+  const kept = plan.focus.filter((f) => !f.id.startsWith(TEACHER_TASK) || byId.has(f.id));
+  const refreshed = kept.map((f) => {
+    const it = byId.get(f.id);
+    return it ? { ...f, text: `${it.subject} · ${studyTitle(it)}`.slice(0, FOCUS_TEXT_MAX), href: (it.resource.link || '/learn/plan') as Href } : f;
+  });
+  const missing = items
+    .filter((it) => it.required && !kept.some((f) => f.id === it.id))
+    .map((it) => ({ id: it.id, text: `${it.subject} · ${studyTitle(it)}`.slice(0, FOCUS_TEXT_MAX), done: false, href: (it.resource.link || '/learn/plan') as Href }));
+  return { ...plan, tips, focus: [...missing, ...refreshed].slice(0, FOCUS_MAX) };
 }
 
 /** What the learner has in their plan, as usePlan keeps it. */

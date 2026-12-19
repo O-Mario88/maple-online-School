@@ -1,6 +1,6 @@
 /** The learner's Personalized Learning Plan (/learn/plan) from the Go API, and saving it. */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { api } from '@/lib/api/client';
 import { latestSave } from '@/lib/api/latest-save';
@@ -11,6 +11,7 @@ type LearnerPlan = components['schemas']['LearnerPlan'];
 type Mine = components['schemas']['LearnerPlanMine'];
 
 const PLAN_KEY = ['learner', 'plan'] as const;
+const STUDY_KEY = ['learner', 'study-recommendations'] as const;
 const STALE_MS = 60_000;
 const SAVE_FAILED = 'Couldn’t save your plan. Check your connection and try again.';
 
@@ -44,4 +45,35 @@ export function useSaveLearnerPlan(): (mine: Mine) => void {
       ),
     [client],
   );
+}
+
+/** Teachers' study tasks in the order Maple's rules give them; the plan merges them by their stable ids. */
+export function useStudyPlan(enabled = true) {
+  return useQuery({
+    queryKey: STUDY_KEY,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/learner/study-recommendations/');
+      if (error || !data) throw new Error(problem(error, 'Could not load your teachers’ study tasks.'));
+      return data;
+    },
+    enabled,
+    staleTime: STALE_MS,
+  });
+}
+
+/** The day as YYYY-MM-DD, so opening a task is told to the teacher at most once a day. */
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Tells the teacher the learner opened one of their study tasks (a "rec-" id); anything else is ignored. */
+export function useStudyOpened(): (tipId: string) => void {
+  return useCallback((tipId: string) => {
+    const rec = Number(tipId.startsWith('rec-') ? tipId.slice(4) : Number.NaN);
+    if (!Number.isInteger(rec) || rec <= 0) return;
+    void api
+      .POST('/api/v1/learner/study-recommendations/{rec}/events/', {
+        params: { path: { rec } },
+        body: { event_id: `opened-${rec}-${today()}`, kind: 'opened' },
+      })
+      .catch(() => undefined);
+  }, []);
 }

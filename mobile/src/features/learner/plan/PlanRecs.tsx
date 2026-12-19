@@ -7,6 +7,7 @@ import { Chips } from '@/features/learner/careers/CareerParts';
 import { L } from '@/features/learner/frame/LightFrame';
 import { ChalkThumb, LessonStats } from '@/features/learner/lessons/LessonParts';
 import type { IconName } from '@/lib/icons';
+import { useStudyOpened } from '@/lib/learner-plan/queries';
 
 import { Card, k, LAV, Pill, BRAND_BLUE, SubjectIcon } from './PlanKit';
 import type { PlanState } from './PlanViews';
@@ -42,6 +43,7 @@ function Banner({ p, phone }: { p: PlanState; phone: boolean }) {
 }
 
 function NextSteps({ p }: { p: PlanState }) {
+  const opened = useStudyOpened();
   return (
     <Card title="What to Do Next" icon="target" sub="Small steps from where you are now.">
       {p.plan.tips.map((t, i) => {
@@ -57,7 +59,10 @@ function NextSteps({ p }: { p: PlanState }) {
             </View>
             <Pressable
               style={s.actionBtn}
-              onPress={() => p.go(t.href)}
+              onPress={() => {
+                opened(t.id);
+                p.go(t.href);
+              }}
               accessibilityRole="button"
               accessibilityLabel={`${a.label}: ${t.title}`}>
               <Icon name={a.icon} size={13} color={BRAND_BLUE} />
