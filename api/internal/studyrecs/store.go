@@ -1,0 +1,568 @@
+package studyrecs
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+var (
+	errNotFound = errors.New("studyrecs: not found")
+	errStale    = errors.New("studyrecs: edited since")
+	errNobody   = errors.New("studyrecs: no eligible learner")
+)
+
+// inputError is a request a teacher can fix; its text is shown to them.
+type inputError string
+
+func (e inputError) Error() string { return string(e) }
+
+const (
+	maxLearners  = 200
+	maxSteps     = 10
+	maxEffort    = 600
+	maxTextField = 2000
+	noteKind     = "study"
+	learnerLink  = "/learn/plan"
+)
+
+var (
+	purposes       = []string{"support", "consolidation", "challenge", "exam_practice"}
+	resourceKinds  = []string{"library_item", "past_paper", "video", "live_session", "project", "practical", "squad", "other"}
+	eventKinds     = []string{"opened", "resumed", "finished", "too_easy", "too_difficult", "already_know", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
+	barrierKinds   = []string{"too_difficult", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
+	tellTeacher    = []string{"ask_teacher", "broken_link", "no_data_or_device"}
+	parentActions  = []string{"schedule", "tried", "other_format", "request_help"}
+	parentToldKind = []string{"other_format", "request_help"}
+	states         = []string{"assigned", "started", "attempted", "blocked", "awaiting_marking", "reassessed", "retained", "removed"}
+)
+
+// resource is the exact thing to study: a library book's pages, a past-paper question, a video's minutes.
+type resource struct {
+	Kind         string `json:"kind"`
+	ContentItem  string `json:"content_item,omitempty"`
+	Ref          string `json:"ref,omitempty"`
+	Title        string `json:"title,omitempty"`
+	Pages        string `json:"pages,omitempty"`
+	Question     string `json:"question,omitempty"`
+	Section      string `json:"section,omitempty"`
+	StartSeconds *int   `json:"start_seconds,omitempty"`
+	EndSeconds   *int   `json:"end_seconds,omitempty"`
+}
+
+// Input is a recommendation as a teacher writes it.
+type Input struct {
+	Learners      []int64  `json:"learners"`
+	Exam          string   `json:"exam"`
+	Subject       string   `json:"subject"`
+	Skill         string   `json:"skill"`
+	Misconception string   `json:"misconception"`
+	Goal          string   `json:"goal"`
+	Criterion     string   `json:"criterion"`
+	Purpose       string   `json:"purpose"`
+	Required      bool     `json:"required"`
+	Resource      resource `json:"resource"`
+	Steps         []string `json:"steps"`
+	EffortMinutes int      `json:"effort_minutes"`
+	DueOn         string   `json:"due_on"`
+	ReviewOn      string   `json:"review_on"`
+	Fallback      string   `json:"fallback"`
+	ParentPrompt  string   `json:"parent_prompt"`
+	TeacherNote   string   `json:"teacher_note"`
+}
+
+func (in Input) validate() error {
+	for _, f := range []struct{ name, v string }{{"subject", in.Subject}, {"skill", in.Skill}, {"goal", in.Goal}, {"criterion", in.Criterion}} {
+		if strings.TrimSpace(f.v) == "" {
+			return inputError(fmt.Sprintf("Give the %s.", f.name))
+		}
+	}
+	for _, v := range []string{in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Fallback, in.ParentPrompt, in.TeacherNote, in.Resource.Title} {
+		if len(v) > maxTextField {
+			return inputError("A field is too long.")
+		}
+	}
+	if !slices.Contains(purposes, in.Purpose) {
+		return inputError("Choose support, consolidation, challenge or exam practice.")
+	}
+	if !slices.Contains(resourceKinds, in.Resource.Kind) {
+		return inputError("Choose what to study.")
+	}
+	if in.Resource.Kind == "library_item" && in.Resource.ContentItem == "" {
+		return inputError("Choose the library item.")
+	}
+	if in.Resource.Kind != "library_item" && strings.TrimSpace(in.Resource.Title) == "" {
+		return inputError("Name what to study.")
+	}
+	if in.EffortMinutes < 1 || in.EffortMinutes > maxEffort {
+		return inputError("Give the time it takes, from 1 to 600 minutes.")
+	}
+	if len(in.Learners) == 0 || len(in.Learners) > maxLearners {
+		return inputError("Choose from 1 to 200 learners.")
+	}
+	if len(in.Steps) > maxSteps {
+		return inputError("Use at most 10 steps.")
+	}
+	for _, d := range []string{in.DueOn, in.ReviewOn} {
+		if d != "" {
+			if _, err := time.Parse(time.DateOnly, d); err != nil {
+				return inputError("Dates are YYYY-MM-DD.")
+			}
+		}
+	}
+	return nil
+}
+
+func (r resource) segment() ([]byte, error) {
+	seg := map[string]any{}
+	if r.Pages != "" {
+		seg["pages"] = r.Pages
+	}
+	if r.Question != "" {
+		seg["question"] = r.Question
+	}
+	if r.Section != "" {
+		seg["section"] = r.Section
+	}
+	if r.StartSeconds != nil {
+		seg["start_seconds"] = *r.StartSeconds
+	}
+	if r.EndSeconds != nil {
+		seg["end_seconds"] = *r.EndSeconds
+	}
+	return json.Marshal(seg)
+}
+
+func dateOrNil(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// Store keeps study recommendations in Postgres.
+type Store struct{ pool *pgxpool.Pool }
+
+// recipient is one learner a teacher chose, and whether they may receive it.
+type recipient struct {
+	Learner  int64  `json:"learner"`
+	Name     string `json:"name"`
+	Workload int    `json:"workload_minutes"`
+	Reason   string `json:"reason,omitempty"`
+	class    int64
+	school   int64
+}
+
+// resolveTitle is the resource's title; a library item must exist and be published.
+func resolveTitle(ctx context.Context, db dbgen.DBTX, r resource) (string, error) {
+	if r.Kind != "library_item" {
+		return strings.TrimSpace(r.Title), nil
+	}
+	var title, status string
+	err := db.QueryRow(ctx, `SELECT title, publication_status FROM resources_contentitem WHERE id::text = $1`, r.ContentItem).Scan(&title, &status)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && status != "published") {
+		return "", inputError("That library item isn't published.")
+	}
+	if err != nil {
+		return "", fmt.Errorf("library item: %w", err)
+	}
+	return title, nil
+}
+
+// eligibility splits the chosen learners into those the teacher may send this to and those they may not, with why.
+func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (ok, excluded []recipient, err error) {
+	rows, err := db.Query(ctx, `
+		SELECT u.id, u.full_name, (u.role = 'student' AND u.is_active),
+		       COALESCE(t.class_id, 0), COALESCE(t.school_id, 0),
+		       EXISTS (SELECT 1 FROM study_recommendation_recipients rr
+		               JOIN study_recommendations r ON r.id = rr.recommendation_id
+		               WHERE rr.learner_id = u.id AND r.author_id = $1 AND r.status = 'active' AND rr.state <> 'removed'
+		                 AND r.resource_kind = $3 AND COALESCE(r.content_item_id::text, '') = $4 AND r.resource_ref = $5),
+		       COALESCE((SELECT SUM(r.effort_minutes) FROM study_recommendation_recipients rr
+		               JOIN study_recommendations r ON r.id = rr.recommendation_id
+		               WHERE rr.learner_id = u.id AND r.status = 'active' AND r.required
+		                 AND rr.state IN ('assigned', 'started', 'blocked')), 0)::int
+		FROM accounts_user u
+		LEFT JOIN LATERAL (
+		    SELECT c.id AS class_id, c.institution_id AS school_id FROM classes_classenrollment e
+		    JOIN classes_class c ON c.id = e.enrolled_class_id
+		    WHERE e.student_id = u.id AND e.status = 'active' AND c.teacher_id = $1
+		    ORDER BY c.id LIMIT 1) t ON true
+		WHERE u.id = ANY($2)
+		ORDER BY u.id`, teacher, in.Learners, in.Resource.Kind, in.Resource.ContentItem, in.Resource.Ref)
+	if err != nil {
+		return nil, nil, fmt.Errorf("eligibility: %w", err)
+	}
+	defer rows.Close()
+	seen := map[int64]bool{}
+	for rows.Next() {
+		var r recipient
+		var active, already bool
+		if err := rows.Scan(&r.Learner, &r.Name, &active, &r.class, &r.school, &already, &r.Workload); err != nil {
+			return nil, nil, fmt.Errorf("eligibility row: %w", err)
+		}
+		seen[r.Learner] = true
+		switch {
+		case !active:
+			r.Reason = "Not an active learner."
+		case r.class == 0:
+			r.Reason = "You don't teach this learner."
+		case already:
+			r.Reason = "You already set this for this learner."
+		}
+		if r.Reason != "" {
+			excluded = append(excluded, r)
+		} else {
+			ok = append(ok, r)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, fmt.Errorf("eligibility rows: %w", err)
+	}
+	for _, id := range in.Learners {
+		if !seen[id] {
+			seen[id] = true
+			excluded = append(excluded, recipient{Learner: id, Reason: "Not a learner on Maple."})
+		}
+	}
+	return ok, excluded, nil
+}
+
+// Preview is who would receive the recommendation, who wouldn't and why, and each learner's required workload.
+func (s *Store) Preview(ctx context.Context, teacher int64, in Input) (map[string]any, error) {
+	if err := in.validate(); err != nil {
+		return nil, err
+	}
+	title, err := resolveTitle(ctx, s.pool, in.Resource)
+	if err != nil {
+		return nil, err
+	}
+	ok, excluded, err := eligibility(ctx, s.pool, teacher, in)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"resource_title": title, "eligible": nonNil(ok), "excluded": nonNil(excluded)}, nil
+}
+
+func nonNil[T any](v []T) []T {
+	if v == nil {
+		return []T{}
+	}
+	return v
+}
+
+// snapshot keeps the recommendation's current version as it stands.
+func snapshot(ctx context.Context, db dbgen.DBTX, id, by int64) error {
+	_, err := db.Exec(ctx, `
+		INSERT INTO study_recommendation_versions (recommendation_id, version, snapshot, changed_by)
+		SELECT id, version, to_jsonb(r) - 'idempotency_key', $2 FROM study_recommendations r WHERE id = $1`, id, by)
+	if err != nil {
+		return fmt.Errorf("version: %w", err)
+	}
+	return nil
+}
+
+// published is a recommendation as its publish answers.
+type published struct {
+	ID         int64       `json:"id"`
+	Version    int         `json:"version"`
+	Recipients int         `json:"recipients"`
+	Excluded   []recipient `json:"excluded"`
+}
+
+func (s *Store) existing(ctx context.Context, db dbgen.DBTX, teacher int64, key string) (published, bool, error) {
+	var p published
+	err := db.QueryRow(ctx, `SELECT r.id, r.version, (SELECT count(*) FROM study_recommendation_recipients WHERE recommendation_id = r.id)::int
+		FROM study_recommendations r WHERE r.author_id = $1 AND r.idempotency_key = $2`, teacher, key).Scan(&p.ID, &p.Version, &p.Recipients)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return published{}, false, nil
+	}
+	if err != nil {
+		return published{}, false, fmt.Errorf("existing: %w", err)
+	}
+	p.Excluded = []recipient{}
+	return p, true, nil
+}
+
+// Publish sends the recommendation to every eligible learner at once: their plan, their library for a book,
+// and one notification each. A retry with the same key is the same recommendation.
+func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key string, in Input) (published, error) {
+	if err := in.validate(); err != nil {
+		return published{}, err
+	}
+	if p, ok, err := s.existing(ctx, s.pool, teacher, key); err != nil || ok {
+		return p, err
+	}
+	var out published
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		title, err := resolveTitle(ctx, tx, in.Resource)
+		if err != nil {
+			return err
+		}
+		ok, excluded, err := eligibility(ctx, tx, teacher, in)
+		if err != nil {
+			return err
+		}
+		if len(ok) == 0 {
+			out.Excluded = excluded
+			return errNobody
+		}
+		seg, err := in.Resource.segment()
+		if err != nil {
+			return fmt.Errorf("segment: %w", err)
+		}
+		steps, err := json.Marshal(nonNil(in.Steps))
+		if err != nil {
+			return fmt.Errorf("steps: %w", err)
+		}
+		var item any
+		if in.Resource.Kind == "library_item" {
+			item = in.Resource.ContentItem
+		}
+		err = tx.QueryRow(ctx, `
+			INSERT INTO study_recommendations (author_id, school_id, idempotency_key, exam, subject, skill, misconception, goal,
+			    criterion, purpose, required, resource_kind, content_item_id, resource_ref, resource_title, segment, steps,
+			    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note)
+			VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23)
+			ON CONFLICT (author_id, idempotency_key) DO NOTHING
+			RETURNING id`,
+			teacher, ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
+			in.Required, in.Resource.Kind, item, in.Resource.Ref, title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
+			dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote).Scan(&out.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errRetried
+		}
+		if err != nil {
+			return fmt.Errorf("recommendation: %w", err)
+		}
+		out.Version, out.Recipients, out.Excluded = 1, len(ok), nonNil(excluded)
+		if err := snapshot(ctx, tx, out.ID, teacher); err != nil {
+			return err
+		}
+		return deliver(ctx, tx, teacher, teacherName, out.ID, title, in, ok)
+	})
+	if errors.Is(err, errRetried) {
+		p, _, err := s.existing(ctx, s.pool, teacher, key)
+		return p, err
+	}
+	return out, err
+}
+
+var errRetried = errors.New("studyrecs: published by a concurrent retry")
+
+// deliver adds each learner as a recipient, puts a book in their library under this teacher's name, and tells them.
+func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, id int64, title string, in Input, to []recipient) error {
+	q := dbgen.New(tx)
+	kind := "Suggested"
+	if in.Required {
+		kind = "Required"
+	}
+	for _, r := range to {
+		if _, err := tx.Exec(ctx, `INSERT INTO study_recommendation_recipients (recommendation_id, learner_id) VALUES ($1, $2)`, id, r.Learner); err != nil {
+			return fmt.Errorf("recipient: %w", err)
+		}
+		if in.Resource.Kind == "library_item" {
+			var item pgtype.UUID
+			if err := item.Scan(in.Resource.ContentItem); err != nil {
+				return inputError("Choose the library item.")
+			}
+			note := "Study for " + in.Skill
+			assignment, err := q.AssignStudyItem(ctx, dbgen.AssignStudyItemParams{
+				Note: note, Teacher: pgtype.Int8{Int64: teacher, Valid: true}, ItemID: item, Student: r.Learner,
+				ClassID: pgtype.Int8{Int64: r.class, Valid: true},
+			})
+			if err != nil {
+				return fmt.Errorf("library: %w", err)
+			}
+			if err := q.RecordStudyAttribution(ctx, dbgen.RecordStudyAttributionParams{
+				AssignmentID: assignment, Teacher: teacher, ClassID: pgtype.Int8{Int64: r.class, Valid: true}, Note: note,
+			}); err != nil {
+				return fmt.Errorf("attribution: %w", err)
+			}
+		}
+		if err := inbox.Notify(ctx, q, r.Learner, inbox.Note{
+			Kind: noteKind, Title: kind + " study: " + in.Skill, Link: learnerLink,
+			Body: fmt.Sprintf("%s set you %s for %s, about %d minutes. It's in your plan.", teacherName, title, in.Skill, in.EffortMinutes),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Patch is an edit the author makes to the version they last saw.
+type Patch struct {
+	Version       int      `json:"version"`
+	Status        string   `json:"status"`
+	EffortMinutes *int     `json:"effort_minutes"`
+	DueOn         *string  `json:"due_on"`
+	ReviewOn      *string  `json:"review_on"`
+	TeacherNote   *string  `json:"teacher_note"`
+	ParentPrompt  *string  `json:"parent_prompt"`
+	Fallback      *string  `json:"fallback"`
+	Required      *bool    `json:"required"`
+	Steps         []string `json:"steps"`
+}
+
+// Edit applies the author's change as a new version; withdrawing takes it out of every learner's plan.
+func (s *Store) Edit(ctx context.Context, teacher, id int64, p Patch) (int, error) {
+	if p.Status != "" && p.Status != "withdrawn" {
+		return 0, inputError("A recommendation can only be withdrawn.")
+	}
+	if p.EffortMinutes != nil && (*p.EffortMinutes < 1 || *p.EffortMinutes > maxEffort) {
+		return 0, inputError("Give the time it takes, from 1 to 600 minutes.")
+	}
+	for _, d := range []*string{p.DueOn, p.ReviewOn} {
+		if d != nil && *d != "" {
+			if _, err := time.Parse(time.DateOnly, *d); err != nil {
+				return 0, inputError("Dates are YYYY-MM-DD.")
+			}
+		}
+	}
+	var version int
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var current int
+		var status string
+		err := tx.QueryRow(ctx, `SELECT version, status FROM study_recommendations WHERE id = $1 AND author_id = $2 FOR UPDATE`, id, teacher).Scan(&current, &status)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("load: %w", err)
+		}
+		if current != p.Version || status != "active" {
+			return errStale
+		}
+		var steps []byte
+		if p.Steps != nil {
+			if len(p.Steps) > maxSteps {
+				return inputError("Use at most 10 steps.")
+			}
+			if steps, err = json.Marshal(p.Steps); err != nil {
+				return fmt.Errorf("steps: %w", err)
+			}
+		}
+		newStatus := status
+		if p.Status != "" {
+			newStatus = p.Status
+		}
+		err = tx.QueryRow(ctx, `
+			UPDATE study_recommendations SET version = version + 1, updated_at = now(), status = $3,
+			    effort_minutes = COALESCE($4, effort_minutes),
+			    due_on = CASE WHEN $5::text IS NULL THEN due_on ELSE NULLIF($5, '')::date END,
+			    review_on = CASE WHEN $6::text IS NULL THEN review_on ELSE NULLIF($6, '')::date END,
+			    teacher_note = COALESCE($7, teacher_note), parent_prompt = COALESCE($8, parent_prompt),
+			    fallback = COALESCE($9, fallback), required = COALESCE($10, required), steps = COALESCE($11, steps)
+			WHERE id = $1 AND author_id = $2 RETURNING version`,
+			id, teacher, newStatus, p.EffortMinutes, p.DueOn, p.ReviewOn, p.TeacherNote, p.ParentPrompt, p.Fallback, p.Required, steps).Scan(&version)
+		if err != nil {
+			return fmt.Errorf("edit: %w", err)
+		}
+		return snapshot(ctx, tx, id, teacher)
+	})
+	return version, err
+}
+
+// Mine is the teacher's own recommendations, newest first, with how far their learners have got.
+func (s *Store) Mine(ctx context.Context, teacher int64) ([]map[string]any, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT r.id, r.version, r.status, r.subject, r.skill, r.resource_title, r.required, r.effort_minutes,
+		       COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), COALESCE(to_char(r.review_on, 'YYYY-MM-DD'), ''),
+		       (SELECT count(*) FROM study_recommendation_recipients rr WHERE rr.recommendation_id = r.id AND rr.state <> 'removed')::int
+		FROM study_recommendations r WHERE r.author_id = $1 ORDER BY r.id DESC LIMIT 200`, teacher)
+	if err != nil {
+		return nil, fmt.Errorf("mine: %w", err)
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	for rows.Next() {
+		var id int64
+		var version, effort, recipients int
+		var status, subject, skill, title, due, review string
+		var required bool
+		if err := rows.Scan(&id, &version, &status, &subject, &skill, &title, &required, &effort, &due, &review, &recipients); err != nil {
+			return nil, fmt.Errorf("mine row: %w", err)
+		}
+		out = append(out, map[string]any{"id": id, "version": version, "status": status, "subject": subject, "skill": skill,
+			"resource_title": title, "required": required, "effort_minutes": effort, "due_on": due, "review_on": review, "recipients": recipients})
+	}
+	return out, rows.Err()
+}
+
+// Outcomes is how the recommendation's learners stand, each count apart, and the barriers they raised.
+func (s *Store) Outcomes(ctx context.Context, teacher, id int64) (map[string]any, error) {
+	var skill string
+	if err := s.pool.QueryRow(ctx, `SELECT skill FROM study_recommendations WHERE id = $1 AND author_id = $2`, id, teacher).Scan(&skill); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errNotFound
+		}
+		return nil, fmt.Errorf("outcomes: %w", err)
+	}
+	counts := map[string]int{}
+	for _, st := range states {
+		counts[st] = 0
+	}
+	rows, err := s.pool.Query(ctx, `SELECT state, count(*)::int FROM study_recommendation_recipients WHERE recommendation_id = $1 GROUP BY state`, id)
+	if err != nil {
+		return nil, fmt.Errorf("counts: %w", err)
+	}
+	for rows.Next() {
+		var st string
+		var n int
+		if err := rows.Scan(&st, &n); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("count row: %w", err)
+		}
+		counts[st] = n
+	}
+	rows.Close()
+	barriers, err := s.listed(ctx, `
+		SELECT e.learner_id, u.full_name, e.kind, COALESCE(e.detail->>'note', ''), to_char(e.created_at, 'YYYY-MM-DD"T"HH24:MI:SSOF')
+		FROM study_recommendation_events e JOIN accounts_user u ON u.id = e.learner_id
+		WHERE e.recommendation_id = $1 AND e.kind = ANY($2) ORDER BY e.id`, id, barrierKinds)
+	if err != nil {
+		return nil, err
+	}
+	support, err := s.listed(ctx, `
+		SELECT a.learner_id, u.full_name, a.action, a.note, to_char(a.created_at, 'YYYY-MM-DD"T"HH24:MI:SSOF')
+		FROM study_support_actions a JOIN accounts_user u ON u.id = a.learner_id
+		WHERE a.recommendation_id = $1 ORDER BY a.id`, id, nil)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"id": id, "skill": skill, "counts": counts, "barriers": barriers, "parent_support": support}, nil
+}
+
+// listed is rows of (learner, name, kind, note, at).
+func (s *Store) listed(ctx context.Context, query string, id int64, kinds []string) ([]map[string]any, error) {
+	args := []any{id}
+	if kinds != nil {
+		args = append(args, kinds)
+	}
+	rows, err := s.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list: %w", err)
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	for rows.Next() {
+		var learner int64
+		var name, kind, note, at string
+		if err := rows.Scan(&learner, &name, &kind, &note, &at); err != nil {
+			return nil, fmt.Errorf("list row: %w", err)
+		}
+		out = append(out, map[string]any{"learner": learner, "name": name, "kind": kind, "note": note, "at": at})
+	}
+	return out, rows.Err()
+}

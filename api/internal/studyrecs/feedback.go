@@ -1,0 +1,205 @@
+package studyrecs
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+const (
+	maxEventKey = 100
+	maxNote     = 1000
+	teacherLink = "/teach/learners" // until a teacher page for study recommendations is approved
+)
+
+// Event is what a learner did or said about a recommendation. Never a grade.
+type Event struct {
+	EventID string `json:"event_id"`
+	Kind    string `json:"kind"`
+	Note    string `json:"note"`
+}
+
+// stateAfter is the recipient's state after an event: opening starts it, finishing waits for marking (only
+// marked work moves mastery), a barrier blocks it until the teacher answers.
+func stateAfter(current, kind string) string {
+	switch {
+	case slices.Contains(tellTeacher, kind):
+		return "blocked"
+	case kind == "finished" && slices.Contains([]string{"assigned", "started", "blocked"}, current):
+		return "awaiting_marking"
+	case (kind == "opened" || kind == "resumed") && current == "assigned":
+		return "started"
+	}
+	return current
+}
+
+// Record stores the learner's event once (a replay with the same id is a no-op) and, for a barrier, tells the
+// teacher privately.
+func (s *Store) Record(ctx context.Context, learner int64, learnerName string, id int64, e Event) (bool, error) {
+	e.EventID, e.Note = strings.TrimSpace(e.EventID), strings.TrimSpace(e.Note)
+	if e.EventID == "" || len(e.EventID) > maxEventKey {
+		return false, inputError("Send an event id.")
+	}
+	if !slices.Contains(eventKinds, e.Kind) {
+		return false, inputError("That isn't one of the feedback choices.")
+	}
+	if len(e.Note) > maxNote {
+		return false, inputError("The note is too long.")
+	}
+	detail, err := json.Marshal(map[string]string{"note": e.Note})
+	if err != nil {
+		return false, fmt.Errorf("detail: %w", err)
+	}
+	stored := false
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var state, skill string
+		var author int64
+		err := tx.QueryRow(ctx, `SELECT rr.state, r.skill, r.author_id FROM study_recommendation_recipients rr
+			JOIN study_recommendations r ON r.id = rr.recommendation_id
+			WHERE rr.recommendation_id = $1 AND rr.learner_id = $2 AND r.status = 'active' AND rr.state <> 'removed'
+			FOR UPDATE OF rr`, id, learner).Scan(&state, &skill, &author)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("recipient: %w", err)
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO study_recommendation_events (recommendation_id, learner_id, event_key, kind, detail)
+			VALUES ($1, $2, $3, $4, $5) ON CONFLICT (learner_id, event_key) DO NOTHING`, id, learner, e.EventID, e.Kind, detail)
+		if err != nil {
+			return fmt.Errorf("event: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return nil
+		}
+		stored = true
+		reason := ""
+		if slices.Contains(tellTeacher, e.Kind) {
+			reason = e.Kind
+		}
+		if _, err := tx.Exec(ctx, `UPDATE study_recommendation_recipients SET state = $3, updated_at = now(),
+			blocked_reason = CASE WHEN $4 = '' THEN blocked_reason ELSE $4 END
+			WHERE recommendation_id = $1 AND learner_id = $2`, id, learner, stateAfter(state, e.Kind), reason); err != nil {
+			return fmt.Errorf("state: %w", err)
+		}
+		if reason == "" {
+			return nil
+		}
+		body := fmt.Sprintf("%s: %s on %s.", learnerName, barrierText[e.Kind], skill)
+		if e.Note != "" {
+			body += " \u201c" + e.Note + "\u201d"
+		}
+		return inbox.Notify(ctx, dbgen.New(tx), author, inbox.Note{Kind: noteKind, Title: "A learner needs help with your study task", Body: body, Link: teacherLink})
+	})
+	return stored, err
+}
+
+var barrierText = map[string]string{
+	"ask_teacher":       "asked you for help",
+	"broken_link":       "reported that the link doesn't work",
+	"no_data_or_device": "has no data or device for it",
+}
+
+// Support is what a parent sees for their child: the objective, the practical home action, the time, the due
+// date and the teachers, and nothing about other learners.
+func (s *Store) Support(ctx context.Context, learner int64) ([]map[string]any, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.resource_title, r.effort_minutes,
+		       COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.required, r.parent_prompt, r.fallback, rr.state, u.full_name,
+		       COALESCE((SELECT jsonb_agg(jsonb_build_object('action', a.action, 'at', a.created_at) ORDER BY a.id)
+		                 FROM study_support_actions a WHERE a.recommendation_id = r.id AND a.learner_id = rr.learner_id), '[]'::jsonb)
+		FROM study_recommendation_recipients rr
+		JOIN study_recommendations r ON r.id = rr.recommendation_id
+		JOIN accounts_user u ON u.id = r.author_id
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'retained')
+		ORDER BY r.required DESC, r.due_on NULLS LAST, r.id`, learner)
+	if err != nil {
+		return nil, fmt.Errorf("support: %w", err)
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	for rows.Next() {
+		var id int64
+		var effort int
+		var subject, skill, goal, criterion, title, due, prompt, fallback, state, teacher string
+		var required bool
+		var done json.RawMessage
+		if err := rows.Scan(&id, &subject, &skill, &goal, &criterion, &title, &effort, &due, &required, &prompt, &fallback,
+			&state, &teacher, &done); err != nil {
+			return nil, fmt.Errorf("support row: %w", err)
+		}
+		if prompt == "" {
+			prompt = fmt.Sprintf("Help set aside %d quiet minutes for %s.", effort, title)
+		}
+		out = append(out, map[string]any{"id": id, "subject": subject, "skill": skill, "objective": goal,
+			"done_when": criterion, "resource_title": title, "effort_minutes": effort, "due_on": due, "required": required,
+			"home_action": prompt, "fallback": fallback, "state": state, "teacher": teacher, "actions": done,
+			"choices": parentActions})
+	}
+	return out, rows.Err()
+}
+
+// SupportAction is a parent's help with one of their child's recommendations.
+type SupportAction struct {
+	Note         string `json:"note"`
+	ScheduledFor string `json:"scheduled_for"`
+}
+
+// Act stores the parent's action. It never changes the learner's progress; a request for help or another
+// format tells the teacher.
+func (s *Store) Act(ctx context.Context, parent int64, parentName string, learner, id int64, action string, a SupportAction) error {
+	if !slices.Contains(parentActions, action) {
+		return inputError("Choose schedule, tried, other format or request help.")
+	}
+	a.Note = strings.TrimSpace(a.Note)
+	if len(a.Note) > maxNote {
+		return inputError("The note is too long.")
+	}
+	var when any
+	if a.ScheduledFor != "" {
+		t, err := time.Parse(time.RFC3339, a.ScheduledFor)
+		if err != nil {
+			return inputError("Give the time as an ISO date and time.")
+		}
+		when = t
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var author int64
+		var skill, child string
+		err := tx.QueryRow(ctx, `SELECT r.author_id, r.skill, u.full_name FROM study_recommendation_recipients rr
+			JOIN study_recommendations r ON r.id = rr.recommendation_id JOIN accounts_user u ON u.id = rr.learner_id
+			WHERE rr.recommendation_id = $1 AND rr.learner_id = $2 AND r.status = 'active' AND rr.state <> 'removed'`,
+			id, learner).Scan(&author, &skill, &child)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("recommendation: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO study_support_actions (recommendation_id, learner_id, parent_id, action, note, scheduled_for)
+			VALUES ($1, $2, $3, $4, $5, $6)`, id, learner, parent, action, a.Note, when); err != nil {
+			return fmt.Errorf("support action: %w", err)
+		}
+		if !slices.Contains(parentToldKind, action) {
+			return nil
+		}
+		what := "asked for help"
+		if action == "other_format" {
+			what = "asked for another format"
+		}
+		body := fmt.Sprintf("%s, %s's parent, %s with %s.", parentName, child, what, skill)
+		if a.Note != "" {
+			body += " \u201c" + a.Note + "\u201d"
+		}
+		return inbox.Notify(ctx, dbgen.New(tx), author, inbox.Note{Kind: noteKind, Title: "A parent asked about your study task", Body: body, Link: teacherLink})
+	})
+}

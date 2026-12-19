@@ -14768,6 +14768,455 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/study-recommendations/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Targeted study: who of the chosen learners would receive the recommendation, who wouldn't and why, and each one's required study already set
+         * @description A learner is eligible only when the teacher teaches them in an active class. Nothing is saved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StudyRecommendationInput"];
+                };
+            };
+            responses: {
+                /** @description The preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyRecommendationPreview"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/study-recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's own study recommendations, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their recommendations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["StudyRecommendationSummary"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Publish a study recommendation to the eligible learners at once
+         * @description Each eligible learner gets it in their plan and one notification; a library item also goes into their library, credited to the first teacher who set it, with every teacher's own note kept. A retry with the same Idempotency-Key is the same recommendation. Version 1 is kept in its history.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StudyRecommendationInput"];
+                };
+            };
+            responses: {
+                /** @description Published */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            version: number;
+                            recipients: number;
+                            excluded: components["schemas"]["StudyRecipient"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/study-recommendations/{rec}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit or withdraw the teacher's own recommendation, as a new version of the one they last saw */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rec: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The version being edited; another answers 409 */
+                        version: number;
+                        /** @enum {string} */
+                        status?: "withdrawn";
+                        effort_minutes?: number;
+                        /** @description YYYY-MM-DD */
+                        due_on?: string;
+                        /** @description YYYY-MM-DD */
+                        review_on?: string;
+                        teacher_note?: string;
+                        parent_prompt?: string;
+                        fallback?: string;
+                        required?: boolean;
+                        steps?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved as a new version */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            version: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Changed since the teacher opened it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/teacher/study-recommendations/{rec}/outcomes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec: number;
+            };
+            cookie?: never;
+        };
+        /** How the recommendation's learners stand, each state counted apart, with the barriers they raised and their parents' help */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rec: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The outcomes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyRecommendationOutcomes"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/study-recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learner's study plan: one next action, at most two alternatives, the week and what waits
+         * @description Recommendations for the same pages of the same resource are one item naming every teacher. Ordered by Maple's fixed rules (analytics /v1/study/rank); when analytics can't be reached, ranking is rules-fallback: required work first, then the earliest due. Required work is never dropped by the weekly time; a clash is named in conflicts.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyPlan"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/study-recommendations/{rec}/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What the learner did or said about a recommendation, stored once per event id; never a grade
+         * @description Asking the teacher, a broken link or no data or device blocks it and tells the teacher privately. Finishing waits for marking.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rec: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        event_id: string;
+                        /** @enum {string} */
+                        kind: "opened" | "resumed" | "finished" | "too_easy" | "too_difficult" | "already_know" | "other_format" | "no_data_or_device" | "broken_link" | "ask_teacher";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Already stored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyEventStored"];
+                    };
+                };
+                /** @description Stored */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyEventStored"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/study-support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** The child's study recommendations as a parent helps with them: the objective, a practical home action, the time and the due date (an approved parent or guardian) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The child's study support */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudySupport"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/study-support/{rec}/{action}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                rec: number;
+                action: "schedule" | "tried" | "other_format" | "request_help";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A parent's help with one recommendation. It never marks the work done; asking for help or another format tells the teacher. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    rec: number;
+                    action: "schedule" | "tried" | "other_format" | "request_help";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                        /** Format: date-time */
+                        scheduled_for?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            saved: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/mine/": {
         parameters: {
             query?: never;
@@ -47135,6 +47584,168 @@ export interface components {
                 name: string;
                 progress_before: number;
                 next: string;
+            }[];
+        };
+        StudyResource: {
+            /** @enum {string} */
+            kind: "library_item" | "past_paper" | "video" | "live_session" | "project" | "practical" | "squad" | "other";
+            /** @description The library item's id (library_item) */
+            content_item?: string;
+            ref?: string;
+            /** @description Required unless a library item */
+            title?: string;
+            pages?: string;
+            question?: string;
+            section?: string;
+            start_seconds?: number;
+            end_seconds?: number;
+        };
+        StudyRecommendationInput: {
+            learners: number[];
+            /** @description e.g. PLE */
+            exam?: string;
+            subject: string;
+            skill: string;
+            misconception?: string;
+            goal: string;
+            /** @description What shows it is done */
+            criterion: string;
+            /** @enum {string} */
+            purpose: "support" | "consolidation" | "challenge" | "exam_practice";
+            required?: boolean;
+            resource: components["schemas"]["StudyResource"];
+            steps?: string[];
+            effort_minutes: number;
+            /** @description YYYY-MM-DD */
+            due_on?: string;
+            /** @description YYYY-MM-DD */
+            review_on?: string;
+            fallback?: string;
+            parent_prompt?: string;
+            teacher_note?: string;
+        };
+        StudyRecipient: {
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            /** @description Required study already set for them and not yet done */
+            workload_minutes: number;
+            /** @description Why they can't receive it */
+            reason?: string;
+        };
+        StudyRecommendationPreview: {
+            resource_title: string;
+            eligible: components["schemas"]["StudyRecipient"][];
+            excluded: components["schemas"]["StudyRecipient"][];
+        };
+        StudyRecommendationSummary: {
+            /** Format: int64 */
+            id: number;
+            version: number;
+            /** @enum {string} */
+            status: "active" | "withdrawn" | "replaced";
+            subject: string;
+            skill: string;
+            resource_title: string;
+            required: boolean;
+            effort_minutes: number;
+            due_on: string;
+            review_on: string;
+            recipients: number;
+        };
+        StudyNoteRow: {
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            kind: string;
+            note: string;
+            at: string;
+        };
+        StudyRecommendationOutcomes: {
+            /** Format: int64 */
+            id: number;
+            skill: string;
+            /** @description Learners in each state */
+            counts: {
+                [key: string]: number;
+            };
+            barriers: components["schemas"]["StudyNoteRow"][];
+            parent_support: components["schemas"]["StudyNoteRow"][];
+        };
+        StudyPlanItem: {
+            /** @description Stable while the item stands (rec- and its first recommendation) */
+            id: string;
+            recommendations: number[];
+            subject: string;
+            skill: string;
+            goal: string;
+            criterion: string;
+            purpose: string;
+            required: boolean;
+            resource: {
+                kind: string;
+                title: string;
+                content_item?: string;
+                /** @description The page on Maple that opens it */
+                link?: string;
+                ref?: string;
+                pages?: string;
+                question?: string;
+                section?: string;
+                start_seconds?: number;
+                end_seconds?: number;
+            };
+            steps: string[];
+            effort_minutes: number;
+            due_on: string;
+            fallback: string;
+            /** @enum {string} */
+            state: "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking" | "reassessed";
+            why: string;
+            teachers: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                note: string;
+            }[];
+        };
+        StudyPlan: {
+            next_action: components["schemas"]["StudyPlanItem"] | null;
+            alternatives: components["schemas"]["StudyPlanItem"][];
+            week: components["schemas"]["StudyPlanItem"][];
+            deferred: components["schemas"]["StudyPlanItem"][];
+            conflicts: string[];
+            /** @enum {string} */
+            ranking: "python-rules" | "rules-fallback";
+            rule_version: string;
+            weekly_minutes: number;
+        };
+        StudyEventStored: {
+            /** @description False when the event id was already stored */
+            stored: boolean;
+        };
+        StudySupport: {
+            child: string;
+            results: {
+                /** Format: int64 */
+                id: number;
+                subject: string;
+                skill: string;
+                objective: string;
+                done_when: string;
+                resource_title: string;
+                effort_minutes: number;
+                due_on: string;
+                required: boolean;
+                home_action: string;
+                fallback: string;
+                state: string;
+                teacher: string;
+                actions: {
+                    action: string;
+                    at: string;
+                }[];
+                choices: string[];
             }[];
         };
         /** @description The learner's own plan, private to them. */

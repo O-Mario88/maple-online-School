@@ -1,0 +1,233 @@
+package studyrecs
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// teacherRef is a teacher who set an item, with their own note.
+type teacherRef struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	Note string `json:"note"`
+}
+
+// planItem is one coordinated study action in a learner's plan. Two teachers who chose the same pages of the
+// same book make one item naming both.
+type planItem struct {
+	ID              string          `json:"id"`
+	Recommendations []int64         `json:"recommendations"`
+	Subject         string          `json:"subject"`
+	Skill           string          `json:"skill"`
+	Goal            string          `json:"goal"`
+	Criterion       string          `json:"criterion"`
+	Purpose         string          `json:"purpose"`
+	Required        bool            `json:"required"`
+	Resource        map[string]any  `json:"resource"`
+	Steps           json.RawMessage `json:"steps"`
+	EffortMinutes   int             `json:"effort_minutes"`
+	DueOn           string          `json:"due_on"`
+	Fallback        string          `json:"fallback"`
+	State           string          `json:"state"`
+	Why             string          `json:"why"`
+	Teachers        []teacherRef    `json:"teachers"`
+	misconception   string
+	exam            string
+}
+
+// learnerRows are the learner's live recommendations, oldest first.
+func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.purpose, r.required, r.resource_kind,
+		       COALESCE(r.content_item_id::text, ''), r.resource_ref, r.resource_title, r.segment, r.steps,
+		       r.effort_minutes, COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.fallback, rr.state,
+		       r.author_id, u.full_name, r.teacher_note, r.misconception, r.exam
+		FROM study_recommendation_recipients rr
+		JOIN study_recommendations r ON r.id = rr.recommendation_id
+		JOIN accounts_user u ON u.id = r.author_id
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'retained')
+		ORDER BY r.id`, learner)
+	if err != nil {
+		return nil, fmt.Errorf("plan: %w", err)
+	}
+	defer rows.Close()
+	var out []planItem
+	for rows.Next() {
+		var it planItem
+		var id int64
+		var kind, item, ref, title string
+		var segment []byte
+		var t teacherRef
+		if err := rows.Scan(&id, &it.Subject, &it.Skill, &it.Goal, &it.Criterion, &it.Purpose, &it.Required, &kind, &item, &ref,
+			&title, &segment, &it.Steps, &it.EffortMinutes, &it.DueOn, &it.Fallback, &it.State, &t.ID, &t.Name, &t.Note,
+			&it.misconception, &it.exam); err != nil {
+			return nil, fmt.Errorf("plan row: %w", err)
+		}
+		it.Resource = map[string]any{}
+		if err := json.Unmarshal(segment, &it.Resource); err != nil {
+			return nil, fmt.Errorf("segment: %w", err)
+		}
+		it.Resource["kind"], it.Resource["title"] = kind, title
+		if item != "" {
+			it.Resource["content_item"] = item
+			it.Resource["link"] = readerLink(item, it.Resource["pages"])
+		}
+		if ref != "" {
+			it.Resource["ref"] = ref
+		}
+		it.ID = "rec-" + strconv.FormatInt(id, 10)
+		it.Recommendations = []int64{id}
+		it.Teachers = []teacherRef{t}
+		out = append(out, it)
+	}
+	return out, rows.Err()
+}
+
+// readerLink opens the library item, at the first page the recommendation names (pages "18-19" opens 18).
+func readerLink(item string, pages any) string {
+	link := "/learn/library/" + item
+	p, _ := pages.(string)
+	first := strings.TrimLeftFunc(p, func(r rune) bool { return r < '0' || r > '9' })
+	if end := strings.IndexFunc(first, func(r rune) bool { return r < '0' || r > '9' }); end >= 0 {
+		first = first[:end]
+	}
+	if n, err := strconv.Atoi(first); err == nil && n > 0 {
+		link += "?page=" + strconv.Itoa(n)
+	}
+	return link
+}
+
+// sameStudy is the key under which two recommendations ask for the same thing: the resource and the part of it.
+func sameStudy(it planItem) string {
+	seg, _ := json.Marshal(it.Resource)
+	return it.Skill + "\x00" + string(seg)
+}
+
+// merge folds recommendations for the same study into one item: required if any teacher requires it, the
+// earliest due date, the larger time, and every teacher with their own note.
+func merge(items []planItem) []planItem {
+	var out []planItem
+	at := map[string]int{}
+	for _, it := range items {
+		key := sameStudy(it)
+		i, seen := at[key]
+		if !seen {
+			at[key] = len(out)
+			out = append(out, it)
+			continue
+		}
+		m := &out[i]
+		m.Recommendations = append(m.Recommendations, it.Recommendations...)
+		m.Required = m.Required || it.Required
+		m.EffortMinutes = max(m.EffortMinutes, it.EffortMinutes)
+		if it.DueOn != "" && (m.DueOn == "" || it.DueOn < m.DueOn) {
+			m.DueOn = it.DueOn
+		}
+		if !slices.ContainsFunc(m.Teachers, func(t teacherRef) bool { return t.ID == it.Teachers[0].ID }) {
+			m.Teachers = append(m.Teachers, it.Teachers...)
+		}
+		if it.State == "blocked" {
+			m.State = "blocked"
+		}
+	}
+	for i := range out {
+		out[i].Why = why(out[i])
+	}
+	return out
+}
+
+func names(ts []teacherRef) string {
+	n := make([]string, len(ts))
+	for i, t := range ts {
+		n[i] = t.Name
+	}
+	return strings.Join(n, " and ")
+}
+
+// why says, in a line, why the item is in the plan.
+func why(it planItem) string {
+	verb := "suggested"
+	if it.Required {
+		verb = "set"
+	}
+	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), verb, it.Skill)
+	if it.misconception != "" {
+		line += ": " + it.misconception
+	}
+	return line + ". Done when: " + it.Criterion + "."
+}
+
+var purposePriority = map[string]string{
+	"support": "exam_gap", "exam_practice": "exam_gap", "consolidation": "due_retrieval", "challenge": "stretch",
+}
+
+// effortFit is a deterministic feature: shorter study fits a week more easily (1 at 5 minutes, 0 at 2 hours).
+func effortFit(minutes int) float64 {
+	const lo, hi = 5.0, 120.0
+	m := min(max(float64(minutes), lo), hi)
+	return 1 - (m-lo)/(hi-lo)
+}
+
+// candidates are the plan's items as the ranking rules take them. Only what is known is given; the rules leave
+// the rest out of the score.
+func candidates(items []planItem) []candidate {
+	out := make([]candidate, len(items))
+	for i, it := range items {
+		priority := purposePriority[it.Purpose]
+		if it.Required {
+			priority = "teacher_required"
+		}
+		fit := effortFit(it.EffortMinutes)
+		features := map[string]*float64{"effort": &fit}
+		if it.exam != "" {
+			one := 1.0
+			features["exam_relevance"] = &one
+		}
+		ids := make([]int64, len(it.Teachers))
+		for j, t := range it.Teachers {
+			ids[j] = t.ID
+		}
+		kind, _ := it.Resource["kind"].(string)
+		out[i] = candidate{ID: it.ID, Priority: priority, Features: features, EffortMinutes: it.EffortMinutes,
+			Required: it.Required, TeacherIDs: ids, Format: kind, due: it.DueOn}
+	}
+	return out
+}
+
+// Plan is the learner's study plan: one next action, at most two alternatives, the week, and what waits.
+func (s *Store) Plan(ctx context.Context, ranker *Ranker, learner int64) (map[string]any, error) {
+	rows, err := s.learnerRows(ctx, learner)
+	if err != nil {
+		return nil, err
+	}
+	items := merge(rows)
+	byID := map[string]planItem{}
+	for _, it := range items {
+		byID[it.ID] = it
+	}
+	ord, how := ranker.Rank(ctx, candidates(items))
+	pick := func(refs []rankedRef) []planItem {
+		out := []planItem{}
+		for _, r := range refs {
+			if it, ok := byID[r.ID]; ok {
+				out = append(out, it)
+			}
+		}
+		return out
+	}
+	var next any
+	if ord.Next != nil {
+		if it, ok := byID[ord.Next.ID]; ok {
+			next = it
+		}
+	}
+	return map[string]any{
+		"next_action": next, "alternatives": pick(ord.Alternatives), "week": pick(ord.Week),
+		"deferred": pick(ord.Deferred), "conflicts": nonNil(ord.Conflicts), "ranking": how,
+		"rule_version": ord.RuleVersion, "weekly_minutes": weeklyMinutes,
+	}, nil
+}

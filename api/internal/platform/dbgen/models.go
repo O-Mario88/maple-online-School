@@ -6625,6 +6625,65 @@ type StudyCreditTopup struct {
 	SettledAt         pgtype.Timestamptz
 }
 
+type StudyRecommendation struct {
+	ID             int64
+	AuthorID       int64
+	SchoolID       pgtype.Int8
+	IdempotencyKey string
+	Version        int32
+	Status         string
+	ReplacedBy     pgtype.Int8
+	Exam           string
+	Subject        string
+	Skill          string
+	Misconception  string
+	Goal           string
+	Criterion      string
+	Purpose        string
+	Required       bool
+	ResourceKind   string
+	ContentItemID  pgtype.UUID
+	ResourceRef    string
+	ResourceTitle  string
+	Segment        []byte
+	Steps          []byte
+	EffortMinutes  int32
+	DueOn          pgtype.Date
+	ReviewOn       pgtype.Date
+	Fallback       string
+	ParentPrompt   string
+	TeacherNote    string
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type StudyRecommendationEvent struct {
+	ID               int64
+	RecommendationID int64
+	LearnerID        int64
+	EventKey         string
+	Kind             string
+	Detail           []byte
+	CreatedAt        pgtype.Timestamptz
+}
+
+type StudyRecommendationRecipient struct {
+	RecommendationID int64
+	LearnerID        int64
+	State            string
+	BlockedReason    string
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type StudyRecommendationVersion struct {
+	RecommendationID int64
+	Version          int32
+	Snapshot         []byte
+	ChangedBy        int64
+	ChangedAt        pgtype.Timestamptz
+}
+
 type StudyReminderSend struct {
 	AccountID int64
 	Day       pgtype.Date
@@ -6715,6 +6774,17 @@ type StudySquadTask struct {
 	DueLabel      string
 	Done          bool
 	SortOrder     int32
+}
+
+type StudySupportAction struct {
+	ID               int64
+	RecommendationID int64
+	LearnerID        int64
+	ParentID         int64
+	Action           string
+	Note             string
+	ScheduledFor     pgtype.Timestamptz
+	CreatedAt        pgtype.Timestamptz
 }
 
 type TaxAlertLog struct {
