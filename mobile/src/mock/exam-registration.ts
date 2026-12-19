@@ -4,6 +4,7 @@
  * the School Network's own sample schools (mock/school-network.ts), so both pages tell the same story; the seeder
  * (api/cmd/seed-design/examregistration.go) stores all of it in the design database. Illustrative.
  */
+import type { CandidateStepInput } from '@/features/learner/exams/apply/candidateStep';
 import type { CentreStepInput } from '@/features/learner/exams/apply/centreStep';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
@@ -99,6 +100,28 @@ const centreStep: CentreStepInput = {
   offers: home.exams,
 };
 
+/**
+ * The details she typed on the Candidate step (mockup 07), and her mother's consent from her own Maple account. The
+ * seeder stores her mother as a parent linked to her, and the consent as given by that account.
+ */
+const candidate = {
+  personal: { full_name: 'Ruth Nakimuli', date_of_birth: '2011-03-14', gender: 'female', nationality: 'Ugandan', id_type: 'national_id', id_number: 'CF11031000452A' },
+  academic: { current_school: 'Maple Online School (independent)', class: 'S4', enrolled_from: '2025-02', enrolled_to: '', previous_school: 'Greenhill Academy' },
+  guardian: { name: 'Grace Nakimuli', relationship: 'mother', phone: '+256 701 234 567', email: 'grace.nakimuli@example.com' },
+  consent: { by: 'Grace Nakimuli', at: '2026-12-10T06:24:00Z', requestedAt: '2026-12-09T15:10:00Z' },
+} as const;
+
+const candidateStep: CandidateStepInput = {
+  id: 27041,
+  reference: 'EX-27041',
+  status: 'draft',
+  learner_name: 'Ruth Nakimuli',
+  personal: candidate.personal,
+  academic: candidate.academic,
+  guardian: candidate.guardian,
+  guardian_consent: { status: 'approved', by: candidate.consent.by, at: candidate.consent.at, requested_at: candidate.consent.requestedAt },
+};
+
 export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
@@ -106,4 +129,6 @@ export const examRegistration = {
   requirement,
   home,
   centreStep,
+  candidate,
+  candidateStep,
 };

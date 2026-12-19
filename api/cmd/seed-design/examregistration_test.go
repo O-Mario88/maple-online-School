@@ -19,6 +19,12 @@ const sampleExamRegistrationJSON = `{
     "application": {"id": 27041, "exam": "UCE", "year": 2027, "status": "draft", "draft_step": "candidate",
       "school": {"slug": "lakeview"}, "sitting": {"code": "U0422"}},
     "saved": [{"slug": "lakeview"}, {"slug": "greenhill"}]
+  },
+  "candidate": {
+    "personal": {"full_name": "Ruth Nakimuli", "date_of_birth": "2011-03-14"},
+    "academic": {"class": "S4"},
+    "guardian": {"name": "Grace Nakimuli", "relationship": "mother"},
+    "consent": {"by": "Grace Nakimuli", "at": "2026-12-10T06:24:00Z", "requestedAt": "2026-12-09T15:10:00Z"}
   }
 }`
 
@@ -45,6 +51,22 @@ func TestTheExamRegistrationSampleKeepsItsCentresVenuesApplicationAndSaves(t *te
 	}
 	if got := x.savedSlugs(); len(got) != 2 || got[1] != "greenhill" {
 		t.Errorf("the saved schools: %v", got)
+	}
+	c := x.Candidate
+	if c == nil || string(c.Guardian) == "" || c.Consent == nil || c.Consent.By != "Grace Nakimuli" || c.Consent.At.IsZero() || c.Consent.RequestedAt.IsZero() {
+		t.Fatalf("her details and her mother's consent: %+v", c)
+	}
+}
+
+func TestTheExamRegistrationSampleNeedsItsGuardianToGiveConsent(t *testing.T) {
+	var raw map[string]any
+	if err := json.Unmarshal([]byte(sampleExamRegistrationJSON), &raw); err != nil {
+		t.Fatal(err)
+	}
+	raw["candidate"].(map[string]any)["consent"].(map[string]any)["by"] = "Someone Else"
+	other, _ := json.Marshal(raw)
+	if _, err := examRegistrationFromExport(other); err == nil {
+		t.Error("consent from anyone but the guardian she named is refused")
 	}
 }
 

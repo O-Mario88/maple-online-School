@@ -5924,7 +5924,7 @@ paths:
                 personal: { type: object, additionalProperties: true }
                 academic: { type: object, additionalProperties: true }
                 subjects: { type: array, maxItems: 20, items: { type: string } }
-                guardian: { type: object, additionalProperties: true, description: "name, contact, relationship and consent (true) where the sitting needs them" }
+                guardian: { type: object, additionalProperties: true, description: "The guardian's name, relationship, phone and email. Consent is not set here: a linked parent gives it from their own account." }
                 sitting_centre: { type: integer, format: int64, description: One of the centre's own sitting venues }
       responses:
         "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
@@ -6002,6 +6002,46 @@ paths:
       responses:
         "200": { description: The centre and its venues, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplicationCentre" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/national-exams/applications/{app}/guardian-consent/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Asks the learner's linked parents to consent to their own draft application; an approved consent stands
+      responses:
+        "200": { description: The application, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The application was sent, or the learner has no linked parent to ask }
+  /api/v1/national-exams/guardian-consents/:
+    get:
+      summary: The exam applications a parent's linked children asked them to consent to, newest first
+      responses:
+        "200":
+          description: The requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ExamGuardianConsentRequest" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/national-exams/guardian-consents/{app}/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: A linked parent consents to, or declines, their child's exam application while it can still change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, declined] }
+      responses:
+        "200": { description: The request as it now stands, content: { application/json: { schema: { $ref: "#/components/schemas/ExamGuardianConsentRequest" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The application has been sent, so its consent stands }
   /api/v1/schools/{school}/exam-centre/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -19868,9 +19908,31 @@ components:
         register_by: { type: string }
         board_fee_ugx: { type: integer, format: int64, nullable: true }
         total_fee_ugx: { type: integer, format: int64, nullable: true }
+    ExamGuardianConsent:
+      type: object
+      description: A linked parent's consent to the application, which only they can give from their own account
+      required: [status, by, at, requested_at]
+      properties:
+        status: { type: string, enum: [none, requested, approved, declined] }
+        by: { type: string, description: The parent who answered }
+        at: { type: string, format: date-time, nullable: true }
+        requested_at: { type: string, format: date-time, nullable: true }
+    ExamGuardianConsentRequest:
+      type: object
+      required: [application, reference, learner_name, exam, year, school_name, status, requested_at, decided_at]
+      properties:
+        application: { type: integer, format: int64 }
+        reference: { type: string }
+        learner_name: { type: string }
+        exam: { type: string }
+        year: { type: integer }
+        school_name: { type: string }
+        status: { type: string, enum: [requested, approved, declined] }
+        requested_at: { type: string, format: date-time, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
     ExamApplication:
       type: object
-      required: [id, reference, learner, learner_name, school, school_name, exam, year, status, next_party, next_action, official, fees, documents, missing_documents]
+      required: [id, reference, learner, learner_name, school, school_name, exam, year, status, next_party, next_action, official, fees, guardian_consent, documents, missing_documents]
       properties:
         id: { type: integer, format: int64 }
         reference: { type: string }
@@ -19891,6 +19953,7 @@ components:
         academic: { type: object, additionalProperties: true }
         subjects: { type: array, items: { type: string }, nullable: true }
         guardian: { type: object, additionalProperties: true }
+        guardian_consent: { $ref: "#/components/schemas/ExamGuardianConsent" }
         school_note: { type: string }
         requirement: { type: object, additionalProperties: true }
         fees: { $ref: "#/components/schemas/ExamApplicationFees" }

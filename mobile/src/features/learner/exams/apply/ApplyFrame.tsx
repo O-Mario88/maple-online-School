@@ -24,10 +24,15 @@ interface FrameProps {
   onExams?: () => void;
   /** The furthest step the application has reached. */
   reached?: ApplyStep;
+  /** The step's own title and line under it, where its mockup names the step; Centre keeps the frame's. */
+  title?: string;
+  lead?: string;
   children: ReactNode;
 }
 
-function Crumbs({ onExams }: { onExams?: () => void }) {
+const TITLE = 'New Exam Application';
+
+function Crumbs({ onExams, here }: { onExams?: () => void; here: string }) {
   return (
     <View style={s.crumbs}>
       <Icon name="home" size={18} color={L.muted} />
@@ -41,7 +46,7 @@ function Crumbs({ onExams }: { onExams?: () => void }) {
         <Text style={s.crumb}>Exams</Text>
       )}
       <Icon name="chevronRight" size={16} color={L.muted} />
-      <Text style={s.crumbOn}>New Exam Application</Text>
+      <Text style={s.crumbOn}>{here}</Text>
     </View>
   );
 }
@@ -90,10 +95,11 @@ function Stepper({ step, reached = step, onStep, phone }: Pick<FrameProps, 'step
 function Head({ phone, ...props }: Omit<FrameProps, 'children'> & { phone?: boolean }) {
   return (
     <>
-      <Crumbs onExams={props.onExams} />
-      <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
-        New Exam Application
+      <Crumbs onExams={props.onExams} here={props.title ? STEP_LABEL[props.step] : TITLE} />
+      <Text style={[s.title, phone && s.titlePhone, !!props.lead && s.titleTight]} {...PAGE_TITLE}>
+        {props.title ?? TITLE}
       </Text>
+      {props.lead ? <Text style={s.lead}>{props.lead}</Text> : null}
       <Stepper step={props.step} reached={props.reached} onStep={props.onStep} phone={phone} />
     </>
   );
@@ -129,6 +135,8 @@ const s = StyleSheet.create({
   crumbOn: { ...TypeScale.label, fontWeight: '600', color: L.navy },
   title: { ...TypeScale.displayTitle, color: L.navy, marginBottom: Space.lg },
   titlePhone: { ...TypeScale.pageTitle, marginBottom: 0 },
+  titleTight: { marginBottom: Space.xxs },
+  lead: { ...TypeScale.lead, color: L.body, marginBottom: Space.lg },
   stepper: {
     backgroundColor: L.white,
     borderWidth: 1,

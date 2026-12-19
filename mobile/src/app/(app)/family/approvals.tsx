@@ -6,6 +6,7 @@ import {
   useDecideParentApproval,
   useParentApprovals,
 } from '@/features/parent/approvals-attendance-api';
+import { ExamConsentCard } from '@/features/parent/ExamConsentCard';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { formatMoney } from '@/lib/finance/fees';
 import { mockData } from '@/lib/mock';
@@ -87,6 +88,7 @@ function LiveApprovals() {
     <Screen title="Approvals" subtitle="Your child asks; you decide and pay in one tap" width="wide">
       {query.isPending ? <Loading label="Loading approval requests" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
+      <ExamConsentCard />
       {!query.isPending && !query.isError && (query.data?.approvals.length ?? 0) === 0 ? (
         <EmptyState icon="check" title="No approval requests" body="Booking requests from your children will appear here." />
       ) : null}

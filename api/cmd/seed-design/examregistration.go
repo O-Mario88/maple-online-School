@@ -62,6 +62,27 @@ type sampleExamApplication struct {
 	} `json:"sitting"`
 }
 
+// sampleExamCandidate is what the candidate typed on the Candidate step, and their guardian's consent, which the
+// seeder records as given by the guardian's own parent account, linked to the candidate.
+type sampleExamCandidate struct {
+	Personal json.RawMessage `json:"personal"`
+	Academic json.RawMessage `json:"academic"`
+	Guardian json.RawMessage `json:"guardian"`
+	Consent  *struct {
+		By          string    `json:"by"`
+		At          time.Time `json:"at"`
+		RequestedAt time.Time `json:"requestedAt"`
+	} `json:"consent"`
+}
+
+func (c sampleExamCandidate) guardianName() string {
+	var g struct {
+		Name string `json:"name"`
+	}
+	_ = json.Unmarshal(c.Guardian, &g)
+	return g.Name
+}
+
 type sampleExamRegistration struct {
 	Learner struct {
 		Name string `json:"name"`
@@ -74,6 +95,7 @@ type sampleExamRegistration struct {
 			Slug string `json:"slug"`
 		} `json:"saved"`
 	} `json:"home"`
+	Candidate *sampleExamCandidate `json:"candidate"`
 }
 
 func (x sampleExamRegistration) savedSlugs() []string {
@@ -100,6 +122,9 @@ func examRegistrationFromExport(raw json.RawMessage) (sampleExamRegistration, er
 	}
 	if x.Learner.Name == "" {
 		return x, errors.New("the exam registration sample names no learner")
+	}
+	if c := x.Candidate; c != nil && c.Consent != nil && c.Consent.By != c.guardianName() {
+		return x, fmt.Errorf("the sample's consent is from %q, not the guardian she named, %q", c.Consent.By, c.guardianName())
 	}
 	if app := x.Home.Application; app != nil {
 		if _, ok := x.centre(app.School.Slug); !ok {
@@ -155,7 +180,13 @@ func seedExamRegistration(s *seeder, pages pagesExport, now time.Time) error {
 		if x.Home.Application == nil {
 			return nil
 		}
-		return storeExamApplication(s, tx, *x.Home.Application, candidate, req)
+		if err := storeExamApplication(s, tx, *x.Home.Application, candidate, req); err != nil {
+			return err
+		}
+		if x.Candidate == nil {
+			return nil
+		}
+		return storeExamCandidate(s, tx, x.Home.Application.ID, candidate, *x.Candidate)
 	})
 }
 
@@ -242,6 +273,41 @@ func storeExamApplication(s *seeder, tx pgx.Tx, a sampleExamApplication, learner
 		WHERE NOT EXISTS (SELECT 1 FROM exam_application_events WHERE application_id = $1)`, a.ID, learner)
 	if err != nil {
 		return fmt.Errorf("her application's timeline: %w", err)
+	}
+	return nil
+}
+
+// storeExamCandidate keeps the candidate's typed details on the application and, when the sample's guardian
+// consented, links the guardian's parent account to the candidate and records the consent as theirs.
+func storeExamCandidate(s *seeder, tx pgx.Tx, app, learner int64, c sampleExamCandidate) error {
+	obj := func(raw json.RawMessage) []byte {
+		if len(raw) == 0 {
+			return []byte("{}")
+		}
+		return raw
+	}
+	if _, err := tx.Exec(s.ctx, `UPDATE exam_registration_applications SET personal = $2, academic = $3, guardian = $4 WHERE id = $1`,
+		app, obj(c.Personal), obj(c.Academic), obj(c.Guardian)); err != nil {
+		return fmt.Errorf("her details: %w", err)
+	}
+	if c.Consent == nil {
+		return nil
+	}
+	parent, err := s.person(c.Consent.By, "parent", "")
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(s.ctx, `INSERT INTO parent_portal_parentstudentlink (relationship_type, consent_status, linked_at, parent_profile_id, student_profile_id)
+		SELECT 'mother', 'approved', now(), pp.id, sp.id FROM accounts_parentprofile pp, accounts_studentprofile sp
+		WHERE pp.user_id = $1 AND sp.user_id = $2
+		  AND NOT EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l WHERE l.parent_profile_id = pp.id AND l.student_profile_id = sp.id)`,
+		parent, learner); err != nil {
+		return fmt.Errorf("her mother's link: %w", err)
+	}
+	if _, err := tx.Exec(s.ctx, `UPDATE exam_registration_applications SET guardian_consent_requested_at = $2,
+		guardian_consent_decision = 'approved', guardian_consent_by = $3, guardian_consent_at = $4 WHERE id = $1`,
+		app, c.Consent.RequestedAt, parent, c.Consent.At); err != nil {
+		return fmt.Errorf("her mother's consent: %w", err)
 	}
 	return nil
 }

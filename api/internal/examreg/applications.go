@@ -28,9 +28,11 @@ const appSelect = `
 	       a.confirmed_at, a.submitted_at, a.created_at, a.updated_at, a.slot_id,
 	       s.starts_at, s.ends_at, COALESCE(s.location, ''), COALESCE(s.office, ''),
 	       COALESCE(c.centre_number, ''), v.id, COALESCE(v.code, ''), COALESCE(v.name, ''), COALESCE(v.hall, ''),
-	       COALESCE(v.address, ''), COALESCE(v.capacity, 0)
+	       COALESCE(v.address, ''), COALESCE(v.capacity, 0),
+	       a.guardian_consent_requested_at, COALESCE(a.guardian_consent_decision, ''), COALESCE(cu.full_name, ''), a.guardian_consent_at
 	FROM exam_registration_applications a
 	JOIN accounts_user u ON u.id = a.learner_id
+	LEFT JOIN accounts_user cu ON cu.id = a.guardian_consent_by
 	JOIN institutions_institution i ON i.id = a.school_id
 	JOIN national_exam_requirements q ON q.id = a.requirement_id
 	LEFT JOIN exam_centre_offers o ON o.school_id = a.school_id AND o.exam_code = a.exam_code AND o.exam_year = a.exam_year
@@ -59,18 +61,20 @@ type application struct {
 	Academic     json.RawMessage `json:"academic"`
 	Subjects     []string        `json:"subjects"`
 	Guardian     json.RawMessage `json:"guardian"`
-	SchoolNote   string          `json:"school_note"`
-	Requirement  map[string]any  `json:"requirement"`
-	Fees         map[string]any  `json:"fees"`
-	Documents    []document      `json:"documents"`
-	Missing      []string        `json:"missing_documents"`
-	Evidence     map[string]any  `json:"evidence"`
-	Appointment  map[string]any  `json:"appointment"`
-	SubmittedAt  *time.Time      `json:"submitted_at"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
-	docSpecs     []docSpec
-	slot         *int64
+	// GuardianConsent is a linked parent's answer, which only they can give.
+	GuardianConsent guardianConsent `json:"guardian_consent"`
+	SchoolNote      string          `json:"school_note"`
+	Requirement     map[string]any  `json:"requirement"`
+	Fees            map[string]any  `json:"fees"`
+	Documents       []document      `json:"documents"`
+	Missing         []string        `json:"missing_documents"`
+	Evidence        map[string]any  `json:"evidence"`
+	Appointment     map[string]any  `json:"appointment"`
+	SubmittedAt     *time.Time      `json:"submitted_at"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
+	docSpecs        []docSpec
+	slot            *int64
 }
 
 // sittingCentre is a venue a centre's candidates sit at: the centre itself or its annex, with the board's code.
@@ -107,10 +111,13 @@ func scanApp(row pgx.Row) (application, error) {
 	var location, office string
 	var venueID *int64
 	var venue sittingCentre
+	var consentAsked, consentAt *time.Time
+	var consentDecision, consentBy string
 	err := row.Scan(&a.ID, &a.Learner, &a.LearnerName, &a.School, &a.SchoolName, &a.Exam, &a.Year, &a.Status, &a.DraftStep,
 		&a.Personal, &a.Academic, &a.Subjects, &a.Guardian, &a.SchoolNote, &reqID, &version, &boardFee, &registrationFee, &charge, &a.docSpecs,
 		&kind, &ref, &confirmed, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &starts, &ends, &location, &office,
-		&a.CentreNumber, &venueID, &venue.Code, &venue.Name, &venue.Hall, &venue.Address, &venue.Capacity)
+		&a.CentreNumber, &venueID, &venue.Code, &venue.Name, &venue.Hall, &venue.Address, &venue.Capacity,
+		&consentAsked, &consentDecision, &consentBy, &consentAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, errNotFound
 	}
@@ -118,6 +125,7 @@ func scanApp(row pgx.Row) (application, error) {
 		return a, fmt.Errorf("application: %w", err)
 	}
 	a.Reference = reference(a.Exam, a.Year, a.ID)
+	a.GuardianConsent = consentOf(consentAsked, consentDecision, consentBy, consentAt)
 	if venueID != nil {
 		venue.ID = *venueID
 		a.Sitting = &venue
@@ -302,15 +310,12 @@ type patchIn struct {
 	SittingCentre *int64 `json:"sitting_centre"`
 }
 
-func objectOrNil(raw json.RawMessage) (any, error) {
-	if len(raw) == 0 {
-		return nil, nil
-	}
+func objectOf(raw json.RawMessage) (map[string]any, error) {
 	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
+	if err := json.Unmarshal(raw, &m); err != nil || m == nil {
 		return nil, bad("Personal, academic and guardian details are objects.")
 	}
-	return raw, nil
+	return m, nil
 }
 
 // patch saves the learner's draft as they go, from any device.
@@ -325,8 +330,8 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	parts := make([]any, 0, 3)
-	for _, raw := range []json.RawMessage{in.Personal, in.Academic, in.Guardian} {
-		v, err := objectOrNil(raw)
+	for i, raw := range []json.RawMessage{in.Personal, in.Academic, in.Guardian} {
+		v, err := details(raw, []string{"personal", "school history", "guardian"}[i])
 		if err != nil {
 			fail(w, r, err)
 			return
@@ -444,12 +449,12 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 func guardianReady(ctx context.Context, tx pgx.Tx, app int64) error {
 	var required, consent bool
 	var name string
-	if err := tx.QueryRow(ctx, `SELECT q.guardian_required, COALESCE((a.guardian->>'consent')::boolean, false), COALESCE(a.guardian->>'name', '')
+	if err := tx.QueryRow(ctx, `SELECT q.guardian_required, a.guardian_consent_decision IS NOT DISTINCT FROM 'approved', COALESCE(a.guardian->>'name', '')
 		FROM exam_registration_applications a JOIN national_exam_requirements q ON q.id = a.requirement_id WHERE a.id = $1`, app).Scan(&required, &consent, &name); err != nil {
 		return fmt.Errorf("guardian: %w", err)
 	}
 	if required && (!consent || strings.TrimSpace(name) == "") {
-		return bad("This sitting needs a parent or guardian's name and consent.")
+		return bad("This sitting needs your parent or guardian's name, and their consent from their own Maple account.")
 	}
 	return nil
 }

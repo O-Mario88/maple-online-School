@@ -15834,7 +15834,7 @@ export interface paths {
                             [key: string]: unknown;
                         };
                         subjects?: string[];
-                        /** @description name, contact, relationship and consent (true) where the sitting needs them */
+                        /** @description The guardian's name, relationship, phone and email. Consent is not set here: a linked parent gives it from their own account. */
                         guardian?: {
                             [key: string]: unknown;
                         };
@@ -16200,6 +16200,149 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/guardian-consent/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks the learner's linked parents to consent to their own draft application; an approved consent stands */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplication"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The application was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/guardian-consents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The exam applications a parent's linked children asked them to consent to, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The requests */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ExamGuardianConsentRequest"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/guardian-consents/{app}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A linked parent consents to, or declines, their child's exam application while it can still change */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approved" | "declined";
+                    };
+                };
+            };
+            responses: {
+                /** @description The request as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamGuardianConsentRequest"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The application has been sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -49263,6 +49406,32 @@ export interface components {
             /** Format: int64 */
             total_fee_ugx: number | null;
         };
+        /** @description A linked parent's consent to the application, which only they can give from their own account */
+        ExamGuardianConsent: {
+            /** @enum {string} */
+            status: "none" | "requested" | "approved" | "declined";
+            /** @description The parent who answered */
+            by: string;
+            /** Format: date-time */
+            at: string | null;
+            /** Format: date-time */
+            requested_at: string | null;
+        };
+        ExamGuardianConsentRequest: {
+            /** Format: int64 */
+            application: number;
+            reference: string;
+            learner_name: string;
+            exam: string;
+            year: number;
+            school_name: string;
+            /** @enum {string} */
+            status: "requested" | "approved" | "declined";
+            /** Format: date-time */
+            requested_at: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+        };
         ExamApplication: {
             /** Format: int64 */
             id: number;
@@ -49296,6 +49465,7 @@ export interface components {
             guardian?: {
                 [key: string]: unknown;
             };
+            guardian_consent: components["schemas"]["ExamGuardianConsent"];
             school_note?: string;
             requirement?: {
                 [key: string]: unknown;

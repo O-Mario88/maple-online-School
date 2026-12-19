@@ -22,6 +22,8 @@ import { type CentreCard, type CentreStepData, venuePlan } from './centreStep';
 export interface CentreStepLive {
   onContinue?: (sittingId: number | null) => Promise<void> | void;
   onStep?: (step: ApplyStep) => void;
+  /** The furthest step the draft has reached, so the stepper opens the ones before it. */
+  reached?: ApplyStep;
   onExams?: () => void;
   busy?: boolean;
   error?: string;
@@ -294,7 +296,7 @@ function Body({ page, live, phone }: Props & { phone?: boolean }) {
 
 export function CentreStepDesk({ page, live }: Props) {
   return (
-    <ApplyDesk step="centre" onStep={live?.onStep} onExams={live?.onExams}>
+    <ApplyDesk step="centre" reached={live?.reached} onStep={live?.onStep} onExams={live?.onExams}>
       <Body page={page} live={live} />
     </ApplyDesk>
   );
@@ -302,7 +304,7 @@ export function CentreStepDesk({ page, live }: Props) {
 
 export function CentreStepPhone({ page, live }: Props) {
   return (
-    <ApplyPhone step="centre" onStep={live?.onStep} onExams={live?.onExams}>
+    <ApplyPhone step="centre" reached={live?.reached} onStep={live?.onStep} onExams={live?.onExams}>
       <Body page={page} live={live} phone />
     </ApplyPhone>
   );
