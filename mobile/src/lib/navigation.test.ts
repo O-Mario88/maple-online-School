@@ -359,9 +359,9 @@ describe('the pricing page', () => {
 describe('the learner menu', () => {
   const items = navFor('learner', true);
 
-  test('the sidebar lists the main pages in the references’ order, the rest under More', () => {
+  test('the sidebar lists the main pages in the references’ order, then Examinations & Schools, the rest under More', () => {
     expect(items.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'My Plan', 'Subjects', 'Video Lessons', 'Live Classes', 'Assignments', 'Progress', 'Library', 'School Network', 'Career Compass']);
-    expect([...new Set(items.filter((i) => i.group).map((i) => i.group))]).toEqual(['More']);
+    expect([...new Set(items.filter((i) => i.group).map((i) => i.group))]).toEqual(['Examinations & Schools', 'More']);
     expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'shorts', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
   });
 
@@ -423,7 +423,7 @@ describe('where the menu goes', () => {
     const items = navFor('learner', true);
     const { tabs, more } = topBarSplit(items, 7);
     expect(tabs.map((i) => i.key)).toEqual(['home', 'plan', 'subjects', 'video-lessons', 'lessons', 'assignments', 'progress']);
-    expect(more.slice(0, 4).map((i) => i.key)).toEqual(['library', 'schools', 'careers', 'explore']);
+    expect(more.slice(0, 5).map((i) => i.key)).toEqual(['library', 'schools', 'careers', 'exams-registration', 'explore']);
     expect(tabs.length + more.length).toBe(items.length);
     expect(topBarSplit(items, 99).tabs.map((i) => i.key)).not.toContain('explore');
   });

@@ -76,6 +76,7 @@ func newWorld(t *testing.T) world {
 		_, _ = w.Pool.Exec(ctx, `UPDATE exam_registration_applications SET evidence_document_id = NULL WHERE school_id = ANY($1)`, schools)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM exam_registration_applications WHERE school_id = ANY($1)`, schools)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM exam_appointment_slots WHERE school_id = ANY($1)`, schools)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM exam_sitting_centres WHERE school_id = ANY($1)`, schools)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM exam_centre_offers WHERE school_id = ANY($1)`, schools)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM national_exam_requirements WHERE verified_by = $1`, s.admin)
 	})

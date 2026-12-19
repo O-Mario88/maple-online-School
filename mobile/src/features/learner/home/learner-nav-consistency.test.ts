@@ -28,6 +28,7 @@ const ALL_LEARNER_PAGES = [
   '/learn/library',
   '/network',
   '/learn/careers',
+  '/learn/exams',
   '/learn/explore',
   '/learn/shorts',
   '/learn/paper',
@@ -132,10 +133,22 @@ describe('Learner sidebar, top bar, and phone tab navigation consistency', () =>
     const atSchool = forLearnerContext(menu, [{ id: 4, name: 'Kampala Hill School' }]);
     expect(independent.map((i) => i.key)).not.toContain('fees');
     expect(atSchool.map((i) => i.key)).toContain('fees');
-    // Nothing else changes: a school adds to independent learning and never takes it away.
-    expect(atSchool.filter((i) => i.key !== 'fees').map((i) => i.key)).toEqual(independent.map((i) => i.key));
+    // Nothing else changes but the pages only an independent learner uses: a school never takes independent learning away.
+    expect(atSchool.filter((i) => i.key !== 'fees').map((i) => i.key)).toEqual(independent.filter((i) => !i.independentOnly).map((i) => i.key));
     // Until the learner's schools are known (and in the design build), the menu is the whole design.
     expect(forLearnerContext(menu, null)).toEqual(menu);
+  });
+
+  it("gives an independent learner the Examinations & Schools group, which a school's learner sits through their school", () => {
+    const menu = navFor('learner', false);
+    const independent = forLearnerContext(menu, []);
+    const atSchool = forLearnerContext(menu, [{ id: 4, name: 'Kampala Hill School' }]);
+    const exams = independent.find((i) => i.key === 'exams-registration');
+    expect(exams).toMatchObject({ label: 'National Exam Registration', href: '/learn/exams', group: 'Examinations & Schools' });
+    expect(atSchool.map((i) => i.key)).not.toContain('exams-registration');
+    // The group sits ahead of More, and the menu keeps one owner for the page.
+    expect(independent.findIndex((i) => i.group === 'Examinations & Schools')).toBeLessThan(independent.findIndex((i) => i.group === 'More'));
+    expect(activeKey(independent, '/learn/exams')).toBe('exams-registration');
   });
 
   it("keeps a learner's menu state in their school's context, else their independent learning's", () => {

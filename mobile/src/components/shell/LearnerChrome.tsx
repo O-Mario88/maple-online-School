@@ -20,7 +20,7 @@ import { usePortal } from '@/lib/portal-context';
 import { useInstalled } from '@/lib/use-installed';
 import { useSwitcher } from '@/lib/switcher-context';
 import { openMenuPage } from '@/lib/menu-nav';
-import { Maple, Radii } from '@/constants/maple';
+import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
 import { HIDDEN } from '@/lib/hidden';
@@ -262,14 +262,28 @@ function TeacherWorkspaceLabel({ fallback }: { fallback: string }) {
   );
 }
 
-/** A portal's menu: the main pages, the open section's children, More, and (for learners) Go Premium. */
+const MORE_GROUP = 'More';
+
+/** The menu's named groups other than More, in the menu's order, each with its pages. */
+function namedGroups(items: readonly NavItem[]): [string, NavItem[]][] {
+  const out = new Map<string, NavItem[]>();
+  for (const i of items) {
+    if (!i.group || i.group === MORE_GROUP) continue;
+    out.set(i.group, [...(out.get(i.group) ?? []), i]);
+  }
+  return [...out.entries()];
+}
+
+/** A portal's menu: the main pages, the open section's children, its named groups, More, and (for learners) Go Premium. */
 export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: boolean; onNavigate?: () => void }) {
   const path = usePathname();
   // Only what this account's role may open (the API would refuse the rest).
   const items = usePortalMenu(portal);
   const active = activeKey(items, path);
   const main = items.filter((i) => !i.group);
-  const more = items.filter((i) => i.group);
+  const more = items.filter((i) => i.group === MORE_GROUP);
+  // Named groups other than More (the learner's Examinations & Schools) sit open under their heading, ahead of More.
+  const sections = namedGroups(items);
   const moreActive = more.some((i) => i.key === active);
   // A school teacher's More stays as they last left it at that school, and a learner's in their learning context;
   // others start with it shut.
@@ -292,6 +306,18 @@ export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: 
           <View key={i.key}>
             <Item item={i} active={i.key === active} rail={rail} onPress={() => go(i.href)} />
             {i.children && i.key === active ? <Children item={i} rail={rail} onNavigate={onNavigate} /> : null}
+          </View>
+        ))}
+        {sections.map(([group, list]) => (
+          <View key={group} style={s.section} accessibilityRole="list" accessibilityLabel={group}>
+            {!rail ? (
+              <Text style={s.sectionHead} numberOfLines={1}>
+                {group}
+              </Text>
+            ) : null}
+            {list.map((i) => (
+              <Item key={i.key} item={i} rail={rail} active={i.key === active} onPress={() => go(i.href)} />
+            ))}
           </View>
         ))}
         {more.length ? (
@@ -529,6 +555,8 @@ const s = StyleSheet.create({
   itemText: { flex: 1, fontSize: 14.5, fontWeight: '500', color: C.ink },
   itemTextOn: { fontWeight: '600', color: C.white },
   children: { gap: 2, marginTop: 4, marginBottom: 6 },
+  section: { gap: 3, marginTop: 10 },
+  sectionHead: { ...TypeScale.meta, marginHorizontal: 24, marginBottom: 2, fontWeight: '600', color: Maple.muted },
   sub: { marginHorizontal: 12, height: 36, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 18, borderRadius: 10 },
   subOn: { backgroundColor: C.soft },
   subText: { flex: 1, fontSize: 13, color: C.ink },

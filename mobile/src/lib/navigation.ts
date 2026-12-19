@@ -60,6 +60,12 @@ export interface NavItem {
    * school context. Independent learning shows to every learner (the learner navigation standard, 18 Dec 2026).
    */
   needsSchool?: boolean;
+  /**
+   * For the learner menu: the page is for learners without a school (an independent candidate registers for national
+   * exams through a centre; a school's learner sits them through their school), so a learner with a school context
+   * doesn't see it (School Connect, approved by Edwin 19 Dec 2026).
+   */
+  independentOnly?: boolean;
 }
 
 /** What a teacher's roles at one school let them do there (the Go API's teacherscope capabilities). */
@@ -129,6 +135,11 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     // School Network: the shared network, on the API in every build (school discovery is inside it).
     { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
     { ...item('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
+    // School Connect for independent learners. Discover Schools, Saved Schools and My Applications join it as their
+    // pages are built.
+    ...inGroup('Examinations & Schools', [
+      { ...item('exams-registration', 'National Exam Registration', '/learn/exams', 'clipboard'), short: 'Exams', independentOnly: true },
+    ]),
     ...inGroup('More', [
       item('explore', 'Explore', '/learn/explore', 'search'),
       item('shorts', 'Shorts', '/learn/shorts', 'sparkle'),
@@ -375,11 +386,12 @@ export function forWorkspace(items: readonly NavItem[], workspace: string | null
 
 /**
  * A learner's menu for the schools they learn at (GET /api/v1/learner/workspaces/): without a school, the pages about
- * a school's records leave; independent learning always stays. null (not known yet, or the design build) keeps the
+ * a school's records leave; with one, the pages only an independent learner uses leave; independent learning stays. null (not known yet, or the design build) keeps the
  * whole menu. The API still checks every record itself.
  */
 export function forLearnerContext<T extends NavItem>(items: readonly T[], schools: readonly unknown[] | null): readonly T[] {
-  if (schools === null || schools.length > 0) return items;
+  if (schools === null) return items;
+  if (schools.length > 0) return items.filter((i) => !i.independentOnly);
   return items.filter((i) => !i.needsSchool);
 }
 

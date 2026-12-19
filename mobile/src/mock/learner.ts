@@ -399,6 +399,7 @@ export { libraryHub } from './library-hub';
 export { learnerPlan } from './learner-plan';
 export { videoHub } from './learner-video';
 export { schoolNetwork } from './school-network';
+export { examRegistration } from './exam-registration';
 export { careerCompass } from './career-compass';
 export { progressMap } from './progress-map';
 export { squadRoom } from './squad-room';

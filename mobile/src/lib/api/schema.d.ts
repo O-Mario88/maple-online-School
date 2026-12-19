@@ -15564,6 +15564,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/national-exams/home/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learner's National exam registration page: the examinations with their open years, the current application with its centre number, sitting venue and journey step, and the saved schools */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamRegistrationHome"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/national-exams/requirements/": {
         parameters: {
             query?: never;
@@ -15800,6 +15838,11 @@ export interface paths {
                         guardian?: {
                             [key: string]: unknown;
                         };
+                        /**
+                         * Format: int64
+                         * @description One of the centre's own sitting venues
+                         */
+                        sitting_centre?: number;
                     };
                 };
             };
@@ -49184,6 +49227,9 @@ export interface components {
             /** Format: int64 */
             school: number;
             school_name: string;
+            /** @description The board's number for the school's centre; empty until Maple records it */
+            centre_number?: string;
+            sitting?: components["schemas"]["ExamSittingCentre"] | null;
             exam: string;
             year: number;
             /** @enum {string} */
@@ -49235,6 +49281,51 @@ export interface components {
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        ExamSittingCentre: {
+            /** Format: int64 */
+            id: number;
+            /** @description The board's code for the venue */
+            code: string;
+            name: string;
+            hall: string;
+            address: string;
+            capacity: number;
+        };
+        ExamSchoolCard: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            place: string;
+            centre_number: string;
+            photo: string | null;
+        };
+        ExamRegistrationHome: {
+            exams: {
+                code: string;
+                name: string;
+                board: string;
+                country: string;
+                level: string;
+                years: number[];
+            }[];
+            application: {
+                /** Format: int64 */
+                id: number;
+                reference: string;
+                exam: string;
+                year: number;
+                status: string;
+                /** @enum {string} */
+                step: "apply" | "visit" | "confirm";
+                draft_step: string;
+                school: components["schemas"]["ExamSchoolCard"];
+                sitting: components["schemas"]["ExamSittingCentre"] | null;
+            } | null;
+            /** @enum {string} */
+            step: "choose" | "apply" | "visit" | "confirm";
+            saved: components["schemas"]["ExamSchoolCard"][];
         };
         ExamTimeline: {
             events: {

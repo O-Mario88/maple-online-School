@@ -59,6 +59,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(pathExams, h.exams)
+		r.Get(pathExams+"home/", h.home)
 		r.Put(pathRequirements, h.setRequirement)
 		r.Get(pathCentres, h.centres)
 		r.Get(pathApps, h.mine)

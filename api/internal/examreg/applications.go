@@ -26,44 +26,61 @@ const appSelect = `
 	       a.personal, a.academic, a.subjects, a.guardian, a.school_note, a.requirement_id, q.version, q.board_fee_ugx,
 	       COALESCE(o.centre_charge_ugx, 0), q.documents, COALESCE(a.evidence_kind, ''), COALESCE(a.evidence_ref, ''),
 	       a.confirmed_at, a.submitted_at, a.created_at, a.updated_at, a.slot_id,
-	       s.starts_at, s.ends_at, COALESCE(s.location, ''), COALESCE(s.office, '')
+	       s.starts_at, s.ends_at, COALESCE(s.location, ''), COALESCE(s.office, ''),
+	       COALESCE(c.centre_number, ''), v.id, COALESCE(v.code, ''), COALESCE(v.name, ''), COALESCE(v.hall, ''),
+	       COALESCE(v.address, ''), COALESCE(v.capacity, 0)
 	FROM exam_registration_applications a
 	JOIN accounts_user u ON u.id = a.learner_id
 	JOIN institutions_institution i ON i.id = a.school_id
 	JOIN national_exam_requirements q ON q.id = a.requirement_id
 	LEFT JOIN exam_centre_offers o ON o.school_id = a.school_id AND o.exam_code = a.exam_code AND o.exam_year = a.exam_year
-	LEFT JOIN exam_appointment_slots s ON s.id = a.slot_id`
+	LEFT JOIN exam_appointment_slots s ON s.id = a.slot_id
+	LEFT JOIN network_exam_centres c ON c.school_id = a.school_id
+	LEFT JOIN exam_sitting_centres v ON v.id = a.sitting_centre_id`
 
 type application struct {
-	ID          int64           `json:"id"`
-	Reference   string          `json:"reference"`
-	Learner     int64           `json:"learner"`
-	LearnerName string          `json:"learner_name"`
-	School      int64           `json:"school"`
-	SchoolName  string          `json:"school_name"`
-	Exam        string          `json:"exam"`
-	Year        int             `json:"year"`
-	Status      string          `json:"status"`
-	NextParty   string          `json:"next_party"`
-	NextAction  string          `json:"next_action"`
-	Official    bool            `json:"official"`
-	DraftStep   string          `json:"draft_step"`
-	Personal    json.RawMessage `json:"personal"`
-	Academic    json.RawMessage `json:"academic"`
-	Subjects    []string        `json:"subjects"`
-	Guardian    json.RawMessage `json:"guardian"`
-	SchoolNote  string          `json:"school_note"`
-	Requirement map[string]any  `json:"requirement"`
-	Fees        map[string]any  `json:"fees"`
-	Documents   []document      `json:"documents"`
-	Missing     []string        `json:"missing_documents"`
-	Evidence    map[string]any  `json:"evidence"`
-	Appointment map[string]any  `json:"appointment"`
-	SubmittedAt *time.Time      `json:"submitted_at"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
-	docSpecs    []docSpec
-	slot        *int64
+	ID          int64  `json:"id"`
+	Reference   string `json:"reference"`
+	Learner     int64  `json:"learner"`
+	LearnerName string `json:"learner_name"`
+	School      int64  `json:"school"`
+	SchoolName  string `json:"school_name"`
+	// CentreNumber is the board's number for the school's centre; Sitting the venue the candidate sits at, when chosen.
+	CentreNumber string          `json:"centre_number"`
+	Sitting      *sittingCentre  `json:"sitting"`
+	Exam         string          `json:"exam"`
+	Year         int             `json:"year"`
+	Status       string          `json:"status"`
+	NextParty    string          `json:"next_party"`
+	NextAction   string          `json:"next_action"`
+	Official     bool            `json:"official"`
+	DraftStep    string          `json:"draft_step"`
+	Personal     json.RawMessage `json:"personal"`
+	Academic     json.RawMessage `json:"academic"`
+	Subjects     []string        `json:"subjects"`
+	Guardian     json.RawMessage `json:"guardian"`
+	SchoolNote   string          `json:"school_note"`
+	Requirement  map[string]any  `json:"requirement"`
+	Fees         map[string]any  `json:"fees"`
+	Documents    []document      `json:"documents"`
+	Missing      []string        `json:"missing_documents"`
+	Evidence     map[string]any  `json:"evidence"`
+	Appointment  map[string]any  `json:"appointment"`
+	SubmittedAt  *time.Time      `json:"submitted_at"`
+	CreatedAt    time.Time       `json:"created_at"`
+	UpdatedAt    time.Time       `json:"updated_at"`
+	docSpecs     []docSpec
+	slot         *int64
+}
+
+// sittingCentre is a venue a centre's candidates sit at: the centre itself or its annex, with the board's code.
+type sittingCentre struct {
+	ID       int64  `json:"id"`
+	Code     string `json:"code"`
+	Name     string `json:"name"`
+	Hall     string `json:"hall"`
+	Address  string `json:"address"`
+	Capacity int    `json:"capacity"`
 }
 
 type document struct {
@@ -76,7 +93,7 @@ type document struct {
 }
 
 func reference(exam string, year int, id int64) string {
-	return fmt.Sprintf("MSC-%s-%d-%06d", exam, year, id)
+	return fmt.Sprintf("EX-%05d", id)
 }
 
 func scanApp(row pgx.Row) (application, error) {
@@ -88,9 +105,12 @@ func scanApp(row pgx.Row) (application, error) {
 	var confirmed *time.Time
 	var starts, ends *time.Time
 	var location, office string
+	var venueID *int64
+	var venue sittingCentre
 	err := row.Scan(&a.ID, &a.Learner, &a.LearnerName, &a.School, &a.SchoolName, &a.Exam, &a.Year, &a.Status, &a.DraftStep,
 		&a.Personal, &a.Academic, &a.Subjects, &a.Guardian, &a.SchoolNote, &reqID, &version, &boardFee, &charge, &a.docSpecs,
-		&kind, &ref, &confirmed, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &starts, &ends, &location, &office)
+		&kind, &ref, &confirmed, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &starts, &ends, &location, &office,
+		&a.CentreNumber, &venueID, &venue.Code, &venue.Name, &venue.Hall, &venue.Address, &venue.Capacity)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, errNotFound
 	}
@@ -98,6 +118,10 @@ func scanApp(row pgx.Row) (application, error) {
 		return a, fmt.Errorf("application: %w", err)
 	}
 	a.Reference = reference(a.Exam, a.Year, a.ID)
+	if venueID != nil {
+		venue.ID = *venueID
+		a.Sitting = &venue
+	}
 	a.NextParty, a.NextAction, a.Official = nextParty(a.Status), nextAction[a.Status], a.Status == stOfficial
 	a.Requirement = map[string]any{"id": reqID, "version": version, "documents": a.docSpecs}
 	a.Fees = map[string]any{"board_fee_ugx": boardFee, "centre_charge_ugx": charge, "total_ugx": boardFee + charge}
@@ -273,6 +297,8 @@ type patchIn struct {
 	Academic  json.RawMessage `json:"academic"`
 	Subjects  []string        `json:"subjects"`
 	Guardian  json.RawMessage `json:"guardian"`
+	// SittingCentre is the venue, of the application's own centre, the candidate sits at.
+	SittingCentre *int64 `json:"sitting_centre"`
 }
 
 func objectOrNil(raw json.RawMessage) (any, error) {
@@ -310,10 +336,25 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 	if in.Subjects != nil {
 		subjects = in.Subjects
 	}
+	if in.SittingCentre != nil {
+		var ours bool
+		if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM exam_sitting_centres v
+			JOIN exam_registration_applications a ON a.school_id = v.school_id WHERE v.id = $1 AND a.id = $2)`,
+			*in.SittingCentre, app).Scan(&ours); err != nil {
+			fail(w, r, err)
+			return
+		}
+		if !ours {
+			fail(w, r, bad("Choose one of your centre's own sitting venues."))
+			return
+		}
+	}
 	tag, err := h.pool.Exec(r.Context(), `UPDATE exam_registration_applications SET updated_at = now(),
 		draft_step = COALESCE($3, draft_step), personal = COALESCE($4::jsonb, personal), academic = COALESCE($5::jsonb, academic),
-		guardian = COALESCE($6::jsonb, guardian), subjects = COALESCE($7, subjects)
-		WHERE id = $1 AND learner_id = $2 AND status = ANY($8)`, app, me, in.DraftStep, parts[0], parts[1], parts[2], subjects, editable)
+		guardian = COALESCE($6::jsonb, guardian), subjects = COALESCE($7, subjects),
+		sitting_centre_id = COALESCE($9, sitting_centre_id)
+		WHERE id = $1 AND learner_id = $2 AND status = ANY($8)`, app, me, in.DraftStep, parts[0], parts[1], parts[2], subjects,
+		editable, in.SittingCentre)
 	if err != nil {
 		fail(w, r, err)
 		return

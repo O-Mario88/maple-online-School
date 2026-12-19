@@ -134,6 +134,10 @@ export const Palette = {
   yellow600b: '#FCDC04',
   yellow600c: '#FCDD09',
   yellow900: '#5B5A16',
+  // Uganda's flag, drawn beside the country in School Connect's exam registration.
+  flagUgBlack: '#000000',
+  flagUgYellow: '#FCDC04',
+  flagUgRed: '#D90000',
 } as const;
 
 /**
