@@ -5,8 +5,9 @@ import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 import { openMenuPage } from '@/lib/menu-nav';
-import { fitPhoneTabs, phoneTabSlots } from '@/lib/navigation';
-import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
+import { fitPhoneTabs, hiddenInWorkspace, phoneTabSlots } from '@/lib/navigation';
+import { useChosenWorkspace, useOptionalPortalMenu, useTeacherWorkspaces } from '@/components/shell/use-teacher-menu';
+import { workspaceCapabilities } from '@/lib/teacher-workspace';
 
 import { BLUE, CANVAS, MUTED } from './TeacherParts';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
@@ -32,12 +33,19 @@ export function TeacherTabBar() {
     : calendar
       ? TEACHER_PHONE_TABS.map((t, i) => (i === 3 ? CALENDAR : t))
       : TEACHER_PHONE_TABS;
-  // Fitted to the phone: fewer tabs on a small one, more of the teacher's menu (as their workspace allows) on a wide one.
+  // Fitted to the phone: fewer tabs on a small one, more of the teacher's menu (as their workspace and school role
+  // capabilities allow) on a wide one. Designed tabs the school role can't use drop out so allowed pages backfill them.
   const { width } = useWindowDimensions();
+  const workspace = useChosenWorkspace();
+  const caps = workspaceCapabilities(useTeacherWorkspaces(true), workspace);
+  const allowedDesigned = useMemo(
+    () => designed.filter((t) => t.href === '/more' || !hiddenInWorkspace(String(t.href), workspace, caps)),
+    [designed, workspace, caps],
+  );
   const menu = useOptionalPortalMenu('teacher');
   const tabs = useMemo(
-    () => fitPhoneTabs(designed, phoneTabSlots(width), menu.map((i) => ({ label: i.short ?? i.label, icon: i.icon, href: i.href as Href }))),
-    [designed, width, menu],
+    () => fitPhoneTabs(allowedDesigned, phoneTabSlots(width), menu.map((i) => ({ label: i.short ?? i.label, icon: i.icon, href: i.href as Href }))),
+    [allowedDesigned, width, menu],
   );
   return (
     <FloatingTabBar canvas={CANVAS}>

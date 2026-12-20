@@ -407,13 +407,31 @@ export function learnerMenuContext(list: { schools: readonly { id: number }[] } 
 /** Where the teacher menu's personal-only items go (Storefront, Earnings). */
 const PERSONAL_ONLY_HREFS: ReadonlySet<string> = new Set(MENUS.teacher.filter((i) => i.personalOnly).map((i) => i.href));
 
+/** Capability required by a teacher route or symbolic destination ("analytics"), derived from MENUS.teacher. */
+function teacherNeedsFor(cleanDest: string): TeacherCapability | undefined {
+  if (cleanDest === 'analytics') return 'learners.read';
+  const match = MENUS.teacher.find((i) =>
+    [i.href, ...(i.also ?? [])].some((h) => cleanDest === h || (h !== '/' && cleanDest.startsWith(`${h}/`))),
+  );
+  return match?.needs;
+}
+
 /**
- * Whether a teacher design's own link (a top bar tab, a side menu entry) is left out in the chosen workspace: the same
- * rule as forWorkspace, so the designs' menus never offer a personal storefront or earnings while working for a school.
+ * Whether a teacher design's own link (a top bar tab, a side menu entry, or a phone tab) is left out in the chosen
+ * workspace: the same rule as forWorkspace, so the designs' menus never offer personal commercial tools while working
+ * for a school and never offer school tools the teacher's roles there don't carry.
  */
-export function hiddenInWorkspace(dest: string, workspace: string | null): boolean {
+export function hiddenInWorkspace(
+  dest: string,
+  workspace: string | null,
+  capabilities: readonly string[] | null = null,
+): boolean {
   if (workspace === null || workspace === 'personal') return false;
-  return PERSONAL_ONLY_HREFS.has(dest.split('?')[0]);
+  const clean = dest.split(/[?#]/, 1)[0];
+  if (PERSONAL_ONLY_HREFS.has(clean)) return true;
+  if (capabilities === null) return false;
+  const need = teacherNeedsFor(clean);
+  return need !== undefined && !capabilities.includes(need);
 }
 
 export function onlyAllowed(items: readonly NavItem[], may: (href: string) => boolean): NavItem[] {

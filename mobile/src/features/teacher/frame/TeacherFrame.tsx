@@ -11,8 +11,8 @@ import { useSwitcher } from '@/lib/switcher-context';
 import type { TeacherDest } from '@/lib/teacher-home';
 import { openMenuPage } from '@/lib/menu-nav';
 import { hiddenInWorkspace } from '@/lib/navigation';
-import { analyticsTarget } from '@/lib/teacher-workspace';
-import { useChosenWorkspace } from '@/components/shell/use-teacher-menu';
+import { analyticsTarget, workspaceCapabilities } from '@/lib/teacher-workspace';
+import { useChosenWorkspace, useTeacherWorkspaces } from '@/components/shell/use-teacher-menu';
 
 import { BLUE, BODY, INK, LINE, RED } from './TeacherParts';
 import { Maple } from '@/constants/maple';
@@ -44,15 +44,16 @@ export function useTeacherGo(): (dest: TeacherDest) => void {
   );
 }
 
-/** A teacher design's own menu entries without those the chosen workspace leaves out (personal commerce in a school). */
+/** A teacher design's own menu entries without those the chosen workspace or school role capabilities leave out. */
 function useWorkspaceItems<T extends { go: TeacherDest }>(items: readonly T[]): readonly T[] {
   const workspace = useChosenWorkspace();
-  return items.filter((i) => typeof i.go !== 'string' || !hiddenInWorkspace(i.go, workspace));
+  const caps = workspaceCapabilities(useTeacherWorkspaces(true), workspace);
+  return items.filter((i) => typeof i.go !== 'string' || !hiddenInWorkspace(i.go, workspace, caps));
 }
 
 export type TopTab = 'Home' | 'Classes' | 'Students' | 'Assignments' | 'Library' | 'Analytics' | 'Earnings' | 'Studio' | 'Calendar' | 'Live';
 
-const TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
+export const TEACHER_TOP_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
@@ -63,7 +64,7 @@ const TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Studio', icon: 'sparkle', go: '/teach/studio' },
 ];
 
-const CALENDAR_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
+export const TEACHER_CALENDAR_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
@@ -75,7 +76,7 @@ const CALENDAR_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }
   { label: 'Earnings', icon: 'wallet', go: '/teach/earnings' },
 ];
 
-const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
+export const TEACHER_LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
@@ -135,10 +136,10 @@ export function TeacherTopBar({
   const [searchFocused, setSearchFocused] = useState(false);
   const tabs = useWorkspaceItems(
     tabsVariant === 'live'
-      ? LIVE_TABS
+      ? TEACHER_LIVE_TABS
       : tabsVariant === 'calendar' || active === 'Calendar'
-        ? CALENDAR_TABS
-        : TABS,
+        ? TEACHER_CALENDAR_TABS
+        : TEACHER_TOP_TABS,
   );
   const allSearchTargets = useWorkspaceItems([...TEACHER_MAIN_NAV, ...DEFAULT_GROW_NAV]);
   const matches = useMemo(() => {
@@ -303,7 +304,7 @@ export function TeacherSideNav({ title, items: all, active, onItem, dense = fals
   );
 }
 
-const TEACHER_MAIN_NAV: readonly SideItem[] = [
+export const TEACHER_MAIN_NAV: readonly SideItem[] = [
   { label: 'Dashboard', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
@@ -314,7 +315,7 @@ const TEACHER_MAIN_NAV: readonly SideItem[] = [
   { label: 'Earnings', icon: 'shield', go: '/teach/earnings' },
 ];
 
-const DEFAULT_GROW_NAV: readonly SideItem[] = [
+export const DEFAULT_GROW_NAV: readonly SideItem[] = [
   { label: 'Storefront', icon: 'grid', go: '/teach/storefront' },
   { label: 'Promotions', icon: 'send', go: '/teach/storefront?section=promotions' as TeacherDest },
   { label: 'Reviews', icon: 'star', go: '/teach/storefront?section=reviews' as TeacherDest },

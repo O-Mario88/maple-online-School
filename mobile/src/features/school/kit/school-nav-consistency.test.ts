@@ -25,11 +25,15 @@ const ALL_SCHOOL_PAGES = [
   '/admin/academics',
   '/admin/admissions',
   '/admin/attendance',
+  '/admin/counselling',
   '/admin/finance/accounting',
   '/admin/finance/chart-of-accounts',
+  '/admin/finance/expenses',
   '/admin/finance/fees',
   '/admin/finance/journal-entries',
   '/admin/finance/ledger',
+  '/admin/finance/payroll',
+  '/admin/finance/vendors',
   '/admin/growth',
   '/admin/library',
   '/admin/onboarding',
@@ -183,7 +187,8 @@ describe('School Admin sidebar navigation consistency', () => {
   });
 
   it('gives each School Admin menu one owner per page and no misleading shortcuts', () => {
-    const misleading = ['Students', 'Teachers', 'Classes', 'Expenses', 'Vendors', 'Payroll', 'Reports', 'Accounts Receivable'];
+    // Expenses, Vendors, and Payroll now have dedicated canonical pages under /admin/finance/*.
+    const misleading = ['Students', 'Teachers', 'Classes', 'Reports', 'Accounts Receivable'];
     const booksLinks = collectGroupLinks(BOOKS_NAV).map((l) => ({ label: l.label.split(' › ').pop() ?? l.label, href: l.href ?? '' }));
     for (const [name, links] of [
       ['ADMIN_NAV', ADMIN_NAV.map((i) => ({ label: i.label, href: i.href }))],
