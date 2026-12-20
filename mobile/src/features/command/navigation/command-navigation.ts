@@ -414,10 +414,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     parent: 'finance',
     subsection: 'planning-reporting',
     icon: 'wallet',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 18,
-    unavailableReason: 'Dedicated Treasury view is scheduled for a future release.',
   },
   {
     id: 'finance-forecasting',

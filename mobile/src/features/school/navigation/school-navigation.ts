@@ -176,6 +176,16 @@ export const SCHOOL_NAV_ITEMS: readonly SchoolNavItem[] = [
     aliases: ['Live Classes'],
     order: 9,
   },
+  {
+    id: 'school-counselling',
+    label: 'Counselling',
+    href: '/admin/counselling',
+    parent: 'academics',
+    icon: 'heart',
+    status: 'available',
+    aliases: ['Guidance & Counselling', 'Counseling'],
+    order: 10,
+  },
 
   // ---- Finance ---------------------------------------------------------------
   {
@@ -246,9 +256,8 @@ export const SCHOOL_NAV_ITEMS: readonly SchoolNavItem[] = [
     href: '/admin/finance/expenses',
     parent: 'accounting',
     icon: 'receipt',
-    status: 'unavailable',
+    status: 'available',
     order: 5,
-    unavailableReason: 'Dedicated Expenses module is scheduled for a future release.',
   },
   {
     id: 'school-vendors',
@@ -256,9 +265,9 @@ export const SCHOOL_NAV_ITEMS: readonly SchoolNavItem[] = [
     href: '/admin/finance/vendors',
     parent: 'accounting',
     icon: 'building',
-    status: 'unavailable',
+    status: 'available',
+    aliases: ['Suppliers'],
     order: 6,
-    unavailableReason: 'Dedicated Vendors directory is scheduled for a future release.',
   },
   {
     id: 'school-payroll',
@@ -266,9 +275,8 @@ export const SCHOOL_NAV_ITEMS: readonly SchoolNavItem[] = [
     href: '/admin/finance/payroll',
     parent: 'accounting',
     icon: 'people',
-    status: 'unavailable',
+    status: 'available',
     order: 7,
-    unavailableReason: 'Dedicated Payroll module is scheduled for a future release.',
   },
 
   // ---- School Management -----------------------------------------------------

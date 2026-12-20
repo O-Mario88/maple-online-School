@@ -150,7 +150,7 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/')).toBe(false);
   });
 
-  it('covers all 32 Command/Finance routes, all 18 School Admin/Accounting routes, and every ParentDesk route so double sidebars cannot regress', () => {
+  it('covers all 33 Command/Finance routes, all 22 School Admin/Accounting routes, and every ParentDesk route so double sidebars cannot regress', () => {
     const allCommand = [
       '/command/overview', '/command/institutions', '/command/curricula', '/command/alignment', '/command/ops',
       '/command/trust', '/command/trust-queue', '/command/security', '/command/security/audit-logs',
@@ -160,17 +160,17 @@ describe('isLiveDesign', () => {
       '/command/finance/settlements', '/command/finance/receivables', '/command/finance/revenue-recognition',
       '/command/finance/contracts', '/command/finance/payouts', '/command/finance/teacher-payables',
       '/command/finance/invoices', '/command/finance/expenses', '/command/finance/payroll',
-      '/command/finance/accounting', '/command/finance/forecast', '/command/finance/reports',
+      '/command/finance/accounting', '/command/finance/treasury', '/command/finance/forecast', '/command/finance/reports',
       '/command/finance/profitability', '/command/finance/integrations', '/command/finance/tax',
     ];
     for (const p of allCommand) expect(isLiveDesign(p, 'command')).toBe(true);
 
     const allSchool = [
-      '/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/growth', '/admin/library',
+      '/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/counselling', '/admin/growth', '/admin/library',
       '/admin/onboarding', '/admin/report-cards', '/admin/rosters', '/admin/scan', '/admin/school-profile',
       '/admin/settings', '/admin/subscription', '/admin/timetable', '/admin/finance/fees',
       '/admin/finance/ledger', '/admin/finance/accounting', '/admin/finance/chart-of-accounts',
-      '/admin/finance/journal-entries',
+      '/admin/finance/journal-entries', '/admin/finance/expenses', '/admin/finance/vendors', '/admin/finance/payroll',
     ];
     for (const p of allSchool) expect(isLiveDesign(p, 'school')).toBe(true);
 

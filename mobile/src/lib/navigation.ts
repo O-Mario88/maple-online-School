@@ -104,7 +104,7 @@ const home = item('home', 'Home', '/', 'home');
 // Lessons and live classes live on the Classes page for everyone; staff plan and publish on Teach live.
 const lessons: NavItem = { ...item('lessons', 'Lessons', '/learn/live', 'play'), also: ['/learn/live'] };
 // One Library page for everyone; staff add, review and share items on Library review. Past Papers sits under the Library crumbs.
-const library: NavItem = { ...item('library', 'Library', '/learn/library', 'library'), also: ['/learn/library', '/learn/past-papers'] };
+const library: NavItem = { ...item('library', 'Library', '/learn/library', 'library'), also: ['/learn/library', '/learn/past-papers', '/learn/offline'] };
 const curriculum = item('curriculum', 'Curriculum', '/curriculum', 'map');
 const fees = item('fees', 'Fees', '/fees', 'wallet');
 const messages = item('messages', 'Messages', '/messages', 'chat');

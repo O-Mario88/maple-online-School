@@ -39,12 +39,17 @@ describe('Authoritative Platform Admin navigation registry', () => {
     }
   });
 
-  it('registers all 23 missing destinations as unavailable and hides them by default in production', () => {
-    expect(MISSING_COMMAND_DESTINATIONS).toHaveLength(23);
+  it('registers all 22 remaining missing destinations as unavailable and hides them by default in production', () => {
+    expect(MISSING_COMMAND_DESTINATIONS).toHaveLength(22);
     for (const item of MISSING_COMMAND_DESTINATIONS) {
       expect(item.status).toBe('unavailable');
       expect(item.unavailableReason).toBeTruthy();
     }
+
+    const treasury = resolveActiveCommandItem('/command/finance/treasury');
+    expect(treasury?.item.id).toBe('finance-treasury');
+    expect(treasury?.item.status).toBe('available');
+    expect(treasury?.groupId).toBe('finance');
 
     const prodTree = buildVisibleCommandNav({ showUnavailable: false });
     const prodItems = [
@@ -66,7 +71,7 @@ describe('Authoritative Platform Admin navigation registry', () => {
       ...devTree.standaloneBottom,
       ...devTree.utilityItems,
     ].filter((i) => i.status === 'unavailable');
-    expect(devUnavailable).toHaveLength(23);
+    expect(devUnavailable).toHaveLength(22);
   });
 
   it('never maps Platform Settings to Finance Integrations', () => {

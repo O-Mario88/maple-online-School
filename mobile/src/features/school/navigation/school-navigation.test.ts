@@ -43,8 +43,8 @@ describe('Institution Admin authoritative navigation registry', () => {
     expect(new Set(shell.map((i) => i.href)).size).toBe(shell.length);
   });
 
-  it('tracks all 8 Institution Admin and 5 School Network candidate missing destinations without misleading links', () => {
-    expect(MISSING_SCHOOL_ADMIN_DESTINATIONS).toHaveLength(8);
+  it('tracks all 5 remaining Institution Admin and 5 School Network candidate missing destinations without misleading links', () => {
+    expect(MISSING_SCHOOL_ADMIN_DESTINATIONS).toHaveLength(5);
     expect(MISSING_SCHOOL_NETWORK_DESTINATIONS).toHaveLength(5);
 
     const prod = buildVisibleSchoolNav({ showUnavailable: false });
@@ -65,17 +65,20 @@ describe('Institution Admin authoritative navigation registry', () => {
     expect(availableLabels.has('Teachers')).toBe(false);
     expect(availableLabels.has('Classes')).toBe(false);
     expect(availableLabels.has('Accounts Receivable')).toBe(false);
-    expect(availableLabels.has('Expenses')).toBe(false);
-    expect(availableLabels.has('Vendors')).toBe(false);
-    expect(availableLabels.has('Payroll')).toBe(false);
     expect(availableLabels.has('Reports')).toBe(false);
+
+    // Dedicated live modules now promoted to available with their own canonical routes.
+    expect(resolveActiveSchoolItem('/admin/finance/expenses')?.item.id).toBe('school-expenses');
+    expect(resolveActiveSchoolItem('/admin/finance/vendors')?.item.id).toBe('school-vendors');
+    expect(resolveActiveSchoolItem('/admin/finance/payroll')?.item.id).toBe('school-payroll');
+    expect(resolveActiveSchoolItem('/admin/counselling')?.item.id).toBe('school-counselling');
 
     // When showUnavailable is enabled (dev tracking), unavailable destinations appear disabled, never pointing at wrong routes.
     const dev = buildVisibleSchoolNav({ showUnavailable: true });
     const devItems = [...dev.topItems, ...dev.groups.flatMap((g) => g.items), ...dev.standaloneItems];
-    const payroll = devItems.find((i) => i.id === 'school-payroll');
-    expect(payroll?.status).toBe('unavailable');
-    expect(payroll?.href).toBe('/admin/finance/payroll');
+    const receivables = devItems.find((i) => i.id === 'school-accounts-receivable');
+    expect(receivables?.status).toBe('unavailable');
+    expect(receivables?.href).toBe('/admin/finance/receivables');
   });
 
   it('resolves canonical routes and historical aliases to a single active item and parent group', () => {
