@@ -5,6 +5,7 @@ import type { Feedback } from '@/features/learner/feedback/FeedbackParts';
 import type { Page } from '@/features/learner/projects/useProjects';
 import type { Room } from '@/features/learner/squad/useSquad';
 import type { Work } from '@/features/learner/work/useWork';
+import type { WorkUploadItem } from '@/mock/assignment-work';
 import { API_URL, session } from '@/lib/api/client';
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -296,9 +297,10 @@ export function useLearnerAssignmentWork(ref: string) {
         diagram: diagramRaw as unknown as number,
         graph: graphRaw as unknown as number,
         steps: Array.isArray(raw.steps) ? (raw.steps as Work['steps']) : [],
-        scenarioTasks: Array.isArray(raw.scenarioTasks) ? (raw.scenarioTasks as Work['scenarioTasks']) : [],
         checklist: Array.isArray(raw.checklist) ? (raw.checklist as Work['checklist']) : [],
         submitFiles: Array.isArray(raw.submitFiles) ? (raw.submitFiles as Work['submitFiles']) : [],
+        uploads: Array.isArray(raw.uploads) ? (raw.uploads as WorkUploadItem[]) : [],
+        heroBlueprint: learnerAsset('assign-hero-blueprint.png') as unknown as number,
         finalAnswer: typeof raw.finalAnswer === 'string' ? raw.finalAnswer : '',
         code: typeof raw.code === 'string' ? raw.code : '',
         codeLanguage: typeof raw.codeLanguage === 'string' && raw.codeLanguage ? raw.codeLanguage : 'Python 3',
@@ -364,6 +366,73 @@ export function useSubmitLearnerAssignment(ref: string) {
       void qc.invalidateQueries({ queryKey: ['learner-work'] });
     },
   });
+}
+
+export interface UploadAssignmentFileInput {
+  file: Blob;
+  filename: string;
+  kind: 'file' | 'scan' | 'voice';
+  durationSecs?: number;
+}
+
+export function useUploadAssignmentFile(ref: string) {
+  const qc = useQueryClient();
+  const safeRef = ref.trim() || 'default';
+  return useMutation({
+    mutationFn: async (input: UploadAssignmentFileInput): Promise<WorkUploadItem> => {
+      const form = new FormData();
+      form.append('file', input.file, input.filename);
+      form.append('kind', input.kind);
+      if (input.durationSecs != null && input.durationSecs > 0) {
+        form.append('duration_secs', String(Math.round(input.durationSecs)));
+      }
+      const res = await session.fetch(
+        new Request(`${API_URL}/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/uploads/`, {
+          method: 'POST',
+          body: form,
+        }),
+      );
+      if (!res.ok) {
+        let msg = `Upload failed (${res.status})`;
+        try {
+          const err = (await res.json()) as { detail?: string };
+          if (err?.detail) msg = err.detail;
+        } catch {
+          // ignore
+        }
+        throw new Error(msg);
+      }
+      return (await res.json()) as WorkUploadItem;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
+    },
+  });
+}
+
+export function useDeleteAssignmentUpload(ref: string) {
+  const qc = useQueryClient();
+  const safeRef = ref.trim() || 'default';
+  return useMutation({
+    mutationFn: (uploadId: number) =>
+      apiJson<{ deleted: boolean; id: number }>(
+        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/uploads/${uploadId}`,
+        { method: 'DELETE' },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
+    },
+  });
+}
+
+/** Fetches an authenticated upload URL with JWT auth and returns a browser Object URL for preview/playback. */
+export async function fetchAuthorizedMediaUrl(path: string): Promise<string | null> {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
+  const full = path.startsWith('http://') || path.startsWith('https://') ? path : `${API_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  const res = await session.fetch(new Request(full, { method: 'GET' }));
+  if (!res.ok) return null;
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
 }
 
 export function useLearnerAssignmentFeedback(ref: string) {

@@ -526,6 +526,7 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 	aw, _ := learnerMap["assignmentWork"].(map[string]any)
 	af, _ := learnerMap["assignmentFeedback"].(map[string]any)
 	if aw != nil {
+		extractAssetURL(aw["heroBlueprint"], "learner", assets)
 		if fIcons, ok := aw["fileIcons"].(map[string]any); ok {
 			for _, v := range fIcons {
 				extractAssetURL(v, "learner", assets)

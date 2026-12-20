@@ -252,9 +252,9 @@ export const photos = {
     'thumb-3': require('@/assets/images/mock/proj-thumb-3.jpg') as Photo,
     'thumb-4': require('@/assets/images/mock/proj-thumb-4.jpg') as Photo,
     'thumb-5': require('@/assets/images/mock/proj-thumb-5.jpg') as Photo,
-    'school-nursery': require('@/assets/images/mock/project-school-nursery.jpg') as Photo,
-    'recycled-crafts': require('@/assets/images/mock/project-recycled-crafts.jpg') as Photo,
-    'technical-drawing': require('@/assets/images/mock/project-technical-drawing.jpg') as Photo,
+    'water-filter': require('@/assets/images/mock/project-water-filter.jpg') as Photo,
+    'solar-oven': require('@/assets/images/mock/project-solar-oven.jpg') as Photo,
+    'nursery-garden': require('@/assets/images/mock/project-nursery-garden.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
   /** Learner home (sidebar) reference: hero (text and cards removed), sidebar kid, quick-action icons, course and book thumbnails, teachers, badges. */
   learnerHome: {
@@ -329,6 +329,7 @@ export const photos = {
     'file-text': require('@/assets/images/mock/work-file-text.png') as Photo,
     'file-video': require('@/assets/images/mock/work-file-video.png') as Photo,
     'garden-diagram': require('@/assets/images/mock/work-garden-diagram.png') as Photo,
+    'hero-blueprint': require('@/assets/images/mock/assign-hero-blueprint.png') as Photo,
     'parabola-graph': require('@/assets/images/mock/work-parabola-graph.png') as Photo,
     'page-1': require('@/assets/images/mock/work-page-1.jpg') as Photo,
     'page-2': require('@/assets/images/mock/work-page-2.jpg') as Photo,

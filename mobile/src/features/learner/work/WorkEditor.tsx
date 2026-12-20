@@ -1,30 +1,32 @@
 import { Image } from '@/components/picture';
-import { type ReactNode, useState } from 'react';
+import { createElement, type ReactNode, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { fetchAuthorizedMediaUrl } from '@/features/learner/records-api';
 import { mmss } from '@/lib/feedback';
 import type { IconName } from '@/lib/icons';
 
 import { MathLine } from './MathText';
 import type { Work, WorkState, WorkTab } from './useWork';
 
-const NAVY = '#1E3E66';
+const NAVY = '#2A4A73';
 const DARK_EDITOR = '#10203A';
-const INK = '#111E32';
-const BODY = '#4A5E75';
-const MUTED = '#6A7E95';
-const BORDER = '#E4EBF2';
-const SOFT_BG = '#F3F7FC';
-const TEAL_SOFT = '#E6F6EF';
-const TEAL_TEXT = '#16684C';
+const INK = '#13233A';
+const BODY = '#334863';
+const MUTED = '#5B708A';
+const BORDER = '#DCE5F0';
+const SOFT_BG = '#EDF4FC';
+const GREEN = '#2B7A4B';
 const BLUE_SOFT = '#EAF1FA';
+const GREEN_SOFT = '#DEF3E5';
+const GREEN_TEXT = '#1B6B3B';
 
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, "Times New Roman", serif' });
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, Menlo, monospace' });
 
 const INNER_TABS: readonly { key: WorkTab; label: string; icon: IconName }[] = [
-  { key: 'text', label: 'Text', icon: 'textSize' },
+  { key: 'text', label: 'Text editor', icon: 'doc' },
   { key: 'code', label: 'Code', icon: 'code' },
   { key: 'files', label: 'Files', icon: 'folder' },
   { key: 'scanner', label: 'Scanner', icon: 'scan' },
@@ -45,7 +47,6 @@ function ToolBtn({ icon, label, onPress, disabled = false }: { icon: IconName; l
   );
 }
 
-/** Renders a mathematical display formula line cleanly, including stacked fractions like -b/2a = -20/2(-1). */
 function FormulaLine({ formula, centered = true }: { formula: string; centered?: boolean }) {
   const clean = formula.replace(/^\$\$\s*/, '').trim();
   if (clean.includes('-b/2a') && clean.includes('-20/2(-1)')) {
@@ -84,7 +85,6 @@ function FormulaLine({ formula, centered = true }: { formula: string; centered?:
   );
 }
 
-/** Renders the structured markdown+math document with optional inline parabola graph beside Section 2. */
 function SolutionPreview({ w, s, phone }: { w: Work; s: WorkState; phone: boolean }) {
   const rawLines = s.editor.text.split('\n');
   type Section = { heading: string | null; lines: string[] };
@@ -270,7 +270,6 @@ function TextPane({ w, s, phone }: { w: Work; s: WorkState; phone: boolean }) {
   );
 }
 
-/** Screen 4: Code editor (Python 3 selector, main.py badge, dark editor, Expected output card, 6 lines · UTF-8 + Attach code). */
 function CodePane({ w, s }: { w: Work; s: WorkState }) {
   const [expanded, setExpanded] = useState(false);
   const lineCount = Math.max(1, s.code.split('\n').length);
@@ -334,121 +333,186 @@ function CodePane({ w, s }: { w: Work; s: WorkState }) {
   );
 }
 
-/** Screen 5: Files upload dropzone + Included in your submission list (Garden solution, Working pages, Viva recording, Garden plan.pdf). */
+const FILE_INPUT_ID = 'maple-assignment-file-input';
+
+/** Real File Upload pane: OS file chooser + drag-and-drop uploading real bytes to Postgres + View/Download & Delete. */
 function FilesPane({ s }: { s: WorkState }) {
-  const [menuFileId, setMenuFileId] = useState<string | null>(null);
-  const textFile = s.submitFiles.find((f) => f.kind === 'text');
-  const scanFile = s.submitFiles.find((f) => f.kind === 'image');
-  const otherFiles = s.submitFiles.filter((f) => f.kind === 'other');
+  const isWeb = Platform.OS === 'web';
+  const [dragging, setDragging] = useState(false);
+
+  const triggerPicker = () => {
+    if (typeof document !== 'undefined') {
+      (document.getElementById(FILE_INPUT_ID) as HTMLInputElement | null)?.click();
+    }
+  };
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      await s.uploadRealFile(f, f.name, 'file');
+    }
+  };
+
+  const openUploadedFile = async (url?: string, name?: string) => {
+    if (!url || !isWeb) return;
+    const objUrl = url.startsWith('blob:') ? url : await fetchAuthorizedMediaUrl(url);
+    if (!objUrl) {
+      s.toast(`Could not open ${name || 'file'}`);
+      return;
+    }
+    window.open(objUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const dropzoneContent = (
+    <View style={[styles.dropzone, dragging && styles.dropzoneActive]}>
+      <Icon name="cloudUpload" size={24} color={NAVY} />
+      <Text style={styles.dropTitle}>Drop your files here</Text>
+      <Text style={styles.dropSub}>Attach PDFs, Word documents, diagrams, notes or photos (up to 15 MB).</Text>
+      <Pressable
+        style={styles.uploadPrimaryBtn}
+        onPress={() => (isWeb ? triggerPicker() : s.toast('Choose a file from your device'))}
+        disabled={s.uploading}
+        accessibilityRole="button">
+        <Icon name="upload" size={14} color="#FFFFFF" />
+        <Text style={styles.uploadPrimaryText}>{s.uploading ? 'Uploading…' : 'Upload a file'}</Text>
+      </Pressable>
+    </View>
+  );
 
   return (
     <View style={styles.filesWrap}>
-      <View style={styles.dropzone}>
-        <Icon name="cloudUpload" size={24} color={NAVY} />
-        <Text style={styles.dropTitle}>Drop your files here</Text>
-        <Text style={styles.dropSub}>Attach supporting diagrams, notes or photos.</Text>
-        <Pressable style={styles.uploadPrimaryBtn} onPress={() => s.addFile()} accessibilityRole="button">
-          <Icon name="upload" size={14} color="#FFFFFF" />
-          <Text style={styles.uploadPrimaryText}>Upload a file</Text>
-        </Pressable>
-      </View>
+      {isWeb
+        ? createElement('input', {
+            id: FILE_INPUT_ID,
+            type: 'file',
+            multiple: true,
+            accept: '.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt,.py,.csv,.m4a,.mp3,.webm',
+            style: { display: 'none' },
+            'aria-label': 'Upload assignment file',
+            onChange: (e: { target: HTMLInputElement }) => {
+              const list = e.target.files;
+              void handleFiles(list);
+              e.target.value = '';
+            },
+          })
+        : null}
+
+      {isWeb
+        ? createElement(
+            'div',
+            {
+              onDragOver: (e: DragEvent) => {
+                e.preventDefault();
+                setDragging(true);
+              },
+              onDragLeave: () => setDragging(false),
+              onDrop: (e: DragEvent) => {
+                e.preventDefault();
+                setDragging(false);
+                void handleFiles(e.dataTransfer?.files ?? null);
+              },
+            },
+            dropzoneContent,
+          )
+        : dropzoneContent}
 
       <Text style={styles.includedHeading}>Included in your submission</Text>
 
       <View style={styles.includedList}>
-        <View style={styles.includedRow}>
-          <View style={[styles.tile, { backgroundColor: BLUE_SOFT }]}>
-            <Icon name="doc" size={16} color={NAVY} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.includedTitle}>{textFile?.name || 'Garden solution'}</Text>
-            <Text style={styles.includedMeta}>{textFile?.size || 'Text · Saved'}</Text>
-          </View>
-          <Pressable style={styles.rowOutlineBtn} onPress={() => s.setTab('text')} accessibilityRole="button">
-            <Text style={styles.rowOutlineText}>Edit</Text>
-          </Pressable>
-        </View>
+        {s.submitFiles.map((f, idx) => {
+          const isVoice = f.kind === 'video';
+          const isImage = f.kind === 'image';
+          const isOther = f.kind === 'other';
+          const iconName: IconName = isVoice ? 'mic' : isImage ? 'scan' : isOther ? 'paperclip' : 'doc';
+          return (
+            <View key={f.id} style={[styles.includedRow, idx > 0 && styles.includedBorder]}>
+              <View style={[styles.tile, { backgroundColor: isImage || isOther ? GREEN_SOFT : BLUE_SOFT }]}>
+                <Icon name={iconName} size={16} color={isImage || isOther ? GREEN_TEXT : NAVY} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.includedTitle} numberOfLines={1}>
+                  {f.name}
+                </Text>
+                <Text style={styles.includedMeta}>{f.size}</Text>
+              </View>
+              {f.url ? (
+                <Pressable
+                  style={styles.rowOutlineBtn}
+                  onPress={() => void openUploadedFile(f.url, f.name)}
+                  accessibilityRole="button">
+                  <Text style={styles.rowOutlineText}>View</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  style={styles.rowOutlineBtn}
+                  onPress={() => s.setTab(isVoice ? 'viva' : isImage ? 'scanner' : 'text')}
+                  accessibilityRole="button">
+                  <Text style={styles.rowOutlineText}>Edit</Text>
+                </Pressable>
+              )}
+              {f.uploadId || isOther ? (
+                <Pressable
+                  style={styles.trashBtn}
+                  onPress={() => void s.removeFile(f.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${f.name}`}>
+                  <Icon name="trash" size={15} color="#B83232" />
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })}
 
-        <View style={[styles.includedRow, styles.includedBorder]}>
-          <View style={[styles.tile, { backgroundColor: TEAL_SOFT }]}>
-            <Icon name="scan" size={16} color={TEAL_TEXT} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.includedTitle}>{scanFile?.name || 'Working pages'}</Text>
-            <Text style={styles.includedMeta}>{scanFile?.size || `${s.scanner.pages.length} scans · 1.8 MB`}</Text>
-          </View>
-          <Pressable style={styles.rowOutlineBtn} onPress={() => s.setTab('scanner')} accessibilityRole="button">
-            <Text style={styles.rowOutlineText}>Edit</Text>
-          </Pressable>
-        </View>
-
-        <View style={[styles.includedRow, styles.includedBorder]}>
-          <View style={[styles.tile, { backgroundColor: BLUE_SOFT }]}>
-            <Icon name="mic" size={16} color={NAVY} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.includedTitle}>Viva recording</Text>
-            <Text style={styles.includedMeta}>
-              {s.vivaAttached ? `${mmss(Math.max(1, s.viva.seconds || 48))} · Audio` : 'Still required'}
-            </Text>
-          </View>
-          <Pressable style={styles.rowOutlineBtn} onPress={() => s.setTab('viva')} accessibilityRole="button">
-            <Text style={styles.rowOutlineText}>{s.vivaAttached ? 'Edit' : 'Record'}</Text>
-          </Pressable>
-        </View>
-
-        {otherFiles.map((f) => (
-          <View key={f.id} style={[styles.includedRow, styles.includedBorder]}>
-            <View style={[styles.tile, { backgroundColor: TEAL_SOFT }]}>
-              <Icon name="paperclip" size={16} color={TEAL_TEXT} />
+        {!s.vivaAttached ? (
+          <View style={[styles.includedRow, styles.includedBorder]}>
+            <View style={[styles.tile, { backgroundColor: BLUE_SOFT }]}>
+              <Icon name="mic" size={16} color={NAVY} />
             </View>
             <View style={styles.flex}>
-              <Text style={styles.includedTitle}>{f.name}</Text>
-              <Text style={styles.includedMeta}>{f.size}</Text>
+              <Text style={styles.includedTitle}>Viva voice note</Text>
+              <Text style={styles.includedMeta}>Not yet recorded</Text>
             </View>
-            {menuFileId === f.id ? (
-              <Pressable
-                style={styles.removeBtn}
-                onPress={() => {
-                  s.removeFile(f.id);
-                  setMenuFileId(null);
-                }}
-                accessibilityRole="button">
-                <Text style={styles.removeBtnText}>Remove</Text>
-              </Pressable>
-            ) : (
-              <Pressable
-                style={styles.moreBtn}
-                onPress={() => setMenuFileId(f.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`More options for ${f.name}`}>
-                <Icon name="more" size={16} color={BODY} />
-              </Pressable>
-            )}
+            <Pressable style={styles.rowOutlineBtn} onPress={() => s.setTab('viva')} accessibilityRole="button">
+              <Text style={styles.rowOutlineText}>Record</Text>
+            </Pressable>
           </View>
-        ))}
+        ) : (
+          <View style={[styles.includedRow, styles.includedBorder]}>
+            <View style={[styles.tile, { backgroundColor: GREEN_SOFT }]}>
+              <Icon name="mic" size={16} color={GREEN_TEXT} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.includedTitle}>Viva voice note</Text>
+              <Text style={styles.includedMeta}>{`${mmss(Math.max(1, s.voiceSeconds))} · Recorded`}</Text>
+            </View>
+            <Pressable style={styles.rowOutlineBtn} onPress={() => s.setTab('viva')} accessibilityRole="button">
+              <Text style={styles.rowOutlineText}>Listen</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-/** Center "My work" card matching Screens 3–8 across desktop, tablet, and phone. */
+/** Center "My work" card matching authoritative reference Image 3 with real File Upload, Camera Scanner, and Voice Note Viva. */
 export function WorkEditor({ w, s, phone = false, scanner, viva }: { w: Work; s: WorkState; phone?: boolean; scanner: ReactNode; viva: ReactNode }) {
   return (
     <View>
       <View style={styles.headRow}>
         <Text style={styles.cardTitle}>My work</Text>
-        <View style={styles.savedPill}>
-          <Icon name="check" size={12} color={TEAL_TEXT} />
+        <View style={styles.savedRow}>
+          <Icon name="check" size={13} color={GREEN} />
           <Text style={styles.savedText}>{s.saved}</Text>
         </View>
       </View>
 
       <ScrollView
-        horizontal={!phone}
+        horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.tabStrip}
-        contentContainerStyle={[styles.tabStripContent, phone && styles.tabStripPhone]}
+        contentContainerStyle={styles.tabStripContent}
         accessibilityRole="tablist"
         accessibilityLabel="My work modes">
         {INNER_TABS.map((t) => {
@@ -456,14 +520,12 @@ export function WorkEditor({ w, s, phone = false, scanner, viva }: { w: Work; s:
           return (
             <Pressable
               key={t.key}
-              style={[styles.innerTab, phone && styles.innerTabPhone]}
+              style={[styles.innerTab, active && styles.innerTabActive]}
               onPress={() => s.setTab(t.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}>
               <Icon name={t.icon} size={14} color={active ? INK : MUTED} />
-              <Text style={[styles.innerTabText, phone && styles.innerTabTextPhone, active && styles.innerTabTextActive]}>
-                {t.label}
-              </Text>
+              <Text style={[styles.innerTabText, active && styles.innerTabTextActive]}>{t.label}</Text>
               {active ? <View style={styles.innerTabLine} /> : null}
             </Pressable>
           );
@@ -481,48 +543,32 @@ export function WorkEditor({ w, s, phone = false, scanner, viva }: { w: Work; s:
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  cardTitle: { fontSize: 17, fontWeight: '800', color: INK, letterSpacing: -0.2 },
-  savedPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 99,
-    backgroundColor: TEAL_SOFT,
-  },
-  savedText: { fontSize: 12, color: TEAL_TEXT, fontWeight: '700' },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: INK, letterSpacing: -0.2 },
+  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  savedText: { fontSize: 12.5, color: MUTED, fontWeight: '500' },
   tabStrip: { borderBottomWidth: 1, borderBottomColor: BORDER },
-  tabStripContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tabStripPhone: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', gap: 2 },
+  tabStripContent: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   innerTab: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 11,
+    gap: 7,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     position: 'relative',
   },
-  innerTabPhone: {
-    flex: 1,
-    flexDirection: 'column',
-    gap: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
-  },
-  innerTabText: { fontSize: 13, fontWeight: '600', color: MUTED },
-  innerTabTextPhone: { fontSize: 11.5 },
+  innerTabActive: { backgroundColor: '#F7FAFE' },
+  innerTabText: { fontSize: 13, fontWeight: '500', color: MUTED },
   innerTabTextActive: { color: INK, fontWeight: '700' },
-  innerTabLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2.5, backgroundColor: NAVY, borderRadius: 2 },
+  innerTabLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2.5, backgroundColor: NAVY },
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    marginTop: 12,
-    borderRadius: 8,
+    marginTop: 10,
+    borderRadius: 7,
     borderWidth: 1,
     borderColor: BORDER,
     backgroundColor: '#FAFBFD',
@@ -558,7 +604,7 @@ const styles = StyleSheet.create({
   previewToggleOn: { backgroundColor: '#EEF3F9' },
   previewToggleText: { fontSize: 12.5, fontWeight: '600', color: INK },
   previewWrap: { paddingTop: 16, paddingHorizontal: 4, gap: 14 },
-  docTitle: { fontSize: 18, fontWeight: '800', color: INK, letterSpacing: -0.3 },
+  docTitle: { fontSize: 18.5, fontWeight: '800', color: INK, letterSpacing: -0.3 },
   secBlock: { gap: 8 },
   secHeading: { fontSize: 14.5, fontWeight: '700', color: INK },
   secLines: { gap: 8 },
@@ -572,17 +618,17 @@ const styles = StyleSheet.create({
   fracBot: { fontFamily: SERIF, fontStyle: 'italic', fontSize: 13.5, color: INK, lineHeight: 16 },
   splitRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   splitLeft: { flex: 1, gap: 8 },
-  splitRight: { width: 244, alignItems: 'center' },
-  graphImg: { width: 244, height: 180 },
+  splitRight: { width: 252, alignItems: 'center' },
+  graphImg: { width: 252, height: 184 },
   graphPhoneWrap: { marginTop: 6, alignItems: 'center' },
   graphImgPhone: { width: '100%', height: 210 },
   finalBox: {
     marginTop: 4,
-    padding: 14,
-    borderRadius: 10,
+    padding: 13,
+    borderRadius: 8,
     backgroundColor: SOFT_BG,
     borderWidth: 1,
-    borderColor: '#D6E3F0',
+    borderColor: '#C9DCF2',
     gap: 4,
   },
   finalHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -627,18 +673,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   langPickText: { fontSize: 13, fontWeight: '600', color: INK },
-  filenamePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 7,
-    backgroundColor: SOFT_BG,
-  },
+  filenamePill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 7, backgroundColor: '#F3F7FC' },
   filenameText: { fontFamily: MONO, fontSize: 12.5, fontWeight: '600', color: BODY },
   expandBtn: { width: 32, height: 32, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   codeBox: {
     minHeight: 204,
     flexDirection: 'row',
-    borderRadius: 11,
+    borderRadius: 10,
     backgroundColor: DARK_EDITOR,
     overflow: 'hidden',
     paddingVertical: 12,
@@ -647,7 +688,7 @@ const styles = StyleSheet.create({
   gutter: { width: 36, paddingRight: 10, alignItems: 'flex-end' },
   lineNo: { fontFamily: MONO, fontSize: 12.5, lineHeight: 24, color: '#617796' },
   codeInput: { flex: 1, paddingRight: 14, paddingTop: 0, fontFamily: MONO, fontSize: 13, lineHeight: 24, color: '#E8F1FC' },
-  expectedBox: { padding: 14, borderRadius: 10, backgroundColor: SOFT_BG, gap: 4 },
+  expectedBox: { padding: 14, borderRadius: 10, backgroundColor: '#F3F7FC', borderWidth: 1, borderColor: BORDER, gap: 4 },
   expectedTitle: { fontSize: 13, fontWeight: '700', color: INK },
   expectedVal: { fontFamily: MONO, fontSize: 13, color: INK, marginTop: 2 },
   expectedHint: { fontSize: 12.5, color: BODY, marginTop: 4 },
@@ -657,25 +698,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    height: 38,
+    height: 36,
     paddingHorizontal: 16,
-    borderRadius: 9,
+    borderRadius: 8,
     backgroundColor: NAVY,
   },
   attachCodeText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
   filesWrap: { marginTop: 14, gap: 14 },
   dropzone: {
-    paddingVertical: 24,
+    paddingVertical: 22,
     paddingHorizontal: 18,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#B5C7DC',
-    backgroundColor: '#F5F8FC',
+    borderColor: '#9FB6D1',
+    backgroundColor: '#F6F9FD',
     alignItems: 'center',
     gap: 6,
   },
-  dropTitle: { fontSize: 15, fontWeight: '800', color: INK, marginTop: 2 },
+  dropzoneActive: { borderColor: NAVY, backgroundColor: '#EBF3FC' },
+  dropTitle: { fontSize: 15, fontWeight: '700', color: INK, marginTop: 2 },
   dropSub: { fontSize: 12.5, color: BODY, textAlign: 'center' },
   uploadPrimaryBtn: {
     marginTop: 8,
@@ -684,37 +726,28 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 38,
     paddingHorizontal: 18,
-    borderRadius: 9,
+    borderRadius: 8,
     backgroundColor: NAVY,
   },
   uploadPrimaryText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
-  includedHeading: { fontSize: 14.5, fontWeight: '800', color: INK, marginTop: 2 },
+  includedHeading: { fontSize: 14.5, fontWeight: '700', color: INK, marginTop: 2 },
   includedList: { gap: 0 },
-  includedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  includedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   includedBorder: { borderTopWidth: 1, borderTopColor: '#EDF2F7' },
-  tile: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  includedTitle: { fontSize: 13.5, fontWeight: '700', color: INK },
+  tile: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  includedTitle: { fontSize: 13, fontWeight: '700', color: INK },
   includedMeta: { fontSize: 12, color: MUTED, marginTop: 1 },
   rowOutlineBtn: {
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: 8,
+    height: 30,
+    paddingHorizontal: 12,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#D6E0EC',
+    borderColor: '#CBD7E6',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowOutlineText: { fontSize: 12.5, fontWeight: '600', color: INK },
-  moreBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  removeBtn: {
-    height: 30,
-    paddingHorizontal: 10,
-    borderRadius: 7,
-    backgroundColor: '#FDECEC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removeBtnText: { fontSize: 12, fontWeight: '700', color: '#B83232' },
+  rowOutlineText: { fontSize: 12, fontWeight: '600', color: INK },
+  trashBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   paneWrap: { marginTop: 14, gap: 12 },
 });

@@ -1,5 +1,6 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -9,25 +10,31 @@ import { Button, EmptyState, ErrorText, Loading } from '@/components/ui';
 import { useLearnerWork } from '@/features/learner/assignments/work-api';
 import type { WorkRow, WorkState } from '@/features/learner/assignments/work-data';
 import { learnerAssetSource, useLearnerProjectBoard } from '@/features/learner/records-api';
-import { projectLine, teamBadge } from '@/features/learner/subjects/project';
+import { teamBadge } from '@/features/learner/subjects/project';
 import { useLearnerProjects } from '@/features/learner/subjects/project-api';
 import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 
-const NAVY = '#1E3E66';
-const INK = '#111E32';
+const NAVY = '#2A4A73';
+const HERO_LEFT = '#1B385C';
+const HERO_RIGHT = '#2A507D';
+const INK = '#13233A';
 const BODY = '#4A5E75';
-const MUTED = '#6A7E95';
-const BORDER = '#E4EBF2';
-const PAGE_BG = '#F6F8FB';
-const TEAL = '#1F8A68';
-const TEAL_SOFT = '#E8F5F0';
-const TEAL_TEXT = '#16684C';
+const MUTED = '#667B94';
+const BORDER = '#DCE5F0';
+const PAGE_BG = '#F1F5FA';
+const GREEN = '#2B8A4E';
+const GREEN_SOFT = '#DEF3E5';
+const GREEN_TEXT = '#1B6B3B';
+const AMBER_SOFT = '#FDECC8';
+const AMBER_TEXT = '#8C5310';
 const BLUE_SOFT = '#EAF1FA';
-const AMBER_SOFT = '#FEF3E1';
-const AMBER_TEXT = '#9A5D12';
+const ORANGE_SOFT = '#FEF1E1';
+const ORANGE_TEXT = '#B35B12';
+const TEAL_SOFT = '#E4F4F2';
+const TEAL_TEXT = '#1B6B64';
 
 type FilterKey = WorkState | 'all';
 
@@ -39,21 +46,14 @@ const FILTERS: readonly { value: FilterKey; label: string }[] = [
   { value: 'graded', label: 'Marked' },
 ];
 
-const BADGE_LABEL: Record<WorkState, string> = {
-  due: 'Due',
-  draft: 'Draft',
-  submitted: 'Submitted',
-  graded: 'Marked',
-};
-
 function subjectVisual(subject: string): { icon: IconName; bg: string; color: string } {
   const low = subject.toLowerCase();
-  if (low.includes('math')) return { icon: 'calculator', bg: TEAL_SOFT, color: TEAL_TEXT };
-  if (low.includes('bio')) return { icon: 'leaf', bg: BLUE_SOFT, color: NAVY };
-  if (low.includes('eng')) return { icon: 'book', bg: TEAL_SOFT, color: TEAL_TEXT };
-  if (low.includes('geo')) return { icon: 'globe', bg: BLUE_SOFT, color: NAVY };
-  if (low.includes('phy')) return { icon: 'atom', bg: TEAL_SOFT, color: TEAL_TEXT };
-  if (low.includes('chem')) return { icon: 'flask', bg: BLUE_SOFT, color: NAVY };
+  if (low.includes('math')) return { icon: 'calculator', bg: BLUE_SOFT, color: NAVY };
+  if (low.includes('bio')) return { icon: 'leaf', bg: GREEN_SOFT, color: GREEN_TEXT };
+  if (low.includes('eng')) return { icon: 'book', bg: ORANGE_SOFT, color: ORANGE_TEXT };
+  if (low.includes('geo')) return { icon: 'globe', bg: GREEN_SOFT, color: GREEN_TEXT };
+  if (low.includes('phy')) return { icon: 'atom', bg: BLUE_SOFT, color: NAVY };
+  if (low.includes('chem')) return { icon: 'flask', bg: TEAL_SOFT, color: TEAL_TEXT };
   return { icon: 'doc', bg: BLUE_SOFT, color: NAVY };
 }
 
@@ -72,82 +72,106 @@ const openAssignment = (w: WorkRow) =>
 interface ProjectCardItem {
   readonly id: string;
   readonly title: string;
-  readonly sub: string;
-  readonly progress: number;
+  readonly team: string;
+  readonly done: number;
+  readonly total: number;
+  readonly extraLabel?: string;
   readonly photo: Picture;
-  readonly badgeLabel?: string;
   readonly onPress: () => void;
 }
 
-function UpNextBanner({
-  item,
-  diagram,
-  isPhone,
-}: {
-  item: WorkRow;
-  diagram?: Picture;
-  isPhone: boolean;
-}) {
-  const subj = extractSubjectName(item.subject);
-  const dueUpper = item.due.toUpperCase();
-  const isGarden = item.title.toLowerCase().includes('school garden');
-  const progressPct = item.state === 'submitted' || item.state === 'graded' ? 100 : item.state === 'draft' || isGarden ? 75 : 25;
-  const stepText =
-    item.state === 'submitted'
-      ? 'Submitted · Awaiting marking'
-      : item.state === 'graded'
-        ? `Marked · ${item.score ?? 0}/${item.max}`
-        : isGarden
-          ? '3 of 4 steps complete'
-          : item.state === 'draft'
-            ? 'Draft saved offline'
-            : 'Ready to start';
-
+/** Connected milestone circles (✓───✓───○), white on dark hero or green on light cards. */
+function StepDots({ done, total, light = false }: { done: number; total: number; light?: boolean }) {
+  const count = Math.max(1, Math.min(6, total));
   return (
-    <View style={[styles.hero, isPhone && styles.heroPhone]}>
-      <View style={styles.heroLeft}>
-        <Text style={styles.heroKicker}>{`UP NEXT   /   ${dueUpper}`}</Text>
-        <Text style={[styles.heroTitle, isPhone && styles.heroTitlePhone]} numberOfLines={2}>
-          {item.title}
-        </Text>
-        <Text style={styles.heroSub}>{`${subj}   ·   ${stepText}`}</Text>
-        <View style={styles.heroTrack}>
-          <View style={[styles.heroFill, { width: `${progressPct}%` }]} />
-        </View>
-        {isPhone ? (
-          <Pressable style={styles.heroBtnPhone} onPress={() => openAssignment(item)} accessibilityRole="button">
-            <Icon name="arrowRight" size={14} color={INK} />
-            <Text style={styles.heroBtnText}>Resume work</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {!isPhone && diagram ? (
-        <View style={styles.heroDiagramBox}>
-          <Image
-            source={diagram}
-            style={styles.heroDiagramImg}
-            contentFit="contain"
-            accessibilityLabel={`${item.title} preview diagram`}
-          />
-        </View>
-      ) : null}
-
-      {!isPhone ? (
-        <Pressable style={styles.heroBtn} onPress={() => openAssignment(item)} accessibilityRole="button">
-          <Icon name="arrowRight" size={14} color={INK} />
-          <Text style={styles.heroBtnText}>Resume work</Text>
-        </Pressable>
-      ) : null}
+    <View style={styles.dotsRow}>
+      {Array.from({ length: count }, (_, i) => {
+        const complete = i < done;
+        return (
+          <Fragment key={i}>
+            {i > 0 ? (
+              <View
+                style={[
+                  styles.dotLine,
+                  light ? styles.dotLineLight : complete ? styles.dotLineGreen : styles.dotLineMuted,
+                ]}
+              />
+            ) : null}
+            <View
+              style={[
+                styles.dotCircle,
+                light
+                  ? complete
+                    ? styles.dotLightDone
+                    : styles.dotLightOpen
+                  : complete
+                    ? styles.dotGreenDone
+                    : styles.dotGreenOpen,
+              ]}>
+              {complete ? <Icon name="check" size={10} color={light ? HERO_LEFT : '#FFFFFF'} /> : null}
+            </View>
+          </Fragment>
+        );
+      })}
     </View>
   );
 }
 
-function ProjectWorkCard({ items, isPhone, isTablet }: { items: readonly ProjectCardItem[]; isPhone: boolean; isTablet: boolean }) {
+/** Image 1 Hero Banner: Blueprint navy with y = ax² + bx + c parabola art, 4 step circles, and "Resume work →". */
+function UpNextBanner({
+  item,
+  blueprint,
+  isPhone,
+}: {
+  item: WorkRow;
+  blueprint?: Picture;
+  isPhone: boolean;
+}) {
+  const isGarden = item.title.toLowerCase().includes('school garden');
+  const doneSteps = item.state === 'submitted' || item.state === 'graded' ? 4 : item.state === 'draft' || isGarden ? 3 : 1;
+  const dueHeadline = item.due.includes('·') ? `Due ${item.due.replace(' · ', ' at ').toLowerCase()}` : item.due;
+
+  return (
+    <LinearGradient colors={[HERO_LEFT, HERO_RIGHT]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.hero, isPhone && styles.heroPhone]}>
+      {!isPhone && blueprint ? (
+        <Image
+          source={blueprint}
+          style={styles.heroBlueprint}
+          contentFit="cover"
+          accessibilityLabel="Quadratic parabola and drafting blueprint background"
+        />
+      ) : null}
+      <View style={styles.heroContent}>
+        <Text style={styles.heroKicker}>{`Up next  ·  ${dueHeadline}`}</Text>
+        <Text style={[styles.heroTitle, isPhone && styles.heroTitlePhone]} numberOfLines={2}>
+          {item.title}
+        </Text>
+        <View style={[styles.heroActionRow, isPhone && styles.heroActionRowPhone]}>
+          <Text style={styles.heroSteps}>{`${doneSteps} of 4 steps complete`}</Text>
+          <StepDots done={doneSteps} total={4} light />
+          <Pressable style={styles.heroBtn} onPress={() => openAssignment(item)} accessibilityRole="button">
+            <Text style={styles.heroBtnText}>Resume work</Text>
+            <Icon name="arrowRight" size={14} color={INK} />
+          </Pressable>
+        </View>
+      </View>
+    </LinearGradient>
+  );
+}
+
+/** Image 1 Right Card: Project work with All projects → link, real photos, Team A/B/C pills & green milestone dots. */
+function ProjectWorkCard({ items, isPhone }: { items: readonly ProjectCardItem[]; isPhone: boolean }) {
   if (items.length === 0) return null;
   return (
     <View style={styles.card}>
-      <Text style={styles.cardHeading}>Project work</Text>
+      <View style={styles.cardHeadRow}>
+        <Text style={styles.cardHeading}>Project work</Text>
+        <Pressable style={styles.headLink} onPress={() => router.push('/learn/projects' as Href)} accessibilityRole="button">
+          <Text style={styles.headLinkText}>All projects</Text>
+          <Icon name="arrowRight" size={14} color={NAVY} />
+        </Pressable>
+      </View>
+
       <View style={styles.projList}>
         {items.slice(0, 3).map((p, idx) => (
           <Pressable
@@ -156,7 +180,7 @@ function ProjectWorkCard({ items, isPhone, isTablet }: { items: readonly Project
             onPress={p.onPress}
             accessibilityRole="button"
             accessibilityLabel={p.title}>
-            <View style={[styles.projThumbWrap, isTablet && styles.projThumbWrapTablet, isPhone && styles.projThumbWrapPhone]}>
+            <View style={[styles.projThumbWrap, isPhone && styles.projThumbWrapPhone]}>
               {p.photo ? (
                 <Image source={p.photo} style={styles.projThumb} contentFit="cover" accessibilityLabel={`${p.title} photo`} />
               ) : (
@@ -169,25 +193,17 @@ function ProjectWorkCard({ items, isPhone, isTablet }: { items: readonly Project
               <Text style={styles.projTitle} numberOfLines={1}>
                 {p.title}
               </Text>
-              <Text style={styles.projSub} numberOfLines={1}>
-                {p.sub}
-              </Text>
-              {p.badgeLabel ? <Text style={styles.projBadgeMeta}>{p.badgeLabel}</Text> : null}
-              <View style={styles.projTrack}>
-                <View style={[styles.projFill, { width: `${Math.max(8, Math.min(100, Math.round(p.progress * 100)))}%` }]} />
+              <View style={styles.teamPill}>
+                <Icon name="people" size={11} color={BODY} />
+                <Text style={styles.teamPillText}>{p.team}</Text>
               </View>
+              <Text style={styles.projMilestones}>{`Milestones: ${p.done} of ${p.total}`}</Text>
+              {p.extraLabel ? <Text style={styles.projMilestones}>{p.extraLabel}</Text> : null}
+              <StepDots done={p.done} total={p.total} />
             </View>
-            <Icon name="chevronRight" size={16} color={MUTED} />
           </Pressable>
         ))}
       </View>
-      <Pressable
-        style={styles.allProjBtn}
-        onPress={() => router.push('/learn/projects' as Href)}
-        accessibilityRole="button">
-        <Icon name="arrowRight" size={14} color={INK} />
-        <Text style={styles.allProjBtnText}>All projects</Text>
-      </Pressable>
     </View>
   );
 }
@@ -195,28 +211,31 @@ function ProjectWorkCard({ items, isPhone, isTablet }: { items: readonly Project
 interface SubjectCardItem {
   readonly key: string;
   readonly name: string;
+  readonly levelName: string;
+  readonly topics: number;
+  readonly resources: number;
   readonly detail: string;
   readonly onPress: () => void;
 }
 
+/** Image 1 Bottom Card: Activities & exercises in your subjects + Subject library → + 4-column cards. */
 function SubjectsSection({ items, isDesktop, isPhone }: { items: readonly SubjectCardItem[]; isDesktop: boolean; isPhone: boolean }) {
   if (items.length === 0) return null;
   const cols = isDesktop ? 4 : isPhone ? 1 : 2;
-  const cardWidth = cols === 4 ? '23.6%' : cols === 2 ? '48.6%' : '100%';
+  const cardWidth = cols === 4 ? '23.8%' : cols === 2 ? '48.8%' : '100%';
 
   return (
-    <View style={styles.subjectsSection}>
-      <View style={[styles.subjectsHead, isPhone && styles.subjectsHeadPhone]}>
-        <Text style={styles.sectionHeading}>Activities & exercises in your subjects</Text>
-        <Pressable
-          style={styles.outlineBtn}
-          onPress={() => router.push('/learn/subjects' as Href)}
-          accessibilityRole="button">
-          <Text style={styles.outlineBtnText}>Subject library</Text>
+    <View style={styles.card}>
+      <View style={styles.cardHeadRow}>
+        <Text style={styles.cardHeading}>Activities & exercises in your subjects</Text>
+        <Pressable style={styles.headLink} onPress={() => router.push('/learn/subjects' as Href)} accessibilityRole="button">
+          <Text style={styles.headLinkText}>Subject library</Text>
+          <Icon name="arrowRight" size={14} color={NAVY} />
         </Pressable>
       </View>
+
       <View style={styles.subjectsGrid}>
-        {items.map((sub) => {
+        {items.slice(0, 4).map((sub) => {
           const vis = subjectVisual(sub.name);
           return (
             <Pressable
@@ -224,16 +243,29 @@ function SubjectsSection({ items, isDesktop, isPhone }: { items: readonly Subjec
               style={[styles.subjectCard, { width: cardWidth as unknown as number }]}
               onPress={sub.onPress}
               accessibilityRole="button">
-              <View style={[styles.iconTile, { backgroundColor: BLUE_SOFT }]}>
-                <Icon name={vis.icon} size={17} color={NAVY} />
+              <View style={styles.subjectTop}>
+                <View style={[styles.iconTile, { backgroundColor: vis.bg }]}>
+                  <Icon name={vis.icon} size={18} color={vis.color} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.subjectName} numberOfLines={1}>
+                    {sub.name}
+                  </Text>
+                  <Text style={styles.subjectSub} numberOfLines={1}>
+                    {sub.detail}
+                  </Text>
+                </View>
+                <Icon name="chevronRight" size={15} color={MUTED} />
               </View>
-              <View style={styles.flex}>
-                <Text style={styles.subjectName} numberOfLines={1}>
-                  {sub.name}
-                </Text>
-                <Text style={styles.subjectDetail} numberOfLines={1}>
-                  {sub.detail}
-                </Text>
+              <View style={styles.subjectBottom}>
+                <View style={styles.subjectStat}>
+                  <Icon name="doc" size={13} color={MUTED} />
+                  <Text style={styles.subjectStatText}>{`${sub.topics} topics`}</Text>
+                </View>
+                <View style={styles.subjectStat}>
+                  <Icon name="layers" size={13} color={MUTED} />
+                  <Text style={styles.subjectStatText}>{`${sub.resources} resources`}</Text>
+                </View>
               </View>
             </Pressable>
           );
@@ -243,28 +275,59 @@ function SubjectsSection({ items, isDesktop, isPhone }: { items: readonly Subjec
   );
 }
 
+function StatusBadge({ w }: { w: WorkRow }) {
+  if (w.state === 'graded' && w.score !== undefined) {
+    return (
+      <View style={[styles.badgePill, styles.pillGreen]}>
+        <Icon name="award" size={12} color={GREEN_TEXT} />
+        <Text style={[styles.badgeText, styles.pillGreenText]}>{`${w.score}/${w.max}`}</Text>
+      </View>
+    );
+  }
+  if (w.state === 'submitted') {
+    return (
+      <View style={[styles.badgePill, styles.pillGreen]}>
+        <Icon name="check" size={12} color={GREEN_TEXT} />
+        <Text style={[styles.badgeText, styles.pillGreenText]}>Submitted</Text>
+      </View>
+    );
+  }
+  if (w.state === 'draft') {
+    return (
+      <View style={[styles.badgePill, styles.pillAmber]}>
+        <Icon name="edit" size={11} color={AMBER_TEXT} />
+        <Text style={[styles.badgeText, styles.pillAmberText]}>Draft</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.badgePill, styles.pillAmber]}>
+      <Icon name="clock" size={11} color={AMBER_TEXT} />
+      <Text style={[styles.badgeText, styles.pillAmberText]}>Due</Text>
+    </View>
+  );
+}
+
 function AssignmentsHub({
   rows,
   projects,
   subjects,
-  heroDiagram,
+  heroBlueprint,
   loading,
   errorMessage,
 }: {
   rows: readonly WorkRow[];
   projects: readonly ProjectCardItem[];
   subjects: readonly SubjectCardItem[];
-  heroDiagram?: Picture;
+  heroBlueprint?: Picture;
   loading?: boolean;
   errorMessage?: string;
 }) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 1020;
   const isPhone = width < 640;
-  const isTablet = !isDesktop && !isPhone;
 
   const [filter, setFilter] = useState<FilterKey>('all');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
   const [subjectFilter, setSubjectFilter] = useState<string>('All');
@@ -295,53 +358,38 @@ function AssignmentsHub({
   return (
     <PageScroll style={styles.page} contentContainerStyle={[styles.scroll, isPhone && styles.scrollPhone]}>
       <View style={styles.container}>
-        {/* Header Row */}
-        <View style={styles.topRow}>
+        {/* Top Row: Assignments + inline search input + Filter button (Image 1) */}
+        <View style={[styles.topRow, isPhone && styles.topRowPhone]}>
           <Text style={[styles.pageTitle, isPhone && styles.pageTitlePhone]} {...PAGE_TITLE}>
             Assignments
           </Text>
-          <View style={styles.topActions}>
+          <View style={[styles.topControls, isPhone && styles.topControlsPhone]}>
+            <View style={[styles.searchBox, isPhone && styles.searchBoxPhone]}>
+              <Icon name="search" size={15} color={MUTED} />
+              <TextInput
+                style={styles.searchInput}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search assignments, topics or subjects..."
+                placeholderTextColor={MUTED}
+                accessibilityLabel="Search assignments input"
+              />
+              {query ? (
+                <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search">
+                  <Icon name="close" size={14} color={MUTED} />
+                </Pressable>
+              ) : null}
+            </View>
             <Pressable
-              style={[styles.topActionBtn, searchOpen && styles.topActionBtnActive]}
-              onPress={() => {
-                setSearchOpen((v) => !v);
-                if (searchOpen) setQuery('');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Search assignments">
-              <Icon name="search" size={14} color={INK} />
-              <Text style={styles.topActionText}>Search</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.topActionBtn, (filterOpen || subjectFilter !== 'All') && styles.topActionBtnActive]}
+              style={[styles.filterBtn, (filterOpen || subjectFilter !== 'All') && styles.filterBtnActive]}
               onPress={() => setFilterOpen((v) => !v)}
               accessibilityRole="button"
               accessibilityLabel="Filter assignments">
               <Icon name="filter" size={14} color={INK} />
-              <Text style={styles.topActionText}>{subjectFilter === 'All' ? 'Filter' : subjectFilter}</Text>
+              <Text style={styles.filterBtnText}>{subjectFilter === 'All' ? 'Filter' : subjectFilter}</Text>
             </Pressable>
           </View>
         </View>
-
-        {searchOpen ? (
-          <View style={styles.searchBar}>
-            <Icon name="search" size={15} color={MUTED} />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search assignments by title, subject or topic..."
-              placeholderTextColor={MUTED}
-              autoFocus
-              accessibilityLabel="Search assignments input"
-            />
-            {query ? (
-              <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search">
-                <Icon name="close" size={15} color={MUTED} />
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
 
         {filterOpen ? (
           <View style={styles.subjectFilterBar}>
@@ -364,32 +412,29 @@ function AssignmentsHub({
         {loading ? <Loading label="Loading your assignments" /> : null}
         {errorMessage ? <ErrorText message={errorMessage} /> : null}
 
-        {/* UP NEXT Hero Banner */}
-        {upNext ? <UpNextBanner item={upNext} diagram={heroDiagram} isPhone={isPhone} /> : null}
+        {/* Up Next Blueprint Hero Banner */}
+        {upNext ? <UpNextBanner item={upNext} blueprint={heroBlueprint} isPhone={isPhone} /> : null}
 
-        {/* Main 2-Column Content (Assignments List + Project Work) */}
+        {/* 2-Column Main Row: Assignments List + Project Work */}
         <View style={[styles.mainGrid, isDesktop && styles.mainGridDesktop]}>
           <View style={[styles.card, isDesktop && styles.listCol]}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               style={styles.tabsScroll}
-              contentContainerStyle={[styles.tabsRow, isPhone && styles.tabsRowPhone]}
+              contentContainerStyle={styles.tabsRow}
               accessibilityRole="tablist">
               {FILTERS.map((f) => {
                 const active = filter === f.value;
-                const label = f.value === 'all' ? `${f.label} ${rows.length}` : f.label;
+                const label = f.value === 'all' ? `${f.label}  ${rows.length}` : f.label;
                 return (
                   <Pressable
                     key={f.value}
-                    style={[styles.tabBtn, active && styles.tabBtnActive]}
+                    style={[styles.tabPill, active && styles.tabPillActive]}
                     onPress={() => setFilter(f.value)}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: active }}>
-                    <Text style={[styles.tabText, isPhone && styles.tabTextPhone, active && styles.tabTextActive]}>
-                      {label}
-                    </Text>
-                    {active ? <View style={styles.tabLine} /> : null}
+                    <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -403,8 +448,6 @@ function AssignmentsHub({
               <View style={styles.rowsWrap}>
                 {shown.map((w, idx) => {
                   const vis = subjectVisual(w.subject);
-                  const isGreen = w.state === 'submitted' || w.state === 'graded';
-                  const pillLabel = w.state === 'graded' && w.score !== undefined ? `${w.score}/${w.max}` : BADGE_LABEL[w.state];
                   return (
                     <Pressable
                       key={w.id}
@@ -413,24 +456,33 @@ function AssignmentsHub({
                       accessibilityRole="button"
                       accessibilityLabel={w.title}>
                       <View style={[styles.iconTile, { backgroundColor: vis.bg }]}>
-                        <Icon name={vis.icon} size={17} color={vis.color} />
+                        <Icon name={vis.icon} size={18} color={vis.color} />
                       </View>
                       <View style={styles.assignInfo}>
                         <Text style={styles.assignTitle} numberOfLines={1}>
                           {w.title}
                         </Text>
-                        <Text style={styles.assignSubject} numberOfLines={2}>
+                        <Text style={styles.assignSubject} numberOfLines={1}>
                           {w.subject}
                         </Text>
-                        <Text style={styles.assignDue}>{w.due}</Text>
+                        {isPhone ? (
+                          <View style={styles.dueInlinePhone}>
+                            <Icon name="calendar" size={12} color={MUTED} />
+                            <Text style={styles.dueDateText}>{w.due}</Text>
+                          </View>
+                        ) : null}
                       </View>
-                      <View style={styles.assignRight}>
-                        <View style={[styles.statusPill, isGreen ? styles.pillGreen : styles.pillAmber]}>
-                          <Text style={[styles.statusPillText, isGreen ? styles.pillGreenText : styles.pillAmberText]}>
-                            {pillLabel}
+                      {!isPhone ? (
+                        <View style={styles.dueCol}>
+                          <Icon name="calendar" size={13} color={MUTED} />
+                          <Text style={styles.dueDateText} numberOfLines={1}>
+                            {w.due}
                           </Text>
                         </View>
-                        <Icon name="chevronRight" size={16} color={MUTED} />
+                      ) : null}
+                      <View style={styles.assignRight}>
+                        <StatusBadge w={w} />
+                        <Icon name="chevronRight" size={15} color={MUTED} />
                       </View>
                     </Pressable>
                   );
@@ -441,19 +493,19 @@ function AssignmentsHub({
 
           {projects.length > 0 ? (
             <View style={isDesktop ? styles.projCol : undefined}>
-              <ProjectWorkCard items={projects} isPhone={isPhone} isTablet={isTablet} />
+              <ProjectWorkCard items={projects} isPhone={isPhone} />
             </View>
           ) : null}
         </View>
 
-        {/* Bottom Subjects Grid */}
+        {/* Bottom Card: Activities & exercises in your subjects */}
         <SubjectsSection items={subjects} isDesktop={isDesktop} isPhone={isPhone} />
       </View>
     </PageScroll>
   );
 }
 
-/** The live Assignments Hub backed by Go APIs (/learner/work, /learner/projects, /learner/project-board, /learner/subjects). */
+/** Live Assignments Hub backed by Go APIs (/learner/work, /learner/projects, /learner/project-board, /learner/subjects). */
 function LiveAssignments() {
   const work = useLearnerWork();
   const subjectProjects = useLearnerProjects();
@@ -461,39 +513,36 @@ function LiveAssignments() {
   const library = useSubjectLibrary();
 
   const projects = useMemo<ProjectCardItem[]>(() => {
-    const subjRows = subjectProjects.data ?? [];
-    if (subjRows.length > 0) {
-      return subjRows.slice(0, 3).map((p) => {
-        const badge = teamBadge(p.team_status);
-        const total = Math.max(1, p.milestones || 4);
-        const done = Math.min(total, p.handed_in || 0);
-        return {
-          id: `${p.subject_key}-${p.id}`,
-          title: p.title,
-          sub: `${p.subject_name} · ${projectLine(p)}`,
-          progress: done / total,
-          photo: learnerAssetSource('/api/v1/site/assets/learner/project-school-nursery.jpg'),
-          badgeLabel: badge?.label,
-          onPress: () =>
-            router.push({
-              pathname: '/learn/subjects/[key]',
-              params: { key: p.subject_key, tab: 'projects', project: String(p.id) },
-            }),
-        };
-      });
-    }
     const boardRows = projectBoard.data?.projects ?? [];
-    return boardRows.slice(0, 3).map((p) => {
-      const done = p.milestones_done ?? Math.round((p.progress || 0) * 4);
-      const total = p.milestones_total || 4;
-      const teamPrefix = p.team ? `${p.team} · ` : '';
-      return {
+    if (boardRows.length > 0) {
+      return boardRows.slice(0, 3).map((p, idx) => ({
         id: p.id,
         title: p.title,
-        sub: `${teamPrefix}${done} of ${total} milestones`,
-        progress: p.progress || done / Math.max(1, total),
+        team: p.team || `Team ${String.fromCharCode(65 + idx)}`,
+        done: p.milestones_done ?? Math.round((p.progress || 0) * 3),
+        total: p.milestones_total || 3,
         photo: learnerAssetSource(p.thumb),
         onPress: () => router.push('/learn/projects' as Href),
+      }));
+    }
+    const subjRows = subjectProjects.data ?? [];
+    return subjRows.slice(0, 3).map((p, idx) => {
+      const badge = teamBadge(p.team_status);
+      const total = Math.max(1, p.milestones || 3);
+      const done = Math.min(total, p.handed_in || 0);
+      return {
+        id: `${p.subject_key}-${p.id}`,
+        title: p.title,
+        team: `Team ${String.fromCharCode(65 + idx)}`,
+        done,
+        total,
+        extraLabel: badge?.label,
+        photo: learnerAssetSource('/api/v1/site/assets/learner/project-water-filter.jpg'),
+        onPress: () =>
+          router.push({
+            pathname: '/learn/subjects/[key]',
+            params: { key: p.subject_key, tab: 'projects', project: String(p.id) },
+          }),
       };
     });
   }, [subjectProjects.data, projectBoard.data]);
@@ -503,6 +552,9 @@ function LiveAssignments() {
     return list.map((sub) => ({
       key: sub.key,
       name: sub.name,
+      levelName: sub.level.name,
+      topics: sub.topics,
+      resources: sub.resources,
       detail: `${sub.level.name} · ${sub.topics} topics · ${sub.resources} resources`,
       onPress: () => router.push({ pathname: '/learn/subjects/[key]', params: { key: sub.key } }),
     }));
@@ -524,7 +576,7 @@ function LiveAssignments() {
         rows={work.data ?? []}
         projects={projects}
         subjects={subjects}
-        heroDiagram={learnerAssetSource('/api/v1/site/assets/learner/work-garden-diagram.png')}
+        heroBlueprint={learnerAssetSource('/api/v1/site/assets/learner/assign-hero-blueprint.png')}
         loading={work.isPending && !work.data}
         errorMessage={work.error?.message}
       />
@@ -536,25 +588,22 @@ function DesignAssignments() {
   const m = mockData()!;
   const projects = useMemo<ProjectCardItem[]>(
     () =>
-      m.learner.projectsPage.projects.slice(0, 3).map((p) => {
-        const done = p.milestonesDone ?? Math.round(p.progress * 4);
-        const total = p.milestonesTotal ?? 4;
-        return {
-          id: p.id,
-          title: p.title,
-          sub: `${p.team ? `${p.team} · ` : ''}${done} of ${total} milestones`,
-          progress: p.progress,
-          photo: p.thumb,
-          onPress: () => router.push('/learn/projects' as Href),
-        };
-      }),
+      m.learner.projectsPage.projects.slice(0, 3).map((p, idx) => ({
+        id: p.id,
+        title: p.title,
+        team: p.team || `Team ${String.fromCharCode(65 + idx)}`,
+        done: p.milestonesDone ?? Math.round(p.progress * 3),
+        total: p.milestonesTotal ?? 3,
+        photo: p.thumb,
+        onPress: () => router.push('/learn/projects' as Href),
+      })),
     [m],
   );
   const subjects: SubjectCardItem[] = [
-    { key: 'maths', name: 'Mathematics', detail: 'S3 · 14 topics · 46 resources', onPress: () => router.push('/learn/subjects' as Href) },
-    { key: 'bio', name: 'Biology', detail: 'S3 · 13 topics · 41 resources', onPress: () => router.push('/learn/subjects' as Href) },
-    { key: 'eng', name: 'English', detail: 'S3 · 12 topics · 36 resources', onPress: () => router.push('/learn/subjects' as Href) },
-    { key: 'geo', name: 'Geography', detail: 'S3 · 11 topics · 31 resources', onPress: () => router.push('/learn/subjects' as Href) },
+    { key: 'maths', name: 'Mathematics', levelName: 'S3', topics: 14, resources: 42, detail: 'S3 · Quadratic equations', onPress: () => router.push('/learn/subjects' as Href) },
+    { key: 'bio', name: 'Biology', levelName: 'S3', topics: 13, resources: 36, detail: 'S3 · Cell division', onPress: () => router.push('/learn/subjects' as Href) },
+    { key: 'eng', name: 'English', levelName: 'S3', topics: 12, resources: 28, detail: 'S3 · Argument and persuasion', onPress: () => router.push('/learn/subjects' as Href) },
+    { key: 'geo', name: 'Geography', levelName: 'S3', topics: 11, resources: 30, detail: 'S3 · Weather and climate', onPress: () => router.push('/learn/subjects' as Href) },
   ];
 
   return (
@@ -562,12 +611,12 @@ function DesignAssignments() {
       rows={m.learner.assignments as readonly WorkRow[]}
       projects={projects}
       subjects={subjects}
-      heroDiagram={m.learner.assignmentWork.diagram}
+      heroBlueprint={m.learner.assignmentWork.heroBlueprint}
     />
   );
 }
 
-/** Learner Assignments Hub (approved Maple-Assignments Screen 1 across 1440 / 834 / 390px). */
+/** Learner Assignments Hub matching authoritative reference Image 1. */
 export default function AssignmentsScreen() {
   const design = useMemo(() => mockData() != null, []);
   return design ? <DesignAssignments /> : <LiveAssignments />;
@@ -576,217 +625,179 @@ export default function AssignmentsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   page: { flex: 1, backgroundColor: PAGE_BG },
-  scroll: { alignItems: 'center', paddingVertical: 20, paddingHorizontal: 24, paddingBottom: 48 },
-  scrollPhone: { paddingVertical: 14, paddingHorizontal: 14, paddingBottom: 36 },
-  container: { width: '100%', maxWidth: 1240, gap: 18 },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  pageTitle: { fontSize: 27, fontWeight: '800', color: INK, letterSpacing: -0.5 },
+  scroll: { alignItems: 'center', paddingVertical: 18, paddingHorizontal: 22, paddingBottom: 48 },
+  scrollPhone: { paddingVertical: 12, paddingHorizontal: 14, paddingBottom: 36 },
+  container: { width: '100%', maxWidth: 1340, gap: 16 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
+  topRowPhone: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  pageTitle: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.6 },
   pageTitlePhone: { fontSize: 23 },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  topActionBtn: {
+  topControls: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  topControlsPhone: { width: '100%' },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    width: 310,
+    height: 38,
+    paddingHorizontal: 12,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: '#D0DCEB',
+    backgroundColor: '#FFFFFF',
+  },
+  searchBoxPhone: { flex: 1, width: undefined },
+  searchInput: { flex: 1, fontSize: 13, color: INK },
+  filterBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    height: 36,
+    height: 38,
     paddingHorizontal: 14,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: '#D6E0EC',
+    borderColor: '#D0DCEB',
     backgroundColor: '#FFFFFF',
   },
-  topActionBtnActive: { borderColor: NAVY, backgroundColor: '#EEF4FA' },
-  topActionText: { fontSize: 13, fontWeight: '600', color: INK },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 42,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#C5D5E8',
-    backgroundColor: '#FFFFFF',
-  },
-  searchInput: { flex: 1, fontSize: 13.5, color: INK },
+  filterBtnActive: { borderColor: NAVY, backgroundColor: BLUE_SOFT },
+  filterBtnText: { fontSize: 13, fontWeight: '600', color: INK },
   subjectFilterBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filterPill: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 99,
     borderWidth: 1,
-    borderColor: '#D6E0EC',
+    borderColor: '#D0DCEB',
     backgroundColor: '#FFFFFF',
   },
   filterPillActive: { backgroundColor: NAVY, borderColor: NAVY },
   filterPillText: { fontSize: 12.5, fontWeight: '600', color: BODY },
   filterPillTextActive: { color: '#FFFFFF' },
   hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 22,
+    borderRadius: 14,
     paddingHorizontal: 26,
     paddingVertical: 22,
-    borderRadius: 15,
-    backgroundColor: NAVY,
-  },
-  heroPhone: { flexDirection: 'column', alignItems: 'stretch', padding: 20, gap: 12 },
-  heroLeft: { flex: 1, gap: 6 },
-  heroKicker: { fontSize: 11, fontWeight: '700', letterSpacing: 0.9, color: '#A9C0DC' },
-  heroTitle: { fontSize: 24, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.4 },
-  heroTitlePhone: { fontSize: 21 },
-  heroSub: { fontSize: 13.5, color: '#D4E1F0', fontWeight: '500', marginTop: 2 },
-  heroTrack: {
-    marginTop: 8,
-    maxWidth: 320,
-    height: 5,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255,255,255,0.22)',
     overflow: 'hidden',
-  },
-  heroFill: { height: '100%', borderRadius: 99, backgroundColor: TEAL },
-  heroDiagramBox: {
-    width: 196,
-    height: 104,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    padding: 6,
-    alignItems: 'center',
+    position: 'relative',
+    minHeight: 134,
     justifyContent: 'center',
   },
-  heroDiagramImg: { width: '100%', height: '100%' },
+  heroPhone: { padding: 18, minHeight: 0 },
+  heroBlueprint: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 620,
+    height: '100%',
+    opacity: 0.95,
+  },
+  heroContent: { gap: 6, zIndex: 2, maxWidth: 620 },
+  heroKicker: { fontSize: 13, fontWeight: '600', color: '#D3E2F4' },
+  heroTitle: { fontSize: 26, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.4 },
+  heroTitlePhone: { fontSize: 21 },
+  heroActionRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 6 },
+  heroActionRowPhone: { gap: 10 },
+  heroSteps: { fontSize: 13, fontWeight: '500', color: '#DCE8F7' },
   heroBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 40,
-    paddingHorizontal: 18,
-    borderRadius: 9,
-    backgroundColor: '#FFFFFF',
-  },
-  heroBtnPhone: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 38,
+    height: 36,
     paddingHorizontal: 16,
-    borderRadius: 9,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
   },
-  heroBtnText: { fontSize: 13.5, fontWeight: '700', color: INK },
-  mainGrid: { gap: 18 },
+  heroBtnText: { fontSize: 13, fontWeight: '700', color: INK },
+  dotsRow: { flexDirection: 'row', alignItems: 'center' },
+  dotCircle: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  dotLightDone: { backgroundColor: '#FFFFFF' },
+  dotLightOpen: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.75)', backgroundColor: 'transparent' },
+  dotGreenDone: { backgroundColor: GREEN },
+  dotGreenOpen: { borderWidth: 1.5, borderColor: '#B8C6D6', backgroundColor: '#FFFFFF' },
+  dotLine: { width: 22, height: 2 },
+  dotLineLight: { backgroundColor: 'rgba(255,255,255,0.65)' },
+  dotLineGreen: { backgroundColor: GREEN },
+  dotLineMuted: { backgroundColor: '#CBD6E2' },
+  mainGrid: { gap: 16 },
   mainGridDesktop: { flexDirection: 'row', alignItems: 'flex-start' },
-  listCol: { flex: 1.55, minWidth: 0 },
+  listCol: { flex: 1.5, minWidth: 0 },
   projCol: { flex: 1, minWidth: 0 },
   card: {
-    padding: 20,
-    borderRadius: 15,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-  cardHeading: { fontSize: 17, fontWeight: '800', color: INK, letterSpacing: -0.2, marginBottom: 14 },
-  tabsScroll: {
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-    marginBottom: 4,
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 18,
-  },
-  tabsRowPhone: { gap: 14 },
-  tabBtn: { paddingBottom: 11, position: 'relative' },
-  tabBtnActive: {},
-  tabText: { fontSize: 13.5, fontWeight: '600', color: MUTED },
-  tabTextPhone: { fontSize: 12.5 },
-  tabTextActive: { color: INK, fontWeight: '700' },
-  tabLine: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 2.5, backgroundColor: NAVY, borderRadius: 2 },
-  emptyWrap: { paddingVertical: 20 },
-  rowsWrap: { marginTop: 4 },
-  assignRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
-  },
-  rowDivider: { borderTopWidth: 1, borderTopColor: '#EDF2F7' },
-  iconTile: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  assignInfo: { flex: 1, gap: 2, minWidth: 0 },
-  assignTitle: { fontSize: 14.5, fontWeight: '700', color: INK },
-  assignSubject: { fontSize: 12.5, color: BODY },
-  assignDue: { fontSize: 12, color: MUTED, marginTop: 1 },
-  assignRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 7 },
-  pillAmber: { backgroundColor: AMBER_SOFT },
-  pillGreen: { backgroundColor: TEAL_SOFT },
-  statusPillText: { fontSize: 12, fontWeight: '700' },
-  pillAmberText: { color: AMBER_TEXT },
-  pillGreenText: { color: TEAL_TEXT },
-  projList: { gap: 0 },
-  projRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13 },
-  projThumbWrap: { width: 108, height: 64, borderRadius: 9, overflow: 'hidden', backgroundColor: '#EDF2F7' },
-  projThumbWrapTablet: { width: 132, height: 68 },
-  projThumbWrapPhone: { width: 88, height: 58 },
-  projThumb: { width: '100%', height: '100%' },
-  projThumbFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: BLUE_SOFT },
-  projBody: { flex: 1, gap: 3, minWidth: 0 },
-  projTitle: { fontSize: 14, fontWeight: '700', color: INK },
-  projSub: { fontSize: 12, color: MUTED },
-  projBadgeMeta: { fontSize: 11.5, fontWeight: '600', color: TEAL_TEXT },
-  projTrack: { marginTop: 5, height: 4.5, borderRadius: 99, backgroundColor: '#E6EDF5', overflow: 'hidden' },
-  projFill: { height: '100%', borderRadius: 99, backgroundColor: TEAL },
-  allProjBtn: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: '#D6E0EC',
-    backgroundColor: '#FFFFFF',
-  },
-  allProjBtnText: { fontSize: 13, fontWeight: '600', color: INK },
-  subjectsSection: { gap: 12, marginTop: 4 },
-  subjectsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  subjectsHeadPhone: { flexDirection: 'column', alignItems: 'flex-start', gap: 10 },
-  sectionHeading: { fontSize: 17, fontWeight: '800', color: INK, letterSpacing: -0.2 },
-  outlineBtn: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: '#D6E0EC',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  outlineBtnText: { fontSize: 13, fontWeight: '600', color: INK },
-  subjectsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  subjectCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 16,
+    padding: 18,
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: BORDER,
   },
-  subjectName: { fontSize: 14, fontWeight: '700', color: INK },
-  subjectDetail: { fontSize: 12, color: MUTED, marginTop: 2 },
+  cardHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 },
+  cardHeading: { fontSize: 18, fontWeight: '800', color: INK, letterSpacing: -0.2 },
+  headLink: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headLinkText: { fontSize: 13.5, fontWeight: '700', color: NAVY },
+  tabsScroll: { borderBottomWidth: 1, borderBottomColor: '#E8EFF6', paddingBottom: 12, marginBottom: 4 },
+  tabsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tabPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: 'transparent',
+  },
+  tabPillActive: { backgroundColor: NAVY },
+  tabText: { fontSize: 13.5, fontWeight: '600', color: BODY },
+  tabTextActive: { color: '#FFFFFF', fontWeight: '700' },
+  emptyWrap: { paddingVertical: 20 },
+  rowsWrap: { marginTop: 2 },
+  assignRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13 },
+  rowDivider: { borderTopWidth: 1, borderTopColor: '#EDF2F7' },
+  iconTile: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  assignInfo: { flex: 1, gap: 2, minWidth: 0 },
+  assignTitle: { fontSize: 14.5, fontWeight: '700', color: INK },
+  assignSubject: { fontSize: 12.5, color: BODY },
+  dueCol: { flexDirection: 'row', alignItems: 'center', gap: 6, width: 146 },
+  dueInlinePhone: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  dueDateText: { fontSize: 12.5, color: BODY, fontWeight: '500' },
+  assignRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  badgePill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
+  pillAmber: { backgroundColor: AMBER_SOFT },
+  pillGreen: { backgroundColor: GREEN_SOFT },
+  badgeText: { fontSize: 12, fontWeight: '700' },
+  pillAmberText: { color: AMBER_TEXT },
+  pillGreenText: { color: GREEN_TEXT },
+  projList: { gap: 0 },
+  projRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
+  projThumbWrap: { width: 136, height: 88, borderRadius: 10, overflow: 'hidden', backgroundColor: '#EDF2F7' },
+  projThumbWrapPhone: { width: 96, height: 68 },
+  projThumb: { width: '100%', height: '100%' },
+  projThumbFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: BLUE_SOFT },
+  projBody: { flex: 1, gap: 5, minWidth: 0 },
+  projTitle: { fontSize: 14.5, fontWeight: '800', color: INK },
+  teamPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: '#EDF2F8',
+  },
+  teamPillText: { fontSize: 11.5, fontWeight: '700', color: BODY },
+  projMilestones: { fontSize: 12, color: BODY, fontWeight: '500' },
+  subjectsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  subjectCard: {
+    padding: 14,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: '#FAFBFD',
+    gap: 10,
+  },
+  subjectTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  subjectName: { fontSize: 14.5, fontWeight: '700', color: INK },
+  subjectSub: { fontSize: 12, color: MUTED, marginTop: 1 },
+  subjectBottom: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#EDF2F7' },
+  subjectStat: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  subjectStatText: { fontSize: 12, color: BODY, fontWeight: '500' },
   setupBanner: {
     flexDirection: 'row',
     alignItems: 'center',

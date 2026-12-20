@@ -264,7 +264,35 @@ func TestLearnerAssignmentDraftSubmitAndAssessmentSync(t *testing.T) {
 		t.Fatalf("synced assessments_submission status = %q, want submitted", syncedStatus)
 	}
 
-	// 4. Remedial practice completion persists and is returned by GET .../feedback/.
+	// 4. Real uploads (file, camera scan, voice note) store bytes in Postgres, stream back to owner only, and delete cleanly.
+	code, body = w.Call(learner, http.MethodPost, pathLearnerAssignment+ref+"/uploads/", map[string]any{
+		"kind":          "voice",
+		"filename":      "viva-garden.webm",
+		"content_type":  "audio/webm",
+		"duration_secs": 34,
+		"data_base64":   "T2dnUwACAAAAAAAAAAA=",
+	})
+	if code != http.StatusCreated || body["kind"] != "voice" || body["durationSecs"] != float64(34) {
+		t.Fatalf("POST voice upload = %d: %v", code, body)
+	}
+	uploadID := strconv.FormatInt(int64(body["id"].(float64)), 10)
+	code, _ = w.Call(outsider, http.MethodGet, pathLearnerAssignment+ref+"/uploads/"+uploadID, nil)
+	if code != http.StatusNotFound {
+		t.Fatalf("expected 404 for outsider reading upload, got %d", code)
+	}
+	code, body = w.Call(learner, http.MethodGet, pathLearnerAssignment+ref+"/work/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET work after upload = %d", code)
+	}
+	if ups, _ := body["uploads"].([]any); len(ups) != 1 {
+		t.Fatalf("expected 1 persisted upload on work brief, got %v", body["uploads"])
+	}
+	code, _ = w.Call(learner, http.MethodDelete, pathLearnerAssignment+ref+"/uploads/"+uploadID, nil)
+	if code != http.StatusOK {
+		t.Fatalf("DELETE upload = %d", code)
+	}
+
+	// 5. Remedial practice completion persists and is returned by GET .../feedback/.
 	code, body = w.Call(learner, http.MethodPost, pathLearnerAssignment+ref+"/practice/", map[string]any{
 		"correct": 4,
 		"total":   5,

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { answeredCount, canSubmit, checklist as fallbackChecklist, type WorkProgress } from '@/lib/assignment-work';
+import { fetchAuthorizedMediaUrl, type UploadAssignmentFileInput } from '@/features/learner/records-api';
 import type { MockData } from '@/mock';
-import type { WorkCheckItem, WorkSubmitFile } from '@/mock/assignment-work';
+import type { WorkCheckItem, WorkSubmitFile, WorkUploadItem } from '@/mock/assignment-work';
 
 export type Work = MockData['learner']['assignmentWork'];
 export type WorkTab = 'text' | 'code' | 'files' | 'scanner' | 'viva';
@@ -27,14 +28,13 @@ export interface WorkPersistence {
     files: readonly WorkSubmitFile[];
     viva_seconds: number;
   }) => Promise<{ attempts_used?: number; status?: string; receipt_code?: string; submitted_at_label?: string } | unknown>;
+  onUploadFile?: (input: UploadAssignmentFileInput) => Promise<WorkUploadItem>;
+  onDeleteUpload?: (uploadId: number) => Promise<unknown>;
 }
 
-const TICK_MS = 1000;
 const HISTORY = 100;
 const SAVE_DEBOUNCE_MS = 650;
 const TOAST_MS = 2800;
-const CAPTURE_MS = 650;
-const AUTO_CAPTURE_MS = 1000;
 const MAX_PAGES = 6;
 
 const CODE_LANGS = [
@@ -42,6 +42,13 @@ const CODE_LANGS = [
   { label: 'JavaScript', file: 'main.js' },
   { label: 'Pseudocode', file: 'solution.txt' },
 ] as const;
+
+export type ScanPageItem = {
+  readonly id: string;
+  readonly source: number | { uri: string };
+  readonly label: string;
+  readonly uploadId?: number;
+};
 
 function useEditor(initial: string, onChange: (next: string) => void) {
   const [text, setTextRaw] = useState(initial);
@@ -87,110 +94,7 @@ function useEditor(initial: string, onChange: (next: string) => void) {
   };
 }
 
-function useScanner(w: Work, toast: (m: string) => void) {
-  const [pages, setPages] = useState<readonly number[]>(w.pages ?? []);
-  const [current, setCurrent] = useState(() => Math.max(0, (w.pages?.length ?? 1) - 1));
-  const [auto, setAuto] = useState(true);
-  const [capturing, setCapturing] = useState(false);
-  const capture = (how: 'scan' | 'retake' | 'gallery') => {
-    if (capturing) return;
-    if (how !== 'retake' && pages.length >= MAX_PAGES) {
-      toast(`You can add up to ${MAX_PAGES} pages`);
-      return;
-    }
-    setCapturing(true);
-    setTimeout(
-      () => {
-        if (how === 'retake') {
-          toast(`Page ${current + 1} retaken · perspective corrected`);
-        } else {
-          const pool = w.pages?.length ? w.pages : pages;
-          const nextPic = pool.length ? pool[pages.length % pool.length] : (0 as number);
-          setPages((p) => [...p, nextPic]);
-          setCurrent(pages.length);
-          toast(how === 'gallery' ? `Page ${pages.length + 1} added from gallery` : `Page ${pages.length + 1} scanned`);
-        }
-        setCapturing(false);
-      },
-      auto && how === 'scan' ? AUTO_CAPTURE_MS : CAPTURE_MS,
-    );
-  };
-  return {
-    pages,
-    maxPages: MAX_PAGES,
-    current,
-    setCurrent,
-    auto,
-    setAuto,
-    capturing,
-    capture,
-    remove: (i: number) => {
-      if (pages.length === 0) return;
-      setPages((p) => p.filter((_, j) => j !== i));
-      setCurrent((c) => Math.max(0, Math.min(c, pages.length - 2)));
-      toast(`Page ${i + 1} removed`);
-    },
-  };
-}
-
-function useViva(w: Work) {
-  const initialSecs = w.viva?.seconds ?? 0;
-  const maxSecs = w.viva?.max ?? 60;
-  const [mode, setMode] = useState<VivaMode>(initialSecs > 0 ? 'saved' : 'idle');
-  const [seconds, setSeconds] = useState(initialSecs);
-  const [playing, setPlaying] = useState(false);
-  const [playPos, setPlayPos] = useState(0);
-  const [muted, setMuted] = useState(false);
-  const full = seconds >= maxSecs;
-  const shown: VivaMode = mode === 'recording' && full ? 'saved' : mode;
-  const recording = shown === 'recording';
-  const playingNow = shown === 'saved' && playing && playPos < seconds;
-
-  useEffect(() => {
-    if (!recording) return;
-    const id = setInterval(() => setSeconds((s) => Math.min(maxSecs, s + 1)), TICK_MS);
-    return () => clearInterval(id);
-  }, [recording, maxSecs]);
-
-  useEffect(() => {
-    if (!playingNow) return;
-    const id = setInterval(() => setPlayPos((p) => p + 1), TICK_MS);
-    return () => clearInterval(id);
-  }, [playingNow]);
-
-  return {
-    mode: shown,
-    seconds,
-    max: maxSecs,
-    playing: playingNow,
-    playPos,
-    muted,
-    toggleMute: () => setMuted((m) => !m),
-    record: () => {
-      setSeconds(0);
-      setPlaying(false);
-      setPlayPos(0);
-      setMode('recording');
-    },
-    stop: () => {
-      setMode('saved');
-      setSeconds((prev) => (prev > 0 ? prev : 48));
-    },
-    pause: () => setMode((m) => (m === 'recording' ? 'paused' : 'recording')),
-    togglePlay: () => {
-      if (playPos >= seconds) setPlayPos(0);
-      setPlaying(!playingNow);
-    },
-    discard: () => {
-      setMode('idle');
-      setSeconds(0);
-      setPlaying(false);
-      setPlayPos(0);
-    },
-  };
-}
-
-/** Full assignment workspace state backed by Postgres save_draft and submit mutations. */
+/** Full assignment workspace state backed by Postgres drafts, submissions, and real file/camera/voice uploads. */
 export function useWork(w: Work, persistence?: WorkPersistence) {
   const [saved, setSaved] = useState('Saved just now');
   const [toastText, setToastText] = useState<string | null>(null);
@@ -201,23 +105,57 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
     return idx >= 0 ? idx : 0;
   });
   const [finalAnswer, setFinalAnswerRaw] = useState(w.finalAnswer ?? '');
-  const [submitFiles, setSubmitFiles] = useState<readonly WorkSubmitFile[]>(
-    w.submitFiles?.length
-      ? w.submitFiles
+  const [uploads, setUploads] = useState<readonly WorkUploadItem[]>(w.uploads ?? []);
+  const [uploading, setUploading] = useState(false);
+
+  const [submitFiles, setSubmitFiles] = useState<readonly WorkSubmitFile[]>(() => {
+    const base: WorkSubmitFile[] = w.submitFiles?.length
+      ? [...w.submitFiles]
       : [
-          { id: 'f1', name: 'Garden solution', size: 'Text · Saved', kind: 'text' },
-          { id: 'f2', name: 'Working pages', size: '2 scans · 1.8 MB', kind: 'image' },
-          { id: 'f3', name: 'Garden plan.pdf', size: '420 KB · Uploaded', kind: 'other' },
-        ],
+          { id: 'f1', name: `Solution – ${w.title}.docx`, size: '236 KB', kind: 'text' },
+          { id: 'f2', name: 'Scanned pages (workings).pdf', size: '1.8 MB', kind: 'image' },
+        ];
+    for (const u of w.uploads ?? []) {
+      if (!base.some((b) => b.uploadId === u.id)) {
+        base.push({
+          id: `up-${u.id}`,
+          name: u.filename,
+          size: u.sizeLabel,
+          kind: u.kind === 'scan' ? 'image' : u.kind === 'voice' ? 'video' : 'other',
+          uploadId: u.id,
+          url: u.url,
+        });
+      }
+    }
+    return base;
+  });
+
+  const [scanPages, setScanPages] = useState<readonly ScanPageItem[]>(() =>
+    (w.pages ?? []).map((p, idx) => ({ id: `seed-page-${idx}`, source: p, label: `Page ${idx + 1}` })),
   );
+  const [currentScan, setCurrentScan] = useState(0);
+  const [autoScan, setAutoScan] = useState(true);
+
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
+  const [voiceUploadId, setVoiceUploadId] = useState<number | null>(() => {
+    const v = (w.uploads ?? []).filter((u) => u.kind === 'voice');
+    return v.length > 0 ? v[v.length - 1].id : null;
+  });
+  const [voiceSeconds, setVoiceSeconds] = useState<number>(() => {
+    const v = (w.uploads ?? []).filter((u) => u.kind === 'voice');
+    if (v.length > 0 && v[v.length - 1].durationSecs > 0) return v[v.length - 1].durationSecs;
+    return w.viva?.seconds ?? 0;
+  });
+  const [vivaAttached, setVivaAttached] = useState(() => voiceSeconds > 0 || voiceUploadId !== null);
+
   const [checkItems, setCheckItems] = useState<readonly WorkCheckItem[]>(
     w.checklist?.length
       ? w.checklist
       : [
-          { key: 'model', title: 'Model the garden', sub: '', done: true },
-          { key: 'max_area', title: 'Find maximum area', sub: '', done: true },
-          { key: 'explain', title: 'Explain your solution', sub: '', done: true },
-          { key: 'viva', title: 'Record viva', sub: 'Up to 60 seconds', done: (w.viva?.seconds ?? 0) > 0 },
+          { key: 'model', title: 'Model the garden correctly', sub: 'Define variables and form the area function.', done: true },
+          { key: 'max_area', title: 'Find the maximum area', sub: 'Determine the vertex and the maximum area.', done: true },
+          { key: 'explain', title: 'Explain your solution', sub: 'Show clear workings, key features and the final answer.', done: true },
+          { key: 'viva', title: 'Record viva', sub: 'Briefly explain your approach and answer (1–2 minutes).', done: voiceSeconds > 0 },
         ],
   );
   const [submitted, setSubmitted] = useState(w.status === 'submitted' || w.status === 'graded');
@@ -225,7 +163,6 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
   const [attemptsUsed, setAttemptsUsed] = useState(w.attempts?.used ?? 0);
   const [receiptCode, setReceiptCode] = useState(w.receiptCode || '');
   const [submittedAtLabel, setSubmittedAtLabel] = useState(w.submittedAtLabel || '');
-  const [vivaAttached, setVivaAttached] = useState((w.viva?.seconds ?? 0) > 0);
 
   const codeLanguage = CODE_LANGS[codeLangIdx].label;
   const codeFilename = CODE_LANGS[codeLangIdx].file;
@@ -238,8 +175,47 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
     finalAnswer: w.finalAnswer ?? '',
     checklist: checkItems,
     files: submitFiles,
-    vivaSeconds: w.viva?.seconds ?? 0,
+    vivaSeconds: voiceSeconds,
   });
+
+  // Hydrate authenticated object URLs for previously uploaded scans and voice notes on reload.
+  useEffect(() => {
+    let active = true;
+    const createdUrls: string[] = [];
+    const hydrate = async () => {
+      const scanUps = (w.uploads ?? []).filter((u) => u.kind === 'scan');
+      for (const su of scanUps) {
+        const objUrl = await fetchAuthorizedMediaUrl(su.url);
+        if (!active || !objUrl) continue;
+        createdUrls.push(objUrl);
+        setScanPages((prev) =>
+          prev.some((p) => p.uploadId === su.id)
+            ? prev
+            : [...prev, { id: `up-scan-${su.id}`, source: { uri: objUrl }, label: su.filename, uploadId: su.id }],
+        );
+      }
+      const voiceUps = (w.uploads ?? []).filter((u) => u.kind === 'voice');
+      if (voiceUps.length > 0) {
+        const latestVoice = voiceUps[voiceUps.length - 1];
+        const objUrl = await fetchAuthorizedMediaUrl(latestVoice.url);
+        if (active && objUrl) {
+          createdUrls.push(objUrl);
+          setVoiceUrl(objUrl);
+        }
+      }
+    };
+    void hydrate();
+    return () => {
+      active = false;
+      for (const u of createdUrls) {
+        try {
+          URL.revokeObjectURL(u);
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [w.uploads]);
 
   const toast = (m: string) => {
     setToastText(m);
@@ -279,8 +255,6 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
   );
 
   const editor = useEditor(w.editor, (next) => scheduleDraftSave({ editor: next }));
-  const scanner = useScanner(w, toast);
-  const viva = useViva(w);
 
   const setCode = (next: string) => {
     setCodeRaw(next);
@@ -304,34 +278,130 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
     scheduleDraftSave({ code, files: next });
   };
 
-  const useScans = () => {
-    const count = scanner.pages.length;
-    const sizeText = `${count} ${count === 1 ? 'scan' : 'scans'} · ${(Math.max(1, count) * 0.9).toFixed(1)} MB`;
-    const hasWorking = submitFiles.some((f) => f.kind === 'image');
-    const next = hasWorking
-      ? submitFiles.map((f) => (f.kind === 'image' ? { ...f, size: sizeText } : f))
-      : [...submitFiles, { id: 'f2', name: 'Working pages', size: sizeText, kind: 'image' as const }];
+  /** Uploads a real File/Blob from the OS file picker or drag-and-drop to Postgres. */
+  const uploadRealFile = async (blob: Blob, filename: string, kind: 'file' | 'scan' | 'voice' = 'file', durationSecs = 0) => {
+    setUploading(true);
+    try {
+      let item: WorkUploadItem | null = null;
+      if (persistence?.onUploadFile) {
+        item = await persistence.onUploadFile({ file: blob, filename, kind, durationSecs });
+      }
+      const localUrl = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(blob) : '';
+      const sizeLabel =
+        item?.sizeLabel ||
+        (blob.size >= 1024 * 1024 ? `${(blob.size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(blob.size / 1024))} KB`);
+
+      if (item) {
+        setUploads((prev) => [...prev, item!]);
+      }
+
+      if (kind === 'scan') {
+        const pageEntry: ScanPageItem = {
+          id: item ? `up-scan-${item.id}` : `local-scan-${Date.now()}`,
+          source: localUrl ? { uri: localUrl } : (w.pages?.[0] ?? 0),
+          label: filename,
+          uploadId: item?.id,
+        };
+        setScanPages((prev) => {
+          const nextPages = [...prev, pageEntry].slice(0, MAX_PAGES);
+          setCurrentScan(nextPages.length - 1);
+          return nextPages;
+        });
+        const nextFiles: WorkSubmitFile[] = [
+          ...submitFiles,
+          { id: item ? `up-${item.id}` : `scan-${Date.now()}`, name: filename, size: sizeLabel, kind: 'image', uploadId: item?.id, url: item?.url || localUrl },
+        ];
+        setSubmitFiles(nextFiles);
+        scheduleDraftSave({ files: nextFiles });
+        toast(`Scanned page "${filename}" saved`);
+        return item;
+      }
+
+      if (kind === 'voice') {
+        if (localUrl) setVoiceUrl(localUrl);
+        if (item) setVoiceUploadId(item.id);
+        const secs = Math.max(1, durationSecs || 1);
+        setVoiceSeconds(secs);
+        setVivaAttached(true);
+        const nextChecks = checkItems.map((c) => (c.key === 'viva' ? { ...c, done: true } : c));
+        setCheckItems(nextChecks);
+        const filtered = submitFiles.filter((f) => f.kind !== 'video');
+        const nextFiles: WorkSubmitFile[] = [
+          ...filtered,
+          { id: item ? `up-${item.id}` : `voice-${Date.now()}`, name: filename, size: sizeLabel, kind: 'video', uploadId: item?.id, url: item?.url || localUrl },
+        ];
+        setSubmitFiles(nextFiles);
+        scheduleDraftSave({ vivaSeconds: secs, checklist: nextChecks, files: nextFiles });
+        toast(`Voice note "${filename}" saved to submission`);
+        return item;
+      }
+
+      const nextFiles: WorkSubmitFile[] = [
+        ...submitFiles,
+        { id: item ? `up-${item.id}` : `file-${Date.now()}`, name: filename, size: sizeLabel, kind: 'other', uploadId: item?.id, url: item?.url || localUrl },
+      ];
+      setSubmitFiles(nextFiles);
+      scheduleDraftSave({ files: nextFiles });
+      toast(`Uploaded "${filename}" (${sizeLabel})`);
+      return item;
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Upload failed');
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeFile = async (id: string) => {
+    const target = submitFiles.find((f) => f.id === id);
+    if (target?.uploadId && persistence?.onDeleteUpload) {
+      try {
+        await persistence.onDeleteUpload(target.uploadId);
+        setUploads((prev) => prev.filter((u) => u.id !== target.uploadId));
+      } catch {
+        // continue removing from UI state
+      }
+    }
+    const next = submitFiles.filter((f) => f.id !== id);
     setSubmitFiles(next);
-    toast(`${count} ${count === 1 ? 'scan' : 'scans'} attached to submission`);
+    toast('File removed');
     scheduleDraftSave({ files: next });
   };
 
-  const useRecording = () => {
-    const secs = Math.max(1, viva.seconds || 48);
-    setVivaAttached(true);
-    const nextChecks = checkItems.map((c) => (c.key === 'viva' ? { ...c, done: true } : c));
-    setCheckItems(nextChecks);
-    toast('Viva recording attached to your submission');
-    scheduleDraftSave({ vivaSeconds: secs, checklist: nextChecks });
+  const removeScanPage = async (idx: number) => {
+    const target = scanPages[idx];
+    if (target?.uploadId && persistence?.onDeleteUpload) {
+      try {
+        await persistence.onDeleteUpload(target.uploadId);
+        setUploads((prev) => prev.filter((u) => u.id !== target.uploadId));
+        setSubmitFiles((prev) => prev.filter((f) => f.uploadId !== target.uploadId));
+      } catch {
+        // ignore
+      }
+    }
+    setScanPages((prev) => prev.filter((_, j) => j !== idx));
+    setCurrentScan((c) => Math.max(0, Math.min(c, scanPages.length - 2)));
+    toast(`Page ${idx + 1} removed`);
   };
 
-  const discardRecording = () => {
-    viva.discard();
+  const discardVoice = async () => {
+    if (voiceUploadId && persistence?.onDeleteUpload) {
+      try {
+        await persistence.onDeleteUpload(voiceUploadId);
+      } catch {
+        // ignore
+      }
+    }
+    setVoiceUploadId(null);
+    setVoiceUrl(null);
+    setVoiceSeconds(0);
     setVivaAttached(false);
     const nextChecks = checkItems.map((c) => (c.key === 'viva' ? { ...c, done: false } : c));
+    const nextFiles = submitFiles.filter((f) => f.kind !== 'video');
     setCheckItems(nextChecks);
-    toast('Viva recording deleted');
-    scheduleDraftSave({ vivaSeconds: 0, checklist: nextChecks });
+    setSubmitFiles(nextFiles);
+    scheduleDraftSave({ vivaSeconds: 0, checklist: nextChecks, files: nextFiles });
+    toast('Voice note removed');
   };
 
   const setFinalAnswer = (next: string) => {
@@ -345,27 +415,12 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
     scheduleDraftSave({ checklist: next });
   };
 
-  const addFile = (customName?: string) => {
-    const name = customName?.trim() || `Supporting-notes-${submitFiles.length + 1}.pdf`;
-    const next: WorkSubmitFile[] = [...submitFiles, { id: `f-${Date.now()}`, name, size: '310 KB · Uploaded', kind: 'other' }];
-    setSubmitFiles(next);
-    toast(`${name} uploaded`);
-    scheduleDraftSave({ files: next });
-  };
-
-  const removeFile = (id: string) => {
-    const next = submitFiles.filter((f) => f.id !== id);
-    setSubmitFiles(next);
-    toast('File removed');
-    scheduleDraftSave({ files: next });
-  };
-
   const completedCount = checkItems.filter((c) => c.done).length;
   const totalCount = Math.max(1, checkItems.length);
   const progress: WorkProgress = {
     answered: answeredCount(editor.text) || completedCount,
-    pages: scanner.pages.length,
-    vivaSeconds: vivaAttached ? Math.max(1, viva.seconds) : 0,
+    pages: scanPages.length,
+    vivaSeconds: vivaAttached ? Math.max(1, voiceSeconds) : 0,
     submitted,
   };
   const checks = fallbackChecklist(progress);
@@ -387,7 +442,7 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
           final_answer: snap.finalAnswer,
           checklist: snap.checklist,
           files: snap.files,
-          viva_seconds: vivaAttached ? Math.max(1, viva.seconds) : snap.vivaSeconds,
+          viva_seconds: vivaAttached ? Math.max(1, voiceSeconds) : snap.vivaSeconds,
         })) as { attempts_used?: number; receipt_code?: string; submitted_at_label?: string } | undefined;
         if (typeof res?.attempts_used === 'number') setAttemptsUsed(res.attempts_used);
         else setAttemptsUsed((a) => a + 1);
@@ -420,16 +475,23 @@ export function useWork(w: Work, persistence?: WorkPersistence) {
     attachCode,
     finalAnswer,
     setFinalAnswer,
+    uploads,
+    uploading,
+    uploadRealFile,
     submitFiles,
-    extra: submitFiles.filter((f) => f.kind === 'other').map((f) => f.name),
-    addFile,
     removeFile,
-    scanner,
-    useScans,
-    viva,
+    scanPages,
+    maxPages: MAX_PAGES,
+    currentScan,
+    setCurrentScan,
+    autoScan,
+    setAutoScan,
+    removeScanPage,
+    voiceUrl,
+    voiceSeconds,
+    vivaMax: w.viva?.max ?? 120,
     vivaAttached,
-    useRecording,
-    discardRecording,
+    discardVoice,
     checkItems,
     toggleCheck,
     completedCount,

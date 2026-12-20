@@ -1,33 +1,31 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type GestureResponderEvent, type LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { usePlayback } from '@/features/learner/exam/Walkthrough';
 import { mmss, waveform } from '@/lib/feedback';
+import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 
 export type Feedback = MockData['learner']['assignmentFeedback'];
 
-const NAVY = '#1E3E66';
-const INK = '#111E32';
-const BODY = '#4A5E75';
-const MUTED = '#6A7E95';
-const BORDER = '#E4EBF2';
-const SOFT_BG = '#F3F7FC';
-const TEAL = '#1F8A68';
-const TEAL_SOFT = '#E6F6EF';
-const TEAL_TEXT = '#16684C';
-const BLUE_SOFT = '#EAF1FA';
-const AMBER_SOFT = '#FEF3E1';
-const AMBER_TEXT = '#9A5D12';
+const NAVY = '#2A4A73';
+const INK = '#13233A';
+const BODY = '#445870';
+const MUTED = '#667B94';
+const BORDER = '#DCE5F0';
+const SOFT_BG = '#F4F8FC';
+const GREEN = '#237A48';
+const GREEN_SOFT = '#DEF3E5';
+const GREEN_TEXT = '#1B6B3B';
+const AMBER_SOFT = '#FDECC8';
+const AMBER_TEXT = '#9A5410';
 const RED_SOFT = '#FDECEC';
 const RED_TEXT = '#B83232';
 
-const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, "Times New Roman", serif' });
-const BARS = waveform(52);
+const BARS = waveform(42);
 
 export function feedbackSummary(f: Feedback) {
   const maxEach = f.raceMaxPerCriterion || 5;
@@ -41,118 +39,237 @@ export function feedbackSummary(f: Feedback) {
 export function GradedChip({ small = false }: { small?: boolean }) {
   return (
     <View style={[styles.graded, small && styles.gradedS]}>
+      <View style={styles.gradedCircle}>
+        <Icon name="check" size={10} color="#FFFFFF" />
+      </View>
       <Text style={[styles.gradedText, small && styles.gradedTextS]}>Graded</Text>
     </View>
   );
 }
 
-/** Screens 11–16 shared top Score Banner (teal 90% ring, 18/20, Excellent work + CBC pill, One skill to revisit). */
+/** Full-width top score, CBC level, and verdict banner card (matches reference Image 2). */
 export function ScoreBanner({ f, compact = false }: { f: Feedback; compact?: boolean }) {
   const t = feedbackSummary(f);
-  const cbcLabel = f.cbcLevel || 'CBC · Exceeding expectations';
-  const revisit = f.revisitSkill || 'One skill to revisit · Accuracy';
-
-  if (compact) {
-    return (
-      <View style={styles.bannerPhone}>
-        <View style={styles.bannerPhoneTop}>
-          <ProgressRing value={t.percent / 100} size={64} stroke={6} color={TEAL} track="#D7EFE5" labelSize={16} />
-          <Text style={styles.scoreBig}>{`${t.score}/${t.max}`}</Text>
-        </View>
-        <Text style={styles.verdictTitle}>{f.verdict}</Text>
-        <View style={styles.cbcPill}>
-          <Text style={styles.cbcPillText}>{cbcLabel}</Text>
-        </View>
-      </View>
-    );
-  }
+  const [infoOpen, setInfoOpen] = useState(false);
 
   return (
-    <View style={styles.banner}>
-      <ProgressRing value={t.percent / 100} size={64} stroke={6} color={TEAL} track="#D7EFE5" labelSize={16} />
-      <Text style={styles.scoreBig}>{`${t.score}/${t.max}`}</Text>
-      <View style={styles.bannerMid}>
-        <Text style={styles.verdictTitle}>{f.verdict}</Text>
-        <View style={styles.cbcPill}>
-          <Text style={styles.cbcPillText}>{cbcLabel}</Text>
+    <View style={[styles.banner, compact && styles.bannerCompact]}>
+      <View style={styles.bannerLeft}>
+        <ProgressRing
+          value={t.percent / 100}
+          size={64}
+          stroke={6}
+          color={GREEN}
+          track="#E0EFE5"
+          labelSize={15}
+        />
+        <View>
+          <Text style={styles.scoreBig}>{`${t.score}/${t.max}`}</Text>
+          <Text style={styles.scoreSub}>Score</Text>
+        </View>
+        <Pressable
+          style={styles.cbcPill}
+          onPress={() => setInfoOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel="CBC Achievement Identifier info">
+          <Icon name="award" size={15} color={GREEN_TEXT} />
+          <Text style={styles.cbcPillText}>{f.cbcLevel || 'CBC: Exceeding Expectations'}</Text>
+          <Icon name="info" size={14} color={GREEN_TEXT} />
+        </Pressable>
+      </View>
+
+      {!compact ? <View style={styles.bannerDiv} /> : null}
+
+      <View style={styles.bannerRight}>
+        <View style={styles.verdictCircle}>
+          <Icon name="check" size={15} color="#FFFFFF" />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.verdictTitle}>{f.verdict}</Text>
+          <Text style={styles.verdictText}>{f.verdictText}</Text>
         </View>
       </View>
-      <Text style={styles.revisitText}>{revisit}</Text>
+
+      {infoOpen ? (
+        <View style={styles.cbcPopover}>
+          <Text style={styles.cbcPopText}>
+            Uganda CBC Achievement Identifier 3 (Exceeding Expectations): the learner consistently applies concepts accurately to real-life situations.
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
-const RACE_ROWS: readonly { key: 'relevance' | 'accuracy' | 'coherence' | 'excellence'; label: string }[] = [
-  { key: 'relevance', label: 'Relevance' },
-  { key: 'accuracy', label: 'Accuracy' },
-  { key: 'coherence', label: 'Coherence' },
-  { key: 'excellence', label: 'Excellence' },
+const RACE_ROWS: readonly {
+  key: 'relevance' | 'accuracy' | 'coherence' | 'excellence';
+  label: string;
+  icon: IconName;
+}[] = [
+  { key: 'relevance', label: 'Relevance', icon: 'target' },
+  { key: 'accuracy', label: 'Accuracy', icon: 'calculator' },
+  { key: 'coherence', label: 'Coherence', icon: 'layers' },
+  { key: 'excellence', label: 'Excellence', icon: 'star' },
 ];
 
-/** Screens 11 & 12: Clean stacked RACE assessment breakdown with teal progress bars & skill tags. */
-export function RaceBreakdown({ f }: { f: Feedback; phone?: boolean }) {
+const SKILL_ICON_MAP: Record<string, IconName> = {
+  flask: 'flask',
+  grid: 'calculator',
+  ruler: 'triangle',
+  settings: 'settings',
+  computation: 'calculator',
+  critical: 'target',
+  communication: 'chatBubble',
+};
+
+/** 4-column RACE assessment breakdown table + Key skills demonstrated chips (matches reference Image 2). */
+export function RaceBreakdown({ f, phone = false }: { f: Feedback; phone?: boolean }) {
   const maxEach = f.raceMaxPerCriterion || 5;
+  const [showInfo, setShowInfo] = useState(false);
 
   return (
     <View style={styles.raceWrap}>
-      <Text style={styles.cardHeading}>RACE assessment breakdown</Text>
+      <View style={styles.raceHeader}>
+        <View style={styles.raceHeadLeft}>
+          <Text style={styles.cardHeading}>RACE assessment breakdown</Text>
+          <Pressable
+            onPress={() => setShowInfo((v) => !v)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="About RACE assessment">
+            <Icon name="info" size={15} color={MUTED} />
+          </Pressable>
+        </View>
+        {!phone ? (
+          <View style={styles.raceBadgePill}>
+            <View style={styles.raceTagBox}>
+              <Text style={styles.raceTagText}>RACE</Text>
+            </View>
+            <Text style={styles.racePillLabels}>Relevance · Accuracy · Coherence · Excellence</Text>
+          </View>
+        ) : null}
+      </View>
 
-      <View style={styles.raceList}>
+      {showInfo ? (
+        <Text style={styles.raceExplain}>
+          Scored out of {maxEach} per criterion across Relevance, Accuracy, Coherence and Excellence ({maxEach * 4} total).
+        </Text>
+      ) : null}
+
+      {!phone ? (
+        <View style={styles.tableHead}>
+          <Text style={[styles.th, styles.colCrit]}>Criterion</Text>
+          <Text style={[styles.th, styles.colScore]}>Score</Text>
+          <Text style={[styles.th, styles.colProg]}>Progress</Text>
+          <Text style={[styles.th, styles.colNote]}>Teacher’s note</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.tableBody}>
         {RACE_ROWS.map((row, idx) => {
           const score = f.race?.[row.key] ?? 0;
           const pct = maxEach > 0 ? Math.round((score / maxEach) * 100) : 0;
           const strong = pct >= 80;
           const note = f.raceNotes?.[row.key] ?? '';
-          return (
-            <View key={row.key} style={[styles.raceRow, idx > 0 && styles.rowBorder]}>
-              <View style={styles.raceRowTop}>
-                <View style={styles.flex}>
-                  <Text style={styles.critTitle}>{row.label}</Text>
-                  <Text style={styles.critNote}>{note}</Text>
+          if (phone) {
+            return (
+              <View key={row.key} style={[styles.rowPhone, idx > 0 && styles.rowBorder]}>
+                <View style={styles.rowPhoneTop}>
+                  <View style={styles.critCell}>
+                    <Icon name={row.icon} size={15} color={NAVY} />
+                    <Text style={styles.critText}>{row.label}</Text>
+                  </View>
+                  <View style={[styles.scorePill, !strong && styles.scorePillWarn]}>
+                    <Text style={[styles.scorePillText, !strong && styles.scorePillTextWarn]}>{`${score}/${maxEach}`}</Text>
+                  </View>
                 </View>
+                <View style={styles.progCell}>
+                  <View style={styles.barTrack}>
+                    <View style={[styles.barFill, { width: `${pct}%` }]} />
+                  </View>
+                  <Text style={styles.pctText}>{`${pct}%`}</Text>
+                </View>
+                <Text style={styles.noteText}>{note}</Text>
+              </View>
+            );
+          }
+
+          return (
+            <View key={row.key} style={[styles.tableRow, idx > 0 && styles.rowBorder]}>
+              <View style={[styles.critCell, styles.colCrit]}>
+                <Icon name={row.icon} size={15} color={NAVY} />
+                <Text style={styles.critText}>{row.label}</Text>
+              </View>
+              <View style={styles.colScore}>
                 <View style={[styles.scorePill, !strong && styles.scorePillWarn]}>
                   <Text style={[styles.scorePillText, !strong && styles.scorePillTextWarn]}>{`${score}/${maxEach}`}</Text>
                 </View>
               </View>
-              <View style={styles.barTrack}>
-                <View style={[styles.barFill, { width: `${pct}%` }]} />
+              <View style={[styles.progCell, styles.colProg]}>
+                <View style={styles.barTrack}>
+                  <View style={[styles.barFill, { width: `${pct}%` }]} />
+                </View>
+                <Text style={styles.pctText}>{`${pct}%`}</Text>
               </View>
+              <Text style={[styles.noteText, styles.colNote]}>{note}</Text>
             </View>
           );
         })}
       </View>
 
-      <View style={styles.skillsWrap}>
-        {(f.skillsSeen ?? []).map((sk, i) => {
-          const raw = sk as { key: string; label?: string };
-          return (
-            <View key={`${raw.key}-${i}`} style={styles.skillTag}>
-              <Text style={styles.skillTagText}>{raw.label || raw.key}</Text>
-            </View>
-          );
-        })}
+      <View style={styles.skillsFooter}>
+        <Text style={styles.skillsLabel}>Key skills demonstrated</Text>
+        <View style={styles.skillsWrap}>
+          {(f.skillsSeen ?? []).map((sk, i) => {
+            const raw = sk as { key: string; label?: string; icon?: string };
+            const label = raw.label || raw.key;
+            const iconName = SKILL_ICON_MAP[raw.icon ?? raw.key] ?? 'flask';
+            return (
+              <View key={`${raw.key}-${i}`} style={styles.skillChip}>
+                <Icon name={iconName} size={13} color={NAVY} />
+                <Text style={styles.skillChipText}>{label}</Text>
+              </View>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
 }
 
-/** Screen 12: Correction formula card ("a = F / m = 36 N / 4 kg = 9 m/s²"). */
-export function CorrectionCard({ formula }: { formula: string }) {
-  return (
-    <View style={styles.correctionCard}>
-      <Text style={styles.correctionTitle}>Correction</Text>
-      <Text style={styles.correctionFormula}>{formula || 'a = F / m = 36 N / 4 kg = 9 m/s²'}</Text>
-    </View>
-  );
-}
-
-/** Screens 11–14: Teacher feedback card (avatar + Grace Namusoke ✓ + Play / 0:42 / 1× + centered waveform + comment). */
-export function TeacherCard({ f }: { f: Feedback; phone?: boolean }) {
-  const t = f.teacher;
-  const total = Math.max(1, t.voiceSeconds || 42);
+/** Interactive teacher voice note bar with real audible playback on web when pressed. */
+export function VoiceNote({ seconds, transcript }: { seconds: number; transcript?: string }) {
+  const total = Math.max(1, seconds || 42);
   const p = usePlayback(total);
   const [w, setW] = useState(1);
   const played = p.pos / total;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (p.running && transcript) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(transcript);
+        utter.rate = p.speed;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // Silent fallback if browser blocks synthesis
+      }
+    } else {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+    return () => {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    };
+  }, [p.running, p.speed, transcript]);
 
   const formatShort = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -161,50 +278,20 @@ export function TeacherCard({ f }: { f: Feedback; phone?: boolean }) {
   };
 
   return (
-    <View style={styles.teacherWrap}>
-      <Text style={styles.cardHeading}>Teacher feedback</Text>
-
-      <View style={styles.teacherTop}>
-        <Image
-          source={t.photo}
-          style={styles.teacherAvatar}
-          contentFit="cover"
-          accessibilityLabel={`${t.name} portrait`}
-        />
-        <View style={styles.flex}>
-          <View style={styles.teacherNameRow}>
-            <Text style={styles.teacherName}>{t.name}</Text>
-            {t.verified !== false ? <Icon name="check" size={13} color={INK} /> : null}
-          </View>
-          <Text style={styles.teacherRole}>{t.role}</Text>
-        </View>
-      </View>
-
-      <View style={styles.voiceCtrlRow}>
-        <Pressable
-          style={styles.playBtn}
-          onPress={p.toggle}
-          accessibilityRole="button"
-          accessibilityLabel={p.running ? 'Pause teacher voice note' : 'Play teacher voice note'}>
-          <Icon name={p.running ? 'pause' : 'playFill'} size={12} color="#FFFFFF" />
-          <Text style={styles.playBtnText}>{p.running ? 'Pause' : 'Play'}</Text>
-        </Pressable>
-        <Text style={styles.voiceTime}>{formatShort(p.running || p.pos > 0 ? p.pos : total)}</Text>
-        <Pressable
-          style={styles.speedPill}
-          onPress={p.nextSpeed}
-          accessibilityRole="button"
-          accessibilityLabel={`${p.speed}x playback speed`}>
-          <Text style={styles.speedText}>{`${p.speed}×`}</Text>
-        </Pressable>
-      </View>
-
+    <View style={styles.voiceBar}>
       <Pressable
-        style={styles.waveBox}
+        style={styles.voicePlay}
+        onPress={p.toggle}
+        accessibilityRole="button"
+        accessibilityLabel={p.running ? 'Pause teacher voice note' : 'Play teacher voice note'}>
+        <Icon name={p.running ? 'pause' : 'playFill'} size={14} color="#FFFFFF" />
+      </Pressable>
+      <Pressable
+        style={styles.wave}
         onLayout={(e: LayoutChangeEvent) => setW(Math.max(1, e.nativeEvent.layout.width))}
         onPress={(e: GestureResponderEvent) => p.seek(e.nativeEvent.locationX / w)}
         accessibilityRole="adjustable"
-        accessibilityLabel="Teacher voice note waveform"
+        accessibilityLabel="Voice note position"
         accessibilityValue={{ min: 0, max: total, now: p.pos, text: mmss(p.pos) }}>
         {BARS.map((b, i) => (
           <View
@@ -212,54 +299,60 @@ export function TeacherCard({ f }: { f: Feedback; phone?: boolean }) {
             style={[
               styles.waveBar,
               {
-                height: 6 + Math.round(b * 36),
-                backgroundColor: i / BARS.length <= played && (p.running || p.pos > 0) ? TEAL : NAVY,
+                height: 5 + b * 17,
+                backgroundColor: i / BARS.length <= played && (p.running || p.pos > 0) ? NAVY : '#5E7899',
               },
             ]}
           />
         ))}
       </Pressable>
-
-      <Text style={styles.commentBody}>{t.comment}</Text>
+      <Text style={styles.voiceTime}>{formatShort(p.running || p.pos > 0 ? p.pos : total)}</Text>
+      <Pressable
+        style={styles.speedPill}
+        onPress={p.nextSpeed}
+        accessibilityRole="button"
+        accessibilityLabel={`${p.speed}x playback speed`}>
+        <Text style={styles.speedText}>{`${p.speed}×`}</Text>
+      </Pressable>
     </View>
   );
 }
 
-/** Screens 11–14: Compact Next steps card (Units of acceleration + Start practice + Open chat + Book live class). */
-export function NextStepsCard({ f, onStartPractice }: { f: Feedback; onStartPractice: () => void }) {
-  const practiceStep = f.next?.find((n) => n.key === 'practice');
-  const title = practiceStep?.title || f.nextStepsSummary || 'Units of acceleration';
-  const sub = practiceStep?.sub || `${f.practice?.length || 5} questions · Accuracy`;
-
+/** Teacher profile + vertical portrait + voice note + written comment card (matches reference Image 2). */
+export function TeacherCard({ f, phone = false }: { f: Feedback; phone?: boolean }) {
+  const t = f.teacher;
   return (
-    <View style={styles.nextWrap}>
-      <Text style={styles.cardHeading}>Next steps</Text>
-      <View style={styles.nextRow}>
-        <View style={[styles.tile, { backgroundColor: TEAL_SOFT }]}>
-          <Icon name="target" size={16} color={TEAL_TEXT} />
+    <View style={[styles.teacherCard, phone && styles.teacherCardPhone]}>
+      <Image
+        source={t.photo}
+        style={phone ? styles.teacherPhotoPhone : styles.teacherPhoto}
+        contentFit="cover"
+        accessibilityLabel={`${t.name} portrait`}
+      />
+      <View style={styles.teacherBody}>
+        <View style={styles.teacherNameRow}>
+          <Text style={styles.teacherName}>{t.name}</Text>
+          {t.verified !== false ? (
+            <View style={styles.verifiedBadge}>
+              <Icon name="check" size={9} color="#FFFFFF" />
+            </View>
+          ) : null}
         </View>
-        <View style={styles.flex}>
-          <Text style={styles.nextItemTitle}>{title}</Text>
-          <Text style={styles.nextItemSub}>{sub}</Text>
-        </View>
-        <Pressable style={styles.startPracBtn} onPress={onStartPractice} accessibilityRole="button">
-          <Text style={styles.startPracText}>Start practice</Text>
-        </Pressable>
-      </View>
+        <Text style={styles.teacherRole}>{t.role}</Text>
+        {t.country ? <Text style={styles.teacherCountry}>{`🇺🇬 ${t.country}`}</Text> : null}
 
-      <View style={styles.nextActionsRow}>
-        <Pressable style={styles.outlineBtn} onPress={() => router.push('/messages')} accessibilityRole="button">
-          <Text style={styles.outlineBtnText}>Open chat</Text>
-        </Pressable>
-        <Pressable style={styles.outlineBtn} onPress={() => router.push('/learn/live')} accessibilityRole="button">
-          <Text style={styles.outlineBtnText}>Book live class</Text>
-        </Pressable>
+        <View style={styles.voiceWrap}>
+          <VoiceNote seconds={t.voiceSeconds} transcript={t.comment} />
+        </View>
+
+        <Text style={styles.commentHead}>Teacher’s comment</Text>
+        <Text style={styles.commentBody}>{t.comment}</Text>
       </View>
     </View>
   );
 }
 
-/** Screens 15 & 16: Inline Remedial Practice Quiz & Practice Complete Results Card (persisted to Postgres). */
+/** Inline Remedial Practice Quiz & Practice Complete Results Card (persisted to Postgres). */
 export function RemedialPracticeCard({
   f,
   onComplete,
@@ -315,7 +408,6 @@ export function RemedialPracticeCard({
     setStep(0);
   };
 
-  // Screen 16: Practice Complete Results
   if (done) {
     const groups = new Map<string, { right: number; total: number }>();
     const missedNums: number[] = [];
@@ -345,7 +437,7 @@ export function RemedialPracticeCard({
         </View>
 
         <View style={styles.barTrack}>
-          <View style={[styles.barFill, { width: `${pct}%` }]} />
+          <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: GREEN }]} />
         </View>
 
         <View style={styles.groupList}>
@@ -353,8 +445,8 @@ export function RemedialPracticeCard({
             const perfect = stat.right === stat.total;
             return (
               <View key={name} style={[styles.groupRow, idx > 0 && styles.rowBorder]}>
-                <View style={[styles.tile, { backgroundColor: perfect ? TEAL_SOFT : BLUE_SOFT }]}>
-                  <Icon name={perfect ? 'check' : 'target'} size={15} color={perfect ? TEAL_TEXT : NAVY} />
+                <View style={[styles.tile, { backgroundColor: perfect ? GREEN_SOFT : '#EAF1FA' }]}>
+                  <Icon name={perfect ? 'check' : 'target'} size={15} color={perfect ? GREEN_TEXT : NAVY} />
                 </View>
                 <View style={styles.flex}>
                   <Text style={styles.groupTitle}>{name}</Text>
@@ -381,7 +473,6 @@ export function RemedialPracticeCard({
     );
   }
 
-  // Screen 15: Active Remedial Question
   const q = questions[Math.min(step, questions.length - 1)];
   const pick = picks[step];
   const progressPct = Math.round(((step + 1) / questions.length) * 100);
@@ -393,7 +484,7 @@ export function RemedialPracticeCard({
     <View style={styles.pracCard}>
       <View style={styles.pracTopRow}>
         <View>
-          <Text style={styles.pracHeading}>{f.nextStepsSummary || 'Units of acceleration'}</Text>
+          <Text style={styles.pracHeading}>Remedial practice: Units & SI</Text>
           <Text style={styles.pracStepText}>
             {reviewing ? `Reviewing question ${step + 1} of ${questions.length}` : `Question ${step + 1} of ${questions.length}`}
           </Text>
@@ -414,8 +505,8 @@ export function RemedialPracticeCard({
           const answered = pick != null;
           const isRight = answered && idx === q.answer;
           const isWrong = answered && pick === idx && idx !== q.answer;
-          const tileBg = isRight ? TEAL_SOFT : isWrong ? RED_SOFT : idx === 3 ? TEAL_SOFT : BLUE_SOFT;
-          const ringColor = isRight ? TEAL_TEXT : isWrong ? RED_TEXT : idx === 3 ? TEAL_TEXT : NAVY;
+          const tileBg = isRight ? GREEN_SOFT : isWrong ? RED_SOFT : '#EAF1FA';
+          const ringColor = isRight ? GREEN_TEXT : isWrong ? RED_TEXT : NAVY;
           return (
             <Pressable
               key={`${opt}-${idx}`}
@@ -426,7 +517,7 @@ export function RemedialPracticeCard({
               accessibilityLabel={opt}>
               <View style={[styles.tile, { backgroundColor: tileBg }]}>
                 <View style={[styles.radioRing, { borderColor: ringColor }]}>
-                  {isRight ? <Icon name="check" size={10} color={TEAL_TEXT} /> : null}
+                  {isRight ? <Icon name="check" size={10} color={GREEN_TEXT} /> : null}
                   {isWrong ? <Icon name="close" size={10} color={RED_TEXT} /> : null}
                 </View>
               </View>
@@ -464,159 +555,208 @@ export function RemedialPracticeCard({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  cardHeading: { fontSize: 16.5, fontWeight: '800', color: INK, letterSpacing: -0.2 },
+  cardHeading: { fontSize: 17, fontWeight: '700', color: INK, letterSpacing: -0.2 },
   graded: {
-    paddingHorizontal: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: TEAL_SOFT,
+    borderRadius: 99,
+    backgroundColor: GREEN_SOFT,
   },
-  gradedS: { paddingHorizontal: 10, paddingVertical: 3 },
-  gradedText: { fontSize: 12.5, fontWeight: '700', color: TEAL_TEXT },
-  gradedTextS: { fontSize: 12 },
+  gradedS: { paddingHorizontal: 8, paddingVertical: 3 },
+  gradedCircle: { width: 16, height: 16, borderRadius: 8, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  gradedText: { fontSize: 12.5, fontWeight: '700', color: GREEN_TEXT },
+  gradedTextS: { fontSize: 11.5 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 20,
-    paddingHorizontal: 24,
-    paddingVertical: 18,
-    borderRadius: 15,
+    gap: 18,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: BORDER,
+    position: 'relative',
   },
-  bannerPhone: {
-    padding: 18,
-    borderRadius: 15,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: BORDER,
-    gap: 10,
-  },
-  bannerPhoneTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  scoreBig: { fontSize: 30, fontWeight: '800', color: INK, letterSpacing: -0.6 },
-  bannerMid: { gap: 6, alignItems: 'flex-start' },
-  verdictTitle: { fontSize: 16.5, fontWeight: '800', color: INK },
+  bannerCompact: { flexDirection: 'column', alignItems: 'flex-start', gap: 12 },
+  bannerLeft: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 16 },
+  scoreBig: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.6 },
+  scoreSub: { fontSize: 12.5, color: MUTED, marginTop: -2 },
   cbcPill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 8,
-    backgroundColor: TEAL_SOFT,
-  },
-  cbcPillText: { fontSize: 12, fontWeight: '700', color: TEAL_TEXT },
-  revisitText: { fontSize: 13, fontWeight: '600', color: BODY },
-  raceWrap: { gap: 14 },
-  raceList: { gap: 0 },
-  raceRow: { paddingVertical: 13, gap: 9 },
-  rowBorder: { borderTopWidth: 1, borderTopColor: '#EDF2F7' },
-  raceRowTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
-  critTitle: { fontSize: 14, fontWeight: '700', color: INK },
-  critNote: { marginTop: 2, fontSize: 12.5, color: MUTED },
-  scorePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 7, backgroundColor: TEAL_SOFT },
-  scorePillWarn: { backgroundColor: AMBER_SOFT },
-  scorePillText: { fontSize: 12, fontWeight: '700', color: TEAL_TEXT },
-  scorePillTextWarn: { color: AMBER_TEXT },
-  barTrack: { width: '100%', height: 5, borderRadius: 99, backgroundColor: '#E3ECF4', overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 99, backgroundColor: TEAL },
-  skillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4 },
-  skillTag: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 7, backgroundColor: '#EAF0F6' },
-  skillTagText: { fontSize: 12, fontWeight: '600', color: INK },
-  correctionCard: {
-    padding: 18,
-    borderRadius: 15,
-    backgroundColor: SOFT_BG,
-    gap: 10,
-  },
-  correctionTitle: { fontSize: 13.5, fontWeight: '700', color: INK },
-  correctionFormula: {
-    fontFamily: SERIF,
-    fontStyle: 'italic',
-    fontSize: 20,
-    color: INK,
-    textAlign: 'center',
-    paddingVertical: 6,
-  },
-  teacherWrap: { gap: 14 },
-  teacherTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  teacherAvatar: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#E8EEF5' },
-  teacherNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  teacherName: { fontSize: 14.5, fontWeight: '800', color: INK },
-  teacherRole: { fontSize: 12.5, color: MUTED, marginTop: 1 },
-  voiceCtrlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  playBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    height: 36,
-    paddingHorizontal: 16,
-    borderRadius: 9,
-    backgroundColor: NAVY,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 99,
+    backgroundColor: '#E7F5EC',
+    borderWidth: 1,
+    borderColor: '#CBE7D5',
   },
-  playBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
-  voiceTime: { fontSize: 13, fontWeight: '600', color: INK, fontVariant: ['tabular-nums'] },
-  speedPill: {
-    height: 34,
-    paddingHorizontal: 12,
+  cbcPillText: { fontSize: 13, fontWeight: '700', color: GREEN_TEXT },
+  bannerDiv: { width: 1, height: 48, backgroundColor: '#DCE5F0' },
+  bannerRight: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 220 },
+  verdictCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: GREEN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verdictTitle: { fontSize: 16.5, fontWeight: '700', color: INK },
+  verdictText: { marginTop: 2, fontSize: 13, lineHeight: 18, color: BODY },
+  cbcPopover: {
+    position: 'absolute',
+    left: 20,
+    top: '100%',
+    marginTop: 6,
+    maxWidth: 420,
+    padding: 12,
     borderRadius: 8,
+    backgroundColor: '#13233A',
+    zIndex: 40,
+  },
+  cbcPopText: { fontSize: 12, lineHeight: 17, color: '#FFFFFF' },
+  raceWrap: { gap: 12 },
+  raceHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  raceHeadLeft: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  raceBadgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 7,
+    backgroundColor: '#F2F6FB',
     borderWidth: 1,
-    borderColor: '#D6E0EC',
-    backgroundColor: '#FFFFFF',
+    borderColor: BORDER,
+  },
+  raceTagBox: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: '#E1ECF8' },
+  raceTagText: { fontSize: 11, fontWeight: '800', color: NAVY },
+  racePillLabels: { fontSize: 11.5, color: BODY, fontWeight: '500' },
+  raceExplain: { fontSize: 12, color: BODY, backgroundColor: '#F5F9FD', padding: 8, borderRadius: 6 },
+  tableHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    backgroundColor: '#F7FAFD',
+    borderRadius: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
+  },
+  th: { fontSize: 12, fontWeight: '700', color: INK },
+  tableBody: { gap: 0 },
+  tableRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 6 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: '#EDF2F8' },
+  colCrit: { width: 126 },
+  colScore: { width: 64 },
+  colProg: { width: 150, paddingRight: 10 },
+  colNote: { flex: 1 },
+  critCell: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  critText: { fontSize: 13.5, fontWeight: '700', color: INK },
+  scorePill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 99,
+    backgroundColor: GREEN_SOFT,
+  },
+  scorePillWarn: { backgroundColor: AMBER_SOFT },
+  scorePillText: { fontSize: 12.5, fontWeight: '700', color: GREEN_TEXT },
+  scorePillTextWarn: { color: AMBER_TEXT },
+  progCell: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  barTrack: { flex: 1, height: 8, borderRadius: 99, backgroundColor: '#DCE5F0', overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 99, backgroundColor: NAVY },
+  pctText: { width: 34, fontSize: 12, fontWeight: '600', color: BODY, textAlign: 'right' },
+  noteText: { fontSize: 12.5, lineHeight: 17.5, color: BODY },
+  rowPhone: { paddingVertical: 10, gap: 6 },
+  rowPhoneTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  skillsFooter: {
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#EDF2F8',
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  skillsLabel: { fontSize: 13, fontWeight: '700', color: INK, marginRight: 4 },
+  skillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, flex: 1 },
+  skillChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: '#F6F9FD',
+    borderWidth: 1,
+    borderColor: '#D6E1EE',
+  },
+  skillChipText: { fontSize: 12, fontWeight: '600', color: INK },
+  teacherCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  teacherCardPhone: { flexDirection: 'column' },
+  teacherPhoto: { width: 132, height: 158, borderRadius: 10, backgroundColor: '#E8EEF5' },
+  teacherPhotoPhone: { width: 88, height: 88, borderRadius: 10, backgroundColor: '#E8EEF5' },
+  teacherBody: { flex: 1, gap: 3 },
+  teacherNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  teacherName: { fontSize: 16, fontWeight: '800', color: INK },
+  verifiedBadge: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#2B6CB0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  speedText: { fontSize: 12.5, fontWeight: '700', color: INK },
-  waveBox: {
-    width: '100%',
-    height: 46,
+  teacherRole: { fontSize: 13, color: BODY },
+  teacherCountry: { fontSize: 13, color: INK, fontWeight: '500', marginTop: 1 },
+  voiceWrap: { marginTop: 8, marginBottom: 8 },
+  voiceBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 2,
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: SOFT_BG,
+    borderWidth: 1,
+    borderColor: BORDER,
   },
-  waveBar: { width: 2.5, borderRadius: 2 },
-  commentBody: { fontSize: 13, lineHeight: 19.5, color: BODY },
-  nextWrap: { gap: 14 },
-  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tile: { width: 36, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  nextItemTitle: { fontSize: 14, fontWeight: '700', color: INK },
-  nextItemSub: { fontSize: 12, color: MUTED, marginTop: 1 },
-  startPracBtn: {
-    height: 36,
-    paddingHorizontal: 15,
-    borderRadius: 9,
+  voicePlay: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: NAVY,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  startPracText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
-  nextActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#EDF2F7',
-  },
-  outlineBtn: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: '#D6E0EC',
+  wave: { flex: 1, height: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 2 },
+  waveBar: { width: 2.5, borderRadius: 2 },
+  voiceTime: { fontSize: 12.5, fontWeight: '600', color: BODY },
+  speedPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
     backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#CBD7E6',
   },
-  outlineBtnText: { fontSize: 13, fontWeight: '600', color: INK },
+  speedText: { fontSize: 12, fontWeight: '700', color: INK },
+  commentHead: { fontSize: 13.5, fontWeight: '700', color: INK, marginTop: 2 },
+  commentBody: { fontSize: 12.5, lineHeight: 18.5, color: BODY },
   pracCard: {
     width: '100%',
-    maxWidth: 680,
+    maxWidth: 720,
     alignSelf: 'center',
-    padding: 24,
-    borderRadius: 15,
+    padding: 22,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: BORDER,
@@ -624,12 +764,13 @@ const styles = StyleSheet.create({
   },
   pracTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   pracHeading: { fontSize: 17, fontWeight: '800', color: INK, letterSpacing: -0.2 },
-  pracStepText: { fontSize: 13, color: MUTED, marginTop: 4 },
-  accuracyPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 8, backgroundColor: SOFT_BG },
+  pracStepText: { fontSize: 13, color: MUTED, marginTop: 3 },
+  accuracyPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 8, backgroundColor: SOFT_BG, borderWidth: 1, borderColor: BORDER },
   accuracyPillText: { fontSize: 12, fontWeight: '700', color: NAVY },
   questionText: { fontSize: 15.5, fontWeight: '800', color: INK, lineHeight: 22, marginTop: 4 },
   optList: { gap: 0 },
-  optRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13 },
+  optRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  tile: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   radioRing: {
     width: 17,
     height: 17,
@@ -639,12 +780,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   optLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: INK },
-  correctPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 7, backgroundColor: TEAL_SOFT },
-  correctPillText: { fontSize: 12, fontWeight: '700', color: TEAL_TEXT },
-  wrongPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 7, backgroundColor: RED_SOFT },
+  correctPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, backgroundColor: GREEN_SOFT },
+  correctPillText: { fontSize: 12, fontWeight: '700', color: GREEN_TEXT },
+  wrongPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, backgroundColor: RED_SOFT },
   wrongPillText: { fontSize: 12, fontWeight: '700', color: RED_TEXT },
-  explainBox: { padding: 15, borderRadius: 10, backgroundColor: SOFT_BG },
-  explainText: { fontSize: 13, lineHeight: 19.5, color: INK },
+  explainBox: { padding: 14, borderRadius: 8, backgroundColor: SOFT_BG, borderWidth: 1, borderColor: BORDER },
+  explainText: { fontSize: 13, lineHeight: 19, color: INK },
   nextQBtn: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -652,17 +793,28 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 40,
     paddingHorizontal: 18,
-    borderRadius: 9,
+    borderRadius: 8,
     backgroundColor: NAVY,
     justifyContent: 'center',
   },
   nextQBtnText: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' },
+  outlineBtn: {
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#CBD7E6',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outlineBtnText: { fontSize: 13, fontWeight: '600', color: INK },
   resultTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  resultBig: { fontSize: 34, fontWeight: '800', color: INK, letterSpacing: -0.6 },
-  pracOnlyPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 8, backgroundColor: TEAL_SOFT },
-  pracOnlyText: { fontSize: 12.5, fontWeight: '700', color: TEAL_TEXT },
+  resultBig: { fontSize: 32, fontWeight: '800', color: INK, letterSpacing: -0.6 },
+  pracOnlyPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99, backgroundColor: GREEN_SOFT },
+  pracOnlyText: { fontSize: 12.5, fontWeight: '700', color: GREEN_TEXT },
   groupList: { gap: 0 },
-  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   groupTitle: { fontSize: 14, fontWeight: '700', color: INK },
   groupSub: { fontSize: 12.5, color: MUTED, marginTop: 2 },
   resultFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4 },

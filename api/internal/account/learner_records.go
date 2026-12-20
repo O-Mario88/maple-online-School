@@ -2,11 +2,14 @@ package account
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -45,6 +48,9 @@ func (h *Handler) mountLearnerRecords(r chi.Router) {
 		r.Get(pathLearnerAssignment+"{ref}/work/", h.getLearnerAssignmentWork)
 		r.Post(pathLearnerAssignment+"{ref}/work/", h.postLearnerAssignmentSubmit)
 		r.Post(pathLearnerAssignment+"{ref}/submit/", h.postLearnerAssignmentSubmit)
+		r.Post(pathLearnerAssignment+"{ref}/uploads/", h.postLearnerAssignmentUpload)
+		r.Get(pathLearnerAssignment+"{ref}/uploads/{uploadId}", h.getLearnerAssignmentUpload)
+		r.Delete(pathLearnerAssignment+"{ref}/uploads/{uploadId}", h.deleteLearnerAssignmentUpload)
 		r.Get(pathLearnerAssignment+"{ref}/feedback/", h.getLearnerAssignmentFeedback)
 		r.Post(pathLearnerAssignment+"{ref}/practice/", h.postLearnerAssignmentPractice)
 	})
@@ -1180,6 +1186,35 @@ func (h *Handler) getLearnerAssignmentWork(w http.ResponseWriter, r *http.Reques
 		pRows.Close()
 	}
 
+	uploads := []map[string]any{}
+	uRows, err := h.pool.Query(ctx, `
+		SELECT id, kind, filename, content_type, size_bytes, duration_secs, created_at
+		  FROM learner_assignment_uploads
+		 WHERE brief_id = $1 AND learner_user_id = $2
+		 ORDER BY created_at ASC, id ASC`, briefID, user.ID)
+	if err == nil {
+		for uRows.Next() {
+			var uid, sizeBytes int64
+			var uKind, uName, uType string
+			var uDur int
+			var uAt time.Time
+			if uRows.Scan(&uid, &uKind, &uName, &uType, &sizeBytes, &uDur, &uAt) == nil {
+				uploads = append(uploads, map[string]any{
+					"id":           uid,
+					"kind":         uKind,
+					"filename":     uName,
+					"contentType":  uType,
+					"sizeBytes":    sizeBytes,
+					"sizeLabel":    formatByteSize(sizeBytes),
+					"durationSecs": uDur,
+					"url":          fmt.Sprintf("%s%s/uploads/%d", pathLearnerAssignment, ref, uid),
+					"createdAt":    uAt.UTC().Format(time.RFC3339),
+				})
+			}
+		}
+		uRows.Close()
+	}
+
 	steps := json.RawMessage(`[]`)
 	if len(stepsRaw) > 0 {
 		steps = json.RawMessage(stepsRaw)
@@ -1229,6 +1264,7 @@ func (h *Handler) getLearnerAssignmentWork(w http.ResponseWriter, r *http.Reques
 		"expectedOutputHint": expHint,
 		"checklist":          checklist,
 		"submitFiles":        submitFiles,
+		"uploads":            uploads,
 		"pages":              pages,
 		"viva":               map[string]any{"frame": vivaFrame, "seconds": vivaSeconds, "max": vivaMax},
 		"vivaTips":           nonNilStrings(vivaTips),
@@ -1415,6 +1451,197 @@ func (h *Handler) postLearnerAssignmentSubmit(w http.ResponseWriter, r *http.Req
 		"receipt_code":       receiptCode,
 		"submitted_at_label": submittedAtLabel,
 	})
+}
+
+func formatByteSize(n int64) string {
+	if n >= 1024*1024 {
+		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+	}
+	if n >= 1024 {
+		return fmt.Sprintf("%d KB", (n+512)/1024)
+	}
+	return fmt.Sprintf("%d B", n)
+}
+
+const maxAssignmentUploadBytes = 15 << 20 // 15 MB
+
+func (h *Handler) postLearnerAssignmentUpload(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := identity.UserFrom(ctx)
+	ref := chi.URLParam(r, "ref")
+	briefID, err := h.findLearnerBrief(ctx, user.ID, ref, false)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Assignment not found for this learner.")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+
+	var kind, filename, contentType string
+	var durationSecs int
+	var data []byte
+
+	ct := strings.ToLower(r.Header.Get("Content-Type"))
+	if strings.HasPrefix(ct, "multipart/form-data") {
+		r.Body = http.MaxBytesReader(w, r.Body, maxAssignmentUploadBytes+65536)
+		if err := r.ParseMultipartForm(maxAssignmentUploadBytes); err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_upload", "File is too large or malformed (max 15 MB).")
+			return
+		}
+		file, hdr, err := r.FormFile("file")
+		if err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, "missing_file", "A file field is required.")
+			return
+		}
+		defer file.Close()
+		data, err = io.ReadAll(io.LimitReader(file, maxAssignmentUploadBytes+1))
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		if len(data) == 0 || int64(len(data)) > maxAssignmentUploadBytes {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_file_size", "Uploaded file must be between 1 byte and 15 MB.")
+			return
+		}
+		filename = filepath.Base(strings.TrimSpace(hdr.Filename))
+		contentType = strings.TrimSpace(hdr.Header.Get("Content-Type"))
+		kind = strings.ToLower(strings.TrimSpace(r.FormValue("kind")))
+		if d, err := strconv.Atoi(strings.TrimSpace(r.FormValue("duration_secs"))); err == nil && d >= 0 {
+			durationSecs = d
+		}
+	} else {
+		var in struct {
+			Kind         string `json:"kind"`
+			Filename     string `json:"filename"`
+			ContentType  string `json:"content_type"`
+			DurationSecs int    `json:"duration_secs"`
+			DataBase64   string `json:"data_base64"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, maxAssignmentUploadBytes*2)).Decode(&in); err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Invalid upload payload.")
+			return
+		}
+		rawB64 := strings.TrimSpace(in.DataBase64)
+		if idx := strings.Index(rawB64, ","); idx != -1 && strings.HasPrefix(rawB64[:idx], "data:") {
+			rawB64 = rawB64[idx+1:]
+		}
+		data, err = base64.StdEncoding.DecodeString(rawB64)
+		if err != nil || len(data) == 0 || int64(len(data)) > maxAssignmentUploadBytes {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_file_data", "Base64 file data is invalid or exceeds 15 MB.")
+			return
+		}
+		filename = filepath.Base(strings.TrimSpace(in.Filename))
+		contentType = strings.TrimSpace(in.ContentType)
+		kind = strings.ToLower(strings.TrimSpace(in.Kind))
+		if in.DurationSecs > 0 {
+			durationSecs = in.DurationSecs
+		}
+	}
+
+	if kind != "file" && kind != "scan" && kind != "voice" {
+		kind = "file"
+	}
+	if filename == "" || filename == "." || filename == "/" {
+		switch kind {
+		case "scan":
+			filename = fmt.Sprintf("scan-%d.jpg", time.Now().Unix())
+		case "voice":
+			filename = fmt.Sprintf("viva-%d.webm", time.Now().Unix())
+		default:
+			filename = fmt.Sprintf("attachment-%d.bin", time.Now().Unix())
+		}
+	}
+	if contentType == "" || contentType == "application/octet-stream" {
+		contentType = http.DetectContentType(data)
+		if kind == "voice" && strings.HasPrefix(contentType, "application/") {
+			contentType = "audio/webm"
+		}
+	}
+
+	var uploadID int64
+	var createdAt time.Time
+	if err := h.pool.QueryRow(ctx, `
+		INSERT INTO learner_assignment_uploads (brief_id, learner_user_id, kind, filename, content_type, size_bytes, duration_secs, bytes)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		RETURNING id, created_at`,
+		briefID, user.ID, kind, filename, contentType, int64(len(data)), durationSecs, data,
+	).Scan(&uploadID, &createdAt); err != nil {
+		serverError(w, err)
+		return
+	}
+
+	if kind == "voice" && durationSecs > 0 {
+		_, _ = h.pool.Exec(ctx, `
+			UPDATE learner_assignment_briefs SET viva_seconds = $1, updated_at = now()
+			 WHERE id = $2 AND learner_user_id = $3`, durationSecs, briefID, user.ID)
+	}
+
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
+		"id":           uploadID,
+		"kind":         kind,
+		"filename":     filename,
+		"contentType":  contentType,
+		"sizeBytes":    int64(len(data)),
+		"sizeLabel":    formatByteSize(int64(len(data))),
+		"durationSecs": durationSecs,
+		"url":          fmt.Sprintf("%s%s/uploads/%d", pathLearnerAssignment, ref, uploadID),
+		"createdAt":    createdAt.UTC().Format(time.RFC3339),
+	})
+}
+
+func (h *Handler) getLearnerAssignmentUpload(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := identity.UserFrom(ctx)
+	uploadID, err := strconv.ParseInt(strings.TrimSpace(chi.URLParam(r, "uploadId")), 10, 64)
+	if err != nil || uploadID <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_upload_id", "Invalid upload id.")
+		return
+	}
+	var filename, contentType string
+	var data []byte
+	err = h.pool.QueryRow(ctx, `
+		SELECT filename, content_type, bytes
+		  FROM learner_assignment_uploads
+		 WHERE id = $1 AND learner_user_id = $2`, uploadID, user.ID).Scan(&filename, &contentType, &data)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Upload not found.")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", filename))
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
+}
+
+func (h *Handler) deleteLearnerAssignmentUpload(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := identity.UserFrom(ctx)
+	uploadID, err := strconv.ParseInt(strings.TrimSpace(chi.URLParam(r, "uploadId")), 10, 64)
+	if err != nil || uploadID <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_upload_id", "Invalid upload id.")
+		return
+	}
+	tag, err := h.pool.Exec(ctx, `
+		DELETE FROM learner_assignment_uploads WHERE id = $1 AND learner_user_id = $2`, uploadID, user.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Upload not found.")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"deleted": true, "id": uploadID})
 }
 
 func nullableJSONBytes(b json.RawMessage) *string {

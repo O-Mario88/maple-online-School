@@ -1,4 +1,4 @@
-/** Sample data for the learner Assignment Feedback page ("Forces in motion", approved 20 Dec 2026). */
+/** Sample data for the learner Assignment Feedback page ("Forces in motion", authoritative reference Image 2). */
 import { photos } from './photos';
 
 const f = (n: string): number => photos.feedback[n];
@@ -20,8 +20,8 @@ export interface PracticeResultState {
 
 export const assignmentFeedback = {
   id: 'm7',
-  crumbs: ['Assignments', 'Physics'],
-  phoneCrumbs: ['Assignments', 'Physics'],
+  crumbs: ['Assignments', 'Physics', 'Feedback'],
+  phoneCrumbs: ['Assignments', 'Physics', 'Feedback'],
   title: 'Forces in motion',
   sub: 'S3 · Physics',
   submitted: 'Submitted Mon',
@@ -30,33 +30,36 @@ export const assignmentFeedback = {
   scoreObtained: 18,
   scoreMax: 20,
   raceMaxPerCriterion: 5,
-  cbcLevel: 'CBC · Exceeding expectations',
+  cbcLevel: 'CBC: Exceeding Expectations',
   verdict: 'Excellent work',
-  verdictText: 'One skill to revisit · Accuracy',
+  verdictText: 'A strong and well-structured response. Your reasoning is clear and your calculations are mostly correct.',
   revisitSkill: 'One skill to revisit · Accuracy',
   correctionFormula: 'a = F / m = 36 N / 4 kg = 9 m/s²',
   race: { relevance: 5, accuracy: 3, coherence: 5, excellence: 5 },
   raceNotes: {
-    relevance: "Correct application of Newton's law",
-    accuracy: 'Review acceleration units',
-    coherence: 'Logical sequence of steps',
-    excellence: 'Clear explanation',
+    relevance: 'Fully addresses the question and applies the concept of force and acceleration appropriately.',
+    accuracy: 'Main method is correct, but there is a units error in the acceleration value.',
+    coherence: 'Logical, step-by-step presentation that is easy to follow.',
+    excellence: "Shows strong understanding and good application of Newton's second law (F = ma).",
   },
   skillsSeen: [
+    { key: 'newtons-laws', label: "Newton's laws", icon: 'flask', id: 3 as const },
+    { key: 'force-calc', label: 'Force calculations', icon: 'grid', id: 3 as const },
+    { key: 'units-si', label: 'Units & SI', icon: 'ruler', id: 2 as const },
     { key: 'problem-solving', label: 'Problem solving', icon: 'settings', id: 3 as const },
-    { key: 'si-units', label: 'SI units', icon: 'ruler', id: 2 as const },
   ],
   valuesSeen: ['Precision', 'Scientific rigour'],
   teacher: {
     name: 'Grace Namusoke',
-    role: 'Physics teacher · Wed',
+    role: 'Physics Teacher · Maple Online School',
     country: 'Uganda',
     verified: true,
     graded: 'Marked Wed',
     phoneGraded: 'Marked Wed',
     photo: f('teacher'),
     voiceSeconds: 42,
-    comment: 'Your method is correct. Check the units of acceleration. Velocity changes every second, so the unit is m/s².',
+    comment:
+      'Well done! Your application of F = ma is mostly correct and your working is clear. The only improvement needed is the units of acceleration: use m/s² (metres per second squared) instead of m/s. Always include the correct SI units in your final answer.',
   },
   pages: [
     { image: f('page-1'), thumb: f('thumb-1'), note: null },
@@ -67,21 +70,23 @@ export const assignmentFeedback = {
     title: 'Video walkthrough',
     subtitle: 'A step-by-step explanation of the solution, including the correct units and common mistakes to avoid.',
     frame: f('video'),
-    seconds: 260,
+    seconds: 318,
     chapters: [
-      { at: 0, title: 'Setting out your solution' },
-      { at: 72, title: 'Dividing force by mass' },
-      { at: 156, title: 'Checking SI units' },
+      { at: 0, title: "Overview of Newton's second law (F = ma)" },
+      { at: 72, title: 'Calculating acceleration from 36 N and 4 kg' },
+      { at: 156, title: 'Why acceleration uses m/s² instead of m/s' },
+      { at: 235, title: 'Checking SI units in your final answer' },
     ],
     transcript: [
-      { at: 0, text: 'Start by listing the given values clearly: force F = 36 N and mass m = 4 kg.' },
+      { at: 0, text: 'Well done on Forces in motion. Start by listing the given quantities: F = 36 N and m = 4 kg.' },
       { at: 72, text: "Apply Newton's second law F = ma, rearrange to a = F / m, and divide 36 by 4 to get 9." },
-      { at: 156, text: 'Check your SI units carefully: velocity changes every second, so acceleration is in m/s², not m/s.' },
+      { at: 156, text: 'Check the units carefully: velocity changes every second, so acceleration is measured in m/s², not m/s.' },
+      { at: 235, text: 'Always verify SI units in your concluding sentence before submitting.' },
     ],
   },
-  nextStepsSummary: 'Units of acceleration',
+  nextStepsSummary: 'Build on your progress and address the units concept.',
   next: [
-    { key: 'practice', title: 'Units of acceleration', sub: '5 questions · Accuracy', action: 'Start practice', icon: f('next-practice') },
+    { key: 'practice', title: 'Start remedial practice', sub: '5 questions on Units', action: 'Start remedial practice', icon: f('next-practice') },
     { key: 'chat', title: 'Open chat', sub: 'Ask Grace Namusoke a follow-up question', action: 'Open chat', icon: f('next-chat') },
     { key: 'tutor', title: 'Book live class', sub: 'Join a live Physics revision session', action: 'Book live class', icon: f('next-tutor') },
   ],
