@@ -252,6 +252,9 @@ export const photos = {
     'thumb-3': require('@/assets/images/mock/proj-thumb-3.jpg') as Photo,
     'thumb-4': require('@/assets/images/mock/proj-thumb-4.jpg') as Photo,
     'thumb-5': require('@/assets/images/mock/proj-thumb-5.jpg') as Photo,
+    'school-nursery': require('@/assets/images/mock/project-school-nursery.jpg') as Photo,
+    'recycled-crafts': require('@/assets/images/mock/project-recycled-crafts.jpg') as Photo,
+    'technical-drawing': require('@/assets/images/mock/project-technical-drawing.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
   /** Learner home (sidebar) reference: hero (text and cards removed), sidebar kid, quick-action icons, course and book thumbnails, teachers, badges. */
   learnerHome: {

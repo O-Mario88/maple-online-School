@@ -27,6 +27,10 @@ jest.mock('@/features/learner/assignments/work-api', () => ({
     error: null,
   }),
 }));
+jest.mock('@/features/learner/records-api', () => ({
+  useLearnerProjectBoard: () => ({ data: { projects: [] }, isPending: false, isError: false, error: null }),
+  learnerAssetSource: (p: string) => ({ uri: p }),
+}));
 jest.mock('@/features/learner/subjects/project-api', () => ({
   useLearnerProjects: () => ({
     data: [
@@ -91,14 +95,15 @@ describe('Assignments on the API', () => {
 
   it('shows each piece of work with its class, subject and topic and when it is due', async () => {
     await draw();
-    expect(screen.getByText('P6 · Mathematics · Fractions · Fri 18 Dec · 23:59')).toBeTruthy();
+    expect(screen.getByText('P6 · Mathematics · Fractions')).toBeTruthy();
+    expect(screen.getByText('Fri 18 Dec · 23:59')).toBeTruthy();
     expect(screen.getByText('17/20')).toBeTruthy();
   });
 
   it('keeps drafts under Offline drafts and opens one in its workspace', async () => {
     await draw();
     await fireEvent.press(screen.getByText('Offline drafts'));
-    expect(screen.queryByText('Sharing fractions')).toBeNull();
+    expect(screen.queryByText('P6 · Mathematics · Fractions')).toBeNull();
     await fireEvent.press(screen.getByText('Plant cells'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: '42' } });
   });

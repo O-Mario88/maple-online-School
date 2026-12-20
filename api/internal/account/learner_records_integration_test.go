@@ -212,18 +212,19 @@ func TestLearnerAssignmentDraftSubmitAndAssessmentSync(t *testing.T) {
 		t.Fatalf("expected 404 for unenrolled outsider, got %d", code)
 	}
 
-	// 2. Saving a draft persists editor, code, checklist, files, and viva without incrementing attempts.
+	// 2. Saving a draft persists editor, code, code_language, checklist, files, and viva without incrementing attempts.
 	code, body = w.Call(learner, http.MethodPost, pathLearnerAssignment+ref+"/submit/", map[string]any{
 		"action":        "save_draft",
 		"response_text": "A(x) = 20x - x^2, max at x = 10 m",
-		"code_text":     "const area = (x) => 20 * x - x * x;",
+		"code_text":     "def area(x):\n    return x * (20 - x)",
+		"code_language": "Python 3",
 		"viva_seconds":  42,
 		"checklist": []map[string]any{
-			{"key": "model", "title": "Model the garden correctly", "sub": "Define variables.", "done": true},
-			{"key": "viva", "title": "Record viva", "sub": "60 seconds or less.", "done": true},
+			{"key": "model", "title": "Model the garden", "sub": "", "done": true},
+			{"key": "viva", "title": "Record viva", "sub": "Up to 60 seconds", "done": true},
 		},
 		"files": []map[string]any{
-			{"id": "f1", "name": "Solution.docx", "size": "236 KB", "kind": "text"},
+			{"id": "f1", "name": "Garden solution", "size": "Text · Saved", "kind": "text"},
 		},
 	})
 	if code != http.StatusOK || body["status"] != "draft" || body["attempts_used"] != float64(0) {
@@ -232,18 +233,26 @@ func TestLearnerAssignmentDraftSubmitAndAssessmentSync(t *testing.T) {
 
 	// Re-reading returns the persisted draft state.
 	code, body = w.Call(learner, http.MethodGet, pathLearnerAssignment+ref+"/work/", nil)
-	if code != http.StatusOK || body["editor"] != "A(x) = 20x - x^2, max at x = 10 m" || body["code"] != "const area = (x) => 20 * x - x * x;" {
+	if code != http.StatusOK || body["editor"] != "A(x) = 20x - x^2, max at x = 10 m" || body["codeLanguage"] != "Python 3" {
 		t.Fatalf("GET after save_draft = %d: %v", code, body)
 	}
 
-	// 3. Submitting increments attempts_used, marks brief submitted, and syncs assessments_submission.
+	// 3. Submitting increments attempts_used, returns receipt_code, marks brief submitted, and syncs assessments_submission.
 	code, body = w.Call(learner, http.MethodPost, pathLearnerAssignment+ref+"/submit/", map[string]any{
 		"action":        "submit",
 		"response_text": "Final answer: 10 m x 10 m = 100 m^2",
-		"viva_seconds":  45,
+		"viva_seconds":  48,
 	})
 	if code != http.StatusCreated || body["status"] != "submitted" || body["attempts_used"] != float64(1) {
 		t.Fatalf("POST submit = %d: %v", code, body)
+	}
+	receiptCode, _ := body["receipt_code"].(string)
+	if receiptCode == "" {
+		t.Fatalf("expected non-empty receipt_code, got %v", body)
+	}
+	code, body = w.Call(learner, http.MethodGet, pathLearnerAssignment+ref+"/work/", nil)
+	if code != http.StatusOK || body["receiptCode"] != receiptCode {
+		t.Fatalf("expected persisted receiptCode %q, got %v", receiptCode, body["receiptCode"])
 	}
 	var syncedStatus string
 	if err := w.Pool.QueryRow(ctx, `
@@ -253,5 +262,23 @@ func TestLearnerAssignmentDraftSubmitAndAssessmentSync(t *testing.T) {
 	}
 	if syncedStatus != "submitted" {
 		t.Fatalf("synced assessments_submission status = %q, want submitted", syncedStatus)
+	}
+
+	// 4. Remedial practice completion persists and is returned by GET .../feedback/.
+	code, body = w.Call(learner, http.MethodPost, pathLearnerAssignment+ref+"/practice/", map[string]any{
+		"correct": 4,
+		"total":   5,
+		"picks":   []int{1, 1, 1, 0, 1},
+	})
+	if code != http.StatusOK || body["correct"] != float64(4) {
+		t.Fatalf("POST practice = %d: %v", code, body)
+	}
+	code, body = w.Call(learner, http.MethodGet, pathLearnerAssignment+ref+"/feedback/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET feedback after practice = %d: %v", code, body)
+	}
+	pr, _ := body["practiceResult"].(map[string]any)
+	if pr == nil || pr["correct"] != float64(4) || pr["total"] != float64(5) {
+		t.Fatalf("expected persisted practiceResult 4/5, got %v", body["practiceResult"])
 	}
 }

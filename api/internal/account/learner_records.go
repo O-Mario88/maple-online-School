@@ -46,6 +46,7 @@ func (h *Handler) mountLearnerRecords(r chi.Router) {
 		r.Post(pathLearnerAssignment+"{ref}/work/", h.postLearnerAssignmentSubmit)
 		r.Post(pathLearnerAssignment+"{ref}/submit/", h.postLearnerAssignmentSubmit)
 		r.Get(pathLearnerAssignment+"{ref}/feedback/", h.getLearnerAssignmentFeedback)
+		r.Post(pathLearnerAssignment+"{ref}/practice/", h.postLearnerAssignmentPractice)
 	})
 }
 
@@ -299,25 +300,28 @@ type ProjectDiscussionDTO struct {
 }
 
 type ProjectDTO struct {
-	ID           string                 `json:"id"`
-	Title        string                 `json:"title"`
-	Subject      string                 `json:"subject"`
-	Status       string                 `json:"status"`
-	Date         string                 `json:"date"`
-	Progress     float64                `json:"progress"`
-	Thumb        string                 `json:"thumb"`
-	Hero         string                 `json:"hero"`
-	Card         string                 `json:"card"`
-	Description  string                 `json:"description"`
-	Objectives   map[string]string      `json:"objectives"`
-	Skills       []string               `json:"skills"`
-	Tasks        []ProjectTaskDTO       `json:"tasks"`
-	Instructions []string               `json:"instructions"`
-	Race         map[string]int         `json:"race,omitempty"`
-	Competency   map[string][]int       `json:"competency,omitempty"`
-	Feedback     map[string]string      `json:"feedback,omitempty"`
-	Attachments  []ProjectAttachmentDTO `json:"attachments,omitempty"`
-	Discussion   []ProjectDiscussionDTO `json:"discussion,omitempty"`
+	ID              string                 `json:"id"`
+	Title           string                 `json:"title"`
+	Subject         string                 `json:"subject"`
+	Status          string                 `json:"status"`
+	Date            string                 `json:"date"`
+	Progress        float64                `json:"progress"`
+	Team            string                 `json:"team,omitempty"`
+	MilestonesDone  int                    `json:"milestones_done"`
+	MilestonesTotal int                    `json:"milestones_total"`
+	Thumb           string                 `json:"thumb"`
+	Hero            string                 `json:"hero"`
+	Card            string                 `json:"card"`
+	Description     string                 `json:"description"`
+	Objectives      map[string]string      `json:"objectives"`
+	Skills          []string               `json:"skills"`
+	Tasks           []ProjectTaskDTO       `json:"tasks"`
+	Instructions    []string               `json:"instructions"`
+	Race            map[string]int         `json:"race,omitempty"`
+	Competency      map[string][]int       `json:"competency,omitempty"`
+	Feedback        map[string]string      `json:"feedback,omitempty"`
+	Attachments     []ProjectAttachmentDTO `json:"attachments,omitempty"`
+	Discussion      []ProjectDiscussionDTO `json:"discussion,omitempty"`
 }
 
 func (h *Handler) getLearnerProjects(w http.ResponseWriter, r *http.Request) {
@@ -325,7 +329,8 @@ func (h *Handler) getLearnerProjects(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(ctx)
 
 	rows, err := h.pool.Query(ctx, `
-		SELECT id, slug, title, subject, status, date_label, progress, thumb_asset, hero_asset,
+		SELECT id, slug, title, subject, status, date_label, progress, team_label, milestones_done, milestones_total,
+		       thumb_asset, hero_asset,
 		       card_summary, description, obj_knowledge, obj_skills, obj_values, skills, instructions,
 		       has_race, race_relevance, race_accuracy, race_coherence, race_excellence,
 		       comp_kusva, comp_skills, comp_profile, feedback_teacher, feedback_date, feedback_text
@@ -353,7 +358,8 @@ func (h *Handler) getLearnerProjects(w http.ResponseWriter, r *http.Request) {
 		var fbTeacher, fbDate, fbText string
 
 		if err := rows.Scan(
-			&dbID, &p.ID, &p.Title, &p.Subject, &p.Status, &p.Date, &p.Progress, &p.Thumb, &p.Hero,
+			&dbID, &p.ID, &p.Title, &p.Subject, &p.Status, &p.Date, &p.Progress, &p.Team, &p.MilestonesDone, &p.MilestonesTotal,
+			&p.Thumb, &p.Hero,
 			&p.Card, &p.Description, &objK, &objS, &objV, &p.Skills, &p.Instructions,
 			&hasRace, &rRel, &rAcc, &rCoh, &rExc,
 			&cKusva, &cSkills, &cProfile, &fbTeacher, &fbDate, &fbText,
@@ -1114,30 +1120,32 @@ func (h *Handler) getLearnerAssignmentWork(w http.ResponseWriter, r *http.Reques
 	}
 
 	var refKey, title, kind, dueLabel, dueLong, sub, scenario, competency, competencyTag string
-	var diagramAsset, graphAsset, editorDraft, finalAnswer, codeDraft, weightLabel string
-	var vivaFrame, assessment, countsToward, status string
+	var diagramAsset, graphAsset, editorDraft, finalAnswer, codeDraft, codeLang, codeFile, expOut, expHint, weightLabel string
+	var vivaFrame, assessment, countsToward, status, receiptCode, submittedAtLabel string
 	var vivaSeconds, vivaMax, attemptsUsed, attemptsMax int
 	var assessmentID *int64
-	var crumbs, phoneCrumbs, domains, skills, instructions, questions, vivaTips []string
-	var stepsRaw, checklistRaw, filesRaw []byte
+	var crumbs, phoneCrumbs, domains, skills, instructions, questions, vivaTips, competencyTags []string
+	var stepsRaw, scenarioTasksRaw, checklistRaw, filesRaw []byte
 
 	err = h.pool.QueryRow(ctx, `
 		SELECT ref_key, assessment_id, title, crumbs, phone_crumbs, kind, due_label, due_long, subtitle,
-		       scenario, competency, competency_tag, diagram_asset, graph_asset,
+		       scenario, competency, competency_tag, competency_tags, diagram_asset, graph_asset,
 		       domains, skills, instructions, questions,
-		       steps_json, checklist_json, files_json,
-		       editor_draft, final_answer, code_draft,
+		       steps_json, scenario_tasks_json, checklist_json, files_json,
+		       editor_draft, final_answer, code_draft, code_language, code_filename, expected_output, expected_output_hint,
 		       viva_frame_asset, viva_seconds, viva_max, viva_tips,
-		       attempts_used, attempts_max, assessment_label, counts_toward, weight_label, status
+		       attempts_used, attempts_max, assessment_label, counts_toward, weight_label, status,
+		       receipt_code, submitted_at_label
 		  FROM learner_assignment_briefs
 		 WHERE id = $1 AND learner_user_id = $2`, briefID, user.ID).Scan(
 		&refKey, &assessmentID, &title, &crumbs, &phoneCrumbs, &kind, &dueLabel, &dueLong, &sub,
-		&scenario, &competency, &competencyTag, &diagramAsset, &graphAsset,
+		&scenario, &competency, &competencyTag, &competencyTags, &diagramAsset, &graphAsset,
 		&domains, &skills, &instructions, &questions,
-		&stepsRaw, &checklistRaw, &filesRaw,
-		&editorDraft, &finalAnswer, &codeDraft,
+		&stepsRaw, &scenarioTasksRaw, &checklistRaw, &filesRaw,
+		&editorDraft, &finalAnswer, &codeDraft, &codeLang, &codeFile, &expOut, &expHint,
 		&vivaFrame, &vivaSeconds, &vivaMax, &vivaTips,
 		&attemptsUsed, &attemptsMax, &assessment, &countsToward, &weightLabel, &status,
+		&receiptCode, &submittedAtLabel,
 	)
 	if err != nil {
 		serverError(w, err)
@@ -1176,6 +1184,10 @@ func (h *Handler) getLearnerAssignmentWork(w http.ResponseWriter, r *http.Reques
 	if len(stepsRaw) > 0 {
 		steps = json.RawMessage(stepsRaw)
 	}
+	scenarioTasks := json.RawMessage(`[]`)
+	if len(scenarioTasksRaw) > 0 {
+		scenarioTasks = json.RawMessage(scenarioTasksRaw)
+	}
 	checklist := json.RawMessage(`[]`)
 	if len(checklistRaw) > 0 {
 		checklist = json.RawMessage(checklistRaw)
@@ -1186,39 +1198,47 @@ func (h *Handler) getLearnerAssignmentWork(w http.ResponseWriter, r *http.Reques
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"id":            refKey,
-		"assessmentId":  assessmentID,
-		"crumbs":        nonNilStrings(crumbs),
-		"phoneCrumbs":   nonNilStrings(phoneCrumbs),
-		"title":         title,
-		"due":           dueLabel,
-		"dueLong":       dueLong,
-		"sub":           sub,
-		"kind":          kind,
-		"scenario":      scenario,
-		"competency":    competency,
-		"competencyTag": competencyTag,
-		"diagram":       diagramAsset,
-		"graph":         graphAsset,
-		"domains":       nonNilStrings(domains),
-		"skills":        nonNilStrings(skills),
-		"steps":         steps,
-		"instructions":  nonNilStrings(instructions),
-		"questions":     nonNilStrings(questions),
-		"resources":     resources,
-		"editor":        editorDraft,
-		"finalAnswer":   finalAnswer,
-		"code":          codeDraft,
-		"checklist":     checklist,
-		"submitFiles":   submitFiles,
-		"pages":         pages,
-		"viva":          map[string]any{"frame": vivaFrame, "seconds": vivaSeconds, "max": vivaMax},
-		"vivaTips":      nonNilStrings(vivaTips),
-		"attempts":      map[string]int{"used": attemptsUsed, "max": attemptsMax},
-		"assessment":    assessment,
-		"countsToward":  countsToward,
-		"weight":        weightLabel,
-		"status":        status,
+		"id":                 refKey,
+		"assessmentId":       assessmentID,
+		"crumbs":             nonNilStrings(crumbs),
+		"phoneCrumbs":        nonNilStrings(phoneCrumbs),
+		"title":              title,
+		"due":                dueLabel,
+		"dueLong":            dueLong,
+		"sub":                sub,
+		"kind":               kind,
+		"scenario":           scenario,
+		"competency":         competency,
+		"competencyTag":      competencyTag,
+		"competencyTags":     nonNilStrings(competencyTags),
+		"diagram":            diagramAsset,
+		"graph":              graphAsset,
+		"domains":            nonNilStrings(domains),
+		"skills":             nonNilStrings(skills),
+		"steps":              steps,
+		"scenarioTasks":      scenarioTasks,
+		"instructions":       nonNilStrings(instructions),
+		"questions":          nonNilStrings(questions),
+		"resources":          resources,
+		"editor":             editorDraft,
+		"finalAnswer":        finalAnswer,
+		"code":               codeDraft,
+		"codeLanguage":       codeLang,
+		"codeFilename":       codeFile,
+		"expectedOutput":     expOut,
+		"expectedOutputHint": expHint,
+		"checklist":          checklist,
+		"submitFiles":        submitFiles,
+		"pages":              pages,
+		"viva":               map[string]any{"frame": vivaFrame, "seconds": vivaSeconds, "max": vivaMax},
+		"vivaTips":           nonNilStrings(vivaTips),
+		"attempts":           map[string]int{"used": attemptsUsed, "max": attemptsMax},
+		"assessment":         assessment,
+		"countsToward":       countsToward,
+		"weight":             weightLabel,
+		"status":             status,
+		"receiptCode":        receiptCode,
+		"submittedAtLabel":   submittedAtLabel,
 	})
 }
 
@@ -1240,6 +1260,7 @@ func (h *Handler) postLearnerAssignmentSubmit(w http.ResponseWriter, r *http.Req
 		Action       string          `json:"action"`
 		ResponseText string          `json:"response_text"`
 		CodeText     *string         `json:"code_text"`
+		CodeLanguage *string         `json:"code_language"`
 		FinalAnswer  *string         `json:"final_answer"`
 		Checklist    json.RawMessage `json:"checklist"`
 		Files        json.RawMessage `json:"files"`
@@ -1276,15 +1297,16 @@ func (h *Handler) postLearnerAssignmentSubmit(w http.ResponseWriter, r *http.Req
 			UPDATE learner_assignment_briefs
 			   SET editor_draft = CASE WHEN $1 <> '' THEN $1 ELSE editor_draft END,
 			       code_draft = COALESCE($2, code_draft),
-			       final_answer = COALESCE($3, final_answer),
-			       checklist_json = COALESCE($4::jsonb, checklist_json),
-			       files_json = COALESCE($5::jsonb, files_json),
-			       viva_seconds = COALESCE($6, viva_seconds),
+			       code_language = COALESCE($3, code_language),
+			       final_answer = COALESCE($4, final_answer),
+			       checklist_json = COALESCE($5::jsonb, checklist_json),
+			       files_json = COALESCE($6::jsonb, files_json),
+			       viva_seconds = COALESCE($7, viva_seconds),
 			       status = CASE WHEN status = 'graded' THEN status ELSE 'draft' END,
 			       updated_at = now()
-			 WHERE id = $7 AND learner_user_id = $8
+			 WHERE id = $8 AND learner_user_id = $9
 			RETURNING ref_key, assessment_id, attempts_used, status`,
-			in.ResponseText, in.CodeText, in.FinalAnswer,
+			in.ResponseText, in.CodeText, in.CodeLanguage, in.FinalAnswer,
 			nullableJSONBytes(checklist), nullableJSONBytes(files), in.VivaSeconds,
 			briefID, user.ID,
 		).Scan(&refKey, &assessmentID, &attemptsUsed, &statusOut); err != nil {
@@ -1327,23 +1349,26 @@ func (h *Handler) postLearnerAssignmentSubmit(w http.ResponseWriter, r *http.Req
 	if len(submittedFiles) == 0 {
 		submittedFiles = json.RawMessage(`[]`)
 	}
+	submittedAtLabel := "Today · " + time.Now().Format("15:04")
 	if err := h.pool.QueryRow(ctx, `
 		UPDATE learner_assignment_briefs
 		   SET editor_draft = CASE WHEN $1 <> '' THEN $1 ELSE editor_draft END,
 		       code_draft = COALESCE($2, code_draft),
-		       final_answer = COALESCE($3, final_answer),
-		       checklist_json = COALESCE($4::jsonb, checklist_json),
-		       files_json = COALESCE($5::jsonb, files_json),
-		       viva_seconds = COALESCE($6, viva_seconds),
+		       code_language = COALESCE($3, code_language),
+		       final_answer = COALESCE($4, final_answer),
+		       checklist_json = COALESCE($5::jsonb, checklist_json),
+		       files_json = COALESCE($6::jsonb, files_json),
+		       viva_seconds = COALESCE($7, viva_seconds),
 		       attempts_used = attempts_used + 1,
 		       status = 'submitted',
-		       submitted_label = $7,
+		       submitted_label = $8,
+		       submitted_at_label = $9,
 		       updated_at = now()
-		 WHERE id = $8 AND learner_user_id = $9
+		 WHERE id = $10 AND learner_user_id = $11
 		RETURNING ref_key, assessment_id, attempts_used`,
-		in.ResponseText, in.CodeText, in.FinalAnswer,
+		in.ResponseText, in.CodeText, in.CodeLanguage, in.FinalAnswer,
 		nullableJSONBytes(checklist), nullableJSONBytes(files), in.VivaSeconds,
-		"Submitted "+time.Now().Format("Mon"), briefID, user.ID,
+		"Submitted "+time.Now().Format("Mon"), submittedAtLabel, briefID, user.ID,
 	).Scan(&refKey, &assessmentID, &attemptsUsed); err != nil {
 		serverError(w, err)
 		return
@@ -1357,6 +1382,8 @@ func (h *Handler) postLearnerAssignmentSubmit(w http.ResponseWriter, r *http.Req
 		serverError(w, err)
 		return
 	}
+	receiptCode := fmt.Sprintf("MA-%d", 2040+subID)
+	_, _ = h.pool.Exec(ctx, `UPDATE learner_assignment_briefs SET receipt_code = $1 WHERE id = $2 AND learner_user_id = $3`, receiptCode, briefID, user.ID)
 
 	// Sync to assessments_submission so /learn/assignments and teacher grading queues immediately see the submission.
 	if assessmentID != nil && *assessmentID > 0 {
@@ -1381,10 +1408,12 @@ func (h *Handler) postLearnerAssignmentSubmit(w http.ResponseWriter, r *http.Req
 	}
 
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
-		"id":            subID,
-		"assignment":    refKey,
-		"attempts_used": attemptsUsed,
-		"status":        "submitted",
+		"id":                 subID,
+		"assignment":         refKey,
+		"attempts_used":      attemptsUsed,
+		"status":             "submitted",
+		"receipt_code":       receiptCode,
+		"submitted_at_label": submittedAtLabel,
 	})
 }
 
@@ -1410,7 +1439,7 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	var refKey, title, fbKind, submitted, graded, verdict, verdictText, cbcLevel string
+	var refKey, title, subLine, fbKind, submitted, graded, verdict, verdictText, cbcLevel, correctionFormula, revisitSkill string
 	var rRel, rAcc, rCoh, rExc, raceMax, scoreObt, scoreMax int
 	var rnRel, rnAcc, rnCoh, rnExc string
 	var tName, tRole, tCountry, tGraded, tPhoneGraded, tPhoto, tComment string
@@ -1418,21 +1447,25 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 	var tVoiceSec, vSec int
 	var vTitle, vSub, vFrame, nextSummary string
 	var fbCrumbs, fbPhoneCrumbs, valuesSeen []string
+	var practiceResRaw []byte
 
 	err = h.pool.QueryRow(ctx, `
-		SELECT ref_key, title, feedback_crumbs, feedback_phone_crumbs, feedback_kind,
+		SELECT ref_key, title, subtitle, feedback_crumbs, feedback_phone_crumbs, feedback_kind,
 		       submitted_label, graded_label, verdict, verdict_text, cbc_level,
+		       correction_formula, revisit_skill,
 		       score_obtained, score_max, race_max_per_criterion,
 		       race_relevance, race_accuracy, race_coherence, race_excellence,
 		       race_note_relevance, race_note_accuracy, race_note_coherence, race_note_excellence,
 		       values_seen, teacher_name, teacher_role, teacher_country, teacher_verified,
 		       teacher_graded_label, teacher_phone_graded,
 		       teacher_photo_asset, teacher_voice_seconds, teacher_comment,
-		       video_title, video_subtitle, video_frame_asset, video_seconds, next_steps_summary
+		       video_title, video_subtitle, video_frame_asset, video_seconds, next_steps_summary,
+		       practice_result_json
 		  FROM learner_assignment_briefs
 		 WHERE id = $1 AND learner_user_id = $2`, briefID, user.ID).Scan(
-		&refKey, &title, &fbCrumbs, &fbPhoneCrumbs, &fbKind,
+		&refKey, &title, &subLine, &fbCrumbs, &fbPhoneCrumbs, &fbKind,
 		&submitted, &graded, &verdict, &verdictText, &cbcLevel,
+		&correctionFormula, &revisitSkill,
 		&scoreObt, &scoreMax, &raceMax,
 		&rRel, &rAcc, &rCoh, &rExc,
 		&rnRel, &rnAcc, &rnCoh, &rnExc,
@@ -1440,6 +1473,7 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 		&tGraded, &tPhoneGraded,
 		&tPhoto, &tVoiceSec, &tComment,
 		&vTitle, &vSub, &vFrame, &vSec, &nextSummary,
+		&practiceResRaw,
 	)
 	if err != nil {
 		serverError(w, err)
@@ -1469,15 +1503,15 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 	practice := []map[string]any{}
 
 	iRows, err := h.pool.Query(ctx, `
-		SELECT item_kind, at_seconds, item_key, title, subtitle, action_label, icon_asset, score_level, options, answer_index
+		SELECT item_kind, at_seconds, item_key, title, subtitle, action_label, icon_asset, score_level, options, answer_index, explanation, skill_group
 		  FROM learner_assignment_feedback_items
 		 WHERE brief_id = $1 ORDER BY sort_order ASC, id ASC`, briefID)
 	if err == nil {
 		for iRows.Next() {
-			var ik, key, itTitle, sub, act, icon string
+			var ik, key, itTitle, sub, act, icon, explanation, skillGroup string
 			var atSec, scoreLvl, ansIdx int
 			var opts []string
-			if iRows.Scan(&ik, &atSec, &key, &itTitle, &sub, &act, &icon, &scoreLvl, &opts, &ansIdx) == nil {
+			if iRows.Scan(&ik, &atSec, &key, &itTitle, &sub, &act, &icon, &scoreLvl, &opts, &ansIdx, &explanation, &skillGroup) == nil {
 				switch ik {
 				case "chapter":
 					chapters = append(chapters, map[string]any{"at": atSec, "title": itTitle})
@@ -1488,7 +1522,13 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 				case "next_step":
 					nextSteps = append(nextSteps, map[string]any{"key": key, "title": itTitle, "sub": sub, "action": act, "icon": icon})
 				case "practice":
-					practice = append(practice, map[string]any{"text": itTitle, "options": nonNilStrings(opts), "answer": ansIdx})
+					practice = append(practice, map[string]any{
+						"text":        itTitle,
+						"options":     nonNilStrings(opts),
+						"answer":      ansIdx,
+						"explanation": explanation,
+						"skillGroup":  skillGroup,
+					})
 				}
 			}
 		}
@@ -1508,11 +1548,17 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 		vTitle = "Video walkthrough"
 	}
 
+	var practiceResult any
+	if len(practiceResRaw) > 0 && string(practiceResRaw) != "null" {
+		practiceResult = json.RawMessage(practiceResRaw)
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"id":                  refKey,
 		"crumbs":              nonNilStrings(fbCrumbs),
 		"phoneCrumbs":         nonNilStrings(fbPhoneCrumbs),
 		"title":               title,
+		"sub":                 subLine,
 		"submitted":           submitted,
 		"graded":              graded,
 		"kind":                fbKind,
@@ -1520,6 +1566,8 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 		"scoreMax":            scoreMax,
 		"raceMaxPerCriterion": raceMax,
 		"cbcLevel":            cbcLevel,
+		"correctionFormula":   correctionFormula,
+		"revisitSkill":        revisitSkill,
 		"verdict":             verdict,
 		"verdictText":         verdictText,
 		"race": map[string]int{
@@ -1553,7 +1601,47 @@ func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Re
 		"nextStepsSummary": nextSummary,
 		"next":             nextSteps,
 		"practice":         practice,
+		"practiceResult":   practiceResult,
 	})
+}
+
+func (h *Handler) postLearnerAssignmentPractice(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := identity.UserFrom(ctx)
+	ref := chi.URLParam(r, "ref")
+	briefID, err := h.findLearnerBrief(ctx, user.ID, ref, true)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Assignment feedback not found for this learner.")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	var in struct {
+		Correct int    `json:"correct"`
+		Total   int    `json:"total"`
+		Picks   []*int `json:"picks"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Invalid practice payload.")
+		return
+	}
+	payload := map[string]any{
+		"correct":     in.Correct,
+		"total":       in.Total,
+		"picks":       in.Picks,
+		"completedAt": time.Now().UTC().Format(time.RFC3339),
+	}
+	raw, _ := json.Marshal(payload)
+	if _, err := h.pool.Exec(ctx, `
+		UPDATE learner_assignment_briefs
+		   SET practice_result_json = $1::jsonb, updated_at = now()
+		 WHERE id = $2 AND learner_user_id = $3`, string(raw), briefID, user.ID); err != nil {
+		serverError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, payload)
 }
 
 func nonNilStrings(s []string) []string {

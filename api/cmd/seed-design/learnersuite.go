@@ -265,6 +265,7 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 				if err := pool.QueryRow(ctx, `
 					INSERT INTO learner_projects (
 						learner_user_id, slug, title, subject, status, date_label, progress,
+						team_label, milestones_done, milestones_total,
 						thumb_asset, hero_asset, card_summary, description,
 						obj_knowledge, obj_skills, obj_values, skills, instructions,
 						has_race, race_relevance, race_accuracy, race_coherence, race_excellence,
@@ -272,21 +273,30 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 						feedback_teacher, feedback_date, feedback_text, sort_order
 					) VALUES (
 						$1, $2, $3, $4, $5, $6, $7,
-						$8, $9, $10, $11,
-						$12, $13, $14, $15, $16,
-						$17, $18, $19, $20, $21,
-						$22, $23, $24,
-						$25, $26, $27, $28
+						$8, $9, $10,
+						$11, $12, $13, $14,
+						$15, $16, $17, $18, $19,
+						$20, $21, $22, $23, $24,
+						$25, $26, $27,
+						$28, $29, $30, $31
 					)
 					ON CONFLICT (learner_user_id, slug) DO UPDATE SET
 						title = EXCLUDED.title, subject = EXCLUDED.subject, status = EXCLUDED.status,
 						date_label = EXCLUDED.date_label, progress = EXCLUDED.progress,
+						team_label = EXCLUDED.team_label, milestones_done = EXCLUDED.milestones_done,
+						milestones_total = EXCLUDED.milestones_total,
 						thumb_asset = EXCLUDED.thumb_asset, hero_asset = EXCLUDED.hero_asset,
 						card_summary = EXCLUDED.card_summary, description = EXCLUDED.description,
 						sort_order = EXCLUDED.sort_order
 					RETURNING id`,
 					learnerID, slug, asString(p["title"]), asString(p["subject"]), asString(p["status"]),
 					asString(p["date"]), asFloat(p["progress"]),
+					asString(p["team"]), asInt(p["milestonesDone"]), func() int {
+						if m := asInt(p["milestonesTotal"]); m > 0 {
+							return m
+						}
+						return 4
+					}(),
 					extractAssetURL(p["thumb"], "learner", assets), extractAssetURL(p["hero"], "learner", assets),
 					asString(p["card"]), asString(p["description"]),
 					asString(obj["knowledge"]), asString(obj["skills"]), asString(obj["values"]),
@@ -531,6 +541,10 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 		if len(stepsJSON) == 0 || string(stepsJSON) == "null" {
 			stepsJSON = []byte("[]")
 		}
+		scenarioTasksJSON, _ := json.Marshal(aw["scenarioTasks"])
+		if len(scenarioTasksJSON) == 0 || string(scenarioTasksJSON) == "null" {
+			scenarioTasksJSON = []byte("[]")
+		}
 		checklistJSON, _ := json.Marshal(aw["checklist"])
 		if len(checklistJSON) == 0 || string(checklistJSON) == "null" {
 			checklistJSON = []byte("[]")
@@ -547,25 +561,39 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 		if weightLabel == "" {
 			weightLabel = asString(aw["countsToward"])
 		}
+		codeLang := asString(aw["codeLanguage"])
+		if codeLang == "" {
+			codeLang = "Python 3"
+		}
+		codeFile := asString(aw["codeFilename"])
+		if codeFile == "" {
+			codeFile = "main.py"
+		}
+		compTags := asStrings(aw["competencyTags"])
+		if len(compTags) == 0 {
+			compTags = []string{"Application", "Problem solving"}
+		}
 
 		var workBriefID int64
 		if err := pool.QueryRow(ctx, `
 			INSERT INTO learner_assignment_briefs (
 				learner_user_id, ref_key, title, subject_name, topic_name,
 				crumbs, phone_crumbs, kind, due_label, due_long, subtitle,
-				scenario, competency, competency_tag, diagram_asset, graph_asset,
-				domains, skills, instructions, questions, steps_json, checklist_json, files_json,
-				editor_draft, final_answer, code_draft,
+				scenario, competency, competency_tag, competency_tags, diagram_asset, graph_asset,
+				domains, skills, instructions, questions, steps_json, scenario_tasks_json, checklist_json, files_json,
+				editor_draft, final_answer, code_draft, code_language, code_filename, expected_output, expected_output_hint,
 				viva_frame_asset, viva_seconds, viva_max, viva_tips,
-				attempts_used, attempts_max, assessment_label, counts_toward, weight_label, status
+				attempts_used, attempts_max, assessment_label, counts_toward, weight_label, status,
+				receipt_code, submitted_at_label
 			) VALUES (
 				$1, $2, $3, $4, $5,
 				$6, $7, $8, $9, $10, $11,
-				$12, $13, $14, $15, $16,
-				$17, $18, $19, $20, $21, $22, $23,
-				$24, $25, $26,
-				$27, $28, $29, $30,
-				$31, $32, $33, $34, $35, $36
+				$12, $13, $14, $15, $16, $17,
+				$18, $19, $20, $21, $22, $23, $24, $25,
+				$26, $27, $28, $29, $30, $31, $32,
+				$33, $34, $35, $36,
+				$37, $38, $39, $40, $41, $42,
+				$43, $44
 			)
 			ON CONFLICT (learner_user_id, ref_key) DO UPDATE SET
 				title = EXCLUDED.title,
@@ -580,6 +608,7 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 				scenario = EXCLUDED.scenario,
 				competency = EXCLUDED.competency,
 				competency_tag = EXCLUDED.competency_tag,
+				competency_tags = EXCLUDED.competency_tags,
 				diagram_asset = EXCLUDED.diagram_asset,
 				graph_asset = EXCLUDED.graph_asset,
 				domains = EXCLUDED.domains,
@@ -587,11 +616,16 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 				instructions = EXCLUDED.instructions,
 				questions = EXCLUDED.questions,
 				steps_json = EXCLUDED.steps_json,
+				scenario_tasks_json = EXCLUDED.scenario_tasks_json,
 				checklist_json = EXCLUDED.checklist_json,
 				files_json = EXCLUDED.files_json,
 				editor_draft = EXCLUDED.editor_draft,
 				final_answer = EXCLUDED.final_answer,
 				code_draft = EXCLUDED.code_draft,
+				code_language = EXCLUDED.code_language,
+				code_filename = EXCLUDED.code_filename,
+				expected_output = EXCLUDED.expected_output,
+				expected_output_hint = EXCLUDED.expected_output_hint,
 				viva_frame_asset = EXCLUDED.viva_frame_asset,
 				viva_seconds = EXCLUDED.viva_seconds,
 				viva_max = EXCLUDED.viva_max,
@@ -602,19 +636,23 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 				counts_toward = EXCLUDED.counts_toward,
 				weight_label = EXCLUDED.weight_label,
 				status = EXCLUDED.status,
+				receipt_code = EXCLUDED.receipt_code,
+				submitted_at_label = EXCLUDED.submitted_at_label,
 				updated_at = now()
 			RETURNING id`,
 			learnerID, refKey, asString(aw["title"]), "Mathematics", "Quadratic equations",
 			asStrings(aw["crumbs"]), asStrings(aw["phoneCrumbs"]),
 			asString(aw["kind"]), asString(aw["due"]), asString(aw["dueLong"]), asString(aw["sub"]),
-			asString(aw["scenario"]), asString(aw["competency"]), asString(aw["competencyTag"]),
+			asString(aw["scenario"]), asString(aw["competency"]), asString(aw["competencyTag"]), compTags,
 			extractAssetURL(aw["diagram"], "learner", assets), extractAssetURL(aw["graph"], "learner", assets),
 			asStrings(aw["domains"]), asStrings(aw["skills"]), asStrings(aw["instructions"]), asStrings(aw["questions"]),
-			stepsJSON, checklistJSON, filesJSON,
+			stepsJSON, scenarioTasksJSON, checklistJSON, filesJSON,
 			asString(aw["editor"]), asString(aw["finalAnswer"]), asString(aw["code"]),
+			codeLang, codeFile, asString(aw["expectedOutput"]), asString(aw["expectedOutputHint"]),
 			extractAssetURL(viva["frame"], "learner", assets), asInt(viva["seconds"]), asInt(viva["max"]),
 			asStrings(aw["vivaTips"]), asInt(attempts["used"]), asInt(attempts["max"]),
 			asString(aw["assessment"]), asString(aw["countsToward"]), weightLabel, workStatus,
+			asString(aw["receiptCode"]), asString(aw["submittedAtLabel"]),
 		).Scan(&workBriefID); err != nil {
 			return 0, 0, fmt.Errorf("seed assignment work brief %s: %w", refKey, err)
 		}
@@ -669,34 +707,37 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 		var fbBriefID int64
 		if err := pool.QueryRow(ctx, `
 			INSERT INTO learner_assignment_briefs (
-				learner_user_id, ref_key, title, subject_name, topic_name,
+				learner_user_id, ref_key, title, subject_name, topic_name, subtitle,
 				crumbs, phone_crumbs, feedback_crumbs, feedback_phone_crumbs,
 				kind, feedback_kind, status, submitted_label, graded_label,
-				verdict, verdict_text, cbc_level,
+				verdict, verdict_text, cbc_level, correction_formula, revisit_skill,
 				score_obtained, score_max, race_max_per_criterion,
 				race_relevance, race_accuracy, race_coherence, race_excellence,
 				race_note_relevance, race_note_accuracy, race_note_coherence, race_note_excellence,
 				values_seen, teacher_name, teacher_role, teacher_country, teacher_verified,
 				teacher_graded_label, teacher_phone_graded, teacher_photo_asset,
 				teacher_voice_seconds, teacher_comment,
-				video_title, video_subtitle, video_frame_asset, video_seconds, next_steps_summary
+				video_title, video_subtitle, video_frame_asset, video_seconds, next_steps_summary,
+				practice_result_json
 			) VALUES (
-				$1, $2, $3, $4, $5,
-				$6, $7, $6, $7,
-				$8, $8, 'graded', $9, $10,
-				$11, $12, $13,
-				$14, $15, $16,
-				$17, $18, $19, $20,
-				$21, $22, $23, $24,
-				$25, $26, $27, $28, $29,
-				$30, $31, $32,
-				$33, $34,
-				$35, $36, $37, $38, $39
+				$1, $2, $3, $4, $5, $6,
+				$7, $8, $7, $8,
+				$9, $9, 'graded', $10, $11,
+				$12, $13, $14, $15, $16,
+				$17, $18, $19,
+				$20, $21, $22, $23,
+				$24, $25, $26, $27,
+				$28, $29, $30, $31, $32,
+				$33, $34, $35,
+				$36, $37,
+				$38, $39, $40, $41, $42,
+				NULL
 			)
 			ON CONFLICT (learner_user_id, ref_key) DO UPDATE SET
 				title = EXCLUDED.title,
 				subject_name = EXCLUDED.subject_name,
 				topic_name = EXCLUDED.topic_name,
+				subtitle = EXCLUDED.subtitle,
 				feedback_crumbs = EXCLUDED.feedback_crumbs,
 				feedback_phone_crumbs = EXCLUDED.feedback_phone_crumbs,
 				feedback_kind = EXCLUDED.feedback_kind,
@@ -706,6 +747,8 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 				verdict = EXCLUDED.verdict,
 				verdict_text = EXCLUDED.verdict_text,
 				cbc_level = EXCLUDED.cbc_level,
+				correction_formula = EXCLUDED.correction_formula,
+				revisit_skill = EXCLUDED.revisit_skill,
 				score_obtained = EXCLUDED.score_obtained,
 				score_max = EXCLUDED.score_max,
 				race_max_per_criterion = EXCLUDED.race_max_per_criterion,
@@ -732,12 +775,14 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 				video_frame_asset = EXCLUDED.video_frame_asset,
 				video_seconds = EXCLUDED.video_seconds,
 				next_steps_summary = EXCLUDED.next_steps_summary,
+				practice_result_json = NULL,
 				updated_at = now()
 			RETURNING id`,
-			learnerID, fbRefKey, asString(af["title"]), "Physics", "Forces and Motion",
+			learnerID, fbRefKey, asString(af["title"]), "Physics", "Forces and Motion", asString(af["sub"]),
 			asStrings(af["crumbs"]), asStrings(af["phoneCrumbs"]),
 			asString(af["kind"]), asString(af["submitted"]), asString(af["graded"]),
 			asString(af["verdict"]), asString(af["verdictText"]), asString(af["cbcLevel"]),
+			asString(af["correctionFormula"]), asString(af["revisitSkill"]),
 			scoreObt, scoreMax, raceMax,
 			asInt(race["relevance"]), asInt(race["accuracy"]), asInt(race["coherence"]), asInt(race["excellence"]),
 			asString(raceNotes["relevance"]), asString(raceNotes["accuracy"]), asString(raceNotes["coherence"]), asString(raceNotes["excellence"]),
@@ -806,9 +851,10 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 			for i, pr := range pracs {
 				pm, _ := pr.(map[string]any)
 				_, _ = pool.Exec(ctx, `
-					INSERT INTO learner_assignment_feedback_items (brief_id, item_kind, title, options, answer_index, sort_order)
-					VALUES ($1, 'practice', $2, $3, $4, $5)`,
-					fbBriefID, asString(pm["text"]), asStrings(pm["options"]), asInt(pm["answer"]), i+1)
+					INSERT INTO learner_assignment_feedback_items (brief_id, item_kind, title, options, answer_index, explanation, skill_group, sort_order)
+					VALUES ($1, 'practice', $2, $3, $4, $5, $6, $7)`,
+					fbBriefID, asString(pm["text"]), asStrings(pm["options"]), asInt(pm["answer"]),
+					asString(pm["explanation"]), asString(pm["skillGroup"]), i+1)
 			}
 		}
 		recordsSeeded++

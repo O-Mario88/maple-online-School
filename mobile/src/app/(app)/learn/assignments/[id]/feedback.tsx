@@ -1,185 +1,310 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, ErrorText, Loading } from '@/components/ui';
 import { AnnotatedViewer, VideoWalkthroughCard } from '@/features/learner/feedback/FeedbackMedia';
-import { type Feedback, GradedChip, PracticeSheet, RaceBreakdown, ScoreBanner, TeacherCard } from '@/features/learner/feedback/FeedbackParts';
+import {
+  CorrectionCard,
+  type Feedback,
+  GradedChip,
+  NextStepsCard,
+  RaceBreakdown,
+  RemedialPracticeCard,
+  ScoreBanner,
+  TeacherCard,
+} from '@/features/learner/feedback/FeedbackParts';
+import { useLearnerAssignmentFeedback, useSaveRemedialPractice } from '@/features/learner/records-api';
 import { Crumbs } from '@/features/learner/work/WorkSide';
-import { useLearnerAssignmentFeedback } from '@/features/learner/records-api';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 
-const NAVY = '#2A4A73';
-const INK = '#13233A';
-const BODY = '#445870';
-const MUTED = '#667B94';
-const BORDER = '#DCE5F0';
-const PAGE_BG = '#EEF3F9';
+const NAVY = '#1E3E66';
+const INK = '#111E32';
+const BODY = '#4A5E75';
+const MUTED = '#6A7E95';
+const BORDER = '#E4EBF2';
+const PAGE_BG = '#F6F8FB';
 const TOAST_MS = 2800;
 
 type TabKey = 'Overview' | 'Detailed feedback' | 'Annotated work' | 'Voice & video' | 'Remedial practice';
-const TABS: readonly { key: TabKey; icon: IconName }[] = [
-  { key: 'Overview', icon: 'doc' },
-  { key: 'Detailed feedback', icon: 'list' },
-  { key: 'Annotated work', icon: 'image' },
-  { key: 'Voice & video', icon: 'play' },
-  { key: 'Remedial practice', icon: 'target' },
-];
+const TABS: readonly TabKey[] = ['Overview', 'Detailed feedback', 'Annotated work', 'Voice & video', 'Remedial practice'];
 
-function FeedbackHeader({ f, compact }: { f: Feedback; compact: boolean }) {
-  return (
-    <View style={styles.headerBlock}>
-      <View style={[styles.brandBar, compact && styles.brandBarCompact]}>
-        <Crumbs items={compact ? f.phoneCrumbs : f.crumbs} phone={compact} />
-      </View>
-
-      <View style={styles.titleRow}>
-        <Text style={[styles.pageTitle, compact && styles.pageTitleCompact]} {...PAGE_TITLE}>
-          {f.title}
-        </Text>
-        <GradedChip small={compact} />
-        {!compact ? <View style={styles.titleDiv} /> : null}
-        <View style={styles.metaChip}>
-          <Icon name="calendar" size={14} color={BODY} />
-          <Text style={styles.metaText}>{f.submitted}</Text>
-        </View>
-        <View style={styles.metaChip}>
-          <Icon name="calendar" size={14} color={BODY} />
-          <Text style={styles.metaText}>{f.graded}</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function NextStepsBar({ f, onPractice, compact }: { f: Feedback; onPractice: () => void; compact: boolean }) {
-  const practiceStep = f.next?.find((n) => n.key === 'practice');
-  const practiceSub = practiceStep?.sub || `${f.practice?.length || 5} questions on Units`;
-
-  return (
-    <View style={[styles.nextBar, compact && styles.nextBarCompact]}>
-      <View style={styles.nextLeft}>
-        <View style={styles.nextTitleRow}>
-          <Icon name="target" size={19} color={NAVY} />
-          <Text style={styles.nextTitle}>Next steps</Text>
-        </View>
-        {!compact ? <View style={styles.nextDiv} /> : null}
-        <Text style={styles.nextSummary}>
-          {f.nextStepsSummary || 'Build on your progress and address the units concept.'}
-        </Text>
-      </View>
-
-      <View style={[styles.nextBtns, compact && styles.nextBtnsCompact]}>
-        <Pressable style={styles.primaryCta} onPress={onPractice} accessibilityRole="button">
-          <Icon name="playFill" size={13} color="#FFFFFF" />
-          <View>
-            <Text style={styles.primaryCtaTitle}>Start remedial practice</Text>
-            <Text style={styles.primaryCtaSub}>{practiceSub}</Text>
-          </View>
-        </Pressable>
-
-        <Pressable style={styles.outlineCta} onPress={() => router.push('/messages')} accessibilityRole="button">
-          <Icon name="chatBubble" size={15} color={INK} />
-          <Text style={styles.outlineCtaText}>Open chat</Text>
-        </Pressable>
-
-        <Pressable style={styles.outlineCta} onPress={() => router.push('/learn/live')} accessibilityRole="button">
-          <Icon name="calendar" size={15} color={INK} />
-          <Text style={styles.outlineCtaText}>Book live class</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-function FeedbackView({ f }: { f: Feedback }) {
+function FeedbackView({
+  f,
+  onSavePractice,
+}: {
+  f: Feedback;
+  onSavePractice?: (res: { correct: number; total: number; picks: readonly (number | null)[] }) => void;
+}) {
   const { width } = useWindowDimensions();
-  const compact = width < 1020;
+  const isDesktop = width >= 1060;
+  const isPhone = width < 640;
+  const isTablet = !isDesktop && !isPhone;
+
   const [tab, setTab] = useState<TabKey>('Overview');
-  const [practiceOpen, setPracticeOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const onDownload = () => {
-    setToast('Annotated PDF downloaded • available offline');
+    setToast('Annotated PDF downloaded · available offline');
     setTimeout(() => setToast(null), TOAST_MS);
   };
 
-  const selectTab = (key: TabKey) => {
-    if (key === 'Remedial practice') {
-      setPracticeOpen(true);
-    } else {
-      setTab(key);
-    }
-  };
+  const openPractice = () => setTab('Remedial practice');
 
   return (
     <View style={styles.page}>
-      <PageScroll style={styles.page} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.frame}>
-          <View style={styles.topSection}>
-            <FeedbackHeader f={f} compact={compact} />
-            <ScoreBanner f={f} compact={compact} />
+      <PageScroll style={styles.page} contentContainerStyle={[styles.scroll, isPhone && styles.scrollPhone]}>
+        <View style={styles.container}>
+          {/* Header Block */}
+          <View style={styles.headerBlock}>
+            <Crumbs items={isPhone ? f.phoneCrumbs : f.crumbs} phone={isPhone} />
+            <View style={styles.titleRow}>
+              <Text style={[styles.pageTitle, isPhone && styles.pageTitlePhone]} {...PAGE_TITLE}>
+                {f.title}
+              </Text>
+              <GradedChip small={isPhone} />
+            </View>
+            <Text style={styles.subLine}>{`${f.sub || 'S3 · Physics'}   /   ${f.submitted} · ${f.graded}`}</Text>
           </View>
 
-          <View style={styles.tabsBar} accessibilityRole="tablist">
+          {/* Shared Score Banner */}
+          <ScoreBanner f={f} compact={isPhone} />
+
+          {/* Clean Underline Tabs */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.tabsScroll}
+            contentContainerStyle={styles.tabsRow}
+            accessibilityRole="tablist">
             {TABS.map((t) => {
-              const active = tab === t.key;
+              const active = tab === t;
               return (
                 <Pressable
-                  key={t.key}
-                  style={[styles.tabItem, active && styles.tabItemActive]}
-                  onPress={() => selectTab(t.key)}
+                  key={t}
+                  style={styles.tabBtn}
+                  onPress={() => setTab(t)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}>
-                  <Icon name={t.icon} size={15} color={active ? NAVY : MUTED} />
-                  <Text style={[styles.tabText, active && styles.tabTextActive]}>{t.key}</Text>
-                  {active ? <View style={styles.tabUnderline} /> : null}
+                  <Text style={[styles.tabText, isPhone && styles.tabTextPhone, active && styles.tabTextActive]}>{t}</Text>
+                  {active ? <View style={styles.tabLine} /> : null}
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
 
-          <View style={styles.contentArea}>
-            <View style={[styles.twoCol, compact && styles.twoColCompact]}>
-              <View style={compact ? styles.fullCol : styles.leftCol}>
-                {(!compact || tab === 'Overview' || tab === 'Detailed feedback') ? (
-                  <View style={[styles.card, tab === 'Detailed feedback' && styles.cardFocus]}>
-                    <RaceBreakdown f={f} phone={compact} />
+          {/* Screen 11: Overview */}
+          {tab === 'Overview' ? (
+            isDesktop ? (
+              <View style={styles.twoCol}>
+                <View style={styles.leftCol}>
+                  <View style={styles.card}>
+                    <RaceBreakdown f={f} />
                   </View>
-                ) : null}
-
-                {(!compact || tab === 'Overview' || tab === 'Detailed feedback' || tab === 'Voice & video') ? (
-                  <View style={[styles.card, tab === 'Voice & video' && styles.cardFocus]}>
-                    <TeacherCard f={f} phone={compact} />
+                  <View style={styles.card}>
+                    <TeacherCard f={f} />
                   </View>
-                ) : null}
+                </View>
+                <View style={styles.rightCol}>
+                  <View style={styles.card}>
+                    <AnnotatedViewer f={f} onDownload={onDownload} />
+                  </View>
+                  <View style={styles.card}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
+                  </View>
+                </View>
               </View>
-
-              <View style={compact ? styles.fullCol : styles.rightCol}>
-                {(!compact || tab === 'Overview' || tab === 'Annotated work') ? (
-                  <View style={[styles.card, tab === 'Annotated work' && styles.cardFocus]}>
-                    <AnnotatedViewer f={f} onDownload={onDownload} compact={compact} />
+            ) : isTablet ? (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <RaceBreakdown f={f} />
+                </View>
+                <View style={styles.card}>
+                  <TeacherCard f={f} />
+                </View>
+                <View style={styles.tabletSplit}>
+                  <View style={[styles.card, styles.half]}>
+                    <AnnotatedViewer f={f} onDownload={onDownload} compact />
                   </View>
-                ) : null}
-
-                {(!compact || tab === 'Overview' || tab === 'Voice & video') ? (
-                  <View style={[styles.card, tab === 'Voice & video' && styles.cardFocus]}>
-                    <VideoWalkthroughCard key={tab === 'Voice & video' ? 'open' : 'card'} f={f} expanded={tab === 'Voice & video'} compact={compact} />
+                  <View style={[styles.card, styles.half]}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
                   </View>
-                ) : null}
+                </View>
               </View>
+            ) : (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <RaceBreakdown f={f} />
+                </View>
+                <View style={styles.card}>
+                  <TeacherCard f={f} />
+                </View>
+                <View style={styles.card}>
+                  <AnnotatedViewer f={f} onDownload={onDownload} compact />
+                </View>
+                <View style={styles.card}>
+                  <NextStepsCard f={f} onStartPractice={openPractice} />
+                </View>
+              </View>
+            )
+          ) : null}
+
+          {/* Screen 12: Detailed feedback */}
+          {tab === 'Detailed feedback' ? (
+            isDesktop ? (
+              <View style={styles.twoCol}>
+                <View style={styles.leftCol}>
+                  <View style={styles.card}>
+                    <RaceBreakdown f={f} />
+                  </View>
+                  <CorrectionCard formula={f.correctionFormula} />
+                </View>
+                <View style={styles.rightCol}>
+                  <View style={styles.card}>
+                    <TeacherCard f={f} />
+                  </View>
+                  <View style={styles.card}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
+                  </View>
+                </View>
+              </View>
+            ) : isTablet ? (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <RaceBreakdown f={f} />
+                </View>
+                <CorrectionCard formula={f.correctionFormula} />
+                <View style={styles.tabletSplit}>
+                  <View style={[styles.card, styles.half]}>
+                    <TeacherCard f={f} />
+                  </View>
+                  <View style={[styles.card, styles.half]}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <RaceBreakdown f={f} />
+                </View>
+                <CorrectionCard formula={f.correctionFormula} />
+                <View style={styles.card}>
+                  <TeacherCard f={f} />
+                </View>
+                <View style={styles.card}>
+                  <NextStepsCard f={f} onStartPractice={openPractice} />
+                </View>
+              </View>
+            )
+          ) : null}
+
+          {/* Screen 13: Annotated work */}
+          {tab === 'Annotated work' ? (
+            isDesktop ? (
+              <View style={styles.twoCol}>
+                <View style={styles.wideLeft}>
+                  <View style={styles.card}>
+                    <AnnotatedViewer f={f} onDownload={onDownload} large />
+                  </View>
+                </View>
+                <View style={styles.sideRight}>
+                  <View style={styles.card}>
+                    <TeacherCard f={f} />
+                  </View>
+                  <View style={styles.card}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
+                  </View>
+                </View>
+              </View>
+            ) : isTablet ? (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <AnnotatedViewer f={f} onDownload={onDownload} large />
+                </View>
+                <View style={styles.tabletSplit}>
+                  <View style={[styles.card, styles.half]}>
+                    <TeacherCard f={f} />
+                  </View>
+                  <View style={[styles.card, styles.half]}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <AnnotatedViewer f={f} onDownload={onDownload} compact />
+                </View>
+                <View style={styles.card}>
+                  <TeacherCard f={f} />
+                </View>
+                <View style={styles.card}>
+                  <NextStepsCard f={f} onStartPractice={openPractice} />
+                </View>
+              </View>
+            )
+          ) : null}
+
+          {/* Screen 14: Voice & video */}
+          {tab === 'Voice & video' ? (
+            isDesktop ? (
+              <View style={styles.twoCol}>
+                <View style={styles.wideLeft}>
+                  <View style={styles.card}>
+                    <VideoWalkthroughCard f={f} />
+                  </View>
+                </View>
+                <View style={styles.sideRight}>
+                  <View style={styles.card}>
+                    <TeacherCard f={f} />
+                  </View>
+                  <View style={styles.card}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
+                  </View>
+                </View>
+              </View>
+            ) : isTablet ? (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <VideoWalkthroughCard f={f} />
+                </View>
+                <View style={styles.tabletSplit}>
+                  <View style={[styles.card, styles.half]}>
+                    <TeacherCard f={f} />
+                  </View>
+                  <View style={[styles.card, styles.half]}>
+                    <NextStepsCard f={f} onStartPractice={openPractice} />
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.stack}>
+                <Text style={styles.phoneSectionTitle}>Voice and video</Text>
+                <View style={styles.card}>
+                  <VideoWalkthroughCard f={f} compact />
+                </View>
+                <View style={styles.card}>
+                  <TeacherCard f={f} />
+                </View>
+                <View style={styles.card}>
+                  <NextStepsCard f={f} onStartPractice={openPractice} />
+                </View>
+              </View>
+            )
+          ) : null}
+
+          {/* Screens 15 & 16: Remedial practice & Practice complete results */}
+          {tab === 'Remedial practice' ? (
+            <View style={styles.pracWrap}>
+              {isPhone ? <Text style={styles.phoneSectionTitle}>Remedial practice</Text> : null}
+              <RemedialPracticeCard f={f} onComplete={onSavePractice} />
             </View>
-
-            <NextStepsBar f={f} onPractice={() => setPracticeOpen(true)} compact={compact} />
-          </View>
+          ) : null}
         </View>
       </PageScroll>
-
-      <PracticeSheet f={f} open={practiceOpen} onClose={() => setPracticeOpen(false)} />
 
       {toast ? (
         <View style={styles.toast} pointerEvents="none" accessibilityLiveRegion="polite">
@@ -192,6 +317,7 @@ function FeedbackView({ f }: { f: Feedback }) {
 
 function LiveAssignmentFeedback({ id }: { id: string }) {
   const query = useLearnerAssignmentFeedback(id);
+  const savePractice = useSaveRemedialPractice(id);
 
   if (query.isPending && !query.data) {
     return (
@@ -208,10 +334,17 @@ function LiveAssignmentFeedback({ id }: { id: string }) {
       </View>
     );
   }
-  return <FeedbackView f={query.data} />;
+  return (
+    <FeedbackView
+      f={query.data}
+      onSavePractice={(res) => {
+        savePractice.mutate(res);
+      }}
+    />
+  );
 }
 
-/** Learner Assignment Feedback ("Forces in motion", approved 20 Dec 2026). */
+/** Learner Assignment Feedback & Remedial Practice (approved Maple-Assignments Screens 11–16 across 1440 / 834 / 390px). */
 export default function FeedbackScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -222,117 +355,38 @@ export default function FeedbackScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: PAGE_BG },
-  scrollContent: { alignItems: 'center', paddingVertical: 14, paddingHorizontal: 14, paddingBottom: 40 },
-  frame: {
-    width: '100%',
-    maxWidth: 1380,
-    borderRadius: 16,
-    backgroundColor: '#F5F8FC',
-    borderWidth: 1,
-    borderColor: '#D8E3F0',
-    overflow: 'hidden',
-  },
-  topSection: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 24,
-    paddingTop: 14,
-    paddingBottom: 16,
-    gap: 12,
-  },
-  headerBlock: { gap: 8 },
-  brandBar: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  brandBarCompact: { gap: 8 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandLogo: { width: 24, height: 24 },
-  brandName: { fontSize: 16, fontWeight: '800', color: INK, letterSpacing: -0.2 },
-  brandDiv: { width: 1, height: 18, backgroundColor: '#D0DCEB' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
+  scroll: { alignItems: 'center', paddingVertical: 18, paddingHorizontal: 24, paddingBottom: 48 },
+  scrollPhone: { paddingVertical: 12, paddingHorizontal: 14, paddingBottom: 36 },
+  container: { width: '100%', maxWidth: 1240, gap: 16 },
+  headerBlock: { gap: 6 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pageTitle: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.6 },
-  pageTitleCompact: { fontSize: 22 },
-  titleDiv: { width: 1, height: 18, backgroundColor: '#D0DCEB' },
-  metaChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontSize: 13.5, color: BODY, fontWeight: '500' },
-  tabsBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: BORDER,
-    paddingHorizontal: 20,
-  },
-  tabItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    position: 'relative',
-  },
-  tabItemActive: {},
+  pageTitlePhone: { fontSize: 23 },
+  subLine: { fontSize: 13.5, color: BODY, fontWeight: '500' },
+  tabsScroll: { borderBottomWidth: 1, borderBottomColor: BORDER },
+  tabsRow: { flexDirection: 'row', alignItems: 'center', gap: 22 },
+  tabBtn: { paddingBottom: 11, position: 'relative' },
   tabText: { fontSize: 13.5, fontWeight: '600', color: MUTED },
-  tabTextActive: { color: NAVY, fontWeight: '700' },
-  tabUnderline: { position: 'absolute', left: 8, right: 8, bottom: 0, height: 2.5, backgroundColor: NAVY, borderRadius: 2 },
-  contentArea: { padding: 18, gap: 16 },
-  twoCol: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
-  twoColCompact: { flexDirection: 'column' },
-  leftCol: { flex: 1.18, minWidth: 0, gap: 16 },
-  rightCol: { flex: 0.92, minWidth: 0, gap: 16 },
-  fullCol: { width: '100%', gap: 14 },
+  tabTextPhone: { fontSize: 12.5 },
+  tabTextActive: { color: INK, fontWeight: '700' },
+  tabLine: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 2.5, backgroundColor: NAVY, borderRadius: 2 },
+  twoCol: { flexDirection: 'row', alignItems: 'flex-start', gap: 18 },
+  leftCol: { flex: 1.25, minWidth: 0, gap: 16 },
+  rightCol: { flex: 1, minWidth: 0, gap: 16 },
+  wideLeft: { flex: 1.35, minWidth: 0, gap: 16 },
+  sideRight: { flex: 0.95, minWidth: 0, gap: 16 },
+  stack: { gap: 16 },
+  tabletSplit: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  half: { flex: 1, minWidth: 0 },
   card: {
-    padding: 18,
-    borderRadius: 12,
+    padding: 20,
+    borderRadius: 15,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: BORDER,
   },
-  cardFocus: { borderColor: '#9FBAD8' },
-  nextBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-  nextBarCompact: { flexDirection: 'column', alignItems: 'stretch' },
-  nextLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, flexWrap: 'wrap' },
-  nextTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  nextTitle: { fontSize: 17, fontWeight: '800', color: INK },
-  nextDiv: { width: 1, height: 26, backgroundColor: '#D0DCEB' },
-  nextSummary: { fontSize: 13, color: BODY, lineHeight: 18, maxWidth: 240 },
-  nextBtns: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  nextBtnsCompact: { flexDirection: 'column', alignItems: 'stretch' },
-  primaryCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: NAVY,
-  },
-  primaryCtaTitle: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' },
-  primaryCtaSub: { fontSize: 11.5, color: '#D7E5F5', marginTop: 1 },
-  outlineCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 18,
-    height: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#CBD7E6',
-    backgroundColor: '#FFFFFF',
-  },
-  outlineCtaText: { fontSize: 13.5, fontWeight: '700', color: INK },
+  phoneSectionTitle: { fontSize: 16, fontWeight: '800', color: INK },
+  pracWrap: { gap: 12, paddingTop: 4 },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 28, alignItems: 'center' },
   toastText: {
     maxWidth: 480,

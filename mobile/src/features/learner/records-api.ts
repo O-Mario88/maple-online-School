@@ -95,6 +95,9 @@ interface ApiProjectRaw {
   status: string;
   date: string;
   progress: number;
+  team?: string;
+  milestones_done?: number;
+  milestones_total?: number;
   thumb: string;
   hero: string;
   card: string;
@@ -159,9 +162,17 @@ export function adaptProjectsPage(raw: ApiLearnerProjectsResponse): Page {
 
 export function useLearnerProjects() {
   return useQuery<ApiLearnerProjectsResponse>({
-    queryKey: ['learner', 'projects'],
+    queryKey: ['learner', 'project-board'],
     queryFn: () => apiJson<ApiLearnerProjectsResponse>('/api/v1/learner/project-board/'),
   });
+}
+
+/** Alias used by the Assignments Hub to display photo-backed Project work cards from Postgres. */
+export const useLearnerProjectBoard = useLearnerProjects;
+
+/** Resolve a learner asset path (e.g. /api/v1/site/assets/learner/...) to an Image source. */
+export function learnerAssetSource(path: string | null | undefined): Picture {
+  return pic(path);
 }
 
 export function useProposeLearnerProject() {
@@ -173,7 +184,7 @@ export function useProposeLearnerProject() {
         body: JSON.stringify(input),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['learner', 'projects'] });
+      void qc.invalidateQueries({ queryKey: ['learner', 'project-board'] });
     },
   });
 }
@@ -285,13 +296,21 @@ export function useLearnerAssignmentWork(ref: string) {
         diagram: diagramRaw as unknown as number,
         graph: graphRaw as unknown as number,
         steps: Array.isArray(raw.steps) ? (raw.steps as Work['steps']) : [],
+        scenarioTasks: Array.isArray(raw.scenarioTasks) ? (raw.scenarioTasks as Work['scenarioTasks']) : [],
         checklist: Array.isArray(raw.checklist) ? (raw.checklist as Work['checklist']) : [],
         submitFiles: Array.isArray(raw.submitFiles) ? (raw.submitFiles as Work['submitFiles']) : [],
         finalAnswer: typeof raw.finalAnswer === 'string' ? raw.finalAnswer : '',
         code: typeof raw.code === 'string' ? raw.code : '',
+        codeLanguage: typeof raw.codeLanguage === 'string' && raw.codeLanguage ? raw.codeLanguage : 'Python 3',
+        codeFilename: typeof raw.codeFilename === 'string' && raw.codeFilename ? raw.codeFilename : 'main.py',
+        expectedOutput: typeof raw.expectedOutput === 'string' ? raw.expectedOutput : '',
+        expectedOutputHint: typeof raw.expectedOutputHint === 'string' ? raw.expectedOutputHint : '',
         weight: typeof raw.weight === 'string' && raw.weight ? raw.weight : String(raw.countsToward ?? '10%'),
         competencyTag: typeof raw.competencyTag === 'string' ? raw.competencyTag : '',
+        competencyTags: Array.isArray(raw.competencyTags) ? (raw.competencyTags as string[]) : ['Application', 'Problem solving'],
         status: (typeof raw.status === 'string' ? raw.status : 'draft') as Work['status'],
+        receiptCode: typeof raw.receiptCode === 'string' ? raw.receiptCode : '',
+        submittedAtLabel: typeof raw.submittedAtLabel === 'string' ? raw.submittedAtLabel : '',
         resources,
         pages,
         viva: {
@@ -313,10 +332,21 @@ export interface SaveOrSubmitWorkInput {
   action?: 'save_draft' | 'submit';
   response_text: string;
   code_text?: string;
+  code_language?: string;
   final_answer?: string;
   checklist?: readonly { key: string; title: string; sub: string; done: boolean }[];
   files?: readonly unknown[];
   viva_seconds?: number;
+}
+
+export interface SubmitWorkResult {
+  id?: number;
+  assignment: string;
+  attempts_used: number;
+  status: string;
+  saved_at?: string;
+  receipt_code?: string;
+  submitted_at_label?: string;
 }
 
 export function useSubmitLearnerAssignment(ref: string) {
@@ -324,12 +354,13 @@ export function useSubmitLearnerAssignment(ref: string) {
   const safeRef = ref.trim() || 'default';
   return useMutation({
     mutationFn: (input: SaveOrSubmitWorkInput) =>
-      apiJson<{ id?: number; assignment: string; attempts_used: number; status: string; saved_at?: string }>(
+      apiJson<SubmitWorkResult>(
         `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/submit/`,
         { method: 'POST', body: JSON.stringify(input) },
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
+      void qc.invalidateQueries({ queryKey: ['learner', 'work'] });
       void qc.invalidateQueries({ queryKey: ['learner-work'] });
     },
   });
@@ -356,11 +387,15 @@ export function useLearnerAssignmentFeedback(ref: string) {
       }));
       return {
         ...(raw as unknown as Feedback),
+        sub: typeof raw.sub === 'string' && raw.sub ? raw.sub : 'S3 · Physics',
         scoreObtained: typeof raw.scoreObtained === 'number' ? raw.scoreObtained : 18,
         scoreMax: typeof raw.scoreMax === 'number' ? raw.scoreMax : 20,
         raceMaxPerCriterion: typeof raw.raceMaxPerCriterion === 'number' ? raw.raceMaxPerCriterion : 5,
-        cbcLevel: typeof raw.cbcLevel === 'string' ? raw.cbcLevel : 'CBC: Exceeding Expectations',
+        cbcLevel: typeof raw.cbcLevel === 'string' ? raw.cbcLevel : 'CBC · Exceeding expectations',
+        correctionFormula: typeof raw.correctionFormula === 'string' ? raw.correctionFormula : '',
+        revisitSkill: typeof raw.revisitSkill === 'string' ? raw.revisitSkill : '',
         nextStepsSummary: typeof raw.nextStepsSummary === 'string' ? raw.nextStepsSummary : '',
+        practiceResult: (raw.practiceResult as Feedback['practiceResult']) ?? null,
         teacher: {
           ...(teacher as unknown as Feedback['teacher']),
           country: typeof teacher.country === 'string' ? teacher.country : 'Uganda',
@@ -376,6 +411,21 @@ export function useLearnerAssignmentFeedback(ref: string) {
         pages,
         next,
       };
+    },
+  });
+}
+
+export function useSaveRemedialPractice(ref: string) {
+  const qc = useQueryClient();
+  const safeRef = ref.trim() || 'default';
+  return useMutation({
+    mutationFn: (input: { correct: number; total: number; picks: readonly (number | null)[] }) =>
+      apiJson<{ correct: number; total: number; picks: (number | null)[]; completedAt: string }>(
+        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/practice/`,
+        { method: 'POST', body: JSON.stringify(input) },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-feedback', safeRef] });
     },
   });
 }

@@ -6,6 +6,7 @@ const w = (n: string): number => photos.work[n];
 export interface WorkStep {
   readonly title: string;
   readonly body: string;
+  readonly icon?: 'ruler' | 'chart' | 'mic';
 }
 
 export interface WorkCheckItem {
@@ -24,48 +25,69 @@ export interface WorkSubmitFile {
 
 export const assignmentWork = {
   id: 'a5',
-  crumbs: ['Assignments', 'Mathematics'],
-  phoneCrumbs: ['Assignments', 'Mathematics'],
+  crumbs: ['Assignments', 'Maths'],
+  phoneCrumbs: ['Assignments', 'Maths'],
   title: 'Designing a school garden',
-  due: 'Due today 23:59',
+  due: 'Due today · 23:59',
   dueLong: 'Today · 23:59',
   sub: 'S3 · Mathematics · Quadratic equations',
   kind: 'Activity of Integration',
-  scenario: 'A rectangular school garden has 40 m of fencing. What dimensions maximise its area?',
-  competency: 'Apply mathematical ideas to model a real-life situation, solve the problem and communicate the solution clearly.',
+  scenario: 'A school has 40 m of fencing for a rectangular garden. Which dimensions give the greatest area?',
+  competency: 'Apply a mathematical model to a real situation.',
   competencyTag: 'Problem solving',
+  competencyTags: ['Application', 'Problem solving'] as readonly string[],
   diagram: w('garden-diagram'),
   graph: w('parabola-graph'),
   domains: ['knowledge', 'skills', 'values'] as const,
   skills: ['computation', 'critical', 'communication'] as const,
   steps: [
     {
-      title: 'Model the garden',
-      body: 'Let the length be x m and the width be (20 − x) m using the 40 m of fencing.',
+      title: '1. Model the garden',
+      body: 'Define length and width.',
+      icon: 'ruler',
     },
     {
-      title: 'Find maximum area',
-      body: 'Form the area function and determine the dimensions that give the maximum area.',
+      title: '2. Find maximum area',
+      body: 'Plot the quadratic function.',
+      icon: 'chart',
     },
     {
-      title: 'Explain your solution',
-      body: 'Clearly show your workings, the key features of the graph (or algebra), and state the final answer with units.',
+      title: '3. Explain your solution',
+      body: 'Record up to 60 seconds.',
+      icon: 'mic',
+    },
+  ] as readonly WorkStep[],
+  scenarioTasks: [
+    {
+      title: '1. Write the area function',
+      body: 'Use half the perimeter to express width in terms of length.',
+      icon: 'ruler',
+    },
+    {
+      title: '2. Plot the curve',
+      body: 'Identify the turning point and interpret its coordinates.',
+      icon: 'chart',
+    },
+    {
+      title: '3. Explain your reasoning',
+      body: 'Record your viva in 60 seconds or less.',
+      icon: 'mic',
     },
   ] as readonly WorkStep[],
   instructions: [
-    'Model the garden: Let the length be x m and the width be (20 − x) m using the 40 m of fencing.',
-    'Find maximum area: Form the area function and determine the dimensions that give the maximum area.',
-    'Explain your solution: Clearly show your workings, the key features of the graph (or algebra), and state the final answer with units.',
+    'Model the garden: Define length and width.',
+    'Find maximum area: Plot the quadratic function.',
+    'Explain your solution: Record up to 60 seconds.',
   ],
   questions: [
-    'Define variables for the length and width of the rectangular garden using 40 m of fencing.',
-    'Form the quadratic area function A(x) = x(20 − x) and find its vertex.',
-    'Explain why the vertex gives the maximum area and state the final dimensions with units.',
+    'Use half the perimeter to express width in terms of length.',
+    'Identify the turning point and interpret its coordinates.',
+    'Record your viva in 60 seconds or less.',
   ],
   resources: [
-    { title: 'Lesson video:', meta: 'Quadratic equations (maximum and minimum)', icon: w('res-video'), action: 'Watch' },
-    { title: 'Worksheet:', meta: 'Designing a school garden (questions and guide)', icon: w('res-pdf'), action: 'Download' },
-    { title: 'Class chat', meta: 'Ask questions, share ideas and get support.', icon: w('res-chat'), action: 'Open Chat' },
+    { title: 'Worked example', meta: 'Quadratics · 06:24', icon: w('res-video'), action: 'Watch' },
+    { title: 'Worksheet', meta: 'PDF · 240 KB', icon: w('res-pdf'), action: 'Download' },
+    { title: 'Class chat', meta: 'Ask your teacher', icon: w('res-chat'), action: 'Open Chat' },
   ],
   editor: [
     '# Solution: Designing a school garden',
@@ -86,24 +108,41 @@ export const assignmentWork = {
     'The function A(x) = −x² + 20x is an inverted parabola, so its maximum value occurs at the vertex (10, 100). This means the area is greatest when x = 10 m, giving the other dimension 20 − x = 10 m. Hence, the garden is a square with side 10 m, and the maximum area is 100 m².',
   ].join('\n'),
   finalAnswer: 'The dimensions that maximise the area are 10 m × 10 m (maximum area 100 m²).',
-  code: '',
+  codeLanguage: 'Python 3',
+  codeFilename: 'main.py',
+  code: [
+    '# Find the largest garden',
+    'def area(x):',
+    '    return x * (20 - x)',
+    '',
+    'best = max(range(1, 20), key=area)',
+    'print(best, area(best))',
+  ].join('\n'),
+  expectedOutput: '10   100',
+  expectedOutputHint: 'Check that both sides add up to 20 metres.',
   checklist: [
-    { key: 'model', title: 'Model the garden correctly', sub: 'Define variables and form the area function.', done: true },
-    { key: 'max_area', title: 'Find the maximum area', sub: 'Determine the vertex and the maximum area.', done: true },
-    { key: 'explain', title: 'Explain your solution', sub: 'Show clear workings, key features and the final answer.', done: true },
-    { key: 'viva', title: 'Record viva', sub: 'Explain your approach in 60 seconds or less.', done: false },
+    { key: 'model', title: 'Model the garden', sub: '', done: true },
+    { key: 'max_area', title: 'Find maximum area', sub: '', done: true },
+    { key: 'explain', title: 'Explain your solution', sub: '', done: true },
+    { key: 'viva', title: 'Record viva', sub: 'Up to 60 seconds', done: false },
   ] as readonly WorkCheckItem[],
   submitFiles: [
-    { id: 'f1', name: 'Solution – Designing a school garden.docx', size: '236 KB', kind: 'text' },
-    { id: 'f2', name: 'Scanned pages (workings).pdf', size: '1.8 MB', kind: 'image' },
+    { id: 'f1', name: 'Garden solution', size: 'Text · Saved', kind: 'text' },
+    { id: 'f2', name: 'Working pages', size: '2 scans · 1.8 MB', kind: 'image' },
+    { id: 'f3', name: 'Garden plan.pdf', size: '420 KB · Uploaded', kind: 'other' },
   ] as readonly WorkSubmitFile[],
-  pages: [w('page-1'), w('page-2'), w('page-3')],
+  pages: [w('page-1'), w('page-2')],
   viva: { frame: w('viva'), seconds: 0, max: 60 },
-  vivaTips: ['Explain your approach and why x = 10 m gives the maximum area', 'Speak clearly (60 seconds or less)', 'You can re-record if needed', 'Shows this is your own work'],
+  vivaTips: [
+    'Explain how the perimeter led to your equation. Why does the vertex give the largest area?',
+    'Speak clearly and keep your answer under 60 seconds.',
+  ],
   fileIcons: { text: w('file-text'), image: w('file-image'), video: w('file-video') },
   attempts: { used: 0, max: 2 },
   assessment: 'RACE rubric',
   countsToward: '10%',
   weight: '10%',
   status: 'draft' as 'draft' | 'submitted' | 'graded' | 'assigned',
+  receiptCode: '',
+  submittedAtLabel: '',
 };

@@ -2,176 +2,100 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, ErrorText, Loading } from '@/components/ui';
-import { ScannerCard, ScannerPanel, VivaCard, VivaPanel } from '@/features/learner/work/Capture';
-import { WorkEditor } from '@/features/learner/work/WorkEditor';
-import { ChecklistCard, Crumbs, DetailsCard, DueChip, FilesCard, InstructionsCard, ProgressInline, ResourcesCard, SubmitButton } from '@/features/learner/work/WorkSide';
-import { useWork, type Work, type WorkPersistence, type WorkState } from '@/features/learner/work/useWork';
 import { useLearnerAssignmentWork, useSubmitLearnerAssignment } from '@/features/learner/records-api';
+import { ScannerCard, VivaCard } from '@/features/learner/work/Capture';
+import { WorkEditor } from '@/features/learner/work/WorkEditor';
+import {
+  ChecklistCard,
+  Crumbs,
+  DetailsCard,
+  DueChip,
+  FilesCard,
+  InstructionsCard,
+  ProgressInline,
+  ResourcesCard,
+  ScenarioTasksCard,
+  SubmitCenterCard,
+} from '@/features/learner/work/WorkSide';
+import { useWork, type Work, type WorkPersistence, type WorkState, type WorkTab } from '@/features/learner/work/useWork';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 
-const NAVY = '#2A4A73';
-const INK = '#13233A';
-const BODY = '#4C607A';
-const BORDER = '#DCE5F0';
-const PAGE_BG = '#EEF3F9';
+const NAVY = '#1E3E66';
+const INK = '#111E32';
+const BODY = '#4A5E75';
+const MUTED = '#6A7E95';
+const BORDER = '#E4EBF2';
+const PAGE_BG = '#F6F8FB';
 
 type TopTab = 'Instructions' | 'My Work' | 'Submit' | 'Feedback';
-const TOP_TABS: readonly { key: TopTab; icon: IconName }[] = [
-  { key: 'Instructions', icon: 'doc' },
-  { key: 'My Work', icon: 'edit' },
-  { key: 'Submit', icon: 'upload' },
-  { key: 'Feedback', icon: 'chatBubble' },
-];
+const TOP_TABS: readonly TopTab[] = ['Instructions', 'My Work', 'Submit', 'Feedback'];
 
 function openFeedbackRoute(ref: string, w: Work) {
   const target = w.status === 'graded' ? ref : 'm7';
   router.push({ pathname: '/learn/assignments/[id]/feedback', params: { id: target } });
 }
 
-function TopBar({ w, s, tab, setTab, routeRef, compact }: { w: Work; s: WorkState; tab: TopTab; setTab: (t: TopTab) => void; routeRef: string; compact: boolean }) {
+function WorkspaceHeader({
+  w,
+  s,
+  tab,
+  setTab,
+  routeRef,
+  isPhone,
+}: {
+  w: Work;
+  s: WorkState;
+  tab: TopTab;
+  setTab: (t: TopTab) => void;
+  routeRef: string;
+  isPhone: boolean;
+}) {
   return (
-    <View style={styles.headerShell}>
-      <View style={[styles.headerInner, compact && styles.headerInnerCompact]}>
-        <View style={styles.crumbRow}>
-          <Crumbs items={compact ? w.phoneCrumbs : w.crumbs} phone={compact} />
-        </View>
+    <View style={styles.headerBlock}>
+      <Crumbs items={isPhone ? w.phoneCrumbs : w.crumbs} phone={isPhone} />
 
-        <Text style={[styles.pageTitle, compact && styles.pageTitleCompact]} {...PAGE_TITLE}>
+      <View style={[styles.titleRow, isPhone && styles.titleRowPhone]}>
+        <Text style={[styles.pageTitle, isPhone && styles.pageTitlePhone]} {...PAGE_TITLE}>
           {w.title}
         </Text>
-
-        <View style={[styles.metaRow, compact && styles.metaRowCompact]}>
-          <View style={[styles.metaLeft, compact && styles.metaLeftCompact]}>
-            <Text style={styles.metaSub}>{w.sub}</Text>
-            {!compact ? <View style={styles.vDiv} /> : null}
-            <View style={styles.kindPill}>
-              <Text style={styles.kindPillText}>{w.kind}</Text>
-            </View>
-            <DueChip text={w.due} phone={compact} />
-          </View>
-          <View style={styles.metaRight}>
-            {!compact ? <View style={styles.vDivTall} /> : null}
-            <ProgressInline s={s} compact={compact} />
-          </View>
-        </View>
+        <DueChip text={w.due} submitted={s.submitted} phone={isPhone} />
       </View>
 
-      <View style={styles.tabsStrip}>
-        <View style={styles.tabsInner} accessibilityRole="tablist">
-          {TOP_TABS.map((t, i) => {
-            const active = tab === t.key;
-            const onPress = () => {
-              if (t.key === 'Feedback') {
-                openFeedbackRoute(routeRef, w);
-              } else {
-                setTab(t.key);
-              }
-            };
-            return (
-              <View key={t.key} style={styles.tabWrap}>
-                {i > 0 && !active && TOP_TABS[i - 1].key !== tab ? <View style={styles.tabDivider} /> : null}
-                <Pressable
-                  style={[styles.topTab, active && styles.topTabActive]}
-                  onPress={onPress}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}>
-                  <Icon name={t.icon} size={15} color={active ? '#FFFFFF' : BODY} />
-                  <Text style={[styles.topTabText, active && styles.topTabTextActive]}>{t.key}</Text>
-                </Pressable>
-              </View>
-            );
-          })}
+      <View style={[styles.metaRow, isPhone && styles.metaRowPhone]}>
+        <View style={[styles.metaLeft, isPhone && styles.metaLeftPhone]}>
+          <Text style={styles.metaSub}>{w.sub}</Text>
+          <View style={styles.kindPill}>
+            <Text style={styles.kindPillText}>{w.kind}</Text>
+          </View>
         </View>
-      </View>
-    </View>
-  );
-}
-
-function DesktopBody({ w, s, activeTab }: { w: Work; s: WorkState; activeTab: TopTab }) {
-  return (
-    <View style={styles.grid}>
-      <View style={styles.colLeft}>
-        <View style={[styles.card, activeTab === 'Instructions' && styles.cardFocus]}>
-          <InstructionsCard w={w} />
-        </View>
-        <View style={styles.card}>
-          <ResourcesCard w={w} s={s} />
-        </View>
+        <ProgressInline s={s} compact={isPhone} />
       </View>
 
-      <View style={styles.colCenter}>
-        <View style={[styles.card, activeTab === 'My Work' && styles.cardFocus]}>
-          <WorkEditor
-            w={w}
-            s={s}
-            scanner={<ScannerCard s={s} />}
-            viva={<VivaCard w={w} s={s} />}
-          />
-        </View>
+      <View style={styles.tabsRow} accessibilityRole="tablist">
+        {TOP_TABS.map((t) => {
+          const active = tab === t;
+          const onPress = () => {
+            if (t === 'Feedback') openFeedbackRoute(routeRef, w);
+            else setTab(t);
+          };
+          return (
+            <Pressable
+              key={t}
+              style={[styles.topTab, isPhone && styles.topTabPhone]}
+              onPress={onPress}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}>
+              <Text style={[styles.topTabText, isPhone && styles.topTabTextPhone, active && styles.topTabTextActive]}>
+                {t}
+              </Text>
+              {active ? <View style={styles.topTabLine} /> : null}
+            </Pressable>
+          );
+        })}
       </View>
-
-      <View style={styles.colRight}>
-        <View style={[styles.card, activeTab === 'Submit' && styles.cardFocus]}>
-          <ChecklistCard s={s} />
-        </View>
-        <View style={styles.card}>
-          <FilesCard w={w} s={s} />
-        </View>
-        <View style={styles.card}>
-          <DetailsCard w={w} s={s} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function CompactBody({ w, s, activeTab }: { w: Work; s: WorkState; activeTab: TopTab }) {
-  return (
-    <View style={styles.compactBody}>
-      {activeTab === 'Instructions' ? (
-        <>
-          <View style={styles.card}>
-            <InstructionsCard w={w} />
-          </View>
-          <View style={styles.card}>
-            <ResourcesCard w={w} s={s} />
-          </View>
-        </>
-      ) : null}
-
-      {activeTab === 'My Work' ? (
-        <>
-          <View style={styles.card}>
-            <WorkEditor
-              w={w}
-              s={s}
-              phone
-              scanner={<ScannerPanel s={s} />}
-              viva={<VivaPanel w={w} s={s} />}
-            />
-          </View>
-          <SubmitButton s={s} phone />
-        </>
-      ) : null}
-
-      {activeTab === 'Submit' ? (
-        <>
-          <View style={styles.card}>
-            <ChecklistCard s={s} />
-          </View>
-          <View style={styles.card}>
-            <FilesCard w={w} s={s} />
-          </View>
-          <View style={styles.card}>
-            <DetailsCard w={w} s={s} />
-          </View>
-        </>
-      ) : null}
     </View>
   );
 }
@@ -188,17 +112,170 @@ function Toast({ text }: { text: string | null }) {
 function WorkView({ w, routeRef, persistence }: { w: Work; routeRef: string; persistence?: WorkPersistence }) {
   const s = useWork(w, persistence);
   const { width } = useWindowDimensions();
-  const compact = width < 1020;
+  const isDesktop = width >= 1100;
+  const isPhone = width < 700;
+  const isTablet = !isDesktop && !isPhone;
   const [tab, setTab] = useState<TopTab>('My Work');
+
+  const jumpToWork = (workTab: WorkTab) => {
+    s.setTab(workTab);
+    setTab('My Work');
+  };
 
   return (
     <View style={styles.page}>
-      <PageScroll style={styles.page} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.frame}>
-          <TopBar w={w} s={s} tab={tab} setTab={setTab} routeRef={routeRef} compact={compact} />
-          <View style={styles.bodyOuter}>
-            {compact ? <CompactBody w={w} s={s} activeTab={tab} /> : <DesktopBody w={w} s={s} activeTab={tab} />}
-          </View>
+      <PageScroll style={styles.page} contentContainerStyle={[styles.scroll, isPhone && styles.scrollPhone]}>
+        <View style={styles.container}>
+          <WorkspaceHeader w={w} s={s} tab={tab} setTab={setTab} routeRef={routeRef} isPhone={isPhone} />
+
+          {/* Screen 2: Instructions tab */}
+          {tab === 'Instructions' ? (
+            <View style={[styles.twoCol, !isDesktop && styles.stackCol]}>
+              <View style={isDesktop ? styles.instrMainCol : styles.fullCol}>
+                <View style={styles.card}>
+                  <InstructionsCard w={w} />
+                </View>
+                <View style={styles.card}>
+                  <ResourcesCard w={w} s={s} />
+                </View>
+              </View>
+              <View style={isDesktop ? styles.instrSideCol : styles.fullCol}>
+                <View style={styles.card}>
+                  <ScenarioTasksCard w={w} onContinue={() => setTab('My Work')} />
+                </View>
+              </View>
+            </View>
+          ) : null}
+
+          {/* Screens 3–8: My Work tab */}
+          {tab === 'My Work' ? (
+            isDesktop ? (
+              <View style={styles.threeCol}>
+                <View style={styles.colLeft}>
+                  <View style={styles.card}>
+                    <InstructionsCard w={w} />
+                  </View>
+                  <View style={styles.card}>
+                    <ResourcesCard w={w} s={s} />
+                  </View>
+                </View>
+                <View style={styles.colCenter}>
+                  <View style={styles.card}>
+                    <WorkEditor w={w} s={s} scanner={<ScannerCard s={s} />} viva={<VivaCard w={w} s={s} />} />
+                  </View>
+                </View>
+                <View style={styles.colRight}>
+                  <View style={styles.card}>
+                    <ChecklistCard s={s} onOpenSubmit={() => setTab('Submit')} />
+                  </View>
+                  <View style={styles.card}>
+                    <FilesCard w={w} s={s} />
+                  </View>
+                  <View style={styles.card}>
+                    <DetailsCard w={w} s={s} />
+                  </View>
+                </View>
+              </View>
+            ) : isTablet ? (
+              <View style={styles.stackCol}>
+                <View style={styles.tabletTopRow}>
+                  <View style={styles.tabletMain}>
+                    <View style={styles.card}>
+                      <WorkEditor w={w} s={s} scanner={<ScannerCard s={s} />} viva={<VivaCard w={w} s={s} />} />
+                    </View>
+                  </View>
+                  <View style={styles.tabletSide}>
+                    <View style={styles.card}>
+                      <ChecklistCard s={s} onOpenSubmit={() => setTab('Submit')} />
+                    </View>
+                    <View style={styles.card}>
+                      <FilesCard w={w} s={s} />
+                    </View>
+                    <View style={styles.card}>
+                      <DetailsCard w={w} s={s} />
+                    </View>
+                  </View>
+                </View>
+                <View style={styles.card}>
+                  <InstructionsCard w={w} />
+                </View>
+                <View style={styles.card}>
+                  <ResourcesCard w={w} s={s} />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.stackCol}>
+                <View style={styles.card}>
+                  <WorkEditor w={w} s={s} phone scanner={<ScannerCard s={s} />} viva={<VivaCard w={w} s={s} />} />
+                </View>
+                <View style={styles.card}>
+                  <ChecklistCard s={s} onOpenSubmit={() => setTab('Submit')} />
+                </View>
+                <View style={styles.card}>
+                  <FilesCard w={w} s={s} />
+                </View>
+                <View style={styles.card}>
+                  <DetailsCard w={w} s={s} />
+                </View>
+              </View>
+            )
+          ) : null}
+
+          {/* Screens 9–10: Submit tab (Review your submission → Submission receipt) */}
+          {tab === 'Submit' ? (
+            isDesktop ? (
+              <View style={styles.threeCol}>
+                <View style={styles.colLeft}>
+                  <View style={styles.card}>
+                    <InstructionsCard w={w} />
+                  </View>
+                  <View style={styles.card}>
+                    <ResourcesCard w={w} s={s} />
+                  </View>
+                </View>
+                <View style={styles.colCenter}>
+                  <View style={styles.card}>
+                    <SubmitCenterCard w={w} s={s} onJumpToWork={jumpToWork} />
+                  </View>
+                </View>
+                <View style={styles.colRight}>
+                  <View style={styles.card}>
+                    <DetailsCard w={w} s={s} />
+                  </View>
+                </View>
+              </View>
+            ) : isTablet ? (
+              <View style={styles.stackCol}>
+                <View style={styles.tabletTopRow}>
+                  <View style={styles.tabletMain}>
+                    <View style={styles.card}>
+                      <SubmitCenterCard w={w} s={s} onJumpToWork={jumpToWork} />
+                    </View>
+                  </View>
+                  <View style={styles.tabletSide}>
+                    <View style={styles.card}>
+                      <DetailsCard w={w} s={s} />
+                    </View>
+                  </View>
+                </View>
+                <View style={styles.card}>
+                  <InstructionsCard w={w} />
+                </View>
+                <View style={styles.card}>
+                  <ResourcesCard w={w} s={s} />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.stackCol}>
+                <View style={styles.card}>
+                  <SubmitCenterCard w={w} s={s} onJumpToWork={jumpToWork} />
+                </View>
+                <View style={styles.card}>
+                  <DetailsCard w={w} s={s} />
+                </View>
+              </View>
+            )
+          ) : null}
         </View>
       </PageScroll>
       <Toast text={s.toastText} />
@@ -237,7 +314,7 @@ function LiveAssignmentWork({ id }: { id: string }) {
   );
 }
 
-/** Learner Assignment Workspace ("Designing a school garden", approved 20 Dec 2026). */
+/** Learner Assignment Workspace (approved Maple-Assignments Screens 2–10 across 1440 / 834 / 390px). */
 export default function AssignmentWorkScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -248,77 +325,54 @@ export default function AssignmentWorkScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: PAGE_BG },
-  scrollContent: { alignItems: 'center', paddingVertical: 14, paddingHorizontal: 14, paddingBottom: 40 },
-  frame: {
-    width: '100%',
-    maxWidth: 1380,
-    borderRadius: 16,
-    backgroundColor: '#F5F8FC',
-    borderWidth: 1,
-    borderColor: '#D8E3F0',
-    overflow: 'hidden',
-  },
-  headerShell: { backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: BORDER },
-  headerInner: { paddingHorizontal: 24, paddingTop: 14, paddingBottom: 14, gap: 6 },
-  headerInnerCompact: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
-  brandLogo: { width: 24, height: 24 },
-  brandName: { fontSize: 16, fontWeight: '800', color: INK, letterSpacing: -0.2 },
-  crumbRow: { marginTop: 2 },
-  pageTitle: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.6, marginTop: 2 },
-  pageTitleCompact: { fontSize: 22 },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 4,
-  },
-  metaRowCompact: { alignItems: 'flex-start' },
-  metaLeft: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
-  metaLeftCompact: { width: '100%', gap: 8 },
+  scroll: { alignItems: 'center', paddingVertical: 18, paddingHorizontal: 24, paddingBottom: 48 },
+  scrollPhone: { paddingVertical: 12, paddingHorizontal: 14, paddingBottom: 36 },
+  container: { width: '100%', maxWidth: 1320, gap: 18 },
+  headerBlock: { gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  titleRowPhone: { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
+  pageTitle: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.6 },
+  pageTitlePhone: { fontSize: 23 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  metaRowPhone: { flexDirection: 'column', alignItems: 'flex-start', gap: 10 },
+  metaLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  metaLeftPhone: { gap: 8 },
   metaSub: { fontSize: 13.5, color: BODY, fontWeight: '500' },
-  vDiv: { width: 1, height: 16, backgroundColor: '#D0DCEB' },
-  vDivTall: { width: 1, height: 22, backgroundColor: '#D0DCEB', marginRight: 6 },
-  kindPill: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: 6, backgroundColor: '#355680' },
-  kindPillText: { fontSize: 12.5, fontWeight: '600', color: '#FFFFFF' },
-  metaRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tabsStrip: {
-    borderTopWidth: 1,
-    borderTopColor: '#E6EEF6',
-    backgroundColor: '#F9FBFD',
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-  },
-  tabsInner: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
-  tabWrap: { flexDirection: 'row', alignItems: 'center' },
-  tabDivider: { width: 1, height: 18, backgroundColor: '#D8E3F0', marginHorizontal: 4 },
-  topTab: {
+  kindPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 7, backgroundColor: '#EAF0F6' },
+  kindPillText: { fontSize: 12, fontWeight: '600', color: INK },
+  tabsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 16,
-    height: 36,
-    borderRadius: 7,
+    gap: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
+    marginTop: 6,
   },
-  topTabActive: { backgroundColor: NAVY },
-  topTabText: { fontSize: 13.5, fontWeight: '600', color: INK },
-  topTabTextActive: { color: '#FFFFFF' },
-  bodyOuter: { padding: 16 },
-  grid: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  colLeft: { width: 320, gap: 14 },
-  colCenter: { flex: 1, minWidth: 0, gap: 14 },
-  colRight: { width: 324, gap: 14 },
-  compactBody: { gap: 14 },
+  topTab: { paddingBottom: 11, position: 'relative' },
+  topTabPhone: { flex: 1, alignItems: 'center' },
+  topTabText: { fontSize: 13.5, fontWeight: '600', color: MUTED },
+  topTabTextPhone: { fontSize: 12.5 },
+  topTabTextActive: { color: INK, fontWeight: '700' },
+  topTabLine: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 2.5, backgroundColor: NAVY, borderRadius: 2 },
+  threeCol: { flexDirection: 'row', alignItems: 'flex-start', gap: 18 },
+  colLeft: { width: 288, gap: 16 },
+  colCenter: { flex: 1, minWidth: 0, gap: 16 },
+  colRight: { width: 296, gap: 16 },
+  twoCol: { flexDirection: 'row', alignItems: 'flex-start', gap: 18 },
+  instrMainCol: { flex: 1.45, minWidth: 0, gap: 16 },
+  instrSideCol: { flex: 1, minWidth: 0, gap: 16 },
+  tabletTopRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  tabletMain: { flex: 1.45, minWidth: 0, gap: 16 },
+  tabletSide: { flex: 1, minWidth: 0, gap: 16 },
+  stackCol: { gap: 16 },
+  fullCol: { width: '100%', gap: 16 },
   card: {
-    padding: 16,
-    borderRadius: 12,
+    padding: 20,
+    borderRadius: 15,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: BORDER,
   },
-  cardFocus: { borderColor: '#B8CEE6' },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 28, alignItems: 'center' },
   toastText: {
     maxWidth: 480,

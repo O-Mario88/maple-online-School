@@ -16,6 +16,9 @@ export interface Project {
   status: ProjectStatus;
   date: string;
   progress: number;
+  team?: string;
+  milestonesDone?: number;
+  milestonesTotal?: number;
   thumb: number;
   hero: number;
   card: string;
@@ -34,6 +37,78 @@ export interface Project {
 const ALL_SKILLS: GenericSkill[] = ['critical', 'creativity', 'communication', 'cooperation', 'computation'];
 
 const projects: Project[] = [
+  {
+    id: 'school-nursery',
+    title: 'School nursery',
+    subject: 'Biology',
+    status: 'in_progress',
+    date: 'S3 · Term 3 · Due Oct 30, 2026',
+    progress: 0.5,
+    team: 'Team A',
+    milestonesDone: 2,
+    milestonesTotal: 4,
+    thumb: pj('school-nursery'),
+    hero: pj('school-nursery'),
+    card: 'Team A · 2 of 4 milestones — establish and monitor a native seedling nursery for the school compound.',
+    description: 'Aligned to S3 Biology (Ecology & Plant Nutrition). Plan, plant and track germination and weekly seedling growth in the school nursery bed.',
+    objectives: { knowledge: 'Soil fertility, germination and watering schedules', skills: 'Planting, measurement and team record-keeping', values: 'Environmental stewardship' },
+    skills: ALL_SKILLS,
+    tasks: [
+      { title: 'Prepare nursery bed and select local seeds', state: 'done' },
+      { title: 'Plant seedlings and record baseline germination', state: 'done' },
+      { title: 'Measure weekly shoot height for four weeks', state: 'doing' },
+      { title: 'Present nursery findings to the class', state: 'todo' },
+    ],
+    instructions: ['Work in Team A with assigned watering shifts.', 'Record height in millimetres twice each week.', 'Submit growth table and reflection.'],
+  },
+  {
+    id: 'recycled-crafts',
+    title: 'Recycled crafts',
+    subject: 'Geography',
+    status: 'in_progress',
+    date: 'S3 · Term 3 · Due Nov 4, 2026',
+    progress: 0.75,
+    team: 'Team B',
+    milestonesDone: 3,
+    milestonesTotal: 4,
+    thumb: pj('recycled-crafts'),
+    hero: pj('recycled-crafts'),
+    card: 'Team B · 3 of 4 milestones — transform clean community waste into practical classroom organisers.',
+    description: 'Aligned to S3 Geography (Environmental Conservation). Sort recyclable tin and plastic waste, prototype painted desk organisers, and document waste reduction.',
+    objectives: { knowledge: 'Waste streams and reuse principles', skills: 'Prototyping, surface finishing and costing', values: 'Creativity and social responsibility' },
+    skills: ['creativity', 'communication', 'cooperation'],
+    tasks: [
+      { title: 'Audit recyclable waste around school', state: 'done' },
+      { title: 'Sketch and cut three prototype organisers', state: 'done' },
+      { title: 'Finish and decorate durable prototypes', state: 'done' },
+      { title: 'Present cost and impact report', state: 'doing' },
+    ],
+    instructions: ['Use clean, safe materials only.', 'Photograph each stage of assembly.', 'Calculate waste diverted in kilograms.'],
+  },
+  {
+    id: 'technical-drawing',
+    title: 'Technical drawing',
+    subject: 'Mathematics',
+    status: 'in_progress',
+    date: 'S3 · Term 3 · Due Nov 12, 2026',
+    progress: 0.25,
+    team: 'Team C',
+    milestonesDone: 1,
+    milestonesTotal: 4,
+    thumb: pj('technical-drawing'),
+    hero: pj('technical-drawing'),
+    card: 'Team C · 1 of 4 milestones — draft accurate orthographic scale plans of the school garden plot.',
+    description: 'Aligned to S3 Mathematics (Scale Drawing & Geometry). Measure the plot perimeter, produce neat ruler-and-compass elevation drawings, and annotate dimensions.',
+    objectives: { knowledge: 'Scale ratios, angles and orthographic projection', skills: 'Precision drafting and geometric construction', values: 'Accuracy and craftsmanship' },
+    skills: ['computation', 'critical', 'creativity'],
+    tasks: [
+      { title: 'Measure site perimeter and boundary angles', state: 'done' },
+      { title: 'Draft 1:50 plan view with compass bearings', state: 'doing' },
+      { title: 'Add elevation and bed layout details', state: 'todo' },
+      { title: 'Peer review and submit final drawing folio', state: 'todo' },
+    ],
+    instructions: ['Use a sharp HB pencil and clear title block.', 'Verify all scale conversions before inking.', 'Include a north arrow and legend.'],
+  },
   {
     id: 'greener-school',
     title: 'Growing a Greener School (S3 Ecology)',
