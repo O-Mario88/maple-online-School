@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,8 @@ type sampleExamCentre struct {
 	CentreNumber string            `json:"centreNumber"`
 	Capacity     int               `json:"capacity"`
 	Venues       []sampleExamVenue `json:"venues"`
+	// Practicals are the practicals the centre runs for the sitting, by curriculum subject code.
+	Practicals []string `json:"practicals"`
 }
 
 type sampleExamRequirement struct {
@@ -46,6 +49,8 @@ type sampleExamRequirement struct {
 	// RegistrationFeeUGX is the part of the board's fee its notice calls the registration fee.
 	RegistrationFeeUGX int64 `json:"registrationFeeUGX"`
 	CentreChargeUGX    int64 `json:"centreChargeUGX"`
+	// PracticalSubjects are the sitting's subjects with a practical paper.
+	PracticalSubjects []string `json:"practicalSubjects"`
 }
 
 type sampleExamApplication struct {
@@ -73,6 +78,8 @@ type sampleExamCandidate struct {
 		At          time.Time `json:"at"`
 		RequestedAt time.Time `json:"requestedAt"`
 	} `json:"consent"`
+	// Subjects are her subjects for the sitting, by curriculum code.
+	Subjects []string `json:"subjects"`
 }
 
 func (c sampleExamCandidate) guardianName() string {
@@ -127,8 +134,16 @@ func examRegistrationFromExport(raw json.RawMessage) (sampleExamRegistration, er
 		return x, fmt.Errorf("the sample's consent is from %q, not the guardian she named, %q", c.Consent.By, c.guardianName())
 	}
 	if app := x.Home.Application; app != nil {
-		if _, ok := x.centre(app.School.Slug); !ok {
+		c, ok := x.centre(app.School.Slug)
+		if !ok {
 			return x, fmt.Errorf("the sample's application is through %q, which isn't one of its centres", app.School.Slug)
+		}
+		if x.Candidate != nil {
+			for _, code := range x.Candidate.Subjects {
+				if slices.Contains(x.Requirement.PracticalSubjects, code) && !slices.Contains(c.Practicals, code) {
+					return x, fmt.Errorf("the candidate takes %s, whose practical %s doesn't run", code, c.Slug)
+				}
+			}
 		}
 	}
 	return x, nil
@@ -196,9 +211,9 @@ func storeExamRequirement(s *seeder, tx pgx.Tx, r sampleExamRequirement, admin i
 	err := tx.QueryRow(s.ctx, `SELECT id FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2
 		AND candidate_category = $3 AND active`, r.Exam, r.Year, r.Category).Scan(&id)
 	if err == nil {
-		// A design database seeded before the fee split keeps its version and gains the split.
-		if _, err := tx.Exec(s.ctx, `UPDATE national_exam_requirements SET registration_fee_ugx = $2 WHERE id = $1`,
-			id, r.RegistrationFeeUGX); err != nil {
+		// A design database seeded before the fee split keeps its version and gains the split and practicals.
+		if _, err := tx.Exec(s.ctx, `UPDATE national_exam_requirements SET registration_fee_ugx = $2, practical_subjects = $3 WHERE id = $1`,
+			id, r.RegistrationFeeUGX, nonNilCodes(r.PracticalSubjects)); err != nil {
 			return 0, fmt.Errorf("the board's registration fee: %w", err)
 		}
 		return id, nil
@@ -207,10 +222,10 @@ func storeExamRequirement(s *seeder, tx pgx.Tx, r sampleExamRequirement, admin i
 		return 0, fmt.Errorf("the sitting's requirements: %w", err)
 	}
 	err = tx.QueryRow(s.ctx, `INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version,
-			opens_on, closes_on, board_fee_ugx, registration_fee_ugx, source_url, verified_on, verified_by)
-		VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+			opens_on, closes_on, board_fee_ugx, registration_fee_ugx, source_url, verified_on, verified_by, practical_subjects)
+		VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
 		r.Exam, r.Year, r.Category, r.OpensOn, r.ClosesOn, r.BoardFeeUGX, r.RegistrationFeeUGX, examBoardNotice,
-		now.Format("2006-01-02"), admin).Scan(&id)
+		now.Format("2006-01-02"), admin, nonNilCodes(r.PracticalSubjects)).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("the sitting's requirements: %w", err)
 	}
@@ -235,11 +250,13 @@ func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequi
 			return fmt.Errorf("the venue %s: %w", v.Code, err)
 		}
 	}
-	_, err = tx.Exec(s.ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by, updated_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+	_, err = tx.Exec(s.ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
+		  updated_by, practical_subjects)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity,
-		  centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by, updated_at = now()`,
-		school, r.Exam, r.Year, c.Capacity, r.CentreChargeUGX, r.ClosesOn, admin)
+		  centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by,
+		  practical_subjects = EXCLUDED.practical_subjects, updated_at = now()`,
+		school, r.Exam, r.Year, c.Capacity, r.CentreChargeUGX, r.ClosesOn, admin, nonNilCodes(c.Practicals))
 	if err != nil {
 		return fmt.Errorf("its places for the sitting: %w", err)
 	}
@@ -286,8 +303,8 @@ func storeExamCandidate(s *seeder, tx pgx.Tx, app, learner int64, c sampleExamCa
 		}
 		return raw
 	}
-	if _, err := tx.Exec(s.ctx, `UPDATE exam_registration_applications SET personal = $2, academic = $3, guardian = $4 WHERE id = $1`,
-		app, obj(c.Personal), obj(c.Academic), obj(c.Guardian)); err != nil {
+	if _, err := tx.Exec(s.ctx, `UPDATE exam_registration_applications SET personal = $2, academic = $3, guardian = $4, subjects = $5 WHERE id = $1`,
+		app, obj(c.Personal), obj(c.Academic), obj(c.Guardian), nonNilCodes(c.Subjects)); err != nil {
 		return fmt.Errorf("her details: %w", err)
 	}
 	if c.Consent == nil {
@@ -310,4 +327,11 @@ func storeExamCandidate(s *seeder, tx pgx.Tx, app, learner int64, c sampleExamCa
 		return fmt.Errorf("her mother's consent: %w", err)
 	}
 	return nil
+}
+
+func nonNilCodes(codes []string) []string {
+	if codes == nil {
+		return []string{}
+	}
+	return codes
 }

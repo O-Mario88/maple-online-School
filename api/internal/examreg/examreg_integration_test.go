@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -92,7 +93,7 @@ func (s world) requirement(t *testing.T) {
 		"late_closes_on": today.AddDate(0, 0, 60).Format(time.DateOnly), "late_surcharge_pct": 50, "board_fee_ugx": 164000,
 		"eligibility":       []string{"Sat PLE and passed"},
 		"documents":         []map[string]any{{"key": "ple", "label": "PLE result slip", "required": true}, {"key": "photo", "label": "Passport photo", "required": false}},
-		"guardian_required": false, "source_url": "https://www.monitor.co.ug/uganda/news/national/uneb-sets-june-30-deadline-for-2026-national-exams-registration-5477664",
+		"guardian_required": false, "practical_subjects": []string{"BIO", "CHE", "PHY", "ICT"}, "source_url": "https://www.monitor.co.ug/uganda/news/national/uneb-sets-june-30-deadline-for-2026-national-exams-registration-5477664",
 		"verified_on": today.Format(time.DateOnly),
 	}
 	if code, res := s.w.Call(s.learner, http.MethodPut, examsURL+"requirements/", body); code != http.StatusForbidden {
@@ -106,7 +107,8 @@ func (s world) requirement(t *testing.T) {
 func (s world) offer(t *testing.T, school, staff int64, capacity int) (int, map[string]any) {
 	t.Helper()
 	return s.w.Call(staff, http.MethodPut, fmt.Sprintf("/api/v1/schools/%d/exam-centre/offers/", school),
-		map[string]any{"exam": "UCE", "year": s.year, "capacity": capacity, "centre_charge_ugx": 30000})
+		map[string]any{"exam": "UCE", "year": s.year, "capacity": capacity, "centre_charge_ugx": 30000,
+			"practical_subjects": []string{"BIO", "CHE", "PHY", "ICT"}})
 }
 
 func (s world) draft(t *testing.T, learner int64) map[string]any {
@@ -198,7 +200,7 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	url := fmt.Sprintf("%s%d/", appsURL, appID)
 	if code, res := s.w.Call(s.learner, http.MethodPatch, url, map[string]any{"draft_step": "academic",
 		"personal": map[string]any{"full_name": "Test Learner", "date_of_birth": "2009-04-02"},
-		"academic": map[string]any{"previous_school": "Home study", "ple_year": 2022}, "subjects": []string{"Mathematics", "English"}}); code != http.StatusOK {
+		"academic": map[string]any{"previous_school": "Home study", "ple_year": 2022}, "subjects": append(slices.Clone(ugandaS4Core), "ICT")}); code != http.StatusOK {
 		t.Fatalf("save draft: %d %v", code, res)
 	}
 	if code, _ := s.w.Call(s.second, http.MethodGet, url, nil); code != http.StatusNotFound {
@@ -296,6 +298,7 @@ func TestAppointmentsAndCentreCapacityCannotBeOverbooked(t *testing.T) {
 		if code, _ := s.upload(t, learner, app, "ple"); code != http.StatusCreated {
 			t.Fatalf("upload")
 		}
+		s.choose(t, learner, app)
 		if code, res := s.w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", appsURL, app), nil); code != http.StatusOK {
 			t.Fatalf("submit: %d %v", code, res)
 		}

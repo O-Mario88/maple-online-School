@@ -18,13 +18,15 @@ const centres = [
     slug: 'lakeview',
     centreNumber: 'U0421',
     capacity: 1200,
+    /** The practicals Lakeview runs for the sitting, by curriculum subject code. */
+    practicals: ['BIO', 'CHE', 'PHY', 'ICT'],
     venues: [
       { code: 'U0421', name: 'Lakeview International School', kind: 'main', hall: 'Assembly Hall', address: 'Plot 18, Lakeview Road, Nakasero, Kampala, Uganda', capacity: 1200, lat: 0.3239, lng: 32.5796 },
       { code: 'U0422', name: 'Lakeview Annex', kind: 'annex', hall: 'Main Hall', address: 'Plot 22, Annex Close, Nakasero, Kampala, Uganda', capacity: 1500, lat: 0.3221, lng: 32.5848 },
     ],
   },
-  { slug: 'greenhill', centreNumber: 'U0387', capacity: 420, venues: [] },
-  { slug: 'kigezi', centreNumber: 'U0394', capacity: 350, venues: [] },
+  { slug: 'greenhill', centreNumber: 'U0387', capacity: 420, practicals: ['BIO', 'CHE', 'PHY'], venues: [] },
+  { slug: 'kigezi', centreNumber: 'U0394', capacity: 350, practicals: ['BIO', 'CHE', 'PHY'], venues: [] },
 ] as const;
 
 /** UCE 2027 for private candidates, as Maple keeps it: the board's fee, of which its registration fee, and the window. */
@@ -37,6 +39,8 @@ const requirement = {
   boardFeeUGX: 220_000,
   registrationFeeUGX: 50_000,
   centreChargeUGX: 20_000,
+  /** The sitting's subjects with a practical paper, by curriculum subject code. */
+  practicalSubjects: ['BIO', 'CHE', 'PHY', 'ICT'],
 } as const;
 
 const home: ExamHomeInput = {
@@ -106,9 +110,20 @@ const centreStep: CentreStepInput = {
  */
 const candidate = {
   personal: { full_name: 'Ruth Nakimuli', date_of_birth: '2011-03-14', gender: 'female', nationality: 'Ugandan', id_type: 'national_id', id_number: 'CF11031000452A' },
-  academic: { current_school: 'Maple Online School (independent)', class: 'S4', enrolled_from: '2025-02', enrolled_to: '', previous_school: 'Greenhill Academy' },
+  academic: {
+    current_school: 'Maple Online School (independent)',
+    class: 'S4',
+    enrolled_from: '2025-02',
+    enrolled_to: '',
+    previous_school: 'Greenhill Academy',
+    completed_level: 'Lower Secondary (S.3)',
+    completed_year: '2025',
+    completed_result: 'Outstanding',
+  },
   guardian: { name: 'Grace Nakimuli', relationship: 'mother', phone: '+256 701 234 567', email: 'grace.nakimuli@example.com' },
   consent: { by: 'Grace Nakimuli', at: '2026-12-10T06:24:00Z', requestedAt: '2026-12-09T15:10:00Z' },
+  /** Her subjects (mockup 08): UCE's seven compulsory subjects and two electives. */
+  subjects: ['ENG', 'MATH', 'BIO', 'CHE', 'PHY', 'GEO', 'HPE', 'ICT', 'ENT'],
 } as const;
 
 const candidateStep: CandidateStepInput = {

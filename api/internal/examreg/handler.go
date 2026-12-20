@@ -73,6 +73,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pathApp+"appointments/", h.book)
 		r.Get(pathApp+"timeline/", h.timeline)
 		r.Get(pathApp+"centre/", h.applicationCentre)
+		r.Get(pathApp+"subjects/", h.applicationSubjects)
 		r.Post(pathApp+"guardian-consent/", h.askConsent)
 		r.Get(pathConsents, h.consents)
 		r.Post(pathConsents+"{app}/", h.decideConsent)

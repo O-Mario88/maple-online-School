@@ -48,6 +48,12 @@ func electiveGroups(className string, payloads []json.RawMessage) map[string]str
 	return out
 }
 
+// ElectiveGroups maps each subject code to the name of its elective group in a class, for pages outside this
+// package that list a class's electives (such as an examination application's subjects).
+func ElectiveGroups(className string, payloads []json.RawMessage) map[string]string {
+	return electiveGroups(className, payloads)
+}
+
 // alternativeCodes are the subjects a class takes only in place of others, arranged per learner.
 func alternativeCodes(rules ClassRules) []string {
 	out := make([]string, 0, len(rules.Alternatives))

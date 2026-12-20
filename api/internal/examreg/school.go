@@ -42,6 +42,8 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		Capacity        int    `json:"capacity"`
 		CentreChargeUGX int64  `json:"centre_charge_ugx"`
 		RegisterBy      string `json:"register_by"`
+		// PracticalSubjects are the practicals the centre can run for the sitting, by curriculum code.
+		PracticalSubjects []string `json:"practical_subjects"`
 	}
 	if !ok || !decode(w, r, &in) {
 		return
@@ -73,12 +75,13 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		if !offered {
 			return conflict("Your centre isn't verified for that examination.")
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by, updated_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)
+		_, err = tx.Exec(ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
+			    updated_by, practical_subjects)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity,
 			    centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by,
-			    updated_by = EXCLUDED.updated_by, updated_at = now()`,
-			school, in.Exam, in.Year, in.Capacity, in.CentreChargeUGX, optDate(in.RegisterBy), u.ID)
+			    practical_subjects = EXCLUDED.practical_subjects, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+			school, in.Exam, in.Year, in.Capacity, in.CentreChargeUGX, optDate(in.RegisterBy), u.ID, subjectCodes(in.PracticalSubjects))
 		return err
 	})
 	if err != nil {

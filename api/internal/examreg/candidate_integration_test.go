@@ -79,6 +79,7 @@ func TestTheCandidateStepChecksDetailsAndTakesConsentOnlyFromALinkedParent(t *te
 	if code, msg := s.upload(t, s.learner, id(app["id"]), "ple"); code != http.StatusCreated {
 		t.Fatalf("upload: %d %s", code, msg)
 	}
+	s.choose(t, s.learner, id(app["id"]))
 	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", nil); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(res["detail"]), "consent") {
 		t.Errorf("not without the parent's consent: %d %v", code, res)
 	}

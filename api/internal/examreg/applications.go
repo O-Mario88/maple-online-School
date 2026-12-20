@@ -338,9 +338,14 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		}
 		parts = append(parts, v)
 	}
+	store, err := patchSubjects(r.Context(), h.pool, me, app, in)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	var subjects any
-	if in.Subjects != nil {
-		subjects = in.Subjects
+	if store != nil {
+		subjects = store
 	}
 	if in.SittingCentre != nil {
 		var ours bool
@@ -356,8 +361,8 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	tag, err := h.pool.Exec(r.Context(), `UPDATE exam_registration_applications SET updated_at = now(),
-		draft_step = COALESCE($3, draft_step), personal = COALESCE($4::jsonb, personal), academic = COALESCE($5::jsonb, academic),
-		guardian = COALESCE($6::jsonb, guardian), subjects = COALESCE($7, subjects),
+		draft_step = COALESCE($3, draft_step), personal = personal || COALESCE($4::jsonb, '{}'),
+		academic = academic || COALESCE($5::jsonb, '{}'), guardian = guardian || COALESCE($6::jsonb, '{}'), subjects = COALESCE($7, subjects),
 		sitting_centre_id = COALESCE($9, sitting_centre_id)
 		WHERE id = $1 AND learner_id = $2 AND status = ANY($8)`, app, me, in.DraftStep, parts[0], parts[1], parts[2], subjects,
 		editable, in.SittingCentre)
@@ -428,6 +433,9 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 			return conflict("The registration window for this sitting isn't open.")
 		}
 		if err := guardianReady(ctx, tx, app); err != nil {
+			return err
+		}
+		if err := subjectsReady(ctx, tx, app); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, submitted_at = now(), updated_at = now() WHERE id = $1`, app, stSubmitted); err != nil {

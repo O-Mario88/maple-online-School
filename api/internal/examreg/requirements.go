@@ -40,8 +40,10 @@ type requirementIn struct {
 	Eligibility        []string  `json:"eligibility"`
 	Documents          []docSpec `json:"documents"`
 	GuardianRequired   bool      `json:"guardian_required"`
-	SourceURL          string    `json:"source_url"`
-	VerifiedOn         string    `json:"verified_on"`
+	// PracticalSubjects are the curriculum codes of the sitting's subjects that have a practical paper.
+	PracticalSubjects []string `json:"practical_subjects"`
+	SourceURL         string   `json:"source_url"`
+	VerifiedOn        string   `json:"verified_on"`
 }
 
 func (in requirementIn) check() error {
@@ -126,13 +128,13 @@ func (h *Handler) setRequirement(w http.ResponseWriter, r *http.Request) {
 		err := tx.QueryRow(r.Context(), `
 			INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version, opens_on, closes_on,
 			    late_closes_on, late_surcharge_pct, board_fee_ugx, eligibility, documents, guardian_required, source_url,
-			    verified_on, verified_by, registration_fee_ugx)
-			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
+			    verified_on, verified_by, registration_fee_ugx, practical_subjects)
+			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
 			FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2 AND candidate_category = $3
 			RETURNING id, version`,
 			in.Exam, in.Year, in.Category, in.OpensOn, in.ClosesOn, optDate(in.LateClosesOn), in.LateSurchargePct,
 			in.BoardFeeUGX, nonNil(in.Eligibility), docs, in.GuardianRequired, in.SourceURL, in.VerifiedOn, u.ID,
-			in.RegistrationFeeUGX).Scan(&id, &version)
+			in.RegistrationFeeUGX, subjectCodes(in.PracticalSubjects)).Scan(&id, &version)
 		if err != nil {
 			return fmt.Errorf("requirement: %w", err)
 		}
