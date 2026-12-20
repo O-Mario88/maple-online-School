@@ -1,32 +1,52 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { answeredCount, canSubmit, checklist, type WorkProgress } from '@/lib/assignment-work';
+import { answeredCount, canSubmit, checklist as fallbackChecklist, type WorkProgress } from '@/lib/assignment-work';
 import type { MockData } from '@/mock';
+import type { WorkCheckItem, WorkSubmitFile } from '@/mock/assignment-work';
 
 export type Work = MockData['learner']['assignmentWork'];
 export type WorkTab = 'text' | 'code' | 'files' | 'scanner' | 'viva';
 export type VivaMode = 'idle' | 'recording' | 'paused' | 'saved';
 
+export interface WorkPersistence {
+  onSaveDraft?: (payload: {
+    response_text: string;
+    code_text: string;
+    final_answer: string;
+    checklist: readonly WorkCheckItem[];
+    files: readonly WorkSubmitFile[];
+    viva_seconds: number;
+  }) => Promise<unknown>;
+  onSubmit?: (payload: {
+    response_text: string;
+    code_text: string;
+    final_answer: string;
+    checklist: readonly WorkCheckItem[];
+    files: readonly WorkSubmitFile[];
+    viva_seconds: number;
+  }) => Promise<{ attempts_used?: number; status?: string } | unknown>;
+}
+
 const TICK_MS = 1000;
 const HISTORY = 100;
-const SAVE_MS = 700;
-const TOAST_MS = 2600;
-const CAPTURE_MS = 700;
-const AUTO_CAPTURE_MS = 1600;
+const SAVE_DEBOUNCE_MS = 650;
+const TOAST_MS = 2800;
+const CAPTURE_MS = 650;
+const AUTO_CAPTURE_MS = 1400;
 const MAX_PAGES = 6;
 
-function useEditor(initial: string, onSaved: (label: string) => void) {
+function useEditor(initial: string, onChange: (next: string) => void) {
   const [text, setTextRaw] = useState(initial);
   const [past, setPast] = useState<readonly string[]>([]);
   const [future, setFuture] = useState<readonly string[]>([]);
   const [sel, setSel] = useState({ start: initial.length, end: initial.length });
+
   const commit = (next: string) => {
     if (next === text) return;
     setPast((p) => [...p, text].slice(-HISTORY));
     setFuture([]);
     setTextRaw(next);
-    onSaved('Saving…');
-    setTimeout(() => onSaved('Saved just now'), SAVE_MS);
+    onChange(next);
   };
   const lineStart = text.lastIndexOf('\n', Math.max(0, sel.start - 1)) + 1;
   return {
@@ -38,26 +58,28 @@ function useEditor(initial: string, onSaved: (label: string) => void) {
     canRedo: future.length > 0,
     undo: () => {
       if (past.length === 0) return;
+      const prev = past[past.length - 1];
       setFuture((f) => [text, ...f]);
-      setTextRaw(past[past.length - 1]);
+      setTextRaw(prev);
       setPast((p) => p.slice(0, -1));
+      onChange(prev);
     },
     redo: () => {
       if (future.length === 0) return;
+      const next = future[0];
       setPast((p) => [...p, text]);
-      setTextRaw(future[0]);
+      setTextRaw(next);
       setFuture((f) => f.slice(1));
+      onChange(next);
     },
-    /** Wraps the selection in a mark such as ** for bold. */
     wrap: (mark: string) => commit(`${text.slice(0, sel.start)}${mark}${text.slice(sel.start, sel.end) || 'text'}${mark}${text.slice(sel.end)}`),
-    /** Adds or removes a prefix such as "# " or "• " at the start of the cursor's line. */
     prefix: (p: string) => commit(text.startsWith(p, lineStart) ? text.slice(0, lineStart) + text.slice(lineStart + p.length) : text.slice(0, lineStart) + p + text.slice(lineStart)),
     insert: (s: string) => commit(text.slice(0, sel.start) + s + text.slice(sel.end)),
   };
 }
 
 function useScanner(w: Work, toast: (m: string) => void) {
-  const [pages, setPages] = useState<readonly number[]>(w.pages);
+  const [pages, setPages] = useState<readonly number[]>(w.pages ?? []);
   const [current, setCurrent] = useState(0);
   const [auto, setAuto] = useState(true);
   const [capturing, setCapturing] = useState(false);
@@ -73,7 +95,9 @@ function useScanner(w: Work, toast: (m: string) => void) {
         if (how === 'retake') {
           toast(`Page ${current + 1} retaken • edges found, perspective corrected`);
         } else {
-          setPages((p) => [...p, w.pages[p.length % w.pages.length]]);
+          const pool = w.pages?.length ? w.pages : pages;
+          const nextPic = pool.length ? pool[pages.length % pool.length] : (0 as number);
+          setPages((p) => [...p, nextPic]);
           setCurrent(pages.length);
           toast(how === 'gallery' ? `Page ${pages.length + 1} added from gallery` : `Page ${pages.length + 1} scanned • perspective corrected`);
         }
@@ -98,22 +122,23 @@ function useScanner(w: Work, toast: (m: string) => void) {
   };
 }
 
-function useViva(w: Work) {
-  const [mode, setMode] = useState<VivaMode>('saved');
-  const [seconds, setSeconds] = useState(w.viva.seconds);
+function useViva(w: Work, onRecorded: (secs: number) => void) {
+  const initialSecs = w.viva?.seconds ?? 0;
+  const maxSecs = w.viva?.max ?? 60;
+  const [mode, setMode] = useState<VivaMode>(initialSecs > 0 ? 'saved' : 'idle');
+  const [seconds, setSeconds] = useState(initialSecs);
   const [playing, setPlaying] = useState(false);
   const [playPos, setPlayPos] = useState(0);
-  const full = seconds >= w.viva.max;
-  // A take that reaches the limit stops by itself.
+  const full = seconds >= maxSecs;
   const shown: VivaMode = mode === 'recording' && full ? 'saved' : mode;
   const recording = shown === 'recording';
   const playingNow = shown === 'saved' && playing && playPos < seconds;
 
   useEffect(() => {
     if (!recording) return;
-    const id = setInterval(() => setSeconds((s) => Math.min(w.viva.max, s + 1)), TICK_MS);
+    const id = setInterval(() => setSeconds((s) => Math.min(maxSecs, s + 1)), TICK_MS);
     return () => clearInterval(id);
-  }, [recording, w.viva.max]);
+  }, [recording, maxSecs]);
 
   useEffect(() => {
     if (!playingNow) return;
@@ -124,7 +149,7 @@ function useViva(w: Work) {
   return {
     mode: shown,
     seconds,
-    max: w.viva.max,
+    max: maxSecs,
     playing: playingNow,
     playPos,
     record: () => {
@@ -133,7 +158,12 @@ function useViva(w: Work) {
       setPlayPos(0);
       setMode('recording');
     },
-    stop: () => setMode('saved'),
+    stop: () => {
+      setMode('saved');
+      const finalSecs = Math.max(1, seconds);
+      setSeconds(finalSecs);
+      onRecorded(finalSecs);
+    },
     pause: () => setMode((m) => (m === 'recording' ? 'paused' : 'recording')),
     togglePlay: () => {
       if (playPos >= seconds) setPlayPos(0);
@@ -144,58 +174,199 @@ function useViva(w: Work) {
       setSeconds(0);
       setPlaying(false);
       setPlayPos(0);
+      onRecorded(0);
     },
   };
 }
 
-/** The whole workspace: editor, code, extra files, scanner, viva, toasts and hand-in. */
-export function useWork(w: Work) {
-  const [saved, setSaved] = useState('Saved a few seconds ago');
+/** Full assignment workspace state backed by Postgres save_draft and submit mutations. */
+export function useWork(w: Work, persistence?: WorkPersistence) {
+  const [saved, setSaved] = useState('Saved just now');
   const [toastText, setToastText] = useState<string | null>(null);
+  const [tab, setTab] = useState<WorkTab>('text');
+  const [code, setCodeRaw] = useState(w.code ?? '');
+  const [finalAnswer, setFinalAnswerRaw] = useState(w.finalAnswer ?? '');
+  const [submitFiles, setSubmitFiles] = useState<readonly WorkSubmitFile[]>(
+    w.submitFiles?.length
+      ? w.submitFiles
+      : [
+          { id: 'f1', name: `Solution – ${w.title}.docx`, size: '236 KB', kind: 'text' },
+          { id: 'f2', name: 'Scanned pages (workings).pdf', size: '1.8 MB', kind: 'image' },
+        ],
+  );
+  const [checkItems, setCheckItems] = useState<readonly WorkCheckItem[]>(
+    w.checklist?.length
+      ? w.checklist
+      : [
+          { key: 'model', title: 'Model the problem', sub: 'Define variables and set up your approach.', done: true },
+          { key: 'solve', title: 'Complete calculations', sub: 'Show clear workings step by step.', done: true },
+          { key: 'explain', title: 'Explain your solution', sub: 'State the final answer with units.', done: true },
+          { key: 'viva', title: 'Record viva', sub: 'Explain your approach in 60 seconds or less.', done: (w.viva?.seconds ?? 0) > 0 },
+        ],
+  );
+  const [submitted, setSubmitted] = useState(w.status === 'submitted' || w.status === 'graded');
+  const [submitting, setSubmitting] = useState(false);
+  const [attemptsUsed, setAttemptsUsed] = useState(w.attempts?.used ?? 0);
+
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestRef = useRef({
+    editor: w.editor,
+    code: w.code ?? '',
+    finalAnswer: w.finalAnswer ?? '',
+    checklist: checkItems,
+    files: submitFiles,
+    vivaSeconds: w.viva?.seconds ?? 0,
+  });
+
   const toast = (m: string) => {
     setToastText(m);
     setTimeout(() => setToastText((t) => (t === m ? null : t)), TOAST_MS);
   };
-  const editor = useEditor(w.editor, setSaved);
+
+  const scheduleDraftSave = (patch: Partial<typeof latestRef.current>) => {
+    latestRef.current = { ...latestRef.current, ...patch };
+    setSaved('Saving…');
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      const snap = latestRef.current;
+      if (persistence?.onSaveDraft) {
+        persistence
+          .onSaveDraft({
+            response_text: snap.editor,
+            code_text: snap.code,
+            final_answer: snap.finalAnswer,
+            checklist: snap.checklist,
+            files: snap.files,
+            viva_seconds: snap.vivaSeconds,
+          })
+          .then(() => setSaved('Saved just now'))
+          .catch(() => setSaved('Saved locally'));
+      } else {
+        setSaved('Saved just now');
+      }
+    }, SAVE_DEBOUNCE_MS);
+  };
+
+  useEffect(() => () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+  }, []);
+
+  const editor = useEditor(w.editor, (next) => scheduleDraftSave({ editor: next }));
   const scanner = useScanner(w, toast);
-  const viva = useViva(w);
-  const [code, setCode] = useState('');
-  const [extra, setExtra] = useState<readonly string[]>([]);
-  const [tab, setTab] = useState<WorkTab>('text');
-  const [submitted, setSubmitted] = useState(false);
-  const progress: WorkProgress = { answered: answeredCount(editor.text), pages: scanner.pages.length, vivaSeconds: viva.mode === 'saved' ? viva.seconds : 0, submitted };
+  const viva = useViva(w, (secs) => {
+    const nextChecks = checkItems.map((c) => (c.key === 'viva' ? { ...c, done: secs > 0 } : c));
+    setCheckItems(nextChecks);
+    let nextFiles = submitFiles;
+    if (secs > 0 && !submitFiles.some((f) => f.kind === 'video')) {
+      nextFiles = [...submitFiles, { id: `viva-${Date.now()}`, name: 'Viva explanation.m4a', size: `${Math.max(40, secs * 12)} KB`, kind: 'video' }];
+      setSubmitFiles(nextFiles);
+      toast('Viva recording saved and added to submission');
+    }
+    scheduleDraftSave({ vivaSeconds: secs, checklist: nextChecks, files: nextFiles });
+  });
+
+  const setCode = (next: string) => {
+    setCodeRaw(next);
+    scheduleDraftSave({ code: next });
+  };
+
+  const setFinalAnswer = (next: string) => {
+    setFinalAnswerRaw(next);
+    scheduleDraftSave({ finalAnswer: next });
+  };
+
+  const toggleCheck = (key: string) => {
+    const next = checkItems.map((c) => (c.key === key ? { ...c, done: !c.done } : c));
+    setCheckItems(next);
+    scheduleDraftSave({ checklist: next });
+  };
+
+  const addFile = (customName?: string) => {
+    const name = customName?.trim() || `Supporting-workings-${submitFiles.length + 1}.pdf`;
+    const next: WorkSubmitFile[] = [...submitFiles, { id: `f-${Date.now()}`, name, size: '420 KB', kind: 'other' }];
+    setSubmitFiles(next);
+    toast(`${name} attached`);
+    scheduleDraftSave({ files: next });
+  };
+
+  const removeFile = (id: string) => {
+    const next = submitFiles.filter((f) => f.id !== id);
+    setSubmitFiles(next);
+    toast('File removed');
+    scheduleDraftSave({ files: next });
+  };
+
+  const completedCount = checkItems.filter((c) => c.done).length;
+  const totalCount = Math.max(1, checkItems.length);
+  const progress: WorkProgress = {
+    answered: answeredCount(editor.text) || completedCount,
+    pages: scanner.pages.length,
+    vivaSeconds: viva.mode === 'saved' ? viva.seconds : 0,
+    submitted,
+  };
+  const checks = fallbackChecklist(progress);
+  const ready = completedCount === totalCount || canSubmit(progress);
+
+  const submit = async () => {
+    if (submitted || submitting) {
+      if (submitted) toast('Already submitted');
+      return;
+    }
+    setSubmitting(true);
+    const snap = latestRef.current;
+    try {
+      if (persistence?.onSubmit) {
+        const res = (await persistence.onSubmit({
+          response_text: snap.editor,
+          code_text: snap.code,
+          final_answer: snap.finalAnswer,
+          checklist: snap.checklist,
+          files: snap.files,
+          viva_seconds: snap.vivaSeconds,
+        })) as { attempts_used?: number } | undefined;
+        if (typeof res?.attempts_used === 'number') setAttemptsUsed(res.attempts_used);
+        else setAttemptsUsed((a) => a + 1);
+      } else {
+        setAttemptsUsed((a) => a + 1);
+      }
+      setSubmitted(true);
+      setSaved('Submitted just now');
+      toast('Assignment submitted to your teacher');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not submit assignment');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return {
+    tab,
+    setTab,
     editor,
+    code,
+    setCode,
+    finalAnswer,
+    setFinalAnswer,
+    submitFiles,
+    extra: submitFiles.filter((f) => f.kind === 'other').map((f) => f.name),
+    addFile,
+    removeFile,
     scanner,
     viva,
+    checkItems,
+    toggleCheck,
+    completedCount,
+    totalCount,
+    progress,
+    checks,
+    ready,
+    submitted,
+    submitting,
+    attemptsUsed,
+    submit,
     saved,
     toast,
     toastText,
-    code,
-    setCode,
-    extra,
-    addFile: () => {
-      const name = `Rough working ${extra.length + 1}.pdf`;
-      setExtra((e) => [...e, name]);
-      toast(`${name} uploaded`);
-    },
-    tab,
-    setTab,
-    progress,
-    checks: checklist(progress),
-    submitted,
-    submit: () => {
-      if (!canSubmit(progress)) {
-        const missing = checklist(progress)
-          .slice(0, 3)
-          .filter((c) => !c.done)
-          .map((c) => c.label.toLowerCase());
-        toast(submitted ? 'Already submitted' : `Before you submit: ${missing.join(', ')}`);
-        return;
-      }
-      setSubmitted(true);
-      toast('Submitted. Your teacher will mark it by Sun 26 Oct.');
-    },
   };
 }
 

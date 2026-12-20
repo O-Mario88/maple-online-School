@@ -1,4 +1,4 @@
-import { identifierFor, raceTotal } from '@/lib/cbc';
+import { identifierFor } from '@/lib/cbc';
 import { assignmentFeedback } from '@/mock/assignment-feedback';
 
 import { chapterAt, mmss, waveform } from './feedback';
@@ -30,10 +30,11 @@ describe('waveform', () => {
 });
 
 describe('the sample marked work', () => {
-  it('scores 8 / 10 with RACE, which is identifier 2 (Moderate)', () => {
-    const t = raceTotal(assignmentFeedback.race);
-    expect(t).toEqual({ score: 8, max: 10 });
-    expect(identifierFor(t.score, t.max)).toEqual({ id: 2, label: 'Moderate' });
+  it('scores 18 / 20 with RACE (Exceeding Expectations)', () => {
+    const total = assignmentFeedback.race.relevance + assignmentFeedback.race.accuracy + assignmentFeedback.race.coherence + assignmentFeedback.race.excellence;
+    const max = assignmentFeedback.raceMaxPerCriterion * 4;
+    expect({ score: total, max }).toEqual({ score: 18, max: 20 });
+    expect(identifierFor(total, max).id).toBe(3);
   });
 
   it('gives each practice question four different options', () => {

@@ -1,202 +1,191 @@
-import { Image, type Picture } from '@/components/picture';
-import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, ErrorText, Loading, useContentWidth, useShell } from '@/components/ui';
-import { ProgressRing } from '@/features/learner/exam/ExamNav';
-import { AnnotatedStrip, AnnotatedViewer, VideoFeedback } from '@/features/learner/feedback/FeedbackMedia';
-import { raceSummary } from '@/features/learner/cbc/CbcParts';
-import { type Feedback, GradedChip, PracticeSheet, RaceBreakdown, ScoreCard, TeacherCard } from '@/features/learner/feedback/FeedbackParts';
-import { BLUE, BODY, GREEN, INK } from '@/features/learner/work/MathText';
+import { PageScroll } from '@/components/shell/PageScroll';
+import { Button, ErrorText, Loading } from '@/components/ui';
+import { AnnotatedViewer, VideoWalkthroughCard } from '@/features/learner/feedback/FeedbackMedia';
+import { type Feedback, GradedChip, PracticeSheet, RaceBreakdown, ScoreBanner, TeacherCard } from '@/features/learner/feedback/FeedbackParts';
 import { Crumbs } from '@/features/learner/work/WorkSide';
 import { useLearnerAssignmentFeedback } from '@/features/learner/records-api';
-import { RefScale } from '@/features/public/home/RefScale';
-import { identifierFor } from '@/lib/cbc';
-import { mockData } from '@/lib/mock';
-import { Maple } from '@/constants/maple';
-import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Overlay, Palette } from '@/constants/palette';
+import type { IconName } from '@/lib/icons';
+import { mockData } from '@/lib/mock';
 
-/** The feedback reference's page (x 18–1170 at 1536 wide); the desktop layout uses its pixels. */
-const FB_REF_WIDTH = 1152;
-const TOAST_MS = 2600;
-const DESK_TABS = ['Overview', 'Detailed Feedback', 'Annotated Work', 'Voice/Video Feedback', 'Remedial Practice'] as const;
-const PHONE_TABS = ['Overview', 'Feedback', 'Annotated Work'] as const;
-const BRAND_BLUE = Maple.blue;
+const NAVY = '#2A4A73';
+const INK = '#13233A';
+const BODY = '#445870';
+const MUTED = '#667B94';
+const BORDER = '#DCE5F0';
+const PAGE_BG = '#EEF3F9';
+const TOAST_MS = 2800;
 
-type Actions = { practice: () => void; download: () => void };
+type TabKey = 'Overview' | 'Detailed feedback' | 'Annotated work' | 'Voice & video' | 'Remedial practice';
+const TABS: readonly { key: TabKey; icon: IconName }[] = [
+  { key: 'Overview', icon: 'doc' },
+  { key: 'Detailed feedback', icon: 'list' },
+  { key: 'Annotated work', icon: 'image' },
+  { key: 'Voice & video', icon: 'play' },
+  { key: 'Remedial practice', icon: 'target' },
+];
 
-const nextAction = (key: string, a: Actions) => {
-  if (key === 'practice') a.practice();
-  else if (key === 'chat') router.push('/inbox');
-  else router.push('/learn/live');
-};
-
-function NextSteps({ f, a }: { f: Feedback; a: Actions }) {
+function FeedbackHeader({ f, compact }: { f: Feedback; compact: boolean }) {
   return (
-    <View style={styles.next}>
-      <View style={styles.nextIntro}>
-        <Text style={styles.nextTitle}>Next Steps</Text>
-        <Text style={styles.nextText}>Strengthen your understanding with personalized practice and a quick follow-up session.</Text>
+    <View style={styles.headerBlock}>
+      <View style={[styles.brandBar, compact && styles.brandBarCompact]}>
+        <Crumbs items={compact ? f.phoneCrumbs : f.crumbs} phone={compact} />
       </View>
-      {f.next.map((n, i) => (
-        <View key={n.key} style={[styles.nextCard, i === 0 ? styles.nextFirst : styles.nextOther]}>
-          <View style={styles.nextRow}>
-            <Image decorative source={n.icon} style={styles.nextIcon} />
-            <View style={styles.flex}>
-              <Text style={styles.nextCardTitle}>{n.title}</Text>
-              <Text style={styles.nextCardSub}>{n.sub}</Text>
-            </View>
-          </View>
-          <Pressable style={[styles.nextBtn, i === 0 ? styles.nextBtnFill : styles.nextBtnLine]} onPress={() => nextAction(n.key, a)} accessibilityRole="button">
-            <Text style={[styles.nextBtnText, i > 0 && styles.blue]}>{n.action}</Text>
-            <Icon name="arrowRight" size={16} color={i === 0 ? Maple.surface : BLUE} />
-          </Pressable>
-        </View>
-      ))}
-    </View>
-  );
-}
 
-function Desktop({ f, a }: { f: Feedback; a: Actions }) {
-  const [tab, setTab] = useState<(typeof DESK_TABS)[number]>('Overview');
-  const videoTab = tab === 'Detailed Feedback' ? 'Transcript' : 'Chapters';
-  return (
-    <View style={styles.canvas}>
-      <View style={styles.crumbsPos}>
-        <Crumbs items={f.crumbs} />
-      </View>
       <View style={styles.titleRow}>
-        <Text style={styles.title} {...PAGE_TITLE}>
+        <Text style={[styles.pageTitle, compact && styles.pageTitleCompact]} {...PAGE_TITLE}>
           {f.title}
         </Text>
-        <GradedChip />
-        <Text style={styles.kind}>Activity of Integration</Text>
-      </View>
-      <Text style={styles.sub}>{`${f.submitted}   |   ${f.graded}`}</Text>
-      <View style={styles.scorePos}>
-        <ScoreCard f={f} />
-      </View>
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {DESK_TABS.map((t) => (
-          <Pressable key={t} style={styles.tab} onPress={() => (t === 'Remedial Practice' ? a.practice() : setTab(t))} accessibilityRole="tab" accessibilityState={{ selected: t === tab }}>
-            <Text style={[styles.tabText, t === tab && styles.tabOn]}>{t}</Text>
-            {t === tab ? <View style={styles.tabLine} /> : null}
-          </Pressable>
-        ))}
-      </View>
-      <View style={[styles.card, styles.rubric]}>
-        <RaceBreakdown f={f} />
-      </View>
-      <View style={[styles.card, styles.teacher]}>
-        <TeacherCard f={f} />
-      </View>
-      <View style={[styles.card, styles.annotated, tab === 'Annotated Work' && styles.focus]}>
-        <AnnotatedViewer f={f} onDownload={a.download} />
-      </View>
-      <View style={[styles.card, styles.video, (tab === 'Voice/Video Feedback' || tab === 'Detailed Feedback') && styles.focus]}>
-        <VideoFeedback key={videoTab} f={f} startTab={videoTab} />
-      </View>
-      <View style={[styles.card, styles.nextPos]}>
-        <NextSteps f={f} a={a} />
+        <GradedChip small={compact} />
+        {!compact ? <View style={styles.titleDiv} /> : null}
+        <View style={styles.metaChip}>
+          <Icon name="calendar" size={14} color={BODY} />
+          <Text style={styles.metaText}>{f.submitted}</Text>
+        </View>
+        <View style={styles.metaChip}>
+          <Icon name="calendar" size={14} color={BODY} />
+          <Text style={styles.metaText}>{f.graded}</Text>
+        </View>
       </View>
     </View>
   );
 }
 
-function PhoneScore({ f }: { f: Feedback }) {
-  const t = raceSummary(f.race);
-  const [rubric, setRubric] = useState(false);
-  return (
-    <View style={styles.cardP}>
-      <Text style={styles.cardTitleP}>Your Score</Text>
-      <View style={styles.scoreRowP}>
-        <ProgressRing value={t.percent / 100} size={84} stroke={8} color={GREEN} track={Maple.successSoft} labelSize={18} />
-        <View style={styles.flex}>
-          <Text style={styles.scoreP}>{`${t.score} / ${t.max}`}</Text>
-          <Text style={styles.verdictP}>{f.verdict}</Text>
-          <Text style={styles.verdictTextP}>{f.verdictText}</Text>
-        </View>
-      </View>
-      <Pressable style={styles.fold} onPress={() => setRubric(!rubric)} accessibilityRole="button" accessibilityState={{ expanded: rubric }}>
-        <Text style={styles.foldText}>RACE Breakdown</Text>
-        <Icon name={rubric ? 'chevronDown' : 'chevronRight'} size={14} color={INK} />
-      </Pressable>
-      {rubric ? <RaceBreakdown f={f} phone /> : null}
-    </View>
-  );
-}
+function NextStepsBar({ f, onPractice, compact }: { f: Feedback; onPractice: () => void; compact: boolean }) {
+  const practiceStep = f.next?.find((n) => n.key === 'practice');
+  const practiceSub = practiceStep?.sub || `${f.practice?.length || 5} questions on Units`;
 
-function Phone({ f, a }: { f: Feedback; a: Actions; avatar?: Picture }) {
-  const [tab, setTab] = useState<(typeof PHONE_TABS)[number]>('Overview');
-  const t = raceSummary(f.race);
   return (
-    <View style={styles.phoneRoot}>
-      <PageScroll contentContainerStyle={styles.phone}>
-        <Crumbs items={f.phoneCrumbs} phone />
-        <View style={styles.titleRowP}>
-          <Text style={styles.titleP} {...PAGE_TITLE}>
-            {f.title.replace(': ', ':\n')}
-          </Text>
-          <GradedChip small />
+    <View style={[styles.nextBar, compact && styles.nextBarCompact]}>
+      <View style={styles.nextLeft}>
+        <View style={styles.nextTitleRow}>
+          <Icon name="target" size={19} color={NAVY} />
+          <Text style={styles.nextTitle}>Next steps</Text>
         </View>
-        <Text style={styles.scoreLineP}>
-          <Text style={styles.scoreLineBold}>{`${t.score} / ${t.max}`}</Text>
-          {`  ·  ${identifierFor(t.score, t.max).label}`}
+        {!compact ? <View style={styles.nextDiv} /> : null}
+        <Text style={styles.nextSummary}>
+          {f.nextStepsSummary || 'Build on your progress and address the units concept.'}
         </Text>
-        <View style={styles.tabsP} accessibilityRole="tablist">
-          {PHONE_TABS.map((x) => (
-            <Pressable key={x} style={styles.tabP} onPress={() => setTab(x)} accessibilityRole="tab" accessibilityState={{ selected: x === tab }}>
-              <Text style={[styles.tabTextP, x === tab && styles.tabOn]}>{x}</Text>
-              {x === tab ? <View style={styles.tabLine} /> : null}
-            </Pressable>
-          ))}
-        </View>
-        {tab === 'Overview' ? (
-          <>
-            <View style={styles.cardP}>
-              <TeacherCard f={f} phone />
-            </View>
-            <PhoneScore f={f} />
-            <View style={styles.cardP}>
-              <AnnotatedStrip f={f} />
-            </View>
-            <Pressable style={[styles.btnP, styles.btnFill]} onPress={a.practice} accessibilityRole="button">
-              <Icon name="send" size={15} color={Maple.surface} />
-              <Text style={styles.btnFillText}>Start Remedial Practice</Text>
-            </Pressable>
-            <View style={styles.btnRow}>
-              <Pressable style={[styles.btnP, styles.btnGreen]} onPress={() => router.push('/inbox')} accessibilityRole="button">
-                <Icon name="clock" size={15} color={GREEN} />
-                <Text style={[styles.btnLineText, { color: Maple.successText }]}>Open Chat</Text>
-              </Pressable>
-              <Pressable style={[styles.btnP, styles.btnPurple]} onPress={() => router.push('/learn/live')} accessibilityRole="button">
-                <Icon name="video" size={15} color={BRAND_BLUE} />
-                <Text style={[styles.btnLineText, { color: BRAND_BLUE }]}>Book Tutor</Text>
-              </Pressable>
-            </View>
-          </>
-        ) : null}
-        {tab === 'Feedback' ? (
-          <>
-            <View style={styles.cardP}>
-              <VideoFeedback f={f} phone />
-            </View>
-            <View style={styles.cardP}>
-              <RaceBreakdown f={f} phone />
-            </View>
-          </>
-        ) : null}
-        {tab === 'Annotated Work' ? (
-          <View style={styles.cardP}>
-            <AnnotatedViewer f={f} onDownload={a.download} />
+      </View>
+
+      <View style={[styles.nextBtns, compact && styles.nextBtnsCompact]}>
+        <Pressable style={styles.primaryCta} onPress={onPractice} accessibilityRole="button">
+          <Icon name="playFill" size={13} color="#FFFFFF" />
+          <View>
+            <Text style={styles.primaryCtaTitle}>Start remedial practice</Text>
+            <Text style={styles.primaryCtaSub}>{practiceSub}</Text>
           </View>
-        ) : null}
+        </Pressable>
+
+        <Pressable style={styles.outlineCta} onPress={() => router.push('/messages')} accessibilityRole="button">
+          <Icon name="chatBubble" size={15} color={INK} />
+          <Text style={styles.outlineCtaText}>Open chat</Text>
+        </Pressable>
+
+        <Pressable style={styles.outlineCta} onPress={() => router.push('/learn/live')} accessibilityRole="button">
+          <Icon name="calendar" size={15} color={INK} />
+          <Text style={styles.outlineCtaText}>Book live class</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function FeedbackView({ f }: { f: Feedback }) {
+  const { width } = useWindowDimensions();
+  const compact = width < 1020;
+  const [tab, setTab] = useState<TabKey>('Overview');
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const onDownload = () => {
+    setToast('Annotated PDF downloaded • available offline');
+    setTimeout(() => setToast(null), TOAST_MS);
+  };
+
+  const selectTab = (key: TabKey) => {
+    if (key === 'Remedial practice') {
+      setPracticeOpen(true);
+    } else {
+      setTab(key);
+    }
+  };
+
+  return (
+    <View style={styles.page}>
+      <PageScroll style={styles.page} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.frame}>
+          <View style={styles.topSection}>
+            <FeedbackHeader f={f} compact={compact} />
+            <ScoreBanner f={f} compact={compact} />
+          </View>
+
+          <View style={styles.tabsBar} accessibilityRole="tablist">
+            {TABS.map((t) => {
+              const active = tab === t.key;
+              return (
+                <Pressable
+                  key={t.key}
+                  style={[styles.tabItem, active && styles.tabItemActive]}
+                  onPress={() => selectTab(t.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}>
+                  <Icon name={t.icon} size={15} color={active ? NAVY : MUTED} />
+                  <Text style={[styles.tabText, active && styles.tabTextActive]}>{t.key}</Text>
+                  {active ? <View style={styles.tabUnderline} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View style={styles.contentArea}>
+            <View style={[styles.twoCol, compact && styles.twoColCompact]}>
+              <View style={compact ? styles.fullCol : styles.leftCol}>
+                {(!compact || tab === 'Overview' || tab === 'Detailed feedback') ? (
+                  <View style={[styles.card, tab === 'Detailed feedback' && styles.cardFocus]}>
+                    <RaceBreakdown f={f} phone={compact} />
+                  </View>
+                ) : null}
+
+                {(!compact || tab === 'Overview' || tab === 'Detailed feedback' || tab === 'Voice & video') ? (
+                  <View style={[styles.card, tab === 'Voice & video' && styles.cardFocus]}>
+                    <TeacherCard f={f} phone={compact} />
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={compact ? styles.fullCol : styles.rightCol}>
+                {(!compact || tab === 'Overview' || tab === 'Annotated work') ? (
+                  <View style={[styles.card, tab === 'Annotated work' && styles.cardFocus]}>
+                    <AnnotatedViewer f={f} onDownload={onDownload} compact={compact} />
+                  </View>
+                ) : null}
+
+                {(!compact || tab === 'Overview' || tab === 'Voice & video') ? (
+                  <View style={[styles.card, tab === 'Voice & video' && styles.cardFocus]}>
+                    <VideoWalkthroughCard key={tab === 'Voice & video' ? 'open' : 'card'} f={f} expanded={tab === 'Voice & video'} compact={compact} />
+                  </View>
+                ) : null}
+              </View>
+            </View>
+
+            <NextStepsBar f={f} onPractice={() => setPracticeOpen(true)} compact={compact} />
+          </View>
+        </View>
       </PageScroll>
+
+      <PracticeSheet f={f} open={practiceOpen} onClose={() => setPracticeOpen(false)} />
+
+      {toast ? (
+        <View style={styles.toast} pointerEvents="none" accessibilityLiveRegion="polite">
+          <Text style={styles.toastText}>{toast}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -204,7 +193,13 @@ function Phone({ f, a }: { f: Feedback; a: Actions; avatar?: Picture }) {
 function LiveAssignmentFeedback({ id }: { id: string }) {
   const query = useLearnerAssignmentFeedback(id);
 
-  if (query.isPending && !query.data) return <View style={styles.stateWrap}><Loading label="Loading feedback" /></View>;
+  if (query.isPending && !query.data) {
+    return (
+      <View style={styles.stateWrap}>
+        <Loading label="Loading feedback" />
+      </View>
+    );
+  }
   if (query.isError || !query.data) {
     return (
       <View style={styles.stateWrap}>
@@ -216,111 +211,140 @@ function LiveAssignmentFeedback({ id }: { id: string }) {
   return <FeedbackView f={query.data} />;
 }
 
-/** Inventory 28: marked work: rubric, annotated pages, the teacher's voice and video feedback, and one-tap practice. */
+/** Learner Assignment Feedback ("Forces in motion", approved 20 Dec 2026). */
 export default function FeedbackScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
-  if (!mock) return <LiveAssignmentFeedback id={String(id ?? '')} />;
-  return <FeedbackView f={mock.learner.assignmentFeedback} avatar={mock.learner.dashboard.avatar} />;
-}
-
-function FeedbackView({ f, avatar }: { f: Feedback; avatar?: Picture }) {
-  const { wide } = useShell();
-  const width = useContentWidth();
-  const [practice, setPractice] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const a: Actions = {
-    practice: () => setPractice(true),
-    download: () => {
-      setToast('Annotated PDF downloaded • available offline');
-      setTimeout(() => setToast(null), TOAST_MS);
-    },
-  };
-  return (
-    <View style={styles.flex}>
-      {wide ? (
-        <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-          <RefScale width={pageContentWidth(width)} refWidth={FB_REF_WIDTH}>
-            <Desktop f={f} a={a} />
-          </RefScale>
-        </PageScroll>
-      ) : (
-        <Phone f={f} a={a} avatar={avatar} />
-      )}
-      <PracticeSheet f={f} open={practice} onClose={() => setPractice(false)} />
-      {toast ? (
-        <View style={styles.toast} pointerEvents="none" accessibilityLiveRegion="polite">
-          <Text style={styles.toastText}>{toast}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
+  const ref = String(id ?? 'm7');
+  if (!mock) return <LiveAssignmentFeedback id={ref} />;
+  return <FeedbackView f={mock.learner.assignmentFeedback} />;
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  blue: { color: BLUE },
-  deskBg: { backgroundColor: Maple.blueSoft },
-  deskWrap: { alignItems: 'center', paddingVertical: 16 },
-  canvas: { width: FB_REF_WIDTH, height: 935, borderRadius: 12, backgroundColor: Maple.blueSoft },
-  crumbsPos: { position: 'absolute', left: 23, top: 21 },
-  titleRow: { position: 'absolute', left: 23, top: 50, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontSize: 26, fontWeight: '800', color: INK, letterSpacing: -0.6 },
-  sub: { position: 'absolute', left: 23, top: 89, fontSize: 13, color: BODY },
-  kind: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 6, backgroundColor: Maple.blueSelected, fontSize: 12.5, fontWeight: '600', color: Maple.blueHover, overflow: 'hidden' },
-  scorePos: { position: 'absolute', left: 749, top: 24, width: 390 },
-  tabs: { position: 'absolute', left: 20, top: 126, width: 652, height: 38, flexDirection: 'row', borderRadius: 6, backgroundColor: Maple.surface },
-  tab: { justifyContent: 'center', paddingHorizontal: 18 },
-  tabText: { fontSize: 12.5, color: INK },
-  tabOn: { color: BLUE, fontWeight: '600' },
-  tabLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: BLUE },
-  card: { position: 'absolute', padding: 13, borderRadius: 8, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected },
-  focus: { borderColor: Maple.blueLine },
-  rubric: { left: 20, top: 173, width: 347, height: 368 },
-  teacher: { left: 20, top: 551, width: 347, height: 219 },
-  annotated: { left: 377, top: 173, width: 437, height: 597 },
-  video: { left: 824, top: 173, width: 315, height: 597 },
-  nextPos: { left: 20, top: 787, width: 1119, height: 138, padding: 10 },
-  next: { flex: 1, flexDirection: 'row', gap: 12 },
-  nextIntro: { width: 130, paddingLeft: 8, paddingTop: 6 },
-  nextTitle: { fontSize: 19, fontWeight: '800', color: INK, letterSpacing: -0.4 },
-  nextText: { marginTop: 8, fontSize: 12.5, lineHeight: 17, color: BODY },
-  nextCard: { justifyContent: 'space-between', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected },
-  nextFirst: { width: 304 },
-  nextOther: { width: 314 },
-  nextRow: { flexDirection: 'row', gap: 16 },
-  nextIcon: { width: 44, height: 44 },
-  nextCardTitle: { fontSize: 13, fontWeight: '600', color: INK },
-  nextCardSub: { marginTop: 4, fontSize: 12, lineHeight: 16, color: BODY },
-  nextBtn: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginLeft: 60, borderRadius: 5 },
-  nextBtnFill: { backgroundColor: Maple.blue },
-  nextBtnLine: { borderWidth: 1.5, borderColor: Maple.blue, backgroundColor: Maple.surface },
-  nextBtnText: { fontSize: 13.5, fontWeight: '500', color: Maple.surface },
-  phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 16, paddingBottom: 110 },
-  titleRowP: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
-  titleP: { flexShrink: 1, fontSize: 20, fontWeight: '800', color: INK, letterSpacing: -0.4 },
-  scoreLineP: { marginTop: -6, alignSelf: 'flex-end', fontSize: 16, color: INK },
-  scoreLineBold: { fontWeight: '800' },
-  tabsP: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
-  tabP: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center' },
-  tabTextP: { fontSize: 12, color: INK },
-  cardP: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  cardTitleP: { fontSize: 13.5, fontWeight: '700', color: INK },
-  scoreRowP: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10 },
-  scoreP: { fontSize: 14, fontWeight: '700', color: INK },
-  verdictP: { marginTop: 4, fontSize: 15, fontWeight: '700', color: Palette.green950b },
-  verdictTextP: { marginTop: 3, fontSize: 11.5, lineHeight: 16, color: BODY },
-  fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
-  foldText: { fontSize: 12.5, fontWeight: '700', color: INK },
-  btnP: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 6 },
-  btnFill: { backgroundColor: Maple.blue },
-  btnFillText: { fontSize: 13.5, fontWeight: '500', color: Maple.surface },
-  btnRow: { flexDirection: 'row', gap: 12 },
-  btnGreen: { flex: 1, borderWidth: 1.5, borderColor: GREEN, backgroundColor: Maple.surface },
-  btnPurple: { flex: 1, borderWidth: 1.5, borderColor: BRAND_BLUE, backgroundColor: Maple.surface },
-  btnLineText: { fontSize: 13.5, fontWeight: '500' },
-  toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
-  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: Maple.blueSoft },
+  page: { flex: 1, backgroundColor: PAGE_BG },
+  scrollContent: { alignItems: 'center', paddingVertical: 14, paddingHorizontal: 14, paddingBottom: 40 },
+  frame: {
+    width: '100%',
+    maxWidth: 1380,
+    borderRadius: 16,
+    backgroundColor: '#F5F8FC',
+    borderWidth: 1,
+    borderColor: '#D8E3F0',
+    overflow: 'hidden',
+  },
+  topSection: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 16,
+    gap: 12,
+  },
+  headerBlock: { gap: 8 },
+  brandBar: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  brandBarCompact: { gap: 8 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandLogo: { width: 24, height: 24 },
+  brandName: { fontSize: 16, fontWeight: '800', color: INK, letterSpacing: -0.2 },
+  brandDiv: { width: 1, height: 18, backgroundColor: '#D0DCEB' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
+  pageTitle: { fontSize: 28, fontWeight: '800', color: INK, letterSpacing: -0.6 },
+  pageTitleCompact: { fontSize: 22 },
+  titleDiv: { width: 1, height: 18, backgroundColor: '#D0DCEB' },
+  metaChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metaText: { fontSize: 13.5, color: BODY, fontWeight: '500' },
+  tabsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: BORDER,
+    paddingHorizontal: 20,
+  },
+  tabItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    position: 'relative',
+  },
+  tabItemActive: {},
+  tabText: { fontSize: 13.5, fontWeight: '600', color: MUTED },
+  tabTextActive: { color: NAVY, fontWeight: '700' },
+  tabUnderline: { position: 'absolute', left: 8, right: 8, bottom: 0, height: 2.5, backgroundColor: NAVY, borderRadius: 2 },
+  contentArea: { padding: 18, gap: 16 },
+  twoCol: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  twoColCompact: { flexDirection: 'column' },
+  leftCol: { flex: 1.18, minWidth: 0, gap: 16 },
+  rightCol: { flex: 0.92, minWidth: 0, gap: 16 },
+  fullCol: { width: '100%', gap: 14 },
+  card: {
+    padding: 18,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  cardFocus: { borderColor: '#9FBAD8' },
+  nextBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  nextBarCompact: { flexDirection: 'column', alignItems: 'stretch' },
+  nextLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, flexWrap: 'wrap' },
+  nextTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nextTitle: { fontSize: 17, fontWeight: '800', color: INK },
+  nextDiv: { width: 1, height: 26, backgroundColor: '#D0DCEB' },
+  nextSummary: { fontSize: 13, color: BODY, lineHeight: 18, maxWidth: 240 },
+  nextBtns: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  nextBtnsCompact: { flexDirection: 'column', alignItems: 'stretch' },
+  primaryCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: NAVY,
+  },
+  primaryCtaTitle: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' },
+  primaryCtaSub: { fontSize: 11.5, color: '#D7E5F5', marginTop: 1 },
+  outlineCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#CBD7E6',
+    backgroundColor: '#FFFFFF',
+  },
+  outlineCtaText: { fontSize: 13.5, fontWeight: '700', color: INK },
+  toast: { position: 'absolute', left: 16, right: 16, bottom: 28, alignItems: 'center' },
+  toastText: {
+    maxWidth: 480,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: 'rgba(15, 29, 48, 0.92)',
+    fontSize: 13,
+    fontWeight: '500',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    overflow: 'hidden',
+  },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: PAGE_BG },
 });

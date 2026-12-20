@@ -23,7 +23,7 @@ export const learnerDashboard: LearnerDashboard = {
   work: [
     { id: 'a1', title: 'S3 Linear Motion — Applied Exercise', due: 'Due tomorrow, 08:00', state: 'todo', href: '/learn/assignments' },
     { id: 'a7', title: 'Algebra Worksheet', due: 'Due Fri 18 Dec', state: 'todo', href: '/learn/assignments' },
-    { id: 'a5', title: 'S3 Quadratic Equations — Activity of Integration', due: 'Due Fri 18 Dec', state: 'todo', href: '/learn/assignments' },
+    { id: 'a5', title: 'Designing a school garden', due: 'Due today 23:59', state: 'todo', href: '/learn/assignments' },
   ],
   live: { title: 'Linear & Non-Linear Motion', day: 'Thu 17 Dec', time: '08:00 – 08:40', teacher: 'Ms. Achieng', joinable: false, session: null },
   liveArt: p.live,

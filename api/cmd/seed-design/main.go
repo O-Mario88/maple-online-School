@@ -702,6 +702,15 @@ func run() error {
 		return fmt.Errorf("learner assignments: %w", err)
 	}
 	fmt.Printf("Stored the design learner's %d assignments.\n", work)
+	if _, err := pool.Exec(ctx, `
+		UPDATE learner_assignment_briefs b
+		   SET assessment_id = a.id
+		  FROM assessments_assessment a, accounts_user u
+		 WHERE u.id = b.learner_user_id
+		   AND lower(u.email) = lower($1)
+		   AND lower(a.title) = lower(b.title)`, s.accountEmails["student"]); err != nil {
+		return fmt.Errorf("link learner assignment briefs: %w", err)
+	}
 	linked, err := setUnsetWork(ctx, pool)
 	if err != nil {
 		return fmt.Errorf("the classes work is set for: %w", err)

@@ -214,20 +214,20 @@ export type AssignmentState = 'due' | 'draft' | 'submitted' | 'graded';
  * "Marked …" labels are what the list shows on Wednesday 16 December 2026.
  */
 export const assignments = [
-  { id: 'a5', title: 'S3 Quadratic Equations — Activity of Integration', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Fri 24 Oct · 23:59', state: 'due' as AssignmentState, max: 20 },
+  { id: 'a5', title: 'Designing a school garden', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Today · 23:59', state: 'due' as AssignmentState, max: 20 },
   { id: 'a1', title: 'S3 Linear Motion — Applied Exercise', subject: 'S3 · Physics · Linear & Non-Linear Motion', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
   { id: 'a6', title: 'Science Lab Report', subject: 'S3 · Physics', due: 'Sat 19 Dec · 17:00', state: 'due' as AssignmentState, max: 100 },
   { id: 'a7', title: 'Algebra Worksheet', subject: 'S3 · Mathematics', due: 'Fri 18 Dec · 17:00', state: 'due' as AssignmentState, max: 100 },
   { id: 'a2', title: 'S3 Respiration — Practical Evidence Report', subject: 'S3 · Biology · Respiration', due: 'Fri', state: 'draft' as AssignmentState, max: 30 },
   { id: 'a8', title: 'Quadratic Equations – Problem Set 2', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 100 },
   { id: 'a3', title: 'S3 Formal Letter to the Headteacher (AoI)', subject: 'S3 · English · Formal Writing', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 25 },
-  { id: 'm1', title: 'S3 Linear Motion — Topic Check', subject: 'S3 · Physics', due: 'Marked today', state: 'graded' as AssignmentState, max: 100, score: 86 },
+  { id: 'm1', title: 'S3 Linear Motion — Topic Check', subject: 'S3 · Physics', due: 'Marked today', state: 'graded' as AssignmentState, max: 100, score: 82 },
   { id: 'm2', title: 'S3 Respiration — Topic Check', subject: 'S3 · Biology', due: 'Marked yesterday', state: 'graded' as AssignmentState, max: 100, score: 90 },
   { id: 'm3', title: 'S3 Acids, Bases and Salts — Topic Check', subject: 'S3 · Chemistry', due: 'Marked Mon', state: 'graded' as AssignmentState, max: 100, score: 88 },
   { id: 'm4', title: 'S3 Formal Writing — Topic Check', subject: 'S3 · English', due: 'Marked Sun', state: 'graded' as AssignmentState, max: 100, score: 84 },
   { id: 'm5', title: 'S3 Population and Settlement — Topic Check', subject: 'S3 · Geography', due: 'Marked Sat', state: 'graded' as AssignmentState, max: 100, score: 87 },
   { id: 'm6', title: 'S3 Quadratic Equations — Topic Check', subject: 'S3 · Mathematics', due: 'Marked Fri', state: 'graded' as AssignmentState, max: 100, score: 92 },
-  { id: 'm7', title: 'S3 Electricity — Topic Check', subject: 'S3 · Physics', due: 'Marked Thu', state: 'graded' as AssignmentState, max: 100, score: 86 },
+  { id: 'm7', title: 'Forces in motion', subject: 'S3 · Physics', due: 'Marked Wed', state: 'graded' as AssignmentState, max: 20, score: 18 },
   {
     id: 'a4',
     title: 'S3 Factorising Expressions — Foundation Exercise',

@@ -3,6 +3,7 @@ package account
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -170,5 +171,87 @@ func TestAPublishedReportCardNamesTheLearnersClassNotASubject(t *testing.T) {
 	}
 	if got := recs[0].(map[string]any)["class"]; got != level {
 		t.Errorf("class = %v, want the class level %q", got, level)
+	}
+}
+
+func TestLearnerAssignmentDraftSubmitAndAssessmentSync(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+
+	ctx := t.Context()
+	school := w.School("Garden Test School")
+	teacher := w.Person("teacher", "", 0)
+	learner := w.Person("student", "student", school)
+	outsider := w.Person("student", "", 0)
+	classID := w.Class(school, teacher)
+	w.Enrol(classID, learner)
+
+	var assessmentID int64
+	if err := w.Pool.QueryRow(ctx, `
+		INSERT INTO assessments_assessment (title, type, source, instructions, max_score, is_published, created_by_id, created_at)
+		VALUES ('Designing a school garden', 'assignment', 'teacher', 'A rectangular school garden has 40 m of fencing.', 20, true, $1, now())
+		RETURNING id`, teacher).Scan(&assessmentID); err != nil {
+		t.Fatalf("seed assessment: %v", err)
+	}
+	if _, err := w.Pool.Exec(ctx, `
+		INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessmentID, classID); err != nil {
+		t.Fatalf("link assessment class: %v", err)
+	}
+
+	ref := strconv.FormatInt(assessmentID, 10)
+	// 1. Enrolled learner opening numeric assessment_id gets a real materialized workspace; outsider gets 404.
+	code, body := w.Call(learner, http.MethodGet, pathLearnerAssignment+ref+"/work/", nil)
+	if code != http.StatusOK || body["title"] != "Designing a school garden" {
+		t.Fatalf("GET numeric assignment work = %d: %v", code, body)
+	}
+	code, _ = w.Call(outsider, http.MethodGet, pathLearnerAssignment+ref+"/work/", nil)
+	if code != http.StatusNotFound {
+		t.Fatalf("expected 404 for unenrolled outsider, got %d", code)
+	}
+
+	// 2. Saving a draft persists editor, code, checklist, files, and viva without incrementing attempts.
+	code, body = w.Call(learner, http.MethodPost, pathLearnerAssignment+ref+"/submit/", map[string]any{
+		"action":        "save_draft",
+		"response_text": "A(x) = 20x - x^2, max at x = 10 m",
+		"code_text":     "const area = (x) => 20 * x - x * x;",
+		"viva_seconds":  42,
+		"checklist": []map[string]any{
+			{"key": "model", "title": "Model the garden correctly", "sub": "Define variables.", "done": true},
+			{"key": "viva", "title": "Record viva", "sub": "60 seconds or less.", "done": true},
+		},
+		"files": []map[string]any{
+			{"id": "f1", "name": "Solution.docx", "size": "236 KB", "kind": "text"},
+		},
+	})
+	if code != http.StatusOK || body["status"] != "draft" || body["attempts_used"] != float64(0) {
+		t.Fatalf("POST save_draft = %d: %v", code, body)
+	}
+
+	// Re-reading returns the persisted draft state.
+	code, body = w.Call(learner, http.MethodGet, pathLearnerAssignment+ref+"/work/", nil)
+	if code != http.StatusOK || body["editor"] != "A(x) = 20x - x^2, max at x = 10 m" || body["code"] != "const area = (x) => 20 * x - x * x;" {
+		t.Fatalf("GET after save_draft = %d: %v", code, body)
+	}
+
+	// 3. Submitting increments attempts_used, marks brief submitted, and syncs assessments_submission.
+	code, body = w.Call(learner, http.MethodPost, pathLearnerAssignment+ref+"/submit/", map[string]any{
+		"action":        "submit",
+		"response_text": "Final answer: 10 m x 10 m = 100 m^2",
+		"viva_seconds":  45,
+	})
+	if code != http.StatusCreated || body["status"] != "submitted" || body["attempts_used"] != float64(1) {
+		t.Fatalf("POST submit = %d: %v", code, body)
+	}
+	var syncedStatus string
+	if err := w.Pool.QueryRow(ctx, `
+		SELECT status FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2`,
+		assessmentID, learner).Scan(&syncedStatus); err != nil {
+		t.Fatalf("check synced assessments_submission: %v", err)
+	}
+	if syncedStatus != "submitted" {
+		t.Fatalf("synced assessments_submission status = %q, want submitted", syncedStatus)
 	}
 }

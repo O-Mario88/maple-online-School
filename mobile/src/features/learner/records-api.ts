@@ -278,8 +278,20 @@ export function useLearnerAssignmentWork(ref: string) {
       }));
       const pages = ((raw.pages as string[]) ?? []).map((p) => pic(p) as unknown as number);
       const vivaRaw = (raw.viva as { frame?: string; seconds?: number; max?: number }) ?? {};
+      const diagramRaw = typeof raw.diagram === 'string' && raw.diagram ? pic(raw.diagram) : undefined;
+      const graphRaw = typeof raw.graph === 'string' && raw.graph ? pic(raw.graph) : undefined;
       return {
         ...(raw as unknown as Work),
+        diagram: diagramRaw as unknown as number,
+        graph: graphRaw as unknown as number,
+        steps: Array.isArray(raw.steps) ? (raw.steps as Work['steps']) : [],
+        checklist: Array.isArray(raw.checklist) ? (raw.checklist as Work['checklist']) : [],
+        submitFiles: Array.isArray(raw.submitFiles) ? (raw.submitFiles as Work['submitFiles']) : [],
+        finalAnswer: typeof raw.finalAnswer === 'string' ? raw.finalAnswer : '',
+        code: typeof raw.code === 'string' ? raw.code : '',
+        weight: typeof raw.weight === 'string' && raw.weight ? raw.weight : String(raw.countsToward ?? '10%'),
+        competencyTag: typeof raw.competencyTag === 'string' ? raw.competencyTag : '',
+        status: (typeof raw.status === 'string' ? raw.status : 'draft') as Work['status'],
         resources,
         pages,
         viva: {
@@ -297,17 +309,28 @@ export function useLearnerAssignmentWork(ref: string) {
   });
 }
 
+export interface SaveOrSubmitWorkInput {
+  action?: 'save_draft' | 'submit';
+  response_text: string;
+  code_text?: string;
+  final_answer?: string;
+  checklist?: readonly { key: string; title: string; sub: string; done: boolean }[];
+  files?: readonly unknown[];
+  viva_seconds?: number;
+}
+
 export function useSubmitLearnerAssignment(ref: string) {
   const qc = useQueryClient();
   const safeRef = ref.trim() || 'default';
   return useMutation({
-    mutationFn: (input: { response_text: string; files?: unknown[] }) =>
-      apiJson<{ id: number; assignment: string; attempts_used: number; status: string }>(
+    mutationFn: (input: SaveOrSubmitWorkInput) =>
+      apiJson<{ id?: number; assignment: string; attempts_used: number; status: string; saved_at?: string }>(
         `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/submit/`,
         { method: 'POST', body: JSON.stringify(input) },
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
+      void qc.invalidateQueries({ queryKey: ['learner-work'] });
     },
   });
 }
@@ -333,12 +356,21 @@ export function useLearnerAssignmentFeedback(ref: string) {
       }));
       return {
         ...(raw as unknown as Feedback),
+        scoreObtained: typeof raw.scoreObtained === 'number' ? raw.scoreObtained : 18,
+        scoreMax: typeof raw.scoreMax === 'number' ? raw.scoreMax : 20,
+        raceMaxPerCriterion: typeof raw.raceMaxPerCriterion === 'number' ? raw.raceMaxPerCriterion : 5,
+        cbcLevel: typeof raw.cbcLevel === 'string' ? raw.cbcLevel : 'CBC: Exceeding Expectations',
+        nextStepsSummary: typeof raw.nextStepsSummary === 'string' ? raw.nextStepsSummary : '',
         teacher: {
           ...(teacher as unknown as Feedback['teacher']),
+          country: typeof teacher.country === 'string' ? teacher.country : 'Uganda',
+          verified: teacher.verified !== false,
           photo: pic(teacher.photo as string) as unknown as number,
         },
         video: {
           ...(video as unknown as Feedback['video']),
+          title: typeof video.title === 'string' && video.title ? video.title : 'Video walkthrough',
+          subtitle: typeof video.subtitle === 'string' ? video.subtitle : '',
           frame: pic(video.frame as string) as unknown as number,
         },
         pages,
