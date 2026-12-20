@@ -11,6 +11,7 @@ const LEARN_APP_DIR = path.join(APP_DIR, 'learn');
 const SUB_ROUTES = new Set([
   '/learn/apply',
   '/learn/course',
+  '/learn/exams/apply',
   '/learn/lesson',
   '/learn/library/read',
   '/learn/live-room',

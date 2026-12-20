@@ -253,7 +253,11 @@ export function BootcampRow({ b, s }: { b: Camp; s: HubState }) {
           <Text style={[styles.rowTitle, styles.campTitle]} numberOfLines={1}>
             {b.title}
           </Text>
-          {ongoing ? <Text style={styles.ongoing}>{b.status}</Text> : null}
+          {ongoing ? (
+            <Text style={styles.ongoing} numberOfLines={1}>
+              {b.status}
+            </Text>
+          ) : null}
         </View>
         {progress ? (
           <>
@@ -375,7 +379,7 @@ const styles = StyleSheet.create({
   campIcon: { width: 58, height: 58 },
   campTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   campTitle: { flexShrink: 1, fontSize: 13 },
-  ongoing: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, backgroundColor: Maple.successSoft, fontSize: 11.5, fontWeight: '500', color: Maple.successText, overflow: 'hidden' },
+  ongoing: { flexShrink: 0, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, backgroundColor: Maple.successSoft, fontSize: 11.5, fontWeight: '500', color: Maple.successText, overflow: 'hidden' },
   campBar: { width: '100%', maxWidth: 236, height: 4, marginTop: 9, borderRadius: 2, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
   campFill: { height: 4, borderRadius: 2, backgroundColor: GREEN },
   campBtn: { width: 82, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 5 },

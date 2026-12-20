@@ -138,7 +138,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     // School Connect for independent learners. Discover Schools, Saved Schools and My Applications join it as their
     // pages are built.
     ...inGroup('Examinations & Schools', [
-      { ...item('exams-registration', 'National Exam Registration', '/learn/exams', 'clipboard'), short: 'Exams', independentOnly: true },
+      { ...item('exams-registration', 'National Exam Registration', '/learn/exams', 'clipboard'), short: 'Exams', also: ['/learn/exams/apply'], independentOnly: true },
     ]),
     ...inGroup('More', [
       item('explore', 'Explore', '/learn/explore', 'search'),

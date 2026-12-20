@@ -1,6 +1,6 @@
 import { Image } from '@/components/picture';
 import { type Href, router } from 'expo-router';
-import { type ReactNode, useCallback } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -131,6 +131,8 @@ export function TeacherTopBar({
 }) {
   const go = useTeacherGo();
   const switcher = useSwitcher();
+  const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const tabs = useWorkspaceItems(
     tabsVariant === 'live'
       ? LIVE_TABS
@@ -138,6 +140,26 @@ export function TeacherTopBar({
         ? CALENDAR_TABS
         : TABS,
   );
+  const allSearchTargets = useWorkspaceItems([...TEACHER_MAIN_NAV, ...DEFAULT_GROW_NAV]);
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return allSearchTargets.filter((item) => item.label.toLowerCase().includes(q)).slice(0, 6);
+  }, [query, allSearchTargets]);
+
+  const submitSearch = () => {
+    const q = query.trim();
+    if (!q) return;
+    if (matches.length > 0) {
+      go(matches[0].go);
+      setQuery('');
+      setSearchFocused(false);
+      return;
+    }
+    setSearchFocused(false);
+    router.push({ pathname: '/teach/library', params: { q } } as Href);
+  };
+
   return (
     <View style={styles.bar}>
       <Logo />
@@ -153,10 +175,47 @@ export function TeacherTopBar({
           );
         })}
       </View>
-      <View style={styles.search}>
-        <Icon name="search" size={15} color={BODY} />
-        <TextInput style={styles.searchInput} placeholder={placeholder} placeholderTextColor={Maple.secondary} accessibilityLabel="Search" />
-        {tabsVariant === 'live' ? null : <Text style={styles.kbd}>⌘K</Text>}
+      <View style={styles.searchWrap}>
+        <View style={styles.search}>
+          <Icon name="search" size={15} color={BODY} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder={placeholder}
+            placeholderTextColor={Maple.secondary}
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
+            onSubmitEditing={submitSearch}
+            returnKeyType="search"
+            accessibilityLabel="Search"
+          />
+          {query ? (
+            <Pressable onPress={() => setQuery('')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Clear search">
+              <Icon name="close" size={13} color={BODY} />
+            </Pressable>
+          ) : tabsVariant === 'live' ? null : (
+            <Text style={styles.kbd}>⌘K</Text>
+          )}
+        </View>
+        {searchFocused && matches.length > 0 ? (
+          <View style={styles.searchDrop}>
+            {matches.map((m) => (
+              <Pressable
+                key={m.label}
+                style={styles.searchRow}
+                onPress={() => {
+                  go(m.go);
+                  setQuery('');
+                  setSearchFocused(false);
+                }}
+                accessibilityRole="button">
+                <Icon name={m.icon} size={14} color={BLUE} />
+                <Text style={styles.searchRowText}>{m.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </View>
       <LanguageMenu style={styles.lang}>
         <Icon name="globe" size={18} color={INK} />
@@ -257,11 +316,11 @@ const TEACHER_MAIN_NAV: readonly SideItem[] = [
 
 const DEFAULT_GROW_NAV: readonly SideItem[] = [
   { label: 'Storefront', icon: 'grid', go: '/teach/storefront' },
-  { label: 'Promotions', icon: 'send', go: '/teach/storefront' },
-  { label: 'Reviews', icon: 'star', go: '/teach/storefront' },
+  { label: 'Promotions', icon: 'send', go: '/teach/storefront?section=promotions' as TeacherDest },
+  { label: 'Reviews', icon: 'star', go: '/teach/storefront?section=reviews' as TeacherDest },
   { label: 'Library', icon: 'book', go: '/teach/library' as TeacherDest },
   { label: 'Verification', icon: 'shield', go: '/teach/verification' },
-  { label: 'Settings', icon: 'settings', go: '/teach/storefront' },
+  { label: 'Settings', icon: 'settings', go: '/teach/storefront?section=settings' as TeacherDest },
 ];
 
 /** Two-section sidebar ("Teacher" + "Grow & Share") used by Storefront, Verification, Earnings, and Resource Library. */
@@ -310,7 +369,7 @@ export function TeacherGrowSideNav({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bar: { height: TEACHER_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
+  bar: { height: TEACHER_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE, zIndex: 20 },
   logo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   leaf: { width: 36, height: 38 },
   leafSmall: { width: 28, height: 30 },
@@ -324,7 +383,26 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 10.5, color: INK, letterSpacing: -0.1 },
   tabTextOn: { color: BLUE, fontWeight: '600' },
   tabLine: { position: 'absolute', left: 8, right: 8, bottom: 0, height: 3, borderRadius: 2, backgroundColor: BLUE },
-  search: { flex: 1, minWidth: 120, height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: LINE },
+  searchWrap: { flex: 1, minWidth: 120, position: 'relative', zIndex: 30 },
+  search: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: LINE },
+  searchDrop: {
+    position: 'absolute',
+    top: 38,
+    left: 0,
+    right: 0,
+    borderRadius: 8,
+    backgroundColor: Maple.surface,
+    borderWidth: 1,
+    borderColor: LINE,
+    paddingVertical: 4,
+    shadowColor: '#0B1A3F',
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8 },
+  searchRowText: { fontSize: 12.5, fontWeight: '600', color: INK },
   searchInput: { flex: 1, minWidth: 0, height: 32, paddingVertical: 0, fontSize: 11, color: INK },
   kbd: { fontSize: 10, fontWeight: '600', color: BODY, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, backgroundColor: Maple.blueSelected },
   lang: { flexDirection: 'row', alignItems: 'center', gap: 5 },

@@ -1,4 +1,5 @@
 import { isLiveDesign } from './live-designs';
+import { PARENT_REF_PATHS } from './portal-frame';
 
 const COMMAND_DESIGNED = [
   '/command/overview',
@@ -147,5 +148,32 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/', 'learner')).toBe(false);
     expect(isLiveDesign('/', 'teacher')).toBe(false);
     expect(isLiveDesign('/')).toBe(false);
+  });
+
+  it('covers all 32 Command/Finance routes, all 18 School Admin/Accounting routes, and every ParentDesk route so double sidebars cannot regress', () => {
+    const allCommand = [
+      '/command/overview', '/command/institutions', '/command/curricula', '/command/alignment', '/command/ops',
+      '/command/trust', '/command/trust-queue', '/command/security', '/command/security/audit-logs',
+      '/command/security/data-requests', '/command/security/support', '/command/communications',
+      '/command/communications/announcements', '/command/communications/broadcasts',
+      '/command/finance/revenue', '/command/finance/subscriptions', '/command/finance/transactions',
+      '/command/finance/settlements', '/command/finance/receivables', '/command/finance/revenue-recognition',
+      '/command/finance/contracts', '/command/finance/payouts', '/command/finance/teacher-payables',
+      '/command/finance/invoices', '/command/finance/expenses', '/command/finance/payroll',
+      '/command/finance/accounting', '/command/finance/forecast', '/command/finance/reports',
+      '/command/finance/profitability', '/command/finance/integrations', '/command/finance/tax',
+    ];
+    for (const p of allCommand) expect(isLiveDesign(p, 'command')).toBe(true);
+
+    const allSchool = [
+      '/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/growth', '/admin/library',
+      '/admin/onboarding', '/admin/report-cards', '/admin/rosters', '/admin/scan', '/admin/school-profile',
+      '/admin/settings', '/admin/subscription', '/admin/timetable', '/admin/finance/fees',
+      '/admin/finance/ledger', '/admin/finance/accounting', '/admin/finance/chart-of-accounts',
+      '/admin/finance/journal-entries',
+    ];
+    for (const p of allSchool) expect(isLiveDesign(p, 'school')).toBe(true);
+
+    for (const p of PARENT_REF_PATHS) expect(isLiveDesign(p, 'parent')).toBe(true);
   });
 });

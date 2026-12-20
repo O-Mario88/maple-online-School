@@ -4,7 +4,7 @@
  * flush PAGE_MAX_WIDTH + PAGE_GUTTER alignment on Maple.blueSoft, zero dead spaces,
  * and live Go backend persistence via GET/PUT /api/v1/teacher/storefront/.
  */
-import { type Href, router } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -143,8 +143,11 @@ function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
   const [hours, setHours] = useState<TutoringDaySlot[]>([...initial.tutoringHours]);
   const [promotions, setPromotions] = useState<StorefrontPromotion[]>([...initial.promotions]);
 
+  const { section } = useLocalSearchParams<{ section?: string }>();
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
-  const [previewTab, setPreviewTab] = useState<PreviewTab>('Overview');
+  const [previewTab, setPreviewTab] = useState<PreviewTab>(() =>
+    section === 'reviews' ? 'Reviews' : section === 'schedule' ? 'Schedule' : section === 'subjects' ? 'Subjects' : 'Overview',
+  );
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // Sheet 1: Add Subject

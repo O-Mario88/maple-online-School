@@ -121,25 +121,31 @@ const SUBJECT_TILES = 10;
 
 export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
   return (
-    <View style={styles.subjects}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subjects}>
       {hub.subjects.slice(0, SUBJECT_TILES).map((x) => {
         const on = s.subject === x.name;
         return (
           <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
             <ArtBox art={x.icon} style={styles.subjectIcon} />
-            <Text style={styles.subjectName} numberOfLines={2}>
+            <Text style={styles.subjectName} numberOfLines={1}>
               {x.name}
             </Text>
-            <Text style={styles.subjectCount}>{x.count}</Text>
+            <Text style={styles.subjectCount} numberOfLines={1}>
+              {x.count}
+            </Text>
           </Pressable>
         );
       })}
       <Pressable style={styles.subject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link">
         <Icon name="chevronRight" size={22} color={BLUE} />
-        <Text style={styles.subjectName}>View All</Text>
-        <Text style={styles.subjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>
+        <Text style={styles.subjectName} numberOfLines={1}>
+          View All
+        </Text>
+        <Text style={styles.subjectCount} numberOfLines={1}>
+          {`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}
+        </Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -150,32 +156,37 @@ export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
       ? 'Advanced Secondary (S5–S6 · UNEB)'
       : 'Lower Secondary (S1–S4 · CBC)';
   return (
-    <View style={styles.levels}>
-      <Text style={styles.levelsTitle}>{`Browse by Class · ${band}`}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by Class">
-        {hub.levels.map((lv) => {
-          const on = lv === s.level;
-          return (
-            <Pressable key={lv} style={[styles.level, on && styles.levelOn]} onPress={() => s.setLevel(lv)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-              <Text style={[styles.levelText, on && styles.white]}>{lv}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      {s.topics.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by topic">
-          <Pressable style={[styles.level, !s.topic && styles.levelOn]} onPress={() => s.setTopic(undefined)} accessibilityRole="tab" accessibilityState={{ selected: !s.topic }}>
-            <Text style={[styles.levelText, !s.topic && styles.white]}>All topics</Text>
-          </Pressable>
-          {s.topics.map((tp) => {
-            const on = tp === s.topic;
+    <View style={styles.levelsWrap}>
+      <View style={styles.levels}>
+        <Text style={styles.levelsTitle}>{`Browse by Class · ${band}`}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by Class">
+          {hub.levels.map((lv) => {
+            const on = lv === s.level;
             return (
-              <Pressable key={tp} style={[styles.level, on && styles.levelOn]} onPress={() => s.setTopic(tp)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                <Text style={[styles.levelText, on && styles.white]}>{tp}</Text>
+              <Pressable key={lv} style={[styles.level, on && styles.levelOn]} onPress={() => s.setLevel(lv)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                <Text style={[styles.levelText, on && styles.white]}>{lv}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
+      </View>
+      {s.topics.length > 0 ? (
+        <View style={styles.levels}>
+          <Text style={styles.topicTitle}>Topic</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by topic">
+            <Pressable style={[styles.level, !s.topic && styles.levelOn]} onPress={() => s.setTopic(undefined)} accessibilityRole="tab" accessibilityState={{ selected: !s.topic }}>
+              <Text style={[styles.levelText, !s.topic && styles.white]}>All topics</Text>
+            </Pressable>
+            {s.topics.map((tp) => {
+              const on = tp === s.topic;
+              return (
+                <Pressable key={tp} style={[styles.level, on && styles.levelOn]} onPress={() => s.setTopic(tp)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                  <Text style={[styles.levelText, on && styles.white]}>{tp}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       ) : null}
     </View>
   );
@@ -445,14 +456,16 @@ const styles = StyleSheet.create({
   heroSearch: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingLeft: 10, borderRadius: 4, backgroundColor: Maple.surface, overflow: 'hidden' },
   heroInput: { ...TypeScale.meta, flex: 1, height: 32, paddingVertical: 0, color: INK },
   heroBtn: { width: 38, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blue },
-  subjects: { flexDirection: 'row', gap: 6 },
-  subject: { flex: 1, height: 78, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: Maple.blueSelected },
+  subjects: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
+  subject: { minWidth: 96, height: 82, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 10, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: Maple.blueSelected },
   subjectOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
-  subjectIcon: { width: 28, height: 28, marginBottom: 4 },
+  subjectIcon: { width: 26, height: 26, marginBottom: 2 },
   subjectName: { ...TypeScale.meta, fontWeight: '600', color: INK, textAlign: 'center' },
-  subjectCount: { ...TypeScale.meta, color: Maple.secondary, fontVariant: ['tabular-nums'] },
+  subjectCount: { ...TypeScale.meta, fontSize: 11, color: Maple.secondary, fontVariant: ['tabular-nums'] },
+  levelsWrap: { gap: 8 },
   levels: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   levelsTitle: { ...TypeScale.cardTitle, flexShrink: 0, fontWeight: '700', color: Maple.navy, letterSpacing: -0.2 },
+  topicTitle: { ...TypeScale.meta, flexShrink: 0, fontWeight: '700', color: Maple.secondary },
   levelRow: { gap: 6 },
   level: { height: 26, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 5, backgroundColor: Maple.blueSelected },
   levelOn: { backgroundColor: Maple.blue },
