@@ -100,11 +100,30 @@ func (h *Handler) ingestLearningEvent(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// isTeacherAuthorized checks teacher/admin role and (when DB attached) verifies teacher assignment (§39, §98).
+// isTeacherAuthorized checks teacher/admin role and (when DB attached) verifies teacher or institution scope (§39, §98).
 func (h *Handler) isTeacherAuthorized(ctx context.Context, actor identity.User, learnerID int64) bool {
 	role := strings.ToLower(strings.TrimSpace(actor.Role))
-	if role == "admin" || role == "super_admin" || role == "institution_admin" || role == "institution" {
+	if role == "admin" || role == "super_admin" {
 		return true
+	}
+	if role == "institution_admin" || role == "institution" {
+		if h.pool == nil {
+			return true
+		}
+		var sameSchool bool
+		err := h.pool.QueryRow(ctx, `
+			SELECT EXISTS (
+				SELECT 1
+				FROM institutions_institutionmembership lm
+				JOIN institutions_institutionmembership am
+				  ON am.institution_id = lm.institution_id
+				WHERE lm.user_id = $1
+				  AND lm.status = 'active'
+				  AND am.user_id = $2
+				  AND am.status = 'active'
+			)
+		`, learnerID, actor.ID).Scan(&sameSchool)
+		return err == nil && sameSchool
 	}
 	if role != "teacher" {
 		return false
@@ -285,6 +304,21 @@ func (h *Handler) updateIntervention(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "bad_request", "Invalid update payload.")
 		return
 	}
+	if h.pool != nil {
+		var ownerTeacherID, targetLearnerID int64
+		qErr := h.pool.QueryRow(r.Context(), `
+			SELECT teacher_id, learner_id FROM learning_interventions WHERE id = $1
+		`, id).Scan(&ownerTeacherID, &targetLearnerID)
+		if qErr != nil {
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "Intervention not found.")
+			return
+		}
+		if role != "admin" && role != "super_admin" && ownerTeacherID != actor.ID && !h.isTeacherAuthorized(r.Context(), actor, targetLearnerID) {
+			h.auditAccess(r.Context(), actor, "update_intervention", &targetLearnerID, r.URL.Path, "denied")
+			httpx.WriteError(w, http.StatusForbidden, "forbidden", "You are not authorized to update this intervention.")
+			return
+		}
+	}
 	outcome := map[string]any{"next_status": "in_progress", "gap_resolved": false}
 	if h.client != nil {
 		if res, pErr := h.client.postJSON(r.Context(), "/v1/intelligence/intervention/evaluate", map[string]any{
@@ -424,12 +458,41 @@ func (h *Handler) institutionIntelligence(w http.ResponseWriter, r *http.Request
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Institution academic administrator access required.")
 		return
 	}
-	h.auditAccess(r.Context(), actor, "institution_view_intelligence", nil, r.URL.Path, "allowed")
-
-	instID := r.URL.Query().Get("institution_id")
+	instID := strings.TrimSpace(r.URL.Query().Get("institution_id"))
+	if h.pool != nil && role != "admin" && role != "super_admin" {
+		if instID != "" {
+			parsedID, parseErr := strconv.ParseInt(instID, 10, 64)
+			if parseErr != nil || parsedID <= 0 {
+				httpx.WriteError(w, http.StatusBadRequest, "bad_request", "Invalid institution_id.")
+				return
+			}
+			var member bool
+			err := h.pool.QueryRow(r.Context(), `
+				SELECT EXISTS (
+					SELECT 1 FROM institutions_institutionmembership
+					WHERE user_id = $1 AND institution_id = $2 AND status = 'active'
+				)
+			`, actor.ID, parsedID).Scan(&member)
+			if err != nil || !member {
+				h.auditAccess(r.Context(), actor, "institution_view_intelligence", nil, r.URL.Path, "denied")
+				httpx.WriteError(w, http.StatusForbidden, "forbidden", "You are not authorized to view intelligence for this institution.")
+				return
+			}
+		} else {
+			var ownSchoolID int64
+			if err := h.pool.QueryRow(r.Context(), `
+				SELECT institution_id FROM institutions_institutionmembership
+				WHERE user_id = $1 AND status = 'active'
+				ORDER BY joined_at ASC LIMIT 1
+			`, actor.ID).Scan(&ownSchoolID); err == nil && ownSchoolID > 0 {
+				instID = strconv.FormatInt(ownSchoolID, 10)
+			}
+		}
+	}
 	if instID == "" {
 		instID = "school-1"
 	}
+	h.auditAccess(r.Context(), actor, "institution_view_intelligence", nil, r.URL.Path, "allowed")
 	if h.client != nil {
 		if agg, pErr := h.client.postJSON(r.Context(), "/v1/intelligence/institution", map[string]any{
 			"institution_id":  instID,

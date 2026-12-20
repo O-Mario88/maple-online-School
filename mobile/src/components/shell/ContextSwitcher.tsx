@@ -190,11 +190,17 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
                 <ModeCard key={m.key} m={m} on={m.key === current?.key} phone={phone} onPress={() => choose(m)} />
               ))}
               {accounts ? <Accounts list={accounts} activePortal={portal} onSelect={chooseAccount} /> : null}
-              <Pressable style={[styles.add, phone && styles.addP]} onPress={() => setVisible(false)} accessibilityRole="button">
+              <Pressable
+                style={[styles.add, phone && styles.addP]}
+                onPress={() => {
+                  setVisible(false);
+                  void signOut().then(() => router.replace('/sign-in'));
+                }}
+                accessibilityRole="button">
                 <View style={styles.addIcon}>
                   <Icon name="plus" size={phone ? 13 : 15} color={BLUE} />
                 </View>
-                <Text style={[styles.addText, phone && styles.addTextP]}>Add Another Account</Text>
+                <Text style={[styles.addText, phone && styles.addTextP]}>Sign in with Another Account</Text>
               </Pressable>
               {/* The designed pages have no sign-out of their own, so the real app offers it here. */}
               <Pressable

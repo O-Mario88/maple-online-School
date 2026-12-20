@@ -33,18 +33,22 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 		t.Fatalf("seed classroom: %v", err)
 	}
 
-	// 1. Checkout GET + POST pay
+	// 1. Checkout GET + POST pay (verifying client-supplied price_ugx cannot tamper with authoritative server price)
 	code, body := w.Call(userID, http.MethodGet, pathSharedCheckout, nil)
 	if code != http.StatusOK || body["item"] == "" {
 		t.Fatalf("GET checkout = %d: %v", code, body)
 	}
 	code, body = w.Call(userID, http.MethodPost, pathSharedCheckout+"pay/", map[string]any{
+		"price_ugx":      1,
 		"use_wallet":     true,
 		"payment_method": "MTN MoMo",
 		"phone_number":   "0772123456",
 	})
 	if code != http.StatusCreated || body["status"] != "completed" {
 		t.Fatalf("POST checkout pay = %d: %v", code, body)
+	}
+	if body["price_ugx"] != float64(30000) {
+		t.Fatalf("POST checkout pay must ignore tampered client price: want 30000, got %v", body["price_ugx"])
 	}
 
 	// 2. Concerns GET + POST submit
@@ -62,7 +66,11 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 		t.Fatalf("POST concern = %d: %v", code, body)
 	}
 
-	// 3. Classroom GET + POST chat
+	// 3. Classroom GET requires auth (401 unauthenticated), then works when signed in + POST chat
+	code, _ = w.Call(0, http.MethodGet, pathSharedClassroom+"fractions-live/", nil)
+	if code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated GET classroom: want 401, got %d", code)
+	}
 	code, body = w.Call(userID, http.MethodGet, pathSharedClassroom+"fractions-live/", nil)
 	if code != http.StatusOK || body["slug"] != "fractions-live" {
 		t.Fatalf("GET classroom = %d: %v", code, body)

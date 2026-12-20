@@ -4,8 +4,7 @@ import { useMemo } from 'react';
 import { Button, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
 import { useLessonPage } from '@/features/learner/lesson/lesson-api';
 import { LessonBody } from '@/features/learner/lesson/LessonViews';
-import { mockData } from '@/lib/mock';
-import { sampleLessonPage } from '@/mock/learner-lesson';
+import { DESIGN_DATA, mockData } from '@/lib/mock';
 
 /** The lesson id in the link, if it is one. */
 function lessonId(id: string | string[] | undefined): number | null {
@@ -42,7 +41,9 @@ function LiveLessonPage({ id }: { id: number | null }) {
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LiveLessonPage id={lessonId(id)} />;
+  if (!DESIGN_DATA || !mock) return <LiveLessonPage id={lessonId(id)} />;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- design sample only; stripped from live builds
+  const { sampleLessonPage } = require('@/mock/learner-lesson') as typeof import('@/mock/learner-lesson');
   return (
     <Screen width="wide">
       <LessonBody page={sampleLessonPage(mock.learner, typeof id === 'string' ? id : undefined)} />

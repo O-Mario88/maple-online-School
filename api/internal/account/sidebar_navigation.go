@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -49,18 +50,21 @@ var validSidebarGroups = map[string][]string{
 }
 
 var schoolStaffSidebarRoles = map[string]bool{
-	"headteacher":     true,
-	"deputy":          true,
-	"registrar":       true,
-	"dos":             true,
-	"class_teacher":   true,
-	"subject_teacher": true,
-	"librarian":       true,
-	"counselor":       true,
-	"exam_officer":    true,
-	"ict_admin":       true,
-	"bursar":          true,
-	"accountant":      true,
+	"director":         true,
+	"headteacher":      true,
+	"deputy":           true,
+	"registrar":        true,
+	"dos":              true,
+	"class_teacher":    true,
+	"subject_teacher":  true,
+	"librarian":        true,
+	"counselor":        true,
+	"exam_officer":     true,
+	"ict_admin":        true,
+	"bursar":           true,
+	"assistant_bursar": true,
+	"accounts_clerk":   true,
+	"accountant":       true,
 }
 
 // SidebarHealth is real telemetry-backed platform health computed from command_ops_* tables.
@@ -114,7 +118,22 @@ func (h *Handler) mountSidebarNavigation(r chi.Router) {
 	})
 }
 
-func (h *Handler) authorizeSidebarScope(ctx context.Context, user identity.User, scope string) (*SidebarSchoolContext, int, string, string) {
+func requestedSidebarSchoolID(r *http.Request) int64 {
+	raw := strings.TrimSpace(r.URL.Query().Get("school"))
+	if raw == "" {
+		raw = strings.TrimSpace(r.Header.Get("X-Maple-School"))
+	}
+	if raw == "" {
+		return 0
+	}
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || id <= 0 {
+		return 0
+	}
+	return id
+}
+
+func (h *Handler) authorizeSidebarScope(ctx context.Context, user identity.User, scope string, schoolID int64) (*SidebarSchoolContext, int, string, string) {
 	switch scope {
 	case scopeCommand:
 		if user.Role != "admin" {
@@ -122,10 +141,13 @@ func (h *Handler) authorizeSidebarScope(ctx context.Context, user identity.User,
 		}
 		return nil, http.StatusOK, "", ""
 	case scopeSchool:
-		schoolCtx, err := h.lookupSchoolContext(ctx, user.ID)
+		schoolCtx, err := h.lookupSchoolContext(ctx, user.ID, schoolID)
 		if err != nil {
 			slog.Error("sidebar school context lookup failed", "user_id", user.ID, "err", err)
 			return nil, http.StatusInternalServerError, "server_error", "Could not verify school navigation access."
+		}
+		if schoolID > 0 && schoolCtx == nil && user.Role != "admin" {
+			return nil, http.StatusForbidden, "forbidden", "You do not have an active staff membership in the requested school."
 		}
 		if user.Role == "admin" || user.Role == "institution" {
 			return schoolCtx, http.StatusOK, "", ""
@@ -139,27 +161,41 @@ func (h *Handler) authorizeSidebarScope(ctx context.Context, user identity.User,
 	}
 }
 
-func (h *Handler) lookupSchoolContext(ctx context.Context, userID int64) (*SidebarSchoolContext, error) {
+func (h *Handler) lookupSchoolContext(ctx context.Context, userID int64, requestedSchoolID int64) (*SidebarSchoolContext, error) {
 	var out SidebarSchoolContext
-	err := h.pool.QueryRow(ctx, `
-		SELECT m.institution_id, i.name, m.role
-		FROM institutions_institutionmembership m
-		JOIN institutions_institution i ON i.id = m.institution_id
-		WHERE m.user_id = $1 AND m.status = 'active' AND i.is_active
-		ORDER BY
-			CASE m.role
-				WHEN 'headteacher' THEN 1
-				WHEN 'deputy' THEN 2
-				WHEN 'registrar' THEN 3
-				WHEN 'dos' THEN 4
-				WHEN 'ict_admin' THEN 5
-				WHEN 'bursar' THEN 6
-				WHEN 'accountant' THEN 7
-				ELSE 20
-			END,
-			m.joined_at ASC
-		LIMIT 1
-	`, userID).Scan(&out.SchoolID, &out.SchoolName, &out.Role)
+	var err error
+	if requestedSchoolID > 0 {
+		err = h.pool.QueryRow(ctx, `
+			SELECT m.institution_id, i.name, m.role
+			FROM institutions_institutionmembership m
+			JOIN institutions_institution i ON i.id = m.institution_id
+			WHERE m.user_id = $1 AND m.institution_id = $2 AND m.status = 'active' AND i.is_active
+			LIMIT 1
+		`, userID, requestedSchoolID).Scan(&out.SchoolID, &out.SchoolName, &out.Role)
+	} else {
+		err = h.pool.QueryRow(ctx, `
+			SELECT m.institution_id, i.name, m.role
+			FROM institutions_institutionmembership m
+			JOIN institutions_institution i ON i.id = m.institution_id
+			WHERE m.user_id = $1 AND m.status = 'active' AND i.is_active
+			ORDER BY
+				CASE m.role
+					WHEN 'director' THEN 1
+					WHEN 'headteacher' THEN 2
+					WHEN 'deputy' THEN 3
+					WHEN 'registrar' THEN 4
+					WHEN 'dos' THEN 5
+					WHEN 'ict_admin' THEN 6
+					WHEN 'bursar' THEN 7
+					WHEN 'assistant_bursar' THEN 8
+					WHEN 'accounts_clerk' THEN 9
+					WHEN 'accountant' THEN 10
+					ELSE 20
+				END,
+				m.joined_at ASC
+			LIMIT 1
+		`, userID).Scan(&out.SchoolID, &out.SchoolName, &out.Role)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -314,7 +350,7 @@ func (h *Handler) getSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	schoolCtx, status, code, msg := h.authorizeSidebarScope(r.Context(), user, scope)
+	schoolCtx, status, code, msg := h.authorizeSidebarScope(r.Context(), user, scope, requestedSidebarSchoolID(r))
 	if status != http.StatusOK {
 		httpx.WriteError(w, status, code, msg)
 		return
@@ -345,7 +381,7 @@ func (h *Handler) putSidebarNavigation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	schoolCtx, status, code, msg := h.authorizeSidebarScope(r.Context(), user, scope)
+	schoolCtx, status, code, msg := h.authorizeSidebarScope(r.Context(), user, scope, requestedSidebarSchoolID(r))
 	if status != http.StatusOK {
 		httpx.WriteError(w, status, code, msg)
 		return

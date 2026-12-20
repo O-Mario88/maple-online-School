@@ -463,25 +463,6 @@ export function UnifiedCommandSidebar({
 
       {/* Bottom Utility Section */}
       <View style={styles.divider} />
-      <Pressable
-        style={({ hovered }) => [
-          collapsed ? styles.railItem : styles.primaryRow,
-          hovered && styles.rowHover,
-        ]}
-        onPress={() => router.push('/command/ops' as never)}
-        accessibilityRole="link"
-        accessibilityLabel={healthLabel}>
-        <Icon name="pulse" size={18} color={SECONDARY_TEXT} />
-        {collapsed ? null : (
-          <>
-            <Text style={styles.primaryText} numberOfLines={1}>
-              System Health
-            </Text>
-            <View style={[styles.healthDot, { backgroundColor: healthDotColor }]} />
-          </>
-        )}
-      </Pressable>
-
       {visible.utilityItems.map((item) => {
         const disabled = item.status !== 'available';
         return (
@@ -507,14 +488,23 @@ export function UnifiedCommandSidebar({
         );
       })}
 
-      {/* Compact Platform Status Footer (consistent across Command & Finance) */}
-      {collapsed ? null : (
+      {/* Compact Platform Status Footer (single consolidated telemetry control) */}
+      {collapsed ? (
+        <Pressable
+          style={({ hovered }) => [styles.railItem, hovered && styles.rowHover]}
+          onPress={() => router.push('/command/ops' as never)}
+          accessibilityRole="link"
+          accessibilityLabel={healthLabel}>
+          <Icon name="pulse" size={18} color={SECONDARY_TEXT} />
+          <View style={[styles.healthDot, { backgroundColor: healthDotColor }]} />
+        </Pressable>
+      ) : (
         footer ?? (
           <Pressable
             style={({ hovered }) => [styles.statusCard, hovered && styles.rowHover]}
             onPress={() => router.push('/command/ops' as never)}
             accessibilityRole="link"
-            accessibilityLabel="Platform Status: view live service telemetry in System Operations">
+            accessibilityLabel={healthLabel}>
             <View style={[styles.statusIcon, { backgroundColor: effectiveHealth === 'degraded' ? Maple.error : ACTIVE_BG }]}>
               <Icon name="pulse" size={14} color={WHITE} />
             </View>
@@ -530,6 +520,7 @@ export function UnifiedCommandSidebar({
                       : 'View live ops telemetry'}
               </Text>
             </View>
+            <View style={[styles.healthDot, { backgroundColor: healthDotColor }]} />
           </Pressable>
         )
       )}

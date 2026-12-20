@@ -6,11 +6,11 @@
  */
 import type { Portal } from '@/lib/navigation';
 
-// Mirrors api/internal/roles.
-const LEADERS = ['headteacher', 'deputy', 'dos', 'exam_officer', 'ict_admin'];
+// Mirrors api/internal/roles and api/internal/schoolperm/catalogue.go.
+const LEADERS = ['director', 'headteacher', 'deputy', 'dos', 'exam_officer', 'ict_admin'];
 const TEACHERS = ['class_teacher', 'subject_teacher', 'librarian', 'counselor'];
-const STAFF = [...LEADERS, ...TEACHERS, 'registrar'];
-const FINANCE = ['headteacher', 'deputy', 'registrar'];
+const FINANCE = ['director', 'headteacher', 'deputy', 'registrar', 'bursar', 'assistant_bursar', 'accounts_clerk', 'accountant'];
+const STAFF = [...LEADERS, ...TEACHERS, ...FINANCE];
 const ADMISSIONS = [...LEADERS, 'registrar'];
 
 export interface Who {

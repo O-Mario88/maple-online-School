@@ -23,6 +23,7 @@ func TestStakeholderAuthorizationAndSecurityBoundaries(t *testing.T) {
 	}{
 		{http.MethodGet, "/api/v1/teacher/learners/203/intelligence/", ""},
 		{http.MethodPost, pathInterventions, `{"learner_id":203,"title":"Physics support"}`},
+		{http.MethodPost, pathMasteryEvents, `{"event_id":"ev-m-1","event_type":"AssignmentGraded"}`},
 		{http.MethodGet, "/api/v1/parent/children/203/intelligence/", ""},
 		{http.MethodGet, pathInstitutionIntelligence, ""},
 	} {

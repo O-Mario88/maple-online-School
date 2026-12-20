@@ -13,8 +13,12 @@ import { Image, type Picture } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, IconButton, SearchField, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { useCanOpen, useOptionalCanOpen } from '@/lib/access/use-role';
 import type { IconName } from '@/lib/icons';
 import type { NavItem, NavSection } from '@/lib/network/feed';
+import { useSwitcher } from '@/lib/switcher-context';
+
+const useSafeCanOpen = typeof useOptionalCanOpen === 'function' ? useOptionalCanOpen : useCanOpen;
 
 export type NetNavItem = NavItem;
 
@@ -128,52 +132,58 @@ function Promo({ promo, onPress }: { promo: RailPromo; onPress?: () => void }) {
   );
 }
 
-function Account({ account }: { account: NonNullable<NetworkFrameProps['account']> }) {
+function Account({ account, onPress }: { account: NonNullable<NetworkFrameProps['account']>; onPress?: () => void }) {
   return (
-    <View style={s.account}>
+    <Tap style={s.account} onPress={onPress ?? (() => undefined)} role="button" label={`${account.name}. Switch account or mode`}>
       <Image decorative source={account.avatar} style={s.avatarS} contentFit="cover" />
       <View>
         <Text style={s.accountName}>{account.name}</Text>
         {account.role ? <Text style={s.accountRole}>{account.role}</Text> : null}
       </View>
       <Icon name="chevronDown" size={14} color={Maple.secondary} />
-    </View>
+    </Tap>
   );
 }
 
 export function NetworkFrame({ person, account, sections, active, search, roles, promo, create, onCreate, onPromo, onNav, children }: NetworkFrameProps) {
+  const switcher = useSwitcher();
+  const may = useSafeCanOpen();
   const open = (item: NavItem) => (onNav ? onNav(item) : router.push(item.href as Href));
   return (
     <View style={s.root}>
       <PageScroll style={s.rail} contentContainerStyle={s.railInner}>
         <Brand />
         <RoleSwitch person={person} roles={roles} />
-        {sections.map((sec, i) => (
-          // Each section is a set of links, so it is a navigation landmark; a menu may hold only menu items.
-          <View key={sec.title ?? i} style={i > 0 ? s.section : undefined} accessibilityRole="navigation" accessibilityLabel={sec.title ?? 'Network'}>
-            {sec.title ? <Text style={s.sectionTitle}>{sec.title}</Text> : null}
-            {sec.items.map((item) => {
-              const on = item.key === active;
-              return (
-                <Tap
-                  key={item.key}
-                  onPress={() => open(item)}
-                  role="link"
-                  selected={on}
-                  style={[s.navItem, on && s.navOn]}
-                  hoverStyle={s.navHover}>
-                  {item.crest ? <Image decorative source={item.crest} style={s.crest} contentFit="contain" /> : <Icon name={item.icon} size={19} color={Maple.white} />}
-                  <Text style={s.navText}>{item.label}</Text>
-                  {item.count ? (
-                    <View style={s.count}>
-                      <Text style={s.countText}>{item.count}</Text>
-                    </View>
-                  ) : null}
-                </Tap>
-              );
-            })}
-          </View>
-        ))}
+        {sections.map((sec, i) => {
+          const visibleItems = sec.items.filter((item) => !may || may(item.href));
+          if (visibleItems.length === 0) return null;
+          return (
+            // Each section is a set of links, so it is a navigation landmark; a menu may hold only menu items.
+            <View key={sec.title ?? i} style={i > 0 ? s.section : undefined} accessibilityRole="navigation" accessibilityLabel={sec.title ?? 'Network'}>
+              {sec.title ? <Text style={s.sectionTitle}>{sec.title}</Text> : null}
+              {visibleItems.map((item) => {
+                const on = item.key === active;
+                return (
+                  <Tap
+                    key={item.key}
+                    onPress={() => open(item)}
+                    role="link"
+                    selected={on}
+                    style={[s.navItem, on && s.navOn]}
+                    hoverStyle={s.navHover}>
+                    {item.crest ? <Image decorative source={item.crest} style={s.crest} contentFit="contain" /> : <Icon name={item.icon} size={19} color={Maple.white} />}
+                    <Text style={s.navText}>{item.label}</Text>
+                    {item.count ? (
+                      <View style={s.count}>
+                        <Text style={s.countText}>{item.count}</Text>
+                      </View>
+                    ) : null}
+                  </Tap>
+                );
+              })}
+            </View>
+          );
+        })}
         {promo ? <Promo promo={promo} onPress={onPromo} /> : null}
       </PageScroll>
       <View style={s.main}>
@@ -182,10 +192,10 @@ export function NetworkFrame({ person, account, sections, active, search, roles,
             <SearchField label={search} placeholder={search} />
           </View>
           <View style={s.flex} />
-          <IconButton icon="bell" label="Notifications" onPress={() => router.push('/inbox')} dot />
+          <IconButton icon="bell" label="Notifications" onPress={() => router.push('/inbox')} />
           <IconButton icon="chat" label="Messages" onPress={() => router.push('/messages')} />
           {create ? <Button label="Create" icon="plus" onPress={onCreate ?? (() => undefined)} /> : null}
-          <Account account={account ?? { name: person.name, avatar: person.avatar, role: person.role }} />
+          <Account account={account ?? { name: person.name, avatar: person.avatar, role: person.role }} onPress={switcher?.open} />
         </View>
         <PageScroll contentContainerStyle={s.page}>{children}</PageScroll>
       </View>

@@ -98,11 +98,9 @@ type SharedClassroomResponse struct {
 }
 
 func (h *Handler) mountSharedPages(r chi.Router) {
-	// Public read for live classroom preview/room payload (works for signed-in or guest viewers).
-	r.Get(pathSharedClassroom+"{slug}/", h.getSharedClassroom)
-
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
+		r.Get(pathSharedClassroom+"{slug}/", h.getSharedClassroom)
 		r.Get(pathSharedCheckout, h.getSharedCheckout)
 		r.Post(pathSharedCheckout+"pay/", h.postSharedCheckoutPay)
 		r.Get(pathSharedConcerns, h.getSharedConcerns)
@@ -193,13 +191,18 @@ func (h *Handler) postSharedCheckoutPay(w http.ResponseWriter, r *http.Request) 
 	if seller == "" {
 		seller = cfgSeller
 	}
-	price := in.PriceUGX
+	// Always use authoritative server-side price; never trust client-supplied price_ugx.
+	price := cfgPrice
 	if price <= 0 {
-		price = cfgPrice
+		httpx.WriteError(w, http.StatusInternalServerError, "invalid_config", "Checkout pricing is unavailable.")
+		return
 	}
 	walletApplied := int64(0)
 	if in.UseWallet {
-		walletApplied = cfgWallet
+		var realBalance int64
+		if err := h.pool.QueryRow(r.Context(), `SELECT balance_minor FROM tutoring_wallets WHERE user_id = $1`, user.ID).Scan(&realBalance); err == nil && realBalance > 0 {
+			walletApplied = realBalance
+		}
 		if walletApplied > price {
 			walletApplied = price
 		}

@@ -20,6 +20,16 @@ describe('page frames', () => {
     expect(feedHome(SPACE_FRAMES.teacher, { person, posts: [], right: [], strip }).strip).toEqual(strip);
     expect(SPACE_FRAMES.school.hero.lead).toBe('Showcase · Enrol ·');
   });
+
+  it('never routes parents, teachers, or school admins to forbidden learner-only /learn/* pages', () => {
+    const forbiddenLearnerOnly = (href: string) =>
+      href.startsWith('/learn/') && !href.startsWith('/learn/live') && !href.startsWith('/learn/library');
+    for (const frame of [FEED_FRAMES.parent, FEED_FRAMES.school, FEED_FRAMES.teacher, SPACE_FRAMES.teacher, SPACE_FRAMES.school]) {
+      const items = frame.nav.flatMap((s) => s.items);
+      expect(items.filter((i) => forbiddenLearnerOnly(i.href))).toEqual([]);
+      expect(items.some((i) => i.href === '/')).toBe(true);
+    }
+  });
 });
 
 describe("the teacher's network links (institution teacher proposal, 15 Dec 2026)", () => {

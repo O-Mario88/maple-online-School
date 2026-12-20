@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -367,27 +368,45 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 	}
 	rowsOut := make([]map[string]any, 0)
 	if h.pool != nil {
-		// §68: strictly the learners in this teacher's classes, and for a school leader the learners of their schools.
-		rows, err := h.pool.Query(ctxOrBg(r.Context()), `
-			SELECT lsm.skill_code, lsm.subject_key,
-			       COUNT(*) AS learner_count,
-			       COUNT(*) FILTER (WHERE lsm.status = 'mastered') AS mastered_count,
-			       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
-			       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
-			FROM learner_skill_mastery lsm
-			WHERE lsm.learner_id IN (
-				SELECT e.student_id FROM classes_classenrollment e
-				JOIN classes_class c ON c.id = e.enrolled_class_id
-				WHERE c.teacher_id = $1 AND e.status = 'active'
-				UNION
-				SELECT s.user_id FROM institutions_institutionmembership s
-				JOIN institutions_institutionmembership lead ON lead.institution_id = s.institution_id
-				WHERE lead.user_id = $1 AND lead.status = 'active' AND lead.role = ANY($2::text[])
-				  AND s.role = 'student' AND s.status = 'active')
-			GROUP BY lsm.skill_code, lsm.subject_key
-			ORDER BY avg_mastery ASC
-			LIMIT 50
-		`, user.ID, roles.Leaders)
+		var (
+			rows pgx.Rows
+			err  error
+		)
+		if role == "admin" || role == "super_admin" {
+			rows, err = h.pool.Query(ctxOrBg(r.Context()), `
+				SELECT lsm.skill_code, lsm.subject_key,
+				       COUNT(*) AS learner_count,
+				       COUNT(*) FILTER (WHERE lsm.status = 'mastered') AS mastered_count,
+				       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
+				       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
+				FROM learner_skill_mastery lsm
+				GROUP BY lsm.skill_code, lsm.subject_key
+				ORDER BY avg_mastery ASC
+				LIMIT 50
+			`)
+		} else {
+			// §68: strictly the learners in this teacher's classes, and for a school leader the learners of their schools.
+			rows, err = h.pool.Query(ctxOrBg(r.Context()), `
+				SELECT lsm.skill_code, lsm.subject_key,
+				       COUNT(*) AS learner_count,
+				       COUNT(*) FILTER (WHERE lsm.status = 'mastered') AS mastered_count,
+				       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
+				       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
+				FROM learner_skill_mastery lsm
+				WHERE lsm.learner_id IN (
+					SELECT e.student_id FROM classes_classenrollment e
+					JOIN classes_class c ON c.id = e.enrolled_class_id
+					WHERE c.teacher_id = $1 AND e.status = 'active'
+					UNION
+					SELECT s.user_id FROM institutions_institutionmembership s
+					JOIN institutions_institutionmembership lead ON lead.institution_id = s.institution_id
+					WHERE lead.user_id = $1 AND lead.status = 'active' AND lead.role = ANY($2::text[])
+					  AND s.role = 'student' AND s.status = 'active')
+				GROUP BY lsm.skill_code, lsm.subject_key
+				ORDER BY avg_mastery ASC
+				LIMIT 50
+			`, user.ID, roles.Leaders)
+		}
 		if err == nil {
 			defer rows.Close()
 			for rows.Next() {
@@ -415,6 +434,11 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) enqueueEvent(w http.ResponseWriter, r *http.Request) {
 	user := h.userFrom(r.Context())
+	role := strings.ToLower(strings.TrimSpace(user.Role))
+	if role != "teacher" && role != "admin" && role != "super_admin" && role != "institution" && role != "institution_admin" {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only authorized staff or platform services may enqueue mastery events.")
+		return
+	}
 	var body struct {
 		EventID      string         `json:"event_id"`
 		EventType    string         `json:"event_type"`

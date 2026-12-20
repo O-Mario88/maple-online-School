@@ -36,24 +36,20 @@ const learner: FeedFrame = {
   nav: [
     {
       items: nav([
+        ['back', '← Dashboard', 'arrowLeft', '/'],
         ['home', 'Home Feed', 'home', '/network'],
         ['network', 'My Network', 'people', '/network/learning'],
         ['messages', 'Messages', 'chat', '/messages', 3],
         ['groups', 'Groups', 'people', '/learn/squads'],
-        ['discussions', 'Discussions', 'chat', '/learn/squads'],
         ['events', 'Events', 'calendar', '/learn/live'],
-        ['opportunities', 'Opportunities', 'calendar', '/learn/schools'],
         ['schools', 'Explore Schools', 'building', '/learn/schools'],
-        ['saved', 'Saved', 'bookmark', '/network'],
       ]),
     },
     {
       title: 'MY LEARNING NETWORK',
       items: nav([
         ['my-school', 'My School', 'building', MY_SCHOOL],
-        ['my-teachers', 'My Teachers', 'people', '/network/learning'],
-        ['my-classmates', 'My Classmates', 'people', '/learn/course'],
-        ['my-groups', 'My Groups', 'grid', '/learn/squads'],
+        ['my-classmates', 'My Classes', 'people', '/learn/course'],
       ]),
     },
   ],
@@ -98,21 +94,19 @@ const parent: FeedFrame = {
   nav: [
     {
       items: nav([
+        ['back', '← Family Home', 'arrowLeft', '/'],
         ['home', 'Home Feed', 'home', '/network'],
-        ['discover', 'Discover', 'globe', '/learn/schools'],
         ['events', 'Events', 'calendar', '/learn/live'],
-        ['opportunities', 'Opportunities', 'cap', '/learn/schools'],
         ['hub', 'Learning Hub', 'edit', '/network/learning'],
-        ['communities', 'Communities', 'people', '/learn/squads'],
         ['messages', 'Messages', 'chat', '/messages', 3],
       ]),
     },
     {
-      title: 'MY NETWORK',
+      title: 'MY FAMILY',
       items: nav([
-        ['classes', 'My Classes', 'people', '/learn/course'],
-        ['groups', 'My Groups', 'people', '/learn/squads'],
-        ['saved', 'Saved', 'bookmark', '/network'],
+        ['academics', 'Academics', 'book', '/family/academics'],
+        ['approvals', 'Approvals', 'check', '/family/approvals'],
+        ['settings', 'Family Settings', 'settings', '/family/settings'],
       ]),
     },
   ],
@@ -158,20 +152,18 @@ const school: FeedFrame = {
   nav: [
     {
       items: nav([
+        ['back', '← School Dashboard', 'arrowLeft', '/'],
         ['home', 'Home Feed', 'home', '/network'],
-        ['discover', 'Discover Schools', 'globe', '/learn/schools'],
-        ['events', 'Events', 'calendar', '/network/school'],
-        ['admissions', 'Admissions', 'cap', '/network/school'],
-        ['partnerships', 'Partnerships', 'people', '/network/school'],
+        ['space', 'School Space', 'building', '/network/school'],
+        ['admissions', 'Admissions', 'cap', '/admin/admissions'],
         ['messages', 'Messages', 'chat', '/messages', 3],
       ]),
     },
     {
       title: 'MY INSTITUTION',
       items: nav([
-        ['profile', 'My Profile', 'building', MY_SCHOOL],
-        ['posts', 'Manage Posts', 'edit', '/network/school'],
-        ['insights', 'Insights & Reach', 'chart', '/network/school'],
+        ['profile', 'Public School Profile', 'building', '/admin/school-profile'],
+        ['growth', 'School Growth', 'chart', '/admin/growth'],
         ['settings', 'Settings', 'settings', '/admin/settings'],
       ]),
     },
@@ -211,13 +203,10 @@ const teacher: FeedFrame = {
   nav: [
     {
       items: nav([
+        ['back', '← Teacher Home', 'arrowLeft', '/'],
         ['home', 'Home Feed', 'home', '/network'],
-        ['network', 'My Network', 'people', '/network/teaching'],
-        ['qa', 'Q&A with Learners', 'help', '/network/teaching', 12],
+        ['qa', 'Teaching Space & Q&A', 'help', '/network/teaching', 12],
         ['resources', 'Resources', 'book', '/teach/library'],
-        ['ideas', 'Teaching Ideas', 'sparkle', '/network/teaching'],
-        ['collaborations', 'Collaborations', 'people', '/network/teaching'],
-        ['pd', 'Professional Development', 'chart', '/network/teaching'],
         ['events', 'Events & Webinars', 'calendar', '/teach/calendar'],
         ['opportunities', 'Opportunities', 'calendar', '/network'],
       ]),
@@ -225,10 +214,10 @@ const teacher: FeedFrame = {
     {
       title: 'MY TEACHING SPACE',
       items: nav([
-        ['my-school', 'My School', 'building', MY_SCHOOL],
         ['my-classes', 'My Classes', 'people', '/teach/class-spaces'],
         ['assignments', 'Assignments', 'clipboard', '/teach/assignments'],
         ['analytics', 'Learning Analytics', 'chart', '/teach/grading'],
+        ['messages', 'Messages', 'chat', '/messages'],
         ['saved', 'Saved', 'bookmark', '/network'],
       ]),
     },
@@ -281,6 +270,7 @@ const teacherSpace: FeedFrame = {
   nav: [
     {
       items: nav([
+        ['back', '← Teacher Home', 'arrowLeft', '/'],
         ['home', 'Home', 'home', '/network/teaching'],
         ['classes', 'My Classes', 'people', '/teach/class-spaces'],
         // The design teacher's open questions, as her space's Active Questions counts them.
@@ -330,7 +320,7 @@ const schoolSpace: FeedFrame = {
       items: nav([
         ['back', 'School Dashboard', 'arrowLeft', '/'],
         ['home', 'Network Home', 'home', '/network/school'],
-        ['profile', 'Public School Profile', 'building', MY_SCHOOL],
+        ['profile', 'Public School Profile', 'building', '/admin/school-profile'],
         ['posts', 'Posts & Updates', 'edit', '/network'],
         ['admissions', 'Admissions', 'cap', '/admin/admissions'],
         ['messages', 'Messages', 'chat', '/messages'],
