@@ -111,6 +111,8 @@ func (d *OutboxDispatcher) FlushOnce(ctx context.Context) (int, error) {
 		nextStatus := "processed"
 		if qr, _ := res["quarantined_reason"].(string); qr != "" {
 			nextStatus = "quarantined"
+		} else {
+			persistSkillSnapshots(ctx, d.pool, ev.learnerID, res)
 		}
 		_, _ = d.pool.Exec(ctx, `
 			UPDATE analytics_processing_events

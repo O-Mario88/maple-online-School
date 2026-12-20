@@ -65,6 +65,7 @@ type ConcernReportRecord struct {
 	AttachScreen bool      `json:"attach_screen"`
 	ScreenPath   string    `json:"screen_path"`
 	Status       string    `json:"status"`
+	TicketRef    string    `json:"ticket_ref,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 }
 
@@ -273,12 +274,80 @@ func (h *Handler) postSharedConcern(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var rec ConcernReportRecord
-	err := h.pool.QueryRow(r.Context(), `
-		INSERT INTO shared_concern_reports (reporter_user_id, kind, description, attach_screen, screen_path, status)
-		VALUES ($1, $2, $3, $4, $5, 'received')
-		RETURNING id, kind, description, attach_screen, screen_path, status, created_at`,
-		user.ID, kind, strings.TrimSpace(in.Description), in.AttachScreen, strings.TrimSpace(in.ScreenPath)).Scan(
-		&rec.ID, &rec.Kind, &rec.Description, &rec.AttachScreen, &rec.ScreenPath, &rec.Status, &rec.CreatedAt)
+	desc := strings.TrimSpace(in.Description)
+	screenPath := strings.TrimSpace(in.ScreenPath)
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(r.Context(), `
+			INSERT INTO shared_concern_reports (reporter_user_id, kind, description, attach_screen, screen_path, status)
+			VALUES ($1, $2, $3, $4, $5, 'received')
+			RETURNING id, kind, description, attach_screen, screen_path, status, created_at`,
+			user.ID, kind, desc, in.AttachScreen, screenPath).Scan(
+			&rec.ID, &rec.Kind, &rec.Description, &rec.AttachScreen, &rec.ScreenPath, &rec.Status, &rec.CreatedAt); err != nil {
+			return fmt.Errorf("insert concern report: %w", err)
+		}
+
+		// Escalate directly into Command Support Escalations so Platform Admins see safeguarding reports immediately.
+		ticketRef := fmt.Sprintf("SAFE-%d", rec.ID)
+		lowerKind := strings.ToLower(kind)
+		status := "Open"
+		slaHours := 24
+		if strings.Contains(lowerKind, "safety") || strings.Contains(lowerKind, "child") ||
+			strings.Contains(lowerKind, "abuse") || strings.Contains(lowerKind, "bully") ||
+			strings.Contains(lowerKind, "harass") || strings.Contains(lowerKind, "harm") {
+			status = "Escalated"
+			slaHours = 4
+		}
+		subject := fmt.Sprintf("Concern report: %s", kind)
+		if len(subject) > 200 {
+			subject = subject[:200]
+		}
+		requester := strings.TrimSpace(user.FullName)
+		if requester == "" {
+			requester = strings.TrimSpace(user.Email)
+		}
+		if requester == "" {
+			requester = fmt.Sprintf("User #%d", user.ID)
+		}
+		if len(requester) > 120 {
+			requester = requester[:120]
+		}
+		body := desc
+		if body == "" {
+			body = fmt.Sprintf("Submitted %s concern.", kind)
+		}
+		if in.AttachScreen && screenPath != "" {
+			body = fmt.Sprintf("%s\n\nAttached page: %s", body, screenPath)
+		}
+		if len(body) > 4000 {
+			body = body[:4000]
+		}
+		room := screenPath
+		if len(room) > 200 {
+			room = room[:200]
+		}
+
+		var ticketID int64
+		if err := tx.QueryRow(r.Context(), `
+			INSERT INTO command_support_tickets (
+				ref, position, subject, category, requester, email, tenant,
+				priority, status, created_at, sla_hours, level, description, room
+			) VALUES (
+				$1, COALESCE((SELECT MAX(position) FROM command_support_tickets), 0) + 1,
+				$2, 'Safeguarding', $3, $4, 'Platform',
+				'High', $5, $6, $7, 'L2 Safeguarding', $8, $9
+			) RETURNING id`,
+			ticketRef, subject, requester, strings.TrimSpace(user.Email), status, rec.CreatedAt, slaHours, body, room).Scan(&ticketID); err != nil {
+			return fmt.Errorf("create safeguarding support ticket: %w", err)
+		}
+		if _, err := tx.Exec(r.Context(), `
+			INSERT INTO command_support_messages (ticket_id, position, at, author, body)
+			VALUES ($1, 1, $2, $3, $4)`,
+			ticketID, rec.CreatedAt, requester, body); err != nil {
+			return fmt.Errorf("create safeguarding support message: %w", err)
+		}
+		rec.TicketRef = ticketRef
+		return nil
+	})
 	if err != nil {
 		serverError(w, fmt.Errorf("submit concern report: %w", err))
 		return

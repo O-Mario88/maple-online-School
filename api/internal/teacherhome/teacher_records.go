@@ -21,6 +21,7 @@ const (
 	pathTeacherHost   = "/api/v1/teacher/host/"
 	pathTeacherStudio = "/api/v1/teacher/studio/"
 	pathTeacherShorts = "/api/v1/teacher/shorts/"
+	pathCommandShorts = "/api/v1/command/shorts/"
 )
 
 var teacherSlugRe = regexp.MustCompile(`[^a-z0-9]+`)
@@ -35,14 +36,21 @@ type TeacherMeDTO struct {
 // mountTeacherRecords mounts the live host, the AI subject studio and the Shorts creator. They are teachers'
 // tools, so every route first passes authorizeTeacher: a learner or a parent gets 403 and nothing is saved.
 func (h *Handler) mountTeacherRecords(r chi.Router) {
-	r = r.With(h.teachersOnly)
-	r.Get(pathTeacherHost, h.getTeacherHost)
-	r.Post(pathTeacherHost+"events/", h.postTeacherHostEvent)
-	r.Post(pathTeacherHost+"chat/", h.postTeacherHostChat)
-	r.Get(pathTeacherStudio, h.getTeacherStudio)
-	r.Post(pathTeacherStudio+"drafts/", h.postTeacherStudioDraft)
-	r.Get(pathTeacherShorts, h.getTeacherShorts)
-	r.Post(pathTeacherShorts, h.postTeacherShort)
+	// Admin Shorts moderation endpoints (publish/reject teacher-submitted shorts).
+	r.Group(func(ar chi.Router) {
+		ar.Get(pathCommandShorts, h.getCommandShorts)
+		ar.Post(pathCommandShorts+"{slug}/publish/", h.publishCommandShort)
+		ar.Post(pathCommandShorts+"{slug}/reject/", h.rejectCommandShort)
+	})
+
+	tr := r.With(h.teachersOnly)
+	tr.Get(pathTeacherHost, h.getTeacherHost)
+	tr.Post(pathTeacherHost+"events/", h.postTeacherHostEvent)
+	tr.Post(pathTeacherHost+"chat/", h.postTeacherHostChat)
+	tr.Get(pathTeacherStudio, h.getTeacherStudio)
+	tr.Post(pathTeacherStudio+"drafts/", h.postTeacherStudioDraft)
+	tr.Get(pathTeacherShorts, h.getTeacherShorts)
+	tr.Post(pathTeacherShorts, h.postTeacherShort)
 }
 
 // teachersOnly lets a request through only for an account authorizeTeacher accepts.
@@ -560,4 +568,102 @@ func (h *Handler) postTeacherShort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "clip_ref": slug, "status": "pending_review"})
+}
+
+func requireAdminShortMod(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
+	user := identity.UserFrom(r.Context())
+	if !strings.EqualFold(strings.TrimSpace(user.Role), "admin") {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only platform administrators may moderate Maple Shorts.")
+		return user, false
+	}
+	return user, true
+}
+
+func (h *Handler) getCommandShorts(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdminShortMod(w, r); !ok {
+		return
+	}
+	statusFilter := strings.TrimSpace(r.URL.Query().Get("status"))
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT id, slug, COALESCE(teacher_user_id, 0), teacher_name, title, subject,
+		       source_label, moment_label, duration_seconds, likes_count, status, created_at
+		  FROM maple_shorts
+		 WHERE ($1 = '' OR status = $1)
+		 ORDER BY created_at DESC, id DESC
+		 LIMIT 100`, statusFilter)
+	if err != nil {
+		failed(w, fmt.Errorf("list command shorts: %w", err))
+		return
+	}
+	defer rows.Close()
+	list := make([]map[string]any, 0)
+	for rows.Next() {
+		var id, teacherID int64
+		var slug, teacherName, title, subject, sourceLabel, momentLabel, status string
+		var durationSecs, likes int
+		var createdAt time.Time
+		if rows.Scan(&id, &slug, &teacherID, &teacherName, &title, &subject, &sourceLabel, &momentLabel, &durationSecs, &likes, &status, &createdAt) == nil {
+			list = append(list, map[string]any{
+				"id":               id,
+				"slug":             slug,
+				"teacher_user_id":  teacherID,
+				"teacher_name":     teacherName,
+				"title":            title,
+				"subject":          subject,
+				"source_label":     sourceLabel,
+				"moment_label":     momentLabel,
+				"duration_seconds": durationSecs,
+				"likes_count":      likes,
+				"status":           status,
+				"created_at":       createdAt.UTC().Format(time.RFC3339),
+			})
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"shorts": list})
+}
+
+func (h *Handler) publishCommandShort(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdminShortMod(w, r); !ok {
+		return
+	}
+	slug := strings.TrimSpace(chi.URLParam(r, "slug"))
+	if slug == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "missing_slug", "Short slug is required.")
+		return
+	}
+	var id int64
+	err := h.pool.QueryRow(r.Context(), `
+		UPDATE maple_shorts SET status = 'published' WHERE slug = $1 RETURNING id`, slug).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Short not found.")
+		return
+	}
+	if err != nil {
+		failed(w, fmt.Errorf("publish short: %w", err))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "slug": slug, "status": "published"})
+}
+
+func (h *Handler) rejectCommandShort(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdminShortMod(w, r); !ok {
+		return
+	}
+	slug := strings.TrimSpace(chi.URLParam(r, "slug"))
+	if slug == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "missing_slug", "Short slug is required.")
+		return
+	}
+	var id int64
+	err := h.pool.QueryRow(r.Context(), `
+		UPDATE maple_shorts SET status = 'rejected' WHERE slug = $1 RETURNING id`, slug).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Short not found.")
+		return
+	}
+	if err != nil {
+		failed(w, fmt.Errorf("reject short: %w", err))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "slug": slug, "status": "rejected"})
 }

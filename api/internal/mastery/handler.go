@@ -252,7 +252,11 @@ func (h *Handler) cachedFallback(ctx context.Context, learnerID int64, req Evalu
 }
 
 func (h *Handler) persistSnapshots(ctx context.Context, learnerID int64, out map[string]any) {
-	if h.pool == nil {
+	persistSkillSnapshots(ctx, h.pool, learnerID, out)
+}
+
+func persistSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64, out map[string]any) {
+	if pool == nil || learnerID <= 0 || out == nil {
 		return
 	}
 	rawSkills, ok := out["skills"].([]any)
@@ -278,7 +282,7 @@ func (h *Handler) persistSnapshots(ctx context.Context, learnerID int64, out map
 			score = &v
 		}
 		srcJSON, _ := json.Marshal(m["source_evidence_ids"])
-		_, _ = h.pool.Exec(ctx, `
+		_, _ = pool.Exec(ctx, `
 			INSERT INTO learner_skill_mastery (
 				learner_id, skill_code, subject_key, weighted_mastery_score, status,
 				evidence_sufficiency, calculation_explanation, recommended_next_action,

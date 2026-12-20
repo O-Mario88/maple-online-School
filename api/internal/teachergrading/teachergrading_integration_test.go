@@ -76,6 +76,15 @@ func TestTeacherGradingIndependentFlow(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("PUT grade = %d %v", code, saved)
 	}
+	var outboxType, outboxStatus string
+	if err := w.Pool.QueryRow(ctx, `
+		SELECT event_type, status FROM analytics_processing_events WHERE event_id = $1`,
+		"grade-sub-"+strconv.FormatInt(submissionID, 10)).Scan(&outboxType, &outboxStatus); err != nil {
+		t.Fatalf("expected mastery outbox event after saving grade: %v", err)
+	}
+	if outboxType != "assignment_graded" || outboxStatus != "pending" {
+		t.Fatalf("unexpected outbox event: type=%q status=%q", outboxType, outboxStatus)
+	}
 
 	// 5. GET now shows 1 graded, 0 to_grade, persisted rubric_scores & quick_comments.
 	code, raw = w.Call(teacher, http.MethodGet, "/api/v1/teacher/grading/?assignment="+strconv.FormatInt(assignmentID, 10), nil)

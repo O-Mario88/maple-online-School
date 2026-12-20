@@ -391,6 +391,44 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 		}); err != nil {
 			return fmt.Errorf("mark submission graded: %w", err)
 		}
+		var studentID int64
+		var topicID, subjectID pgtype.Int8
+		if err := tx.QueryRow(ctx, `
+			SELECT s.student_id, a.topic_id, t.subject_id
+			  FROM assessments_submission s
+			  JOIN assessments_assessment a ON a.id = s.assessment_id
+			  LEFT JOIN curriculum_topic t ON t.id = a.topic_id
+			 WHERE s.id = $1`, subID).Scan(&studentID, &topicID, &subjectID); err == nil && studentID > 0 {
+			subKey := ""
+			skillCode := ""
+			if subjectID.Valid && subjectID.Int64 > 0 {
+				subKey = fmt.Sprintf("subject-%d", subjectID.Int64)
+				if topicID.Valid && topicID.Int64 > 0 {
+					skillCode = fmt.Sprintf("skill-%s-t%d", subKey, topicID.Int64)
+				}
+			}
+			payloadJSON, _ := json.Marshal(map[string]any{
+				"submission_id": subID,
+				"assessment_id": sub.AssessmentID,
+				"score":         in.Score,
+				"max_score":     maxScore,
+				"graded_by":     user.ID,
+			})
+			evID := fmt.Sprintf("grade-sub-%d", subID)
+			_, _ = tx.Exec(ctx, `
+				INSERT INTO analytics_processing_events (
+					event_id, event_type, learner_id, assessment_id, skill_code, subject_key,
+					revision, payload, status, occurred_at
+				) VALUES ($1, 'assignment_graded', $2, $3, $4, $5, 1, $6::jsonb, 'pending', now())
+				ON CONFLICT (event_id) DO UPDATE SET
+					revision    = analytics_processing_events.revision + 1,
+					payload     = EXCLUDED.payload,
+					status      = 'pending',
+					attempts    = 0,
+					last_error  = '',
+					occurred_at = now()
+			`, evID, studentID, strconv.FormatInt(sub.AssessmentID, 10), skillCode, subKey, string(payloadJSON))
+		}
 		saved = SavedGradeResponse{
 			SubmissionID:  row.SubmissionID,
 			Score:         int(math.Round(row.Score)),

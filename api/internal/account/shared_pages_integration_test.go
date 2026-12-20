@@ -51,7 +51,7 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 		t.Fatalf("POST checkout pay must ignore tampered client price: want 30000, got %v", body["price_ugx"])
 	}
 
-	// 2. Concerns GET + POST submit
+	// 2. Concerns GET + POST submit (must also escalate into command_support_tickets for Platform Admins)
 	code, body = w.Call(userID, http.MethodGet, pathSharedConcerns, nil)
 	if code != http.StatusOK {
 		t.Fatalf("GET concerns = %d: %v", code, body)
@@ -65,6 +65,27 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 	if code != http.StatusCreated || body["status"] != "received" {
 		t.Fatalf("POST concern = %d: %v", code, body)
 	}
+	ticketRef, _ := body["ticket_ref"].(string)
+	if ticketRef == "" {
+		t.Fatalf("POST concern must return ticket_ref linking to command_support_tickets: %v", body)
+	}
+	var ticketID int64
+	var ticketCategory, ticketPriority, ticketStatus string
+	if err := w.Pool.QueryRow(ctx, `
+		SELECT id, category, priority, status FROM command_support_tickets WHERE ref = $1`, ticketRef).Scan(
+		&ticketID, &ticketCategory, &ticketPriority, &ticketStatus); err != nil {
+		t.Fatalf("concern report did not create command_support_tickets row for %s: %v", ticketRef, err)
+	}
+	if ticketCategory != "Safeguarding" || ticketPriority != "High" || ticketStatus != "Escalated" {
+		t.Fatalf("unexpected support ticket fields: category=%q priority=%q status=%q", ticketCategory, ticketPriority, ticketStatus)
+	}
+	var msgCount int
+	if err := w.Pool.QueryRow(ctx, `SELECT count(*) FROM command_support_messages WHERE ticket_id = $1`, ticketID).Scan(&msgCount); err != nil || msgCount != 1 {
+		t.Fatalf("expected 1 initial message on safeguarding ticket %d, got count=%d err=%v", ticketID, msgCount, err)
+	}
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM command_support_tickets WHERE id = $1`, ticketID)
+	})
 
 	// 3. Classroom GET requires auth (401 unauthenticated), then works when signed in + POST chat
 	code, _ = w.Call(0, http.MethodGet, pathSharedClassroom+"fractions-live/", nil)
