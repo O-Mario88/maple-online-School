@@ -170,6 +170,9 @@ describe('teacherDashboardFromApi', () => {
     expect(live('https://meet.google.com/abc-defg-hij')?.teamsSessionId).toBe(7);
     expect(live('https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0')?.teamsSessionId).toBeNull();
     expect(teacherDashboardFromApi(sampleApi, 'Sarah', '', NOW).nextClass?.teamsSessionId).toBeNull();
+    // Whatever room it uses, opening it records that the teacher came to the lesson.
+    expect(live('https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0')?.liveSessionId).toBe(7);
+    expect(teacherDashboardFromApi(sampleApi, 'Sarah', '', NOW).nextClass?.liveSessionId).toBeNull();
   });
 
   test('round-trips ISO dates without timezone drift', () => {

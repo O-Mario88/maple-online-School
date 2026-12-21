@@ -6074,6 +6074,52 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/lessons/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: >-
+        How the school's live lessons are going, for its leaders: lessons held and missed, whether teachers and learners
+        came and came on time, each teacher's figures, and the lessons themselves
+      description: >-
+        A day, a week from Monday, a month (each back periods ago) or the school's term, in Kampala time. A lesson is
+        held once its teacher opened it, it was marked complete or its register was taken; one that ended with none of
+        those is missed. teacher, class and state narrow the list of lessons only, never the figures. Private tutoring
+        is never here.
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [day, week, month, term], default: week } }
+        - { name: back, in: query, schema: { type: integer, minimum: 0, maximum: 52, default: 0 } }
+        - { name: teacher, in: query, schema: { type: integer, format: int64 } }
+        - { name: class, in: query, schema: { type: integer, format: int64 } }
+        - { name: state, in: query, schema: { $ref: "#/components/schemas/SchoolLessonState" } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 20 } }
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolLessons" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The school hasn't set a term (no_term)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/lessons/{session}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: One of the school's live lessons with each learner's attendance, for its leaders
+      responses:
+        "200":
+          description: The lesson
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolLessonDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/recruitment/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -21318,6 +21364,109 @@ components:
             includes: { type: string }
             verified: { type: boolean, description: Maple checked them against the school's own published fees }
         saved: { type: boolean }
+    SchoolLessonState:
+      type: string
+      description: >-
+        waiting is running without its teacher; checking has ended and Microsoft Teams hasn't said who came yet.
+      enum: [upcoming, waiting, live, checking, held, missed, cancelled]
+    LessonShare:
+      type: object
+      required: [done, of]
+      properties:
+        done: { type: integer }
+        of: { type: integer }
+    LessonRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    LessonFigures:
+      type: object
+      required: [scheduled, upcoming, cancelled, missed, now, waiting, held, on_time, attendance, learners_on_time, unmarked]
+      properties:
+        scheduled: { type: integer }
+        upcoming: { type: integer }
+        cancelled: { type: integer }
+        missed: { type: integer }
+        now: { type: integer, description: Lessons running. }
+        waiting: { type: integer, description: Those of them whose teacher hasn't come. }
+        held: { $ref: "#/components/schemas/LessonShare" }
+        on_time: { $ref: "#/components/schemas/LessonShare" }
+        attendance: { $ref: "#/components/schemas/LessonShare" }
+        learners_on_time: { $ref: "#/components/schemas/LessonShare" }
+        unmarked: { type: integer, description: Lessons held whose register nobody has taken. }
+    SchoolLesson:
+      type: object
+      required: [id, title, class, teacher, subject, starts_at, minutes, state, teacher_joined_at, late_minutes, expected, attended, late, register]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        class: { $ref: "#/components/schemas/LessonRef" }
+        teacher: { $ref: "#/components/schemas/LessonRef" }
+        subject: { type: string }
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        state: { $ref: "#/components/schemas/SchoolLessonState" }
+        teacher_joined_at: { type: string, format: date-time, nullable: true, description: Null when the teacher didn't come or the time isn't known. }
+        late_minutes: { type: integer, description: 0 when on time (within five minutes of the start) or not known. }
+        expected: { type: integer }
+        attended: { type: integer }
+        late: { type: integer }
+        register: { type: boolean, description: Whether anyone was marked. }
+    SchoolLessonTeacher:
+      allOf:
+        - { $ref: "#/components/schemas/LessonRef" }
+        - { $ref: "#/components/schemas/LessonFigures" }
+        - type: object
+          required: [photo_url, classes]
+          properties:
+            photo_url: { type: string }
+            classes: { type: array, items: { $ref: "#/components/schemas/LessonRef" } }
+    SchoolLessons:
+      type: object
+      required: [school, period, back, start, end, term, totals, trend, teachers, classes, lessons, count, page, page_size]
+      properties:
+        school: { type: string }
+        period: { type: string, enum: [day, week, month, term] }
+        back: { type: integer }
+        start: { type: string, format: date }
+        end: { type: string, format: date, description: The last day, included. }
+        term: { type: string, description: The school's term; empty when it has none. }
+        totals: { $ref: "#/components/schemas/LessonFigures" }
+        trend:
+          type: array
+          description: Each day of a week, or each week of a month or term; empty for a day.
+          items:
+            type: object
+            required: [start, held, missed, attendance]
+            properties:
+              start: { type: string, format: date }
+              held: { type: integer }
+              missed: { type: integer }
+              attendance: { $ref: "#/components/schemas/LessonShare" }
+        teachers: { type: array, items: { $ref: "#/components/schemas/SchoolLessonTeacher" } }
+        classes: { type: array, items: { $ref: "#/components/schemas/LessonRef" } }
+        lessons: { type: array, items: { $ref: "#/components/schemas/SchoolLesson" } }
+        count: { type: integer }
+        page: { type: integer }
+        page_size: { type: integer }
+    SchoolLessonDetail:
+      type: object
+      required: [lesson, learners]
+      properties:
+        lesson: { $ref: "#/components/schemas/SchoolLesson" }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, status, marked, joined_at]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              status: { type: string, enum: [present, late, absent, excused] }
+              marked: { type: boolean, description: False when the status is worked out from whether they opened the room. }
+              joined_at: { type: string, format: date-time, nullable: true }
     SchoolRecruitment:
       type: object
       required: [as_of, school_name, kpis, funnel, trend, prospective, admitted, min_cohort]

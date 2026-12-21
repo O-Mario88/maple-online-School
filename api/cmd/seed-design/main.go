@@ -673,6 +673,11 @@ func run() error {
 		return fmt.Errorf("the design learner's earlier term: %w", err)
 	}
 	fmt.Println("Stored the design learner's earlier live classes and finished books, which his parent's Fees & learning progress page reads.")
+	// After the last of the school's held live lessons.
+	if err := s.seedLessonTracking(s.schools[1], time.Now()); err != nil {
+		return fmt.Errorf("lesson tracking: %w", err)
+	}
+	fmt.Println("Stored when the school's teachers came to their live lessons, and a missed and a cancelled one, which its Lessons page reads.")
 	// After his classes, marks and feedback; before Attendance's figures, which bring forward only what the records
 	// don't hold.
 	if err := seedDigestWeek(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now()); err != nil {

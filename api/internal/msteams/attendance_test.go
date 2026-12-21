@@ -3,6 +3,7 @@ package msteams
 import (
 	"net/http"
 	"testing"
+	"time"
 )
 
 // A meeting held twice (two reports) adds up each person's time; people without an email are left out.
@@ -16,7 +17,8 @@ func TestAttendance(t *testing.T) {
 		_, _ = w.Write([]byte(`{"value":[{"id":"r1"},{"id":"r2"}]}`))
 	})
 	mux.HandleFunc("GET "+base+"/r1/attendanceRecords", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"value":[{"emailAddress":"Amina@Maple.example","totalAttendanceInSeconds":1500,"role":"Attendee"},
+		_, _ = w.Write([]byte(`{"value":[{"emailAddress":"Amina@Maple.example","totalAttendanceInSeconds":1500,"role":"Attendee",
+			"attendanceIntervals":[{"joinDateTime":"2026-12-21T08:12:00Z"},{"joinDateTime":"2026-12-21T08:04:30Z"}]},
 			{"emailAddress":"","totalAttendanceInSeconds":900,"role":"Attendee"}]}`))
 	})
 	mux.HandleFunc("GET "+base+"/r2/attendanceRecords", func(w http.ResponseWriter, _ *http.Request) {
@@ -29,7 +31,8 @@ func TestAttendance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("attendance: %v", err)
 	}
-	if len(people) != 1 || people[0].Email != "amina@maple.example" || people[0].Seconds != 2100 {
+	first := time.Date(2026, 12, 21, 8, 4, 30, 0, time.UTC)
+	if len(people) != 1 || people[0].Email != "amina@maple.example" || people[0].Seconds != 2100 || !people[0].Joined.Equal(first) {
 		t.Errorf("attendance: %+v", people)
 	}
 }

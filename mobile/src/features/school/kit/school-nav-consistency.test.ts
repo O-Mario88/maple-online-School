@@ -41,6 +41,7 @@ const ALL_SCHOOL_PAGES = [
   '/admin/finance/payroll',
   '/admin/finance/vendors',
   '/admin/growth',
+  '/admin/lessons',
   '/admin/library',
   '/admin/onboarding',
   '/admin/report-cards',

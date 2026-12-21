@@ -16428,6 +16428,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/lessons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * How the school's live lessons are going, for its leaders: lessons held and missed, whether teachers and learners came and came on time, each teacher's figures, and the lessons themselves
+         * @description A day, a week from Monday, a month (each back periods ago) or the school's term, in Kampala time. A lesson is held once its teacher opened it, it was marked complete or its register was taken; one that ended with none of those is missed. teacher, class and state narrow the list of lessons only, never the figures. Private tutoring is never here.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "day" | "week" | "month" | "term";
+                    back?: number;
+                    teacher?: number;
+                    class?: number;
+                    state?: components["schemas"]["SchoolLessonState"];
+                    page?: number;
+                    page_size?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLessons"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school hasn't set a term (no_term) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/lessons/{session}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                session: number;
+            };
+            cookie?: never;
+        };
+        /** One of the school's live lessons with each learner's attendance, for its leaders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLessonDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/recruitment/": {
         parameters: {
             query?: never;
@@ -52828,6 +52936,108 @@ export interface components {
                 verified: boolean;
             };
             saved: boolean;
+        };
+        /**
+         * @description waiting is running without its teacher; checking has ended and Microsoft Teams hasn't said who came yet.
+         * @enum {string}
+         */
+        SchoolLessonState: "upcoming" | "waiting" | "live" | "checking" | "held" | "missed" | "cancelled";
+        LessonShare: {
+            done: number;
+            of: number;
+        };
+        LessonRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        LessonFigures: {
+            scheduled: number;
+            upcoming: number;
+            cancelled: number;
+            missed: number;
+            /** @description Lessons running. */
+            now: number;
+            /** @description Those of them whose teacher hasn't come. */
+            waiting: number;
+            held: components["schemas"]["LessonShare"];
+            on_time: components["schemas"]["LessonShare"];
+            attendance: components["schemas"]["LessonShare"];
+            learners_on_time: components["schemas"]["LessonShare"];
+            /** @description Lessons held whose register nobody has taken. */
+            unmarked: number;
+        };
+        SchoolLesson: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            class: components["schemas"]["LessonRef"];
+            teacher: components["schemas"]["LessonRef"];
+            subject: string;
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            state: components["schemas"]["SchoolLessonState"];
+            /**
+             * Format: date-time
+             * @description Null when the teacher didn't come or the time isn't known.
+             */
+            teacher_joined_at: string | null;
+            /** @description 0 when on time (within five minutes of the start) or not known. */
+            late_minutes: number;
+            expected: number;
+            attended: number;
+            late: number;
+            /** @description Whether anyone was marked. */
+            register: boolean;
+        };
+        SchoolLessonTeacher: components["schemas"]["LessonRef"] & components["schemas"]["LessonFigures"] & {
+            photo_url: string;
+            classes: components["schemas"]["LessonRef"][];
+        };
+        SchoolLessons: {
+            school: string;
+            /** @enum {string} */
+            period: "day" | "week" | "month" | "term";
+            back: number;
+            /** Format: date */
+            start: string;
+            /**
+             * Format: date
+             * @description The last day
+             */
+            end: string;
+            /** @description The school's term; empty when it has none. */
+            term: string;
+            totals: components["schemas"]["LessonFigures"];
+            /** @description Each day of a week, or each week of a month or term; empty for a day. */
+            trend: {
+                /** Format: date */
+                start: string;
+                held: number;
+                missed: number;
+                attendance: components["schemas"]["LessonShare"];
+            }[];
+            teachers: components["schemas"]["SchoolLessonTeacher"][];
+            classes: components["schemas"]["LessonRef"][];
+            lessons: components["schemas"]["SchoolLesson"][];
+            count: number;
+            page: number;
+            page_size: number;
+        };
+        SchoolLessonDetail: {
+            lesson: components["schemas"]["SchoolLesson"];
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @enum {string} */
+                status: "present" | "late" | "absent" | "excused";
+                /** @description False when the status is worked out from whether they opened the room. */
+                marked: boolean;
+                /** Format: date-time */
+                joined_at: string | null;
+            }[];
         };
         SchoolRecruitment: {
             /** Format: date-time */

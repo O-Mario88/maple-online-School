@@ -48,6 +48,11 @@ describe('which pages a role may open', () => {
     expect(canOpen('/admin/settings', bursar)).toBe(false);
     expect(canOpen('/admin/settings', head)).toBe(true);
     expect(canOpen('/admin/rosters', classTeacher)).toBe(true);
+    // How every teacher's lessons are going is for the school's leaders.
+    expect(canOpen('/admin/lessons', head)).toBe(true);
+    expect(canOpen('/admin/lessons', who(['school', 'teacher'], ['dos']))).toBe(true);
+    expect(canOpen('/admin/lessons', registrar)).toBe(false);
+    expect(canOpen('/admin/lessons', classTeacher)).toBe(false);
   });
 
   test('an institution account setting its school up opens every school page but the money', () => {

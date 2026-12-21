@@ -215,6 +215,9 @@ func (s *PostgresStore) UpdateSession(ctx context.Context, sess Session, d Draft
 		if err != nil {
 			return fmt.Errorf("update session: %w", err)
 		}
+		if err := forgetArrival(ctx, tx, sess.ID); err != nil {
+			return err
+		}
 		return reserve(ctx, q, sess.ID, sess.teacher, sess.class, d)
 	})
 }

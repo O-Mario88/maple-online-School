@@ -84,7 +84,10 @@ Status is "open" for every finding: this audit changes no application code.
 > lesson scheduling and their live lesson sessions; learners open the live lessons page, with the lessons they signed
 > up for and the ones recommended to them.
 >
-> - The school sidebar no longer has Lessons, since a school's staff neither run nor join them from there.
+> - The school sidebar's Lessons opens the school's own page, `/admin/lessons`, as Edwin asked the same evening: which
+>   lessons were held and which their teachers missed, who was on time, how many learners came, and each teacher's
+>   coverage. Maple records when a teacher opens their room (`live_session_hosts`), from Teach live, the host console,
+>   the teacher home and the calendar, or from the Microsoft Teams report.
 > - The teacher home's live class, tutoring and lesson links open Teach live or the calendar, and a teacher who follows
 >   an old link to `/learn/live` lands on Teach live. Teach live now lists the tutoring coming up with its rooms, and
 >   gives a request a parent paid for its time (or declines and refunds it), which had no screen.

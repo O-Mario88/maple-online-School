@@ -10,6 +10,7 @@ import { IconDisc, Panel } from '@/features/learner/home/DashboardKit';
 import { useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import type { IconName } from '@/lib/icons';
 import { useMakeTeamsMeeting } from '@/lib/lessons/queries';
+import { recordRoomOpened } from '@/lib/lessons/room';
 import { type Countdown, countdown } from '@/lib/teacher-home';
 import { toast } from '@/lib/toast';
 
@@ -160,8 +161,9 @@ export function StatRow({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | 
 }
 
 /** Opens the live meeting link if present, otherwise navigates to Live Classes. */
-async function openClassRoom(link: string, fallback: () => void) {
+async function openClassRoom(link: string, session: number | null, fallback: () => void) {
   if (link && /^https?:\/\//i.test(link)) {
+    recordRoomOpened(session);
     try {
       await Linking.openURL(link);
       return;
@@ -238,7 +240,7 @@ export function NextLiveClass({ d, cd, wide }: { d: TeacherDashboard; cd: Countd
               label="Launch Room"
               icon="send"
               size="compact"
-              onPress={() => void openClassRoom(c.meetingLink, () => go('/teach-live'))}
+              onPress={() => void openClassRoom(c.meetingLink, c.liveSessionId, () => go('/teach-live'))}
             />
             {wide ? (
               <Button label="View Classes" variant="secondary" size="compact" onPress={() => go('/teach/class-spaces')} />

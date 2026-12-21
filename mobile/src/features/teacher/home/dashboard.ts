@@ -26,6 +26,8 @@ export interface TeacherNextClass {
   shortTopic: string;
   meetingLink: string;
   thumb: Picture | null;
+  /** The live session behind it, whose start Maple records when the teacher opens the room; null for tutoring. */
+  liveSessionId: number | null;
   /** The live session Maple can make a Microsoft Teams meeting for: a live session not on Teams yet, else null. */
   teamsSessionId: number | null;
 }
@@ -194,6 +196,7 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
         shortTopic: shortenTopic(api.next_class.topic),
         meetingLink: api.next_class.meeting_link,
         thumb: pic(api.next_class.thumb),
+        liveSessionId: api.next_class.source === 'live_session' ? api.next_class.id : null,
         teamsSessionId:
           api.next_class.source === 'live_session' && providerFor(api.next_class.meeting_link) !== 'microsoft_teams' ? api.next_class.id : null,
       }
@@ -424,6 +427,7 @@ export function teacherDashboardFromSample(h: SampleTeacherHomeInput, now: Date)
       shortTopic: h.nextClass.shortTopic,
       meetingLink: 'https://meet.maple.school/o-level-maths',
       thumb: h.nextClass.thumb,
+      liveSessionId: null,
       teamsSessionId: null,
     },
     ungraded: h.ungraded,

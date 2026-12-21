@@ -33,6 +33,8 @@ type Store interface {
 	MeetingLink(ctx context.Context, sessionID int64) (string, error)
 	// RecordJoin puts a learner on the session's register the first time they join its room.
 	RecordJoin(ctx context.Context, sessionID, studentID int64) error
+	// RecordHost keeps when the class's teacher first opened the session's room.
+	RecordHost(ctx context.Context, sessionID, teacherID int64) error
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
 	CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error)
 	UpdateSession(ctx context.Context, sess Session, d Draft) error
@@ -207,12 +209,19 @@ func (h *Handler) joinSession(w http.ResponseWriter, r *http.Request) {
 		forbidden(w, "Only enrolled learners and the class's teachers can join the live room.")
 		return
 	}
+	now := time.Now()
+	if v.UserID == s.teacher && hostCame(s, now) {
+		if err := h.store.RecordHost(r.Context(), s.ID, v.UserID); err != nil {
+			serverError(w, "record the teacher coming", err)
+			return
+		}
+	}
 	link, err := h.store.MeetingLink(r.Context(), s.ID)
 	if err != nil {
 		serverError(w, "load meeting link", err)
 		return
 	}
-	problem := joinProblem(s, time.Now())
+	problem := joinProblem(s, now)
 	if problem == "" && link == "" {
 		problem = "This session has no room link yet."
 	}

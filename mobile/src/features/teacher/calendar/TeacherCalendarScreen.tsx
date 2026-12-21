@@ -13,6 +13,7 @@ import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { IconDisc, Panel, Tinted } from '@/features/learner/home/DashboardKit';
 import { CardHead, StatusPill } from '@/features/teacher/home/HomeCards';
 import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
+import { liveSessionOf, recordRoomOpened } from '@/lib/lessons/room';
 import {
   type CalendarCategory,
   filterCalendarEvents,
@@ -67,6 +68,12 @@ const DURATION_OPTIONS = [
   { label: '1 hour', minutes: 60 },
   { label: '1.5 hours', minutes: 90 },
 ] as const;
+
+/** Opens an event's room; when it is a live lesson, Maple records that its teacher came. */
+function openEventRoom(event: { id: string; meetingLink: string }) {
+  if (event.meetingLink) recordRoomOpened(liveSessionOf(event.id));
+  void openOrCopyLink(event.meetingLink, false);
+}
 
 async function openOrCopyLink(url: string, copyOnly: boolean) {
   if (!url) return;
@@ -615,7 +622,7 @@ function UpcomingCard({ items }: { items: readonly TeacherCalendarData['upcoming
             return (
               <Tap
                 key={item.id}
-                onPress={() => void openOrCopyLink(item.meetingLink, false)}
+                onPress={() => openEventRoom(item)}
                 hoverStyle={s.rowHover}
                 label={`${item.title}, ${item.when}`}
                 style={[s.upRow, i > 0 && s.divider]}>
@@ -736,7 +743,7 @@ function EventDetailSheet({
       {event.subtitle ? <Type role="meta">{event.subtitle}</Type> : null}
       {event.meetingLink ? (
         <View style={s.detailActions}>
-          <Button label="Open Room" icon="send" size="compact" onPress={() => void openOrCopyLink(event.meetingLink, false)} />
+          <Button label="Open Room" icon="send" size="compact" onPress={() => openEventRoom(event)} />
           <Button label="Copy Link" variant="secondary" icon="link" size="compact" onPress={() => void openOrCopyLink(event.meetingLink, true)} />
         </View>
       ) : null}

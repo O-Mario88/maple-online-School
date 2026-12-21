@@ -6,12 +6,15 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // Attendee is one person's time in a meeting, from Teams' attendance reports (docs/live-classes-teams.md, TM3).
 type Attendee struct {
 	Email   string // lower case
 	Seconds int
+	// Joined is when they first came in; zero when the report doesn't say.
+	Joined time.Time
 }
 
 // Attendance adds up everyone's time across the meeting's attendance reports, one report for each time the meeting
@@ -31,12 +34,16 @@ func (c *Client) Attendance(ctx context.Context, meetingID string) ([]Attendee, 
 		return nil, fmt.Errorf("list attendance reports: %w", err)
 	}
 	seconds := map[string]int{}
+	joined := map[string]time.Time{}
 	var order []string
 	for _, report := range reports.Value {
 		var records struct {
 			Value []struct {
 				Email   string `json:"emailAddress"`
 				Seconds int    `json:"totalAttendanceInSeconds"`
+				Stays   []struct {
+					Joined time.Time `json:"joinDateTime"`
+				} `json:"attendanceIntervals"`
 			} `json:"value"`
 		}
 		if err := c.get(ctx, base+"/"+url.PathEscape(report.ID)+"/attendanceRecords", &records); err != nil {
@@ -51,11 +58,16 @@ func (c *Client) Attendance(ctx context.Context, meetingID string) ([]Attendee, 
 				order = append(order, email)
 			}
 			seconds[email] += r.Seconds
+			for _, stay := range r.Stays {
+				if first := joined[email]; !stay.Joined.IsZero() && (first.IsZero() || stay.Joined.Before(first)) {
+					joined[email] = stay.Joined
+				}
+			}
 		}
 	}
 	people := make([]Attendee, 0, len(order))
 	for _, email := range order {
-		people = append(people, Attendee{Email: email, Seconds: seconds[email]})
+		people = append(people, Attendee{Email: email, Seconds: seconds[email], Joined: joined[email]})
 	}
 	return people, nil
 }

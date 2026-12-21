@@ -171,7 +171,7 @@ describe('isLiveDesign', () => {
     for (const p of allCommand) expect(isLiveDesign(p, 'command')).toBe(true);
 
     const allSchool = [
-      '/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/counselling', '/admin/exam-applications', '/admin/exam-visits', '/admin/growth', '/admin/library',
+      '/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/counselling', '/admin/exam-applications', '/admin/exam-visits', '/admin/growth', '/admin/lessons', '/admin/library',
       '/admin/onboarding', '/admin/recruitment', '/admin/report-cards', '/admin/rosters', '/admin/scan', '/admin/school-profile', '/admin/school-prospectus',
       '/admin/settings', '/admin/subscription', '/admin/timetable', '/admin/finance/fees',
       '/admin/finance/ledger', '/admin/finance/accounting', '/admin/finance/chart-of-accounts',
