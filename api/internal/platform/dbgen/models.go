@@ -1393,6 +1393,7 @@ type CommandSecurityAlertStep struct {
 	ByUser     pgtype.Int8
 	ByName     string
 	At         pgtype.Timestamptz
+	ID         int64
 }
 
 type CommandSecurityEvent struct {
@@ -6721,6 +6722,7 @@ type SchoolTimetableRequirement struct {
 	Periods   int32
 	TeacherID pgtype.Int8
 	Label     string
+	ID        int64
 }
 
 type SchoolTimetableSlot struct {
