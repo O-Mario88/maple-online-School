@@ -102,6 +102,7 @@ const SHARED_MEMBERSHIPS = [
     institution_name: 'Maple Online School',
     role: 'headteacher',
     status: 'active' as const,
+    sees_finances: true,
   },
   {
     institution_id: 2,

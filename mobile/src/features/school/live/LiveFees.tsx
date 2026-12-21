@@ -54,7 +54,7 @@ export function LiveFees() {
   if (!school || !me.data) {
     return (
       <Screen title="Fees & Finance" subtitle="Fee structures, collections and arrears">
-        <EmptyState icon="wallet" title="Fees are run by the school's finance staff" body="The headteacher, deputy or registrar can bill classes and record payments here." />
+        <EmptyState icon="wallet" title="Fees are run by the school's finance staff" body="The head teacher sees them here, and the bursar bills classes and records payments." />
       </Screen>
     );
   }

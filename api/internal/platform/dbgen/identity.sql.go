@@ -61,7 +61,9 @@ func (q *Queries) EndSession(ctx context.Context, refreshID string) error {
 }
 
 const memberships = `-- name: Memberships :many
-SELECT m.institution_id, i.name AS institution_name, m.role, m.status
+SELECT m.institution_id, i.name AS institution_name, m.role, m.status,
+  COALESCE((SELECT array_agg(f.profile ORDER BY f.profile) FROM fin_staff f
+    WHERE f.school_id = m.institution_id AND f.user_id = m.user_id), '{}')::text[] AS finance_profiles
 FROM institutions_institutionmembership m
 JOIN institutions_institution i ON i.id = m.institution_id
 WHERE m.user_id = $1
@@ -73,6 +75,7 @@ type MembershipsRow struct {
 	InstitutionName string
 	Role            string
 	Status          string
+	FinanceProfiles []string
 }
 
 func (q *Queries) Memberships(ctx context.Context, userID int64) ([]MembershipsRow, error) {
@@ -89,6 +92,7 @@ func (q *Queries) Memberships(ctx context.Context, userID int64) ([]MembershipsR
 			&i.InstitutionName,
 			&i.Role,
 			&i.Status,
+			&i.FinanceProfiles,
 		); err != nil {
 			return nil, err
 		}

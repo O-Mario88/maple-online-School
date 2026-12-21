@@ -179,7 +179,7 @@ export function LiveChart() {
   if (me.data && !school) {
     return (
       <Screen title={TITLE}>
-        <EmptyState icon="wallet" title="For the school's head, deputy and registrar" body="The people who keep a school's books see its chart of accounts here." />
+        <EmptyState icon="wallet" title="For the school's finance staff" body="The people who keep a school's books see its chart of accounts here." />
       </Screen>
     );
   }

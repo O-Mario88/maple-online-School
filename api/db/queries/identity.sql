@@ -11,7 +11,9 @@ FROM accounts_user
 WHERE id = $1;
 
 -- name: Memberships :many
-SELECT m.institution_id, i.name AS institution_name, m.role, m.status
+SELECT m.institution_id, i.name AS institution_name, m.role, m.status,
+  COALESCE((SELECT array_agg(f.profile ORDER BY f.profile) FROM fin_staff f
+    WHERE f.school_id = m.institution_id AND f.user_id = m.user_id), '{}')::text[] AS finance_profiles
 FROM institutions_institutionmembership m
 JOIN institutions_institution i ON i.id = m.institution_id
 WHERE m.user_id = $1

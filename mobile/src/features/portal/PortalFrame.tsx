@@ -455,6 +455,11 @@ export function portalTabsFor(portal: string, path: string, parentKind?: ParentK
   return null;
 }
 
+/** The designed tabs the account may open; other pages of its menu take the places of the rest. */
+export function offeredTabs(tabs: readonly PortalTab[], may: ((path: string) => boolean) | null): readonly PortalTab[] {
+  return may ? tabs.filter((t) => may(t.href)) : tabs;
+}
+
 /**
  * The white phone tab bar of the parent, school-admin and Command references, fitted to the phone: the designed tabs
  * where they fit, fewer on a small phone and more of the menu's pages on a wide one (phoneTabSlots).
@@ -463,9 +468,10 @@ export function PortalTabBar({ tabs, menu, navy = false }: { tabs: readonly Port
   const path = usePathname();
   const { width } = useWindowDimensions();
   const pages = useOptionalPortalMenu(menu);
+  const may = useSafeCanOpen();
   const fitted = useMemo(
-    () => fitPhoneTabs(tabs, phoneTabSlots(width), pages.map((i): PortalTab => ({ label: i.short ?? i.label, icon: i.icon, href: i.href }))),
-    [tabs, width, pages],
+    () => fitPhoneTabs(offeredTabs(tabs, may), phoneTabSlots(width), pages.map((i): PortalTab => ({ label: i.short ?? i.label, icon: i.icon, href: i.href }))),
+    [tabs, width, pages, may],
   );
   return (
     <FloatingTabBar canvas={CANVAS} navy={navy}>

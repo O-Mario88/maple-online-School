@@ -18,7 +18,7 @@ jest.mock('@/lib/auth/auth-context', () => ({
   ...jest.requireActual('@/lib/auth/auth-context'),
   useMe: () => ({
     isPending: false,
-    data: { full_name: 'Dr. Mukasa', role: 'institution', children: [], memberships: [{ status: 'active', role: 'headteacher', institution_id: 1, institution_name: 'Kampala Hill School' }] },
+    data: { full_name: 'Dr. Mukasa', role: 'institution', children: [], memberships: [{ status: 'active', sees_finances: true, role: 'headteacher', institution_id: 1, institution_name: 'Kampala Hill School' }] },
   }),
 }));
 const mockAddFee = jest.fn(async (body: { name: string; amount_minor: number; currency: string }) => ({ status: 'done', value: { ...body, id: 99 } }));

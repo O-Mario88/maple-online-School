@@ -143,6 +143,14 @@ export function layoutFrame(portal: string, path: string): FramePortal | null {
 }
 
 /**
+ * The frame around the notice a refused page shows: the account's own portal's, so its menu stays in reach. Null where
+ * the app shell draws the bars itself (learners, teachers and Maple Command).
+ */
+export function refusedFrame(portal: string): FramePortal | null {
+  return portal === 'school' || portal === 'parent' ? portal : null;
+}
+
+/**
  * The frame the layout draws in this build. Every build frames the school, parent and teacher portals;
  * a real build's frames name the signed-in person (and a parent's children) from the API.
  */

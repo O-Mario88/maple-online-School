@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, ShellContext } from '@/components/ui';
-import { Breakpoints, SidebarWidth, type Theme } from '@/constants/theme';
+import { Breakpoints, SidebarWidth, Spacing, type Theme } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import { useAccess } from '@/lib/access/access-context';
 import { useCanOpen } from '@/lib/access/use-role';
@@ -14,7 +14,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { buildLayoutFrame, drawsPortalTabs, hidesAppBars, ownFrame as pageFrame, USERS_GROWTH_PATHS } from '@/lib/portal-frame';
+import { buildLayoutFrame, drawsPortalTabs, hidesAppBars, ownFrame as pageFrame, refusedFrame, USERS_GROWTH_PATHS } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -25,7 +25,7 @@ import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
 import { SignedInPhoneTop } from './PhoneTop';
-import { type FrameRule, FrameRuleContext } from './PortalScreen';
+import { type FrameRule, FrameRuleContext, PortalScreen } from './PortalScreen';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
 import { useSavedChild } from '@/features/parent/frame-api';
@@ -118,7 +118,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     [design, phase, lockFor, pricingSeen, portal],
   );
   // The Pricing page draws its own frame (its design) on wide screens.
-  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage);
+  // A page the role can't open shows its notice in the account's own frame, not the refused page's.
+  const refused = forbidden && !locked;
+  const noticeFrame = refused ? refusedFrame(portal) : null;
+  const pageOwnsFrame = ((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage;
+  const ownFrame = wide && (refused ? noticeFrame !== null : pageOwnsFrame);
   // The unified white top bar / collapsible sidebar for learners and teachers (except full-screen rooms and Pricing).
   const learnerChrome = wide && (portal === 'learner' || portal === 'teacher') && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.
@@ -160,9 +164,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SafeAreaInsetsContext.Provider value={phoneTop ? pageInsets : insets}>{children}</SafeAreaInsetsContext.Provider>
               </View>
               {locked ? <View style={styles.paywall} /> : null}
-              {forbidden && !locked ? (
+              {refused ? (
                 <View style={styles.paywall}>
-                  <NotForRole />
+                  <FrameRuleContext.Provider value={() => noticeFrame}>
+                    <PortalScreen path={path}>
+                      <View style={styles.notice}>
+                        <NotForRole />
+                      </View>
+                    </PortalScreen>
+                  </FrameRuleContext.Provider>
                 </View>
               ) : null}
             </View>
@@ -180,6 +190,7 @@ function makeStyles(t: Theme) {
   return StyleSheet.create({
     page: { flex: 1 },
     paywall: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: t.background },
+    notice: { padding: Spacing.four },
     frame: { flex: 1, backgroundColor: t.background },
     frameWide: { flexDirection: 'row' },
     content: { flex: 1, minWidth: 0 },

@@ -23,6 +23,8 @@ design wins and the change waits for Edwin's approval.
    `EXPO_PUBLIC_DESIGN_DATA`) still shows the whole design.
 5. **The server decides access.** The app's menu filtering only tidies the menu. Every Go handler checks the role,
    the school and the record itself. A menu that hides an item is never the protection.
+   A school's finance pages follow the API's answer for that person (`sees_finances` on their membership), not their
+   school role: a deputy or registrar sees them only with a finance position.
 6. **Contexts are checked by the server.** A school context needs an active place at an active school, checked on
    every request. The places that count are:
    - for a teacher, a staff role at the school;

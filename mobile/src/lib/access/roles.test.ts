@@ -1,10 +1,11 @@
 import { canOpen, type Who } from './roles';
 
-const who = (portals: Who['portals'], schoolRoles: string[] = [], institution = false): Who => ({ portals, schoolRoles, institution });
+const who = (portals: Who['portals'], schoolRoles: string[] = [], institution = false, seesFinances = false): Who => ({ portals, schoolRoles, institution, seesFinances });
 const learner = who(['learner']);
 const teacher = who(['teacher'], ['subject_teacher']);
-const bursar = who(['school', 'teacher'], ['registrar']);
-const head = who(['school', 'teacher'], ['headteacher']);
+const bursar = who(['school', 'teacher'], ['registrar'], false, true);
+const registrar = who(['school', 'teacher'], ['registrar']);
+const head = who(['school', 'teacher'], ['headteacher'], false, true);
 const classTeacher = who(['school', 'teacher'], ['class_teacher']);
 
 describe('which pages a role may open', () => {
@@ -39,6 +40,8 @@ describe('which pages a role may open', () => {
     expect(canOpen('/admin/finance/journal-entries', bursar)).toBe(true);
     expect(canOpen('/admin/subscription', bursar)).toBe(true);
     expect(canOpen('/admin/finance/fees', classTeacher)).toBe(false);
+    expect(canOpen('/admin/finance/fees', registrar)).toBe(false);
+    expect(canOpen('/admin/school-profile', registrar)).toBe(true);
     expect(canOpen('/admin/subscription', head)).toBe(true);
     expect(canOpen('/admin/subscription', classTeacher)).toBe(false);
     expect(canOpen('/admin/admissions', bursar)).toBe(true);
@@ -47,29 +50,17 @@ describe('which pages a role may open', () => {
     expect(canOpen('/admin/rosters', classTeacher)).toBe(true);
   });
 
-  test('the school’s own account opens every school page', () => {
-    expect(canOpen('/admin/finance/ledger', who(['school'], [], true))).toBe(true);
+  test('an institution account setting its school up opens every school page but the money', () => {
     expect(canOpen('/admin/settings', who(['school'], [], true))).toBe(true);
+    expect(canOpen('/admin/finance/ledger', who(['school'], [], true))).toBe(false);
   });
 
-  test('finance positions (bursar, director, assistant_bursar, accounts_clerk) and library/counselling staff match backend RBAC', () => {
-    for (const finRole of ['bursar', 'director', 'assistant_bursar', 'accounts_clerk', 'accountant']) {
-      const fin = who(['school', 'teacher'], [finRole]);
-      expect(canOpen('/admin/finance/fees', fin)).toBe(true);
-      expect(canOpen('/admin/finance/accounting', fin)).toBe(true);
-      expect(canOpen('/admin/finance/chart-of-accounts', fin)).toBe(true);
-      expect(canOpen('/admin/finance/journal-entries', fin)).toBe(true);
+  test('library and counselling staff open the staff pages and none of the money', () => {
+    for (const role of ['librarian', 'counselor']) {
+      const person = who(['school', 'teacher'], [role]);
+      expect(canOpen('/admin/library', person)).toBe(true);
+      expect(canOpen('/admin/scan', person)).toBe(true);
+      expect(canOpen('/admin/finance/fees', person)).toBe(false);
     }
-    const director = who(['school', 'teacher'], ['director']);
-    expect(canOpen('/admin/settings', director)).toBe(true);
-
-    const librarian = who(['school', 'teacher'], ['librarian']);
-    expect(canOpen('/admin/library', librarian)).toBe(true);
-    expect(canOpen('/admin/scan', librarian)).toBe(true);
-    expect(canOpen('/admin/finance/fees', librarian)).toBe(false);
-
-    const counselor = who(['school', 'teacher'], ['counselor']);
-    expect(canOpen('/admin/scan', counselor)).toBe(true);
-    expect(canOpen('/admin/finance/fees', counselor)).toBe(false);
   });
 });

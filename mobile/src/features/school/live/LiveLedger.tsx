@@ -201,7 +201,7 @@ export function LiveLedger() {
   if (me.data && !school) {
     return (
       <Screen title={TITLE}>
-        <EmptyState icon="wallet" title="For the school's head, deputy and registrar" body="The people who run a school's fees see each learner's ledger here." />
+        <EmptyState icon="wallet" title="For the school's finance staff" body="The people who run a school's fees see each learner's ledger here." />
       </Screen>
     );
   }

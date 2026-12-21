@@ -1,4 +1,4 @@
-import { activeLabel, buildLayoutFrame, drawsPortalTabs, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
+import { activeLabel, buildLayoutFrame, drawsPortalTabs, hidesAppBars, layoutFrame, ownFrame, refusedFrame, routePath } from './portal-frame';
 
 describe('routePath', () => {
   it('turns a screen name into the path it serves', () => {
@@ -157,5 +157,13 @@ describe('drawsPortalTabs', () => {
   it('keeps the shared tab bar on a real page with no portal frame, and the portal bar on designed pages', () => {
     expect(drawsPortalTabs(false, null)).toBe(false);
     expect(drawsPortalTabs(true, null)).toBe(true);
+  });
+});
+
+describe('refusedFrame', () => {
+  it("keeps the account's own menu around a page its role can't open", () => {
+    expect(refusedFrame('school')).toBe('school');
+    expect(refusedFrame('parent')).toBe('parent');
+    for (const drawnByShell of ['learner', 'teacher', 'command']) expect(refusedFrame(drawnByShell)).toBeNull();
   });
 });

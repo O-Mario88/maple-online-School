@@ -169,6 +169,19 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-010 · P1 · Staff without finance rights see the whole Finance and Accounting menu
 
+> **Fixed 21 Dec 2026.** The API says with each school membership whether the person may read that school's money
+> (`sees_finances`, answered by `finaccess.Resolve`), and Finance and Accounting show for those people only: the head
+> teacher, and whoever holds a finance position.
+>
+> - Someone with a place at a school now follows their school role, whatever kind of account they signed up with. Only an
+>   institution account with no school yet opens every school page, except the money, to set its school up.
+> - Subscription & Billing is for the head teacher, deputy and registrar. Onboarding and Settings stay with all of the
+>   school's leaders, because the API lets each of them use both. This differs from the recommendation below, which gave
+>   them to the head teacher alone.
+> - A refused page shows its notice inside the account's own menu and top bar, in the school and parent portals, and the
+>   phone's tabs offer only pages the account may open.
+> - The registrar's dashboard no longer asks for `finance/summary`, and the notices name the finance staff.
+
 - **Roles:** registrar-only, director of studies (DOS) and exam officer, each a real member of school 1 created through invite and accept.
 - **Actual:**
   - All three see Finance (Fees & Finance, Student Ledger) and Accounting (Accounting Overview, Chart of Accounts, Journal Entries).

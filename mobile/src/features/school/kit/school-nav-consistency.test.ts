@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { NavGroup } from '@/features/command/kit/CommandFrame';
-import { portalTabsFor } from '@/features/portal/PortalFrame';
+import { portalTabsFor, offeredTabs } from '@/features/portal/PortalFrame';
 import { ACADEMICS_NAV } from '@/features/school/academics/academicsShape';
 import { BOOKS_NAV } from '@/features/school/accounting/BooksFrame';
 import { ADMIN_NAV } from '@/features/school/kit/AdminKit';
@@ -230,7 +230,7 @@ describe('School Admin sidebar navigation consistency', () => {
   });
 
   it('enforces Bursar/Accountant role boundaries consistently across all School finance and leader routes', () => {
-    const bursar: Who = { portals: ['school', 'teacher'], schoolRoles: ['registrar'], institution: false };
+    const bursar: Who = { portals: ['school', 'teacher'], schoolRoles: ['registrar'], institution: false, seesFinances: true };
     const financePages = [
       '/admin/finance/fees',
       '/admin/finance/ledger',
@@ -242,8 +242,21 @@ describe('School Admin sidebar navigation consistency', () => {
     for (const page of financePages) {
       expect(canOpen(page, bursar)).toBe(true);
     }
-    for (const leaderOnly of ['/admin/settings', '/admin/onboarding', '/admin/growth', '/admin/school-profile', '/network/school']) {
+    for (const leaderOnly of ['/admin/settings', '/admin/onboarding', '/admin/growth', '/network/school']) {
       expect(canOpen(leaderOnly, bursar)).toBe(false);
     }
+  });
+
+  it('offers on a phone only the tabs the account may open, and keeps Home and More for everyone', () => {
+    const who = (portal: 'school' | 'parent', schoolRoles: string[], seesFinances: boolean): Who => ({ portals: [portal], schoolRoles, institution: false, seesFinances });
+    const tabs = (portal: 'school' | 'parent', page: string, person: Who) =>
+      offeredTabs(portalTabsFor(portal, page) ?? [], (path) => canOpen(path, person)).map((t) => t.href);
+    const refused = tabs('school', '/admin/finance/fees', who('school', ['registrar'], false));
+    expect(refused.some((href) => String(href).startsWith('/admin/finance/'))).toBe(false);
+    expect(refused[0]).toBe('/');
+    expect(refused[refused.length - 1]).toBe('/more');
+    const designed = (portal: 'school' | 'parent', page: string) => (portalTabsFor(portal, page) ?? []).map((t) => t.href);
+    expect(tabs('school', '/admin/finance/fees', who('school', ['headteacher'], true))).toEqual(designed('school', '/admin/finance/fees'));
+    expect(tabs('parent', '/', who('parent', [], false))).toEqual(designed('parent', '/'));
   });
 });

@@ -7,19 +7,27 @@
 import type { Portal } from '@/lib/navigation';
 
 // Mirrors api/internal/roles and api/internal/schoolperm/catalogue.go.
-const LEADERS = ['director', 'headteacher', 'deputy', 'dos', 'exam_officer', 'ict_admin'];
+const LEADERS = ['headteacher', 'deputy', 'dos', 'exam_officer', 'ict_admin'];
 const TEACHERS = ['class_teacher', 'subject_teacher', 'librarian', 'counselor'];
-const FINANCE = ['director', 'headteacher', 'deputy', 'registrar', 'bursar', 'assistant_bursar', 'accounts_clerk', 'accountant'];
-const STAFF = [...LEADERS, ...TEACHERS, ...FINANCE];
 const ADMISSIONS = [...LEADERS, 'registrar'];
+const STAFF = [...ADMISSIONS, ...TEACHERS];
+/** Who runs the school's Maple plan: the two who choose it and the registrar who pays its bills. */
+const BILLING = ['headteacher', 'deputy', 'registrar'];
+/** The school's money: the API decides who sees it from their finance position, not their school role alone. */
+const FINANCE_AREA = '/admin/finance/';
+
+/** Whether a membership role is one of a school's staff, rather than a learner's place. */
+export const isSchoolStaff = (role: string): boolean => STAFF.includes(role);
 
 export interface Who {
   /** The portals the account may use (portalsFor). */
   portals: readonly Portal[];
   /** Active school membership roles. */
   schoolRoles: readonly string[];
-  /** The school's own account (role "institution"): every school page. */
+  /** An institution account with no place at a school yet: every school page but the money, to set the school up. */
   institution: boolean;
+  /** An active membership whose finances the API lets them read (sees_finances). */
+  seesFinances: boolean;
 }
 
 /** Pages under another portal's area that every portal uses: Classes and the one Library. */
@@ -34,15 +42,14 @@ const AREAS: readonly [string, Portal][] = [
 ];
 /** School pages that need a role group, most specific first; other school pages need any staff role. */
 const SCHOOL_PAGES: readonly [string, readonly string[]][] = [
-  ['/admin/finance/', FINANCE],
-  ['/admin/subscription', FINANCE],
+  ['/admin/subscription', BILLING],
   ['/admin/admissions', ADMISSIONS],
   ['/admin/exam-applications', ADMISSIONS],
   ['/admin/exam-visits', ADMISSIONS],
   ['/admin/settings', LEADERS],
   ['/admin/onboarding', LEADERS],
   ['/admin/growth', LEADERS],
-  ['/admin/school-profile', LEADERS],
+  ['/admin/school-profile', ADMISSIONS],
   ['/admin/recruitment', ADMISSIONS],
   ['/admin/school-prospectus', ADMISSIONS],
   ['/admin/community', LEADERS],
@@ -58,7 +65,9 @@ export function canOpen(path: string, who: Who): boolean {
   const area = AREAS.find(([prefix]) => under(clean, prefix));
   if (!area) return true;
   if (!who.portals.includes(area[1])) return false;
-  if (area[1] !== 'school' || who.institution) return true;
+  if (area[1] !== 'school') return true;
+  if (under(clean, FINANCE_AREA)) return who.seesFinances;
+  if (who.institution) return true;
   const rule = SCHOOL_PAGES.find(([p]) => under(clean, p));
   const allowed = rule ? rule[1] : STAFF;
   return who.schoolRoles.some((r) => allowed.includes(r));

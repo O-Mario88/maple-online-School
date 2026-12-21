@@ -1,21 +1,17 @@
 import { useCallback, useMemo } from 'react';
 
 import { useMe, useOptionalMe } from '@/lib/auth/auth-context';
-import { isLearnerAccount, portalsFor } from '@/lib/navigation';
+import { isLearnerAccount } from '@/lib/navigation';
 
 import { canOpen, type Who } from './roles';
+import { whoIs } from './who';
 
 /** The signed-in account's portals and school roles, for role checks. */
 export function useWho(): Who {
   const me = useMe();
   return useMemo<Who>(() => {
     const person = me.data;
-    if (!person) return { portals: ['learner'], schoolRoles: [], institution: false };
-    return {
-      portals: portalsFor(person),
-      schoolRoles: person.memberships.filter((m) => m.status === 'active').map((m) => m.role),
-      institution: person.role === 'institution',
-    };
+    return person ? whoIs(person) : { portals: ['learner'], schoolRoles: [], institution: false, seesFinances: false };
   }, [me.data]);
 }
 
@@ -32,11 +28,7 @@ export function useOptionalCanOpen(): ((path: string) => boolean) | null {
   const person = useSafeOptionalMe();
   return useMemo(() => {
     if (!person) return null;
-    const who: Who = {
-      portals: portalsFor(person),
-      schoolRoles: person.memberships.filter((m) => m.status === 'active').map((m) => m.role),
-      institution: person.role === 'institution',
-    };
+    const who = whoIs(person);
     return (path: string) => canOpen(path.split('?')[0], who);
   }, [person]);
 }

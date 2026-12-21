@@ -103,7 +103,7 @@ describe('Institution Admin authoritative navigation registry', () => {
   });
 
   it('enforces identical role-based visibility across sidebar tree and search', () => {
-    const librarian: Who = { portals: ['school', 'teacher'], schoolRoles: ['librarian'], institution: false };
+    const librarian: Who = { portals: ['school', 'teacher'], schoolRoles: ['librarian'], institution: false, seesFinances: false };
     const may = (href: string) => canOpen(href, librarian);
 
     const visible = buildVisibleSchoolNav({ may, showUnavailable: false });
