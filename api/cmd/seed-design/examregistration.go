@@ -133,6 +133,8 @@ type sampleExamRegistration struct {
 		Name string `json:"name"`
 	} `json:"learner"`
 	Centres []sampleExamCentre `json:"centres"`
+	// CentresAbroad are verified centres in other countries, listed in the International Exam Centre Directory.
+	CentresAbroad []sampleExamCentre `json:"centresAbroad"`
 	// CentreResults is where the centres' yearly pass rates start, and their evidence.
 	CentreResults sampleCentreResults   `json:"centreResults"`
 	Requirement   sampleExamRequirement `json:"requirement"`
@@ -276,6 +278,11 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 				return fmt.Errorf("the centre %s: %w", c.Slug, err)
 			}
 		}
+		for _, c := range x.CentresAbroad {
+			if _, err := storeCentreVenues(s, tx, c, admin); err != nil {
+				return fmt.Errorf("the centre %s: %w", c.Slug, err)
+			}
+		}
 		if _, err := tx.Exec(s.ctx, `INSERT INTO network_prefs (user_id, district) VALUES ($1, $2)
 			ON CONFLICT (user_id) DO UPDATE SET district = EXCLUDED.district`, candidate, x.Discover.Near); err != nil {
 			return fmt.Errorf("her district: %w", err)
@@ -341,22 +348,9 @@ func storeExamRequirement(s *seeder, tx pgx.Tx, r sampleExamRequirement, admin i
 }
 
 func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequirement, admin int64) error {
-	var school int64
-	err := tx.QueryRow(s.ctx, `UPDATE network_exam_centres SET centre_number = $2, external = true
-		WHERE school_id = (SELECT school_id FROM network_profiles WHERE slug = $1) RETURNING school_id`, c.Slug, c.CentreNumber).Scan(&school)
+	school, err := storeCentreVenues(s, tx, c, admin)
 	if err != nil {
-		return fmt.Errorf("its centre number (is it a verified centre?): %w", err)
-	}
-	for _, v := range c.Venues {
-		if _, err := tx.Exec(s.ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity,
-			  map_lat, map_lng, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-			ON CONFLICT (code) DO UPDATE SET school_id = EXCLUDED.school_id, name = EXCLUDED.name, kind = EXCLUDED.kind,
-			  hall = EXCLUDED.hall, address = EXCLUDED.address, capacity = EXCLUDED.capacity,
-			  map_lat = EXCLUDED.map_lat, map_lng = EXCLUDED.map_lng`,
-			school, v.Code, v.Name, v.Kind, v.Hall, v.Address, v.Capacity, v.Lat, v.Lng, admin); err != nil {
-			return fmt.Errorf("the venue %s: %w", v.Code, err)
-		}
+		return err
 	}
 	_, err = tx.Exec(s.ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
 		  updated_by, practical_subjects)
@@ -369,6 +363,28 @@ func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequi
 		return fmt.Errorf("its places for the sitting: %w", err)
 	}
 	return nil
+}
+
+// storeCentreVenues keeps a verified centre's number and where its candidates sit, and returns its school.
+func storeCentreVenues(s *seeder, tx pgx.Tx, c sampleExamCentre, admin int64) (int64, error) {
+	var school int64
+	err := tx.QueryRow(s.ctx, `UPDATE network_exam_centres SET centre_number = $2, external = true
+		WHERE school_id = (SELECT school_id FROM network_profiles WHERE slug = $1) RETURNING school_id`, c.Slug, c.CentreNumber).Scan(&school)
+	if err != nil {
+		return 0, fmt.Errorf("its centre number (is it a verified centre?): %w", err)
+	}
+	for _, v := range c.Venues {
+		if _, err := tx.Exec(s.ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity,
+			  map_lat, map_lng, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			ON CONFLICT (code) DO UPDATE SET school_id = EXCLUDED.school_id, name = EXCLUDED.name, kind = EXCLUDED.kind,
+			  hall = EXCLUDED.hall, address = EXCLUDED.address, capacity = EXCLUDED.capacity,
+			  map_lat = EXCLUDED.map_lat, map_lng = EXCLUDED.map_lng`,
+			school, v.Code, v.Name, v.Kind, v.Hall, v.Address, v.Capacity, v.Lat, v.Lng, admin); err != nil {
+			return 0, fmt.Errorf("the venue %s: %w", v.Code, err)
+		}
+	}
+	return school, nil
 }
 
 // storeExamApplication keeps the design's application under the design's own number.

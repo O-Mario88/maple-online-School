@@ -15753,6 +15753,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/national-exams/directory/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The verified examination centres of every country that take external candidates, a country's centres together */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The directory */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The nearest year an examination is open for registration */
+                            year: number | null;
+                            centres: components["schemas"]["ExamDirectoryCentre"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/national-exams/centres/": {
         parameters: {
             query?: never;
@@ -49876,6 +49917,26 @@ export interface components {
             score: number;
             /** @description Whether the learner saved the school */
             saved: boolean;
+        };
+        ExamDirectoryCentre: {
+            /** Format: int64 */
+            school: number;
+            /** @description Opens the school's prospectus */
+            slug: string;
+            name: string;
+            town: string;
+            country: string;
+            /** @description The examination board the centre registers with */
+            board: string;
+            /** @description The board's centre number */
+            centre_number: string;
+            photo: string | null;
+            /** @description The centre's main sitting venue, null until recorded */
+            venue: {
+                code: string;
+                name: string;
+                hall: string;
+            } | null;
         };
         /** @description A linked parent's consent to the application, which only they can give from their own account */
         ExamGuardianConsent: {

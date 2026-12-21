@@ -11,6 +11,7 @@ import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep'
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
 import type { CentresInput } from '@/features/learner/exams/centres/centres';
 import type { CompareInput } from '@/features/learner/exams/centres/compare';
+import type { DirectoryInput } from '@/features/learner/exams/directory/directory';
 import type { ProfileInput } from '@/features/learner/exams/profile/profile';
 import type { MyApplicationsInput } from '@/features/learner/applications/myApplications';
 import type { VisitInput } from '@/features/learner/exams/visit/visit';
@@ -56,6 +57,20 @@ const centres = [
     rates: [79, 83, 86, 89, 93],
     practicals: ['BIO', 'CHE', 'PHY'],
     venues: [{ code: 'U0394', name: 'Kigezi Hills College', kind: 'main', hall: 'Main Hall (Block A)', address: 'Plot 3, Makanga Hill, Kabale, Uganda', capacity: 350, lat: -1.2486, lng: 29.9899 }],
+  },
+] as const;
+
+/** The verified centres outside Uganda, by School Network slug, each with its own board's number and hall. */
+const centresAbroad = [
+  {
+    slug: 'savanna-heights',
+    centreNumber: '12345678',
+    venues: [{ code: '12345678', name: 'Savanna Heights School', kind: 'main', hall: 'Examination Hall B', address: 'Nairobi, Kenya', capacity: 400, lat: -1.2921, lng: 36.8219 }],
+  },
+  {
+    slug: 'mikoko-bay',
+    centreNumber: 'S0123',
+    venues: [{ code: 'S0123', name: 'Mikoko Bay Secondary School', kind: 'main', hall: 'Hall 1', address: 'Dar es Salaam, Tanzania', capacity: 360, lat: -6.7924, lng: 39.2083 }],
   },
 ] as const;
 
@@ -214,6 +229,29 @@ const profiles: Readonly<Record<string, ProfileInput>> = Object.fromEntries(
     return [c.slug, profile];
   }),
 );
+
+/** The International Exam Centre Directory (mockup 02): a country's centres together, the country with the most first. */
+const directory: DirectoryInput = {
+  year: requirement.year,
+  centres: [...centres, ...centresAbroad]
+    .map((c) => {
+      const school = schoolNetwork.schools.findIndex((x) => x.id === c.slug);
+      const card = schoolNetwork.schools[school];
+      const [venue] = c.venues;
+      return {
+        school: school + 1,
+        slug: c.slug,
+        name: card.name,
+        town: card.town,
+        country: venue.address.split(', ').at(-1) ?? '',
+        board: card.curricula[0],
+        centre_number: c.centreNumber,
+        photo: ((c.slug in schoolProspectus && schoolProspectus[c.slug as keyof typeof schoolProspectus].cover) || card.photo || null) as string | number | null,
+        venue: { code: venue.code, name: venue.name, hall: venue.hall },
+      };
+    })
+    .sort((a, b) => Number(b.country === 'Uganda') - Number(a.country === 'Uganda') || a.country.localeCompare(b.country) || a.name.localeCompare(b.name)),
+};
 
 /** The application's Centre step (mockup 06): Lakeview registers her; she sits at its annex. */
 const centreStep: CentreStepInput = {
@@ -644,11 +682,13 @@ export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
   centres,
+  centresAbroad,
   centreResults,
   requirement,
   home,
   discover,
   compare,
+  directory,
   profiles,
   centreStep,
   candidate,

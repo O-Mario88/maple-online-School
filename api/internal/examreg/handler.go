@@ -63,6 +63,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(pathRequirements, h.setRequirement)
 		r.Put(pathExams+"timetable/", h.setTimetable)
 		r.Get(pathCentres, h.centres)
+		r.Get(pathExams+"directory/", h.directory)
 		r.Get(pathApps, h.mine)
 		r.Post(pathApps, h.create)
 		r.Get(pathApp, h.get)

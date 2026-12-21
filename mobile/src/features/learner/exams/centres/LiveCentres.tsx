@@ -60,6 +60,7 @@ function LoadedCentres({ choice }: { choice: Sitting }) {
     error: start.error?.message ?? save.error?.message ?? centres.error?.message,
     onHome: () => router.push('/learn'),
     onExams: () => router.push('/learn/exams'),
+    onCountry: () => router.push('/learn/exams/directory'),
     onNear: setNear,
     onSave: (centre: Centre, on) =>
       save.mutate(

@@ -39,6 +39,8 @@ import {
 export interface CentresLive {
   onHome?: () => void;
   onExams?: () => void;
+  /** The directory of every country's centres. */
+  onCountry?: () => void;
   onSave?: (centre: Centre, on: boolean) => void;
   onDetails?: (centre: Centre) => void;
   onCompare?: (centres: readonly Centre[]) => void;
@@ -405,7 +407,9 @@ function Head({ page, live, phone }: Props & { phone?: boolean }) {
       </View>
       <View style={[s.panel, s.sitting]}>
         <View style={[s.line, s.wrap, s.shrink]}>
-          <Chip icon="pin" label={choice.country} />
+          <Tap label={`${choice.country}: see exam centres in every country`} onPress={() => live?.onCountry?.()}>
+            <Chip icon="pin" label={choice.country} />
+          </Tap>
           <Chip icon="layers" label={choice.board} />
           <Chip icon="cap" label={choice.year ? `${choice.exam} ${choice.year}` : choice.exam} />
         </View>

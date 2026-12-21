@@ -1,4 +1,4 @@
--- Sample School Network schools for local development and demos: the six
+-- Sample School Network schools for local development and demos: the eight
 -- illustrative schools from the app's design data. Running it again updates
 -- them in place. Never run against production (the command refuses).
 
@@ -39,7 +39,17 @@ INSERT INTO sample_schools VALUES
  '{STEM,ICT}', '{"Live classrooms","Digital library",Tutoring}',
  'Fully online classes with live teachers, recorded lessons and exam preparation from anywhere.',
  91, 'Maple-published', 3400, 2024, false, NULL, NULL, 600000, 900000,
- '{"Latest report card"}', '2026-06-01');
+ '{"Latest report card"}', '2026-06-01'),
+('savanna-heights', 'Savanna Heights School', 'Nairobi', 'Nairobi', '{KNEC}', '{Secondary}', 'Day & Boarding', 'Physical',
+ '{Sciences,Business}', '{"Science laboratories",Library,"Sports fields"}',
+ 'A Nairobi school registering external KCSE candidates, with modern laboratories and a full library.',
+ 88, 'school-published, verified by Maple', 890, 2006, false, '2026-11-01', '2027-01-15', NULL, NULL,
+ '{"Latest report card","Birth certificate"}', '2026-04-14'),
+('mikoko-bay', 'Mikoko Bay Secondary School', 'Dar es Salaam', 'Dar es Salaam', '{NECTA}', '{O-Level,A-Level}', 'Day', 'Physical',
+ '{Sciences,Arts}', '{"Science laboratories",Library,"Assembly hall"}',
+ 'A Dar es Salaam secondary school registering external candidates for the national examinations.',
+ 86, 'school-published, verified by Maple', 760, 2003, false, '2026-11-01', '2027-01-15', NULL, NULL,
+ '{"Latest report card","Birth certificate"}', '2026-04-20');
 
 -- The schools themselves, found again by slug on later runs.
 INSERT INTO institutions_institution (name, slug, primary_color, secondary_color, country_code, curriculum_track,
@@ -63,6 +73,14 @@ ON CONFLICT (school_id) DO UPDATE SET
   admissions_deadline = EXCLUDED.admissions_deadline, fee_min_ugx = EXCLUDED.fee_min_ugx, fee_max_ugx = EXCLUDED.fee_max_ugx,
   requirements = EXCLUDED.requirements, verified_at = EXCLUDED.verified_at, published_at = EXCLUDED.published_at, updated_at = now();
 
+-- Two of them are outside Uganda, under their own country's examination board.
+UPDATE institutions_institution i SET country_code = a.code
+FROM (VALUES ('savanna-heights', 'KE'), ('mikoko-bay', 'TZ')) AS a(slug, code)
+WHERE i.slug = 'network-' || a.slug;
+UPDATE network_profiles p SET country = a.country, pass_board = a.board, pass_exam = a.exam
+FROM (VALUES ('savanna-heights', 'Kenya', 'KNEC', 'KCSE'), ('mikoko-bay', 'Tanzania', 'NECTA', 'CSEE')) AS a(slug, country, board, exam)
+WHERE p.slug = a.slug;
+
 -- Every sample school uses the same application form as the app's design.
 UPDATE network_profiles SET
   apply_intake = 'Term 1, 2027',
@@ -73,12 +91,14 @@ WHERE slug IN (SELECT slug FROM sample_schools);
 
 -- Verified exam centres.
 INSERT INTO network_exam_centres (school_id, boards, exams, external, register_by, fee_ugx, verified_at)
-SELECT p.school_id, '{UNEB}', c.exams, c.external, '2027-02-28', c.fee, now()
-FROM (VALUES ('lakeview', '{UCE,UACE}'::text[], true, 220000::bigint),
-             ('greenhill', '{UCE}'::text[], true, 200000::bigint),
-             ('kigezi', '{UCE,UACE}'::text[], true, 210000::bigint)) AS c(slug, exams, external, fee)
+SELECT p.school_id, c.boards, c.exams, c.external, c.register_by, c.fee, now()
+FROM (VALUES ('lakeview', '{UNEB}'::text[], '{UCE,UACE}'::text[], true, '2027-02-28'::date, 220000::bigint),
+             ('greenhill', '{UNEB}'::text[], '{UCE}'::text[], true, '2027-02-28'::date, 200000::bigint),
+             ('kigezi', '{UNEB}'::text[], '{UCE,UACE}'::text[], true, '2027-02-28'::date, 210000::bigint),
+             ('savanna-heights', '{KNEC}'::text[], '{KCSE}'::text[], true, NULL::date, NULL::bigint),
+             ('mikoko-bay', '{NECTA}'::text[], '{CSEE}'::text[], true, NULL::date, NULL::bigint)) AS c(slug, boards, exams, external, register_by, fee)
 JOIN network_profiles p ON p.slug = c.slug
-ON CONFLICT (school_id) DO UPDATE SET exams = EXCLUDED.exams, external = EXCLUDED.external,
+ON CONFLICT (school_id) DO UPDATE SET boards = EXCLUDED.boards, exams = EXCLUDED.exams, external = EXCLUDED.external,
   register_by = EXCLUDED.register_by, fee_ugx = EXCLUDED.fee_ugx, verified_at = EXCLUDED.verified_at;
 
 -- Teaching vacancies, replaced on each run.

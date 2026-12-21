@@ -5908,6 +5908,21 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/national-exams/directory/:
+    get:
+      summary: The verified examination centres of every country that take external candidates, a country's centres together
+      responses:
+        "200":
+          description: The directory
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [year, centres]
+                properties:
+                  year: { type: integer, nullable: true, description: The nearest year an examination is open for registration }
+                  centres: { type: array, items: { $ref: "#/components/schemas/ExamDirectoryCentre" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/national-exams/centres/:
     get:
       summary: The verified examination centres that take external candidates for a sitting, with places left and the full fee (the board's fee plus the centre's approved charge)
@@ -20136,6 +20151,24 @@ components:
         distance_km: { type: number, nullable: true, description: "Straight line from the learner's district, when known" }
         score: { type: number, description: The school's discovery score out of 100 }
         saved: { type: boolean, description: Whether the learner saved the school }
+    ExamDirectoryCentre:
+      type: object
+      required: [school, slug, name, town, country, board, centre_number, photo, venue]
+      properties:
+        school: { type: integer, format: int64 }
+        slug: { type: string, description: Opens the school's prospectus }
+        name: { type: string }
+        town: { type: string }
+        country: { type: string }
+        board: { type: string, description: The examination board the centre registers with }
+        centre_number: { type: string, description: The board's centre number, empty until Maple records it }
+        photo: { type: string, nullable: true }
+        venue:
+          type: object
+          nullable: true
+          description: The centre's main sitting venue, null until recorded
+          required: [code, name, hall]
+          properties: { code: { type: string }, name: { type: string }, hall: { type: string } }
     ExamGuardianConsent:
       type: object
       description: A linked parent's consent to the application, which only they can give from their own account

@@ -66,6 +66,8 @@ export interface NavItem {
    * doesn't see it (School Connect, approved by Edwin 19 Dec 2026).
    */
   independentOnly?: boolean;
+  /** The item claims only its own page (and `also`), because another item owns pages under it. */
+  exact?: boolean;
 }
 
 /** What a teacher's roles at one school let them do there (the Go API's teacherscope capabilities). */
@@ -135,9 +137,10 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     // School Network: the shared network, on the API in every build (school discovery is inside it).
     { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
     { ...item('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
-    // School Connect for independent learners. Discover Schools and Saved Schools join it as their pages are built.
+    // School Connect for independent learners. Saved Schools joins it when its page is built.
     ...inGroup('Examinations & Schools', [
-      { ...item('exams-registration', 'National Exam Registration', '/learn/exams', 'clipboard'), short: 'Exams', also: ['/learn/exams/apply'], independentOnly: true },
+      { ...item('exams-registration', 'National Exam Registration', '/learn/exams', 'clipboard'), short: 'Exams', also: ['/learn/exams/apply', '/learn/exams/visit', '/learn/exams/pass', '/learn/exams/confirmed'], exact: true, independentOnly: true },
+      { ...item('discover-schools', 'Discover Schools', '/learn/exams/centres', 'pin'), short: 'Schools', also: ['/learn/exams/directory', '/learn/exams/compare', '/learn/exams/schools'], independentOnly: true },
       { ...item('my-applications', 'My Applications', '/learn/applications', 'folder'), short: 'Applications', independentOnly: true },
     ]),
     ...inGroup('More', [
@@ -330,7 +333,8 @@ export function fitPhoneTabs<T extends { href: unknown; label: string }>(designe
 export function activeKey(items: readonly NavItem[], pathname: string): string | undefined {
   if (pathname === '/') return items.find((i) => i.href === '/')?.key;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  return items.find((i) => i.href !== '/' && [i.href, ...(i.also ?? [])].some(under))?.key;
+  const claims = (i: NavItem) => (i.exact ? pathname === i.href : under(i.href)) || (i.also ?? []).some(under);
+  return items.find((i) => i.href !== '/' && claims(i))?.key;
 }
 
 /** The public pages (lib/public-previews, kept apart so the home page loads it without this file). */

@@ -138,6 +138,14 @@ export const Palette = {
   flagUgBlack: '#000000',
   flagUgYellow: '#FCDC04',
   flagUgRed: '#D90000',
+  // Kenya's and Tanzania's, for the International Exam Centre Directory.
+  flagKeBlack: '#000000',
+  flagKeRed: '#BB0000',
+  flagKeGreen: '#006600',
+  flagTzGreen: '#1EB53A',
+  flagTzYellow: '#FCD116',
+  flagTzBlack: '#000000',
+  flagTzBlue: '#00A3DD',
 } as const;
 
 /**

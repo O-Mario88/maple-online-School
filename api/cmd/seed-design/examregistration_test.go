@@ -13,6 +13,10 @@ const sampleExamRegistrationJSON = `{
       {"code": "U0422", "name": "Lakeview Annex", "kind": "annex", "hall": "Main Hall", "address": "Plot 22", "capacity": 1500}]},
     {"slug": "greenhill", "centreNumber": "U0387", "capacity": 420, "venues": []}
   ],
+  "centresAbroad": [
+    {"slug": "savanna-heights", "centreNumber": "12345678", "venues": [
+      {"code": "12345678", "name": "Savanna Heights School", "kind": "main", "hall": "Examination Hall B", "address": "Nairobi, Kenya", "capacity": 400}]}
+  ],
   "requirement": {"exam": "UCE", "year": 2027, "category": "private", "opensOn": "2026-11-01", "closesOn": "2027-02-28",
     "boardFeeUGX": 220000, "registrationFeeUGX": 50000, "centreChargeUGX": 20000},
   "home": {
@@ -35,6 +39,9 @@ func TestTheExamRegistrationSampleKeepsItsCentresVenuesApplicationAndSaves(t *te
 	}
 	if x.Learner.Name != "Ruth Nakimuli" || len(x.Centres) != 2 || x.Centres[0].Venues[1].Code != "U0422" {
 		t.Fatalf("the learner, centres and venues: %+v", x)
+	}
+	if len(x.CentresAbroad) != 1 || x.CentresAbroad[0].CentreNumber != "12345678" || x.CentresAbroad[0].Venues[0].Hall != "Examination Hall B" {
+		t.Errorf("the centres outside Uganda: %+v", x.CentresAbroad)
 	}
 	if x.Requirement.BoardFeeUGX != 220000 || x.Requirement.CentreChargeUGX != 20000 || x.Requirement.ClosesOn != "2027-02-28" {
 		t.Errorf("the sitting's fees and window: %+v", x.Requirement)
