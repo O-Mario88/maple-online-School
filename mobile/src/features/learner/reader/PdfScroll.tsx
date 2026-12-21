@@ -15,7 +15,7 @@ import { type Appearance, HIGHLIGHT_COLORS, type HighlightColor, type PageHighli
 import { lookupWord, MIN_SEARCH, type PageRect, pageAt, pagesNear, type ReadingSpot, scrollFor, searchPages, selectionBoxes, speechChunks } from './reader-view';
 
 /** A page takes this share of the column's width at 100%, so the book fills 85–95% of the screen once the side panels close. */
-export const PAGE_FILL = 0.92;
+export const PAGE_FILL = 0.95;
 const GAP = Space.md;
 const PAD = Space.lg;
 /** The reading line is reported once scrolling has settled this long. */
