@@ -325,6 +325,20 @@ Several frame endpoints fall back to sample values when a real account has none 
 
 ## F-018 · P2 · The visual regression baselines are from before the approved December designs
 
+> **Fixed 21 Dec 2026.** The 24 pictures in `e2e/visual.spec.ts-snapshots/` are recorded again from the sample build. Each new
+> one was compared by eye with the old one and shows the approved December design. All 24 picture tests and all 10
+> navigation tests pass.
+>
+> - The teacher's bar is now checked across six of the teacher menu's pages, and the learner's across five.
+> - "Messages opens a conversation" opens the teacher's Messages. A learner's list in the sample build is now empty, because
+>   their conversations come from their own records.
+> - The Command test measured the frame before `?as=command` had switched role, so it now waits for the switch. The real app
+>   never draws that first frame (traced in both builds).
+> - **For Edwin:** the teacher's Library, Attendance and Studio draw the top bar from their own approved designs. It is
+>   scaled, sits lower and lists other tabs than the bar on the other teacher pages, so it moves as a teacher goes between
+>   them. Making them one bar changes an approved design, so it is left as it is.
+> - **Not done:** the design-parity run is still separate from CI. It needs two web builds and a seeded API in one job.
+
 - **Run:** `npm run test:nav` on its own (`test-nav2.log`): 52 passed, 25 failed, 282 skipped.
 - **Visual failures:** 22 of them are `e2e/visual.spec.ts` screenshot comparisons, with 2–20% of pixels differing.
   - The baselines in `e2e/visual.spec.ts-snapshots/` were last updated on 7 Nov 2026 (f6a5e305).
@@ -340,6 +354,16 @@ Several frame endpoints fall back to sample values when a real account has none 
   - Make the parity run part of CI, against a seeded database.
 
 ## F-019 · P2 · Learner counts for one school disagree, and 33 enrolled learners aren't school members
+
+> **Fixed 21 Dec 2026.** In a new seed, school 1 has 50 learners enrolled and 50 active student members (17 before).
+>
+> - The seeder makes each learner in a class an active member of that class's school, and stops with an error if anyone is
+>   left out (`cmd/seed-design/class_members.go`).
+> - The app had the same gap in one place. Suspending a learner's school membership left them active in that school's
+>   classes. Their places now pause with the membership and come back with it. A class they had already left stays left, and
+>   other schools' classes aren't touched (`institutions/paused_places_integration_test.go`). Adding a learner to a class
+>   already required a membership.
+> - "Total Students" was dealt with under F-012.
 
 School 1, scratch database seeded by this branch:
 

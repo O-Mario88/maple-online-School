@@ -57,6 +57,8 @@ async function box(l: Locator): Promise<{ x: number; y: number; w: number; h: nu
 async function start(page: Page, url: string, frameItem: Locator): Promise<void> {
   await page.goto(url);
   await expect(shown(frameItem)).toBeVisible();
+  // `?as=` switches role just after the first frame, which draws the page as another role's.
+  await expect(page.getByText("This page isn't part of your account")).toHaveCount(0);
   await page.evaluate(() => {
     window.sameVisit = true;
     if (window.navProbe) Object.assign(window.navProbe, { frames: 0, dark: 0 });
@@ -133,18 +135,22 @@ test('a parent page the layout frames keeps what you typed when you come back to
   await expectSmooth(page);
 });
 
-test('the teacher top bar stays put between designed pages and Classes', async ({ page }) => {
+// Library, Attendance and Studio draw the bar in their own approved designs, so they aren't on this route.
+test('the teacher top bar and signed-in person stay put across the teacher pages', async ({ page }) => {
   const tab = (name: string) => page.getByRole('tab', { name, exact: true });
   const person = page.getByTestId('signed-in-person');
   const first = tab('Home');
-  await start(page, '/teach/studio?as=teacher', first);
+  await start(page, '/?as=teacher', first);
   const frame = await box(first);
   const who = (await shown(person).textContent()) ?? '';
 
   const route: readonly [string, string][] = [
-    ['Classes', '/learn/live'],
-    ['Studio', '/teach/studio'],
-    ['Classes', '/learn/live'],
+    ['Classes', '/teach/class-spaces'],
+    ['Assignments', '/teach/assignments'],
+    ['Messages', '/messages'],
+    ['Schedule', '/teach/calendar'],
+    ['Students', '/teach/learners'],
+    ['Home', '/'],
   ];
   for (const [item, path] of route) {
     await go(page, tab(item), path, first);
@@ -238,7 +244,7 @@ test.describe('on a phone', () => {
   });
 
   test('Messages opens a conversation on its own page, and a reply shows in it', async ({ page }) => {
-    await page.goto('/messages?as=learner');
+    await page.goto('/messages?as=teacher');
     await shown(page.getByRole('button', { name: /^Mary’s weekly progress/ })).click();
     await expect.poll(() => new URL(page.url()).pathname).toBe('/messages/1');
     const reply = shown(page.getByRole('textbox', { name: 'Reply' }));
