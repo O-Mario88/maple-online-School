@@ -78,6 +78,14 @@ func TestTeacherGradingIndependentFlow(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("PUT grade = %d %v", code, saved)
 	}
+	// Audit finding F-016: the learner is told, and the note opens the marked work.
+	var title, body, link string
+	if err := w.Pool.QueryRow(ctx, `SELECT title, body, link FROM inbox_notifications WHERE user_id = $1`, student).Scan(&title, &body, &link); err != nil {
+		t.Fatalf("the learner's note about the mark: %v", err)
+	}
+	if want := "/learn/assignments/" + strconv.FormatInt(assignmentID, 10) + "/feedback"; body != "You got 88 out of 100." || link != want || title != "Marked: Quadratic Equations – Problem Set 2" {
+		t.Errorf("the learner's note = %q %q %q", title, body, link)
+	}
 	var outboxType, outboxStatus string
 	if err := w.Pool.QueryRow(ctx, `
 		SELECT event_type, status FROM analytics_processing_events WHERE event_id = $1`,

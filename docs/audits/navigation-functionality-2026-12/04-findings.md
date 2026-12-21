@@ -307,6 +307,11 @@ Several frame endpoints fall back to sample values when a real account has none 
 
 ## F-016 · P2 · Learners and parents aren't notified when work is set or marked
 
+> **Fixed 21 Dec 2026.** Publishing work tells each learner it reaches, once, and each of their approved parents. Marking it
+> tells the learner and those parents the mark; saving the same mark again tells nobody, and a changed mark says so. Work
+> Maple marks as it is handed in tells the parents only. The learner's note opens the work or its result, and the parent's
+> opens Academics on that child. Drafts, and parents the school hasn't approved, get nothing (`api/internal/worknotes`).
+
 - **Workflow 8.4:**
   - After a learner submitted and the teacher marked work 169 (score 8, with feedback), the learner's `inbox/summary` stayed at 2 unread.
   - Neither `api/internal/learning` (publishing) nor teacher grading calls `inbox.Notify`.

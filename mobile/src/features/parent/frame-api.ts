@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useGlobalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useCurrentChild } from '@/features/portal/PortalFrame';
@@ -8,7 +9,7 @@ import { mockApi } from '@/lib/mock';
 import { PARENT_SIDEBAR_SCOPE, saveContextSidebar, type SidebarNavigationPayload } from '@/lib/navigation-prefs-api';
 import { usePortal } from '@/lib/portal-context';
 
-import { type ApiParentFrame, childLearner, childSync, type ParentFrame, parentFrame } from './frame-data';
+import { type ApiParentFrame, childLearner, childSync, linkedChild, type ParentFrame, parentFrame } from './frame-data';
 import { PARENT_MENU_KEY, useParentMenu } from './parent-menu';
 
 export const PARENT_FRAME_KEY = ['family', 'frame'] as const;
@@ -46,12 +47,13 @@ export function useChosenChildLearner(): { learner: number | undefined; waiting:
 /**
  * Keeps the child chosen in the parent top bar across devices (the parent menu's saved state, checked by the API):
  * a parent opens on the child they last chose while that child is still theirs, and each new pick is saved. A pick
- * that loses to another device takes the state the server confirms. Real builds only; mounted once by the shell.
+ * that loses to another device takes the state the server confirms. A link about one child (?learner=…, as
+ * notifications carry) opens on that child instead. Real builds only; mounted once by the shell.
  */
 export function useSavedChild(enabled: boolean): void {
   const live = enabled && !mockApi();
   const client = useQueryClient();
-  const { data } = useParentMenu(live);
+  const { data, isError } = useParentMenu(live);
   const [current, setCurrent] = useCurrentChild();
   const lastSeen = useRef<string | null>(null);
   useEffect(() => {
@@ -72,6 +74,17 @@ export function useSavedChild(enabled: boolean): void {
       // A failed save leaves the pick on this device; the next pick or visit tries again.
       .catch(() => undefined);
   }, [live, data, current, setCurrent, client]);
+
+  const { learner } = useGlobalSearchParams<{ learner?: string }>();
+  const linked = linkedChild(useParentFrame(live), learner);
+  const opened = useRef<string | null>(null);
+  // After the effect above, so the link wins over the restored choice; once per link, so the parent can switch away.
+  useEffect(() => {
+    if (!learner) opened.current = null;
+    if (!linked || (!data && !isError) || opened.current === linked) return;
+    opened.current = linked;
+    setCurrent(linked);
+  }, [learner, linked, data, isError, setCurrent]);
 }
 
 /** The parent menu's counts (messages, the chosen child's assignments) from the API; undefined until read, or on failure. */

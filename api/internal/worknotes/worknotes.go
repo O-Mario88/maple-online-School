@@ -1,0 +1,103 @@
+// Package worknotes tells learners and their parents about school work: when a teacher sets it and when it is marked.
+// Each note opens the work. The callers add them inside the transaction that sets or marks the work.
+package worknotes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+const (
+	markKind       = "grade"
+	// The learner's account follows: a parent of several children lands on the child the note is about.
+	parentWorkLink = "/family/academics?tab=assignments&learner="
+	parentMarkLink = "/family/academics?tab=grades&learner="
+)
+
+// eastAfrica is the clock the app's teachers set due times by.
+var eastAfrica = time.FixedZone("EAT", 3*60*60)
+
+func workLink(assessment int64) string {
+	return "/learn/assignments/" + strconv.FormatInt(assessment, 10)
+}
+
+// Set tells every learner the published work reaches, and their approved parents, that it is there to do.
+func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
+	d, err := q.WorkSetDetails(ctx, assessment)
+	if err != nil {
+		return fmt.Errorf("worknotes: read the work: %w", err)
+	}
+	body := "Your teacher set this work."
+	if d.Teacher != "" {
+		body = d.Teacher + " set this work."
+	}
+	if d.DueAt.Valid {
+		body += " Hand it in by " + d.DueAt.Time.In(eastAfrica).Format("Mon 2 Jan, 3:04 PM") + "."
+	}
+	if err := q.AddWorkSetNotifications(ctx, dbgen.AddWorkSetNotificationsParams{
+		AssessmentID: assessment, Work: d.Title, Body: body, LearnerLink: workLink(assessment), ParentLink: parentWorkLink,
+	}); err != nil {
+		return fmt.Errorf("worknotes: tell the learners: %w", err)
+	}
+	return nil
+}
+
+// MarkBefore is the mark a submission already has, nil when a teacher hasn't marked it. Read it before saving a mark.
+func MarkBefore(ctx context.Context, q *dbgen.Queries, submission int64) (*float64, error) {
+	score, err := q.SubmissionMark(ctx, submission)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("worknotes: read the mark: %w", err)
+	}
+	return &score, nil
+}
+
+// Marked tells the learner and their approved parents the mark. Saving the same mark again tells nobody.
+func Marked(ctx context.Context, q *dbgen.Queries, submission int64, before *float64, score float64) error {
+	if before != nil && *before == score {
+		return nil
+	}
+	d, err := q.MarkedWorkDetails(ctx, submission)
+	if err != nil {
+		return fmt.Errorf("worknotes: read the marked work: %w", err)
+	}
+	got := " got " + figure(score) + " out of " + figure(d.MaxScore) + "."
+	learner, parent := "Marked: "+d.Title, d.Learner+"'s work is marked: "+d.Title
+	if before != nil {
+		learner, parent = "Mark changed: "+d.Title, d.Learner+"'s mark changed: "+d.Title
+	}
+	if err := inbox.Notify(ctx, q, d.StudentID, inbox.Note{
+		Kind: markKind, Title: learner, Body: "You" + got, Link: workLink(d.AssessmentID) + "/feedback",
+	}); err != nil {
+		return err
+	}
+	return inbox.NotifyParents(ctx, q, d.StudentID, inbox.Note{Kind: markKind, Title: parent, Body: d.Learner + got, Link: parentMarkLink + strconv.FormatInt(d.StudentID, 10)})
+}
+
+// MarkedAtOnce tells the parents alone about work Maple marked as it was handed in: the learner sees that mark on the page.
+func MarkedAtOnce(ctx context.Context, q *dbgen.Queries, submission int64, score float64) error {
+	d, err := q.MarkedWorkDetails(ctx, submission)
+	if err != nil {
+		return fmt.Errorf("worknotes: read the marked work: %w", err)
+	}
+	return inbox.NotifyParents(ctx, q, d.StudentID, inbox.Note{
+		Kind: markKind, Title: d.Learner + "'s work is marked: " + d.Title,
+		Body: d.Learner + " got " + figure(score) + " out of " + figure(d.MaxScore) + ".", Link: parentMarkLink + strconv.FormatInt(d.StudentID, 10),
+	})
+}
+
+// figure writes a mark as people do: 8, or 7.5.
+func figure(v float64) string {
+	return strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64)
+}

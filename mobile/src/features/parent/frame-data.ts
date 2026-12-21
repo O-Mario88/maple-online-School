@@ -41,6 +41,11 @@ export function childLearner(frame: Pick<ParentFrame, 'learners'> | undefined, c
   return (learners.find((l) => l.key === current) ?? learners[0])?.learner;
 }
 
+/** The parent's child a link names by learner account (?learner=41); undefined when it names none of theirs. */
+export function linkedChild(frame: Pick<ParentFrame, 'learners'> | undefined, learner: string | undefined): string | undefined {
+  return frame?.learners.find((l) => String(l.learner) === learner)?.key;
+}
+
 /**
  * One step of keeping the chosen child across devices, given the child last seen (null until the saved menu is
  * first read), the child chosen now and the child the server last confirmed (undefined until known, or with no

@@ -28,6 +28,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 const (
@@ -390,6 +391,10 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 	var saved SavedGradeResponse
 	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		tq := dbgen.New(tx)
+		before, err := worknotes.MarkBefore(ctx, tq, subID)
+		if err != nil {
+			return err
+		}
 		row, err := tq.UpsertTeacherGradeRecord(ctx, dbgen.UpsertTeacherGradeRecordParams{
 			SubmissionID:    subID,
 			Score:           numScore,
@@ -452,7 +457,7 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 			QuickComments: in.QuickComments,
 			GradedAt:      row.GradedAt.Time,
 		}
-		return nil
+		return worknotes.Marked(ctx, tq, subID, before, float64(in.Score))
 	})
 	if err != nil {
 		failed(w, err)
