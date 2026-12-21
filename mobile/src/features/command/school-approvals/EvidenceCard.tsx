@@ -1,4 +1,4 @@
-/** Centre verification's evidence (mockup 19): one file at a time to look at closely, and all of them on a full screen. */
+/** School approvals' evidence (mockup 19): one file at a time to look at closely, and all of them on a full screen. */
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,7 +11,7 @@ import { Overlay } from '@/constants/palette';
 import { PdfPages } from '@/features/learner/reader/PdfPages';
 import { Card, Pill } from '@/features/portal/PortalParts';
 
-import type { Badge as BadgeInput, Evidence } from './centreVerification';
+import type { Badge as BadgeInput, Evidence } from './schoolApprovals';
 
 const ZOOMS = [1, 1.5, 2, 3] as const;
 const FILE_ICON = { picture: 'image', pdf: 'doc', file: 'folder' } as const;
@@ -50,7 +50,7 @@ function Page({ e, zoom, live }: { e: Evidence; zoom: number; live?: EvidenceLiv
   const [broken, setBroken] = useState(false);
   // Phones hand a PDF to their own viewer; a file of another kind is only ever opened outside.
   const drawn = e.kind === 'picture' || (e.kind === 'pdf' && Platform.OS === 'web');
-  const file = useQuery({ queryKey: ['command', 'centre-verification', 'file', e.url], queryFn: () => live?.fetch(e) ?? '', enabled: !!live && !!e.url && drawn, staleTime: Infinity });
+  const file = useQuery({ queryKey: ['command', 'school-approvals', 'file', e.url], queryFn: () => live?.fetch(e) ?? '', enabled: !!live && !!e.url && drawn, staleTime: Infinity });
   const source = e.picture ?? (file.data ? { uri: file.data } : undefined);
   if (!drawn || broken || (!live && !e.picture)) return <CannotDraw e={e} live={live} />;
   if (file.isError)

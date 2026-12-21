@@ -1,14 +1,13 @@
-package centrecheck
+package schoolapproval
 
-// Maple Command's Centre verification (Edwin's mockup 19): Maple alone verifies a centre, a year's results and a
-// school's public profile, each on what the school sent, and a school hears what to put right.
+// Maple Command's School approvals (Edwin's mockup 19): Maple alone verifies a year's results and a school's public
+// profile, each on what the school sent, and a school hears what to put right.
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -19,12 +18,9 @@ import (
 )
 
 const (
-	base  = "/api/v1/command/centre-verification/"
+	base  = "/api/v1/command/school-approvals/"
 	about = "A day and boarding school by the lake, known for the sciences, sport and looking after its learners."
 )
-
-// year is a sitting no other test uses.
-const year = 2093
 
 type world struct {
 	*testkit.World
@@ -47,14 +43,12 @@ func setup(t *testing.T) world {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		for _, q := range []string{
-			`DELETE FROM exam_centre_submissions WHERE school_id = $1`, `DELETE FROM exam_centre_documents WHERE school_id = $1`,
-			`DELETE FROM exam_centre_visits WHERE school_id = $1`, `DELETE FROM network_result_submissions WHERE school_id = $1`,
+			`DELETE FROM network_result_submissions WHERE school_id = $1`,
 			`DELETE FROM network_profiles WHERE school_id = $1`} {
 			if _, err := w.Pool.Exec(ctx, q, s.school); err != nil {
 				t.Errorf("clean up: %v", err)
 			}
 		}
-		_, _ = w.Pool.Exec(ctx, `DELETE FROM national_exam_requirements WHERE exam_year = $1`, year)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM site_assets WHERE key IN (SELECT 'school-media/'||id FROM media_files WHERE owner_id = $1)`, s.registrar)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM media_files WHERE owner_id = $1`, s.registrar)
 	})
@@ -93,30 +87,6 @@ func (s world) file(t *testing.T, kind string, data []byte) string {
 	return id
 }
 
-// centre is the school's centre as it sent it for the sitting: its venues, one document and a proposed inspection.
-func (s world) centre(t *testing.T) (submission, document int64) {
-	t.Helper()
-	s.exec(t, `INSERT INTO network_exam_centres (school_id, boards, exams, external) VALUES ($1, '{UNEB}', '{UCE}', true)`, s.school)
-	s.exec(t, `INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version, opens_on, closes_on, exams_start_on, board_fee_ugx, source_url, verified_on, verified_by, centre_documents)
-		VALUES ('UCE', $1, 'private', 1, '2093-01-01', '2093-02-28', '2093-05-10', 1000, 'https://example.org', '2026-12-01', $2, '[{"key":"certificate","label":"Centre registration certificate","required":true}]')
-		ON CONFLICT DO NOTHING`, year, s.admin)
-	s.exec(t, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall) VALUES ($1, $2, 'Lakeside High', 'main', 'Hall'), ($1, $3, 'Lakeside Annex', 'annex', 'Block B')`, s.school, s.number, s.number+"A")
-	return s.send(t)
-}
-
-func (s world) send(t *testing.T) (submission, document int64) {
-	t.Helper()
-	blob := fmt.Sprintf("exam-centres/%d/%s", s.school, strings.ReplaceAll(t.Name(), "/", "-"))
-	if err := s.blobs.Put(t.Context(), blob, []byte("%PDF-1.4 certificate")); err != nil {
-		t.Fatal(err)
-	}
-	document = s.number1(t, `INSERT INTO exam_centre_documents (school_id, exam_code, exam_year, doc_key, file_name, mime_type, size_bytes, blob_key, uploaded_by)
-		VALUES ($1, 'UCE', $2, 'certificate', 'certificate.pdf', 'application/pdf', 20, $3, $4) RETURNING id`, s.school, year, blob, s.registrar)
-	s.exec(t, `INSERT INTO exam_centre_visits (school_id, exam_code, exam_year, kind, starts_at, proposed_by) VALUES ($1, 'UCE', $2, 'inspection', now() + interval '20 days', $3)`, s.school, year, s.registrar)
-	submission = s.number1(t, `INSERT INTO exam_centre_submissions (school_id, exam_code, exam_year, submitted_by) VALUES ($1, 'UCE', $2, $3) RETURNING id`, s.school, year, s.registrar)
-	return submission, document
-}
-
 func (s world) page(t *testing.T) map[string]any {
 	t.Helper()
 	code, res := s.Call(s.admin, http.MethodGet, base, nil)
@@ -147,125 +117,9 @@ func TestOnlyMaplesAdminsVerify(t *testing.T) {
 	if code, _ := s.Call(s.registrar, http.MethodGet, base, nil); code != http.StatusForbidden {
 		t.Errorf("a registrar reads the queue: %d", code)
 	}
-	id, _ := s.centre(t)
-	if code, _ := s.Call(s.registrar, http.MethodPost, fmt.Sprintf(base+"centres/%d/approve/", id), nil); code != http.StatusForbidden {
-		t.Errorf("a school verifies itself: %d", code)
-	}
-}
-
-func TestACentreIsApprovedOnceItsCertificateIsChecked(t *testing.T) {
-	s := setup(t)
-	id, doc := s.centre(t)
-	item := s.waiting(t, "centres")
-	if item == nil {
-		t.Fatal("the centre isn't waiting")
-	}
-	if item["centre_number"] != s.number || item["exam"] != "UCE" || item["checked"] != nil || len(item["venues"].([]any)) != 2 ||
-		item["school"].(map[string]any)["phone"] != "+256700000001" || item["sent"].(map[string]any)["role"] != "registrar" {
-		t.Errorf("what the school sent: %v", item)
-	}
-	req := httptest.NewRequest(http.MethodGet, item["documents"].([]any)[0].(map[string]any)["url"].(string), nil)
-	if code, body := s.Raw(s.admin, req); code != http.StatusOK || body != "%PDF-1.4 certificate" {
-		t.Errorf("the certificate opens for Maple: %d %q", code, body)
-	}
-	at := func(action string) string { return fmt.Sprintf("centres/%d/%s/", id, action) }
-	if code, res := s.post(at("approve"), nil); code != http.StatusConflict {
-		t.Errorf("approved before anyone read the certificate: %d %v", code, res)
-	}
-	check := func(ref, from, until string) int {
-		code, _ := s.post(at("check"), map[string]any{"board_ref": ref, "valid_from": from, "valid_until": until})
-		return code
-	}
-	if code := check("", "2092-02-01", "2094-01-31"); code != http.StatusBadRequest {
-		t.Errorf("no reference: %d", code)
-	}
-	if code := check("UNEB-1", "2092-02-01", "2093-04-30"); code != http.StatusConflict {
-		t.Errorf("a certificate that ends before the papers start: %d", code)
-	}
-	if code := check("UNEB-1", "2093-06-01", "2094-04-30"); code != http.StatusConflict {
-		t.Errorf("a certificate that starts after the papers: %d", code)
-	}
-	if code := check("UNEB-1", "2092-02-01", "2094-01-31"); code != http.StatusOK {
-		t.Fatalf("the check: %d", code)
-	}
-	item = s.waiting(t, "centres")
-	if c, _ := item["certificate"].(map[string]any); c["ref"] != "UNEB-1" || item["checked"] == nil || item["documents"].([]any)[0].(map[string]any)["status"] != "accepted" {
-		t.Errorf("what the check found: %v", item)
-	}
-	if n := s.number1(t, `SELECT count(*) FROM network_exam_centres WHERE school_id = $1 AND verified_at IS NOT NULL`, s.school); n != 0 {
-		t.Error("the check alone verified the centre")
-	}
-	if code, res := s.post(at("approve"), nil); code != http.StatusOK {
-		t.Fatalf("approve: %d %v", code, res)
-	}
-	if n := s.number1(t, `SELECT count(*) FROM network_exam_centres c WHERE school_id = $1 AND verified_at IS NOT NULL AND verified_by = $2 AND centre_number = $3
-		AND valid_until = '2094-01-31' AND (SELECT count(*) FROM exam_sitting_centres v WHERE v.school_id = c.school_id AND v.verified_by = $2) = 2`, s.school, s.admin, s.number); n != 1 {
-		t.Error("the centre, its number and both venues are verified by the person who approved")
-	}
-	if s.waiting(t, "centres") != nil {
-		t.Error("a decided centre still waits")
-	}
-	if code, _ := s.post(at("approve"), nil); code != http.StatusConflict {
-		t.Errorf("decided twice: %d", code)
-	}
-	if n := s.Notes(s.registrar, noteKind); n != 1 {
-		t.Errorf("the school hears once: %d", n)
-	}
-	if n := s.number1(t, `SELECT count(*) FROM exam_centre_documents WHERE id = $1 AND reviewed_by = $2`, doc, s.admin); n != 1 {
-		t.Error("who read the document is on record")
-	}
-}
-
-func TestAVenueAddedAfterSendingIsNotVerifiedWithIt(t *testing.T) {
-	s := setup(t)
-	id, doc := s.centre(t)
-	url := fmt.Sprintf(base+"centres/%d/documents/%d/file/", id, doc)
-	s.exec(t, `INSERT INTO exam_sitting_centres (school_id, code, name, kind) VALUES ($1, $2, 'Lakeside New Block', 'annex')`, s.school, s.number+"B")
-	if got := s.waiting(t, "centres")["venues"].([]any); len(got) != 2 {
-		t.Errorf("the reviewer reads what was sent: %v", got)
-	}
-	if code, res := s.post(fmt.Sprintf("centres/%d/check/", id), map[string]any{"board_ref": "UNEB-1", "valid_from": "2092-02-01", "valid_until": "2094-01-31"}); code != http.StatusOK {
-		t.Fatalf("the check: %d %v", code, res)
-	}
-	if code, res := s.post(fmt.Sprintf("centres/%d/approve/", id), nil); code != http.StatusOK {
-		t.Fatalf("approve: %d %v", code, res)
-	}
-	if n := s.number1(t, `SELECT count(*) FROM exam_sitting_centres WHERE school_id = $1 AND verified_at IS NULL AND code = $2`, s.school, s.number+"B"); n != 1 {
-		t.Error("a venue nobody at Maple read about is verified")
-	}
-	if code, _ := s.Raw(s.admin, httptest.NewRequest(http.MethodGet, url, nil)); code != http.StatusNotFound {
-		t.Errorf("a decided centre's document still opens from the queue: %d", code)
-	}
-}
-
-func TestACorrectionNamesWhatToReplace(t *testing.T) {
-	s := setup(t)
-	id, doc := s.centre(t)
-	path := fmt.Sprintf("centres/%d/return/", id)
-	if code, _ := s.post(path, map[string]any{"note": " "}); code != http.StatusBadRequest {
-		t.Errorf("without saying what to put right: %d", code)
-	}
-	if code, _ := s.post(path, map[string]any{"note": "Send the certificate again.", "documents": []int64{doc + 9999}}); code != http.StatusBadRequest {
-		t.Errorf("a document that isn't the centre's: %d", code)
-	}
-	if code, res := s.post(path, map[string]any{"note": "The certificate can't be read.", "documents": []int64{doc}}); code != http.StatusOK {
-		t.Fatalf("return: %d %v", code, res)
-	}
-	if n := s.number1(t, `SELECT count(*) FROM exam_centre_documents WHERE id = $1 AND status = 'rejected' AND review_note = 'The certificate can''t be read.'`, doc); n != 1 {
-		t.Error("the document to replace is marked with why")
-	}
-	if n := s.number1(t, `SELECT count(*) FROM exam_centre_submissions WHERE id = $1 AND status = 'returned' AND decided_by = $2`, id, s.admin); n != 1 {
-		t.Error("the submission is returned")
-	}
-	if s.Notes(s.registrar, noteKind) != 1 {
-		t.Error("the school hears")
-	}
-	s.exec(t, `UPDATE exam_centre_documents SET status = 'replaced' WHERE id = $1`, doc)
-	s.exec(t, `DELETE FROM exam_centre_visits WHERE school_id = $1`, s.school)
-	s.number1(t, `INSERT INTO exam_centre_submissions (school_id, exam_code, exam_year, submitted_by) VALUES ($1, 'UCE', $2, $3) RETURNING id`, s.school, year, s.registrar)
-	rounds := s.waiting(t, "centres")["rounds"].([]any)
-	if len(rounds) != 1 || rounds[0].(map[string]any)["note"] != "The certificate can't be read." {
-		t.Errorf("what was asked before: %v", rounds)
+	id := s.results(t, "UCE", 2025, 91)
+	if code, _ := s.Call(s.registrar, http.MethodPost, fmt.Sprintf(base+"results/%d/approve/", id), nil); code != http.StatusForbidden {
+		t.Errorf("a school approves its own results: %d", code)
 	}
 }
 

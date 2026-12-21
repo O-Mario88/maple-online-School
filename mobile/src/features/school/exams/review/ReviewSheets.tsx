@@ -105,6 +105,9 @@ export interface Invitation {
 
 const some = (n: number) => n.toLocaleString('en-US');
 
+/** "418 of 1,200", or that the centre has set no limit for the sitting. */
+const placesLeft = ({ left, capacity }: CandidatePage['places']) => (left === null || capacity === null ? 'No limit set' : `${some(left)} of ${some(capacity)}`);
+
 /** Accepts the application at the school, so the candidate can book a visit; a full centre offers its waiting list. */
 export function InviteSheet({ c, ...on }: SheetProps<Invitation> & { c: CandidatePage }) {
   const { problem, save } = useSave(on);
@@ -118,7 +121,7 @@ export function InviteSheet({ c, ...on }: SheetProps<Invitation> & { c: Candidat
       <Facts
         title="Your centre"
         facts={[
-          { label: 'Places left', value: `${some(c.places.left)} of ${some(c.places.capacity)}` },
+          { label: 'Places left', value: placesLeft(c.places) },
           { label: 'Visit times open', value: some(c.places.openVisits) },
         ]}
       />

@@ -43,7 +43,7 @@ export const schoolProfile: SchoolProfileDesign = {
   admissions: { opens: '15 Oct 2026', deadline: '20 Dec 2026', feeMin: '1,400,000', feeMax: '1,900,000', requirements: ['UCE results slip', 'Latest report card', 'Birth certificate'] },
   facilities: ['Robotics lab', 'Computer labs', 'Science laboratories', 'Library', 'Boarding houses', 'Sports field'],
   gallery: [photos.schoolNetwork.campus.riverside, photos.schoolNetwork.campus.lakeview, photos.schoolHub.stem[0], photos.schoolHub.campaigns[1]],
-  exams: { centre: true, boards: ['UNEB'], exams: ['UCE', 'UACE'], external: false },
+  exams: { centre: true, boards: ['UNEB'], exams: ['UCE', 'UACE'], external: false, centreNumber: 'U0405' },
   contact: { phone: '+256 414 320 112', email: 'admissions@riverside.example', website: 'riverside.maple.school' },
   preview: {
     photo: photos.schoolNetwork.campus.riverside,

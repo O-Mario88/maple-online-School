@@ -44,6 +44,8 @@ export interface Centre {
   readonly number: string;
   readonly photo?: Pic;
   readonly seats: string;
+  /** "420 seats", or empty when the centre has set no limit. */
+  readonly seatsLine: string;
   readonly fee: string;
   readonly feeUGX: number | null;
   readonly availability: Availability;
@@ -135,7 +137,8 @@ function adaptCentre(c: InputCentre, origin: string): Centre {
     district: c.district,
     number: c.centre_number,
     photo: picture(c.photo, origin),
-    seats: c.capacity.toLocaleString('en-US'),
+    seatsLine: c.capacity === null ? '' : `${c.capacity.toLocaleString('en-US')} seats`,
+    seats: c.capacity === null ? 'No limit set' : c.capacity.toLocaleString('en-US'),
     fee: c.total_fee_ugx === null ? 'Not set yet' : ugx(c.total_fee_ugx),
     feeUGX: c.total_fee_ugx,
     availability: c.availability,

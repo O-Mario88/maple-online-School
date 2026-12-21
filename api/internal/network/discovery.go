@@ -106,7 +106,7 @@ const evidenceSelect = `
 	                    + cos(radians(x.lat::float8)) * cos(radians(y.lat::float8)) * power(sin(radians((y.lng - x.lng)::float8) / 2), 2)))
 	                  FROM network_district_centres x, network_district_centres y
 	                  WHERE lower(x.district) = lower(p.district) AND lower(y.district) = lower($1)) END,
-	       COALESCE(ec.verified_at IS NOT NULL AND ec.external, false), COALESCE(ec.exams, '{}'), COALESCE(ec.centre_number, ''),
+	       COALESCE(is_exam_centre(p.school_id) AND ec.external, false), COALESCE(ec.exams, '{}'), COALESCE(ec.centre_number, ''),
 	       p.sports, COALESCE(p.gallery[1], ''),
 	       ARRAY(SELECT n.title FROM network_projects n WHERE n.school_id = p.school_id AND n.published_at IS NOT NULL
 	             ORDER BY n.position, n.id LIMIT 3)
@@ -222,7 +222,7 @@ func (d *Discovery) discover(w http.ResponseWriter, r *http.Request) {
 		{"district", " AND lower(p.district) = lower($%d)"},
 		{"level", " AND $%d = ANY(p.levels)"},
 		{"curriculum", " AND $%d = ANY(p.curricula)"},
-		{"exam", " AND ec.verified_at IS NOT NULL AND ec.external AND upper($%d) = ANY(ec.exams)"},
+		{"exam", " AND is_exam_centre(p.school_id) AND ec.external AND upper($%d) = ANY(ec.exams)"},
 	} {
 		v := strings.TrimSpace(q.Get(f.param))
 		if v == "" {

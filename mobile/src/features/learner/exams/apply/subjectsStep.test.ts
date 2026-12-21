@@ -78,6 +78,13 @@ describe('the Subjects step', () => {
     ]);
   });
 
+  it('says nothing of practicals while the centre has not said which it runs', () => {
+    const page = adaptSubjectsStep({ ...input, core: input.core.map((x) => ({ ...x, practical: '' as const })), electives: input.electives.map((x) => ({ ...x, practical: '' as const })) });
+    const sum = subjectsSummary(page, ['ENG', 'BIO', 'ICT']);
+    expect(sum.eligible).toBe(true);
+    expect(sum.checks.some((c) => c.text.includes('ractical'))).toBe(false);
+  });
+
   it('says which rule a choice breaks', () => {
     const page = adaptSubjectsStep(input);
     const many = subjectsSummary(page, ['ENG', 'BIO', 'ICT', 'ENT', 'FRE']);

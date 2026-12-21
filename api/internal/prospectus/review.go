@@ -15,7 +15,7 @@ import (
 )
 
 // Maple's side of the prospectus: what a school sent beside what its profile shows, and putting an approved one on the
-// profile. Maple Command's Centre verification (internal/centrecheck) decides, and tells the school.
+// profile. Maple Command's School approvals (internal/schoolapproval) decides, and tells the school.
 
 // keptPictures is where the site keeps a school's own pictures once Maple has approved them.
 const keptPictures = "school-media/"

@@ -18,8 +18,6 @@ import (
 
 const (
 	maxSlotPlaces = 500
-	maxRooms      = 500
-	maxRoomSeats  = 1000
 	maxEvidence   = 100
 	maxNote       = 1000
 )
@@ -28,10 +26,12 @@ var evidenceKinds = []string{"index_number", "registration_receipt", "board_lett
 
 func admissionsRoles() []string { return roles.Admissions }
 
-// verifiedCentre is whether Maple verified the school as an examination centre; a school can't award itself that.
-func verifiedCentre(ctx context.Context, db pgx.Tx, school int64) (bool, error) {
+const notCentre = "Your school isn't an examination centre on Maple yet. Add its centre number in School Onboarding; Maple verifies the school."
+
+// isCentre is whether the school gave its centre number and Maple verified the school.
+func isCentre(ctx context.Context, db pgx.Tx, school int64) (bool, error) {
 	var ok bool
-	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM network_exam_centres WHERE school_id = $1 AND verified_at IS NOT NULL)`, school).Scan(&ok)
+	err := db.QueryRow(ctx, `SELECT is_exam_centre($1)`, school).Scan(&ok)
 	return ok, err
 }
 
@@ -44,9 +44,6 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		Capacity        int    `json:"capacity"`
 		CentreChargeUGX int64  `json:"centre_charge_ugx"`
 		RegisterBy      string `json:"register_by"`
-		// Rooms and RoomCapacity make the places, when the school gives them.
-		Rooms        *int `json:"rooms"`
-		RoomCapacity *int `json:"room_capacity"`
 		// PracticalSubjects are the practicals the centre can run for the sitting, by curriculum code.
 		PracticalSubjects []string `json:"practical_subjects"`
 	}
@@ -54,13 +51,6 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Exam = strings.ToUpper(in.Exam)
-	if (in.Rooms == nil) != (in.RoomCapacity == nil) || (in.Rooms != nil && (*in.Rooms < 1 || *in.Rooms > maxRooms || *in.RoomCapacity < 1 || *in.RoomCapacity > maxRoomSeats)) {
-		fail(w, r, bad("Give the number of rooms and how many candidates each seats."))
-		return
-	}
-	if in.Rooms != nil {
-		in.Capacity = *in.Rooms * *in.RoomCapacity
-	}
 	if in.Capacity < 0 || in.CentreChargeUGX < 0 || in.Year < 2020 || in.Year > 2100 {
 		fail(w, r, bad("Give the sitting, a number of places and the centre's charge."))
 		return
@@ -73,30 +63,30 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		verified, err := verifiedCentre(ctx, tx, school)
+		centre, err := isCentre(ctx, tx, school)
 		if err != nil {
 			return fmt.Errorf("centre: %w", err)
 		}
-		if !verified {
-			return conflict("Maple hasn't verified your school as an examination centre yet.")
+		if !centre {
+			return conflict(notCentre)
 		}
 		var offered bool
 		if err := tx.QueryRow(ctx, `SELECT $2 = ANY(exams) FROM network_exam_centres WHERE school_id = $1`, school, in.Exam).Scan(&offered); err != nil {
 			return fmt.Errorf("exams: %w", err)
 		}
 		if !offered {
-			return conflict("Your centre isn't verified for that examination.")
+			return conflict("Your centre doesn't hold that examination.")
 		}
 		if err := placesHeld(ctx, tx, school, in.Exam, in.Year, in.Capacity); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
-			    updated_by, practical_subjects, rooms, room_capacity)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			    updated_by, practical_subjects)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity,
 			    centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by,
-			    practical_subjects = EXCLUDED.practical_subjects, rooms = EXCLUDED.rooms, room_capacity = EXCLUDED.room_capacity, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-			school, in.Exam, in.Year, in.Capacity, in.CentreChargeUGX, optDate(in.RegisterBy), u.ID, subjectCodes(in.PracticalSubjects), in.Rooms, in.RoomCapacity)
+			    practical_subjects = EXCLUDED.practical_subjects, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+			school, in.Exam, in.Year, in.Capacity, in.CentreChargeUGX, optDate(in.RegisterBy), u.ID, subjectCodes(in.PracticalSubjects))
 		return err
 	})
 	if err != nil {
@@ -122,17 +112,17 @@ func placesHeld(ctx context.Context, tx pgx.Tx, school int64, exam string, year,
 	return nil
 }
 
-// centre is the school's examination centre as its staff manage it: verification, offers and times.
+// centre is the school's examination centre as its staff manage it: its number, offers and times.
 func (h *Handler) centre(w http.ResponseWriter, r *http.Request) {
 	_, school, ok := h.staff(w, r)
 	if !ok {
 		return
 	}
 	ctx := r.Context()
-	var verifiedAt *time.Time
+	var number *string
 	var exams []string
-	var external bool
-	err := h.pool.QueryRow(ctx, `SELECT verified_at, exams, external FROM network_exam_centres WHERE school_id = $1`, school).Scan(&verifiedAt, &exams, &external)
+	var external, centre bool
+	err := h.pool.QueryRow(ctx, `SELECT centre_number, exams, external, is_exam_centre(school_id) FROM network_exam_centres WHERE school_id = $1`, school).Scan(&number, &exams, &external, &centre)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"centre": nil, "offers": []any{}, "slots": []any{}})
 		return
@@ -159,7 +149,7 @@ func (h *Handler) centre(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"centre": map[string]any{"verified": verifiedAt != nil, "verified_at": verifiedAt, "exams": exams, "external": external},
+		"centre": map[string]any{"centre_number": number, "verified": centre, "exams": exams, "external": external},
 		"offers": offers, "slots": slots,
 	})
 }
@@ -296,13 +286,14 @@ func correctionDate(ctx context.Context, tx pgx.Tx, app int64, due time.Time) er
 	return nil
 }
 
-// placeLeft locks the centre's offer for the sitting and refuses when its places are all held.
+// placeLeft locks the centre's offer for the sitting and refuses when its places are all held. A centre that has set no
+// places has no limit.
 func placeLeft(ctx context.Context, tx pgx.Tx, school int64, exam string, year int) error {
 	var capacity, taken int
 	err := tx.QueryRow(ctx, `SELECT capacity FROM exam_centre_offers WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3 FOR UPDATE`,
 		school, exam, year).Scan(&capacity)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return conflict("Your centre has no places set for this sitting.")
+		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("offer: %w", err)

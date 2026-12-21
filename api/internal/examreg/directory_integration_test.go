@@ -36,8 +36,8 @@ func TestTheDirectoryListsVerifiedCentresOfEveryCountryWithTheirNumberAndSitting
 	}{
 		{`UPDATE network_profiles SET country = 'Kenya' WHERE school_id = $1`, []any{s.other}},
 		{`UPDATE network_exam_centres SET boards = '{KNEC}', exams = '{KCSE}', centre_number = $2 WHERE school_id = $1`, []any{s.other, number}},
-		{`INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, capacity, verified_at)
-			VALUES ($1, $2, 'Annex', 'annex', 'Block B', 100, now()), ($1, $3, 'Main Building', 'main', 'Examination Hall B', 300, now())`,
+		{`INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, capacity)
+			VALUES ($1, $2, 'Annex', 'annex', 'Block B', 100), ($1, $3, 'Main Building', 'main', 'Examination Hall B', 300)`,
 			[]any{s.other, fmt.Sprintf("DA%d", s.other), number}},
 	} {
 		if _, err := s.w.Pool.Exec(ctx, q.sql, q.args...); err != nil {

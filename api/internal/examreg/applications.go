@@ -302,13 +302,13 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 			return conflict("You already have an application for this examination and year.")
 		}
 		var offers bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM exam_centre_offers o JOIN network_exam_centres c USING (school_id)
-			WHERE o.school_id = $1 AND o.exam_code = $2 AND o.exam_year = $3 AND c.verified_at IS NOT NULL AND c.external)`,
-			in.School, in.Exam, in.Year).Scan(&offers); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM network_exam_centres
+			WHERE school_id = $1 AND $2 = ANY(exams) AND external AND is_exam_centre(school_id))`,
+			in.School, in.Exam).Scan(&offers); err != nil {
 			return fmt.Errorf("centre: %w", err)
 		}
 		if !offers {
-			return bad("That school isn't a verified centre for this sitting.")
+			return bad("That school isn't an examination centre for this sitting.")
 		}
 		if err := tx.QueryRow(ctx, `INSERT INTO exam_registration_applications (learner_id, school_id, exam_code, exam_year, requirement_id)
 			VALUES ($1, $2, $3, $4, $5) RETURNING id`, u.ID, in.School, in.Exam, in.Year, req).Scan(&id); err != nil {
@@ -419,7 +419,7 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 	if in.SittingCentre != nil {
 		var ours bool
 		if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM exam_sitting_centres v
-			JOIN exam_registration_applications a ON a.school_id = v.school_id WHERE v.id = $1 AND a.id = $2 AND v.verified_at IS NOT NULL)`,
+			JOIN exam_registration_applications a ON a.school_id = v.school_id WHERE v.id = $1 AND a.id = $2 AND is_exam_centre(v.school_id))`,
 			*in.SittingCentre, app).Scan(&ours); err != nil {
 			fail(w, r, err)
 			return

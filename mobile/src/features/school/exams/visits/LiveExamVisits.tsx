@@ -44,7 +44,7 @@ function useExamVisits(school: number) {
   const ticking = useRef(new Map<number, { keys: string[]; left: number; saved: Promise<unknown> }>());
   const live = useMemo<ExamVisitsLive>(() => {
     // The application's own review page, and the centre's places, follow what is decided here.
-    const reload = () => Promise.all(['exam-visits', 'exam-applications', 'exam-centre'].map((k) => client.invalidateQueries({ queryKey: ['school', school, k] })));
+    const reload = () => Promise.all(['exam-visits', 'exam-applications'].map((k) => client.invalidateQueries({ queryKey: ['school', school, k] })));
     const save = async (done: string, call: Parameters<typeof attempt>[0]) => {
       const refused = await attempt(call);
       if (refused) return refused;

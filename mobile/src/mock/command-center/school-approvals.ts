@@ -1,23 +1,19 @@
 /**
- * Sample for Maple Command › Centre verification (Edwin's School Connect mockup 19, approved 19 Dec 2026): what schools
- * have sent and Maple has not decided yet. The mockup's Lakeview College is already verified on every other page, so
- * the first application here is Riverside High School's, with its own centre numbers. The seeder
- * (api/cmd/seed-design/centreverification.go) stores each one. The certificate says it is a sample and carries no
- * emblem or seal of the examinations board. Illustrative.
+ * Sample for Maple Command › School approvals (Edwin's School Connect mockup 19, approved 19 Dec 2026): the results and
+ * public profiles schools have sent and Maple has not decided yet. The mockup's Lakeview College is already verified on
+ * every other page, so the first submission here is Riverside High School's. The seeder
+ * (api/cmd/seed-design/schoolapprovals.go) stores each one. Illustrative.
  */
-import type { CentreInput, DocumentInput, ProfileInput, ResultsInput, VerificationInput } from '@/features/command/centre-verification/centreVerification';
+import type { ApprovalsInput, ProfileInput, ResultsInput, SchoolInput } from '@/features/command/school-approvals/schoolApprovals';
 
 import { schoolNetwork } from '../school-network';
 import { schoolProspectus } from '../school-prospectus';
 
-type School = CentreInput['school'];
+type School = SchoolInput;
 type Content = ProfileInput['content'];
 
 const PDF = 'application/pdf';
 const PDF_BYTES = 1000;
-const CERTIFICATE_PICTURE = require('@/assets/images/mock/centre-certificate-riverside.png') as number;
-const CERTIFICATE_BYTES = 69636;
-const ACCEPTED = '2026-12-08T11:07:00Z';
 
 /** A school of the School Network by its slug, or one Maple hasn't listed yet. */
 function school(id: number, slug: string, name: string, town: string, district: string, phone: string, email: string, ownership = 'Private'): School {
@@ -31,83 +27,6 @@ const secondary = school(12, 'riverside-secondary', 'Riverside Secondary School'
 const online = school(8, 'maple-online', 'Maple Online Academy', 'Online', 'Kampala', '+256 772 410 208', 'office@maple-online.example');
 const greenhill = school(5, 'greenhill', 'Greenhill Academy', 'Jinja', 'Jinja', '+256 772 410 205', 'office@greenhill.example');
 const kigezi = school(6, 'kigezi', 'Kigezi Hills College', 'Kabale', 'Kabale', '+256 772 410 206', 'office@kigezi.example');
-
-interface CentreRow {
-  school: School;
-  /** The centre's number, and its annex's when candidates sit there. */
-  code: string;
-  annex?: string;
-  officer: string;
-  sentAt: string;
-  inspection: string;
-  /** Rooms of forty candidates in its main hall, and in the annex. */
-  rooms: readonly [main: number, annex: number];
-  /** Maple verified it before, for its own candidates alone. */
-  listed?: boolean;
-}
-
-const centreRows: readonly CentreRow[] = [
-  { school: riverside, code: 'U0418', rooms: [5, 2], annex: 'U0419', officer: 'Peter Agaba', sentAt: '2026-12-07T07:24:00Z', inspection: '2027-01-19T07:00:00Z' },
-  { school: stmarys, code: 'U0431', rooms: [6, 0], officer: 'Florence Kemigisha', sentAt: '2026-12-09T08:10:00Z', inspection: '2027-01-20T07:00:00Z' },
-  { school: secondary, code: 'U0436', rooms: [6, 3], annex: 'U0437', officer: 'Samuel Opio', sentAt: '2026-12-10T06:45:00Z', inspection: '2027-01-21T07:00:00Z' },
-  { school: school(14, 'sunrise-secondary', 'Sunrise Secondary', 'Masaka', 'Masaka', '+256 772 410 214', 'office@sunrise.example'), code: 'U0442', rooms: [4, 0], officer: 'Judith Acen', sentAt: '2026-12-10T12:20:00Z', inspection: '2027-01-22T07:00:00Z' },
-  { school: school(17, 'riverside-academy', 'Riverside Academy', 'Mukono', 'Mukono', '+256 772 410 217', 'office@riverside-academy.example'), code: 'U0447', rooms: [4, 0], officer: 'Paul Kizza', sentAt: '2026-12-11T07:05:00Z', inspection: '2027-01-25T07:00:00Z' },
-  { school: school(18, 'green-valley', 'Green Valley School', 'Mbale', 'Mbale', '+256 772 410 218', 'office@greenvalley.example'), code: 'U0451', rooms: [4, 2], annex: 'U0452', officer: 'Rehema Nabukeera', sentAt: '2026-12-14T09:30:00Z', inspection: '2027-01-26T07:00:00Z' },
-  { school: school(20, 'kisubi-high', 'Kisubi High School', 'Kisubi', 'Wakiso', '+256 772 410 220', 'office@kisubi-high.example'), code: 'U0458', rooms: [5, 0], officer: 'Andrew Wamala', sentAt: '2026-12-14T13:15:00Z', inspection: '2027-01-27T07:00:00Z' },
-  { school: school(21, 'st-marys-college', 'St. Mary’s College', 'Lira', 'Lira', '+256 772 410 221', 'office@stmaryscollege.example', 'Faith-based'), code: 'U0463', rooms: [5, 0], officer: 'Isaac Mwesigwa', sentAt: '2026-12-15T06:50:00Z', inspection: '2027-01-28T07:00:00Z' },
-  { school: school(22, 'greenfields', 'Greenfields School', 'Gulu', 'Gulu', '+256 772 410 222', 'office@greenfields.example'), code: 'U0469', rooms: [3, 0], officer: 'Doreen Kabahenda', sentAt: '2026-12-16T07:40:00Z', inspection: '2027-02-01T07:00:00Z' },
-  { school: school(23, 'lakeside-academy', 'Lakeside Academy', 'Soroti', 'Soroti', '+256 772 410 223', 'office@lakeside.example'), code: 'U0474', rooms: [4, 0], officer: 'Stephen Odongo', sentAt: '2026-12-16T11:25:00Z', inspection: '2027-02-02T07:00:00Z' },
-  { school: school(24, 'hillview-secondary', 'Hillview Secondary', 'Fort Portal', 'Kabarole', '+256 772 410 224', 'office@hillview.example'), code: 'U0480', rooms: [3, 0], officer: 'Beatrice Namuli', sentAt: '2026-12-17T08:00:00Z', inspection: '2027-02-03T07:00:00Z' },
-  { school: school(1, 'kampala-hill', 'Kampala Hill School', 'Entebbe', 'Wakiso', '+256 414 320 112', 'admissions@riverside.example'), code: 'U0405', rooms: [4, 0], officer: 'Agnes Nakato', sentAt: '2026-12-18T07:15:00Z', inspection: '2027-02-04T07:00:00Z', listed: true },
-];
-
-/** Candidates in a room. */
-const ROOM = 40;
-
-const DOCUMENTS = [
-  { key: 'certificate', label: 'Centre registration certificate', file: 'Centre_Registration' },
-  { key: 'inspection', label: 'Centre inspection report', file: 'Inspection_Report' },
-  { key: 'seating', label: 'Seating plan', file: 'Seating_Plan' },
-  { key: 'fire', label: 'Fire safety and risk assessment', file: 'Fire_Safety' },
-] as const;
-
-function centre(c: CentreRow, at: number): CentreInput {
-  const checked = at === 0;
-  const documents = DOCUMENTS.map(({ key, label, file }, i): DocumentInput => {
-    const picture = checked && key === 'certificate';
-    return {
-      id: at * DOCUMENTS.length + i + 1,
-      key,
-      label,
-      file_name: `${file}_${c.code}.${picture ? 'png' : 'pdf'}`,
-      content_type: picture ? 'image/png' : PDF,
-      size_bytes: picture ? CERTIFICATE_BYTES : PDF_BYTES,
-      url: '',
-      status: checked ? 'accepted' : 'pending',
-      ...(picture ? { picture: CERTIFICATE_PICTURE } : {}),
-    };
-  });
-  const venue = (code: string, name: string, kind: 'main' | 'annex', hall: string, places: number) => ({ code, name, kind, hall, address: `${c.school.town}, Uganda`, places, verified: false });
-  return {
-    id: at + 1,
-    school: c.school,
-    sent: { by: c.officer, role: 'registrar', at: c.sentAt },
-    centre_number: c.code,
-    verified: !!c.listed,
-    external: !c.listed,
-    exam: 'UCE',
-    year: 2027,
-    board: 'UNEB',
-    starts_on: '2027-05-10',
-    ends_on: '2027-05-28',
-    venues: [venue(c.code, c.school.name, 'main', 'Main Hall', c.rooms[0] * ROOM), ...(c.annex ? [venue(c.annex, `${c.school.name} Annex`, 'annex', 'Annex Hall', c.rooms[1] * ROOM)] : [])],
-    inspection_at: c.inspection,
-    certificate: checked ? { ref: 'UNEB-2026-01487', valid_from: '2026-02-01', valid_until: '2028-01-31' } : null,
-    checked: checked ? { by: 'Maple', at: ACCEPTED } : null,
-    documents,
-    rounds: [],
-  };
-}
 
 interface ResultRow {
   school: School;
@@ -236,13 +155,11 @@ function profile(p: ProfileRow, at: number): ProfileInput {
   return { id: at + 1, school: p.school, sent: { by: p.officer, role: 'registrar', at: p.sentAt }, content: { ...now, ...p.changes }, shown: now, rounds: [] };
 }
 
-const centres = centreRows.map(centre);
 const yearly = resultRows.map(results);
 const profiles = profileRows.map(profile);
 
-export const centreVerification: VerificationInput = {
-  counts: { centres: centres.length, results: yearly.length, profiles: profiles.length },
-  centres,
+export const schoolApprovals: ApprovalsInput = {
+  counts: { results: yearly.length, profiles: profiles.length },
   results: yearly,
   profiles,
 };

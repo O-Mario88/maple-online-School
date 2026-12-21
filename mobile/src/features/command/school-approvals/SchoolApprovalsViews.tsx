@@ -1,6 +1,6 @@
 /**
- * Maple Command › Centre verification (Edwin's School Connect mockup 19, approved 19 Dec 2026): the centres, yearly
- * results and public profiles schools have sent, one at a time beside its evidence and history, to approve or send back.
+ * Maple Command › School approvals (Edwin's School Connect mockup 19, approved 19 Dec 2026): the yearly results and
+ * public profiles schools have sent, one at a time beside its evidence and history, to approve or send back.
  */
 import { type Href, router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -14,29 +14,28 @@ import { Card } from '@/features/portal/PortalParts';
 import type { Saved } from '@/features/school/exams/form';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
-import { adaptVerification, type Certificate, type Change, type Correction, type Item, pickAt, type Picked, type Row, type Step, type Tab, type VerificationInput } from './centreVerification';
+import { adaptApprovals, type ApprovalsInput, type Change, type Correction, type Item, pickAt, type Picked, type Row, type Step, type Tab } from './schoolApprovals';
 import { Badge, EvidenceCard, type EvidenceLive } from './EvidenceCard';
-import { ApproveSheet, CheckSheet, CorrectionSheet } from './VerificationSheets';
+import { ApproveSheet, CorrectionSheet } from './ApprovalSheets';
 
-export const VERIFICATION_TITLE = 'Centre verification';
-const SUBTITLE = 'Moderate UNEB centre verification applications from schools. Review evidence, confirm details, and approve or request correction.';
+export const APPROVALS_TITLE = 'School approvals';
+const SUBTITLE = 'Moderate the results and public profiles schools send. Review evidence, confirm details, and approve or request correction.';
 const SEARCH = 'Search teachers, schools, applications, or reference numbers...';
 const FIRST: Picked = { id: 0, at: 0 };
 const SAVED: Saved = Promise.resolve('');
 
-export interface VerificationLive {
+export interface ApprovalsLive {
   evidence: EvidenceLive;
-  check: (item: Item, c: Certificate) => Saved;
   approve: (item: Item) => Saved;
   sendBack: (item: Item, c: Correction) => Saved;
 }
 
 /** The page's frame and heading, which stay while its data loads. */
-export function VerificationFrame({ me, phone, children }: { me: CmdMe; phone?: boolean; children: ReactNode }) {
+export function ApprovalsFrame({ me, phone, children }: { me: CmdMe; phone?: boolean; children: ReactNode }) {
   const head = (
     <View style={s.head}>
       <Text style={[s.pageTitle, phone && s.pageTitlePhone]} {...PAGE_TITLE}>
-        {phone ? VERIFICATION_TITLE : `Maple Command · ${VERIFICATION_TITLE}`}
+        {phone ? APPROVALS_TITLE : `Maple Command · ${APPROVALS_TITLE}`}
       </Text>
       <Text style={s.subtitle}>{SUBTITLE}</Text>
     </View>
@@ -58,7 +57,7 @@ export function VerificationFrame({ me, phone, children }: { me: CmdMe; phone?: 
         <Icon name="chevronRight" size={14} color={Maple.muted} />
         <Text style={s.small}>Maple Command</Text>
         <Icon name="chevronRight" size={14} color={Maple.muted} />
-        <Text style={s.strong}>{VERIFICATION_TITLE}</Text>
+        <Text style={s.strong}>{APPROVALS_TITLE}</Text>
       </View>
       {head}
       {children}
@@ -66,7 +65,7 @@ export function VerificationFrame({ me, phone, children }: { me: CmdMe; phone?: 
   );
 }
 
-type Page = ReturnType<typeof adaptVerification>;
+type Page = ReturnType<typeof adaptApprovals>;
 
 function Tabs({ page, tab, onTab, phone, right }: { page: Page; tab: Tab; onTab: (t: Tab) => void; phone?: boolean; right?: ReactNode }) {
   return (
@@ -91,11 +90,11 @@ function Tabs({ page, tab, onTab, phone, right }: { page: Page; tab: Tab; onTab:
 function Pager({ at, count, onAt }: { at: number; count: number; onAt: (at: number) => void }) {
   return (
     <View style={s.pager}>
-      <Tap label="Previous application" disabled={at === 0} onPress={() => onAt(at - 1)} style={[s.pagerTap, at === 0 && s.off]} hoverStyle={s.hover}>
+      <Tap label="Previous submission" disabled={at === 0} onPress={() => onAt(at - 1)} style={[s.pagerTap, at === 0 && s.off]} hoverStyle={s.hover}>
         <Icon name="chevronLeft" size={18} color={Maple.navy} />
       </Tap>
       <Text style={s.strong}>{`${at + 1} of ${count}`}</Text>
-      <Tap label="Next application" disabled={at >= count - 1} onPress={() => onAt(at + 1)} style={[s.pagerTap, at >= count - 1 && s.off]} hoverStyle={s.hover}>
+      <Tap label="Next submission" disabled={at >= count - 1} onPress={() => onAt(at + 1)} style={[s.pagerTap, at >= count - 1 && s.off]} hoverStyle={s.hover}>
         <Icon name="chevronRight" size={18} color={Maple.navy} />
       </Tap>
     </View>
@@ -112,12 +111,7 @@ function Rows({ rows, phone, short }: { rows: readonly Row[]; phone?: boolean; s
             {r.lines.map((l) => (
               <View key={l.text} style={s.value}>
                 {l.icon ? <Icon name={l.icon} size={18} color={Maple.body} /> : null}
-                <Text style={[r.checked ? s.strong : s.cell, s.shrink]}>{l.text}</Text>
-                {r.checked ? (
-                  <View style={s.tick} accessible accessibilityLabel="Checked by Maple">
-                    <Icon name="tick" size={14} color={Maple.successText} />
-                  </View>
-                ) : null}
+                <Text style={[s.cell, s.shrink]}>{l.text}</Text>
               </View>
             ))}
           </View>
@@ -157,14 +151,7 @@ function Application({ x, phone }: { x: Item; phone?: boolean }) {
         <Badge {...x.status} />
       </View>
       <View style={[s.inside, phone && s.insidePhone]}>
-        <View style={s.who}>
-          <Text style={[s.school, phone && s.schoolPhone]}>{x.school}</Text>
-          {x.chip ? (
-            <View style={s.chip}>
-              <Text style={s.chipText}>{x.chip}</Text>
-            </View>
-          ) : null}
-        </View>
+        <Text style={[s.school, phone && s.schoolPhone]}>{x.school}</Text>
         <View style={[s.facts, phone && s.factsPhone]}>
           {x.facts.map((f) => (
             <View key={f.text} style={s.value}>
@@ -240,22 +227,22 @@ function History({ steps }: { steps: readonly Step[] }) {
 
 interface PageProps {
   me: CmdMe;
-  input: VerificationInput;
-  live?: VerificationLive;
+  input: ApprovalsInput;
+  live?: ApprovalsLive;
   phone?: boolean;
 }
 
 /** The open form and the application it was opened for, which it keeps however the page moves on. */
 interface Open {
-  what: 'check' | 'approve' | 'correct';
+  what: 'approve' | 'correct';
   item: Item;
 }
 
 function Body({ me, input, live, phone }: PageProps) {
-  const [tab, setTab] = useState<Tab>('centres');
+  const [tab, setTab] = useState<Tab>('results');
   const [picked, setPicked] = useState<Picked>(FIRST);
   const [open, setOpen] = useState<Open | null>(null);
-  const page = useMemo(() => adaptVerification(input), [input]);
+  const page = useMemo(() => adaptApprovals(input), [input]);
   const list = page.lists[tab];
   const at = pickAt(list, picked);
   const x = at < 0 ? undefined : list[at];
@@ -276,13 +263,13 @@ function Body({ me, input, live, phone }: PageProps) {
           <Button label="Request correction" icon="edit" variant="secondary" size="large" block onPress={() => act('correct')} />
         </View>
         <View style={phone ? undefined : s.fill}>
-          <Button label={x.primary.label} icon="tick" size="large" block onPress={() => act(x.primary.act)} />
+          <Button label="Approve" icon="tick" size="large" block onPress={() => act('approve')} />
         </View>
       </View>
     </>
   ) : null;
   return (
-    <VerificationFrame me={me} phone={phone}>
+    <ApprovalsFrame me={me} phone={phone}>
       <Tabs
         page={page}
         tab={tab}
@@ -304,24 +291,23 @@ function Body({ me, input, live, phone }: PageProps) {
       ) : (
         <EmptyState icon="verified" title="All caught up" body={page.tabs.find((t) => t.key === tab)?.none ?? ''} />
       )}
-      {open?.what === 'check' ? <CheckSheet item={open.item} onSave={(c) => live?.check(open.item, c) ?? SAVED} onClose={close} /> : null}
       {open?.what === 'approve' ? <ApproveSheet item={open.item} onSave={() => live?.approve(open.item) ?? SAVED} onClose={close} /> : null}
       {open?.what === 'correct' ? <CorrectionSheet item={open.item} onSave={(c) => live?.sendBack(open.item, c) ?? SAVED} onClose={close} /> : null}
-    </VerificationFrame>
+    </ApprovalsFrame>
   );
 }
 
 interface Command {
   me: CmdMe;
-  centreVerification: VerificationInput;
+  schoolApprovals: ApprovalsInput;
 }
 
-export function CentreVerificationDesk({ c, live }: { c: Command; live?: VerificationLive }) {
-  return <Body me={c.me} input={c.centreVerification} live={live} />;
+export function SchoolApprovalsDesk({ c, live }: { c: Command; live?: ApprovalsLive }) {
+  return <Body me={c.me} input={c.schoolApprovals} live={live} />;
 }
 
-export function CentreVerificationPhone({ c, live }: { c: Command; live?: VerificationLive }) {
-  return <Body me={c.me} input={c.centreVerification} live={live} phone />;
+export function SchoolApprovalsPhone({ c, live }: { c: Command; live?: ApprovalsLive }) {
+  return <Body me={c.me} input={c.schoolApprovals} live={live} phone />;
 }
 
 const TILE = 52;
@@ -367,11 +353,8 @@ const s = StyleSheet.create({
   iconTile: { width: TILE, height: TILE, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.controlLarge, backgroundColor: Maple.blueSelected },
   inside: { padding: Space.lg, gap: Space.md },
   insidePhone: { padding: Space.md },
-  who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.sm },
-  school: { ...TypeScale.displayTitlePhone, color: Maple.navy, flexShrink: 1 },
+  school: { ...TypeScale.displayTitlePhone, color: Maple.navy },
   schoolPhone: { ...TypeScale.sectionTitle },
-  chip: { paddingHorizontal: Space.sm, paddingVertical: Space.xxs, borderRadius: Radii.control, backgroundColor: Maple.blueSelected },
-  chipText: { ...TypeScale.sectionTitle, color: Maple.navy },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xxl, rowGap: Space.xs },
   factsPhone: { flexDirection: 'column', flexWrap: 'nowrap', gap: Space.xs },
   value: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
@@ -385,7 +368,6 @@ const s = StyleSheet.create({
   rowLabel: { width: LABEL_WIDTH, flexShrink: 0 },
   rowLabelShort: { width: SHORT_LABEL_WIDTH },
   rowValue: { flex: 1, minWidth: 0, gap: Space.xxs },
-  tick: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.pill, backgroundColor: Maple.successSoft },
   about: { borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, overflow: 'hidden' },
   aboutHead: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingHorizontal: Space.md, minHeight: 44, backgroundColor: Maple.blueSoft, borderBottomWidth: 1, borderBottomColor: Maple.border },
   aboutBody: { paddingHorizontal: Space.md, paddingVertical: Space.sm },

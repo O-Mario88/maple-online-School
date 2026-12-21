@@ -99,6 +99,12 @@ function electiveReason(n: number, min: number, max: number): string {
   return n > max ? `Take ${countOf(max)} at most: leave out ${n - max}.` : '';
 }
 
+/** What the centre has said of its practicals; nothing when none of the subjects has one it has answered for. */
+function practicalCheck(taken: readonly { practical: string }[], problem: string, missing: number): SubjectsSummary['checks'] {
+  if (missing > 0) return [{ ok: false, text: problem }];
+  return taken.some((x) => x.practical === 'available') ? [{ ok: true, text: 'Practical arrangements are available for all practical subjects.' }] : [];
+}
+
 export function subjectsSummary(page: SubjectsStepData, chosen: string[]): SubjectsSummary {
   const core = page.core.filter((x) => chosen.includes(x.code));
   const electives = page.electives.filter((x) => chosen.includes(x.code));
@@ -115,7 +121,7 @@ export function subjectsSummary(page: SubjectsStepData, chosen: string[]): Subje
     ...(page.electives.length > 0
       ? [{ ok: electivesOk, text: electivesOk ? `Elective subjects within allowed range: ${range}.` : `Elective subjects outside the allowed range: ${range}.` }]
       : []),
-    { ok: noLab.length === 0, text: noLab.length === 0 ? 'Practical arrangements are available for all practical subjects.' : noLabText },
+    ...practicalCheck(taken, noLabText, noLab.length),
   ];
   const reason = (coreOk ? '' : 'Take every core subject.') || electiveReason(electives.length, min, max) || (noLab.length > 0 ? noLabText : '');
   return { core, electives, total: taken.length, checks, eligible: checks.every((c) => c.ok), reason };

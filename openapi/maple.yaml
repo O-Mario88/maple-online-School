@@ -1915,77 +1915,26 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /api/v1/command/centre-verification/:
+  /api/v1/command/school-approvals/:
     get:
-      summary: "Maple Command: the centres, results and public profiles schools have sent, waiting for Maple"
+      summary: "Maple Command: the yearly results and public profiles schools have sent, waiting for Maple"
       description: The longest waiting first, at most 100 of each; the counts are of all that wait. Maple's admins only.
       responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
+        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolApprovals" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /api/v1/command/centre-verification/centres/{id}/check/:
-    post:
-      summary: Record the initial check of a centre
-      description: The documents were read, and this is what the registration certificate says. It accepts the documents that were waiting; it verifies nothing by itself.
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
-      requestBody:
-        required: true
-        content: { application/json: { schema: { type: object, required: [board_ref, valid_from, valid_until], properties: { board_ref: { type: string, maxLength: 60, description: The board's reference on the certificate }, valid_from: { type: string, format: date }, valid_until: { type: string, format: date } } } } }
-      responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "Decided already, or the certificate isn't valid when the papers start" }
-  /api/v1/command/centre-verification/centres/{id}/approve/:
-    post:
-      summary: Verify a centre and its sitting centres
-      description: Maple's own verification. It registers nobody with the examination board.
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
-      responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "Decided already, or the initial check isn't done" }
-  /api/v1/command/centre-verification/centres/{id}/return/:
-    post:
-      summary: Ask the school for a correction to its centre
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
-      requestBody:
-        required: true
-        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 500, description: What the school should put right }, documents: { type: array, items: { type: integer, format: int64 }, description: The documents to send again } } } } }
-      responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "Decided already" }
-  /api/v1/command/centre-verification/centres/{id}/documents/{doc}/file/:
-    get:
-      summary: Open a document a centre sent
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
-        - { name: doc, in: path, required: true, schema: { type: integer, format: int64 } }
-      responses:
-        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-  /api/v1/command/centre-verification/results/{id}/approve/:
+  /api/v1/command/school-approvals/results/{id}/approve/:
     post:
       summary: Verify a year's results
       description: They join the school's public profile, which leads with its latest year.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
+        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolApprovals" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: "Decided already" }
-  /api/v1/command/centre-verification/results/{id}/return/:
+  /api/v1/command/school-approvals/results/{id}/return/:
     post:
       summary: Send a year's results back
       parameters:
@@ -1994,12 +1943,12 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 500, description: What the school should put right } } } } }
       responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
+        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolApprovals" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: "Decided already" }
-  /api/v1/command/centre-verification/profiles/{id}/approve/:
+  /api/v1/command/school-approvals/profiles/{id}/approve/:
     post:
       summary: Put a school's prospectus on its public profile
       parameters:
@@ -2008,12 +1957,12 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [submitted_at], properties: { submitted_at: { type: string, format: date-time, description: When the version that was read was sent } } } } }
       responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
+        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolApprovals" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: "Decided already, the school has sent a newer version, or another school has the new name" }
-  /api/v1/command/centre-verification/profiles/{id}/return/:
+  /api/v1/command/school-approvals/profiles/{id}/return/:
     post:
       summary: Send a prospectus back
       parameters:
@@ -2022,7 +1971,7 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 500, description: What the school should put right } } } } }
       responses:
-        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/CentreVerification" } } } }
+        "200": { description: What still waits, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolApprovals" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -6265,27 +6214,25 @@ paths:
   /api/v1/schools/{school}/exam-centre/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
-      summary: The school's examination centre as its leaders and registrar manage it, with Maple's verification, its sittings' places and its appointment times
+      summary: The school's examination centre as its leaders and registrar manage it, with its centre number, its sittings' places and its appointment times
       responses:
         "200": { description: The centre, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/exam-centre/offers/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     put:
-      summary: The centre's places and own charge for a sitting. Only a centre Maple has verified for the examination.
+      summary: The centre's places and own charge for a sitting. Only a school Maple has verified that has a centre number for the examination.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [exam, year]
+              required: [exam, year, capacity]
               properties:
                 exam: { type: string }
                 year: { type: integer }
-                capacity: { type: integer, minimum: 0, description: The places when no rooms are given }
-                rooms: { type: integer, minimum: 1, maximum: 500, description: "With room_capacity, makes the places" }
-                room_capacity: { type: integer, minimum: 1, maximum: 1000 }
+                capacity: { type: integer, minimum: 0, description: Candidates the centre can take; without an offer it sets no limit }
                 centre_charge_ugx: { type: integer, format: int64, minimum: 0 }
                 register_by: { type: string, description: YYYY-MM-DD }
                 practical_subjects: { type: array, items: { type: string }, description: The practicals the centre can run for the sitting, by curriculum subject code }
@@ -6293,133 +6240,7 @@ paths:
         "200": { description: Saved }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: Not a verified centre for that examination, or fewer places than the candidates accepted }
-  /api/v1/schools/{school}/exam-centre/setup/:
-    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
-    get:
-      summary: Everything the school keeps about its examination centre for one sitting, and what is missing before it can be sent to Maple. Without a sitting, the first the centre can set up.
-      parameters:
-        - { name: exam, in: query, schema: { type: string } }
-        - { name: year, in: query, schema: { type: integer } }
-      responses:
-        "200": { description: The setup, content: { application/json: { schema: { $ref: "#/components/schemas/ExamCentreSetup" } } } }
-        "403": { $ref: "#/components/responses/Forbidden" }
-  /api/v1/schools/{school}/exam-centre/venues/:
-    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
-    post:
-      summary: Add a place where candidates sit. Candidates see it once Maple has verified it.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [exam, year, code, name, kind]
-              properties:
-                exam: { type: string }
-                year: { type: integer }
-                code: { type: string, description: The board's code for the venue }
-                name: { type: string, maxLength: 200 }
-                kind: { type: string, enum: [main, annex] }
-                hall: { type: string, maxLength: 200 }
-                address: { type: string, maxLength: 200 }
-                places: { type: integer, minimum: 0 }
-      responses:
-        "201": { description: Added, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "The code is taken, the centre has its main venue, the rooms leave fewer places, or Maple is checking the centre" }
-  /api/v1/schools/{school}/exam-centre/venues/{venue}/:
-    parameters:
-      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
-      - { name: venue, in: path, required: true, schema: { type: integer, format: int64 } }
-    put:
-      summary: Change a venue's places in the sitting, and its details until Maple has verified it
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [exam, year, places]
-              properties:
-                exam: { type: string }
-                year: { type: integer }
-                places: { type: integer, minimum: 0 }
-                code: { type: string }
-                name: { type: string, maxLength: 200 }
-                hall: { type: string, maxLength: 200 }
-                address: { type: string, maxLength: 200 }
-      responses:
-        "200": { description: Saved }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "Details Maple has verified or is checking, or more places than the rooms leave" }
-  /api/v1/schools/{school}/exam-centre/documents/:
-    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
-    post:
-      summary: Send one of the documents Maple checks. A new file replaces the earlier one, which stays on record.
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [exam, year, doc_key, file]
-              properties:
-                exam: { type: string }
-                year: { type: integer }
-                doc_key: { type: string }
-                file: { type: string, format: binary, description: A PDF, JPEG or PNG of at most 10 MB }
-      responses:
-        "201": { description: Sent }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: Maple is checking the centre }
-  /api/v1/schools/{school}/exam-centre/documents/{doc}/file/:
-    parameters:
-      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
-      - { name: doc, in: path, required: true, schema: { type: integer, format: int64 } }
-    get:
-      summary: The file the school sent
-      responses:
-        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-  /api/v1/schools/{school}/exam-centre/visits/:
-    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
-    put:
-      summary: Propose a date for the main centre's inspection, an annex's or the verification meeting. It replaces the date proposed before.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [exam, year, kind, starts_at]
-              properties:
-                exam: { type: string }
-                year: { type: integer }
-                kind: { type: string, enum: [inspection, annex, meeting] }
-                venue: { type: integer, format: int64, description: The annex }
-                starts_at: { type: string, format: date-time }
-      responses:
-        "200": { description: Saved }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-  /api/v1/schools/{school}/exam-centre/submissions/:
-    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
-    post:
-      summary: Send the centre to Maple for verification, once nothing is missing
-      requestBody:
-        required: true
-        content: { application/json: { schema: { type: object, required: [exam, year], properties: { exam: { type: string }, year: { type: integer } } } } }
-      responses:
-        "201": { description: Sent }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "Something is missing, or Maple is checking the centre already" }
+        "409": { description: Not a centre for that examination, or fewer places than the candidates accepted }
   /api/v1/schools/{school}/exam-centre/slots/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -6442,7 +6263,7 @@ paths:
         "201": { description: Added, content: { application/json: { schema: { type: object, required: [id, added], properties: { id: { type: integer, format: int64, description: The first visit added }, added: { type: integer } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "Not a verified centre, or the centre already sees candidates there then" }
+        "409": { description: "Not an exam centre, or the centre already sees candidates there then" }
   /api/v1/schools/{school}/exam-visits/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -20355,7 +20176,7 @@ components:
           properties:
             verified: { type: boolean, description: Verified by Maple and taking external candidates }
             exams: { type: array, items: { type: string } }
-            number: { type: string, description: The board's centre number, empty until Maple records it }
+            number: { type: string, description: The board's centre number, empty until the school gives it }
         distance_km: { type: number, nullable: true, description: "Straight line from the learner's district, when known" }
         learners: { type: integer, nullable: true }
         teachers: { type: integer, nullable: true }
@@ -20430,58 +20251,13 @@ components:
         submitted_at: { type: string, format: date-time }
         decided_at: { type: string, format: date-time }
         decided_by: { type: string }
-    CentreVerification:
+    SchoolApprovals:
       type: object
-      required: [counts, centres, results, profiles]
+      required: [counts, results, profiles]
       properties:
-        counts: { type: object, required: [centres, results, profiles], properties: { centres: { type: integer }, results: { type: integer }, profiles: { type: integer } } }
-        centres: { type: array, items: { $ref: "#/components/schemas/CentreToVerify" } }
+        counts: { type: object, required: [results, profiles], properties: { results: { type: integer }, profiles: { type: integer } } }
         results: { type: array, items: { $ref: "#/components/schemas/ResultsToVerify" } }
         profiles: { type: array, items: { $ref: "#/components/schemas/ProfileToVerify" } }
-    CentreToVerify:
-      type: object
-      required: [id, school, sent, centre_number, verified, external, exam, year, board, starts_on, ends_on, venues, inspection_at, certificate, checked, documents, rounds]
-      properties:
-        id: { type: integer, format: int64 }
-        school: { $ref: "#/components/schemas/VerificationSchool" }
-        sent: { $ref: "#/components/schemas/VerificationSent" }
-        centre_number: { type: string }
-        verified: { type: boolean, description: Maple has verified this centre before }
-        external: { type: boolean, description: It takes candidates who aren't its students }
-        exam: { type: string }
-        year: { type: integer }
-        board: { type: string }
-        starts_on: { type: string, format: date, nullable: true, description: When the papers start }
-        ends_on: { type: string, format: date, nullable: true }
-        venues:
-          type: array
-          items:
-            type: object
-            required: [code, name, kind, hall, address, places, verified]
-            properties: { code: { type: string }, name: { type: string }, kind: { type: string, enum: [main, annex] }, hall: { type: string }, address: { type: string }, places: { type: integer }, verified: { type: boolean } }
-        inspection_at: { type: string, format: date-time, nullable: true, description: The time the school proposes }
-        certificate:
-          type: object
-          nullable: true
-          description: What the certificate says, as Maple read it in this check, or in the last one until this check is done
-          required: [ref, valid_from, valid_until]
-          properties: { ref: { type: string }, valid_from: { type: string, format: date }, valid_until: { type: string, format: date } }
-        checked: { type: object, nullable: true, required: [by, at], properties: { by: { type: string }, at: { type: string, format: date-time } } }
-        documents:
-          type: array
-          items:
-            type: object
-            required: [id, key, label, file_name, content_type, size_bytes, url, status]
-            properties:
-              id: { type: integer, format: int64 }
-              key: { type: string }
-              label: { type: string }
-              file_name: { type: string }
-              content_type: { type: string }
-              size_bytes: { type: integer }
-              url: { type: string, description: Opened with the reader's own sign-in }
-              status: { type: string, enum: [pending, accepted, rejected] }
-        rounds: { type: array, items: { $ref: "#/components/schemas/VerificationRound" }, description: What was sent for this sitting before, the latest first }
     ResultsToVerify:
       type: object
       required: [id, school, sent, exam, level, board, year, pass_rate, candidates, distinctions, credits, passes, mean_grade, transition_pct, source, pass_rate_before, evidence, rounds]
@@ -20759,12 +20535,6 @@ components:
           items: { type: object, required: [key, label, required], properties: { key: { type: string }, label: { type: string }, required: { type: boolean } } }
         practical_subjects: { type: array, items: { type: string }, description: The sitting's subjects with a practical paper, by curriculum subject code }
         exams_start_on: { type: string, description: The day of the first paper, once the board has published it }
-        centre_documents:
-          type: array
-          description: What Maple checks of a centre for the sitting
-          items: { type: object, required: [key, label, required], properties: { key: { type: string }, label: { type: string }, required: { type: boolean } } }
-        centre_inspection_fee_ugx: { type: integer, format: int64, description: What a centre pays the board for its inspection }
-        annex_fee_ugx: { type: integer, format: int64, description: What a centre pays the board for each annex }
         guardian_required: { type: boolean }
         source_url: { type: string, description: The https address of the board's notice checked }
         verified_on: { type: string }
@@ -20793,14 +20563,14 @@ components:
         town: { type: string }
         district: { type: string }
         slug: { type: string }
-        verified: { type: boolean }
-        capacity: { type: integer }
-        places_left: { type: integer }
+        verified: { type: boolean, description: Maple verified the school and it gave its centre number }
+        capacity: { type: integer, nullable: true, description: Null when the centre has set no limit for the sitting }
+        places_left: { type: integer, nullable: true }
         centre_charge_ugx: { type: integer, format: int64 }
         register_by: { type: string }
         board_fee_ugx: { type: integer, format: int64, nullable: true }
         total_fee_ugx: { type: integer, format: int64, nullable: true }
-        centre_number: { type: string, description: The board's centre number, empty until Maple records it }
+        centre_number: { type: string, description: The board's centre number, empty until the school gives it }
         photo: { type: string, nullable: true }
         availability: { type: string, enum: [open, full, closed], description: Closed outside the sitting's window or after the centre's last day; full once its places are taken }
         venues:
@@ -20839,126 +20609,13 @@ components:
           type: object
           required: [capacity, taken, open_visits]
           properties:
-            capacity: { type: integer, description: The places the centre offers for the sitting }
+            capacity: { type: integer, nullable: true, description: "The places the centre offers for the sitting, null when it has set no limit" }
             taken: { type: integer, description: Those held by candidates it has accepted }
             open_visits: { type: integer, description: The visit times to come that still have a place }
         count: { type: integer }
         page: { type: integer }
         page_size: { type: integer }
         results: { type: array, items: { $ref: "#/components/schemas/ExamApplication" } }
-    ExamCentreSetup:
-      type: object
-      description: A school's examination centre for one sitting (centre is null until its School Profile names the examinations it is a centre for)
-      required: [centre, exams, exam, year, window, fees, offer, venues, documents, visits, submission, missing]
-      properties:
-        centre:
-          type: object
-          nullable: true
-          required: [school, name, centre_number, district, country, verified, external]
-          properties:
-            school: { type: integer, format: int64 }
-            name: { type: string }
-            centre_number: { type: string }
-            district: { type: string }
-            country: { type: string }
-            verified: { type: boolean, description: Maple verified the school as a centre }
-            external: { type: boolean }
-        exams:
-          type: array
-          items:
-            type: object
-            required: [code, name, board, years]
-            properties:
-              code: { type: string }
-              name: { type: string }
-              board: { type: string }
-              years: { type: array, items: { type: integer }, description: The sittings Maple keeps the board's requirements for }
-        exam: { type: string }
-        year: { type: integer, description: 0 when the examination has no sitting yet }
-        window:
-          type: object
-          nullable: true
-          required: [closes_on, starts_on, ends_on]
-          properties:
-            closes_on: { type: string, format: date, description: The board's last day to register }
-            starts_on: { type: string, format: date, nullable: true }
-            ends_on: { type: string, format: date, nullable: true, description: The last paper on the timetable Maple recorded }
-        fees:
-          type: object
-          nullable: true
-          description: What the board charges
-          required: [board_ugx, inspection_ugx, annex_ugx]
-          properties:
-            board_ugx: { type: integer, format: int64, description: For each candidate }
-            inspection_ugx: { type: integer, format: int64, description: For the centre }
-            annex_ugx: { type: integer, format: int64, description: For each annex }
-        offer:
-          type: object
-          nullable: true
-          required: [rooms, room_capacity, capacity, taken, centre_charge_ugx, register_by, practical_subjects]
-          properties:
-            rooms: { type: integer, nullable: true }
-            room_capacity: { type: integer, nullable: true }
-            capacity: { type: integer }
-            taken: { type: integer }
-            centre_charge_ugx: { type: integer, format: int64 }
-            register_by: { type: string, format: date, nullable: true }
-            practical_subjects: { type: array, items: { type: string } }
-        venues:
-          type: array
-          description: The main venue first
-          items:
-            type: object
-            required: [id, code, name, kind, hall, address, places, verified]
-            properties:
-              id: { type: integer, format: int64 }
-              code: { type: string }
-              name: { type: string }
-              kind: { type: string, enum: [main, annex] }
-              hall: { type: string }
-              address: { type: string }
-              places: { type: integer }
-              verified: { type: boolean }
-        documents:
-          type: array
-          items:
-            type: object
-            required: [key, label, required, file]
-            properties:
-              key: { type: string }
-              label: { type: string }
-              required: { type: boolean }
-              file:
-                type: object
-                nullable: true
-                required: [id, file_name, mime_type, size_bytes, status, note, uploaded_at]
-                properties:
-                  id: { type: integer, format: int64 }
-                  file_name: { type: string }
-                  mime_type: { type: string }
-                  size_bytes: { type: integer }
-                  status: { type: string, enum: [pending, accepted, rejected] }
-                  note: { type: string }
-                  uploaded_at: { type: string, format: date-time }
-        visits:
-          type: array
-          items:
-            type: object
-            required: [kind, venue, starts_at]
-            properties:
-              kind: { type: string, enum: [inspection, annex, meeting] }
-              venue: { type: integer, format: int64, nullable: true }
-              starts_at: { type: string, format: date-time }
-        submission:
-          type: object
-          nullable: true
-          required: [status, note, submitted_at, decided_at]
-          properties:
-            status: { type: string, enum: [submitted, approved, returned] }
-            note: { type: string }
-            submitted_at: { type: string, format: date-time }
-            decided_at: { type: string, format: date-time, nullable: true }
-        missing: { type: array, items: { type: string }, description: "What the school still has to do, in words to show it" }
     ExamDirectoryCentre:
       type: object
       required: [school, slug, name, town, country, board, centre_number, photo, venue]
@@ -20969,7 +20626,7 @@ components:
         town: { type: string }
         country: { type: string }
         board: { type: string, description: The examination board the centre registers with }
-        centre_number: { type: string, description: The board's centre number, empty until Maple records it }
+        centre_number: { type: string, description: The board's centre number, empty until the school gives it }
         photo: { type: string, nullable: true }
         venue:
           type: object
@@ -21169,8 +20826,8 @@ components:
             school: { type: integer, format: int64 }
             name: { type: string }
             centre_number: { type: string }
-            capacity: { type: integer }
-            places_left: { type: integer }
+            capacity: { type: integer, nullable: true, description: Null when the centre has set no limit for the sitting }
+            places_left: { type: integer, nullable: true }
             exam: { type: string }
             exam_name: { type: string }
             board: { type: string }
@@ -21199,7 +20856,7 @@ components:
         code: { type: string, description: The curriculum's subject code }
         name: { type: string }
         group: { type: string, description: An elective's group in the curriculum; empty for a compulsory subject }
-        practical: { type: string, enum: ["", available, unavailable], description: Empty when the subject has no practical paper; otherwise whether the centre runs it }
+        practical: { type: string, enum: ["", available, unavailable], description: "Empty when the subject has no practical paper, or the centre has not said which practicals it runs; otherwise whether it runs this one" }
     ExamApplicationSubjects:
       type: object
       required: [application, reference, exam, exam_name, year, candidate_category, class_name, editable, history, core, electives, min_electives, max_electives, chosen, problem]
@@ -24816,7 +24473,7 @@ components:
           properties: { profile: { type: boolean }, curriculum: { type: boolean }, import: { type: boolean }, plan: { type: boolean } }
         profile:
           type: object
-          required: [name, type, country, city, address, motto, website, primary, secondary, logo_url, banner_url]
+          required: [name, type, country, city, address, motto, website, exam_centre_number, primary, secondary, logo_url, banner_url]
           properties:
             name: { type: string }
             type: { type: string }
@@ -24825,6 +24482,7 @@ components:
             address: { type: string }
             motto: { type: string }
             website: { type: string }
+            exam_centre_number: { type: string }
             primary: { type: string }
             secondary: { type: string }
             logo_url: { type: string, nullable: true }
@@ -24876,6 +24534,7 @@ components:
         secondary: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
         logo: { type: string, nullable: true, description: An uploaded picture's id; left out keeps the logo }
         banner: { type: string, nullable: true, description: An uploaded picture's id; left out keeps the banner }
+        exam_centre_number: { type: string, description: "The examination board's number for the school as a centre, empty when it is not one; left out keeps it. Giving it registers nothing with the board" }
     SchoolSubscriptionPage:
       type: object
       required: [school, status, contract, plans, term, renewal, learners, usage, invoices, upcoming, billing, pending, can_change, can_bill]

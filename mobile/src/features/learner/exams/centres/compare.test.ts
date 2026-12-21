@@ -50,6 +50,13 @@ describe('Compare Schools', () => {
     expect(page.schools.every((x) => x.problem.startsWith('You already have an application'))).toBe(true);
   });
 
+  it('says a centre that has set no limit has places', () => {
+    const [c, ...rest] = sample.centres;
+    const page = adaptCompare({ ...sample, centres: [{ ...c, capacity: null, places_left: null }, ...rest] });
+    const cells = page.rows.find((r) => r.label.startsWith('Availability'))?.cells ?? [];
+    expect(cells).toContainEqual({ main: 'Places available', sub: 'No limit set', tone: 'good' });
+  });
+
   it('names one fee when the least and the most are the same, and a full or closed centre', () => {
     const [c] = sample.centres;
     const [x] = sample.schools;

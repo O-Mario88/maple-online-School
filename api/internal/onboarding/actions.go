@@ -130,8 +130,8 @@ func create(ctx context.Context, tx pgx.Tx, user identity.User, c checked) (int6
 // saveSchool writes step one onto the school and into its School Profile draft. The country is set when the school
 // is created: its books and taxes follow it, so only Maple moves a school to another country.
 func saveSchool(ctx context.Context, tx pgx.Tx, school, user int64, c checked) error {
-	var code string
-	if err := tx.QueryRow(ctx, `SELECT country_code FROM institutions_institution WHERE id = $1 FOR UPDATE`, school).Scan(&code); err != nil {
+	var code, level string
+	if err := tx.QueryRow(ctx, `SELECT country_code, school_level FROM institutions_institution WHERE id = $1 FOR UPDATE`, school).Scan(&code, &level); err != nil {
 		return fmt.Errorf("the school's country: %w", err)
 	}
 	if code != c.code {
@@ -142,6 +142,9 @@ func saveSchool(ctx context.Context, tx pgx.Tx, school, user int64, c checked) e
 		WHERE id = $1`, school, c.Name, c.level, c.Motto, c.Primary, c.Secondary, deref(c.Logo), deref(c.Banner))
 	if err != nil {
 		return fmt.Errorf("save the school: %w", err)
+	}
+	if err := saveCentreNumber(ctx, tx, school, user, c, level != c.level); err != nil {
+		return err
 	}
 	return schoolprofile.SaveBasics(ctx, tx, school, user, schoolprofile.Basics{
 		Name: c.Name, Type: c.Type, Country: c.Country, Town: c.City, Address: c.Address, Website: c.Website,

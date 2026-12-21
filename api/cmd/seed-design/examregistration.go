@@ -366,7 +366,7 @@ func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequi
 	_, err = tx.Exec(s.ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
 		  updated_by, practical_subjects)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity, rooms = NULL, room_capacity = NULL,
+		ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity,
 		  centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by,
 		  practical_subjects = EXCLUDED.practical_subjects, updated_at = now()`,
 		school, r.Exam, r.Year, c.Capacity, c.charge(r), r.ClosesOn, admin, nonNilCodes(c.Practicals))
@@ -376,22 +376,21 @@ func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequi
 	return nil
 }
 
-// storeCentreVenues keeps a verified centre's number and where its candidates sit, and returns its school.
+// storeCentreVenues keeps an exam centre's number and where its candidates sit, and returns its school.
 func storeCentreVenues(s *seeder, tx pgx.Tx, c sampleExamCentre, admin int64) (int64, error) {
 	var school int64
 	err := tx.QueryRow(s.ctx, `UPDATE network_exam_centres SET centre_number = $2, external = true
 		WHERE school_id = (SELECT school_id FROM network_profiles WHERE slug = $1) RETURNING school_id`, c.Slug, c.CentreNumber).Scan(&school)
 	if err != nil {
-		return 0, fmt.Errorf("its centre number (is it a verified centre?): %w", err)
+		return 0, fmt.Errorf("its centre number (does the school network list it as a centre?): %w", err)
 	}
 	for _, v := range c.Venues {
 		if _, err := tx.Exec(s.ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity,
-			  map_lat, map_lng, created_by, verified_at, verified_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), $10)
+			  map_lat, map_lng, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 			ON CONFLICT (code) DO UPDATE SET school_id = EXCLUDED.school_id, name = EXCLUDED.name, kind = EXCLUDED.kind,
 			  hall = EXCLUDED.hall, address = EXCLUDED.address, capacity = EXCLUDED.capacity,
-			  map_lat = EXCLUDED.map_lat, map_lng = EXCLUDED.map_lng,
-			  verified_at = COALESCE(exam_sitting_centres.verified_at, EXCLUDED.verified_at), verified_by = COALESCE(exam_sitting_centres.verified_by, EXCLUDED.verified_by)`,
+			  map_lat = EXCLUDED.map_lat, map_lng = EXCLUDED.map_lng`,
 			school, v.Code, v.Name, v.Kind, v.Hall, v.Address, v.Capacity, v.Lat, v.Lng, admin); err != nil {
 			return 0, fmt.Errorf("the venue %s: %w", v.Code, err)
 		}

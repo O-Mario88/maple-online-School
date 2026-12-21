@@ -158,16 +158,14 @@ func deref(n *int) int {
 
 func loadCentre(ctx context.Context, q querier, school int64, p *Page) error {
 	var c ExamCentre
-	var verified *time.Time
-	err := q.QueryRow(ctx, `SELECT boards, exams, verified_at FROM network_exam_centres WHERE school_id = $1`, school).
-		Scan(&c.Boards, &c.Exams, &verified)
+	err := q.QueryRow(ctx, `SELECT boards, exams, is_exam_centre(school_id) FROM network_exam_centres WHERE school_id = $1`, school).
+		Scan(&c.Boards, &c.Exams, &c.Verified)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("the exam centre: %w", err)
 	}
-	c.Verified = verified != nil
 	p.ExamCentre = &c
 	return nil
 }

@@ -98,6 +98,7 @@ function distanceCell(x: School, near: string): CompareCell {
 function availabilityCell(c: ApiCentre | undefined): CompareCell {
   if (!c) return { main: 'Not taking external candidates', tone: 'bad' };
   if (c.availability === 'closed') return { main: 'Closed for this sitting', tone: 'bad' };
+  if (c.capacity === null || c.places_left === null) return { main: 'Places available', sub: 'No limit set', tone: 'good' };
   // Rounded down, so a centre with one place gone never reads 100%.
   const share = c.capacity > 0 ? Math.floor((c.places_left / c.capacity) * 100) : 0;
   const sub = `${count(c.places_left)} of ${count(c.capacity)} (${share}% available)`;

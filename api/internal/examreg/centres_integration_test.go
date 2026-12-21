@@ -54,8 +54,8 @@ func TestACentreIsListedWithItsVenueVerifiedResultsDistanceAndWhetherItIsOpen(t 
 		t.Fatalf("offer: %d %v", code, res)
 	}
 	ctx := context.Background()
-	if _, err := s.w.Pool.Exec(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, capacity, verified_at)
-		VALUES ($1, $2, 'Centre Annex', 'annex', 'Block B', 100, now()), ($1, $3, 'Centre College', 'main', 'Main Hall', 300, now())`,
+	if _, err := s.w.Pool.Exec(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, capacity)
+		VALUES ($1, $2, 'Centre Annex', 'annex', 'Block B', 100), ($1, $3, 'Centre College', 'main', 'Main Hall', 300)`,
 		s.centre, fmt.Sprintf("TA%d", s.centre), fmt.Sprintf("TM%d", s.centre)); err != nil {
 		t.Fatalf("venues: %v", err)
 	}

@@ -6,7 +6,7 @@
 import { CHOICES, dateLabel } from '@/features/learner/exams/apply/candidateStep';
 import { relationshipLabel, sizeLabel } from '@/features/learner/exams/apply/documentsStep';
 import { clock, dayKey, longDate } from '@/features/learner/exams/visit/visit';
-import { realDay, visitTime, wholeNumber } from '@/features/school/exams/centre/examCentre';
+import { realDay, visitTime, wholeNumber } from '@/features/school/exams/dates';
 import { CATEGORY_OPTIONS, type StatusLabel } from '@/features/school/exams/review/examReview';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';

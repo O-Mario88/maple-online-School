@@ -628,9 +628,6 @@ func run() error {
 	if err := seedExamRegistration(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("exam registration: %w", err)
 	}
-	if err := seedExamCentreSetup(s, exported); err != nil {
-		return fmt.Errorf("exam centre setup: %w", err)
-	}
 	if err := seedExamReview(s, exported, *appRoot); err != nil {
 		return fmt.Errorf("application review: %w", err)
 	}
@@ -645,9 +642,9 @@ func run() error {
 	if err := seedLearningSpace(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("learning space: %w", err)
 	}
-	// After every centre, result and profile the schools already have.
-	if err := seedCentreVerification(s, exported, *appRoot); err != nil {
-		return fmt.Errorf("centre verification: %w", err)
+	// After every result and profile the schools already have.
+	if err := seedSchoolApprovals(s, exported, *appRoot); err != nil {
+		return fmt.Errorf("school approvals: %w", err)
 	}
 	fmt.Println("Stored the design learner's class faces, the plants question's answers, his level's open questions and what he did today.")
 	if err := seedNetworkHome(s, exported, *appRoot, time.Now()); err != nil {

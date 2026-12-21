@@ -39,9 +39,9 @@ func TestTheCentreStepShowsTheCentreItsVenuesAndTheBoardsFeeSplit(t *testing.T) 
 	if _, err := s.w.Pool.Exec(ctx, `UPDATE network_exam_centres SET centre_number = $2 WHERE school_id = $1`, s.centre, number); err != nil {
 		t.Fatalf("centre number: %v", err)
 	}
-	if _, err := s.w.Pool.Exec(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity, map_lat, map_lng, verified_at)
-		VALUES ($1, $2, 'Centre College', 'main', 'Assembly Hall', 'Plot 18, Lakeview Road', 1200, 0.32390, 32.57960, now()),
-		       ($1, $3, 'Centre Annex', 'annex', 'Main Hall', 'Plot 22, Annex Close', 1500, 0.32210, 32.58480, now())`,
+	if _, err := s.w.Pool.Exec(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity, map_lat, map_lng)
+		VALUES ($1, $2, 'Centre College', 'main', 'Assembly Hall', 'Plot 18, Lakeview Road', 1200, 0.32390, 32.57960),
+		       ($1, $3, 'Centre Annex', 'annex', 'Main Hall', 'Plot 22, Annex Close', 1500, 0.32210, 32.58480)`,
 		s.centre, number, annex); err != nil {
 		t.Fatalf("venues: %v", err)
 	}

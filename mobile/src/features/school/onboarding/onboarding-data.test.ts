@@ -17,6 +17,7 @@ const page: Page = {
     address: '123 Acacia Road, Kampala',
     motto: 'Learning Today, Leading Tomorrow',
     website: 'https://www.greenvalley.edu.ug',
+    exam_centre_number: 'P0417',
     primary: '#223A58',
     secondary: '#D97706',
     logo_url: '/api/v1/media/abc/?exp=1&sig=x',
@@ -71,6 +72,7 @@ describe('the onboarding page from the API', () => {
       address: '123 Acacia Road, Kampala',
       motto: 'Learning Today, Leading Tomorrow',
       website: 'https://www.greenvalley.edu.ug',
+      exam_centre_number: 'P0417',
       primary: '#223A58',
       secondary: '#D97706',
     });

@@ -1,5 +1,5 @@
 /**
- * Centre verification's forms stay with the application they were opened for: when someone else has decided it
+ * School approvals' forms stay with the submission they were opened for: when someone else has decided it
  * meanwhile, the page moves on to the next one, but the open form must never decide that one unread.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -7,24 +7,23 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ShellContext } from '@/components/ui/screen';
-import { centreVerification as sample } from '@/mock/command-center/centre-verification';
+import { schoolApprovals as sample } from '@/mock/command-center/school-approvals';
 
-import type { VerificationInput } from './centreVerification';
-import { CentreVerificationDesk, type VerificationLive } from './CentreVerificationViews';
+import type { ApprovalsInput } from './schoolApprovals';
+import { type ApprovalsLive, SchoolApprovalsDesk } from './SchoolApprovalsViews';
 
-const [FIRST, SECOND] = sample.centres;
+const [FIRST, SECOND] = sample.results;
 const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
-const live = (approve: VerificationLive['approve']): VerificationLive => ({
+const live = (approve: ApprovalsLive['approve']): ApprovalsLive => ({
   evidence: { fetch: () => new Promise(() => undefined), open: jest.fn() },
-  check: jest.fn(),
   approve,
   sendBack: jest.fn(),
 });
-const page = (input: VerificationInput, on: VerificationLive) => (
+const page = (input: ApprovalsInput, on: ApprovalsLive) => (
   <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
     <QueryClientProvider client={client}>
       <ShellContext.Provider value={{ inShell: false, wide: true, contentWidth: 1440 }}>
-        <CentreVerificationDesk c={{ me: { name: 'Amina Kato', role: 'Global Administrator', notifications: 0 }, centreVerification: input }} live={on} />
+        <SchoolApprovalsDesk c={{ me: { name: 'Amina Kato', role: 'Global Administrator', notifications: 0 }, schoolApprovals: input }} live={on} />
       </ShellContext.Provider>
     </QueryClientProvider>
   </SafeAreaProvider>
@@ -37,7 +36,7 @@ test('an open form keeps deciding the application it was opened for', async () =
   const view = await render(page(sample, on));
 
   await press('Approve');
-  await view.rerender(page({ ...sample, centres: sample.centres.slice(1) }, on));
+  await view.rerender(page({ ...sample, results: sample.results.slice(1) }, on));
 
   expect(screen.getByText(`Approve ${FIRST.school.name}`)).toBeTruthy();
   expect(screen.queryByText(`Approve ${SECOND.school.name}`)).toBeNull();

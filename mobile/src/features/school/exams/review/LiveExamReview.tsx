@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { openPath } from '@/features/learner/exams/apply/documentFiles';
-import { visitTime } from '@/features/school/exams/centre/examCentre';
+import { visitTime } from '@/features/school/exams/dates';
 import { ExamFrame } from '@/features/school/exams/ExamFrame';
 import { AdmissionsSchool, attempt, FAILED, sayWhy, useAdminPerson } from '@/features/school/exams/live';
 import { api } from '@/lib/api/client';

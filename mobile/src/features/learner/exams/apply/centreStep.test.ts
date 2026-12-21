@@ -68,6 +68,8 @@ describe('the Centre step', () => {
   });
 
   it('says when the centre has no places left, and keeps a sent application as it is', () => {
+    const open = adaptCentreStep({ ...input, centre: { ...input.centre, centre: { ...input.centre.centre, capacity: null, places_left: null } } });
+    expect([open.placesOpen, open.registration.capacity, open.registration.places]).toEqual([true, 'Not given', '']);
     const full = adaptCentreStep({ ...input, centre: { ...input.centre, centre: { ...input.centre.centre, places_left: 0 } } });
     expect(full.placesOpen).toBe(false);
     expect(adaptCentreStep(input).editable).toBe(true);

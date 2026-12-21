@@ -59,12 +59,12 @@ func (h *Handler) addSlots(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ids := []int64{}
 	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		verified, err := verifiedCentre(ctx, tx, school)
+		centre, err := isCentre(ctx, tx, school)
 		if err != nil {
 			return err
 		}
-		if !verified {
-			return conflict("Maple hasn't verified your school as an examination centre yet.")
+		if !centre {
+			return conflict(notCentre)
 		}
 		for at := in.StartsAt; at.Before(in.EndsAt); at = at.Add(one) {
 			id, err := addSlot(ctx, tx, school, u.ID, in, at, at.Add(one))

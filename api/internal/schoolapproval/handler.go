@@ -1,8 +1,8 @@
-// Package centrecheck serves Maple Command › Centre verification (Edwin's School Connect mockup 19): the examination
-// centres, yearly results and public profiles schools have sent, for Maple's admins to approve or send back. Nothing a
-// school sends is shown to learners before someone here approves it, and an approval is Maple's own: it says nothing on
-// the examination board's behalf.
-package centrecheck
+// Package schoolapproval serves Maple Command › School approvals (Edwin's School Connect mockup 19): the yearly results
+// and public profiles schools have sent, for Maple's admins to approve or send back. Nothing a school sends is shown to
+// learners before someone here approves it, and an approval is Maple's own: it says nothing on the examination board's
+// behalf. A school's examination centre isn't here, since it only gives its centre number at onboarding.
+package schoolapproval
 
 import (
 	"context"
@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
@@ -28,7 +27,7 @@ import (
 )
 
 const (
-	basePath  = "/api/v1/command/centre-verification/"
+	basePath  = "/api/v1/command/school-approvals/"
 	adminRole = "admin"
 	// noteKind is the notice a school gets of Maple's decision.
 	noteKind = "school_verification"
@@ -36,7 +35,6 @@ const (
 	queueLimit = 100
 	maxNote    = 500
 
-	centreLink     = "/admin/exam-centre"
 	prospectusLink = "/admin/school-prospectus"
 )
 
@@ -48,7 +46,7 @@ type Handler struct {
 	requireUser func(http.Handler) http.Handler
 }
 
-// NewHandler reads centres' documents from blobs and signs links to other files with links.
+// NewHandler copies an approved profile's files from blobs and signs links to other files with links.
 func NewHandler(pool *pgxpool.Pool, blobs media.Blobs, links *media.PhotoLinks, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, blobs: blobs, links: links, requireUser: requireUser}
 }
@@ -58,10 +56,6 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, adminsOnly)
 		r.Get(basePath, h.page)
-		r.Post(basePath+"centres/{id}/check/", h.checkCentre)
-		r.Post(basePath+"centres/{id}/approve/", h.approveCentre)
-		r.Post(basePath+"centres/{id}/return/", h.returnCentre)
-		r.Get(basePath+"centres/{id}/documents/{doc}/file/", h.centreFile)
 		r.Post(basePath+"results/{id}/approve/", h.approveResults)
 		r.Post(basePath+"results/{id}/return/", h.returnResults)
 		r.Post(basePath+"profiles/{id}/approve/", h.approveProfile)
@@ -104,7 +98,7 @@ func answer(w http.ResponseWriter, action string, err error) {
 		httpx.WriteError(w, no.status, no.code, no.detail)
 		return
 	}
-	slog.Error("centre verification: "+action, "err", err)
+	slog.Error("school approvals: "+action, "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
 }
 
@@ -167,13 +161,4 @@ func tell(ctx context.Context, tx pgx.Tx, school int64, title, body, link string
 		}
 	}
 	return nil
-}
-
-// day is a date as the page sends it, or nil when it can't be read.
-func day(text string) *time.Time {
-	d, err := time.Parse(time.DateOnly, strings.TrimSpace(text))
-	if err != nil {
-		return nil
-	}
-	return &d
 }

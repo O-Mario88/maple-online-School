@@ -96,7 +96,7 @@ func TestTheConfirmationWaitsForTheBoardsEvidenceAndListsTheCandidatesPapers(t *
 		}
 	}
 	s.evidence(t, app)
-	if code, res := s.act(s.registrar, s.centre, app, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0421/031", "evidence_on": time.Now().Format(time.DateOnly)}); code != http.StatusOK {
+	if code, res := s.act(s.registrar, s.centre, app, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0421/031", "evidence_on": time.Now().Format(time.DateOnly), "registration_centre": s.number(), "sitting_centre": s.number()}); code != http.StatusOK {
 		t.Fatalf("confirm: %d %v", code, res)
 	}
 	code, body := pdf(s.learner)

@@ -75,8 +75,9 @@ func queueFilterFrom(q url.Values) (queueFilter, error) {
 }
 
 type queuePlaces struct {
-	Capacity int `json:"capacity"`
-	Taken    int `json:"taken"`
+	// Capacity is null while the school has set no limit.
+	Capacity *int `json:"capacity"`
+	Taken    int  `json:"taken"`
 	// OpenVisits are the times to come that a candidate can still book.
 	OpenVisits int `json:"open_visits"`
 }
@@ -87,9 +88,9 @@ type queueSubject struct {
 }
 
 type reviewQueue struct {
-	Exams []setupExam `json:"exams"`
-	Exam  string      `json:"exam"`
-	Year  int         `json:"year"`
+	Exams []centreExam `json:"exams"`
+	Exam  string       `json:"exam"`
+	Year  int          `json:"year"`
 	// Subjects name the codes the applications hold: what a candidate for the examination may take.
 	Subjects []queueSubject `json:"subjects"`
 	Places   queuePlaces    `json:"places"`
@@ -124,13 +125,12 @@ func (h *Handler) schoolApps(w http.ResponseWriter, r *http.Request) {
 }
 
 func loadQueue(ctx context.Context, tx pgx.Tx, school int64, f queueFilter) (reviewQueue, error) {
-	exams, err := setupExams(ctx, tx, school)
+	exams, err := centreExams(ctx, tx, school)
 	if err != nil {
 		return reviewQueue{}, err
 	}
-	sitting := centreSetup{Exams: exams}
-	sitting.choose(f.exam, f.year)
-	q := reviewQueue{Exams: exams, Exam: sitting.Exam, Year: sitting.Year, Page: f.page, Size: f.size, Subjects: []queueSubject{}, Results: []application{}}
+	exam, year := chooseSitting(exams, f.exam, f.year)
+	q := reviewQueue{Exams: exams, Exam: exam, Year: year, Page: f.page, Size: f.size, Subjects: []queueSubject{}, Results: []application{}}
 	// An examination Maple has no subjects for yet still has a queue; its applications then keep their codes.
 	class, err := loadExamClass(ctx, tx, q.Exam)
 	if p := (problem{}); err != nil && !errors.As(err, &p) {
@@ -140,7 +140,7 @@ func loadQueue(ctx context.Context, tx pgx.Tx, school int64, f queueFilter) (rev
 		q.Subjects = append(q.Subjects, queueSubject{Code: s.Code, Name: s.Name})
 	}
 	if err := tx.QueryRow(ctx, `SELECT
-			COALESCE((SELECT capacity FROM exam_centre_offers WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3), 0),
+			(SELECT capacity FROM exam_centre_offers WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3),
 			(SELECT count(*) FROM exam_registration_applications WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3 AND status = ANY($4)),
 			(SELECT count(*) FROM exam_appointment_slots s WHERE s.school_id = $1 AND s.starts_at > now()
 			   AND s.places > (SELECT count(*) FROM exam_registration_applications a WHERE a.slot_id = s.id AND a.status = $5))`,

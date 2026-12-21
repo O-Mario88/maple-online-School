@@ -198,9 +198,9 @@ func TestProfileShowsResultsAdmissionsVerifiedExamCentreAndOpenVacancies(t *test
 	district := "Profile " + token()
 	centre := listed(w, "Centre School", profile{district: district, passRate: 96})
 	plain := listed(w, "Plain School", profile{district: district})
-	mustExec(t, w, `INSERT INTO network_exam_centres (school_id, boards, exams, external, register_by, fee_ugx, verified_at)
-		VALUES ($1, '{UNEB}', '{UCE,UACE}', true, '2027-02-28', 220000, now())`, centre)
-	// An exam centre Maple hasn't verified stays hidden.
+	mustExec(t, w, `INSERT INTO network_exam_centres (school_id, boards, exams, external, register_by, fee_ugx, centre_number)
+		VALUES ($1, '{UNEB}', '{UCE,UACE}', true, '2027-02-28', 220000, $2)`, centre, fmt.Sprintf("N%d", centre))
+	// A school that hasn't given a centre number isn't shown as a centre.
 	mustExec(t, w, `INSERT INTO network_exam_centres (school_id, boards, exams, external) VALUES ($1, '{UNEB}', '{UCE}', false)`, plain)
 	mustExec(t, w, `INSERT INTO network_vacancies (school_id, title, kind, closes_on, subjects) VALUES
 		($1, 'Physics Teacher', 'Full-time', current_date + 20, '{Physics}'),

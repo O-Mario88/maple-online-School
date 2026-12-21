@@ -104,6 +104,8 @@ type profileForm struct {
 	Secondary string  `json:"secondary"`
 	Logo      *string `json:"logo"`
 	Banner    *string `json:"banner"`
+	// ExamCentreNumber is the board's number for the school as an examination centre; nil leaves it as it is.
+	ExamCentreNumber *string `json:"exam_centre_number"`
 }
 
 // checked is a step one Maple can take: the form tidied, with the level and country code it records.
@@ -137,6 +139,13 @@ func check(f profileForm) (checked, error) {
 		return c, invalid("Enter the website in full, like https://www.yourschool.ac.ug.")
 	}
 	var err error
+	if f.ExamCentreNumber != nil {
+		number, err := tidyNumber(*f.ExamCentreNumber)
+		if err != nil {
+			return c, err
+		}
+		c.ExamCentreNumber = &number
+	}
 	if c.level, err = levelOf(f.Type); err != nil {
 		return c, err
 	}

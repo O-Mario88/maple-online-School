@@ -66,6 +66,8 @@ type Profile struct {
 	Secondary string  `json:"secondary"`
 	LogoURL   *string `json:"logo_url"`
 	BannerURL *string `json:"banner_url"`
+	// ExamCentreNumber is empty for a school that is not an examination centre.
+	ExamCentreNumber string `json:"exam_centre_number"`
 }
 
 // Options are the lists step one offers; the ones Maple can't take yet are refused with the reason when chosen.
@@ -183,7 +185,8 @@ func (h *Handler) loadSchool(ctx context.Context, tx pgx.Tx, school int64, p *Pa
 	}
 	pr.Country = countryName(country)
 	pr.LogoURL, pr.BannerURL = h.signed(logo), h.signed(banner)
-	return nil
+	pr.ExamCentreNumber, err = readCentreNumber(ctx, tx, school)
+	return err
 }
 
 func (h *Handler) signed(id *string) *string {

@@ -32,6 +32,8 @@ export interface ProfileExams {
   boards: readonly string[];
   exams: readonly string[];
   external: boolean;
+  /** The board's number for the centre, which the design's sample carries for the seeder. */
+  centreNumber?: string;
 }
 
 export interface ProfileContact {

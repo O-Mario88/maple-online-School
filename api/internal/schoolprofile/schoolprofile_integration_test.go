@@ -67,8 +67,8 @@ func listed(t *testing.T, s world) {
 			'{UCE results slip,Birth certificate}', '{school-network/campus-a.jpg,school-network/campus-b.jpg}', now(),
 			'Secondary School', 'Private', 'PSS/3421/2012', 'Uganda', 'Plot 45, Airport Road, Entebbe', '+256 414 320 112',
 			'admissions@school.example', 'school.maple.school', 'school-network/crest.png', now())`, s.school)
-	exec(t, s.World, `INSERT INTO network_exam_centres (school_id, boards, exams, external, verified_at)
-		VALUES ($1, '{UNEB}', '{UCE,UACE}', false, now())`, s.school)
+	exec(t, s.World, `INSERT INTO network_exam_centres (school_id, boards, exams, external, centre_number)
+		VALUES ($1, '{UNEB}', '{UCE,UACE}', false, $2)`, s.school, fmt.Sprintf("S%d", s.school))
 }
 
 func (s world) page(t *testing.T) map[string]any {

@@ -79,7 +79,7 @@ export interface CentreStepData {
 const EDITABLE = ['draft', 'info_required', 'returned'];
 
 const ugx = (n: number) => formatMoney(n, 'UGX');
-const candidates = (n: number) => `${n.toLocaleString('en-US')} candidates`;
+const candidates = (n: number | null) => (n ? `${n.toLocaleString('en-US')} candidates` : 'Not given');
 const withCode = (name: string, code: string) => (code ? `${name} (${code})` : name);
 
 function boardChoices(offers: readonly HomeExam[], c: ApiCentreCard): BoardChoice[] {
@@ -137,9 +137,9 @@ export function adaptCentreStep({ application, centre, offers }: CentreStepInput
       hall: main?.hall ?? '',
       address: main?.address ?? '',
       capacity: candidates(c.capacity),
-      places: `${c.places_left.toLocaleString('en-US')} places left`,
+      places: c.places_left === null ? '' : `${c.places_left.toLocaleString('en-US')} places left`,
     },
-    placesOpen: c.places_left > 0,
+    placesOpen: c.places_left === null || c.places_left > 0,
     venues: centre.venues.map((v) => ({ id: v.id, label: withCode(v.name, v.code), card: venueCard(v) })),
     sittingId,
     mapTitle: shown.map((v) => v.name).join(' & ') || c.name,

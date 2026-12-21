@@ -57,9 +57,9 @@ func TestASchoolsProspectusShowsWhatItRecordedAndMapleVerified(t *testing.T) {
 	exec(`UPDATE network_profiles SET tagline = 'Learning by the lake', cover = 'media/cover.jpg', learners = 1240, learners_before = 1161,
 		teachers = 87, teachers_before = 83, learning_resources = 3612, sports = '{Football}', clubs = '{Debate}', fees_year = 2027,
 		fees_include = 'tuition and meals', fees_verified_at = now() WHERE school_id = $1`, school)
-	exec(`INSERT INTO network_exam_centres (school_id, boards, exams, external, verified_at, centre_number)
-		VALUES ($1, '{UNEB}', '{UCE}', true, now(), $2)`, school, fmt.Sprintf("P%d", school))
-	exec(`INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, capacity, verified_at) VALUES ($1, $2, 'Prospectus College', 'main', 'Main Hall', 300, now())`,
+	exec(`INSERT INTO network_exam_centres (school_id, boards, exams, external, centre_number)
+		VALUES ($1, '{UNEB}', '{UCE}', true, $2)`, school, fmt.Sprintf("P%d", school))
+	exec(`INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, capacity) VALUES ($1, $2, 'Prospectus College', 'main', 'Main Hall', 300)`,
 		school, fmt.Sprintf("PM%d", school))
 	exec(`INSERT INTO network_projects (school_id, title, area, position, published_at) VALUES ($1, 'Shown', 'Physics', 1, now()), ($1, 'Not ready', '', 0, NULL)`, school)
 	exec(`INSERT INTO network_campus_spaces (school_id, title, position) VALUES ($1, 'Library', 2), ($1, 'Dormitories', 1)`, school)

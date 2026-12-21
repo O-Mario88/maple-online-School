@@ -47,16 +47,22 @@ func school(w *testkit.World, name string, verified bool) int64 {
 		id, fmt.Sprintf("exam-%d", id)); err != nil {
 		w.T.Fatalf("profile: %v", err)
 	}
-	verifiedAt := any(nil)
+	// A school is a centre by its number alone, once Maple has verified the school.
+	number := any(nil)
 	if verified {
-		verifiedAt = time.Now()
+		number = centreNumberOf(id)
 	}
-	if _, err := w.Pool.Exec(ctx, `INSERT INTO network_exam_centres (school_id, boards, exams, external, verified_at)
-		VALUES ($1, '{UNEB}', '{UCE,UACE}', true, $2)`, id, verifiedAt); err != nil {
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO network_exam_centres (school_id, boards, exams, external, centre_number)
+		VALUES ($1, '{UNEB}', '{UCE,UACE}', true, $2)`, id, number); err != nil {
 		w.T.Fatalf("centre: %v", err)
 	}
 	return id
 }
+
+func centreNumberOf(school int64) string { return fmt.Sprintf("X%d", school) }
+
+// number is the centre number of the school the learners apply to.
+func (s world) number() string { return centreNumberOf(s.centre) }
 
 func newWorld(t *testing.T) world {
 	w := testkit.New(t)
@@ -98,8 +104,6 @@ func (s world) requirement(t *testing.T) {
 		"documents":         []map[string]any{{"key": "ple", "label": "PLE result slip", "required": true}, {"key": "photo", "label": "Passport photo", "required": false}},
 		"guardian_required": false, "practical_subjects": []string{"BIO", "CHE", "PHY", "ICT"}, "source_url": "https://www.monitor.co.ug/uganda/news/national/uneb-sets-june-30-deadline-for-2026-national-exams-registration-5477664",
 		"verified_on": today.Format(time.DateOnly), "exams_start_on": fmt.Sprintf("%d-05-10", s.year),
-		"centre_inspection_fee_ugx": 150000, "annex_fee_ugx": 100000,
-		"centre_documents": []map[string]any{{"key": "inspection", "label": "Centre inspection report", "required": true}, {"key": "seating", "label": "Seating plan", "required": true}},
 	}
 	if code, res := s.w.Call(s.learner, http.MethodPut, examsURL+"requirements/", body); code != http.StatusForbidden {
 		t.Errorf("only Maple's administrators set requirements: %d %v", code, res)
@@ -144,7 +148,7 @@ func (s world) act(staff, school, app int64, action string, body any) (int, map[
 
 func id(v any) int64 { f, _ := v.(float64); return int64(f) }
 
-func TestOnlyVerifiedCentresOfferingTheSittingAreListed(t *testing.T) {
+func TestOnlySchoolsWithACentreNumberAreListedForTheSitting(t *testing.T) {
 	s := newWorld(t)
 	s.requirement(t)
 	if code, res := s.offer(t, s.unverified, s.registrar, 5); code != http.StatusForbidden {
@@ -152,7 +156,7 @@ func TestOnlyVerifiedCentresOfferingTheSittingAreListed(t *testing.T) {
 	}
 	unverifiedStaff := s.w.Person("teacher", "registrar", s.unverified)
 	if code, _ := s.offer(t, s.unverified, unverifiedStaff, 5); code != http.StatusConflict {
-		t.Errorf("a centre Maple hasn't verified can't take candidates: %d", code)
+		t.Errorf("a school without a centre number can't take candidates: %d", code)
 	}
 	if code, res := s.offer(t, s.centre, s.registrar, 2); code != http.StatusOK {
 		t.Fatalf("offer: %d %v", code, res)
@@ -178,11 +182,12 @@ func TestOnlyVerifiedCentresOfferingTheSittingAreListed(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("centres: %d %v", code, centres)
 	}
-	list := centres["results"].([]any)
-	if len(list) != 1 || id(list[0].(map[string]any)["school"]) != s.centre {
-		t.Fatalf("only the verified centre with an offer: %v", list)
+	for _, x := range centres["results"].([]any) {
+		if id(x.(map[string]any)["school"]) == s.unverified {
+			t.Errorf("a school without a centre number is listed: %v", x)
+		}
 	}
-	c := list[0].(map[string]any)
+	c := centreIn(t, centres, s.centre)
 	if id(c["places_left"]) != 2 || id(c["total_fee_ugx"]) != 194000 || c["verified"] != true {
 		t.Errorf("places, the board's fee plus the centre's charge, verified: %v", c)
 	}
@@ -273,7 +278,7 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 		t.Errorf("official registration needs the board's evidence: %d %v", code, res)
 	}
 	s.evidence(t, appID)
-	code, done := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0000/123", "evidence_on": time.Now().Format(time.DateOnly)})
+	code, done := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0000/123", "evidence_on": time.Now().Format(time.DateOnly), "registration_centre": s.number(), "sitting_centre": s.number()})
 	if code != http.StatusOK || done["status"] != "official_confirmed" || done["official"] != true {
 		t.Fatalf("confirm: %d %v", code, done)
 	}

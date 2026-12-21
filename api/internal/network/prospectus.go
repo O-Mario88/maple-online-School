@@ -159,7 +159,7 @@ func (d *Discovery) loadProspectus(ctx context.Context, me int64, which string, 
 		       COALESCE(p.cover, p.gallery[1]), p.crest, p.learners, p.learners_before, p.teachers, p.teachers_before, p.learning_resources,
 		       p.sports, p.sports_photo, p.clubs, p.fees_year, p.fees_include, p.fees_verified_at IS NOT NULL,
 		       EXISTS (SELECT 1 FROM network_saves s WHERE s.user_id = $2 AND s.school_id = p.school_id),
-		       ec.verified_at IS NOT NULL, COALESCE(ec.boards, '{}'), COALESCE(ec.exams, '{}'), COALESCE(ec.external, false), ec.centre_number
+		       is_exam_centre(p.school_id), COALESCE(ec.boards, '{}'), COALESCE(ec.exams, '{}'), COALESCE(ec.external, false), ec.centre_number
 		FROM network_profiles p
 		JOIN institutions_institution i ON i.id = p.school_id
 		LEFT JOIN curriculum_country c ON c.code = i.country_code
@@ -195,7 +195,7 @@ func (d *Discovery) loadProspectus(ctx context.Context, me int64, which string, 
 
 func (d *Discovery) mainVenue(ctx context.Context, school int64) (*prospectusVenue, error) {
 	var v prospectusVenue
-	err := d.pool.QueryRow(ctx, `SELECT name, COALESCE(hall, '') FROM exam_sitting_centres WHERE school_id = $1 AND verified_at IS NOT NULL
+	err := d.pool.QueryRow(ctx, `SELECT name, COALESCE(hall, '') FROM exam_sitting_centres WHERE school_id = $1
 		ORDER BY kind = 'main' DESC, code LIMIT 1`, school).Scan(&v.Name, &v.Hall)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

@@ -5,7 +5,7 @@
 import { CHOICES, dateLabel } from '@/features/learner/exams/apply/candidateStep';
 import { relationshipLabel } from '@/features/learner/exams/apply/documentsStep';
 import { clock, dayKey } from '@/features/learner/exams/visit/visit';
-import { realDay } from '@/features/school/exams/centre/examCentre';
+import { realDay } from '@/features/school/exams/dates';
 import type { components, paths } from '@/lib/api/schema';
 
 export type ExamReviewInput = components['schemas']['ExamReviewQueue'];
@@ -79,7 +79,8 @@ export interface CandidatePage {
   waitlisted: boolean;
   /** The last day registration is open, for the correction's date. */
   closesOn: string;
-  places: { left: number; capacity: number; openVisits: number };
+  /** Null when the centre has set no limit for the sitting. */
+  places: { left: number | null; capacity: number | null; openVisits: number };
 }
 
 export interface Correction {
@@ -298,7 +299,7 @@ export function adaptCandidate(a: ReviewApplication, q: Pick<ExamReviewInput, 's
     unread: a.status === 'submitted',
     waitlisted: a.status === 'waitlisted',
     closesOn: a.requirement.registration_closes_on ?? '',
-    places: { left: Math.max(0, q.places.capacity - q.places.taken), capacity: q.places.capacity, openVisits: q.places.open_visits },
+    places: { left: q.places.capacity === null ? null : Math.max(0, q.places.capacity - q.places.taken), capacity: q.places.capacity, openVisits: q.places.open_visits },
   };
 }
 

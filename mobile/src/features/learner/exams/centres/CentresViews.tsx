@@ -291,7 +291,7 @@ function Rows({ centres, chosen, onToggle, onMore }: { centres: readonly Centre[
           <Check label={`Choose ${c.name}`} on={chosen.has(c.id)} onPress={() => onToggle(c.id)} />
           <View style={s.flex}>
             <Text style={[s.td, s.bold]}>{c.name}</Text>
-            <Text style={s.small}>{[c.number, c.district, `${c.seats} seats`].filter(Boolean).join(' · ')}</Text>
+            <Text style={s.small}>{[c.number, c.district, c.seatsLine].filter(Boolean).join(' · ')}</Text>
             <Text style={s.small}>{[c.fee, c.hall].filter(Boolean).join(' · ')}</Text>
             <View style={[s.line, s.wrap]}>
               <Text style={[s.small, s.bold]}>{c.trend ? `${c.trend.latest} (${c.trend.year})` : 'No verified results yet'}</Text>

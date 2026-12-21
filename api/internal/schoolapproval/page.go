@@ -1,4 +1,4 @@
-package centrecheck
+package schoolapproval
 
 import (
 	"context"
@@ -54,7 +54,6 @@ type File struct {
 
 // Counts are how many of each kind wait, however many are drawn.
 type Counts struct {
-	Centres  int `json:"centres"`
 	Results  int `json:"results"`
 	Profiles int `json:"profiles"`
 }
@@ -69,10 +68,9 @@ type Profile struct {
 	Rounds  []Round            `json:"rounds"`
 }
 
-// Page is Centre verification: what waits for Maple, the longest waiting first.
+// Page is School approvals: what waits for Maple, the longest waiting first.
 type Page struct {
 	Counts   Counts    `json:"counts"`
-	Centres  []Centre  `json:"centres"`
 	Results  []Results `json:"results"`
 	Profiles []Profile `json:"profiles"`
 }
@@ -92,15 +90,11 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) load(ctx context.Context, tx pgx.Tx) (Page, error) {
 	var p Page
-	if err := tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM exam_centre_submissions WHERE status = 'submitted')::int,
-		(SELECT count(*) FROM network_result_submissions WHERE decision IS NULL)::int,
-		(SELECT count(*) FROM network_prospectus_submissions WHERE status = 'submitted')::int`).Scan(&p.Counts.Centres, &p.Counts.Results, &p.Counts.Profiles); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM network_result_submissions WHERE decision IS NULL)::int,
+		(SELECT count(*) FROM network_prospectus_submissions WHERE status = 'submitted')::int`).Scan(&p.Counts.Results, &p.Counts.Profiles); err != nil {
 		return p, fmt.Errorf("the counts: %w", err)
 	}
 	var err error
-	if p.Centres, err = h.loadCentres(ctx, tx); err != nil {
-		return p, err
-	}
 	if p.Results, err = h.loadResults(ctx, tx); err != nil {
 		return p, err
 	}

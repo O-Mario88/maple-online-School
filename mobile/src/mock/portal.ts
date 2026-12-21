@@ -471,6 +471,7 @@ export const school = {
       address: '123 Acacia Road, Kampala',
       motto: 'Learning Today, Leading Tomorrow',
       website: 'https://www.greenvalley.edu.ug',
+      examCentreNumber: 'P0417',
       primary: Maple.blueHover as string,
       secondary: Maple.warning as string,
       crest: require('@/assets/images/mock/sa-crest.png') as Picture,

@@ -1,4 +1,4 @@
-package centrecheck
+package schoolapproval
 
 import (
 	"context"
