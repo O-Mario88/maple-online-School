@@ -31,7 +31,7 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/networ
 
 function BottomTab({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <Tap onPress={() => router.push(item.href as Href)} label={item.label} role="tab" selected={active} style={s.tab}>
+    <Tap onPress={() => router.push(item.href as Href)} role="tab" selected={active} style={s.tab}>
       <View style={[s.tabPill, active && s.tabPillOn]}>
         <View>
           <Icon name={item.icon} size={24} color={active ? Qa.blueText : Qa.body} strokeWidth={1.8} />
