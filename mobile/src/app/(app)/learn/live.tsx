@@ -1,15 +1,17 @@
 import { Image } from '@/components/picture';
 import { pageContentWidth } from '@/lib/layout';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { type Href, Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ErrorText, Tap, useContentWidth, useShell } from '@/components/ui';
-import { BookingSheet, BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
+import { BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
+import { BookingSheet, EnrolSheet } from '@/features/learner/live/PaySheets';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
 import { type Hub, type HubOps, type HubState, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
+import { useMe } from '@/lib/auth/auth-context';
 import { useLiveClassesHub } from '@/lib/classes-hub/live';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
@@ -212,10 +214,16 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
 /** Inventory 24: the learner's live schedule and booking hub: calendar, bootcamps and 15-minute homework rescue. */
 export default function LiveScreen() {
   const mock = useMemo(() => mockData(), []);
-  // Real builds: everyone gets the designed hub on the API (the teaching tools are on /teach-live).
+  // Real builds: learners and parents get the designed hub on the API; a teacher's live lessons are on /teach-live.
   // Design builds keep the reference's sample hub.
-  if (!mock) return <LearnerLiveHub />;
+  if (!mock) return <RealLive />;
   return <HubView hub={mock.learner.liveHub} avatar={mock.learner.dashboard.avatar} />;
+}
+
+function RealLive() {
+  const me = useMe();
+  if (!me.data) return <HubStatus pending={me.isPending} error={me.error} />;
+  return me.data.role === 'teacher' ? <Redirect href={'/teach-live' as Href} /> : <LearnerLiveHub />;
 }
 
 function LearnerLiveHub() {
@@ -237,7 +245,12 @@ function HubView({ hub, avatar, ops }: { hub: Hub; avatar?: number; ops?: HubOps
   const s = useLiveHub(hub, ops);
   const { wide } = useShell();
   const width = useContentWidth();
-  const sheet = <BookingSheet hub={hub} s={s} />;
+  const sheet = (
+    <>
+      <BookingSheet hub={hub} s={s} />
+      <EnrolSheet s={s} />
+    </>
+  );
   if (!wide)
     return (
       <>

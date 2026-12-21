@@ -80,6 +80,19 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-005 · P1 · The school sidebar's "Lessons" opens the learner's Live Classes & Tutoring page
 
+> **Fixed 21 Dec 2026**, as Edwin set out that day: lessons are live classes, and tutoring is part of them. Teachers open
+> lesson scheduling and their live lesson sessions; learners open the live lessons page, with the lessons they signed
+> up for and the ones recommended to them.
+>
+> - The school sidebar no longer has Lessons, since a school's staff neither run nor join them from there.
+> - The teacher home's live class, tutoring and lesson links open Teach live or the calendar, and a teacher who follows
+>   an old link to `/learn/live` lands on Teach live. Teach live now lists the tutoring coming up with its rooms, and
+>   gives a request a parent paid for its time (or declines and refunds it), which had no screen.
+> - The learner's page offers the tutoring sessions teachers scheduled and opened, their own teachers' and their
+>   subjects' first (`GET /api/v1/tutoring/sessions/`), to enrol in and pay for. Tutoring at a set time is no longer
+>   called a Homework Rescue, an unpaid place says so and opens its payment, a booked one can have a reminder, and the
+>   tutor's room is given only once the place is paid for.
+
 - **Role and width:** headteacher and accountant (institution accounts). Desktop 1440×900.
 - **Route:** school sidebar › Academics › Lessons, which opens `/learn/live`.
 - **Steps:** sign in as the headteacher, open the Academics group and choose Lessons.

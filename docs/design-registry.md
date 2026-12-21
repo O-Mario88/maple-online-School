@@ -564,3 +564,7 @@ The design's controls the live page does not show (first 12), desktop.
     has no way to record cash or bank payments. Design ambiguity: flagged.
   - Design inconsistency, not changed: the design's top bar calls Dr. James Mukasa "School Administrator" with 3 unread
     notifications; the real page shows his role at the school (Headteacher) and his real unread count.
+- **`/learn/live` (Learner), tutoring to enrol in (21 Dec 2026).** Edwin: "tutoring should be part of the live lessons
+  which include scheduling on the teachers side and enrolling on the learners side." The page's layout is the design's.
+  Upcoming This Week also lists up to three tutoring sessions teachers opened, with an Enrol button where the design has
+  Add to Calendar, and Instant Tutors lists every one on its day. Enrolling uses the design's booking sheet.

@@ -10,8 +10,11 @@ import { LiveClassAttendance } from '@/features/live-attendance/LiveClassAttenda
 import { useLessons, useLiveSessions, useMakeTeamsMeeting, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
+import { useRescueBookings } from '@/lib/tutoring/queries';
+import { teachingFrom } from '@/lib/tutoring/teaching';
 
 import { TeachPanel } from './TeachPanel';
+import { TeachTutoring } from './TeachTutoring';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -113,13 +116,15 @@ export function TeachLive() {
   const staff = me.data ? isStaff(me.data.memberships) : false;
   const sessions = useLiveSessions();
   const lessons = useLessons();
+  const bookings = useRescueBookings();
   const now = useMemo(() => new Date(), []);
   const g = useMemo(() => groupSessions(sessions.data ?? [], now), [sessions.data, now]);
   const planned = useMemo(() => upcomingLessons(lessons.data ?? [], now).filter((l) => l.access_mode !== 'draft'), [lessons.data, now]);
   const pending = sessions.isPending || lessons.isPending;
   const error = sessions.error ?? lessons.error;
   const replays = g.past.filter((s) => s.replay_url);
-  const nothing = !pending && !error && g.live.length + g.upcoming.length + planned.length + replays.length === 0;
+  const tutoring = teachingFrom(bookings.data ?? [], me.data?.id ?? 0, now);
+  const nothing = !pending && !error && !bookings.isPending && tutoring.requests.length + tutoring.sessions.length + g.live.length + g.upcoming.length + planned.length + replays.length === 0;
 
   return (
     <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
@@ -131,6 +136,7 @@ export function TeachLive() {
       </View>
       {pending ? <ActivityIndicator color={BLUE} accessibilityLabel="Loading your classes" /> : null}
       {error ? <Text style={styles.error}>{error.message}</Text> : null}
+      <TeachTutoring />
       {staff ? <TeachPanel /> : null}
       {staff ? <LiveClassAttendance /> : null}
       {nothing ? (

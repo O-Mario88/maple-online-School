@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { liveHub } from '@/mock/live-hub';
 
-import { BookingSheet } from './HubCards';
+import { BookingSheet } from './PaySheets';
 import { type Hub, type HubOps, useLiveHub } from './useLiveHub';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -27,7 +27,7 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 
 test('the booking sheet pays by mobile money from the number given, not from a wallet', async () => {
   const book = jest.fn().mockResolvedValue(true);
-  const ops = { join: jest.fn(), watch: jest.fn(), joinCamp: jest.fn(), remind: jest.fn(), add: jest.fn(), book } as HubOps;
+  const ops = { join: jest.fn(), watch: jest.fn(), joinCamp: jest.fn(), remind: jest.fn(), add: jest.fn(), book, enrol: jest.fn() } as HubOps;
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <Sheet ops={ops} />

@@ -28,6 +28,9 @@ jest.mock('@/features/live-attendance/LiveClassAttendance', () => ({
   },
 }));
 
+jest.mock('@/lib/tutoring/queries', () => ({ useRescueBookings: () => ({ data: [], isPending: false, error: null }) }));
+jest.mock('@/features/learner/live/TeachTutoring', () => ({ TeachTutoring: () => null }));
+
 // eslint-disable-next-line import/first -- the route must load after the mocks above
 import TeachLiveScreen from '@/app/(app)/teach-live';
 

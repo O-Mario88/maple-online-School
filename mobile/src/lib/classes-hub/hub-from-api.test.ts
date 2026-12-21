@@ -1,7 +1,7 @@
 import type { LiveSession } from '@/lib/lessons/live';
 
 import { HUB_COPY, NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
-import { type ApiOpenClass, hubFromApi } from './hub-from-api';
+import { type ApiOpenClass, type ApiOpenTutoring, hubFromApi } from './hub-from-api';
 
 const thumbs = { math: 1, english: 2, science: 3, general: 4 };
 const NOW = new Date('2026-10-21T06:20:00Z'); // 09:20 in Kampala
@@ -46,6 +46,7 @@ const input = {
   bookings: [],
   credits: { balance_ugx: 42000, pending_ugx: 0, topped_up_30_days_ugx: 42000, balance_cap_ugx: 500000, topup_cap_30_days_ugx: 1000000, topups: [] },
   openClasses: [],
+  openTutoring: [],
   reminders: [],
 };
 
@@ -127,8 +128,8 @@ describe('the classes hub from the API', () => {
         { id: 7, bootcamp: 3, bootcamp_title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', position: 8, title: 'Session 8', short: 'Maths Exam Prep', detail: '', host_name: 'Ms. Achieng', starts_at: '2026-10-19T13:00:00Z', ends_at: '2026-10-19T14:00:00Z', attended: true, replay_url: null },
       ],
       bookings: [
-        { id: 4, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:10:00Z', ends_at: '2026-10-21T06:25:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'cancelled', meeting_link: 'x', payer: 0 },
-        { id: 6, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:15:00Z', ends_at: '2026-10-21T06:30:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'booked', meeting_link: 'https://meet.google.com/x', payer: 0 },
+        { id: 4, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:10:00Z', ends_at: '2026-10-21T06:25:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'cancelled', kind: 'rescue', meeting_link: 'x', payer: 0 },
+        { id: 6, learner: 1, learner_name: 'A', tutor: 5, tutor_name: 'Mr. Okello', subject: 'Science', starts_at: '2026-10-21T06:15:00Z', ends_at: '2026-10-21T06:30:00Z', minutes: 15, price_minor: 8000, currency: 'UGX', status: 'booked', kind: 'rescue', meeting_link: 'https://meet.google.com/x', payer: 0 },
       ],
       camps: [{ id: 3, slug: 'uce', title: 'UCE Mathematics Exam Prep', subject: 'Mathematics', host_name: 'Ms. Achieng', certificate: true, price_minor: 0, currency: 'UGX', starts_on: '2026-09-28', ends_on: '2026-11-08', total: 12, done: 8, status: 'ongoing', enrolled: true }],
     });
@@ -250,5 +251,32 @@ describe('open classes on the hub', () => {
   it('tops the cards up with school live classes when there are few open ones', () => {
     const few = hubFromApi({ ...input, openClasses: [open(2, '2026-10-21T08:00:00Z')] });
     expect(few.liveClasses.map((c) => c.id)).toEqual(['open-2', 'live-1', 'live-3']);
+  });
+});
+
+describe('tutoring a teacher opened', () => {
+  // Wednesday 21 Oct 2026, 09:20 in Kampala.
+  const offer = (id: number, start: string, extra: Partial<ApiOpenTutoring> = {}): ApiOpenTutoring => ({
+    id, title: `Clinic ${id}`, mode: 'group', subject: 'Mathematics', tutor: 9, tutor_name: 'Ms. Achieng', photo_url: '/api/v1/media/f/?sig=1',
+    starts_at: start, ends_at: new Date(new Date(start).getTime() + 60 * 60_000).toISOString(), minutes: 60, price_minor: 15000,
+    currency: 'UGX', seats_left: 3, recommended: false, ...extra,
+  });
+
+  it('is offered in Upcoming This Week with its price and seats, to enrol in', () => {
+    const hub = hubFromApi({ ...input, openTutoring: [offer(1, '2026-10-22T13:00:00Z', { recommended: true })] });
+    expect(hub.thisWeek).toHaveLength(1);
+    expect(hub.thisWeek[0]).toMatchObject({
+      id: 'offer-1', title: 'Clinic 1', teacher: 'Ms. Achieng', day: '2026-10-22', start: '16:00', kind: 'tutor', icon: 'math',
+      context: 'Group tutoring • 3 seats left',
+      offer: { tutor: 9, mode: 'group', startsAt: '2026-10-22T13:00:00Z', priceUGX: 15000, minutes: 60, recommended: true, photo: { uri: 'http://api/api/v1/media/f/?sig=1' } },
+    });
+    expect(hub.offers?.map((x) => x.id)).toEqual(['offer-1']);
+  });
+
+  it('takes a few this week, the recommended ones before the rest, and keeps every one for the tutoring tab', () => {
+    const rest = [1, 2, 3, 4].map((id) => offer(id, `2026-10-2${id + 1}T08:00:00Z`));
+    const hub = hubFromApi({ ...input, openTutoring: [offer(9, '2026-10-27T08:00:00Z', { recommended: true }), ...rest, offer(10, '2026-10-31T08:00:00Z')] });
+    expect(hub.thisWeek.map((x) => x.id)).toEqual(['offer-1', 'offer-2', 'offer-9']);
+    expect(hub.offers).toHaveLength(6);
   });
 });

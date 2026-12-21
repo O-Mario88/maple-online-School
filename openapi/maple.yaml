@@ -15497,6 +15497,23 @@ paths:
                   results: { type: array, items: { $ref: "#/components/schemas/TutoringLearner" } }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/tutoring/sessions/:
+    get:
+      summary: "The tutoring sessions a learner may enrol in on their Live Classes page: open, with seats left, in the next 14 days, without those they already have a place in; the recommended first, then the soonest. Enrol with POST /api/v1/tutoring/times/"
+      responses:
+        "200":
+          description: The sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, next, previous, results]
+                properties:
+                  count: { type: integer }
+                  next: { type: [string, "null"] }
+                  previous: { type: [string, "null"] }
+                  results: { type: array, items: { $ref: "#/components/schemas/OpenTutoringSession" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
     post:
       summary: "Create a tutoring session (teachers), the way a live class is scheduled: a 1:1 or a group at a time, with a price. The learners added are invited and pay to confirm their place; an open session takes registrations on the teacher's page"
       requestBody:
@@ -16498,7 +16515,7 @@ paths:
               type: object
               required: [item]
               properties:
-                item: { type: string, pattern: "^(live|camp|open):[0-9]+$", description: "live:<live session>, camp:<bootcamp session> or open:<open class>" }
+                item: { type: string, pattern: "^(live|camp|open|tutoring):[0-9]+$", description: "live:<live session>, camp:<bootcamp session>, open:<open class> or tutoring:<booking>" }
       responses:
         "201": { description: Set, content: { application/json: { schema: { $ref: "#/components/schemas/Reminder" } } } }
         "200": { description: Already set, content: { application/json: { schema: { $ref: "#/components/schemas/Reminder" } } } }
@@ -26245,6 +26262,11 @@ components:
         institution_name: { type: string }
         role: { type: string, description: "Role inside the school, such as headteacher or class_teacher" }
         status: { type: string, enum: [pending, active, suspended] }
+        sees_finances:
+          type: boolean
+          description: >-
+            Whether the person may read this school's money (its head teacher, director or bursar), by the rule the
+            finance endpoints use. Finance and accounting pages show only when it is true.
     Child:
       type: object
       required: [user_id, full_name, relationship]
@@ -27386,9 +27408,27 @@ components:
         rating: { type: number, description: Average of learners' reviews, 0 with none }
         reviews: { type: integer }
         photo_url: { type: [string, "null"], description: Signed path to the tutor's photo; it expires }
+    OpenTutoringSession:
+      type: object
+      required: [id, title, mode, subject, tutor, tutor_name, photo_url, starts_at, ends_at, minutes, price_minor, currency, seats_left, recommended]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        mode: { type: string, enum: [one, group] }
+        subject: { type: string, description: "The subject the tutor teaches" }
+        tutor: { type: integer, format: int64 }
+        tutor_name: { type: string }
+        photo_url: { type: string, nullable: true }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        price_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        seats_left: { type: integer }
+        recommended: { type: boolean, description: "The learner's own teacher runs it, or it is in a subject they study" }
     TutorBooking:
       type: object
-      required: [id, learner, learner_name, tutor, tutor_name, subject, starts_at, ends_at, minutes, price_minor, currency, status, meeting_link, payer]
+      required: [id, learner, learner_name, tutor, tutor_name, subject, starts_at, ends_at, minutes, price_minor, currency, status, kind, meeting_link, payer]
       properties:
         id: { type: integer, format: int64 }
         learner: { type: integer, format: int64 }
@@ -27402,7 +27442,8 @@ components:
         price_minor: { type: integer, format: int64 }
         currency: { type: string }
         status: { type: string, enum: [invited, awaiting_payment, payment_failed, requested, booked, done, cancelled], description: "invited when the teacher added the learner to their session (pay to confirm the place); awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)" }
-        meeting_link: { type: string }
+        kind: { type: string, enum: [rescue, request, slot, group], description: "A rescue now, a parent's request, or a 1:1 or group place at a set time" }
+        meeting_link: { type: string, description: "The tutor's room, once the place is paid for; empty before" }
         payer: { type: integer, format: int64, description: "Who paid when it wasn't the learner (a parent booking for their child), else 0" }
     WalletEntry:
       type: object

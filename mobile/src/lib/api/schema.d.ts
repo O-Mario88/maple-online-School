@@ -43343,7 +43343,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The tutoring sessions a learner may enrol in on their Live Classes page: open, with seats left, in the next 14 days, without those they already have a place in; the recommended first, then the soonest. Enrol with POST /api/v1/tutoring/times/ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next: string | null;
+                            previous: string | null;
+                            results: components["schemas"]["OpenTutoringSession"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
         put?: never;
         /** Create a tutoring session (teachers), the way a live class is scheduled: a 1:1 or a group at a time, with a price. The learners added are invited and pay to confirm their place; an open session takes registrations on the teacher's page */
         post: {
@@ -46451,7 +46478,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description live:<live session>, camp:<bootcamp session> or open:<open class> */
+                        /** @description live:<live session>, camp:<bootcamp session>, open:<open class> or tutoring:<booking> */
                         item: string;
                     };
                 };
@@ -57790,6 +57817,8 @@ export interface components {
             role: string;
             /** @enum {string} */
             status: "pending" | "active" | "suspended";
+            /** @description Whether the person may read this school's money (its head teacher, director or bursar), by the rule the finance endpoints use. Finance and accounting pages show only when it is true. */
+            sees_finances?: boolean;
         };
         Child: {
             /** Format: int64 */
@@ -59057,6 +59086,30 @@ export interface components {
             /** @description Signed path to the tutor's photo; it expires */
             photo_url: string | null;
         };
+        OpenTutoringSession: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            mode: "one" | "group";
+            /** @description The subject the tutor teaches */
+            subject: string;
+            /** Format: int64 */
+            tutor: number;
+            tutor_name: string;
+            photo_url: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            minutes: number;
+            /** Format: int64 */
+            price_minor: number;
+            currency: string;
+            seats_left: number;
+            /** @description The learner's own teacher runs it, or it is in a subject they study */
+            recommended: boolean;
+        };
         TutorBooking: {
             /** Format: int64 */
             id: number;
@@ -59083,6 +59136,12 @@ export interface components {
              * @enum {string}
              */
             status: "invited" | "awaiting_payment" | "payment_failed" | "requested" | "booked" | "done" | "cancelled";
+            /**
+             * @description A rescue now, a parent's request, or a 1:1 or group place at a set time
+             * @enum {string}
+             */
+            kind: "rescue" | "request" | "slot" | "group";
+            /** @description The tutor's room, once the place is paid for; empty before */
             meeting_link: string;
             /**
              * Format: int64

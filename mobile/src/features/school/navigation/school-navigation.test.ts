@@ -43,6 +43,10 @@ describe('Institution Admin authoritative navigation registry', () => {
     expect(new Set(shell.map((i) => i.href)).size).toBe(shell.length);
   });
 
+  it("leaves lessons to the teachers who run them and the learners who join (Edwin, 21 Dec 2026)", () => {
+    expect(SCHOOL_NAV_ITEMS.map((i) => i.href)).not.toContain('/learn/live');
+  });
+
   it('tracks all 5 remaining Institution Admin and 5 School Network candidate missing destinations without misleading links', () => {
     expect(MISSING_SCHOOL_ADMIN_DESTINATIONS).toHaveLength(5);
     expect(MISSING_SCHOOL_NETWORK_DESTINATIONS).toHaveLength(5);

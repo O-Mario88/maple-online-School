@@ -156,15 +156,15 @@ function shortenTopic(topic: string): string {
 
 function slotLook(source: string, kind: string): { icon: IconName; color: string; soft: string; go: TeacherDest } {
   if (source === 'tutoring' || /tutor|call/i.test(kind)) {
-    return { icon: 'help', color: Maple.successText, soft: Maple.successSoft, go: '/learn/live' };
+    return { icon: 'help', color: Maple.successText, soft: Maple.successSoft, go: '/teach-live' };
   }
   if (/group|squad/i.test(kind)) {
-    return { icon: 'people', color: Palette.orange600, soft: Palette.orange100, go: '/learn/live' };
+    return { icon: 'people', color: Palette.orange600, soft: Palette.orange100, go: '/teach/calendar' };
   }
   if (source === 'bootcamp_session') {
-    return { icon: 'book', color: Categorical.teal, soft: Palette.teal100b, go: '/learn/live' };
+    return { icon: 'book', color: Categorical.teal, soft: Palette.teal100b, go: '/teach/calendar' };
   }
-  return { icon: 'video', color: Maple.blue, soft: Maple.blueSoft, go: '/learn/live' };
+  return { icon: 'video', color: Maple.blue, soft: Maple.blueSoft, go: '/teach-live' };
 }
 
 function analyticsDest(firstClassId: number | null): TeacherDest {
@@ -257,7 +257,7 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
       icon: 'calendar',
       color: Categorical.teal,
       soft: Palette.teal100b,
-      go: '/learn/live',
+      go: '/teach-live',
     });
   }
   if (api.tomorrow_lesson) {
@@ -275,7 +275,7 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
       icon: 'notes',
       color: Maple.successText,
       soft: Maple.successSoft,
-      go: '/learn/live',
+      go: '/teach-live',
     });
   }
 

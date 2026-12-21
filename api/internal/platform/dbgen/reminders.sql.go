@@ -266,3 +266,26 @@ func (q *Queries) RemoveReminder(ctx context.Context, arg RemoveReminderParams) 
 	_, err := q.db.Exec(ctx, removeReminder, arg.UserID, arg.Item)
 	return err
 }
+
+const tutoringForReminder = `-- name: TutoringForReminder :one
+SELECT ('Tutoring: ' || subject)::text AS title, starts_at::timestamptz AS starts_at FROM tutor_bookings
+WHERE id = $1 AND learner_id = $2 AND status = 'booked' AND starts_at IS NOT NULL
+`
+
+type TutoringForReminderParams struct {
+	ID        int64
+	LearnerID int64
+}
+
+type TutoringForReminderRow struct {
+	Title    string
+	StartsAt pgtype.Timestamptz
+}
+
+// A tutoring session the learner has a paid place in.
+func (q *Queries) TutoringForReminder(ctx context.Context, arg TutoringForReminderParams) (TutoringForReminderRow, error) {
+	row := q.db.QueryRow(ctx, tutoringForReminder, arg.ID, arg.LearnerID)
+	var i TutoringForReminderRow
+	err := row.Scan(&i.Title, &i.StartsAt)
+	return i, err
+}

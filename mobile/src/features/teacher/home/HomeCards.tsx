@@ -103,7 +103,7 @@ export function StatRow({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | 
       sub: nextSub,
       color: Maple.blue,
       soft: Maple.blueSoft,
-      onPress: () => go('/learn/live'),
+      onPress: () => go('/teach-live'),
     },
     {
       key: 'ungraded',
@@ -201,7 +201,7 @@ export function NextLiveClass({ d, cd, wide }: { d: TeacherDashboard; cd: Countd
         <View style={s.emptyBox}>
           <Type role="bodySecondary">No upcoming live classes scheduled yet. Schedule a lesson or open class to see it here.</Type>
           <View style={s.emptyAction}>
-            <Button label="Open Live Classes" size="compact" variant="secondary" onPress={() => go('/learn/live')} />
+            <Button label="Open Live Classes" size="compact" variant="secondary" onPress={() => go('/teach-live')} />
           </View>
         </View>
       ) : (
@@ -238,7 +238,7 @@ export function NextLiveClass({ d, cd, wide }: { d: TeacherDashboard; cd: Countd
               label="Launch Room"
               icon="send"
               size="compact"
-              onPress={() => void openClassRoom(c.meetingLink, () => go('/learn/live'))}
+              onPress={() => void openClassRoom(c.meetingLink, () => go('/teach-live'))}
             />
             {wide ? (
               <Button label="View Classes" variant="secondary" size="compact" onPress={() => go('/teach/class-spaces')} />

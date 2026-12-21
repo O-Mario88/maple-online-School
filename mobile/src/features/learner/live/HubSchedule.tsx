@@ -47,8 +47,11 @@ function Btn({ label, icon, kind, onPress, phone }: { label: string; icon?: Icon
   );
 }
 
-/** The session's button: join while live, "Upcoming" inside two hours, a reminder toggle later on, the recording once over. */
+/** The session's button: enrol in one on offer, pay for a place not paid for yet, join while live, "Upcoming" inside two hours, a reminder toggle later on, the recording once over. */
 export function SessionButton({ x, s, phone = false }: { x: Session; s: HubState; phone?: boolean }) {
+  if (x.offer) return <Btn label="Enrol" kind="outline" phone={phone} onPress={() => s.setEnrolling(x)} />;
+  const due = x.payment;
+  if (due) return due.state === 'waiting' ? <Btn label={phone ? 'Waiting' : 'Payment Waiting'} kind="soft" phone={phone} /> : <Btn label={phone ? 'Pay' : 'Pay Now'} kind="fill" phone={phone} onPress={() => s.payFor(due.booking)} />;
   const a = s.action(x);
   if (a === 'join') return <Btn label={phone ? 'Join' : 'Join Class'} icon="video" kind="fill" phone={phone} onPress={() => s.join(x)} />;
   if (a === 'soon') return <Btn label="Upcoming" kind="soft" phone={phone} />;

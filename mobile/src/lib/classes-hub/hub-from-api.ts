@@ -6,7 +6,7 @@ import type { components } from '@/lib/api/schema';
 import { addDays } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
 import type { ApiStudyCredits } from '@/lib/study-credits/queries';
-import { type ApiBooking, type ApiTutor, hubTutor, onSchedule, rescueSession, subjectIcon } from '@/lib/tutoring/from-api';
+import { type ApiBooking, type ApiOpenTutoring, type ApiTutor, bookingSession, hubTutor, onSchedule, subjectIcon } from '@/lib/tutoring/from-api';
 
 import { type ClassesHub, HUB_COPY, type HubLiveClass, type HubSession, NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
 
@@ -16,6 +16,8 @@ const LIVE_CARDS = 4;
 const CAMP_ROWS = 2;
 /** "This week" offers: the days after today, up to a week ahead. */
 const WEEK_DAYS = 7;
+/** Tutoring sessions among them, the recommended ones first; every one is under Instant Tutors on its day. */
+const WEEK_OFFERS = 3;
 /** A rescue's length when no tutor is free to say. */
 const DEFAULT_RESCUE_MINUTES = 15;
 
@@ -27,6 +29,7 @@ export interface HubThumbs {
 }
 
 export type ApiOpenClass = components['schemas']['OpenClass'];
+export type { ApiOpenTutoring };
 
 export interface HubInput {
   now: Date;
@@ -42,6 +45,8 @@ export interface HubInput {
   /** Null for someone without Study Credits, such as a teacher. */
   credits: ApiStudyCredits | null;
   openClasses: readonly ApiOpenClass[];
+  /** Tutoring sessions teachers opened that the learner can enrol in, the recommended ones first. */
+  openTutoring: readonly ApiOpenTutoring[];
   /** The items the learner has reminders for ("live:12"). */
   reminders: readonly string[];
   /** The learner's curriculum and class from their academic context ("Uganda CBC", "S3"), when they have one. */
@@ -161,6 +166,34 @@ function openSession(c: ApiOpenClass): HubSession {
   };
 }
 
+/** A tutoring session on offer: enrolling in it books a place. */
+function offerSession(o: ApiOpenTutoring, input: HubInput): HubSession {
+  const icon = subjectIcon(o.subject);
+  const seats = `${o.seats_left} ${o.seats_left === 1 ? 'seat' : 'seats'} left`;
+  return {
+    id: `offer-${o.id}`,
+    day: schoolDay(o.starts_at),
+    start: timeOfDay(o.starts_at),
+    end: timeOfDay(o.ends_at),
+    kind: 'tutor',
+    title: o.title,
+    short: o.title,
+    teacher: o.tutor_name,
+    context: o.mode === 'group' ? `Group tutoring • ${seats}` : '1-on-1 tutoring',
+    icon,
+    offer: {
+      tutor: o.tutor,
+      mode: o.mode,
+      startsAt: o.starts_at,
+      priceUGX: o.price_minor,
+      minutes: o.minutes,
+      subject: o.subject,
+      photo: o.photo_url ? { uri: input.apiBase + o.photo_url } : SUBJECT_ART[icon],
+      recommended: o.recommended,
+    },
+  };
+}
+
 const byStart = (a: { day: string; start: string }, b: { day: string; start: string }) => (a.day + a.start).localeCompare(b.day + b.start);
 
 /**
@@ -201,12 +234,16 @@ export function hubFromApi(input: HubInput): ClassesHub {
   const liveClasses = liveCards(input, scheduled);
   const carded = new Set(liveClasses.map((c) => c.id));
   // Open classes in the next seven days, after today, to add to the calendar.
-  const thisWeek = input.openClasses.map(openSession).filter((x) => !carded.has(x.id) && x.day > today && x.day <= weekAhead);
-  const offered = new Set(thisWeek.map((x) => x.id));
+  const openThisWeek = input.openClasses.map(openSession).filter((x) => !carded.has(x.id) && x.day > today && x.day <= weekAhead);
+  const offered = new Set(openThisWeek.map((x) => x.id));
+  const offers = input.openTutoring.map((o) => offerSession(o, input));
+  // With tutoring to enrol in: the recommended sessions before the rest, then everything in the order it starts.
+  const tutoringThisWeek = [...offers.filter((x) => x.offer?.recommended), ...offers.filter((x) => !x.offer?.recommended)].filter((x) => x.day <= weekAhead).slice(0, WEEK_OFFERS);
+  const thisWeek = tutoringThisWeek.length > 0 ? [...openThisWeek, ...tutoringThisWeek].sort(byStart) : openThisWeek;
   const sessions: HubSession[] = [
     ...scheduled.map((s) => schoolSession(s, input.curriculum)),
     ...input.campSessions.map(campSession).map((x) => ({ ...x, remindItem: `camp:${x.sessionId}` })),
-    ...onSchedule(input.bookings).map(rescueSession),
+    ...onSchedule(input.bookings, input.now).map(bookingSession),
     ...input.openClasses.filter((c) => c.saved).map(openSession).filter((x) => !offered.has(x.id)),
   ].sort(byStart);
   const reminded = new Set(input.reminders);
@@ -223,6 +260,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
     icons: SUBJECT_ART,
     sessions,
     thisWeek,
+    offers,
     liveClasses,
     added: input.openClasses.filter((c) => c.saved && offered.has(`open-${c.id}`)).map((c) => `open-${c.id}`),
     reminded: [...new Set(remindable.filter((x) => x.remindItem && reminded.has(x.remindItem)).map((x) => x.id))],

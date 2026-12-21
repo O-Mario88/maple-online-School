@@ -105,6 +105,9 @@ describe('teacherDashboardFromApi', () => {
     expect(d.flagged[0].photo).toEqual({ uri: 'http://localhost:8088/api/v1/site/assets/teacher-home/teacher-home-emmanuel.png' });
     expect(d.earnings.week).toBe(860_000);
     expect(d.earnings.changePct).toBe(12);
+    // Lessons and tutoring open the teacher's own pages, never the learners' (audit F-005).
+    expect(d.queue.slice(3).map((q) => q.go)).toEqual(['/teach-live', '/teach-live']);
+    expect(d.schedule.map((x) => x.go)).toEqual(['/teach-live', '/teach-live']);
     expect(d.schedule).toHaveLength(2);
     expect(d.schedule[0].live).toBe('In 25 min');
   });

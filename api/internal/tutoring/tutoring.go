@@ -56,13 +56,16 @@ type Booking struct {
 	TutorName   string `json:"tutor_name"`
 	Subject     string `json:"subject"`
 	// No time yet while a request waits for the tutor to schedule it.
-	StartsAt    *time.Time `json:"starts_at"`
-	EndsAt      *time.Time `json:"ends_at"`
-	Minutes     int        `json:"minutes"`
-	PriceMinor  int64      `json:"price_minor"`
-	Currency    string     `json:"currency"`
-	Status      string     `json:"status"`
-	MeetingLink string     `json:"meeting_link"`
+	StartsAt   *time.Time `json:"starts_at"`
+	EndsAt     *time.Time `json:"ends_at"`
+	Minutes    int        `json:"minutes"`
+	PriceMinor int64      `json:"price_minor"`
+	Currency   string     `json:"currency"`
+	Status     string     `json:"status"`
+	// Kind is a rescue now, a parent's request, or a 1:1 or group place at a set time (slot, group).
+	Kind string `json:"kind"`
+	// MeetingLink is the tutor's room, once the place is paid for ("" before).
+	MeetingLink string `json:"meeting_link"`
 	// Payer is who paid when it wasn't the learner (a parent booking for their child), else 0.
 	Payer int64 `json:"payer"`
 }
@@ -103,6 +106,7 @@ type Store interface {
 	BookTime(ctx context.Context, in TimeBooking) (Booking, bool, error)
 	MyLearners(ctx context.Context, teacher int64) ([]Learner, error)
 	CreateSession(ctx context.Context, teacher int64, in SessionInput) (Session, error)
+	OpenSessions(ctx context.Context, learner int64, now time.Time) ([]OpenSession, error)
 }
 
 type PostgresStore struct {
@@ -128,9 +132,12 @@ func (s *PostgresStore) Tutors(ctx context.Context, subject string) ([]Tutor, er
 	return out, nil
 }
 
-func toBooking(id, learner int64, learnerName string, tutor int64, tutorName, subject string, starts pgtype.Timestamptz, minutes int32, price int64, cur, status, link string, payer int64) Booking {
+func toBooking(id, learner int64, learnerName string, tutor int64, tutorName, subject string, starts pgtype.Timestamptz, minutes int32, price int64, cur, status, kind, link string, payer int64) Booking {
+	if status != statusBooked && status != statusDone {
+		link = ""
+	}
 	b := Booking{ID: id, Learner: learner, LearnerName: learnerName, Tutor: tutor, TutorName: tutorName, Subject: subject,
-		Minutes: int(minutes), PriceMinor: price, Currency: cur, Status: status, MeetingLink: link, Payer: payer}
+		Minutes: int(minutes), PriceMinor: price, Currency: cur, Status: status, Kind: kind, MeetingLink: link, Payer: payer}
 	if starts.Valid {
 		at, end := starts.Time, starts.Time.Add(time.Duration(minutes)*time.Minute)
 		b.StartsAt, b.EndsAt = &at, &end
@@ -143,7 +150,7 @@ func (s *PostgresStore) booking(ctx context.Context, q *dbgen.Queries, id int64)
 	if err != nil {
 		return Booking{}, fmt.Errorf("get booking: %w", err)
 	}
-	return toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.MeetingLink, r.PayerID), nil
+	return toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.Kind, r.MeetingLink, r.PayerID), nil
 }
 
 // Book books a session with the tutor, waiting for the learner's payment, and sends the payment to its
@@ -200,7 +207,7 @@ func (s *PostgresStore) Bookings(ctx context.Context, user int64) ([]Booking, er
 	}
 	out := make([]Booking, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.MeetingLink, r.PayerID))
+		out = append(out, toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.Kind, r.MeetingLink, r.PayerID))
 	}
 	return out, nil
 }
@@ -240,6 +247,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"bookings/", h.book)
 		r.Post(prefix+"times/", h.bookTime)
 		r.Get(prefix+"sessions/learners/", h.myLearners)
+		r.Get(prefix+"sessions/", h.openSessions)
 		r.Post(prefix+"sessions/", h.createSession)
 		r.Post(prefix+"bookings/{id}/schedule/", h.schedule)
 		r.Post(prefix+"bookings/{id}/decline/", h.decline)

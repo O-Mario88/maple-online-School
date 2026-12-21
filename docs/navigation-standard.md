@@ -181,6 +181,9 @@ A reorganization is a visible change, so it needs approval before it is built.
   lights (Tests & Quizzes on Academics' Grades tab).
 - Children opens Settings on its Children tab (`/family/settings?tab=children`). Settings owns the page, so Settings
   lights there, as the approved settings page draws it.
+- Lessons are live classes, tutoring included (Edwin, 21 Dec 2026). Teachers schedule them on `/teach/calendar` and run
+  them on `/teach-live`; learners join and enrol on `/learn/live`. The school menu has no Lessons item, and a teacher who
+  opens `/learn/live` is taken to `/teach-live`.
 - Lessons (`/learn/live`) is not in the parent menu, as the design has no such item. Parents reach live classes from
   the home page's quick links.
 - In the independent parent's menu, in a real build:

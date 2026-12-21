@@ -167,16 +167,6 @@ export const SCHOOL_NAV_ITEMS: readonly SchoolNavItem[] = [
     order: 8,
   },
   {
-    id: 'school-lessons',
-    label: 'Lessons',
-    href: '/learn/live',
-    parent: 'academics',
-    icon: 'play',
-    status: 'available',
-    aliases: ['Live Classes'],
-    order: 9,
-  },
-  {
     id: 'school-counselling',
     label: 'Counselling',
     href: '/admin/counselling',
