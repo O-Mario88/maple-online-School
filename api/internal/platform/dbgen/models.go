@@ -4741,6 +4741,20 @@ type NationalExamClass struct {
 	ExamCode     string
 }
 
+type NationalExamPaper struct {
+	ID          int64
+	ExamCode    string
+	ExamYear    int16
+	SubjectCode string
+	Name        string
+	SitsOn      pgtype.Date
+	StartsAt    pgtype.Time
+	Minutes     int16
+	SourceUrl   string
+	VerifiedOn  pgtype.Date
+	VerifiedBy  int64
+}
+
 type NationalExamRequirement struct {
 	ID                 int64
 	ExamCode           string

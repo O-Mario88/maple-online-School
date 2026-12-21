@@ -61,15 +61,20 @@ func examVisitFromExport(raw json.RawMessage) (sampleExamVisit, error) {
 
 // examVisitor finds or makes the candidate, with a sign-in of their own.
 func examVisitor(s *seeder, x sampleExamVisit) (int64, error) {
-	learner, err := s.person(x.Candidate.Learner.Name, "student", "")
+	return examSignIn(s, x.Candidate.Learner.Name, "exam_visitor")
+}
+
+// examSignIn finds or makes a sample candidate, and lists their sign-in under key.
+func examSignIn(s *seeder, name, key string) (int64, error) {
+	learner, err := s.person(name, "student", "")
 	if err != nil {
 		return 0, err
 	}
 	var email string
 	if err := s.pool.QueryRow(s.ctx, `SELECT email FROM accounts_user WHERE id = $1`, learner).Scan(&email); err != nil {
-		return 0, fmt.Errorf("the exam visitor's sign-in: %w", err)
+		return 0, fmt.Errorf("the %s's sign-in: %w", key, err)
 	}
-	s.accountEmails["exam_visitor"] = email
+	s.accountEmails[key] = email
 	return learner, nil
 }
 
@@ -88,7 +93,7 @@ func storeExamVisit(s *seeder, tx pgx.Tx, appRoot string, x sampleExamVisit, r s
 		WHERE p.slug = $1 AND e.starts_at = $2 ORDER BY e.id LIMIT 1`, a.Slug, x.Booked).Scan(&slot); err != nil {
 		return fmt.Errorf("the booked time: %w", err)
 	}
-	if err := storeMyApplication(s, tx, a, r, req, learner, officer, &slot); err != nil {
+	if err := storeMyApplication(s, tx, a, r, req, learner, officer, applicationProof{slot: &slot}); err != nil {
 		return err
 	}
 	if err := storeExamCandidate(s, tx, a.ID, learner, x.Candidate.sampleExamCandidate); err != nil {

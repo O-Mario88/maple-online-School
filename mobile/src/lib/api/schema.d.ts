@@ -15649,6 +15649,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/national-exams/timetable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A Maple administrator saves a sitting's timetable, checked against the board's published notice. It replaces the sitting's earlier timetable. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                        /** @description The https address of the board's notice checked */
+                        source_url: string;
+                        /** Format: date */
+                        verified_on: string;
+                        papers: {
+                            /** @description The curriculum's subject code */
+                            subject: string;
+                            name: string;
+                            /** Format: date */
+                            sits_on: string;
+                            /** @description East African Time, such as 09:00 */
+                            starts: string;
+                            minutes: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            papers: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/national-exams/centres/": {
         parameters: {
             query?: never;
@@ -16193,6 +16255,95 @@ export interface paths {
                 };
                 404: components["responses"]["NotFound"];
                 /** @description No visit is booked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/timetable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** The papers of the subjects the learner's application chose, in the order they are sat; empty until Maple has recorded the board's timetable */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The papers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamTimetable"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/confirmation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** The learner's confirmed registration, as an A4 PDF with the board's evidence the school recorded and the candidate's papers */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The confirmation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The school hasn't recorded the board's evidence yet */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -49650,8 +49801,13 @@ export interface components {
                 at: string;
             }[];
             missing_documents: string[];
+            /** @description The board's evidence of the official registration, once the school recorded it */
             evidence?: {
-                [key: string]: unknown;
+                /** @enum {string} */
+                kind: "index_number" | "registration_receipt" | "board_letter";
+                ref: string;
+                /** Format: date-time */
+                confirmed_at: string | null;
             } | null;
             appointment?: {
                 /** Format: int64 */
@@ -49690,6 +49846,18 @@ export interface components {
                 open: boolean;
                 /** @description The time the learner holds now */
                 mine: boolean;
+            }[];
+        };
+        ExamTimetable: {
+            papers: {
+                subject: string;
+                name: string;
+                /** Format: date */
+                sits_on: string;
+                /** @description East African Time, such as 09:00 */
+                starts: string;
+                ends: string;
+                minutes: number;
             }[];
         };
         ExamApplicationFees: {

@@ -25,6 +25,9 @@ const (
 	passLabel    = 130
 	// passMark is where the pass's name starts, so its bold capitals end at the right margin.
 	passMark = 410
+	// confirmedMark is the same for the confirmation, and paperHours is its timetable's last column.
+	confirmedMark = 360
+	paperHours    = 360
 )
 
 // code39Chars are the characters an application's reference uses, as nine bars and gaps, 1 for a wide one.
@@ -83,56 +86,71 @@ func (h *Handler) pass(w http.ResponseWriter, r *http.Request) {
 }
 
 // candidateType is how the board's notices name the sitting's candidates.
-func candidateType(category string) string {
+func candidateType(a application) string {
+	category, _ := a.Requirement["category"].(string)
 	if category == "" {
 		return ""
 	}
 	return strings.ToUpper(category[:1]) + category[1:] + " candidate"
 }
 
-func passDocument(a application, exam string) []byte {
-	p := pdfdoc.New()
-	x := pdfdoc.MarginX
-	p.Text(x, "Maple Online School", true, 18)
-	p.Text(passMark, "APPOINTMENT PASS", true, 13)
+// withNumber is a centre with the board's number for it, when it has one.
+func withNumber(name, number string) string {
+	if number == "" {
+		return name
+	}
+	return name + " (" + number + ")"
+}
+
+// pdfHead starts an exam document: Maple's name, what the document is from markAt on, and what it is about.
+func pdfHead(p *pdfdoc.Pages, mark string, markAt int, about string) {
+	p.Text(pdfdoc.MarginX, "Maple Online School", true, 18)
+	p.Text(markAt, mark, true, 13)
 	p.Next(18)
-	p.Text(x, "National exam registration: visit in person", false, 10)
+	p.Text(pdfdoc.MarginX, about, false, 10)
 	p.Next(24)
 	p.Rule()
 	p.Next(12)
-	place, room := a.SchoolName, a.visitLocation
-	if room == a.SchoolName {
-		room = ""
-	}
-	if a.CentreNumber != "" {
-		place += " (" + a.CentreNumber + ")"
-	}
-	category, _ := a.Requirement["category"].(string)
-	rows := [][2]string{
-		{"Date", longDay(*a.visitStarts)},
-		{"Time", clock(*a.visitStarts) + " – " + clock(*a.visitEnds) + " EAT"},
-		{"Where", place},
-		{"", joined(a.visitOffice, room)},
-		{"Candidate", a.LearnerName},
-		{"Application reference", a.Reference},
-		{"Candidate type", candidateType(category)},
-		{"Examination", fmt.Sprintf("%s (%s)", a.Exam, exam)},
-		{"Exam year", fmt.Sprint(a.Year)},
-	}
-	if a.Sitting != nil {
-		rows = append(rows, [2]string{"Exam sitting venue", joined(fmt.Sprintf("%s (%s)", a.Sitting.Name, a.Sitting.Code), a.Sitting.Hall)})
-	}
+}
+
+// pdfRows writes each label and its value, leaving out the ones with nothing to say.
+func pdfRows(p *pdfdoc.Pages, rows [][2]string) {
 	for _, row := range rows {
 		if row[1] == "" {
 			continue
 		}
-		p.Text(x, row[0], false, 10)
-		p.Text(x+passLabel, row[1], true, 11)
+		p.Text(pdfdoc.MarginX, row[0], false, 10)
+		p.Text(pdfdoc.MarginX+passLabel, row[1], true, 11)
 		p.Next(20)
 	}
 	p.Next(4)
 	p.Rule()
 	p.Next(12)
+}
+
+func passDocument(a application, exam string) []byte {
+	p := pdfdoc.New()
+	x := pdfdoc.MarginX
+	pdfHead(p, "APPOINTMENT PASS", passMark, "National exam registration: visit in person")
+	room := a.visitLocation
+	if room == a.SchoolName {
+		room = ""
+	}
+	rows := [][2]string{
+		{"Date", longDay(*a.visitStarts)},
+		{"Time", clock(*a.visitStarts) + " – " + clock(*a.visitEnds) + " EAT"},
+		{"Where", withNumber(a.SchoolName, a.CentreNumber)},
+		{"", joined(a.visitOffice, room)},
+		{"Candidate", a.LearnerName},
+		{"Application reference", a.Reference},
+		{"Candidate type", candidateType(a)},
+		{"Examination", fmt.Sprintf("%s (%s)", a.Exam, exam)},
+		{"Exam year", fmt.Sprint(a.Year)},
+	}
+	if a.Sitting != nil {
+		rows = append(rows, [2]string{"Exam sitting venue", joined(withNumber(a.Sitting.Name, a.Sitting.Code), a.Sitting.Hall)})
+	}
+	pdfRows(p, rows)
 	p.Text(x, "What to bring", true, 11)
 	p.Next(pdfdoc.LineGap)
 	for _, line := range []string{"Your original, valid identification document.", "The originals of the documents you sent with your application.", "Your application reference, " + a.Reference + "."} {

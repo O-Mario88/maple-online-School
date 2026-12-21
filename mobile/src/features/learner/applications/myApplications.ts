@@ -48,7 +48,7 @@ export interface StatusStep {
   state: 'done' | 'current' | 'next';
 }
 
-export type NextAction = 'resubmit' | 'continue' | 'none' | 'visit' | 'pass';
+export type NextAction = 'resubmit' | 'continue' | 'none' | 'visit' | 'pass' | 'confirmation';
 
 export interface ExamDetail {
   /** "Not officially registered yet" until the centre records the board's evidence. */
@@ -162,8 +162,8 @@ function statusSteps(status: Status, events: ApiEvent[]): StatusStep[] {
   return [sent, review, step(STATUS[status], at(status), 'current'), official];
 }
 
-/** Once the school accepts, the learner books their visit, then shows its pass. */
-const AFTER_ACCEPTANCE: Partial<Record<Status, NextAction>> = { accepted: 'visit', appointment_missed: 'visit', appointment_scheduled: 'pass' };
+/** Once the school accepts, the learner books their visit, then shows its pass; once registered, they have a confirmation. */
+const AFTER_ACCEPTANCE: Partial<Record<Status, NextAction>> = { accepted: 'visit', appointment_missed: 'visit', appointment_scheduled: 'pass', official_confirmed: 'confirmation' };
 
 function nextStep(app: MyApplicationsInput['exams'][number], back: string[]): ExamDetail['next'] {
   if (app.status === 'draft') return { action: 'continue', text: app.next_action, due: '' };

@@ -12,7 +12,7 @@ import { api } from '@/lib/api/client';
 import { useNetworkApplications } from '@/lib/network/queries';
 import { toast } from '@/lib/toast';
 
-import { openPass, openVisit } from '../exams/visit/visitLinks';
+import { openConfirmed, openPass, openVisit } from '../exams/visit/visitLinks';
 import { applicationKey, openStep, Waiting } from '../exams/apply/applicationData';
 import { openFile, pickFiles, sendFile, useThumbs } from '../exams/apply/documentFiles';
 import { type DocumentRow, fileProblem } from '../exams/apply/documentsStep';
@@ -120,6 +120,7 @@ function Loaded({ exams, admissions, opened }: Pick<MyApplicationsInput, 'exams'
     onApplication: openStep,
     onVisit: openVisit,
     onPass: (app) => openPass(app),
+    onConfirmation: openConfirmed,
     onAdmission: (school) => router.push({ pathname: '/learn/apply', params: { school: String(school) } }),
     onStart: (tab) => router.push(tab === 'exam' ? '/learn/exams' : '/network'),
   };

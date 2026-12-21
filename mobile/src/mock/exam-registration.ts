@@ -11,6 +11,7 @@ import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep'
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
 import type { MyApplicationsInput } from '@/features/learner/applications/myApplications';
 import type { VisitInput } from '@/features/learner/exams/visit/visit';
+import type { ConfirmedInput } from '@/features/learner/exams/confirmed/confirmed';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
 import { photos } from './photos';
@@ -424,6 +425,91 @@ const visit = {
   } satisfies VisitInput,
 };
 
+/**
+ * UCE 2027's papers (mockup 14's timetable), with the two electives the sample's candidates take. Times are East
+ * African Time. The seeder stores them as Maple's record of the board's timetable.
+ */
+const papers = [
+  { subject: 'ENG', name: 'English', sits_on: '2027-05-10', starts: '09:00', ends: '12:00', minutes: 180 },
+  { subject: 'MATH', name: 'Mathematics', sits_on: '2027-05-12', starts: '09:00', ends: '12:00', minutes: 180 },
+  { subject: 'BIO', name: 'Biology', sits_on: '2027-05-14', starts: '09:00', ends: '12:00', minutes: 180 },
+  { subject: 'CHE', name: 'Chemistry', sits_on: '2027-05-17', starts: '09:00', ends: '12:00', minutes: 180 },
+  { subject: 'PHY', name: 'Physics', sits_on: '2027-05-19', starts: '14:00', ends: '17:00', minutes: 180 },
+  { subject: 'GEO', name: 'Geography', sits_on: '2027-05-21', starts: '09:00', ends: '12:00', minutes: 180 },
+  { subject: 'HPE', name: 'History and Political Education', sits_on: '2027-05-24', starts: '14:00', ends: '17:00', minutes: 180 },
+  { subject: 'ICT', name: 'ICT', sits_on: '2027-05-26', starts: '09:00', ends: '12:00', minutes: 180 },
+  { subject: 'ENT', name: 'Entrepreneurship', sits_on: '2027-05-28', starts: '09:00', ends: '12:00', minutes: 180 },
+];
+
+/**
+ * The confirmed registration (mockup 14): a fourth candidate, whom Lakeview checked in person and whose candidate
+ * number from the board it recorded. The seeder stores her application with its evidence and timeline.
+ */
+const registered = {
+  learner: { name: 'Martha Kisakye' },
+  personal: { full_name: 'Martha Kisakye', date_of_birth: '2009-03-14', gender: 'female', nationality: 'Ugandan', id_type: 'national_id', id_number: 'CF09031400617L' },
+  academic: candidate.academic,
+  guardian: { name: 'Lydia Kisakye', relationship: 'mother', phone: '+256 704 567 890', email: 'lydia.kisakye@example.com' },
+  consent: { by: 'Lydia Kisakye', at: '2026-11-04T07:00:00Z', requestedAt: '2026-11-03T16:20:00Z' },
+  subjects: candidate.subjects,
+  documents: candidate.documents.map((d) => ({ ...d, fileName: d.fileName.replace('ruth_nakimuli', 'martha_kisakye'), at: d.at.replace('2026-12-12', '2026-11-04'), status: 'accepted', note: '' })),
+} as const;
+
+const registeredApplication = {
+  id: 27019,
+  slug: 'lakeview',
+  status: 'official_confirmed',
+  sitting: 'U0422',
+  events: [
+    { from: null, to: 'draft', note: 'Application started.', at: '2026-11-03T08:00:00Z', by: 'learner' },
+    { from: 'draft', to: 'submitted', note: declared, at: '2026-11-05T09:15:00Z', by: 'learner' },
+    { from: 'submitted', to: 'under_review', note: '', at: '2026-11-06T06:40:00Z', by: 'school' },
+    { from: 'under_review', to: 'accepted', note: '', at: '2026-11-10T07:05:00Z', by: 'school' },
+    { from: 'accepted', to: 'appointment_scheduled', note: 'Appointment 2026-11-18T10:00:00+03:00', at: '2026-11-11T10:20:00Z', by: 'learner' },
+    { from: 'appointment_scheduled', to: 'verification_completed', note: '', at: '2026-11-18T07:25:00Z', by: 'school' },
+    { from: 'verification_completed', to: 'official_pending', note: '', at: '2026-11-19T08:10:00Z', by: 'school' },
+    { from: 'official_pending', to: 'official_confirmed', note: '', at: '2026-12-10T11:26:00Z', by: 'school' },
+  ],
+} as const;
+
+/** What the board gave the school for her, confirmed when her timeline says. */
+const registeredEvidence = { kind: 'index_number', ref: 'UCE/27/88431' } as const;
+
+const confirmed = {
+  /** What the seeder stores: the candidate, her application, the board's evidence and the sitting's papers. */
+  candidate: registered,
+  application: registeredApplication,
+  evidence: registeredEvidence,
+  papers,
+  photo: photos.examDocs.photo,
+  input: {
+    application: {
+      id: registeredApplication.id,
+      reference: `EX-${registeredApplication.id}`,
+      learner_name: registered.learner.name,
+      school: centreStep.centre.centre.school,
+      exam: 'UCE',
+      year: 2027,
+      sitting: { ...centreStep.centre.venues[1] },
+      requirement: { ...documentsStep.requirement, category: requirement.category },
+      personal: registered.personal,
+      subjects: [...registered.subjects],
+      evidence: { ...registeredEvidence, confirmed_at: registeredApplication.events[7].at },
+    },
+    centre: centreStep.centre,
+    papers,
+    school: {
+      slug: 'lakeview',
+      name: 'Lakeview International School',
+      levels: ['O-Level', 'A-Level'],
+      facilities: ['Science laboratories', 'Library', 'Boarding houses', 'Sports fields'],
+      deadline: '2027-01-15',
+      photo: campus.lakeview,
+    },
+    today: '2026-12-21',
+  } satisfies ConfirmedInput,
+};
+
 export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
@@ -439,4 +525,5 @@ export const examRegistration = {
   reviewStep,
   myApplications,
   visit,
+  confirmed,
 };

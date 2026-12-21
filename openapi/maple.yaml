@@ -5865,6 +5865,39 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/national-exams/timetable/:
+    put:
+      summary: A Maple administrator saves a sitting's timetable, checked against the board's published notice. It replaces the sitting's earlier timetable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exam, year, source_url, verified_on, papers]
+              properties:
+                exam: { type: string }
+                year: { type: integer }
+                source_url: { type: string, description: The https address of the board's notice checked }
+                verified_on: { type: string, format: date }
+                papers:
+                  type: array
+                  minItems: 1
+                  maxItems: 300
+                  items:
+                    type: object
+                    required: [subject, name, sits_on, starts, minutes]
+                    properties:
+                      subject: { type: string, description: The curriculum's subject code }
+                      name: { type: string, maxLength: 120 }
+                      sits_on: { type: string, format: date }
+                      starts: { type: string, description: "East African Time, such as 09:00" }
+                      minutes: { type: integer, minimum: 10, maximum: 600 }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, required: [papers], properties: { papers: { type: integer } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/national-exams/centres/:
     get:
       summary: The verified examination centres that take external candidates for a sitting, with places left and the full fee (the board's fee plus the centre's approved charge)
@@ -6007,6 +6040,23 @@ paths:
           content: { application/pdf: { schema: { type: string, format: binary } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: No visit is booked }
+  /api/v1/national-exams/applications/{app}/timetable/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The papers of the subjects the learner's application chose, in the order they are sat; empty until Maple has recorded the board's timetable
+      responses:
+        "200": { description: The papers, content: { application/json: { schema: { $ref: "#/components/schemas/ExamTimetable" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/national-exams/applications/{app}/confirmation/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The learner's confirmed registration, as an A4 PDF with the board's evidence the school recorded and the candidate's papers
+      responses:
+        "200":
+          description: The confirmation
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The school hasn't recorded the board's evidence yet }
   /api/v1/national-exams/applications/{app}/timeline/:
     parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -20015,7 +20065,15 @@ components:
               note: { type: string }
               at: { type: string, format: date-time }
         missing_documents: { type: array, items: { type: string } }
-        evidence: { type: object, nullable: true, additionalProperties: true }
+        evidence:
+          type: object
+          nullable: true
+          description: The board's evidence of the official registration, once the school recorded it
+          required: [kind, ref, confirmed_at]
+          properties:
+            kind: { type: string, enum: [index_number, registration_receipt, board_letter] }
+            ref: { type: string }
+            confirmed_at: { type: string, format: date-time, nullable: true }
         appointment:
           type: object
           nullable: true
@@ -20048,6 +20106,22 @@ components:
               office: { type: string }
               open: { type: boolean, description: Whether this learner can book it - it has a place left, or the place is theirs }
               mine: { type: boolean, description: The time the learner holds now }
+    ExamTimetable:
+      type: object
+      required: [papers]
+      properties:
+        papers:
+          type: array
+          items:
+            type: object
+            required: [subject, name, sits_on, starts, ends, minutes]
+            properties:
+              subject: { type: string }
+              name: { type: string }
+              sits_on: { type: string, format: date }
+              starts: { type: string, description: "East African Time, such as 09:00" }
+              ends: { type: string }
+              minutes: { type: integer }
     ExamApplicationFees:
       type: object
       required: [board_fee_ugx, registration_fee_ugx, examination_fee_ugx, centre_charge_ugx, total_ugx]

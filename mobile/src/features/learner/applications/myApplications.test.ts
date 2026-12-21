@@ -108,6 +108,7 @@ describe('My applications', () => {
     expect(page({ status: 'appointment_scheduled' }).exams[0].detail.next.action).toBe('pass');
     expect(page({ status: 'verification_completed' }).exams[0].detail.next.action).toBe('none');
     const official = page({ status: 'official_confirmed', official: true }).exams[0].detail;
+    expect(official.next.action).toBe('confirmation');
     expect(official.badge).toBe('Officially registered');
     expect(official.steps.every((s) => s.state === 'done')).toBe(true);
     expect(official.canWithdraw).toBe(false);

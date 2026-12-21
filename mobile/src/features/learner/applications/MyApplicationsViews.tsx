@@ -38,6 +38,7 @@ export interface MyApplicationsLive {
   /** Books the visit in person, and shows its pass once booked. */
   onVisit?: (app: number) => void;
   onPass?: (app: number) => void;
+  onConfirmation?: (app: number) => void;
   onAdmission?: (school: number) => void;
   /** Where a learner with no applications starts one. */
   onStart?: (tab: ApplicationsTab) => void;
@@ -316,6 +317,7 @@ function NextStep({ row, live, onWithdraw }: { row: ExamRow; live?: MyApplicatio
       {detail.next.action === 'continue' ? <Button label="Continue application" icon="arrowRight" size="large" block onPress={() => live?.onApplication?.(row.id, detail.step)} /> : null}
       {detail.next.action === 'visit' ? <Button label="Book a visit" icon="calendar" size="large" block onPress={() => live?.onVisit?.(row.id)} /> : null}
       {detail.next.action === 'pass' ? <Button label="Appointment pass" icon="ticket" size="large" block onPress={() => live?.onPass?.(row.id)} /> : null}
+      {detail.next.action === 'confirmation' ? <Button label="View confirmation" icon="sealCheck" size="large" block onPress={() => live?.onConfirmation?.(row.id)} /> : null}
       {detail.canWithdraw ? <Button label="Withdraw application" icon="close" variant="secondary" size="large" block onPress={onWithdraw} /> : null}
       {sending ? <ResubmitSheet row={row} live={live} onClose={() => setSending(false)} /> : null}
     </View>
