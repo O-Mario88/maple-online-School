@@ -24,6 +24,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 const (
@@ -461,7 +462,7 @@ func (h *Handler) invitePeople(ctx context.Context, q *dbgen.Queries, school int
 			return 0, send, fmt.Errorf("mark row %d: %w", r.N, err)
 		}
 	}
-	role := strings.ReplaceAll(inviteRoles[imp.Audience], "_", " ")
+	role := roles.One(inviteRoles[imp.Audience])
 	send = func() {
 		for _, who := range invited {
 			h.invites.SendInvite(ctx, who, schoolName, role)

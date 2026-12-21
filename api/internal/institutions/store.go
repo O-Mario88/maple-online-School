@@ -151,7 +151,7 @@ func (s *PostgresStore) Invite(ctx context.Context, school int64, emails []strin
 			if err := inbox.Notify(ctx, q, user, inbox.Note{
 				Kind:  "school_invite",
 				Title: "Invitation from " + name,
-				Body:  name + " invited you to join as a " + strings.ReplaceAll(role, "_", " ") + ".",
+				Body:  name + " invited you to join as " + roles.One(role) + ".",
 				Link:  "/",
 			}); err != nil {
 				return err

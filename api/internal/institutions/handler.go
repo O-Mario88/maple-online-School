@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 const (
@@ -71,7 +72,7 @@ type Invitee struct {
 
 // Inviter sends the invitation emails.
 type Inviter interface {
-	SendInvite(ctx context.Context, who Invitee, school, roleLabel string)
+	SendInvite(ctx context.Context, who Invitee, school, role string)
 }
 
 type Handler struct {
@@ -84,16 +85,12 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler, invite
 	return &Handler{store: store, requireUser: requireUser, invites: invites}
 }
 
-// roleLabel turns "class_teacher" into "class teacher".
-func roleLabel(role string) string { return strings.ReplaceAll(role, "_", " ") }
-
 // invitedSentence is the reply after inviting, such as "Invited 2 people as class teachers."
 func invitedSentence(n int, role string) string {
-	label := roleLabel(role)
 	if n == 1 {
-		return "Invited 1 person as a " + label + "."
+		return "Invited 1 person as " + roles.One(role) + "."
 	}
-	return "Invited " + strconv.Itoa(n) + " people as " + label + "s."
+	return "Invited " + strconv.Itoa(n) + " people as " + roles.Many(role) + "."
 }
 
 // Mount registers the routes.
@@ -310,7 +307,7 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, who := range invited {
-		h.invites.SendInvite(r.Context(), who, school, roleLabel(req.Role))
+		h.invites.SendInvite(r.Context(), who, school, roles.One(req.Role))
 	}
 	n := len(invited)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"invited": n, "role": req.Role, "detail": invitedSentence(n, req.Role)})

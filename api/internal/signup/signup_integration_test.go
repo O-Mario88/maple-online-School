@@ -241,9 +241,9 @@ func TestInvitationSetsAPasswordAndVerifiesTheEmail(t *testing.T) {
 	t.Cleanup(func() { _, _ = e.w.Pool.Exec(context.Background(), `DELETE FROM accounts_user WHERE id = $1`, id) })
 
 	inviter := Inviter{Links: Signer{Key: []byte(strings.Repeat("s", 32))}, Mail: e.mail, AppURL: "https://app.maple.test"}
-	inviter.SendInvite(context.Background(), Account{ID: id, Email: email, FullName: "Invited Teacher", Password: "!", IsActive: true}, "Invite School", "class teacher", true)
+	inviter.SendInvite(context.Background(), Account{ID: id, Email: email, FullName: "Invited Teacher", Password: "!", IsActive: true}, "Invite School", "a class teacher", true)
 	msgs := e.mail.to(email)
-	if len(msgs) != 1 || !strings.Contains(msgs[0].Body, "Invite School") || !strings.Contains(msgs[0].Body, "/reset-password?token=") {
+	if len(msgs) != 1 || !strings.Contains(msgs[0].Body, "Invite School has invited you to join as a class teacher on") || !strings.Contains(msgs[0].Body, "/reset-password?token=") {
 		t.Fatalf("one invitation with a set-password link: %v", msgs)
 	}
 	code, res := e.w.Call(0, http.MethodPost, "/api/v1/auth/reset-password/", map[string]any{"token": tokenFrom(t, msgs[0]), "password": strong})
@@ -257,7 +257,7 @@ func TestInvitationSetsAPasswordAndVerifiesTheEmail(t *testing.T) {
 	}
 
 	// Someone who already has an account is told to open Maple and accept.
-	inviter.SendInvite(context.Background(), Account{ID: id, Email: email, FullName: "Invited Teacher", Password: "x", IsActive: true}, "Invite School", "class teacher", false)
+	inviter.SendInvite(context.Background(), Account{ID: id, Email: email, FullName: "Invited Teacher", Password: "x", IsActive: true}, "Invite School", "a class teacher", false)
 	if msgs := e.mail.to(email); len(msgs) != 2 || strings.Contains(msgs[1].Body, "token=") {
 		t.Errorf("existing accounts get an accept message, not a link: %v", msgs)
 	}
