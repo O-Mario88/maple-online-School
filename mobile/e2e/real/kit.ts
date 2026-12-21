@@ -30,7 +30,7 @@ export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, ha
 
 /** The design accounts' sign-ins, from the git-ignored file `npm run db:design` writes. */
 function accounts(): Record<string, string> {
-  const text = readFileSync(join(ROOT, '.local', 'design-accounts.env'), 'utf8');
+  const text = readFileSync(process.env.DESIGN_ACCOUNTS_FILE ?? join(ROOT, '.local', 'design-accounts.env'), 'utf8');
   return Object.fromEntries(
     text
       .split('\n')
@@ -54,6 +54,7 @@ export async function accessToken(role: Exclude<Role, 'NONE'>): Promise<string> 
 async function tokens(role: Exclude<Role, 'NONE'>): Promise<{ access: string; refresh: string }> {
   const a = accounts();
   const password = process.env.DESIGN_PASSWORD ?? a.DESIGN_PASSWORD;
+  if (!password) throw new Error('No password for the design accounts. The accounts file leaves it out when the seed was given one: set DESIGN_PASSWORD to it.');
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${API}/api/v1/auth/token/`, {
       method: 'POST',

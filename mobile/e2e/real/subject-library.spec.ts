@@ -109,7 +109,7 @@ async function openLibraryFromMenu(page: Page): Promise<void> {
   await settle(page);
   await subjectsInMenu(page).click();
   await expect(page).toHaveURL(/\/learn\/subjects$/);
-  await expect(page.getByRole('heading', { name: 'Subject Library' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Subject Library', exact: true })).toBeVisible();
 }
 
 /** Picks a class level in My Class, when the learner has more than one and it isn't the one shown. */
@@ -146,7 +146,7 @@ test('Subjects opens the library; a subject’s books, topics, lessons and past 
 
     await test.step('the book from the main library opens in the reader from the Books tab, and Back returns to the subject', async () => {
       await page.getByRole('tab', { name: 'Books', exact: true }).click();
-      const book = page.getByRole('link', { name: [`${w.book.title}, Digital Book`, w.curriculum && `${w.curriculum} Curriculum`, w.topic.name].filter(Boolean).join(' · ') });
+      const book = page.getByRole('link', { name: [`${w.book.title}, Digital Book`, w.curriculum, w.topic.name].filter(Boolean).join(' · ') });
       await book.click();
       await expect(page).toHaveURL(new RegExp(`/learn/library/${w.book.id}`));
       await settle(page);

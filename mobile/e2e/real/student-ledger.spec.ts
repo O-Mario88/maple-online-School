@@ -1,7 +1,7 @@
 /**
  * Student Ledger end to end on the real build: the school's headteacher sees Daniel Okello's term as the design shows
- * it (his totals, the fee breakdown and every posting), exports the ledger as a CSV and a QuickBooks journal, waives
- * part of his invoice with a reason, records an MTN Mobile Money payment with its reference, and on a phone makes a
+ * it (his totals, the fee breakdown and every posting) and exports the ledger as a CSV and a QuickBooks journal; the
+ * bursar waives part of his invoice with a reason, records an MTN Mobile Money payment with its reference, and on a phone makes a
  * payment link for the family. Afterwards the test removes what it posted, so the design database still matches the
  * design.
  */
@@ -14,7 +14,7 @@ import { sql } from './records';
 
 const MARK = 'E2E';
 const REF = 'E2EMTN0001';
-const daniel = `(SELECT id FROM accounts_user WHERE full_name = 'Daniel Okello' ORDER BY id LIMIT 1)`;
+const daniel = `(SELECT id FROM accounts_user WHERE email = 'daniel.okello.p4a@design.maple.test')`;
 
 function cleanUp(): void {
   sql(`BEGIN;
@@ -32,8 +32,9 @@ function cleanUp(): void {
     COMMIT;`);
 }
 
-async function open(page: Page): Promise<void> {
-  await signIn(page, 'INSTITUTION');
+/** The head teacher reads the ledger; only the bursar writes to it. */
+async function open(page: Page, as: 'INSTITUTION' | 'ACCOUNTANT' = 'INSTITUTION'): Promise<void> {
+  await signIn(page, as);
   await page.goto('/admin/finance/ledger');
   await settle(page);
 }
@@ -73,10 +74,10 @@ test.describe('Student Ledger on the API', () => {
     await context.close();
   });
 
-  test('a headteacher waives part of the invoice with a reason', async ({ browser }) => {
+  test('the bursar waives part of the invoice with a reason', async ({ browser }) => {
     const context = await browser.newContext(DESKTOP);
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
 
     await page.getByText('Adjust / Reverse', { exact: true }).first().click();
     await page.getByLabel('Amount in UGX').fill('10000');
@@ -89,10 +90,10 @@ test.describe('Student Ledger on the API', () => {
     await context.close();
   });
 
-  test('a headteacher records an MTN Mobile Money payment with its reference', async ({ browser }) => {
+  test('the bursar records an MTN Mobile Money payment with its reference', async ({ browser }) => {
     const context = await browser.newContext(DESKTOP);
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
 
     await page.getByText('Add Transaction', { exact: true }).click();
     await page.getByRole('button', { name: 'MTN Mobile Money', exact: true }).click();
@@ -107,7 +108,7 @@ test.describe('Student Ledger on the API', () => {
   test('on a phone the page opens on the same learner and makes a payment link', async ({ browser }) => {
     const context = await browser.newContext(PHONE);
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
 
     await expect(page.getByText('Daniel Okello').first()).toBeVisible();
     await page.getByText('Make Payment', { exact: true }).click();

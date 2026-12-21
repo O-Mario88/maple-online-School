@@ -1,20 +1,21 @@
 /**
- * Fees & Finance end to end on the real build: the school's headteacher sees the open term as the design shows it
- * (the design's totals, brought forward beyond the school's records, and its fee structures saying who pays them),
- * adds a fee item for day scholars in the primary classes, and looks at another term, which holds none of the
- * brought-forward figures; on a phone the page opens on the same totals and the design's menu.
+ * Fees & Finance end to end on the real build: the school's bursar, whom Maple's finance policy lets change its
+ * fees, sees the open term as the design shows it (the design's totals, brought forward beyond the school's records,
+ * and its fee structures saying who pays them), adds a fee item for day scholars in the primary classes, and looks at
+ * another term, which holds none of the brought-forward figures; on a phone the page opens for the headteacher on the
+ * same totals and the design's menu.
  *
  * Afterwards the test deletes the fee item it added, so the design database still matches the design.
  */
 import { expect, type Page, test } from '@playwright/test';
 
-import { DESKTOP, PHONE, settle, signIn } from './kit';
+import { DESKTOP, PHONE, type Role, settle, signIn } from './kit';
 import { sql } from './records';
 
 const FEE = 'E2E Uniform Fee';
 
-async function open(page: Page): Promise<void> {
-  await signIn(page, 'INSTITUTION');
+async function open(page: Page, role: Role = 'INSTITUTION'): Promise<void> {
+  await signIn(page, role);
   await page.goto('/admin/finance/fees');
   await settle(page);
 }
@@ -30,10 +31,10 @@ test.describe('Fees & Finance on the API', () => {
     sql(`DELETE FROM fin_fee_items WHERE name = '${FEE}'`);
   });
 
-  test('a headteacher sees the term as the design shows it, adds a fee item and looks at another term', async ({ browser }) => {
+  test('the bursar sees the term as the design shows it, adds a fee item and looks at another term', async ({ browser }) => {
     const context = await browser.newContext(DESKTOP);
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
 
     // The open term: the design's totals, and the fee structures as the design lists them.
     await expect(page.getByText('UGX 185,600,000')).toBeVisible();

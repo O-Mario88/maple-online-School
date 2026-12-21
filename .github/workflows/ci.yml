@@ -144,6 +144,9 @@ jobs:
           nohup "$RUNNER_TEMP/maple-api" > "$RUNNER_TEMP/api.log" 2>&1 &
       - name: Real-build tests
         working-directory: mobile
+        # The API started above, on this job's own freshly seeded database: nothing to copy.
+        env:
+          REAL_API_URL: http://localhost:8088
         run: npm run test:real -- ${{ matrix.shard.specs }}
       - name: Keep the measurements and the API log
         if: always()

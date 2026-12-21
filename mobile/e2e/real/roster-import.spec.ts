@@ -93,6 +93,8 @@ test.describe('the Roster Manager on the API', () => {
     await page.getByRole('textbox', { name: 'Parent Email', exact: true }).fill('grace.parent@example.com');
     await page.getByRole('button', { name: 'Add student' }).click();
     await expect(page.getByText('All (3)')).toBeVisible();
+    // The sheet fades out before it leaves the page; the edit below opens one of its own.
+    await expect(page.getByRole('textbox', { name: 'First Name' })).toHaveCount(0);
 
     // Filters narrows the table to a class, and Clear shows it all again.
     await page.getByRole('button', { name: 'Filters', exact: true }).click();

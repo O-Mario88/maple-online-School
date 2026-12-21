@@ -67,6 +67,10 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-003 · P3 · Staff invitation message reads badly for two roles
 
+> **Fixed 21 Dec 2026.** `internal/roles/names.go` holds each role's name for one person and for several. The API's
+> reply, the inbox note and the invitation email all use it: "Invited 1 person as an exam officer.", "Invited 2 people as
+> Directors of Studies.".
+
 - **Role:** school leader inviting staff (`POST /api/v1/institutions/{id}/bulk_invite/`).
 - **Actual:** "Invited 1 person as a exam officer." and "Invited 1 person as a dos."
 - **Expected:**
@@ -75,6 +79,10 @@ Status is "open" for every finding: this audit changes no application code.
 - **Fix:** use the role's display name and the right article in the API's message.
 
 ## F-004 · P3 · Expo lint fails on one import
+
+> **Fixed 21 Dec 2026.** The error came from an old lint cache (`mobile/.expo/cache/eslint`), not from the code: with the
+> cache cleared, `npx expo lint` exits 0. Two design checks that also kept GitHub red now pass: 36 hand-written colours use
+> Maple's tokens, and the made-up-statistics check no longer takes "5+ days" for a claim.
 
 - **Actual:** `npx expo lint` exits 1. The only error is at `RecordingVideo.tsx:7:61`: "Unable to resolve path to module 'expo-video'".
 - **Context:** the package is declared and installed.
@@ -286,7 +294,8 @@ Status is "open" for every finding: this audit changes no application code.
 > **Fixed 21 Dec 2026.** Every frame shows the person's own photo or their initial, counts what is really unread, and takes
 > the term and class from the child's records. The parent's Academics page reads the child's own work, marks, feedback,
 > teacher messages and published report cards, and opens each in place; a published card downloads as the school's PDF.
-> Only the stored sample family keeps the approved design's figures.
+> Only the stored sample family keeps the approved design's figures. The Assignments badge in the parent's menu counts the
+> same open work as that page.
 
 Several frame endpoints fall back to sample values when a real account has none of its own:
 
@@ -319,6 +328,9 @@ Several frame endpoints fall back to sample values when a real account has none 
 - **Recommendation:** notify each learner and their linked parents when work is published, and again when it is marked. The notification should open the work.
 
 ## F-017 · P3 · The API description of "create an assignment" leaves out the target classes
+
+> **Fixed 21 Dec 2026.** `builder_config` lists `class_ids` (class spaces) and `school_class_ids` (school classes) as typed
+> fields, and the app's own types are generated from them.
 
 - `openapi/maple.yaml` `NewAssessment` has no `builder_config`, but the handler reads the target classes from `builder_config.class_ids`.
 - **Fix:** document the field so clients and tests can set classes.
@@ -383,6 +395,10 @@ School 1, scratch database seeded by this branch:
 
 ## F-020 · P3 · Many foreign-key columns have no index
 
+> **Fixed 21 Dec 2026.** Migration 00357 indexes the 63 school, learner, class and term columns that had none, and gives both
+> tables a primary key. A test fails if a new table leaves either out. Columns that only say who did something
+> (`created_by`, `approved_by` and the like) were left as they are, as the finding suggests starting with the list columns.
+
 - 492 single-column foreign keys (of 1,118) are not the leading column of any index.
 - 2 tables have no primary key: `command_security_alert_steps` and `school_timetable_requirements`.
 - **Impact:** slower joins, and slower deletes on the referenced tables as data grows. This is not a correctness issue today.
@@ -404,6 +420,10 @@ School 1, scratch database seeded by this branch:
 
 ## F-022 · P3 · Sample names clash: the learner and the parent persona are both "Mary N."
 
+> **Fixed 21 Dec 2026.** The sample parent is Grace Namukasa on every parent page, as in the inbox, and Mary is one of the
+> children her pages list. The API used to leave out a linked child called "Mary N." whenever the parent had another child,
+> to hide the clash; that rule is gone, so no real child of that name can be hidden.
+
 - In the seeded data, learner 6 is named "Mary N.", while the parent design persona shown in the family frame is also "Mary N.".
 - Parent user 3's real name is Grace Namukasa, as the inbox shows: "Grace Namukasa wrote about Mary N.".
 - The teacher's message list therefore reads "Mary N." as the child, and the parent pages call the parent "Mary N.".
@@ -420,3 +440,16 @@ School 1, scratch database seeded by this branch:
 - **Recommendation:**
   - Give each run its own fresh copy of the seeded database, or have each test create and clean up its own records.
   - Seed the CBC journey data into the design seed.
+
+> **Fixed 22 Dec 2026.** `npm run test:real` copies the seeded design database for each run, starts its own API on the copy
+> and removes the copy afterwards, so the seed is only read (`scripts/real-copy.mjs`); CI keeps its own freshly seeded
+> database. The CBC journeys write the project and exercise they need through the API as the design teacher, store the one
+> outcome a syllabus would give, and remove all of it afterwards (`e2e/real/cbc-fixture.ts`). The payment tests look up
+> invoices that can still be paid instead of naming them (`e2e/real/invoices.ts`), and tests that change a record put it
+> back. All 38 tests passed twice in a row, each run on a fresh copy. The fresh accessibility run found 25 faults on
+> desktop and 17 on a phone, all now fixed: buttons and tabs named differently from the words they show (Q&A with
+> Learners, the new-assignment tiles and type cards, the account switcher) are named by their own words, and Helpful
+> on a Q&A answer uses Maple's darker amber so it can be read. Running the suite found five faults in the app as well,
+> also fixed: a book filled 83% of a 1440-pixel screen, a teacher who applied showed initials instead of their photo in
+> the Verification Queue, a parent's Assignments badge read 0, and ages and study-plan weeks were a day behind between
+> midnight and 3 am in Kampala.

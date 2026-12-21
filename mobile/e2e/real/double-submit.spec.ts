@@ -10,6 +10,7 @@
  */
 import { type Locator, type Page, test } from '@playwright/test';
 
+import { openParentPayment, owedInvoice } from './invoices';
 import { accessToken, holdToLimits, settle, signIn } from './kit';
 import { apiGet, everyPage, fieldAbove, type Gesture, HOLD_MS, holdPosts, idList, keepRuns, openPaymentSheet, type Paged, press, SETTLE_MS, sql, textbox, watchPosts, WIDTHS } from './records';
 
@@ -159,13 +160,13 @@ test('money forms send one request per hurried press, at both widths (PV-001, PC
     for (const gesture of ['double-click', 'triple tap'] as const) {
       const context = await browser.newContext(options);
       const school = await context.newPage();
-      await signIn(school, 'INSTITUTION');
+      await signIn(school, 'ACCOUNTANT');
       // The Fees & Finance board's "Record a payment" sheet: a quick action on a desktop, the phone
       // menu on a phone (audit SC-018).
       await school.goto('/admin/finance/fees');
       await settle(school);
       await openPaymentSheet(school, width);
-      await textbox(school, 'Learner or invoice number').fill('INV-000015');
+      await textbox(school, 'Learner or invoice number').fill(owedInvoice().number);
       await school.getByRole('button', { name: /owed$/ }).first().click();
       await textbox(school, 'Amount (UGX)').fill('100');
       await measure(school, '**/api/v1/finance/payments/', school.getByRole('button', { name: /^Record payment$/ }), `record payment sheet ${width} ${gesture}`, gesture);
@@ -178,9 +179,7 @@ test('money forms send one request per hurried press, at both widths (PV-001, PC
 
       const parent = await context.newPage();
       await signIn(parent, 'PARENT');
-      await parent.goto('/fees');
-      await settle(parent);
-      await parent.getByRole('button', { name: 'Pay INV-000004' }).click();
+      await openParentPayment(parent);
       await textbox(parent, /^Amount/).fill('1,000');
       await textbox(parent, 'Mobile money number').fill('+256700000000');
       await measure(parent, '**/finance/payments/checkout/', parent.getByRole('button', { name: 'Send payment prompt' }), `payment prompt ${width} ${gesture}`, gesture);

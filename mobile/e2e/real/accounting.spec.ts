@@ -1,33 +1,37 @@
 /**
  * The Accounting overview end to end on the real build: the school's headteacher sees the term's figures from the
- * ledger as the design shows them (income, expenses, the budget used, the total assets and the vendor bills); approves
- * a pending bill, which posts it to Accounts Payable, then pays it, which clears it from the bank; reconciles the bank
- * statement, which still finds the deposit the books don't have; downloads the Balance Sheet; and on a phone sees the
- * same term and opens the Journal Entries from its tile. Afterwards the test puts the bill back as it was, so the design
+ * ledger as the design shows them (income, expenses, the budget used, the total assets and the vendor bills) and is
+ * told why they can't approve a bill, which Maple's finance policy leaves to the school's finance staff. The bursar
+ * approves a pending bill, which posts it to Accounts Payable, then pays it, which clears it from the bank; reconciles
+ * the bank statement, which still finds the deposit the books don't have; and downloads the Balance Sheet. On a phone
+ * the headteacher sees the same term and opens the Journal Entries from its tile. Afterwards the test puts the bill back as it was, so the design
  * database still matches the design.
  */
 import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
 
-import { DESKTOP, PHONE, settle, signIn } from './kit';
+import { DESKTOP, PHONE, type Role, settle, signIn } from './kit';
 import { sql } from './records';
 
 const school = () => `(SELECT id FROM institutions_institution WHERE name = 'Kampala Hill School')`;
 const BILL = `school_id = ${school()} AND number = 13`;
+const REFUSED = 'Only the Bursar posts to the ledger.';
 const bill = (column: string) => sql(`SELECT ${column} FROM fin_bills WHERE ${BILL}`).trim();
 
-/** B-0013 back to pending, its postings taken off the ledger. */
+/** B-0013 back to pending, its payments and postings taken off the ledger. */
 function cleanUp(): void {
   sql(`SET LOCAL maple.ledger_purge = 'on';
     CREATE TEMP TABLE gone ON COMMIT DROP AS SELECT unnest(ARRAY[approve_journal_id, pay_journal_id]) AS id FROM fin_bills WHERE ${BILL};
-    UPDATE fin_bills SET status = 'pending', approved_by = NULL, approved_at = NULL, approve_journal_id = NULL, paid_by = NULL, paid_at = NULL, pay_journal_id = NULL WHERE ${BILL};
+    INSERT INTO gone SELECT journal_id FROM fin_bill_payments WHERE bill_id = (SELECT id FROM fin_bills WHERE ${BILL});
+    DELETE FROM fin_bill_payments WHERE bill_id = (SELECT id FROM fin_bills WHERE ${BILL});
+    UPDATE fin_bills SET status = 'pending', approved_by = NULL, approved_at = NULL, approve_journal_id = NULL, paid_by = NULL, paid_at = NULL, pay_journal_id = NULL, paid_minor = 0 WHERE ${BILL};
     DELETE FROM fin_entries WHERE journal_id IN (SELECT id FROM gone);
     DELETE FROM fin_journals WHERE id IN (SELECT id FROM gone);`);
 }
 
-async function open(page: Page): Promise<void> {
-  await signIn(page, 'INSTITUTION');
+async function open(page: Page, role: Role = 'INSTITUTION'): Promise<void> {
+  await signIn(page, role);
   await page.goto('/admin/finance/accounting');
   await settle(page);
 }
@@ -43,20 +47,23 @@ test.describe('the Accounting overview on the API', () => {
     const context = await browser.newContext(DESKTOP);
     const page = await context.newPage();
     await open(page);
-    await expect(page.getByText('UGX 14,130,000')).toBeVisible();
+    await expect(page.getByText('UGX 185,600,000')).toBeVisible();
     await expect(page.getByText('Budget Utilization')).toBeVisible();
     await expect(page.getByText('92%', { exact: true })).toBeVisible();
     await expect(page.getByText(/^UGX \d+\.\dM$/).first()).toBeVisible();
     await expect(page.getByText('ABC Stationery')).toBeVisible();
     await expect(page.getByText('Stanbic Bank – Main Account').first()).toBeVisible();
     await expect(page.getByText('UGX 300,000')).toBeVisible();
+    await page.getByLabel('ABC Stationery: Pending. Tap to move it on').click();
+    await expect(page.getByText(REFUSED)).toBeVisible();
+    expect(bill('status')).toBe('pending');
     await context.close();
   });
 
-  test('a headteacher approves a bill, pays it, reconciles the bank and downloads the Balance Sheet', async ({ browser }) => {
+  test('the bursar approves a bill, pays it, reconciles the bank and downloads the Balance Sheet', async ({ browser }) => {
     const context = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
 
     await page.getByLabel('ABC Stationery: Pending. Tap to move it on').click();
     await expect(page.getByText('ABC Stationery bill approved: UGX 2,500,000 posted to Office Stationery and Accounts Payable.')).toBeVisible();
@@ -85,7 +92,7 @@ test.describe('the Accounting overview on the API', () => {
     const page = await context.newPage();
     await open(page);
     await expect(page.getByText('Term 3, 2026')).toBeVisible();
-    await expect(page.getByText('UGX 14.1M')).toBeVisible();
+    await expect(page.getByText('UGX 185.6M')).toBeVisible();
     await expect(page.getByText('Recent Transactions')).toBeVisible();
     await page.getByLabel('Journal Entries', { exact: true }).click();
     await page.waitForURL(/journal-entries/);

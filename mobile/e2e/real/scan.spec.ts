@@ -20,17 +20,23 @@ async function open(page: Page): Promise<void> {
   await settle(page);
 }
 
-async function checkInByHand(page: Page, name: string): Promise<void> {
+/** Checks in the learner with this name. The school has a teacher and a classmate who share these names, so the label says who. */
+async function checkInByHand(page: Page, name: string, label: RegExp): Promise<void> {
   await page.getByRole('button', { name: 'Manual Check-in' }).click();
   await page.getByLabel('Search a learner or teacher').fill(name.split(' ')[0]);
-  await page.getByRole('radio', { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole('radio', { name: label }).click();
   await page.getByLabel('Reason for the manual check-in').fill('Left the badge at home');
   await page.getByRole('button', { name: 'Check in' }).click();
 }
 
+const kampalaDay = (at: string) => `(${at} AT TIME ZONE 'Africa/Kampala')::date`;
+const DAYS_SINCE_SEED = `(${kampalaDay('now()')} - (SELECT max(${kampalaDay('scanned_at')}) FROM school_gate_scans))`;
+
 test.describe('QR Scanner on the API', () => {
   test.beforeAll(() => {
     expect(sql(`SELECT count(*) FROM school_gate_hours`).trim(), 'Seed the design database first (npm run db:design)').not.toBe('0');
+    // The seed's scans are of the day it ran. A later run moves them to today, so its learners are in again.
+    sql(`UPDATE school_gate_scans SET scanned_at = scanned_at + make_interval(days => ${DAYS_SINCE_SEED}) WHERE ${DAYS_SINCE_SEED} > 0`);
   });
 
   test('a headteacher sees the day, checks a learner in by hand and works offline', async ({ browser }) => {
@@ -46,13 +52,13 @@ test.describe('QR Scanner on the API', () => {
     await expect(page.getByRole('button', { name: 'Online. Tap to go offline' })).toBeVisible();
 
     // A learner already in today, checked in by hand: the API says so and counts nothing twice.
-    await checkInByHand(page, 'Daniel Okello');
+    await checkInByHand(page, 'Daniel Okello', /^Daniel Okello, Student$/);
     await expect(page.getByText('Verified').or(page.getByText('Late')).first()).toBeVisible();
     expect(scans()).toBe(before);
 
     // Offline, the scan waits on the device, survives a reload, and Sync Now sends it.
     await page.getByRole('button', { name: 'Online. Tap to go offline' }).click();
-    await checkInByHand(page, 'Grace Akol');
+    await checkInByHand(page, 'Grace Akol', /^Grace Akol, .*Student$/);
     await expect(page.getByText('Saved offline • Checked when it syncs').first()).toBeVisible();
     await expect(page.getByText('Offline · 1')).toBeVisible();
     await page.reload();
@@ -69,9 +75,10 @@ test.describe('QR Scanner on the API', () => {
     const before = scans();
     const token = await accessToken('INSTITUTION');
     const school = sql(`SELECT id FROM institutions_institution WHERE name = 'Kampala Hill School' ORDER BY id LIMIT 1`).trim();
+    const learner = Number(sql(`SELECT id FROM accounts_user WHERE email = 'student@maple.school'`).trim());
     const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
-    const badges = (await (await fetch(`${API}/api/v1/schools/${school}/badges/`, { headers })).json()) as { results: { name: string; code: string }[] };
-    const daniel = badges.results.find((b) => b.name === 'Daniel Okello');
+    const badges = (await (await fetch(`${API}/api/v1/schools/${school}/badges/`, { headers })).json()) as { results: { id: number; name: string; code: string }[] };
+    const daniel = badges.results.find((b) => b.id === learner);
     expect(daniel?.code).toMatch(/^MPL1\./);
 
     const send = async (code: string, key: string) =>

@@ -1,8 +1,9 @@
 /**
  * Journal Entries end to end on the real build: the school's headteacher sees the term's journal as the design shows
  * it (the tabs' counts with the change since last term, the latest entry open with its lines), downloads an entry as
- * a PDF, saves the receipt kept with it and opens its account in the chart; drafts an entry, edits it, posts it and reverses it with a reason; imports
- * a spreadsheet of entries as drafts and exports the term's entries; on a phone the page opens on the same term.
+ * a PDF, saves the receipt kept with it and opens its account in the chart. The bursar, whom Maple's finance policy lets
+ * change the books, drafts an entry, edits it, posts it and reverses it with a reason, then imports a spreadsheet of
+ * entries as drafts and exports the term's entries. On a phone the page opens on the same term.
  * Afterwards the test removes the entries it made and their ledger postings, so the design database still matches the
  * design.
  */
@@ -10,7 +11,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
 
-import { DESKTOP, PHONE, settle, signIn } from './kit';
+import { DESKTOP, PHONE, type Role, settle, signIn } from './kit';
 import { sql } from './records';
 
 const MARK = 'E2E';
@@ -26,8 +27,8 @@ function cleanUp(): void {
     WITH gone AS (DELETE FROM fin_manual_entries WHERE ${mine} RETURNING journal_id) DELETE FROM fin_journals WHERE id IN (SELECT journal_id FROM gone);`);
 }
 
-async function open(page: Page): Promise<void> {
-  await signIn(page, 'INSTITUTION');
+async function open(page: Page, role: Role = 'INSTITUTION'): Promise<void> {
+  await signIn(page, role);
   await page.goto('/admin/finance/journal-entries');
   await settle(page);
 }
@@ -71,10 +72,10 @@ test.describe('Journal Entries on the API', () => {
     await context.close();
   });
 
-  test('a headteacher drafts an entry, edits it, posts it and reverses it with a reason', async ({ browser }) => {
+  test('the bursar drafts an entry, edits it, posts it and reverses it with a reason', async ({ browser }) => {
     const context = await browser.newContext(DESKTOP);
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
     const draft = `${MARK} Exam Paper`;
     const edited = `${MARK} Exam Papers`;
 
@@ -110,10 +111,10 @@ test.describe('Journal Entries on the API', () => {
     await context.close();
   });
 
-  test('a headteacher imports a spreadsheet of entries as drafts and exports the term’s entries', async ({ browser }) => {
+  test('the bursar imports a spreadsheet of entries as drafts and exports the term’s entries', async ({ browser }) => {
     const context = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
     const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
 
     const chooser = page.waitForEvent('filechooser');

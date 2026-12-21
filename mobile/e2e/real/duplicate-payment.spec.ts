@@ -15,11 +15,11 @@
  */
 import { expect, type Page, test } from '@playwright/test';
 
+import { owedInvoice } from './invoices';
 import { accessToken, DESKTOP, holdToLimits, PHONE, settle, signIn } from './kit';
 import { everyPage, fieldAbove, type Gesture, idList, keepRuns, openPaymentSheet, press, sql, textbox, watchPosts, WIDTHS } from './records';
 
 type ApiPayment = { id: number; invoice: number | null; amount_minor: number; school: number };
-type ApiInvoice = { id: number; number: string; school: number };
 
 type SurfaceName = 'Fees & Finance sheet' | 'Fees page card';
 
@@ -36,7 +36,7 @@ const SURFACES: readonly Surface[] = [
     width: '1440',
     fill: async (page, amount) => {
       await openPaymentSheet(page, '1440');
-      await textbox(page, 'Learner or invoice number').fill('INV-000015');
+      await textbox(page, 'Learner or invoice number').fill(owedInvoice().number);
       await page.getByRole('button', { name: /owed$/ }).first().click();
       await textbox(page, 'Amount (UGX)').fill(amount);
       await page.getByRole('button', { name: /^Record payment$/ }).click();
@@ -47,7 +47,7 @@ const SURFACES: readonly Surface[] = [
     width: '390',
     fill: async (page, amount) => {
       await openPaymentSheet(page, '390');
-      await textbox(page, 'Learner or invoice number').fill('INV-000015');
+      await textbox(page, 'Learner or invoice number').fill(owedInvoice().number);
       await page.getByRole('button', { name: /owed$/ }).first().click();
       await textbox(page, 'Amount (UGX)').fill(amount);
       await page.getByRole('button', { name: /^Record payment$/ }).click();
@@ -77,9 +77,8 @@ test.use({ actionTimeout: 30_000 });
 async function paymentRun() {
   const token = await accessToken('ACCOUNTANT');
   const started = sql('SELECT now()').trim();
-  const school = (await everyPage<ApiInvoice>(token, '/api/v1/finance/invoices/')).find((i) => i.number === 'INV-000015')?.school;
-  if (!school) throw new Error('The design school has no INV-000015.');
-  const statuses = sql(`SELECT id || ':' || status FROM fin_invoices WHERE school_id = ${Math.trunc(school)}`).split('\n').filter(Boolean);
+  const { school } = owedInvoice();
+  const statuses = sql(`SELECT id || ':' || status FROM fin_invoices WHERE school_id = ${school}`).split('\n').filter(Boolean);
   const payments = () => everyPage<ApiPayment>(token, `/api/v1/finance/payments/?school=${school}`);
   const before = Math.max(0, ...(await payments()).map((p) => p.id));
   const mine = async (amount: number) => (await payments()).filter((p) => p.id > before && p.amount_minor === amount);
@@ -108,7 +107,7 @@ test('a hurried press on "Record payment" saves one payment, at both widths (PV-
           const button = page.getByRole('button', { name: /^Record payment$/ });
           if (surface === 'Fees & Finance sheet') {
             await openPaymentSheet(page, width);
-            await textbox(page, 'Learner or invoice number').fill('INV-000015');
+            await textbox(page, 'Learner or invoice number').fill(owedInvoice().number);
             await page.getByRole('button', { name: /owed$/ }).first().click();
             await textbox(page, 'Amount (UGX)').fill(String(amount));
           } else {
