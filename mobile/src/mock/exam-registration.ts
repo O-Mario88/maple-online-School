@@ -9,6 +9,7 @@ import type { CentreStepInput } from '@/features/learner/exams/apply/centreStep'
 import type { DocumentsStepInput } from '@/features/learner/exams/apply/documentsStep';
 import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep';
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
+import type { MyApplicationsInput } from '@/features/learner/applications/myApplications';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
 import { photos } from './photos';
@@ -39,6 +40,8 @@ const requirement = {
   category: 'private',
   opensOn: '2026-11-01',
   closesOn: '2027-02-28',
+  /** The first paper, as the confirmation page's timetable has it (mockup 14). */
+  examsStartOn: '2027-05-10',
   boardFeeUGX: 220_000,
   registrationFeeUGX: 50_000,
   centreChargeUGX: 20_000,
@@ -237,6 +240,118 @@ const reviewStep: ReviewStepInput = {
   subjects: subjectsStep,
 };
 
+/**
+ * My applications (mockup 11). A learner has one live application for a sitting, so the page belongs to a second
+ * candidate: hers was returned for a new passport photo, and two she made before it are closed. The seeder stores each
+ * with its timeline; the school's steps are Lakeview's exam office's.
+ */
+const correcting = {
+  learner: { name: 'Asha Namutebi' },
+  /** Who at the centre reviewed it. */
+  office: { slug: 'lakeview', name: 'Joel Kaggwa' },
+  personal: { full_name: 'Asha Namutebi', date_of_birth: '2010-08-22', gender: 'female', nationality: 'Ugandan', id_type: 'national_id', id_number: 'CF10082000317C' },
+  academic: candidate.academic,
+  guardian: { name: 'Mary Namutebi', relationship: 'mother', phone: '+256 702 345 678', email: 'mary.namutebi@example.com' },
+  consent: { by: 'Mary Namutebi', at: '2026-12-13T07:00:00Z', requestedAt: '2026-12-12T16:20:00Z' },
+  subjects: candidate.subjects,
+  documents: [
+    { key: 'identity', fileName: 'asha_namutebi_id.jpg', at: '2026-12-14T11:58:00Z', size: 27_482, file: photos.examDocs.identity, status: 'accepted', note: '' },
+    { key: 'report', fileName: 'asha_namutebi_s3_report.jpg', at: '2026-12-14T12:01:00Z', size: 51_414, file: photos.examDocs.report, status: 'accepted', note: '' },
+    { key: 'photo', fileName: 'asha_namutebi_photo.jpg', at: '2026-12-14T12:06:00Z', size: 19_799, file: photos.examDocs.photo, status: 'rejected', note: 'The background is not plain.' },
+    { key: 'ple', fileName: 'asha_namutebi_ple_slip.jpg', at: '2026-12-14T12:03:00Z', size: 33_090, file: photos.examDocs.ple, status: 'accepted', note: '' },
+  ],
+  correctionDueAt: '2027-01-15T14:00:00Z',
+} as const;
+
+const declared = 'Declared the information true and correct.';
+
+/** Each application with what happened to it, oldest first; `by` is the learner or the school. */
+const correctingApplications = [
+  {
+    id: 27058,
+    slug: 'lakeview',
+    school: 'Lakeview International School',
+    status: 'returned',
+    sitting: 'U0422',
+    events: [
+      { from: null, to: 'draft', note: 'Application started.', at: '2026-12-12T07:00:00Z', by: 'learner' },
+      { from: 'draft', to: 'submitted', note: declared, at: '2026-12-14T12:08:00Z', by: 'learner' },
+      { from: 'submitted', to: 'under_review', note: '', at: '2026-12-16T06:32:00Z', by: 'school' },
+      {
+        from: 'under_review',
+        to: 'returned',
+        note: 'Thank you for your application. We found one item that needs correction before we can complete your registration:\n•  The passport photo does not meet the requirements (the background is not plain). Please upload a new photo with a plain, light-coloured background.',
+        at: '2026-12-18T07:24:00Z',
+        by: 'school',
+      },
+    ],
+  },
+  {
+    id: 26987,
+    slug: 'greenhill',
+    school: 'Greenhill Academy',
+    status: 'withdrawn',
+    sitting: null,
+    events: [
+      { from: null, to: 'draft', note: 'Application started.', at: '2026-12-04T09:10:00Z', by: 'learner' },
+      { from: 'draft', to: 'submitted', note: declared, at: '2026-12-07T13:45:00Z', by: 'learner' },
+      { from: 'submitted', to: 'withdrawn', note: '', at: '2026-12-11T11:17:00Z', by: 'learner' },
+    ],
+  },
+  {
+    id: 26855,
+    slug: 'kigezi',
+    school: 'Kigezi Hills College',
+    status: 'rejected',
+    sitting: null,
+    events: [
+      { from: null, to: 'draft', note: 'Application started.', at: '2026-11-18T08:00:00Z', by: 'learner' },
+      { from: 'draft', to: 'submitted', note: declared, at: '2026-11-20T10:30:00Z', by: 'learner' },
+      { from: 'submitted', to: 'under_review', note: '', at: '2026-11-24T07:15:00Z', by: 'school' },
+      { from: 'under_review', to: 'rejected', note: 'We have no places left for private candidates this year.', at: '2026-12-02T08:03:00Z', by: 'school' },
+    ],
+  },
+] as const;
+
+function correctingExam(app: (typeof correctingApplications)[number]): MyApplicationsInput['exams'][number] {
+  const live = app.status === 'returned';
+  const files = live ? correcting.documents : [];
+  return {
+    id: app.id,
+    reference: `EX-${app.id}`,
+    learner_name: correcting.learner.name,
+    school_name: app.school,
+    exam: 'UCE',
+    year: 2027,
+    status: app.status,
+    draft_step: 'review',
+    next_action: { returned: 'Correct your application, then submit again.', withdrawn: 'You withdrew this application.', rejected: 'The school did not accept this application.' }[app.status],
+    official: false,
+    requirement: { ...documentsStep.requirement, registration_closes_on: requirement.closesOn, exams_start_on: requirement.examsStartOn },
+    documents: files.map((d, i) => ({ id: 11 + i, key: d.key, file_name: d.fileName, mime_type: 'image/jpeg', size_bytes: d.size, status: d.status, note: d.note, at: d.at })),
+    missing_documents: live ? ['Recent passport photo'] : [],
+    guardian: correcting.guardian,
+    guardian_consent: { status: 'approved', by: correcting.consent.by, at: correcting.consent.at, requested_at: correcting.consent.requestedAt },
+    school_note: live ? app.events[app.events.length - 1].note : '',
+    correction_due_at: live ? correcting.correctionDueAt : null,
+    submitted_at: app.events[1].at,
+    updated_at: app.events[app.events.length - 1].at,
+  };
+}
+
+const myApplications = {
+  opened: correctingApplications[0].id,
+  /** What the seeder stores: the candidate's details, and each application with its timeline. */
+  candidate: correcting,
+  applications: correctingApplications,
+  thumbs: Object.fromEntries(correcting.documents.map((d, i) => [11 + i, d.file])),
+  input: {
+    exams: correctingApplications.map(correctingExam),
+    admissions: [{ id: 312, school: 3, school_name: 'Greenhill Academy', status: 'started', started_at: '2026-12-15T09:40:00Z', submitted_at: null }],
+    timelines: Object.fromEntries(correctingApplications.map((a) => [a.id, a.events.map((e) => ({ ...e }))])),
+  } satisfies MyApplicationsInput,
+};
+
 export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
@@ -250,4 +365,5 @@ export const examRegistration = {
   documentsStep,
   documentThumbs,
   reviewStep,
+  myApplications,
 };

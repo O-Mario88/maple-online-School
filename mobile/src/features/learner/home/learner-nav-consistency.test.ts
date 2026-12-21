@@ -31,6 +31,7 @@ const ALL_LEARNER_PAGES = [
   '/network',
   '/learn/careers',
   '/learn/exams',
+  '/learn/applications',
   '/learn/explore',
   '/learn/shorts',
   '/learn/paper',

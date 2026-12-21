@@ -15,7 +15,8 @@ import { L } from '@/features/learner/frame/LightFrame';
 import type { IconName } from '@/lib/icons';
 
 import { UgandaFlag } from '../UgandaFlag';
-import { type ApplyStep, ApplyDesk, ApplyPhone } from './ApplyFrame';
+import { ApplyDesk, ApplyPhone } from './ApplyFrame';
+import type { ApplyStep } from './applySteps';
 import { type CentreCard, type CentreStepData, venuePlan } from './centreStep';
 
 /** What the real page does when a control is pressed; the design build leaves them out. */

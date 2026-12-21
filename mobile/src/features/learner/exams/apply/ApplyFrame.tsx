@@ -12,8 +12,8 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
-export const APPLY_STEPS = ['centre', 'candidate', 'subjects', 'documents', 'review'] as const;
-export type ApplyStep = (typeof APPLY_STEPS)[number];
+import { APPLY_STEPS, type ApplyStep } from './applySteps';
+
 const STEP_LABEL: Record<ApplyStep, string> = { centre: 'Centre', candidate: 'Candidate', subjects: 'Subjects', documents: 'Documents', review: 'Review' };
 /** The line under each step's name, on the steps whose mockup draws it (09). */
 const STEP_DETAIL: Record<ApplyStep, string> = {

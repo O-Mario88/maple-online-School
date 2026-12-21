@@ -12,7 +12,7 @@ import { toast } from '@/lib/toast';
 
 import { examHomeKey, useExamHome } from '../LiveExamHome';
 import { applicationKey, openStep, reachedOf, useApplication, useApplicationCentre, useApplicationSubjects, useAskConsent, Waiting } from './applicationData';
-import type { ApplyStep } from './ApplyFrame';
+import type { ApplyStep } from './applySteps';
 import { adaptCandidateStep, type CandidateForm, candidatePatch } from './candidateStep';
 import { type CandidateStepLive, CandidateStepDesk, CandidateStepPhone } from './CandidateStepViews';
 import { adaptCentreStep } from './centreStep';

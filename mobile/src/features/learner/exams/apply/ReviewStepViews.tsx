@@ -13,7 +13,8 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';
 import type { IconName } from '@/lib/icons';
 
-import { type ApplyStep, ApplyDesk, ApplyPhone } from './ApplyFrame';
+import { ApplyDesk, ApplyPhone } from './ApplyFrame';
+import type { ApplyStep } from './applySteps';
 import type { DocumentRow } from './documentsStep';
 import type { ReviewFact, ReviewStepData } from './reviewStep';
 

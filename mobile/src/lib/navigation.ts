@@ -135,10 +135,10 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     // School Network: the shared network, on the API in every build (school discovery is inside it).
     { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
     { ...item('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
-    // School Connect for independent learners. Discover Schools, Saved Schools and My Applications join it as their
-    // pages are built.
+    // School Connect for independent learners. Discover Schools and Saved Schools join it as their pages are built.
     ...inGroup('Examinations & Schools', [
       { ...item('exams-registration', 'National Exam Registration', '/learn/exams', 'clipboard'), short: 'Exams', also: ['/learn/exams/apply'], independentOnly: true },
+      { ...item('my-applications', 'My Applications', '/learn/applications', 'folder'), short: 'Applications', independentOnly: true },
     ]),
     ...inGroup('More', [
       item('explore', 'Explore', '/learn/explore', 'search'),

@@ -16,7 +16,9 @@ import { L } from '@/features/learner/frame/LightFrame';
 import type { IconName } from '@/lib/icons';
 import type { LocalFile } from '@/lib/network/feedback-media';
 
-import { type ApplyStep, ApplyDesk, ApplyPhone } from './ApplyFrame';
+import { ApplyDesk, ApplyPhone } from './ApplyFrame';
+import type { ApplyStep } from './applySteps';
+import type { DocumentThumbs } from './documentFiles';
 import { type DocumentRow, type DocumentsStepData, type DocumentState, fileProblem, type GuardianApproval, onlyMissing } from './documentsStep';
 
 /** What the real page does when a control is pressed; the design build leaves them out. */
@@ -40,8 +42,6 @@ export interface DocumentsStepLive {
   asking?: boolean;
   error?: string;
 }
-
-export type DocumentThumbs = Record<number, Picture>;
 
 interface Props {
   page: DocumentsStepData;
@@ -242,7 +242,8 @@ function WhichDocument({ file, rows, onChoose, onClose }: { file: LocalFile; row
   );
 }
 
-function Preview({ row, source, onClose }: { row: DocumentRow; source: Picture; onClose: () => void }) {
+/** A picture the learner sent, in full. */
+export function Preview({ row, source, onClose }: { row: DocumentRow; source: Picture; onClose: () => void }) {
   return (
     <Sheet visible title={row.label} onClose={onClose}>
       <Image source={source} style={s.preview} contentFit="contain" accessibilityLabel={row.label} />

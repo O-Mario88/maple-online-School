@@ -42,12 +42,14 @@ type sampleExamCentre struct {
 }
 
 type sampleExamRequirement struct {
-	Exam        string `json:"exam"`
-	Year        int    `json:"year"`
-	Category    string `json:"category"`
-	OpensOn     string `json:"opensOn"`
-	ClosesOn    string `json:"closesOn"`
-	BoardFeeUGX int64  `json:"boardFeeUGX"`
+	Exam     string `json:"exam"`
+	Year     int    `json:"year"`
+	Category string `json:"category"`
+	OpensOn  string `json:"opensOn"`
+	ClosesOn string `json:"closesOn"`
+	// ExamsStartOn is the day of the first paper.
+	ExamsStartOn *string `json:"examsStartOn"`
+	BoardFeeUGX  int64   `json:"boardFeeUGX"`
 	// RegistrationFeeUGX is the part of the board's fee its notice calls the registration fee.
 	RegistrationFeeUGX int64 `json:"registrationFeeUGX"`
 	CentreChargeUGX    int64 `json:"centreChargeUGX"`
@@ -71,6 +73,9 @@ type sampleExamDocument struct {
 	File     struct {
 		Path string `json:"$asset"`
 	} `json:"file"`
+	// Status and Note are the centre's answer on it; a file nobody has checked yet leaves them out.
+	Status string `json:"status"`
+	Note   string `json:"note"`
 }
 
 type sampleExamApplication struct {
@@ -124,7 +129,8 @@ type sampleExamRegistration struct {
 			Slug string `json:"slug"`
 		} `json:"saved"`
 	} `json:"home"`
-	Candidate *sampleExamCandidate `json:"candidate"`
+	Candidate      *sampleExamCandidate `json:"candidate"`
+	MyApplications json.RawMessage      `json:"myApplications"`
 }
 
 func (x sampleExamRegistration) savedSlugs() []string {
@@ -210,6 +216,14 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 	if err := s.pool.QueryRow(s.ctx, `SELECT id FROM accounts_user WHERE email = $1`, s.accountEmails["admin"]).Scan(&admin); err != nil {
 		return fmt.Errorf("maple's administrator: %w", err)
 	}
+	mine, err := myApplicationsFromExport(x.MyApplications)
+	if err != nil {
+		return err
+	}
+	people, err := myApplicationsPeople(s, mine, admin)
+	if err != nil {
+		return err
+	}
 	return pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
 		req, err := storeExamRequirement(s, tx, x.Requirement, admin, now)
 		if err != nil {
@@ -224,6 +238,9 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 			SELECT $1, school_id FROM network_profiles WHERE slug = ANY($2) ON CONFLICT DO NOTHING`, candidate, x.savedSlugs()); err != nil {
 			return fmt.Errorf("her saved schools: %w", err)
 		}
+		if err := storeMyApplications(s, tx, appRoot, mine, x.Requirement, req, people); err != nil {
+			return err
+		}
 		if x.Home.Application == nil {
 			return nil
 		}
@@ -236,7 +253,7 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 		if err := storeExamCandidate(s, tx, x.Home.Application.ID, candidate, *x.Candidate); err != nil {
 			return err
 		}
-		return storeExamDocuments(s, tx, appRoot, x.Home.Application.ID, candidate, x.Candidate.Documents)
+		return storeExamDocuments(s, tx, appRoot, x.Home.Application.ID, candidate, admin, x.Candidate.Documents)
 	})
 }
 
@@ -250,9 +267,9 @@ func storeExamRequirement(s *seeder, tx pgx.Tx, r sampleExamRequirement, admin i
 	err = tx.QueryRow(s.ctx, `SELECT id FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2
 		AND candidate_category = $3 AND active`, r.Exam, r.Year, r.Category).Scan(&id)
 	if err == nil {
-		// A design database seeded before the fee split keeps its version and gains the split, practicals and documents.
-		if _, err := tx.Exec(s.ctx, `UPDATE national_exam_requirements SET registration_fee_ugx = $2, practical_subjects = $3, documents = $4 WHERE id = $1`,
-			id, r.RegistrationFeeUGX, nonNilCodes(r.PracticalSubjects), documents); err != nil {
+		// A design database seeded before the fee split keeps its version and gains the split, practicals, documents and exam day.
+		if _, err := tx.Exec(s.ctx, `UPDATE national_exam_requirements SET registration_fee_ugx = $2, practical_subjects = $3, documents = $4,
+			exams_start_on = $5 WHERE id = $1`, id, r.RegistrationFeeUGX, nonNilCodes(r.PracticalSubjects), documents, r.ExamsStartOn); err != nil {
 			return 0, fmt.Errorf("the board's registration fee: %w", err)
 		}
 		return id, nil
@@ -261,10 +278,10 @@ func storeExamRequirement(s *seeder, tx pgx.Tx, r sampleExamRequirement, admin i
 		return 0, fmt.Errorf("the sitting's requirements: %w", err)
 	}
 	err = tx.QueryRow(s.ctx, `INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version,
-			opens_on, closes_on, board_fee_ugx, registration_fee_ugx, source_url, verified_on, verified_by, practical_subjects, documents)
-		VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+			opens_on, closes_on, board_fee_ugx, registration_fee_ugx, source_url, verified_on, verified_by, practical_subjects, documents, exams_start_on)
+		VALUES ($1, $2, $3, 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
 		r.Exam, r.Year, r.Category, r.OpensOn, r.ClosesOn, r.BoardFeeUGX, r.RegistrationFeeUGX, examBoardNotice,
-		now.Format("2006-01-02"), admin, nonNilCodes(r.PracticalSubjects), documents).Scan(&id)
+		now.Format("2006-01-02"), admin, nonNilCodes(r.PracticalSubjects), documents, r.ExamsStartOn).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("the sitting's requirements: %w", err)
 	}
@@ -369,8 +386,8 @@ func storeExamCandidate(s *seeder, tx pgx.Tx, app, learner int64, c sampleExamCa
 }
 
 // storeExamDocuments keeps the files she sent, each as the current one for its document. A file sent since the last
-// seeding is marked replaced, as a newer upload would.
-func storeExamDocuments(s *seeder, tx pgx.Tx, appRoot string, app, learner int64, docs []sampleExamDocument) error {
+// seeding is marked replaced, as a newer upload would. The reviewer is who answered on the files the centre checked.
+func storeExamDocuments(s *seeder, tx pgx.Tx, appRoot string, app, learner, reviewer int64, docs []sampleExamDocument) error {
 	if _, err := tx.Exec(s.ctx, `UPDATE exam_application_documents SET status = 'replaced' WHERE application_id = $1`, app); err != nil {
 		return fmt.Errorf("her earlier documents: %w", err)
 	}
@@ -396,6 +413,10 @@ func storeExamDocuments(s *seeder, tx pgx.Tx, appRoot string, app, learner int64
 			_, err = tx.Exec(s.ctx, `INSERT INTO exam_application_documents (application_id, doc_key, file_name, mime_type, size_bytes,
 				blob_key, uploaded_by, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 				app, d.Key, d.FileName, mime, len(data), blob, learner, d.At)
+		}
+		if err == nil && d.Status != "" {
+			_, err = tx.Exec(s.ctx, `UPDATE exam_application_documents SET status = $3, review_note = $4, reviewed_by = $5
+				WHERE application_id = $1 AND blob_key = $2`, app, blob, d.Status, d.Note, reviewer)
 		}
 		if err != nil {
 			return fmt.Errorf("her %s: %w", d.Key, err)

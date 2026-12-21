@@ -423,7 +423,7 @@ describe('where the menu goes', () => {
     const items = navFor('learner', true);
     const { tabs, more } = topBarSplit(items, 7);
     expect(tabs.map((i) => i.key)).toEqual(['home', 'plan', 'subjects', 'video-lessons', 'lessons', 'assignments', 'progress']);
-    expect(more.slice(0, 5).map((i) => i.key)).toEqual(['library', 'schools', 'careers', 'exams-registration', 'explore']);
+    expect(more.slice(0, 5).map((i) => i.key)).toEqual(['library', 'schools', 'careers', 'exams-registration', 'my-applications']);
     expect(tabs.length + more.length).toBe(items.length);
     expect(topBarSplit(items, 99).tabs.map((i) => i.key)).not.toContain('explore');
   });

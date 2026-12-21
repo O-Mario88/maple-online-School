@@ -16796,6 +16796,11 @@ export interface paths {
                         evidence_ref?: string;
                         /** Format: int64 */
                         evidence_document?: number;
+                        /**
+                         * Format: date-time
+                         * @description request_info and return only: when the school needs the correction by, before registration closes
+                         */
+                        correction_due?: string;
                     };
                 };
             };
@@ -49429,6 +49434,8 @@ export interface components {
             }[];
             /** @description The sitting's subjects with a practical paper */
             practical_subjects?: string[];
+            /** @description The day of the first paper */
+            exams_start_on?: string;
             guardian_required?: boolean;
             /** @description The https address of the board's notice checked */
             source_url: string;
@@ -49531,6 +49538,16 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 version: number;
+                /**
+                 * Format: date
+                 * @description The last day an application can be sent
+                 */
+                registration_closes_on?: string;
+                /**
+                 * Format: date
+                 * @description The day of the first paper
+                 */
+                exams_start_on?: string | null;
                 documents: {
                     key: string;
                     label: string;
@@ -49559,6 +49576,11 @@ export interface components {
             appointment?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Format: date-time
+             * @description When the school needs the correction by
+             */
+            correction_due_at?: string | null;
             /** Format: date-time */
             submitted_at?: string | null;
             /** Format: date-time */

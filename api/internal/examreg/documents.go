@@ -187,7 +187,7 @@ func (h *Handler) reviewDoc(w http.ResponseWriter, r *http.Request) {
 // tellLearner notifies the learner, and with family their approved parents too.
 func tellLearner(ctx context.Context, tx pgx.Tx, learnerID, app int64, title, body string, family bool) error {
 	q := dbgen.New(tx)
-	n := inbox.Note{Kind: noteKind, Title: title, Body: body, Link: fmt.Sprintf("%s/%d", learnerAppsLink, app)}
+	n := inbox.Note{Kind: noteKind, Title: title, Body: body, Link: fmt.Sprintf("%s?application=%d", learnerAppsLink, app)}
 	if family {
 		return inbox.NotifyFamily(ctx, q, learnerID, n)
 	}

@@ -7,7 +7,7 @@
 import type { components } from '@/lib/api/schema';
 import { formatMoney } from '@/lib/finance/fees';
 
-import type { ApplyStep } from './ApplyFrame';
+import type { ApplyStep } from './applySteps';
 import { CHOICES, dateLabel } from './candidateStep';
 import { type FeeLine, feeLines } from './centreStep';
 import { adaptDocumentsStep, type DocumentRow, relationshipLabel } from './documentsStep';

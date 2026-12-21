@@ -97,7 +97,7 @@ func (s world) requirement(t *testing.T) {
 		"eligibility":       []string{"Sat PLE and passed"},
 		"documents":         []map[string]any{{"key": "ple", "label": "PLE result slip", "required": true}, {"key": "photo", "label": "Passport photo", "required": false}},
 		"guardian_required": false, "practical_subjects": []string{"BIO", "CHE", "PHY", "ICT"}, "source_url": "https://www.monitor.co.ug/uganda/news/national/uneb-sets-june-30-deadline-for-2026-national-exams-registration-5477664",
-		"verified_on": today.Format(time.DateOnly),
+		"verified_on": today.Format(time.DateOnly), "exams_start_on": fmt.Sprintf("%d-05-10", s.year),
 	}
 	if code, res := s.w.Call(s.learner, http.MethodPut, examsURL+"requirements/", body); code != http.StatusForbidden {
 		t.Errorf("only Maple's administrators set requirements: %d %v", code, res)

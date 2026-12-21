@@ -196,22 +196,8 @@ func (h *Handler) schoolApps(w http.ResponseWriter, r *http.Request) {
 		where += " AND a.status = $2"
 		args = append(args, st)
 	}
-	rows, err := h.pool.Query(r.Context(), appSelect+" WHERE "+where+" ORDER BY a.submitted_at DESC NULLS LAST, a.id DESC LIMIT 500", args...)
+	out, err := loadAll(r.Context(), h.pool, where+" ORDER BY a.submitted_at DESC NULLS LAST, a.id DESC LIMIT 500", args...)
 	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	defer rows.Close()
-	out := []application{}
-	for rows.Next() {
-		a, err := scanApp(rows)
-		if err != nil {
-			fail(w, r, err)
-			return
-		}
-		out = append(out, a)
-	}
-	if err := rows.Err(); err != nil {
 		fail(w, r, err)
 		return
 	}
@@ -230,6 +216,8 @@ type decision struct {
 	EvidenceKind string `json:"evidence_kind"`
 	EvidenceRef  string `json:"evidence_ref"`
 	EvidenceDoc  *int64 `json:"evidence_document"`
+	// CorrectionDue is when the school needs a correction by, when it asks for one.
+	CorrectionDue *time.Time `json:"correction_due"`
 }
 
 // decide moves an application on as the centre decides. Accepting holds one of the sitting's places, and
@@ -275,6 +263,11 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 		if !slices.Contains(act.from, status) {
 			return conflict(fmt.Sprintf("An application that is %s can't be moved that way.", strings.ReplaceAll(status, "_", " ")))
 		}
+		if in.CorrectionDue != nil {
+			if err := correctionDate(ctx, tx, app, act.to, *in.CorrectionDue); err != nil {
+				return err
+			}
+		}
 		if act.to == stAccepted {
 			if err := placeLeft(ctx, tx, school, exam, year); err != nil {
 				return err
@@ -298,6 +291,22 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.writeApp(w, r, http.StatusOK, "a.id = $1", app)
+}
+
+// correctionDate checks the date a school sets for a correction: still to come, and while registration is open.
+func correctionDate(ctx context.Context, tx pgx.Tx, app int64, to string, due time.Time) error {
+	if to != stInfoRequired && to != stReturned {
+		return bad("Only a correction has a date to send it by.")
+	}
+	var inTime bool
+	if err := tx.QueryRow(ctx, `SELECT $2::timestamptz > now() AND $2::timestamptz < COALESCE(q.late_closes_on, q.closes_on) + 1
+		FROM exam_registration_applications a JOIN national_exam_requirements q ON q.id = a.requirement_id WHERE a.id = $1`, app, due).Scan(&inTime); err != nil {
+		return fmt.Errorf("correction date: %w", err)
+	}
+	if !inTime {
+		return bad("Give a date to come, before registration for the sitting closes.")
+	}
+	return nil
 }
 
 // placeLeft locks the centre's offer for the sitting and refuses when its places are all held.
@@ -333,11 +342,11 @@ func (h *Handler) apply(ctx context.Context, tx pgx.Tx, app int64, to string, in
 			}
 		}
 		_, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, evidence_kind = $3, evidence_ref = $4,
-			evidence_document_id = $5, confirmed_by = $6, confirmed_at = now(), updated_at = now() WHERE id = $1`,
+			evidence_document_id = $5, confirmed_by = $6, confirmed_at = now(), correction_due_at = NULL, updated_at = now() WHERE id = $1`,
 			app, to, in.EvidenceKind, in.EvidenceRef, in.EvidenceDoc, by)
 		return err
 	}
 	_, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, updated_at = now(),
-		school_note = CASE WHEN $3 = '' THEN school_note ELSE $3 END WHERE id = $1`, app, to, in.Note)
+		school_note = CASE WHEN $3 = '' THEN school_note ELSE $3 END, correction_due_at = $4 WHERE id = $1`, app, to, in.Note, in.CorrectionDue)
 	return err
 }

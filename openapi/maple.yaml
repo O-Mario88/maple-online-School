@@ -6170,6 +6170,7 @@ paths:
                 evidence_kind: { type: string, enum: [index_number, registration_receipt, board_letter] }
                 evidence_ref: { type: string, maxLength: 100 }
                 evidence_document: { type: integer, format: int64 }
+                correction_due: { type: string, format: date-time, description: "request_info and return only: when the school needs the correction by, before registration closes" }
       responses:
         "200": { description: Moved on, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -19886,6 +19887,7 @@ components:
           type: array
           items: { type: object, required: [key, label, required], properties: { key: { type: string }, label: { type: string }, required: { type: boolean } } }
         practical_subjects: { type: array, items: { type: string }, description: The sitting's subjects with a practical paper, by curriculum subject code }
+        exams_start_on: { type: string, description: The day of the first paper, once the board has published it }
         guardian_required: { type: boolean }
         source_url: { type: string, description: The https address of the board's notice checked }
         verified_on: { type: string }
@@ -19975,6 +19977,8 @@ components:
           properties:
             id: { type: integer, format: int64 }
             version: { type: integer }
+            registration_closes_on: { type: string, format: date, description: The last day an application can be sent, late window included }
+            exams_start_on: { type: string, format: date, nullable: true, description: The day of the first paper, once the board has published it }
             documents:
               type: array
               items: { type: object, required: [key, label, required], properties: { key: { type: string }, label: { type: string }, required: { type: boolean } } }
@@ -19996,6 +20000,7 @@ components:
         missing_documents: { type: array, items: { type: string } }
         evidence: { type: object, nullable: true, additionalProperties: true }
         appointment: { type: object, nullable: true, additionalProperties: true }
+        correction_due_at: { type: string, format: date-time, nullable: true, description: When the school needs the correction by, while it asks for one }
         submitted_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }

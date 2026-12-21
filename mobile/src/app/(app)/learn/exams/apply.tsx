@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { useShell } from '@/components/ui';
-import { APPLY_STEPS, type ApplyStep } from '@/features/learner/exams/apply/ApplyFrame';
+import { APPLY_STEPS, type ApplyStep } from '@/features/learner/exams/apply/applySteps';
 import { adaptCandidateStep } from '@/features/learner/exams/apply/candidateStep';
 import { CandidateStepDesk, CandidateStepPhone } from '@/features/learner/exams/apply/CandidateStepViews';
 import { adaptCentreStep } from '@/features/learner/exams/apply/centreStep';

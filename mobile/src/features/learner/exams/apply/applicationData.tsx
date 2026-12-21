@@ -12,7 +12,7 @@ import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
 import { examHomeKey } from '../LiveExamHome';
-import { APPLY_STEPS, type ApplyStep } from './ApplyFrame';
+import { APPLY_STEPS, type ApplyStep } from './applySteps';
 import type { SubjectsStepInput } from './subjectsStep';
 
 type ApiApplication = components['schemas']['ExamApplication'];

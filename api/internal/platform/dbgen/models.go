@@ -1886,6 +1886,7 @@ type ExamRegistrationApplication struct {
 	GuardianConsentDecision    pgtype.Text
 	GuardianConsentBy          pgtype.Int8
 	GuardianConsentAt          pgtype.Timestamptz
+	CorrectionDueAt            pgtype.Timestamptz
 }
 
 type ExamSittingCentre struct {
@@ -4761,6 +4762,7 @@ type NationalExamRequirement struct {
 	CreatedAt          pgtype.Timestamptz
 	RegistrationFeeUgx int64
 	PracticalSubjects  []string
+	ExamsStartOn       pgtype.Date
 }
 
 type NationalExamType struct {

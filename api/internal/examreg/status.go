@@ -29,7 +29,7 @@ const (
 	partySchool     = "school"
 	partyNobody     = "none"
 	noteKind        = "exam_registration"
-	learnerAppsLink = "/learn/exam-registration"
+	learnerAppsLink = "/learn/applications"
 )
 
 // closed states end an application; a learner may start another for the same sitting.

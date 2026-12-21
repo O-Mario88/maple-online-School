@@ -42,8 +42,10 @@ type requirementIn struct {
 	GuardianRequired   bool      `json:"guardian_required"`
 	// PracticalSubjects are the curriculum codes of the sitting's subjects that have a practical paper.
 	PracticalSubjects []string `json:"practical_subjects"`
-	SourceURL         string   `json:"source_url"`
-	VerifiedOn        string   `json:"verified_on"`
+	// ExamsStartOn is the day of the sitting's first paper, once the board has published it.
+	ExamsStartOn string `json:"exams_start_on"`
+	SourceURL    string `json:"source_url"`
+	VerifiedOn   string `json:"verified_on"`
 }
 
 func (in requirementIn) check() error {
@@ -61,13 +63,19 @@ func (in requirementIn) check() error {
 			return bad("Dates are YYYY-MM-DD.")
 		}
 	}
-	if in.LateClosesOn != "" {
-		if _, err := time.Parse(time.DateOnly, in.LateClosesOn); err != nil {
+	for _, d := range []string{in.LateClosesOn, in.ExamsStartOn} {
+		if d == "" {
+			continue
+		}
+		if _, err := time.Parse(time.DateOnly, d); err != nil {
 			return bad("Dates are YYYY-MM-DD.")
 		}
 	}
 	if in.ClosesOn < in.OpensOn || (in.LateClosesOn != "" && in.LateClosesOn < in.ClosesOn) {
 		return bad("The window must close after it opens.")
+	}
+	if in.ExamsStartOn != "" && in.ExamsStartOn < in.ClosesOn {
+		return bad("The papers start after registration closes.")
 	}
 	for _, d := range in.Documents {
 		if strings.TrimSpace(d.Key) == "" || strings.TrimSpace(d.Label) == "" {
@@ -128,13 +136,13 @@ func (h *Handler) setRequirement(w http.ResponseWriter, r *http.Request) {
 		err := tx.QueryRow(r.Context(), `
 			INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version, opens_on, closes_on,
 			    late_closes_on, late_surcharge_pct, board_fee_ugx, eligibility, documents, guardian_required, source_url,
-			    verified_on, verified_by, registration_fee_ugx, practical_subjects)
-			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
+			    verified_on, verified_by, registration_fee_ugx, practical_subjects, exams_start_on)
+			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
 			FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2 AND candidate_category = $3
 			RETURNING id, version`,
 			in.Exam, in.Year, in.Category, in.OpensOn, in.ClosesOn, optDate(in.LateClosesOn), in.LateSurchargePct,
 			in.BoardFeeUGX, nonNil(in.Eligibility), docs, in.GuardianRequired, in.SourceURL, in.VerifiedOn, u.ID,
-			in.RegistrationFeeUGX, subjectCodes(in.PracticalSubjects)).Scan(&id, &version)
+			in.RegistrationFeeUGX, subjectCodes(in.PracticalSubjects), optDate(in.ExamsStartOn)).Scan(&id, &version)
 		if err != nil {
 			return fmt.Errorf("requirement: %w", err)
 		}
@@ -181,7 +189,7 @@ func (h *Handler) exams(w http.ResponseWriter, r *http.Request) {
 		       COALESCE(jsonb_agg(jsonb_build_object(
 		           'id', q.id, 'year', q.exam_year, 'category', q.candidate_category, 'version', q.version,
 		           'opens_on', q.opens_on, 'closes_on', q.closes_on, 'late_closes_on', q.late_closes_on,
-		           'late_surcharge_pct', q.late_surcharge_pct, 'board_fee_ugx', q.board_fee_ugx,
+		           'exams_start_on', q.exams_start_on, 'late_surcharge_pct', q.late_surcharge_pct, 'board_fee_ugx', q.board_fee_ugx,
 		           'eligibility', q.eligibility, 'documents', q.documents, 'guardian_required', q.guardian_required,
 		           'source_url', q.source_url, 'verified_on', q.verified_on) ORDER BY q.exam_year, q.candidate_category)
 		         FILTER (WHERE q.id IS NOT NULL), '[]'::jsonb)
