@@ -18,6 +18,12 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-001 · P1 · Parent home sends parents into learner-only pages
 
+> **Fixed 21 Dec 2026.** Every card, link and quick link on the parent home opens the parent's own page
+> (`parentPage` in `mobile/src/features/parent/home-data.ts`): work on Academics › Assignments, scores and marked work
+> on Grades, results and achievements on Report Cards, and My Classes on the child's own timetable, which the live
+> classes page now shows for the chosen child. The child on screen is the one the next page shows. Links in the API's
+> own answers opened `/parent/academics`, a page that doesn't exist; they open Academics now.
+
 - **Role and context:** the school learner's parent (seed parent, child Daniel at Kampala Hill School). Observed on a phone (390×844) and a tablet (768×1024), both emulated in desktop Chrome.
 - **Route:** `/`, the parent home's in-page links.
 - **Steps:** sign in as the parent, open the home, then tap a subject card (Mathematics, Science), Assignments or Results.

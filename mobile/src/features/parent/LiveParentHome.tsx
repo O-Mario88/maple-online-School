@@ -5,13 +5,14 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, EmptyState, ErrorText, Loading, useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
+import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
 import { parentMenu } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 
 import { useClaimParentHomeChild, useParentHome } from './home-api';
-import { useParentMenuCounts } from './frame-api';
+import { useParentFrame, useParentMenuCounts } from './frame-api';
 import { useParentKind } from './parent-menu';
 import { adaptParentHome, type ParentHomeLive, parentHomeNav } from './home-data';
 import { PARENT_HOME_REF_WIDTH, ParentHomeDesk, ParentHomePhone } from './ParentHomeViews';
@@ -21,6 +22,8 @@ export function LiveParentHome() {
   const { width } = useWindowDimensions();
   const query = useParentHome();
   const claim = useClaimParentHomeChild();
+  const frame = useParentFrame();
+  const [, setCurrentChild] = useCurrentChild();
 
   const counts = useParentMenuCounts();
   const kind = useParentKind(true);
@@ -63,6 +66,9 @@ export function LiveParentHome() {
   }
 
   const live: ParentHomeLive = {
+    onChooseChild: (id) => {
+      if (frame?.list.some((c) => c.id === id)) setCurrentChild(id);
+    },
     onClaimChild: (token) => {
       claim.mutate(token, {
         onSuccess: (child) => toast(`Linked ${child.fullName} (${child.school}) to your family dashboard!`),

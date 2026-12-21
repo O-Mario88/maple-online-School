@@ -17,10 +17,11 @@ import (
 // section with no records is left empty.
 
 const (
-	homeUpcoming   = 4
-	homeRecentWork = 5
-	homeSubjects   = 6
-	parentWorkLink = "/parent/academics"
+	homeUpcoming    = 4
+	homeRecentWork  = 5
+	homeSubjects    = 6
+	parentWorkLink  = "/family/academics?tab=assignments"
+	parentMarksLink = "/family/academics?tab=grades"
 )
 
 var subjectPalette = []struct{ color, bg string }{
@@ -188,7 +189,7 @@ func recentFrom(work []learnerwork.Work) []HomeRecentWork {
 		r := HomeRecentWork{ID: "w" + strconv.FormatInt(w.ID, 10), Title: w.Title, Subject: w.Subject, Status: "Submitted",
 			IconColor: "#1D4ED8", IconBg: "#EFF6FF", Href: parentWorkLink}
 		if w.State == "graded" {
-			r.Status = "Graded"
+			r.Status, r.Href = "Graded", parentMarksLink
 			if w.Score != nil {
 				r.Score = strconv.FormatFloat(*w.Score, 'f', -1, 64) + "/" + strconv.FormatFloat(w.MaxScore, 'f', -1, 64)
 			}

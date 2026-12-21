@@ -129,6 +129,8 @@ export interface ParentHomeData {
 }
 
 export interface ParentHomeLive {
+  /** The child picked on the home is the one every parent page then shows. */
+  onChooseChild: (id: string) => void;
   onClaimChild: (token: string) => void;
 }
 
@@ -211,6 +213,23 @@ export function parentHomeNav(items: readonly NavItem[], badges: Readonly<Record
     const count = badges?.[HOME_BADGES[i.key] ?? ''];
     return { label: i.label, icon: i.icon, href: i.href as Href, ...(count === undefined ? {} : { badge: count }) };
   });
+}
+
+/** Where each learner page the home's cards were drawn with is answered for a parent: longest address first. */
+const PARENT_PAGES: readonly (readonly [design: string, parent: string])[] = [
+  ['/learn/assignments/', '/family/academics?tab=grades'], // one piece of marked work
+  ['/learn/assignments', '/family/academics?tab=assignments'],
+  ['/learn/projects', '/family/academics?tab=assignments'],
+  ['/learn/progress', '/family/academics?tab=grades'], // a subject's score card
+  ['/learn/paper', '/family/academics?tab=grades'],
+  ['/learn/passport', '/family/academics?tab=report-cards'],
+  ['/learn/explore', '/learn/library'],
+  ['/learn/live-room', '/learn/live'],
+];
+
+/** The page a parent opens for an address on the home's cards; the learner's own pages answer only the learner. */
+export function parentPage(href: string): string {
+  return PARENT_PAGES.find(([design]) => href.startsWith(design))?.[1] ?? href;
 }
 
 export const PARENT_HOME_QUICK_LINKS: readonly ParentHomeQuickLink[] = [

@@ -46,6 +46,9 @@ func TestAParentsHomeIsBuiltFromTheirLinkedChildsRecords(t *testing.T) {
 	if len(upcoming) != 1 || upcoming[0].(map[string]any)["title"] != "Fractions practice" {
 		t.Errorf("work due soon is upcoming: %v", upcoming)
 	}
+	if href := upcoming[0].(map[string]any)["href"]; href != "/family/academics?tab=assignments" {
+		t.Errorf("work due opens the child's Assignments in the parent portal: %v", href)
+	}
 	if home["unread_notifications"] != float64(0) {
 		t.Errorf("a parent with no notifications sees none: %v", home["unread_notifications"])
 	}

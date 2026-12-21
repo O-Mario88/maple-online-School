@@ -9,6 +9,10 @@ jest.mock('@/lib/api/client', () => ({
   API_URL: 'http://test-api',
   session: { fetch: (...args: unknown[]) => mockFetch(...args) },
 }));
+const mockCurrent = { id: 'daniel' };
+jest.mock('@/features/portal/PortalFrame', () => ({
+  useCurrentChild: () => [mockCurrent.id, (id: string) => void (mockCurrent.id = id)],
+}));
 jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -125,9 +129,41 @@ function renderLive() {
   );
 }
 
+const answer = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
+const frameChild = (id: string) => ({ id, student_user_id: 9, name: id, level: '', school: '', avatar: '', active_term: '' });
+/** The parent frame lists the same children as the home. */
+const frameOf = (home: ApiParentHomeResponse) =>
+  answer({ me: { name: 'P', mode: '', avatar: '', notifications: 0 }, children: home.children_profiles.map((c) => frameChild(c.id)) });
+const serveHome = (home: ApiParentHomeResponse) =>
+  mockFetch.mockImplementation(async (req: Request) => (req.url.includes('/family/frame/') ? frameOf(home) : answer(home)));
+
 describe('LiveParentHome', () => {
   beforeEach(() => {
     mockFetch.mockReset();
+    (jest.requireMock('expo-router') as { router: { push: jest.Mock } }).router.push.mockClear();
+  });
+
+  it('opens the child’s pages in the parent portal, for the child on screen', async () => {
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    const mary = {
+      ...mockPayload.children_profiles[0],
+      recentWork: [{ id: 'w1', title: 'Algebra Worksheet', subject: 'Mathematics', status: 'Graded', score: '92%', iconColor: '#1D4ED8', iconBg: '#EFF6FF', href: '/learn/assignments/a1/feedback' }],
+    };
+    const joel = { ...mary, id: 'joel', firstName: 'Joel', tabName: 'Joel N.', fullName: 'Joel N.' };
+    serveHome({ ...mockPayload, children_profiles: [mary, joel] });
+    await renderLive();
+    await screen.findByText('Welcome back, Mary!');
+
+    await fireEvent.press(screen.getAllByRole('link', { name: 'Tests & Quizzes' }).at(-1)!);
+    expect(router.push).toHaveBeenLastCalledWith('/family/academics?tab=grades');
+    await fireEvent.press(screen.getByText('Algebra Worksheet'));
+    expect(router.push).toHaveBeenLastCalledWith('/family/academics?tab=grades');
+
+    await fireEvent.press(screen.getByText('Joel N.'));
+    await fireEvent.press(screen.getAllByText('Mathematics')[0]);
+    expect(router.push).toHaveBeenLastCalledWith('/family/academics?tab=grades');
+    expect(router.push.mock.calls.flat().filter((h: string) => /^\/learn\/(progress|assignments|passport|paper|projects|explore)/.test(h))).toEqual([]);
+    expect(mockCurrent.id).toBe('joel');
   });
 
   it('renders approved ParentHomeDesk from Go API and submits cross-school child claim', async () => {
@@ -141,11 +177,7 @@ describe('LiveParentHome', () => {
           json: async () => mockPayload.claimable_child,
         } as Response;
       }
-      return {
-        ok: true,
-        status: 200,
-        json: async () => mockPayload,
-      } as Response;
+      return req.url.includes('/family/frame/') ? frameOf(mockPayload) : answer(mockPayload);
     });
 
     await renderLive();
@@ -165,11 +197,7 @@ describe('LiveParentHome', () => {
 
   it('asks a parent with no linked child to link one instead of showing an error', async () => {
     const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
-    mockFetch.mockImplementation(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ ...mockPayload, children_profiles: [], claimable_child: undefined }),
-    }) as Response);
+    serveHome({ ...mockPayload, children_profiles: [], claimable_child: undefined });
 
     await renderLive();
 
@@ -187,11 +215,7 @@ describe('LiveParentHome', () => {
       continueReading: { title: '', meta: '', progress: 0, percentLabel: '', thumb: '' },
       homeTips: { subtitle: '', items: [] },
     };
-    mockFetch.mockImplementation(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ ...mockPayload, children_profiles: [fromRecords] }),
-    }) as Response);
+    serveHome({ ...mockPayload, children_profiles: [fromRecords] });
 
     await renderLive();
 
