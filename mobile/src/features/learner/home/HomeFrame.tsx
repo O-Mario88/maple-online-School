@@ -68,7 +68,8 @@ export function HomeSidebar({
               style={[styles.navItem, on && styles.navOn]}
               onPress={() => openMenuPage(n.href)}
               accessibilityRole="link"
-              accessibilityState={{ selected: on }}>
+              accessibilityState={{ selected: on }}
+              aria-current={on ? 'page' : undefined}>
               <Icon name={n.icon} size={16} color={Maple.surface} />
               <Text style={[styles.navText, on && styles.navTextOn]} numberOfLines={1}>
                 {n.label}

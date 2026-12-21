@@ -51,6 +51,7 @@ export function Sidebar() {
               style={({ hovered }) => [styles.item, selected && styles.itemOn, hovered && !selected && styles.itemHover]}
               accessibilityRole="menuitem"
               accessibilityState={{ selected }}
+              aria-current={selected ? 'page' : undefined}
               accessibilityLabel={item.label}>
               <Icon name={item.icon} size={20} color={selected ? theme.sidebarText : theme.sidebarMuted} />
               <Text style={[styles.itemText, selected && styles.itemTextOn]}>{item.label}</Text>

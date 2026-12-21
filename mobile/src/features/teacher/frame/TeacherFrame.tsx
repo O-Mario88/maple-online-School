@@ -284,7 +284,7 @@ export function TeacherSideNav({ title, items: all, active, onItem, dense = fals
         {items.map((n) => {
           const on = n.label === active;
           return (
-            <Pressable key={n.label} style={[styles.sideItem, dense && styles.sideItemDense, on && styles.sideOn]} onPress={() => pick(n)} accessibilityRole="link" accessibilityState={{ selected: on }}>
+            <Pressable key={n.label} style={[styles.sideItem, dense && styles.sideItemDense, on && styles.sideOn]} onPress={() => pick(n)} accessibilityRole="link" accessibilityState={{ selected: on }} aria-current={on ? 'page' : undefined}>
               <Icon name={n.icon} size={18} color={on ? BLUE : Maple.body} />
               <Text style={[styles.sideText, dense && styles.sideTextDense, on && styles.sideTextOn]} numberOfLines={1}>
                 {n.label}
@@ -346,7 +346,8 @@ export function TeacherGrowSideNav({
           style={[styles.growSideItem, on && styles.sideOn]}
           onPress={() => go(n.go)}
           accessibilityRole="link"
-          accessibilityState={{ selected: on }}>
+          accessibilityState={{ selected: on }}
+          aria-current={on ? 'page' : undefined}>
           <Icon name={n.icon} size={15} color={on ? BLUE : Maple.body} />
           <Text style={[styles.growSideText, on && styles.sideTextOn]} numberOfLines={1}>
             {n.label}

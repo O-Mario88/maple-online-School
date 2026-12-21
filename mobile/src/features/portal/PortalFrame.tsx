@@ -90,6 +90,7 @@ export function SideNav({ heading, items, active }: { heading?: string; items: r
             onPress={() => openMenuPage(n.href as never)}
             accessibilityRole="menuitem"
             accessibilityState={{ selected: on }}
+            aria-current={on ? 'page' : undefined}
             accessibilityLabel={n.label}>
             <Icon name={n.icon} size={21} color={on ? BLUE : BODY} />
             <Text style={[styles.sideText, on && styles.sideTextOn]}>{n.label}</Text>

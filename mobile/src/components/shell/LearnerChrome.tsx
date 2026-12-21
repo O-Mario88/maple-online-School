@@ -182,6 +182,7 @@ function Item({
       onPress={onPress}
       accessibilityRole="link"
       accessibilityState={{ selected: active }}
+      aria-current={active ? 'page' : undefined}
       accessibilityLabel={item.label}>
       <Icon name={item.icon} size={sub ? 16 : 21} color={active ? (sub ? C.blue : C.white) : C.ink} />
       {!rail ? (

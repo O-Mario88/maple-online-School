@@ -49,6 +49,9 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-002 · P2 · A cold load of the home can mount the learner home for staff and parents
 
+> **Fixed 21 Dec 2026.** No portal is drawn until the signed-in account has loaded (`portal-context.tsx`). Four cold loads of
+> `/` for each of five roles made no refused request, and only the learner asked for the learner's home.
+
 - **Role:** school admin, teacher, parent and Command (every non-learner account). All widths.
 - **Route:** `/` on a fresh page load.
 - **Steps:** load `/` with a stored session as a headteacher.
@@ -115,6 +118,9 @@ Status is "open" for every finding: this audit changes no application code.
   - **(b)** mark it unavailable until a school Lessons design is approved, the way the registry already handles other unbuilt pages.
 
 ## F-006 · P2 · School, Command and parent sidebars don't tell assistive technology which page is open
+
+> **Fixed 21 Dec 2026.** Every sidebar and drawer sets `aria-current="page"` on the open page, checked live for the school,
+> Command and parent, and `open-page-announced.test.ts` keeps it so.
 
 - **Role:** school admin, accountant, Command and parent. Desktop.
 - **Actual:**

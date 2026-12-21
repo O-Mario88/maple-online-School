@@ -67,6 +67,7 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
         onPress={() => go(g.href ?? g.children?.[0]?.href, g.label)}
         accessibilityRole="menuitem"
         accessibilityState={{ selected: on, expanded: g.children ? open : undefined }}
+        aria-current={on && !open ? 'page' : undefined}
         accessibilityLabel={g.label}>
         <Icon name={g.icon} size={19} color={WHITE} />
         <Text style={[styles.itemText, on && styles.itemTextOn]} numberOfLines={1}>
@@ -83,7 +84,8 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
                 style={({ hovered }) => [styles.child, here && styles.childOn, hovered && !here && styles.itemHover]}
                 onPress={() => go(c.href, c.label)}
                 accessibilityRole="menuitem"
-                accessibilityState={{ selected: here }}>
+                accessibilityState={{ selected: here }}
+                aria-current={here ? 'page' : undefined}>
                 <Text style={styles.bullet}>•</Text>
                 <Text style={[styles.childText, here && styles.itemTextOn]} numberOfLines={1}>
                   {c.label}

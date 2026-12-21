@@ -4,7 +4,10 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
+import { Loading } from '@/components/ui/primitives';
+import { Maple } from '@/constants/maple';
 import { useMe } from '@/lib/auth/auth-context';
 import { createAppContext } from '@/lib/dev-context';
 import { mockApi } from '@/lib/mock';
@@ -48,6 +51,15 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     const portal = chosen && portals.includes(chosen) ? chosen : defaultPortal;
     return { portal, portals, setPortal };
   }, [me.data, chosen, setPortal]);
+  // Until the account has loaded nobody's portal is known, and guessing one would open the wrong home. A visitor
+  // browsing free, or someone with no connection, isn't loading an account, so they go straight in.
+  if (me.isLoading && !mockApi()) {
+    return (
+      <View style={styles.wait}>
+        <Loading label="Loading your account" />
+      </View>
+    );
+  }
   return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;
 }
 
@@ -56,3 +68,7 @@ export function usePortal(): PortalState {
   if (!state) throw new Error('usePortal must be used inside PortalProvider');
   return state;
 }
+
+const styles = StyleSheet.create({
+  wait: { flex: 1, justifyContent: 'center', backgroundColor: Maple.blueSoft },
+});
