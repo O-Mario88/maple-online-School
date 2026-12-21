@@ -67,7 +67,7 @@ function say(text: string): Promise<void> {
 }
 
 export function PdfScroll(props: PdfPagesProps) {
-  const { url, zoom, appearance, goTo, highlights, search, readAloud } = props;
+  const { url, zoom, appearance, goTo, highlights, search, readAloud, plain = false } = props;
   const latest = useRef(props);
   useEffect(() => {
     latest.current = props;
@@ -180,6 +180,7 @@ export function PdfScroll(props: PdfPagesProps) {
 
   // The words selected on a page, read once the learner has finished selecting.
   useEffect(() => {
+    if (plain) return undefined;
     let wait: ReturnType<typeof setTimeout> | undefined;
     const read = () => {
       const el = scroller.current;
@@ -212,7 +213,7 @@ export function PdfScroll(props: PdfPagesProps) {
       document.removeEventListener('selectionchange', onChange);
       clearTimeout(wait);
     };
-  }, []);
+  }, [plain]);
 
   /** A page's words, read once and kept for search and reading aloud. */
   const textOf = async (d: PdfDocument, page: number): Promise<string> => {

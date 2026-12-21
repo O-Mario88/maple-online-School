@@ -3,6 +3,7 @@ import { PARENT_REF_PATHS } from './portal-frame';
 
 const COMMAND_DESIGNED = [
   '/command/overview',
+  '/command/centre-verification',
   '/command/ops',
   '/command/alignment',
   '/command/communications',

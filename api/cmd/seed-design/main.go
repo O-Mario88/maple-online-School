@@ -645,6 +645,10 @@ func run() error {
 	if err := seedLearningSpace(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("learning space: %w", err)
 	}
+	// After every centre, result and profile the schools already have.
+	if err := seedCentreVerification(s, exported, *appRoot); err != nil {
+		return fmt.Errorf("centre verification: %w", err)
+	}
 	fmt.Println("Stored the design learner's class faces, the plants question's answers, his level's open questions and what he did today.")
 	if err := seedNetworkHome(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("network home: %w", err)

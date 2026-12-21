@@ -20,6 +20,10 @@ import (
 // externalCategory is the board's word for the candidates a centre takes from outside its own classes.
 const externalCategory = "private"
 
+// certificateKey is the centre's registration certificate. A centre whose certificate Maple has read, and which is
+// valid when the papers start, isn't asked for it again.
+const certificateKey = "certificate"
+
 type setupExam struct {
 	Code  string `json:"code"`
 	Name  string `json:"name"`
@@ -218,16 +222,21 @@ func (s *centreSetup) loadSitting(ctx context.Context, tx pgx.Tx) error {
 	var win setupWindow
 	var fees setupFees
 	var docs []docSpec
+	var certified bool
 	err := tx.QueryRow(ctx, `SELECT to_char(COALESCE(q.late_closes_on, q.closes_on), 'YYYY-MM-DD'), to_char(q.exams_start_on, 'YYYY-MM-DD'),
 		       (SELECT to_char(max(p.sits_on), 'YYYY-MM-DD') FROM national_exam_papers p WHERE p.exam_code = q.exam_code AND p.exam_year = q.exam_year),
-		       q.board_fee_ugx, q.centre_inspection_fee_ugx, q.annex_fee_ugx, q.centre_documents
+		       q.board_fee_ugx, q.centre_inspection_fee_ugx, q.annex_fee_ugx, q.centre_documents,
+		       EXISTS (SELECT 1 FROM network_exam_centres c WHERE c.school_id = $4 AND COALESCE(q.exams_start_on, q.closes_on) BETWEEN c.valid_from AND c.valid_until)
 		FROM national_exam_requirements q WHERE q.exam_code = $1 AND q.exam_year = $2 AND q.candidate_category = $3 AND q.active`,
-		s.Exam, s.Year, externalCategory).Scan(&win.ClosesOn, &win.StartsOn, &win.EndsOn, &fees.Board, &fees.Inspection, &fees.Annex, &docs)
+		s.Exam, s.Year, externalCategory, s.Centre.School).Scan(&win.ClosesOn, &win.StartsOn, &win.EndsOn, &fees.Board, &fees.Inspection, &fees.Annex, &docs, &certified)
 	if err != nil {
 		return fmt.Errorf("the sitting: %w", err)
 	}
 	s.Window, s.Fees = &win, &fees
 	for _, d := range docs {
+		if d.Key == certificateKey && certified {
+			continue
+		}
 		s.Documents = append(s.Documents, setupDocument{docSpec: d})
 	}
 	return nil

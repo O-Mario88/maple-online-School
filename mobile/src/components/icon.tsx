@@ -147,6 +147,8 @@ import ThumbsDownGlyph from 'lucide-react-native/icons/thumbs-down';
 import ThumbsUpGlyph from 'lucide-react-native/icons/thumbs-up';
 import ArmchairGlyph from 'lucide-react-native/icons/armchair';
 import BanGlyph from 'lucide-react-native/icons/ban';
+import ZoomInGlyph from 'lucide-react-native/icons/zoom-in';
+import ZoomOutGlyph from 'lucide-react-native/icons/zoom-out';
 import ExternalLinkGlyph from 'lucide-react-native/icons/external-link';
 import IdCardGlyph from 'lucide-react-native/icons/id-card';
 import PrinterGlyph from 'lucide-react-native/icons/printer';
@@ -244,6 +246,8 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   fingerprint: { glyph: FingerprintGlyph },
   shield: { glyph: ShieldCheckGlyph },
   expand: { glyph: Maximize2Glyph },
+  zoomIn: { glyph: ZoomInGlyph },
+  zoomOut: { glyph: ZoomOutGlyph },
   thumbUp: { glyph: ThumbsUpGlyph },
   thumbDown: { glyph: ThumbsDownGlyph },
   grid: { glyph: LayoutGridGlyph },

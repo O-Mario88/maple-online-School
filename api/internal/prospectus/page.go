@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/network"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -226,7 +227,7 @@ func (st *state) loadExams(ctx context.Context, tx pgx.Tx) error {
 }
 
 // link is where a picture is served: the site's own for one on the profile, a signed link for one only the school has.
-func (h *Handler) link(ref string) *string {
+func link(links *media.PhotoLinks, ref string) *string {
 	if ref == "" {
 		return nil
 	}
@@ -234,21 +235,21 @@ func (h *Handler) link(ref string) *string {
 		url := site.AssetURL(key)
 		return &url
 	}
-	url := h.links.File(strings.TrimPrefix(ref, mediaRef))
+	url := links.File(strings.TrimPrefix(ref, mediaRef))
 	return &url
 }
 
 // dress fills in the links, sizes and kinds of what the content names.
-func (h *Handler) dress(ctx context.Context, tx pgx.Tx, c Content) (Content, error) {
+func dress(ctx context.Context, tx pgx.Tx, links *media.PhotoLinks, c Content) (Content, error) {
 	files, err := filesOf(ctx, tx, c.files())
 	if err != nil {
 		return c, err
 	}
-	c.CoverURL = h.link(c.Cover)
-	c.Projects = each(c.Projects, func(p Project) Project { p.PhotoURL = h.link(p.Photo); return p })
-	c.Facilities = each(c.Facilities, func(f Facility) Facility { f.PhotoURL = h.link(f.Photo); return f })
+	c.CoverURL = link(links, c.Cover)
+	c.Projects = each(c.Projects, func(p Project) Project { p.PhotoURL = link(links, p.Photo); return p })
+	c.Facilities = each(c.Facilities, func(f Facility) Facility { f.PhotoURL = link(links, f.Photo); return f })
 	c.Resources = each(c.Resources, func(r Resource) Resource {
-		r.URL, r.Type, r.Size = h.links.File(r.Media), files[r.Media].kind, files[r.Media].size
+		r.URL, r.Type, r.Size = links.File(r.Media), files[r.Media].kind, files[r.Media].size
 		return r
 	})
 	return c, nil
@@ -258,7 +259,7 @@ func (h *Handler) dress(ctx context.Context, tx pgx.Tx, c Content) (Content, err
 func (h *Handler) view(ctx context.Context, tx pgx.Tx, st state) (Page, error) {
 	p := st.Page
 	var err error
-	if p.Content, err = h.dress(ctx, tx, p.Content); err != nil {
+	if p.Content, err = dress(ctx, tx, h.links, p.Content); err != nil {
 		return p, err
 	}
 	p.Results = each(p.Results, func(x Result) Result { x.Evidence.URL = h.links.File(x.Evidence.URL); return x })
@@ -303,7 +304,7 @@ func (h *Handler) preview(w http.ResponseWriter, r *http.Request) {
 		if !st.Listed {
 			return errNotListed
 		}
-		c, err = h.dress(ctx, tx, st.Content)
+		c, err = dress(ctx, tx, h.links, st.Content)
 		return err
 	}); err != nil {
 		answer(w, "preview", err)

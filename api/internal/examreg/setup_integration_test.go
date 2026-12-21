@@ -250,3 +250,30 @@ func TestPlacesCantFallBelowTheCandidatesAccepted(t *testing.T) {
 		t.Errorf("a place is held: %d %v", code, res)
 	}
 }
+
+func TestACentresCertificateIsAskedForUntilMapleHasOneThatLasts(t *testing.T) {
+	s := newWorld(t)
+	s.centreRequirement(t)
+	ctx := t.Context()
+	if _, err := s.w.Pool.Exec(ctx, `UPDATE national_exam_requirements SET centre_documents = centre_documents || '[{"key":"certificate","label":"Centre registration certificate","required":true}]'
+		WHERE exam_code = 'UCE' AND exam_year = $1`, s.year); err != nil {
+		t.Fatal(err)
+	}
+	asked := func() bool { return strings.Contains(missing(s.setup(t)), "Centre registration certificate") }
+	certificate := func(until string) {
+		if _, err := s.w.Pool.Exec(ctx, `UPDATE network_exam_centres SET board_ref = 'UNEB-1', valid_from = '2020-01-01', valid_until = $2 WHERE school_id = $1`, s.centre, until); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !asked() {
+		t.Error("a centre without a certificate on record sends one")
+	}
+	certificate(fmt.Sprintf("%d-05-09", s.year))
+	if !asked() {
+		t.Error("one that ends the day before the papers start isn't enough")
+	}
+	certificate(fmt.Sprintf("%d-12-31", s.year))
+	if asked() {
+		t.Error("asked for a certificate Maple already has")
+	}
+}

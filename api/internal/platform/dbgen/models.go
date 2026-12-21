@@ -1888,6 +1888,11 @@ type ExamCentreSubmission struct {
 	SubmittedAt pgtype.Timestamptz
 	DecidedBy   pgtype.Int8
 	DecidedAt   pgtype.Timestamptz
+	BoardRef    string
+	ValidFrom   pgtype.Date
+	ValidUntil  pgtype.Date
+	CheckedBy   pgtype.Int8
+	CheckedAt   pgtype.Timestamptz
 }
 
 type ExamCentreVisit struct {
@@ -5004,6 +5009,9 @@ type NetworkExamCentre struct {
 	VerifiedAt   pgtype.Timestamptz
 	VerifiedBy   pgtype.Int8
 	CentreNumber pgtype.Text
+	BoardRef     string
+	ValidFrom    pgtype.Date
+	ValidUntil   pgtype.Date
 }
 
 type NetworkFeeLine struct {

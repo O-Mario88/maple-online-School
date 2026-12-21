@@ -1,5 +1,6 @@
 /** Maple Command sample data, one module per reference page. */
 import * as billing from './billing';
+import { centreVerification } from './centre-verification';
 import * as comms from './comms';
 import * as curricula from './curricula';
 import * as finance from './finance';
@@ -11,4 +12,4 @@ import * as security from './security';
 import * as trust from './trust';
 import { me, ranges } from './shared';
 
-export { me, ranges, overview, trust, institutions, curricula, finance, ops, security, comms, billing, platformFinance };
+export { me, ranges, overview, trust, institutions, curricula, finance, ops, security, comms, billing, platformFinance, centreVerification };

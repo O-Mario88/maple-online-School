@@ -59,6 +59,8 @@ export const ICON_NAMES = [
   'fingerprint',
   'shield',
   'expand',
+  'zoomIn',
+  'zoomOut',
   'thumbUp',
   'thumbDown',
   'grid',

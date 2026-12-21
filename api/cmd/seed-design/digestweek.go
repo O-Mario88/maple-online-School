@@ -182,11 +182,7 @@ func storeDigestPhotos(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRoo
 // storeUpload keeps a sample file as the owner's upload and returns its media id; an empty contentType is sniffed.
 // The same file stored again is the upload already stored under its key.
 func storeUpload(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRoot string, owner int64, path, contentType string) (string, error) {
-	file, err := assetFile(appRoot, path)
-	if err != nil {
-		return "", err
-	}
-	data, err := os.ReadFile(file) // #nosec G304 -- a sample file inside the app folder (assetFile)
+	data, err := readAsset(appRoot, path)
 	if err != nil {
 		return "", err
 	}
@@ -194,6 +190,15 @@ func storeUpload(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRoot stri
 		contentType = http.DetectContentType(data)
 	}
 	return storeBytes(ctx, tx, blobs, owner, data, contentType)
+}
+
+// readAsset reads a sample file bundled with the app.
+func readAsset(appRoot, path string) ([]byte, error) {
+	file, err := assetFile(appRoot, path)
+	if err != nil {
+		return nil, err
+	}
+	return os.ReadFile(file) // #nosec G304 -- a sample file inside the app folder (assetFile)
 }
 
 // storeBytes keeps a sample file's bytes as the owner's upload and returns its media id, the same one each time.

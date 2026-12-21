@@ -70,6 +70,12 @@ export function useThumbs(app: number, rows: DocumentRow[]): DocumentThumbs {
   });
 }
 
+/** An address this device can draw a file of the Go API from. The name is the caller's own, never the file's. */
+export async function drawablePath(path: string, name: string): Promise<string> {
+  const { bytes, type } = await readFile(path);
+  return localUri(bytes, type, name);
+}
+
 /** Keeps a file of the Go API on the device. */
 export async function downloadPath(path: string, name: string): Promise<void> {
   const { bytes, type } = await readFile(path);

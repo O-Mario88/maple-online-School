@@ -5429,6 +5429,476 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/centre-verification/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the centres, results and public profiles schools have sent, waiting for Maple
+         * @description The longest waiting first, at most 100 of each; the counts are of all that wait. Maple's admins only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/centres/{id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record the initial check of a centre
+         * @description The documents were read, and this is what the registration certificate says. It accepts the documents that were waiting; it verifies nothing by itself.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The board's reference on the certificate */
+                        board_ref: string;
+                        /** Format: date */
+                        valid_from: string;
+                        /** Format: date */
+                        valid_until: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Decided already, or the certificate isn't valid when the papers start */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/centres/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a centre and its sitting centres
+         * @description Maple's own verification. It registers nobody with the examination board.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Decided already, or the initial check isn't done */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/centres/{id}/return/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the school for a correction to its centre */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description What the school should put right */
+                        note: string;
+                        /** @description The documents to send again */
+                        documents?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/centres/{id}/documents/{doc}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open a document a centre sent */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    doc: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/results/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a year's results
+         * @description They join the school's public profile, which leads with its latest year.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/results/{id}/return/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a year's results back */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description What the school should put right */
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/profiles/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a school's prospectus on its public profile */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date-time
+                         * @description When the version that was read was sent
+                         */
+                        submitted_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Decided already, the school has sent a newer version, or another school has the new name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/centre-verification/profiles/{id}/return/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a prospectus back */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description What the school should put right */
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What still waits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CentreVerification"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/trust-queue/{ref}/decide/": {
         parameters: {
             query?: never;
@@ -50676,6 +51146,182 @@ export interface components {
             sports: string[];
             clubs: string[];
         };
+        VerificationSchool: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            slug: string;
+            type: string;
+            ownership: string;
+            levels: string[];
+            town: string;
+            district: string;
+            country: string;
+            phone: string;
+            email: string;
+        };
+        VerificationSent: {
+            by: string;
+            /** @description Their role at the school */
+            role: string;
+            /** Format: date-time */
+            at: string;
+        };
+        VerificationRound: {
+            /** @enum {string} */
+            status: "approved" | "returned";
+            note: string;
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date-time */
+            decided_at: string;
+            decided_by: string;
+        };
+        CentreVerification: {
+            counts: {
+                centres: number;
+                results: number;
+                profiles: number;
+            };
+            centres: components["schemas"]["CentreToVerify"][];
+            results: components["schemas"]["ResultsToVerify"][];
+            profiles: components["schemas"]["ProfileToVerify"][];
+        };
+        CentreToVerify: {
+            /** Format: int64 */
+            id: number;
+            school: components["schemas"]["VerificationSchool"];
+            sent: components["schemas"]["VerificationSent"];
+            centre_number: string;
+            /** @description Maple has verified this centre before */
+            verified: boolean;
+            /** @description It takes candidates who aren't its students */
+            external: boolean;
+            exam: string;
+            year: number;
+            board: string;
+            /**
+             * Format: date
+             * @description When the papers start
+             */
+            starts_on: string | null;
+            /** Format: date */
+            ends_on: string | null;
+            venues: {
+                code: string;
+                name: string;
+                /** @enum {string} */
+                kind: "main" | "annex";
+                hall: string;
+                address: string;
+                places: number;
+                verified: boolean;
+            }[];
+            /**
+             * Format: date-time
+             * @description The time the school proposes
+             */
+            inspection_at: string | null;
+            /** @description What the certificate says, as Maple read it in this check, or in the last one until this check is done */
+            certificate: {
+                ref: string;
+                /** Format: date */
+                valid_from: string;
+                /** Format: date */
+                valid_until: string;
+            } | null;
+            checked: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            documents: {
+                /** Format: int64 */
+                id: number;
+                key: string;
+                label: string;
+                file_name: string;
+                content_type: string;
+                size_bytes: number;
+                /** @description Opened with the reader's own sign-in */
+                url: string;
+                /** @enum {string} */
+                status: "pending" | "accepted" | "rejected";
+            }[];
+            /** @description What was sent for this sitting before */
+            rounds: components["schemas"]["VerificationRound"][];
+        };
+        ResultsToVerify: {
+            /** Format: int64 */
+            id: number;
+            school: components["schemas"]["VerificationSchool"];
+            sent: components["schemas"]["VerificationSent"];
+            exam: string;
+            level: string;
+            board: string;
+            year: number;
+            pass_rate: number;
+            candidates: number | null;
+            distinctions: number | null;
+            credits: number | null;
+            passes: number | null;
+            mean_grade: string;
+            transition_pct: number | null;
+            source: string;
+            /** @description What Maple verified for the year before */
+            pass_rate_before: number | null;
+            evidence: {
+                file_name: string;
+                content_type: string;
+                size_bytes: number;
+                url: string;
+            };
+            rounds: components["schemas"]["VerificationRound"][];
+        };
+        ProfileToVerify: {
+            /** Format: int64 */
+            id: number;
+            school: components["schemas"]["VerificationSchool"];
+            sent: components["schemas"]["VerificationSent"];
+            content: components["schemas"]["ProspectusContent"];
+            shown: components["schemas"]["ProspectusContent"];
+            rounds: components["schemas"]["VerificationRound"][];
+        };
+        ProspectusContent: {
+            name: string;
+            tagline: string;
+            about: string;
+            cover: string;
+            cover_url: string | null;
+            students: number;
+            staff: number;
+            projects: {
+                title: string;
+                area: string;
+                class_label: string;
+                photo: string;
+                photo_url: string | null;
+                published: boolean;
+            }[];
+            resources: {
+                title: string;
+                media: string;
+                file_name: string;
+                /** Format: date-time */
+                updated_at: string;
+                content_type: string;
+                size_bytes: number;
+                url: string;
+            }[];
+            facilities: {
+                title: string;
+                photo: string;
+                photo_url: string | null;
+                available: boolean;
+            }[];
+            sports: string[];
+            clubs: string[];
+        };
         ProspectusEditor: {
             /** Format: int64 */
             school: number;
@@ -50683,41 +51329,7 @@ export interface components {
             listed: boolean;
             /** @description 0 while there is no draft */
             revision: number;
-            content: {
-                name: string;
-                tagline: string;
-                about: string;
-                cover: string;
-                cover_url: string | null;
-                students: number;
-                staff: number;
-                projects: {
-                    title: string;
-                    area: string;
-                    class_label: string;
-                    photo: string;
-                    photo_url: string | null;
-                    published: boolean;
-                }[];
-                resources: {
-                    title: string;
-                    media: string;
-                    file_name: string;
-                    /** Format: date-time */
-                    updated_at: string;
-                    content_type: string;
-                    size_bytes: number;
-                    url: string;
-                }[];
-                facilities: {
-                    title: string;
-                    photo: string;
-                    photo_url: string | null;
-                    available: boolean;
-                }[];
-                sports: string[];
-                clubs: string[];
-            };
+            content: components["schemas"]["ProspectusContent"];
             /** @description Kept on School Profile */
             levels: string[];
             /** @description Kept on School Profile */

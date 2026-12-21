@@ -27,6 +27,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/careers"
 	"github.com/O-Mario88/maple-online-School/api/internal/catalogue"
 	"github.com/O-Mario88/maple-online-School/api/internal/cbepapers"
+	"github.com/O-Mario88/maple-online-School/api/internal/centrecheck"
 	"github.com/O-Mario88/maple-online-School/api/internal/certificates"
 	"github.com/O-Mario88/maple-online-School/api/internal/cocurricular"
 	"github.com/O-Mario88/maple-online-School/api/internal/command"
@@ -253,6 +254,8 @@ func run() error {
 	modules = append(modules, schoolprofile.NewHandler(pool, signedIn).Mount)
 	// School admin › Edit School Prospectus: a draft of the public profile, sent to Maple to check.
 	modules = append(modules, prospectus.NewHandler(pool, media.NewPhotoLinks(pool, signer), discovery, signedIn).Mount)
+	// Maple Command › Centre verification: the centres, results and public profiles schools send, for Maple to decide.
+	modules = append(modules, centrecheck.NewHandler(pool, media.DiskBlobs{Dir: cfg.MediaDir}, media.NewPhotoLinks(pool, signer), signedIn).Mount)
 	modules = append(modules, schoolplan.NewHandler(pool, signedIn).Mount)
 	// School admin › Onboarding: the wizard that sets a school up (docs/school-onboarding.md).
 	modules = append(modules, onboarding.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount)
