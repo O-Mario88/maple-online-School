@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -19,10 +20,12 @@ import (
 )
 
 const (
-	growthPlan        = "school-pro"
-	growthPlanPrice   = 1_200_000
-	growthPhotoDir    = "accounts/"
-	schoolMembers     = 3_000
+	growthPlan      = "school-pro"
+	growthPlanPrice = 1_200_000
+	growthPhotoDir  = "accounts/"
+	schoolMembers   = 6_000
+	// visitWindows are how many of the page's windows of sign-up visits there are: as long as people's days go back.
+	visitWindows      = 6
 	growthPhone       = "+256700000045"
 	resolvedOutcome   = "Checked with the person; nothing wrong."
 	trialHistoryDays  = 180
@@ -127,6 +130,10 @@ func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time
 	if err != nil {
 		return stored, err
 	}
+	stay, err := retentionFromExport(pages)
+	if err != nil {
+		return stored, err
+	}
 	shift, err := dayShift(sample.Today, now)
 	if err != nil {
 		return stored, err
@@ -143,7 +150,8 @@ func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time
 			func(ctx context.Context) error { return g.openedPerson(ctx, appRoot) },
 			func(ctx context.Context) (err error) { stored.accounts, err = g.storeBulk(ctx); return },
 			func(ctx context.Context) (err error) { stored.visits, err = g.storeVisits(ctx); return },
-			func(ctx context.Context) (err error) { stored.days, err = g.storeActivity(ctx, use); return },
+			func(ctx context.Context) (err error) { stored.days, err = g.storeActivity(ctx, use, stay); return },
+			g.linkVisits,
 			g.storeFlags,
 			g.storeTrials,
 			g.markSample,
@@ -158,7 +166,7 @@ func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time
 		return growthStored{}, err
 	}
 	// The directory's pages are chosen by index once the planner knows how many accounts there are.
-	_, err = s.pool.Exec(s.ctx, `ANALYZE accounts_user, institutions_institutionmembership, signup_journeys, account_flags, user_activity_days, account_setups, growth_history`)
+	_, err = s.pool.Exec(s.ctx, `ANALYZE accounts_user, institutions_institutionmembership, signup_journeys, account_flags, user_activity_days, account_setups, growth_history, account_first_payments, access_pass_orders, learner_work_drafts`)
 	return stored, err
 }
 
@@ -310,6 +318,7 @@ func (g *growthSeeder) openedPerson(ctx context.Context, appRoot string) error {
 func (g *growthSeeder) recorded(ctx context.Context) (recordedAccounts, error) {
 	rec := recordedAccounts{roles: map[string]int{}, country: map[string]accountAges{}}
 	from, before := g.now.AddDate(0, 0, -growthWindow), g.now.AddDate(0, 0, -2*growthWindow)
+	today := g.now.In(eat).Format(time.DateOnly)
 	rows, err := g.tx.Query(ctx, `SELECT role, country_code, date_joined, email_verified, COALESCE(email_verified_at, date_joined) FROM accounts_user`)
 	if err != nil {
 		return rec, fmt.Errorf("count the accounts: %w", err)
@@ -327,6 +336,9 @@ func (g *growthSeeder) recorded(ctx context.Context) (recordedAccounts, error) {
 		c.total++
 		if verified {
 			rec.verified++
+		}
+		if joined.In(eat).Format(time.DateOnly) == today {
+			rec.today++
 		}
 		if joined.Before(from) {
 			rec.old++
@@ -352,7 +364,7 @@ func (g *growthSeeder) storeBulk(ctx context.Context) (int, error) {
 	}
 	// Nobody made up signed in after the sample's people, who are listed first.
 	last := g.s.Person.LastSignIn.AddDate(0, 0, g.shift).Add(-10 * time.Minute)
-	list, err := planAccounts(g.s, rec, last)
+	list, err := planAccounts(g.s, rec, last, g.through().AddDate(0, 0, 1).Add(-3*time.Hour))
 	if err != nil {
 		return 0, err
 	}
@@ -386,9 +398,18 @@ func bulkEmail(name string, id int64) string {
 func (g *growthSeeder) enrol(ctx context.Context, first int64, list []bulkAccount) error {
 	roles := map[string]string{"student": "student", "teacher": "subject_teacher"}
 	var rows [][]any
+	recent, came := g.now.AddDate(0, 0, -recentDays), 0
 	for i, a := range list {
 		role, ok := roles[a.role]
-		if len(rows) == schoolMembers || !ok || a.country != "UG" || a.verifiedAt == nil {
+		if !ok || a.country != "UG" || a.verifiedAt == nil {
+			continue
+		}
+		// The first members joined long ago; of the newcomers, two in three join with their school.
+		if a.joined.After(recent) {
+			if came++; came%3 == 0 {
+				continue
+			}
+		} else if len(rows) >= schoolMembers {
 			continue
 		}
 		school := g.schools[g.s.Schools[len(rows)%len(g.s.Schools)].Name]
@@ -400,11 +421,15 @@ func (g *growthSeeder) enrol(ctx context.Context, first int64, list []bulkAccoun
 	return nil
 }
 
-// storeVisits stores the window's visits, and the two windows before it in step with the sign-ups then.
+// storeVisits stores the window's visits, and those of the windows before it in step with the sign-ups then.
 func (g *growthSeeder) storeVisits(ctx context.Context) (int, error) {
 	before := 1 / (1 + g.s.Summary.Signups.Change/100)
 	var rows [][]any
-	for i, scale := range []float64{1, before, before} {
+	for i := range visitWindows {
+		scale := 1.0
+		if i > 0 {
+			scale = before * math.Pow(joinsShrink, float64(i-1))
+		}
 		list, err := planVisits(g.s, g.now.AddDate(0, 0, -i*(growthWindow+1)), growthSpan, scale)
 		if err != nil {
 			return 0, err

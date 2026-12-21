@@ -19,8 +19,8 @@ const EDGE = 8;
 /** A long list scrolls inside the menu. */
 const MAX_HEIGHT = 320;
 
-/** A control that opens a short list under itself: a filter's choices (with the chosen one ticked) or a row's actions. */
-export function PickMenu({ label, picks, chosen, onPick, children }: { label: string; picks: readonly Pick[]; chosen?: string; onPick: (key: string) => void; children: ReactNode }) {
+/** A control that opens a short list under itself: a filter's choices (with the chosen one or ones ticked) or a row's actions. */
+export function PickMenu({ label, picks, chosen, onPick, children }: { label: string; picks: readonly Pick[]; chosen?: string | readonly string[]; onPick: (key: string) => void; children: ReactNode }) {
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const screen = useWindowDimensions();
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
@@ -41,7 +41,7 @@ export function PickMenu({ label, picks, chosen, onPick, children }: { label: st
         {at ? (
           <ScrollView style={[s.menu, at]} contentContainerStyle={s.list} accessibilityRole="menu">
             {picks.map((p) => {
-              const on = p.key === chosen;
+              const on = typeof chosen === 'string' ? p.key === chosen : (chosen?.includes(p.key) ?? false);
               return (
                 <Tap
                   key={p.key}

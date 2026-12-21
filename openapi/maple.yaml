@@ -2049,6 +2049,49 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/retention/:
+    get:
+      summary: "Maple Command: whether people keep coming back"
+      description: >-
+        Up to the last full day in East Africa. The cohorts and rates come from the analytics service and are null while
+        it can't be reached. Someone is kept on a day when they came on it or later, which is judged a week after it.
+      parameters:
+        - { name: window, in: query, schema: { type: string, enum: [7d, 30d, 90d, term] } }
+        - { name: role, in: query, schema: { type: string, enum: [student, teacher, parent, institution, admin] } }
+        - { name: region, in: query, schema: { type: string, maxLength: 2 }, description: 'A country, or ea, wa, za or eu for the countries a server region serves' }
+        - { name: context, in: query, schema: { type: string, enum: [school, independent] } }
+        - { name: source, in: query, schema: { type: string, enum: [direct, school_link, referral_code, search, other] }, description: 'How they came to sign up' }
+        - { name: plan, in: query, schema: { type: string, enum: [trial, free, premium, school] } }
+        - { name: basis, in: query, schema: { type: string, enum: [signup, lesson, paid] }, description: 'What a cohort is counted from: signing up, a first video or live class, or a first payment' }
+        - { name: by, in: query, schema: { type: string, enum: [week, month] } }
+        - { name: span, in: query, schema: { type: string, enum: [reached, newest, all] }, description: 'The cohorts that reached day 30, the newest ones, or all there are' }
+      responses:
+        "200": { description: The counts and their rates, content: { application/json: { schema: { $ref: "#/components/schemas/CommandRetention" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/retention/export/:
+    post:
+      summary: "Maple Command: the retention figures as filtered, as a CSV with nobody in it"
+      description: Groups of fewer than five people read "<5". The export and its reason go in the audit log first.
+      parameters:
+        - { name: window, in: query, schema: { type: string, enum: [7d, 30d, 90d, term] } }
+        - { name: role, in: query, schema: { type: string, enum: [student, teacher, parent, institution, admin] } }
+        - { name: region, in: query, schema: { type: string, maxLength: 2 }, description: 'A country, or ea, wa, za or eu for the countries a server region serves' }
+        - { name: context, in: query, schema: { type: string, enum: [school, independent] } }
+        - { name: source, in: query, schema: { type: string, enum: [direct, school_link, referral_code, search, other] }, description: 'How they came to sign up' }
+        - { name: plan, in: query, schema: { type: string, enum: [trial, free, premium, school] } }
+        - { name: basis, in: query, schema: { type: string, enum: [signup, lesson, paid] }, description: 'What a cohort is counted from: signing up, a first video or live class, or a first payment' }
+        - { name: by, in: query, schema: { type: string, enum: [week, month] } }
+        - { name: span, in: query, schema: { type: string, enum: [reached, newest, all] }, description: 'The cohorts that reached day 30, the newest ones, or all there are' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 5, maxLength: 200, description: Why; it is kept in the audit log } } } } }
+      responses:
+        "200": { description: The CSV, content: { text/csv: { schema: { type: string } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/activity/:
     put:
       summary: Say that Maple is open in front of the person, once a minute
@@ -2063,6 +2106,7 @@ paths:
               properties:
                 area: { type: string, enum: ["", reading, video, live, practice, squads], description: '"" is anywhere that is not learning' }
                 platform: { type: string, enum: [web, ios, android] }
+                missed: { type: integer, minimum: 0, description: Reports since the last kept one that could not reach Maple }
       responses:
         "204": { description: Kept }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -17271,6 +17315,64 @@ components:
         lessons: { $ref: "#/components/schemas/CommandRateFigure" }
         digest_opens: { $ref: "#/components/schemas/CommandRateFigure" }
         replies: { $ref: "#/components/schemas/CommandRateFigure" }
+    CommandRetention:
+      type: object
+      required: [sample, days, through, began, new, returned, lost, net, rates, countries]
+      properties:
+        sample: { type: boolean, description: The database holds the sample school }
+        days: { type: integer }
+        through: { type: string, format: date, description: The last full day counted }
+        began: { type: string, format: date, description: The first day Maple kept of who came }
+        new: { type: integer, format: int64, description: Joined in the period }
+        returned: { type: integer, format: int64, description: Came back in the period after more than 30 days away }
+        lost: { type: integer, format: int64, description: Reached 30 days away in the period }
+        net: { type: integer, format: int64, description: "New and returned, less lost" }
+        rates: { allOf: [{ $ref: "#/components/schemas/CommandRetentionRates" }], nullable: true }
+        countries: { type: array, items: { type: string } }
+    CommandRetentionRates:
+      type: object
+      required: [kept, churn, cohorts, curves, trial, renewal, reasons]
+      properties:
+        kept: { type: array, items: { type: object, required: [day, pct], properties: { day: { type: integer, enum: [1, 7, 30, 90] }, pct: { type: number, nullable: true } } } }
+        churn: { type: number, nullable: true, description: 'Of those active as the period began, the percentage now gone 30 days' }
+        cohorts:
+          type: array
+          description: The newest first
+          items:
+            type: object
+            required: [start, end, size, kept]
+            properties:
+              start: { type: string, format: date }
+              end: { type: string, format: date }
+              size: { type: integer, format: int64 }
+              kept: { type: array, items: { type: number, nullable: true }, description: 'Percent on days 1, 7, 14, 30, 60, 90 and in the second term (day 120); null while it is too early to say' }
+        curves:
+          type: array
+          description: The shown cohorts' people at a school and not
+          items:
+            type: object
+            required: [key, people, kept]
+            properties:
+              key: { type: string, enum: [school, independent] }
+              people: { type: integer, format: int64 }
+              kept: { type: array, items: { type: number, nullable: true }, description: 'Percent on days 1, 7, 14, 30, 60 and 90' }
+        trial:
+          type: object
+          description: Who paid within a fortnight of their free month's end, by the day they signed up
+          required: [value, change, points]
+          properties:
+            value: { type: number, nullable: true }
+            change: { type: number, nullable: true, description: In percentage points }
+            points: { type: array, items: { type: object, required: [day, people, pct], properties: { day: { type: string, format: date }, people: { type: integer, format: int64 }, pct: { type: number } } } }
+        renewal:
+          type: object
+          description: The schools' people of one term who came back in the next, a term being a quarter of the year
+          required: [value, change, terms]
+          properties:
+            value: { type: number, nullable: true }
+            change: { type: number, nullable: true, description: In percentage points from the same term a year before }
+            terms: { type: array, items: { type: object, required: [term, year, pct], properties: { term: { type: integer }, year: { type: integer }, pct: { type: number, nullable: true } } } }
+        reasons: { type: array, items: { type: object, required: [key, people, pct], properties: { key: { type: string, enum: [class, assignment, checkout, access, ""], description: 'Where they had got to; "" when nothing says' }, people: { type: integer, format: int64 }, pct: { type: number, nullable: true } } } }
     CommandRateFigure:
       type: object
       required: [value, change]

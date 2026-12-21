@@ -15,11 +15,11 @@ import (
 
 const (
 	activityToday  = -1
-	activityBlocks = 4
+	activityBlocks = 6
 	blockDays      = 30
 	daysAWeek      = 7
-	// recentDays is how long ago someone may have joined for the plan to say when they left.
-	recentDays = 180
+	// recentDays is how long ago someone may have joined for the plan to say when they left: all of its days.
+	recentDays = activityBlocks * blockDays
 	// quietFrom is the day of each block from which occasional people come once and some regulars rest.
 	quietFrom = 2 * daysAWeek
 	golden    = 0.6180339887498949
@@ -29,6 +29,10 @@ const (
 	lapsingDays = 3
 	// monthShrink is how much smaller each month before was, in people leaving and coming back.
 	monthShrink = 0.96
+	// weekGain is how much likelier each week's newcomers are to stay than those a week before, of the share who leave.
+	weekGain = 0.02
+	// keptSeen is how long after a day of someone's stay, on average, the sample's share of it was taken.
+	keptSeen = 21
 )
 
 // blockWeeks are the weeks a block falls into, the last one longer.
@@ -53,6 +57,8 @@ type activitySample struct {
 	PersonDays int    `json:"personDays"`
 	// StudyMinutes is the middle day's learning, among days with any.
 	StudyMinutes int `json:"studyMinutes"`
+	// SchoolKept is Kept among the schools' people, who stay longer.
+	SchoolKept []keptShare `json:"-"`
 	// Churned left in the last 30 days and Returned came back.
 	Churned  int             `json:"churned"`
 	Returned int             `json:"returned"`
@@ -60,11 +66,13 @@ type activitySample struct {
 	Products []productSample `json:"products"`
 }
 
-// activePerson is someone who may use Maple: the day they joined, and the last day they came (activityToday if they
-// still do).
+// activePerson is someone who may use Maple: the day they joined, or came back, and the last day they came
+// (activityToday if they still do).
 type activePerson struct {
 	id           int64
 	joined, last int
+	// school people belong to a sample school, bulk ones are made up and back ones came back after a while away.
+	school, bulk, back bool
 }
 
 type activeDay struct {
@@ -104,9 +112,12 @@ type activityPlan struct {
 // active first.
 func planActivity(s activitySample, recent, longer []activePerson) ([]activeUser, error) {
 	p := &activityPlan{s: s, recents: len(recent)}
+	kept := s.keptBy(recent)
+	seen := map[bool]int{}
 	for i, r := range recent {
 		r.last = activityToday
-		if left := r.joined - keptFor(s.Kept, math.Mod(float64(i)*golden, 1)); left > 0 {
+		seen[r.school]++
+		if left := r.joined - keptFor(keptWhen(kept[r.school], r.joined), math.Mod(float64(seen[r.school])*golden, 1)); left > 0 {
 			r.last = left
 		}
 		u := activeUser{activePerson: r, habit: regular, week: []int{4, 2, 3, 6, 3, 1, 4, 5}[i%8]}
@@ -145,6 +156,39 @@ func planActivity(s activitySample, recent, longer []activePerson) ([]activeUser
 	return p.users, nil
 }
 
+// keptBy is the share kept of the schools' people and of everyone else, which together keep the sample's.
+func (s activitySample) keptBy(recent []activePerson) map[bool][]keptShare {
+	schools := 0
+	for _, r := range recent {
+		if r.school {
+			schools++
+		}
+	}
+	if schools == 0 || len(s.SchoolKept) != len(s.Kept) {
+		return map[bool][]keptShare{true: s.Kept, false: s.Kept}
+	}
+	part, others := float64(schools)/float64(len(recent)), make([]keptShare, len(s.Kept))
+	for i, k := range s.Kept {
+		others[i] = k
+		if part < 1 {
+			others[i].Share = (k.Share - part*s.SchoolKept[i].Share) / (1 - part)
+		}
+	}
+	return map[bool][]keptShare{true: s.SchoolKept, false: others}
+}
+
+// keptWhen is the share kept of the people who joined so many days ago: each week's newcomers stay a little better.
+func keptWhen(kept []keptShare, joined int) []keptShare {
+	out := make([]keptShare, len(kept))
+	most := 1.0
+	for i, k := range kept {
+		weeks := float64(k.Day+keptSeen-joined) / daysAWeek
+		most = min(most, k.Share*(1+weekGain*(1-k.Share)*weeks))
+		out[i] = keptShare{k.Day, most}
+	}
+	return out
+}
+
 // keptFor is how many days someone stays who outlasts that share of the people who joined with them.
 func keptFor(kept []keptShare, rank float64) int {
 	for i := 1; i < len(kept); i++ {
@@ -179,12 +223,13 @@ func (p *activityPlan) choose(longer []activePerson) error {
 		stay -= back[b]
 	}
 	next := 0
-	take := func(n int, in func(b int) bool) error {
+	take := func(n int, in func(b int) bool, spread func(i int, a *activePerson)) error {
 		if n < 0 || next+n > len(longer) {
 			return fmt.Errorf("%d people to choose and %d older accounts left", n, len(longer)-next)
 		}
-		for _, a := range longer[next : next+n] {
+		for i, a := range longer[next : next+n] {
 			a.joined, a.last = older, activityToday
+			spread(i, &a)
 			u := activeUser{activePerson: a, habit: regular}
 			for b := range activityBlocks {
 				u.in[b] = in(b)
@@ -194,14 +239,15 @@ func (p *activityPlan) choose(longer []activePerson) error {
 		next += n
 		return nil
 	}
-	if err := take(stay, func(int) bool { return true }); err != nil {
+	if err := take(stay, func(int) bool { return true }, func(int, *activePerson) {}); err != nil {
 		return err
 	}
 	for b := range left {
-		if err := take(left[b], func(i int) bool { return i > b }); err != nil {
+		// They leave and come back through the month, not all as it turns.
+		if err := take(left[b], func(i int) bool { return i > b }, func(i int, a *activePerson) { a.last = (b+1)*blockDays + i*7%blockDays }); err != nil {
 			return err
 		}
-		if err := take(back[b], func(i int) bool { return i <= b }); err != nil {
+		if err := take(back[b], func(i int) bool { return i <= b }, func(i int, a *activePerson) { a.joined, a.back = b*blockDays+i*7%blockDays, true }); err != nil {
 			return err
 		}
 	}
@@ -349,9 +395,12 @@ func (p *activityPlan) band(who []int) error {
 	var rest []int
 	for _, i := range who {
 		u := &p.users[i]
-		if i >= p.recents {
+		if i >= p.recents && u.open(0, daysAWeek) == daysAWeek {
 			rest = append(rest, i)
 			continue
+		}
+		if u.week == 0 {
+			u.week = lapsingDays
 		}
 		n := max(min(u.week, u.open(0, daysAWeek)), u.ends(0, daysAWeek))
 		bands[bandOf(n)]--

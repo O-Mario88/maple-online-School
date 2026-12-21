@@ -15,7 +15,11 @@ import (
 const (
 	growthWindow = 30
 	// growthSpan is how much of a window its people are spread over, so the figures hold for a day or so after seeding.
-	growthSpan   = 27 * 24 * time.Hour
+	growthSpan = 27 * 24 * time.Hour
+	// joinedSpan is how much of a window its new accounts are spread over: all but the last day and a half, for the
+	// same reason.
+	joinedSpan   = 57 * 12 * time.Hour
+	beforeSpan   = 28 * 24 * time.Hour
 	oldestJoined = 1_100
 	// settledFrom is how many days ago the last account that never confirmed its address joined, after Engagement's
 	// plan begins to follow newcomers.
@@ -56,6 +60,8 @@ type recordedAccounts struct {
 	roles                      map[string]int
 	country                    map[string]accountAges
 	old, verified, verifiedOld int
+	// today is how many joined since the day began.
+	today int
 }
 
 type bulkAccount struct {
@@ -96,29 +102,50 @@ func (d *dealer) next() string {
 // evenly is whether item i of total is one of the picked, spread evenly through them.
 func evenly(i, picked, total int) bool { return total > 0 && (i+1)*picked/total > i*picked/total }
 
-func planAccounts(s usersGrowthSample, rec recordedAccounts, now time.Time) ([]bulkAccount, error) {
+// planAccounts makes the accounts the sample's counts still need. now is when the last of them joined and midnight
+// when the day began. The page counts 30 days up to now and Retention 30 full days before today, so as many as joined
+// today joined earlier on the day a month ago that only Retention's reach: both then count the same newcomers.
+func planAccounts(s usersGrowthSample, rec recordedAccounts, now, midnight time.Time) ([]bulkAccount, error) {
 	keys, counts, err := bulkRoles(s, rec)
 	if err != nil {
 		return nil, err
 	}
 	var list []bulkAccount
-	total, old := 0, 0
-	for _, c := range s.Countries {
+	total, old, today := 0, 0, rec.today
+	befores := make([]int, len(s.Countries))
+	for k, c := range s.Countries {
 		r := rec.country[c.Code]
 		joined, before := c.Joined-r.joined, c.Before-r.before
 		older := c.Users - r.total - joined - before
 		if min(joined, before, older) < 0 {
 			return nil, fmt.Errorf("%s holds more accounts (%+v) than the sample's %+v", c.Code, r, c)
 		}
-		total, old = total+c.Users, old+c.Users-c.Joined
+		total, old, befores[k] = total+c.Users, old+c.Users-c.Joined, before
 		for i := range joined {
-			list = append(list, bulkAccount{country: c.Code, joined: now.Add(-time.Hour - share(i, joined, growthSpan))})
-		}
-		for i := range before {
-			list = append(list, bulkAccount{country: c.Code, joined: now.AddDate(0, 0, -growthWindow-1).Add(-share(i, before, growthSpan))})
+			at := now.Add(-time.Hour - share(i, joined, joinedSpan))
+			if !at.Before(midnight) {
+				today++
+			}
+			list = append(list, bulkAccount{country: c.Code, joined: at})
 		}
 		for _, joined := range olderJoins(older, c.Before, now) {
 			list = append(list, bulkAccount{country: c.Code, joined: joined})
+		}
+	}
+	early, monthAgo := max(0, now.Sub(midnight)), now.AddDate(0, 0, -growthWindow)
+	if early == 0 {
+		today = 0
+	}
+	for k, first := range scaledTo(befores, today) {
+		if first > befores[k] {
+			return nil, fmt.Errorf("%d joined today, more than the month before holds", today)
+		}
+		for i := range befores[k] {
+			at := monthAgo.Add(-share(i, first, early))
+			if i >= first {
+				at = monthAgo.Add(-early - share(i-first, befores[k]-first, beforeSpan))
+			}
+			list = append(list, bulkAccount{country: s.Countries[k].Code, joined: at})
 		}
 	}
 	sort.SliceStable(list, func(i, j int) bool { return list[i].joined.Before(list[j].joined) })
@@ -136,7 +163,7 @@ func planAccounts(s usersGrowthSample, rec recordedAccounts, now time.Time) ([]b
 // the rest evenly over the years before.
 func olderJoins(older, before int, now time.Time) []time.Time {
 	list := make([]time.Time, 0, older)
-	from := now.AddDate(0, 0, -2*growthWindow-2)
+	from := now.AddDate(0, 0, -2*growthWindow-1)
 	for m := range monthsBefore {
 		n := min(scaled(before, math.Pow(joinsShrink, float64(m+1))), older-len(list))
 		for i := range n {

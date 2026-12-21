@@ -47,6 +47,8 @@ export interface FrameProps<D extends Period> {
   periods?: readonly { key: Period; label: string }[];
   /** Left out while there is nothing to export yet. */
   onExport?: () => void;
+  /** What a computer's page offers beside its title. */
+  action?: ReactNode;
   /** The phone page's scroller, for a page that brings a part of itself into view. */
   scroller?: RefObject<ComponentRef<typeof ScrollView> | null>;
   children: ReactNode;
@@ -54,7 +56,7 @@ export interface FrameProps<D extends Period> {
 
 const open = (href: string) => router.push(href as Href);
 
-export function GrowthDesk<D extends Period>({ me, page, sample, days, onDays, periods = WINDOWS, onExport, children }: FrameProps<D>) {
+export function GrowthDesk<D extends Period>({ me, page, sample, days, onDays, periods = WINDOWS, onExport, action, children }: FrameProps<D>) {
   const top = (
     <View style={s.top}>
       <View style={s.crumbs}>
@@ -94,9 +96,12 @@ export function GrowthDesk<D extends Period>({ me, page, sample, days, onDays, p
   );
   return (
     <CommandDesk me={me} search="" active="Users & Growth" sub={page} top={top}>
-      <Text style={s.title} {...PAGE_TITLE}>
-        {page}
-      </Text>
+      <View style={s.head}>
+        <Text style={s.title} {...PAGE_TITLE}>
+          {page}
+        </Text>
+        {action}
+      </View>
       {children}
     </CommandDesk>
   );
@@ -192,6 +197,7 @@ const s = StyleSheet.create({
   tabText: { fontSize: 15, lineHeight: 20, color: Maple.body },
   tabTextOn: { fontWeight: '700', color: Maple.navy },
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4, color: Maple.navy, paddingHorizontal: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   titlePhone: { fontSize: 20, lineHeight: 28, paddingHorizontal: 0 },
   phone: { flex: 1, backgroundColor: Maple.canvas },
   scroll: { paddingHorizontal: Space.sm, paddingBottom: Space.xl, gap: Space.md },

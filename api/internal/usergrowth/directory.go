@@ -224,14 +224,8 @@ func (h *Handler) users(ctx context.Context, f userFilter, page, size int64) (Us
 	if out.Results, err = pgx.CollectRows(rows, scanUser); err != nil {
 		return out, fmt.Errorf("list accounts: %w", err)
 	}
-	rows, err = h.pool.Query(ctx, `SELECT DISTINCT country_code FROM accounts_user WHERE country_code <> '' ORDER BY 1`)
-	if err != nil {
-		return out, fmt.Errorf("countries: %w", err)
-	}
-	if out.Countries, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
-		return out, fmt.Errorf("countries: %w", err)
-	}
-	return out, nil
+	out.Countries, err = h.countries(ctx)
+	return out, err
 }
 
 // userRowSQL reads directory rows. The page is chosen first, so names and plans are looked up for its rows only.

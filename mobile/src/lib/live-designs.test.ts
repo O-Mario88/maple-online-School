@@ -6,6 +6,7 @@ const COMMAND_DESIGNED = [
   '/command/school-approvals',
   '/command/growth',
   '/command/engagement',
+  '/command/retention',
   '/command/ops',
   '/command/alignment',
   '/command/communications',

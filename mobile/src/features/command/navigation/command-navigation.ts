@@ -95,10 +95,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     href: '/command/retention',
     parent: 'users-growth',
     icon: 'sync',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 3,
-    unavailableReason: 'Dedicated Retention analytics view is scheduled for a future release.',
   },
   {
     id: 'users-regions',

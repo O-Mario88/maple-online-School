@@ -11,7 +11,8 @@ import * as platformFinance from './platform-finance';
 import * as security from './security';
 import * as trust from './trust';
 import * as engagement from './engagement';
+import * as retention from './retention';
 import * as usersGrowth from './users-growth';
 import { me, ranges } from './shared';
 
-export { me, ranges, overview, trust, institutions, curricula, finance, ops, security, comms, billing, platformFinance, schoolApprovals, usersGrowth, engagement };
+export { me, ranges, overview, trust, institutions, curricula, finance, ops, security, comms, billing, platformFinance, schoolApprovals, usersGrowth, engagement, retention };

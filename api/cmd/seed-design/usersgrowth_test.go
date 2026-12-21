@@ -18,15 +18,19 @@ func TestTheBulkAccountsFillWhatTheRecordsLeave(t *testing.T) {
 	rec := recordedAccounts{
 		roles:   map[string]int{"student": 60, "institution": 5, "admin": 2},
 		country: map[string]accountAges{"UG": {total: 67, joined: 10, before: 1}},
-		old:     57, verified: 65, verifiedOld: 55,
+		old:     57, verified: 65, verifiedOld: 55, today: 10,
 	}
-	list, err := planAccounts(smallUsersGrowth(), rec, now)
+	midnight := now.Add(-15 * time.Hour)
+	list, err := planAccounts(smallUsersGrowth(), rec, now, midnight)
 	if err != nil {
 		t.Fatal(err)
 	}
 	roles, countries, verified, verifiedOld := map[string]int{}, map[string]accountAges{}, 0, 0
-	from := now.AddDate(0, 0, -30)
+	from, fullDays := now.AddDate(0, 0, -30), 0
 	for _, a := range list {
+		if a.joined.Before(midnight) && !a.joined.Before(midnight.AddDate(0, 0, -30)) {
+			fullDays++
+		}
 		roles[a.role]++
 		c := countries[a.country]
 		c.total++
@@ -56,6 +60,9 @@ func TestTheBulkAccountsFillWhatTheRecordsLeave(t *testing.T) {
 	if countries["KE"] != (accountAges{600, 40, 30}) || countries["UG"] != (accountAges{333, 20, 19}) {
 		t.Errorf("countries: %+v", countries)
 	}
+	if fullDays != 70 {
+		t.Errorf("%d joined in the 30 full days before today, want 70 as in the 30 days up to now", fullDays)
+	}
 	if verified+65 != 940 || verifiedOld+55 != 856 {
 		t.Errorf("verified %d now, %d before", verified+65, verifiedOld+55)
 	}
@@ -63,7 +70,7 @@ func TestTheBulkAccountsFillWhatTheRecordsLeave(t *testing.T) {
 
 func TestTheRecordsCannotHoldMoreThanTheSample(t *testing.T) {
 	rec := recordedAccounts{country: map[string]accountAges{"UG": {total: 500}}, roles: map[string]int{"student": 500}}
-	if _, err := planAccounts(smallUsersGrowth(), rec, time.Now()); err == nil {
+	if _, err := planAccounts(smallUsersGrowth(), rec, time.Now(), time.Now()); err == nil {
 		t.Error("500 Ugandan accounts don't fit in 400")
 	}
 }

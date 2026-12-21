@@ -63,6 +63,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser, noStore, adminsOnly)
 		r.Get(engagementPath, h.engagement)
 		r.Post(engagementPath+"export/", h.exportEngagement)
+		r.Get(retentionPath, h.retention)
+		r.Post(retentionPath+"export/", h.exportRetention)
 		r.Get(usersPath, h.directory)
 		r.Get(usersPath+"summary/", h.summary)
 		r.Post(usersPath+"export/", h.export)

@@ -29,9 +29,18 @@ export const areaOf = (path: string): Area => AREAS.find(([page]) => page.test(p
 
 const platform = Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web';
 
-/** Best effort: a minute that can't be reported is only missing from a total. */
-function report(path: string) {
-  void api.PUT('/api/v1/activity/', { body: { area: areaOf(path), platform } }).catch(() => undefined);
+/** Minutes since the last report kept that couldn't reach Maple, sent with the next one that does. */
+let missed = 0;
+
+/** Best effort: a minute that can't be reported is only counted as missed. */
+async function report(path: string) {
+  const before = missed;
+  try {
+    await api.PUT('/api/v1/activity/', { body: { area: areaOf(path), platform, ...(before && { missed: before }) } });
+    missed -= before;
+  } catch {
+    missed += 1;
+  }
 }
 
 /** Reports the page being looked at once a minute while someone is signed in; live is false in design builds. */
@@ -49,7 +58,7 @@ export function useReportActivity(path: string, live: boolean) {
     let last = 0;
     const tick = () => {
       last = Date.now();
-      report(at.current);
+      void report(at.current);
     };
     const start = () => {
       if (timer) return;

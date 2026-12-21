@@ -5851,6 +5851,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/retention/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: whether people keep coming back
+         * @description Up to the last full day in East Africa. The cohorts and rates come from the analytics service and are null while it can't be reached. Someone is kept on a day when they came on it or later, which is judged a week after it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    window?: "7d" | "30d" | "90d" | "term";
+                    role?: "student" | "teacher" | "parent" | "institution" | "admin";
+                    /** @description A country, or ea, wa, za or eu for the countries a server region serves */
+                    region?: string;
+                    context?: "school" | "independent";
+                    /** @description How they came to sign up */
+                    source?: "direct" | "school_link" | "referral_code" | "search" | "other";
+                    plan?: "trial" | "free" | "premium" | "school";
+                    /** @description What a cohort is counted from: signing up, a first video or live class, or a first payment */
+                    basis?: "signup" | "lesson" | "paid";
+                    by?: "week" | "month";
+                    /** @description The cohorts that reached day 30, the newest ones, or all there are */
+                    span?: "reached" | "newest" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The counts and their rates */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandRetention"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/retention/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: the retention figures as filtered, as a CSV with nobody in it
+         * @description Groups of fewer than five people read "<5". The export and its reason go in the audit log first.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    window?: "7d" | "30d" | "90d" | "term";
+                    role?: "student" | "teacher" | "parent" | "institution" | "admin";
+                    /** @description A country, or ea, wa, za or eu for the countries a server region serves */
+                    region?: string;
+                    context?: "school" | "independent";
+                    /** @description How they came to sign up */
+                    source?: "direct" | "school_link" | "referral_code" | "search" | "other";
+                    plan?: "trial" | "free" | "premium" | "school";
+                    /** @description What a cohort is counted from: signing up, a first video or live class, or a first payment */
+                    basis?: "signup" | "lesson" | "paid";
+                    by?: "week" | "month";
+                    /** @description The cohorts that reached day 30, the newest ones, or all there are */
+                    span?: "reached" | "newest" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Why; it is kept in the audit log */
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activity/": {
         parameters: {
             query?: never;
@@ -5880,6 +5999,8 @@ export interface paths {
                         area: "" | "reading" | "video" | "live" | "practice" | "squads";
                         /** @enum {string} */
                         platform: "web" | "ios" | "android";
+                        /** @description Reports since the last kept one that could not reach Maple */
+                        missed?: number;
                     };
                 };
             };
@@ -48492,6 +48613,106 @@ export interface components {
             lessons: components["schemas"]["CommandRateFigure"];
             digest_opens: components["schemas"]["CommandRateFigure"];
             replies: components["schemas"]["CommandRateFigure"];
+        };
+        CommandRetention: {
+            /** @description The database holds the sample school */
+            sample: boolean;
+            days: number;
+            /**
+             * Format: date
+             * @description The last full day counted
+             */
+            through: string;
+            /**
+             * Format: date
+             * @description The first day Maple kept of who came
+             */
+            began: string;
+            /**
+             * Format: int64
+             * @description Joined in the period
+             */
+            new: number;
+            /**
+             * Format: int64
+             * @description Came back in the period after more than 30 days away
+             */
+            returned: number;
+            /**
+             * Format: int64
+             * @description Reached 30 days away in the period
+             */
+            lost: number;
+            /**
+             * Format: int64
+             * @description New and returned, less lost
+             */
+            net: number;
+            rates: components["schemas"]["CommandRetentionRates"] | null;
+            countries: string[];
+        };
+        CommandRetentionRates: {
+            kept: {
+                /** @enum {integer} */
+                day: 1 | 7 | 30 | 90;
+                pct: number | null;
+            }[];
+            /** @description Of those active as the period began, the percentage now gone 30 days */
+            churn: number | null;
+            /** @description The newest first */
+            cohorts: {
+                /** Format: date */
+                start: string;
+                /** Format: date */
+                end: string;
+                /** Format: int64 */
+                size: number;
+                /** @description Percent on days 1, 7, 14, 30, 60, 90 and in the second term (day 120); null while it is too early to say */
+                kept: (number | null)[];
+            }[];
+            /** @description The shown cohorts' people at a school and not */
+            curves: {
+                /** @enum {string} */
+                key: "school" | "independent";
+                /** Format: int64 */
+                people: number;
+                /** @description Percent on days 1, 7, 14, 30, 60 and 90 */
+                kept: (number | null)[];
+            }[];
+            /** @description Who paid within a fortnight of their free month's end, by the day they signed up */
+            trial: {
+                value: number | null;
+                /** @description In percentage points */
+                change: number | null;
+                points: {
+                    /** Format: date */
+                    day: string;
+                    /** Format: int64 */
+                    people: number;
+                    pct: number;
+                }[];
+            };
+            /** @description The schools' people of one term who came back in the next, a term being a quarter of the year */
+            renewal: {
+                value: number | null;
+                /** @description In percentage points from the same term a year before */
+                change: number | null;
+                terms: {
+                    term: number;
+                    year: number;
+                    pct: number | null;
+                }[];
+            };
+            reasons: {
+                /**
+                 * @description Where they had got to; "" when nothing says
+                 * @enum {string}
+                 */
+                key: "class" | "assignment" | "checkout" | "access" | "";
+                /** Format: int64 */
+                people: number;
+                pct: number | null;
+            }[];
         };
         CommandRateFigure: {
             value: number | null;

@@ -50,6 +50,7 @@ from .engagement import (
 from .events import MasteryEventProcessor
 from .mastery_engine import evaluate_learner_intelligence
 from .growth import handle_engagement_payload
+from .retention import handle_retention_payload
 from .study_plan import handle_rank_payload
 
 
@@ -313,6 +314,11 @@ def make_handler(processor: MasteryEventProcessor):
 
             if self.path == "/v1/growth/engagement":
                 code, out = handle_engagement_payload(body)
+                self._send(HTTPStatus(code), out)
+                return
+
+            if self.path == "/v1/growth/retention":
+                code, out = handle_retention_payload(body)
                 self._send(HTTPStatus(code), out)
                 return
 

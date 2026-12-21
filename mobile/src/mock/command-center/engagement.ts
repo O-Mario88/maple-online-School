@@ -97,13 +97,13 @@ export const evidence = {
     personDays: 193_880,
     studyMinutes: 38,
     /** Who was active the month before and left, and who came back after a month away (Retention's references). */
-    churned: 3_310,
+    churned: 3_265,
     returned: 820,
     /** The share of newcomers still about so many days on (Retention's references). */
     kept: [
       { day: 0, share: 1 },
-      { day: 1, share: 0.78 },
-      { day: 7, share: 0.55 },
+      { day: 1, share: 0.785 },
+      { day: 7, share: 0.555 },
       { day: 14, share: 0.46 },
       { day: 30, share: 0.38 },
       { day: 60, share: 0.31 },

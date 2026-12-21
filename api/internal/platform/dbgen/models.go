@@ -140,6 +140,11 @@ type AccountEvent struct {
 	Detail string
 }
 
+type AccountFirstPayment struct {
+	UserID int64
+	PaidOn pgtype.Date
+}
+
 type AccountFlag struct {
 	ID         int64
 	UserID     int64
@@ -7991,6 +7996,7 @@ type UserActivityDay struct {
 	SquadsVisits   int16
 	Area           string
 	SeenAt         pgtype.Timestamptz
+	MissedMin      int16
 }
 
 type UserPresence struct {

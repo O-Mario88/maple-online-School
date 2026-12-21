@@ -120,6 +120,15 @@ export const Growth = {
   daily: '#E2A03F',
   weekly: '#4A7FC6',
   monthly: '#3A9E94',
+  /** Retention's cohort table: the share still here on days 1, 7, 14, 30, 60, 90 and in the second term. */
+  heat: ['#1A5A7A', '#287BA1', '#7AC7EC', '#A1DAFA', '#BAE6FC', '#CFEEFD', '#CEECFD'],
+  heatPhone: ['#126892', '#437C98', '#80AEC4', '#97BCCF', '#B5CFDC', '#C9DDE6'],
+  heatRule: '#D5DBE5',
+  school: '#1B9A8E',
+  schoolLabel: '#0B7A70',
+  independent: '#D69817',
+  independentLabel: '#A0690A',
+  terms: ['#21ADA5', '#44B5AC', '#0B9B92', '#077771'],
   avatars: ['#D4F3E7', '#DDE3F8', '#D6EDFD', '#FDEBBF', '#DDF3E9', '#C9E8FE', '#B9E2FA', '#FCE4D4'],
   avatarsPhone: ['#E1ECFC', '#CEEFE8'],
 } as const;

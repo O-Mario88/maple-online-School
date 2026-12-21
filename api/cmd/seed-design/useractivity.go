@@ -66,13 +66,32 @@ func (g *growthSeeder) through() time.Time {
 }
 
 // storeActivity returns how many days of use it stored.
-func (g *growthSeeder) storeActivity(ctx context.Context, s engagementSample) (int, error) {
+func (g *growthSeeder) storeActivity(ctx context.Context, s engagementSample, r retentionSample) (int, error) {
 	recent, longer, err := g.whoComes(ctx)
 	if err != nil {
 		return 0, err
 	}
-	users, err := planActivity(s.Evidence.Activity, recent, longer)
+	use := s.Evidence.Activity
+	use.SchoolKept = r.Evidence.SchoolKept
+	users, err := planActivity(use, recent, longer)
 	if err != nil {
+		return 0, err
+	}
+	if err := g.settleTerms(ctx, users, r.Evidence.Terms); err != nil {
+		return 0, err
+	}
+	learners, err := g.learners(ctx)
+	if err != nil {
+		return 0, err
+	}
+	why, err := whyLeft(users, learners, r.Evidence.Reasons)
+	if err != nil {
+		return 0, err
+	}
+	if err := g.storeWhyLeft(ctx, users, why); err != nil {
+		return 0, err
+	}
+	if err := g.storePayments(ctx, users, why, r.Evidence.Trials); err != nil {
 		return 0, err
 	}
 	if err := g.chooseClasses(ctx); err != nil {
@@ -81,7 +100,7 @@ func (g *growthSeeder) storeActivity(ctx context.Context, s engagementSample) (i
 	if err := g.storeMastery(ctx, users, s.Evidence.Learners); err != nil {
 		return 0, err
 	}
-	n, err := g.storeDays(ctx, users)
+	n, err := g.storeDays(ctx, users, why)
 	if err != nil {
 		return 0, err
 	}
@@ -91,18 +110,21 @@ func (g *growthSeeder) storeActivity(ctx context.Context, s engagementSample) (i
 // whoComes are the people with a confirmed address: those the plan follows from their first day, and the rest,
 // whoever signed in last first.
 func (g *growthSeeder) whoComes(ctx context.Context) (recent, longer []activePerson, err error) {
-	rows, err := g.tx.Query(ctx, `SELECT id, $1::date - (date_joined AT TIME ZONE 'Africa/Nairobi')::date FROM accounts_user
-		WHERE email_verified AND is_active ORDER BY last_login DESC NULLS LAST, id`, g.through())
+	rows, err := g.tx.Query(ctx, `SELECT id, $1::date - (date_joined AT TIME ZONE 'Africa/Nairobi')::date, email LIKE '%' || $2,
+			EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = u.id AND m.status = 'active') FROM accounts_user u
+		WHERE email_verified AND is_active ORDER BY last_login DESC NULLS LAST, id`, g.through(), growthPeopleEmail)
 	if err != nil {
 		return nil, nil, fmt.Errorf("who uses Maple: %w", err)
 	}
 	var id int64
 	var joined int
-	_, err = pgx.ForEachRow(rows, []any{&id, &joined}, func() error {
+	var bulk, school bool
+	_, err = pgx.ForEachRow(rows, []any{&id, &joined, &bulk, &school}, func() error {
+		p := activePerson{id: id, joined: joined, bulk: bulk, school: school}
 		if joined < recentDays {
-			recent = append(recent, activePerson{id: id, joined: joined})
+			recent = append(recent, p)
 		} else {
-			longer = append(longer, activePerson{id: id})
+			longer = append(longer, p)
 		}
 		return nil
 	})
@@ -220,12 +242,12 @@ func scaleMonth(u *activeUser, from, to int) {
 }
 
 // storeDays copies the plan's days into the table the app reports to.
-func (g *growthSeeder) storeDays(ctx context.Context, users []activeUser) (int, error) {
+func (g *growthSeeder) storeDays(ctx context.Context, users []activeUser, why map[int64]string) (int, error) {
 	columns := []string{"user_id", "day", "platform"}
 	for _, k := range []string{"reading", "video", "live", "practice", "squads"} {
 		columns = append(columns, k+"_min", k+"_visits")
 	}
-	columns = append(columns, "seen_at")
+	columns = append(columns, "missed_min", "seen_at")
 	through, now := g.through(), g.now
 	user, day := 0, 0
 	n, err := g.tx.CopyFrom(ctx, pgx.Identifier{"user_activity_days"}, columns, pgx.CopyFromFunc(func() ([]any, error) {
@@ -246,7 +268,11 @@ func (g *growthSeeder) storeDays(ctx context.Context, users []activeUser) (int, 
 		for k := range productCount {
 			row = append(row, int16(d.minutes[k]), int16(d.visits[k]))
 		}
-		return append(row, seen), nil
+		missed := int16(0)
+		if day == 1 && why[u.id] == "access" {
+			missed = cutOff
+		}
+		return append(row, missed, seen), nil
 	}))
 	if err != nil {
 		return 0, fmt.Errorf("store people's days: %w", err)

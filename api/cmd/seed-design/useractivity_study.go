@@ -12,6 +12,8 @@ import (
 
 const (
 	productCount = 5
+	// liveProduct is live classes' place among the products.
+	liveProduct = 2
 	// studyShare is the part of a person's days they learn on; on the others they only look in.
 	studyShare = 0.9
 	// minuteSteps spread a product's minutes evenly around its usual ones.

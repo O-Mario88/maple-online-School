@@ -64,6 +64,14 @@ describe('How Maple is used', () => {
     expect(mockPut).toHaveBeenCalledTimes(2);
   });
 
+  it('says how many minutes before couldn’t reach Maple', async () => {
+    const missed = () => mockPut.mock.calls.map(([, o]) => (o as { body: { missed?: number } }).body.missed);
+    mockPut.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+    await renderHook(() => useReportActivity('/', true));
+    for (let i = 0; i < 3; i++) await act(async () => jest.advanceTimersByTime(ACTIVE_EVERY_MS));
+    expect(missed()).toEqual([undefined, 1, 2, undefined]);
+  });
+
   it('reports nothing when signed out or in a design build', async () => {
     mockStatus = 'signedOut';
     await renderHook(() => useReportActivity('/', true));
