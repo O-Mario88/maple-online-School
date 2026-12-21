@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ReactElement, useMemo, useState } from 'react';
 
 import { useShell } from '@/components/ui';
 import { api, API_URL } from '@/lib/api/client';
@@ -18,9 +18,9 @@ import { adaptCentres, type Centre, type CentresInput } from './centres';
 import { type CentresLive, CentresDesk, CentresPhone } from './CentresViews';
 
 const EXAMS = ['national-exams'] as const;
-const why = (error: unknown, otherwise: string) => (error as { detail?: string } | undefined)?.detail ?? otherwise;
+export const why = (error: unknown, otherwise: string) => (error as { detail?: string } | undefined)?.detail ?? otherwise;
 
-function useCentres(exam: string, year: number, near: string) {
+export function useCentres(exam: string, year: number, near: string) {
   return useQuery({
     queryKey: [...EXAMS, 'centres', exam, year, near],
     // A new district keeps the list in place while its distances arrive.
@@ -33,7 +33,7 @@ function useCentres(exam: string, year: number, near: string) {
   });
 }
 
-function useStart(choice: ExamHomeChoice) {
+export function useStart(choice: ExamHomeChoice) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (school: number) => {
@@ -45,7 +45,7 @@ function useStart(choice: ExamHomeChoice) {
   });
 }
 
-function LoadedCentres({ choice }: { choice: ExamHomeChoice & { year: number } }) {
+function LoadedCentres({ choice }: { choice: Sitting }) {
   const { wide } = useShell();
   const qc = useQueryClient();
   const [near, setNear] = useState('');
@@ -72,22 +72,30 @@ function LoadedCentres({ choice }: { choice: ExamHomeChoice & { year: number } }
         },
       ),
     onDetails: (centre) => router.push({ pathname: '/network/schools/[slug]', params: { slug: centre.slug } }),
+    onCompare: (centres) => router.push({ pathname: '/learn/exams/compare', params: { exam: choice.exam, year: String(choice.year), ids: centres.map((c) => c.id).join(',') } }),
     onApply: (centre) => start.mutate(centre.id, { onSuccess: (id) => openStep(id, 'centre') }),
     onApplication: (id) => router.push({ pathname: '/learn/applications', params: { application: String(id) } }),
   };
   return wide ? <CentresDesk page={page} live={live} /> : <CentresPhone page={page} live={live} />;
 }
 
+export type Sitting = ExamHomeChoice & { year: number };
+
 /** The sitting in the address, or the first one open to register for. */
-export function LiveCentres({ exam, year }: { exam?: string; year?: number }) {
+export function useSitting(exam?: string, year?: number): { sitting?: Sitting; waiting: ReactElement | null } {
   const home = useExamHome();
-  const choice = useMemo(() => {
+  const sitting = useMemo(() => {
     const exams = home.data?.exams ?? [];
     const found = exams.find((e) => e.code === exam && (!year || e.years.includes(year))) ?? exams.find((e) => e.years.length > 0);
-    const sitting = found && (year && found.years.includes(year) ? year : found.years[0]);
-    return found && sitting ? { country: found.country, board: found.board, exam: found.code, year: sitting } : undefined;
+    const open = found && (year && found.years.includes(year) ? year : found.years[0]);
+    return found && open ? { country: found.country, board: found.board, exam: found.code, year: open } : undefined;
   }, [home.data, exam, year]);
-  if (!home.data) return <Waiting label="Loading the exam centres" error={home.error?.message} />;
-  if (!choice) return <Waiting error="No examination is open for registration now." />;
-  return <LoadedCentres key={`${choice.exam}-${choice.year}`} choice={choice} />;
+  if (!home.data) return { waiting: <Waiting label="Loading the exam centres" error={home.error?.message} /> };
+  if (!sitting) return { waiting: <Waiting error="No examination is open for registration now." /> };
+  return { sitting, waiting: null };
+}
+
+export function LiveCentres({ exam, year }: { exam?: string; year?: number }) {
+  const { sitting, waiting } = useSitting(exam, year);
+  return sitting ? <LoadedCentres key={`${sitting.exam}-${sitting.year}`} choice={sitting} /> : waiting;
 }

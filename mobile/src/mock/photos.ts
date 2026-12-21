@@ -340,6 +340,14 @@ export const photos = {
     'res-video': require('@/assets/images/mock/work-res-video.png') as Photo,
     'viva': require('@/assets/images/mock/work-viva.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
+  /** Pictures of the sample schools' projects, from Edwin's School Connect mockup 04. */
+  prospectus: {
+    projects: {
+      irrigation: require('@/assets/images/mock/prospectus-irrigation.jpg') as Photo,
+      solar: require('@/assets/images/mock/prospectus-solar.jpg') as Photo,
+      jam: require('@/assets/images/mock/prospectus-jam.jpg') as Photo,
+    },
+  },
   /** The sample exam candidate's own documents: illustrative, marked as samples, with no board's or government's marks. */
   examDocs: {
     identity: require('@/assets/images/mock/exam-doc-id.jpg') as Photo,

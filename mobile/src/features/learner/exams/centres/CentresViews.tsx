@@ -3,8 +3,8 @@
  * external candidates for a sitting, with filters, and the learner's saved shortlist to compare and apply from. The
  * design build draws the sample; the real page passes its actions (LiveCentres).
  */
-import { type ReactNode, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
@@ -12,11 +12,12 @@ import { Image } from '@/components/picture';
 import { Button, ErrorText, Tap } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { L, LightFrame } from '@/features/learner/frame/LightFrame';
+import { L } from '@/features/learner/frame/LightFrame';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 
 import { Choice } from '../Choice';
+import { Crumbs, Frame } from './CentresFrame';
 import {
   applyProblem,
   AVAILABILITY,
@@ -335,7 +336,7 @@ function Shortlist({ page, live, phone }: Props & { phone?: boolean }) {
   const chosen = new Set(picked.map((c) => c.id));
   const toggle = (id: number) => setCleared((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id]));
   const all = () => setCleared(picked.length === saved.length ? new Set(saved.map((c) => c.id)) : new Set());
-  const noCompare = live && !live.onCompare ? '' : compareProblem(picked.length);
+  const noCompare = compareProblem(picked.length);
   const noApply = applyProblem(page, picked);
   const application = page.application;
   return (
@@ -352,7 +353,7 @@ function Shortlist({ page, live, phone }: Props & { phone?: boolean }) {
         </View>
         {saved.length > 0 ? (
           <View style={[s.line, phone && s.stack]}>
-            {live && !live.onCompare ? null : <Button label="Compare" icon="balance" variant="secondary" block={phone} disabled={!!live && !!noCompare} onPress={() => live?.onCompare?.(picked)} />}
+            <Button label="Compare" icon="balance" variant="secondary" block={phone} disabled={!!live && !!noCompare} onPress={() => live?.onCompare?.(picked)} />
             <Button label="Apply to Selected" icon="arrowRight" block={phone} disabled={!!live && !!noApply} busy={live?.applying} busyLabel="Starting…" onPress={() => (picked[0] ? live?.onApply?.(picked[0]) : undefined)} />
           </View>
         ) : null}
@@ -394,17 +395,7 @@ function Head({ page, live, phone }: Props & { phone?: boolean }) {
   return (
     <>
       <View>
-        <View style={s.crumbs}>
-          <Tap label="Home" onPress={() => live?.onHome?.()} hoverStyle={s.hover}>
-            <Icon name="home" size={18} color={L.ink} />
-          </Tap>
-          <Icon name="chevronRight" size={14} color={L.muted} />
-          <Tap label="National exam registration" onPress={() => live?.onExams?.()} hoverStyle={s.hover}>
-            <Text style={s.small}>Exam Centres</Text>
-          </Tap>
-          <Icon name="chevronRight" size={14} color={L.muted} />
-          <Text style={s.small}>Discover</Text>
-        </View>
+        <Crumbs live={live} here="Discover" />
         <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
           Discover Exam Centres
         </Text>
@@ -424,20 +415,6 @@ function Head({ page, live, phone }: Props & { phone?: boolean }) {
         </View>
       </View>
     </>
-  );
-}
-
-function Frame({ phone, children }: { phone?: boolean; children: ReactNode }) {
-  if (!phone)
-    return (
-      <LightFrame>
-        <View style={s.page}>{children}</View>
-      </LightFrame>
-    );
-  return (
-    <ScrollView style={s.root} contentContainerStyle={[s.page, s.phone]}>
-      {children}
-    </ScrollView>
   );
 }
 
@@ -471,9 +448,6 @@ export const CentresDesk = (props: Props) => <CentresPageView {...props} />;
 export const CentresPhone = (props: Props) => <CentresPageView {...props} phone />;
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: L.canvas },
-  phone: { padding: Space.md },
-  page: { gap: Space.md, marginBottom: Space.lg },
   gap: { gap: Space.md },
   flex: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1, minWidth: 0 },
@@ -485,7 +459,6 @@ const s = StyleSheet.create({
   tight: { gap: Space.xs },
   topLine: { borderTopWidth: 1, borderTopColor: Maple.border },
   panel: { backgroundColor: L.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel },
-  crumbs: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, marginBottom: Space.xs },
   title: { ...TypeScale.displayTitle, color: L.navy },
   titlePhone: { ...TypeScale.pageTitle },
   name: { ...TypeScale.sectionTitle, color: L.navy },

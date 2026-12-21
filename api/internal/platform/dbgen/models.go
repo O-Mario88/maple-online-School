@@ -4997,6 +4997,8 @@ type NetworkProfile struct {
 	FeaturedUntil      pgtype.Timestamptz
 	FeaturedBy         pgtype.Int8
 	Teachers           int32
+	Sports             []string
+	Clubs              []string
 }
 
 type NetworkProfileDraft struct {
@@ -5010,6 +5012,19 @@ type NetworkProfileView struct {
 	SchoolID int64
 	Day      pgtype.Date
 	Views    int32
+}
+
+type NetworkProject struct {
+	ID          int64
+	SchoolID    int64
+	Title       string
+	Area        string
+	ClassLabel  string
+	Photo       pgtype.Text
+	Position    int16
+	PublishedAt pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
 }
 
 type NetworkResultSubmission struct {

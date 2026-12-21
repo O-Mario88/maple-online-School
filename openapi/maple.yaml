@@ -19917,7 +19917,7 @@ components:
               choices: { type: array, items: { type: string } }
     RankedSchoolFacts:
       type: object
-      required: [school, name, score, evidenced, parts, slug, town, district, stay, mode, levels, curricula, fees, pass, exam_centre, distance_km]
+      required: [school, name, score, evidenced, parts, slug, town, district, stay, mode, levels, curricula, fees, pass, exam_centre, distance_km, learners, teachers, sports, projects, photo]
       properties:
         school: { type: integer, format: int64 }
         name: { type: string }
@@ -19941,10 +19941,25 @@ components:
         mode: { type: string }
         levels: { type: array, items: { type: string } }
         curricula: { type: array, items: { type: string } }
-        fees: { type: object, additionalProperties: true }
+        fees:
+          type: object
+          description: The school's fees for a term
+          required: [min_ugx, max_ugx]
+          properties: { min_ugx: { type: integer, format: int64, nullable: true }, max_ugx: { type: integer, format: int64, nullable: true } }
         pass: { type: object, additionalProperties: true }
-        exam_centre: { type: object, additionalProperties: true }
+        exam_centre:
+          type: object
+          required: [verified, exams, number]
+          properties:
+            verified: { type: boolean, description: Verified by Maple and taking external candidates }
+            exams: { type: array, items: { type: string } }
+            number: { type: string, description: The board's centre number, empty until Maple records it }
         distance_km: { type: number, nullable: true, description: "Straight line from the learner's district, when known" }
+        learners: { type: integer, nullable: true }
+        teachers: { type: integer, nullable: true }
+        sports: { type: array, items: { type: string }, description: The sports the school lists }
+        projects: { type: array, items: { type: string }, description: The titles of the first three projects the school published }
+        photo: { type: string, nullable: true }
     RecruitmentApplicant:
       type: object
       required: [id, learner, name, applying_for, context, status, submitted_at, decided_at]
@@ -19997,7 +20012,7 @@ components:
               window: { type: string, enum: [upcoming, open, late, closed] }
     ExamCentre:
       type: object
-      required: [school, name, town, district, slug, verified, capacity, places_left, centre_charge_ugx, register_by, board_fee_ugx, total_fee_ugx, centre_number, photo, availability, venue, results, distance_km, score, saved]
+      required: [school, name, town, district, slug, verified, capacity, places_left, centre_charge_ugx, register_by, board_fee_ugx, total_fee_ugx, centre_number, photo, availability, venues, results, distance_km, score, saved]
       properties:
         school: { type: integer, format: int64 }
         name: { type: string }
@@ -20014,12 +20029,10 @@ components:
         centre_number: { type: string, description: The board's centre number, empty until Maple records it }
         photo: { type: string, nullable: true }
         availability: { type: string, enum: [open, full, closed], description: Closed outside the sitting's window or after the centre's last day; full once its places are taken }
-        venue:
-          type: object
-          nullable: true
-          description: The centre's main sitting venue
-          required: [name, hall]
-          properties: { name: { type: string }, hall: { type: string } }
+        venues:
+          type: array
+          description: Where the centre's candidates sit, its main venue first
+          items: { type: object, required: [code, name, hall], properties: { code: { type: string }, name: { type: string }, hall: { type: string } } }
         results:
           type: array
           description: The school's pass rates in this examination that Maple verified, at most the five latest years, oldest first

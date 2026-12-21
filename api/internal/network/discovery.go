@@ -17,6 +17,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const (
@@ -64,6 +65,13 @@ type schoolFacts struct {
 	ExamCentre map[string]any `json:"exam_centre"`
 	// DistanceKm is the straight line from the learner's district, nil when either place isn't known.
 	DistanceKm *float64 `json:"distance_km"`
+	// Learners and Teachers are nil until the school records them.
+	Learners *int     `json:"learners"`
+	Teachers *int     `json:"teachers"`
+	Sports   []string `json:"sports"`
+	// Projects are the titles of the first projects the school published.
+	Projects []string `json:"projects"`
+	Photo    *string  `json:"photo"`
 }
 
 // evidenceSelect gathers each listed school's evidence. $1 is the learner's district, empty when unknown.
@@ -87,7 +95,10 @@ const evidenceSelect = `
 	                    + cos(radians(x.lat::float8)) * cos(radians(y.lat::float8)) * power(sin(radians((y.lng - x.lng)::float8) / 2), 2)))
 	                  FROM network_district_centres x, network_district_centres y
 	                  WHERE lower(x.district) = lower(p.district) AND lower(y.district) = lower($1)) END,
-	       COALESCE(ec.verified_at IS NOT NULL AND ec.external, false), COALESCE(ec.exams, '{}')
+	       COALESCE(ec.verified_at IS NOT NULL AND ec.external, false), COALESCE(ec.exams, '{}'), COALESCE(ec.centre_number, ''),
+	       p.sports, COALESCE(p.gallery[1], ''),
+	       ARRAY(SELECT n.title FROM network_projects n WHERE n.school_id = p.school_id AND n.published_at IS NOT NULL
+	             ORDER BY n.position, n.id LIMIT 3)
 	FROM network_profiles p
 	JOIN institutions_institution i ON i.id = p.school_id
 	LEFT JOIN network_exam_centres ec ON ec.school_id = p.school_id
@@ -101,18 +112,32 @@ func scanFacts(rows pgx.Rows) (schoolFacts, error) {
 	var passYear *int16
 	var centre bool
 	var exams []string
+	var number, photo string
 	if err := rows.Scan(&f.School, &f.Name, &f.Slug, &f.Town, &f.District, &f.Stay, &f.Mode, &f.Levels, &f.Curricula,
 		&feeMin, &feeMax, &e.PassRate, &passExam, &passYear, &passSource, &e.Learners, &e.Teachers, &e.Facilities,
 		&e.Scholarships, &e.Subjects, &e.ProjectsDone, &e.Resources, &e.CoKinds, &e.Accommodations, &e.PassChange,
-		&e.DistanceKm, &centre, &exams); err != nil {
+		&e.DistanceKm, &centre, &exams, &number, &f.Sports, &photo, &f.Projects); err != nil {
 		return f, fmt.Errorf("school evidence: %w", err)
 	}
 	f.Ranking = rank(e)
 	f.DistanceKm = e.DistanceKm
 	f.Fees = map[string]any{"min_ugx": feeMin, "max_ugx": feeMax}
 	f.Pass = map[string]any{"rate": e.PassRate, "exam": passExam, "year": passYear, "source": passSource}
-	f.ExamCentre = map[string]any{"verified": centre, "exams": exams}
+	f.ExamCentre = map[string]any{"verified": centre, "exams": exams, "number": number}
+	f.Learners, f.Teachers = known(e.Learners), known(e.Teachers)
+	if photo != "" {
+		link := site.AssetURL(photo)
+		f.Photo = &link
+	}
 	return f, nil
+}
+
+// known is a count the school has recorded, or nil: none recorded is not a school of nobody.
+func known(n int) *int {
+	if n <= 0 {
+		return nil
+	}
+	return &n
 }
 
 // District is the district to measure distance from: the one asked for, or the learner's saved preference.

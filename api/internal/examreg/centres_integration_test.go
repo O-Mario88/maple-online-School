@@ -66,8 +66,9 @@ func TestACentreIsListedWithItsVenueVerifiedResultsDistanceAndWhetherItIsOpen(t 
 
 	res := s.centresOf(t, s.learner, "")
 	c := centreIn(t, res, s.centre)
-	if v := c["venue"].(map[string]any); v["name"] != "Centre College" || v["hall"] != "Main Hall" {
-		t.Errorf("the main venue is the one shown: %v", v)
+	venues := c["venues"].([]any)
+	if v := venues[0].(map[string]any); len(venues) != 2 || v["name"] != "Centre College" || v["hall"] != "Main Hall" || v["code"] == "" {
+		t.Errorf("every venue, the main one first: %v", venues)
 	}
 	years := c["results"].([]any)
 	if len(years) != 2 || id(years[0].(map[string]any)["rate"]) != 71 || id(years[1].(map[string]any)["rate"]) != 83 {

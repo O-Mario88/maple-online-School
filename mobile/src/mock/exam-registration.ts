@@ -10,12 +10,15 @@ import type { DocumentsStepInput } from '@/features/learner/exams/apply/document
 import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep';
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
 import type { CentresInput } from '@/features/learner/exams/centres/centres';
+import type { CompareInput } from '@/features/learner/exams/centres/compare';
 import type { MyApplicationsInput } from '@/features/learner/applications/myApplications';
 import type { VisitInput } from '@/features/learner/exams/visit/visit';
 import type { ConfirmedInput } from '@/features/learner/exams/confirmed/confirmed';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
 import { photos } from './photos';
+import { schoolNetwork } from './school-network';
+import { schoolProspectus } from './school-prospectus';
 
 const campus = photos.schoolNetwork.campus;
 
@@ -137,11 +140,40 @@ const discover: CentresInput = {
       board_fee_ugx: requirement.boardFeeUGX,
       total_fee_ugx: requirement.boardFeeUGX + c.chargeUGX,
       availability: 'open',
-      venue: { name: c.venues[0].name, hall: c.venues[0].hall },
+      venues: c.venues.map(({ code, name, hall }) => ({ code, name, hall })),
       results: c.rates.map((rate, y) => ({ year: centreResults.firstYear + y, rate })),
       distance_km: km,
       score,
       saved: true,
+    };
+  }),
+};
+
+/** Compare Schools (mockup 05): the same three centres side by side, with what each school records of itself. */
+const compare: CompareInput = {
+  choice: discover.choice,
+  near: discover.near,
+  application: discover.application,
+  centres: discover.results,
+  schools: discover.results.map((c) => {
+    const slug = c.slug as keyof typeof schoolProspectus;
+    const card = schoolNetwork.schools.find((x) => x.id === slug);
+    const { teachers, sports, projects } = schoolProspectus[slug];
+    const [min_ugx, max_ugx] = card?.admissions.feesUGX ?? [null, null];
+    return {
+      school: c.school,
+      slug: c.slug,
+      name: c.name,
+      town: c.town,
+      district: c.district,
+      photo: c.photo,
+      distance_km: c.distance_km,
+      fees: { min_ugx, max_ugx },
+      exam_centre: { verified: true, exams: [...(card?.exam?.exams ?? [])], number: c.centre_number },
+      learners: card?.learners ?? null,
+      teachers,
+      sports: [...sports],
+      projects: projects.map((p) => p.title),
     };
   }),
 };
@@ -579,6 +611,7 @@ export const examRegistration = {
   requirement,
   home,
   discover,
+  compare,
   centreStep,
   candidate,
   candidateStep,

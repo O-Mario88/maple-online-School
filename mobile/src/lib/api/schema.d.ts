@@ -49630,17 +49630,32 @@ export interface components {
             mode: string;
             levels: string[];
             curricula: string[];
+            /** @description The school's fees for a term */
             fees: {
-                [key: string]: unknown;
+                /** Format: int64 */
+                min_ugx: number | null;
+                /** Format: int64 */
+                max_ugx: number | null;
             };
             pass: {
                 [key: string]: unknown;
             };
             exam_centre: {
-                [key: string]: unknown;
+                /** @description Verified by Maple and taking external candidates */
+                verified: boolean;
+                exams: string[];
+                /** @description The board's centre number */
+                number: string;
             };
             /** @description Straight line from the learner's district, when known */
             distance_km: number | null;
+            learners: number | null;
+            teachers: number | null;
+            /** @description The sports the school lists */
+            sports: string[];
+            /** @description The titles of the first three projects the school published */
+            projects: string[];
+            photo: string | null;
         };
         RecruitmentApplicant: {
             /** Format: int64 */
@@ -49725,11 +49740,12 @@ export interface components {
              * @enum {string}
              */
             availability: "open" | "full" | "closed";
-            /** @description The centre's main sitting venue */
-            venue: {
+            /** @description Where the centre's candidates sit, its main venue first */
+            venues: {
+                code: string;
                 name: string;
                 hall: string;
-            } | null;
+            }[];
             /** @description The school's pass rates in this examination that Maple verified, at most the five latest years, oldest first */
             results: {
                 year: number;

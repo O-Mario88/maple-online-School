@@ -11,7 +11,7 @@ import { ErrorText, useShell } from '@/components/ui';
 import { L } from '@/features/learner/frame/LightFrame';
 import { api, API_URL } from '@/lib/api/client';
 
-import { adaptExamHome, type ExamHomeApi } from './examHome';
+import { adaptExamHome, type ExamHomeApi, type ExamHomeData, type ExamHomeSchool } from './examHome';
 import { type ExamHomeLive, ExamHomeDesk, ExamHomePhone } from './ExamHomeViews';
 
 export const examHomeKey = ['national-exams', 'home'] as const;
@@ -28,11 +28,14 @@ export function useExamHome() {
   });
 }
 
-// Compare joins when its page is built.
-const live: ExamHomeLive = {
+/** A saved school beside the others she saved, itself first; the page takes four at most. */
+const compareWith = (school: ExamHomeSchool, saved: readonly ExamHomeSchool[]) => [school, ...saved.filter((x) => x.id !== school.id)].map((x) => x.id).join(',');
+
+const actions = (page: ExamHomeData): ExamHomeLive => ({
   onBrowse: ({ exam, year }) => router.push({ pathname: '/learn/exams/centres', params: { exam, year: String(year) } }),
   onContinue: (application) => router.push({ pathname: '/learn/exams/apply', params: { id: String(application) } }),
-};
+  onCompare: (school) => router.push({ pathname: '/learn/exams/compare', params: { ids: compareWith(school, page.saved) } }),
+});
 
 export function LiveExamHome() {
   const { wide } = useShell();
@@ -45,6 +48,7 @@ export function LiveExamHome() {
       </View>
     );
   }
+  const live = actions(page);
   return wide ? <ExamHomeDesk page={page} live={live} /> : <ExamHomePhone page={page} live={live} />;
 }
 

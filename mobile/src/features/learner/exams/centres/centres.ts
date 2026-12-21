@@ -125,7 +125,8 @@ export function trendOf(results: readonly { year: number; rate: number }[]): Tre
 }
 
 function adaptCentre(c: InputCentre, origin: string): Centre {
-  const hall = c.venue?.hall ?? '';
+  const main = c.venues[0];
+  const hall = main?.hall ?? '';
   return {
     id: c.school,
     slug: c.slug,
@@ -138,8 +139,8 @@ function adaptCentre(c: InputCentre, origin: string): Centre {
     fee: c.total_fee_ugx === null ? 'Not set yet' : ugx(c.total_fee_ugx),
     feeUGX: c.total_fee_ugx,
     availability: c.availability,
-    venue: [hall, c.venue?.name].filter(Boolean).join(', '),
-    hall: hall || (c.venue?.name ?? ''),
+    venue: [hall, main?.name].filter(Boolean).join(', '),
+    hall: hall || (main?.name ?? ''),
     trend: trendOf(c.results),
     km: c.distance_km,
     score: c.score,

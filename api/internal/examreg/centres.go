@@ -32,6 +32,7 @@ const (
 )
 
 type centreVenue struct {
+	Code string `json:"code"`
 	Name string `json:"name"`
 	Hall string `json:"hall"`
 }
@@ -42,26 +43,27 @@ type yearResult struct {
 }
 
 type listedCentre struct {
-	School       int64        `json:"school"`
-	Name         string       `json:"name"`
-	Town         string       `json:"town"`
-	District     string       `json:"district"`
-	Slug         string       `json:"slug"`
-	CentreNumber string       `json:"centre_number"`
-	Photo        *string      `json:"photo"`
-	Verified     bool         `json:"verified"`
-	Capacity     int          `json:"capacity"`
-	PlacesLeft   int          `json:"places_left"`
-	Charge       int64        `json:"centre_charge_ugx"`
-	RegisterBy   string       `json:"register_by"`
-	BoardFee     *int64       `json:"board_fee_ugx"`
-	TotalFee     *int64       `json:"total_fee_ugx"`
-	Availability string       `json:"availability"`
-	Venue        *centreVenue `json:"venue"`
-	Results      []yearResult `json:"results"`
-	DistanceKm   *float64     `json:"distance_km"`
-	Score        float64      `json:"score"`
-	Saved        bool         `json:"saved"`
+	School       int64   `json:"school"`
+	Name         string  `json:"name"`
+	Town         string  `json:"town"`
+	District     string  `json:"district"`
+	Slug         string  `json:"slug"`
+	CentreNumber string  `json:"centre_number"`
+	Photo        *string `json:"photo"`
+	Verified     bool    `json:"verified"`
+	Capacity     int     `json:"capacity"`
+	PlacesLeft   int     `json:"places_left"`
+	Charge       int64   `json:"centre_charge_ugx"`
+	RegisterBy   string  `json:"register_by"`
+	BoardFee     *int64  `json:"board_fee_ugx"`
+	TotalFee     *int64  `json:"total_fee_ugx"`
+	Availability string  `json:"availability"`
+	// Venues are where candidates sit, the main one first.
+	Venues     []centreVenue `json:"venues"`
+	Results    []yearResult  `json:"results"`
+	DistanceKm *float64      `json:"distance_km"`
+	Score      float64       `json:"score"`
+	Saved      bool          `json:"saved"`
 }
 
 // availability says whether the centre still takes candidates: not after the last day, nor once its places are taken.
@@ -123,7 +125,8 @@ func (h *Handler) listedCentres(ctx context.Context, me int64, near, exam string
 		         AND (o.register_by IS NULL OR o.register_by >= current_date),
 		       (SELECT count(*) FROM exam_registration_applications a WHERE a.school_id = o.school_id
 		          AND a.exam_code = o.exam_code AND a.exam_year = o.exam_year AND a.status = ANY($4))::int,
-		       v.name, COALESCE(v.hall, ''),
+		       COALESCE((SELECT json_agg(json_build_object('code', x.code, 'name', x.name, 'hall', COALESCE(x.hall, ''))
+		           ORDER BY x.kind = 'main' DESC, x.code) FROM exam_sitting_centres x WHERE x.school_id = o.school_id), '[]'),
 		       EXISTS (SELECT 1 FROM network_saves s WHERE s.user_id = $5 AND s.school_id = o.school_id)
 		FROM exam_centre_offers o
 		JOIN network_exam_centres c ON c.school_id = o.school_id
@@ -131,8 +134,6 @@ func (h *Handler) listedCentres(ctx context.Context, me int64, near, exam string
 		JOIN institutions_institution i ON i.id = o.school_id
 		LEFT JOIN national_exam_requirements q ON q.exam_code = o.exam_code AND q.exam_year = o.exam_year
 		    AND q.candidate_category = $3 AND q.active
-		LEFT JOIN LATERAL (SELECT x.name, x.hall FROM exam_sitting_centres x WHERE x.school_id = o.school_id
-		    ORDER BY x.kind = 'main' DESC, x.code LIMIT 1) v ON true
 		WHERE o.exam_code = $1 AND o.exam_year = $2 AND c.verified_at IS NOT NULL AND c.external AND $1 = ANY(c.exams)
 		  AND p.verified_at IS NOT NULL AND p.published_at IS NOT NULL AND i.is_active
 		ORDER BY i.name, i.id`, exam, year, category, holdsPlace, me)
@@ -166,12 +167,11 @@ func (h *Handler) listedCentres(ctx context.Context, me int64, near, exam string
 
 func scanListedCentre(row pgx.CollectableRow) (listedCentre, error) {
 	c := listedCentre{Verified: true}
-	var photo, hall string
-	var venue *string
+	var photo string
 	var open bool
 	var taken int
 	if err := row.Scan(&c.School, &c.Name, &c.Town, &c.District, &c.Slug, &c.CentreNumber, &photo, &c.Capacity, &c.Charge,
-		&c.RegisterBy, &c.BoardFee, &open, &taken, &venue, &hall, &c.Saved); err != nil {
+		&c.RegisterBy, &c.BoardFee, &open, &taken, &c.Venues, &c.Saved); err != nil {
 		return c, err
 	}
 	c.PlacesLeft = max(c.Capacity-taken, 0)
@@ -179,9 +179,6 @@ func scanListedCentre(row pgx.CollectableRow) (listedCentre, error) {
 	if photo != "" {
 		link := site.AssetURL(photo)
 		c.Photo = &link
-	}
-	if venue != nil {
-		c.Venue = &centreVenue{Name: *venue, Hall: hall}
 	}
 	if c.BoardFee != nil {
 		total := *c.BoardFee + c.Charge

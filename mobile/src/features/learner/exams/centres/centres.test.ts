@@ -27,7 +27,7 @@ describe('Discover Exam Centres', () => {
   });
 
   it('links a photo the API serves, and keeps a centre without a fee or a venue', () => {
-    const input: CentresInput = { ...sample, results: [{ ...sample.results[0], photo: '/media/x.jpg', total_fee_ugx: null, venue: null, results: [] }] };
+    const input: CentresInput = { ...sample, results: [{ ...sample.results[0], photo: '/media/x.jpg', total_fee_ugx: null, venues: [], results: [] }] };
     expect(adaptCentres(input, 'https://api').centres[0]).toMatchObject({ photo: { uri: 'https://api/media/x.jpg' }, fee: 'Not set yet', venue: '', hall: '', trend: undefined });
   });
 
