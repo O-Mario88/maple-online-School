@@ -174,6 +174,11 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose classes you teach.")
 		return
 	}
+	if errors.Is(err, ErrNobodyReached) {
+		httpx.WriteError(w, http.StatusBadRequest, "no_learners",
+			"Nobody would receive this yet. Choose a class with learners in it, or save it as a draft.")
+		return
+	}
 	if err != nil {
 		serverError(w, "create assignment", err)
 		return
@@ -209,7 +214,7 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		return NewAssessment{}, problem
 	}
 	var cfg json.RawMessage
-	var spaces []int64
+	var spaces, schoolClasses []int64
 	if len(req.BuilderConfig) > 0 && string(req.BuilderConfig) != "null" {
 		var obj map[string]any
 		if err := json.Unmarshal(req.BuilderConfig, &obj); err != nil {
@@ -217,40 +222,53 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		}
 		cfg = req.BuilderConfig
 		var problem string
-		if spaces, problem = classSpaces(req.BuilderConfig); problem != "" {
+		if spaces, schoolClasses, problem = chosenClasses(req.BuilderConfig); problem != "" {
 			return NewAssessment{}, problem
 		}
 	}
 	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
-		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces}, ""
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses}, ""
 }
 
-// maxClassSpaces bounds how many classes one piece of work can be set for.
-const maxClassSpaces = 50
+// maxClasses bounds how many classes one piece of work can be set for.
+const maxClasses = 50
 
-// classSpaces reads the class spaces the work is set for from builder_config.class_ids, once each.
-func classSpaces(cfg json.RawMessage) ([]int64, string) {
+// chosenClasses reads the classes the work is set for: class spaces from builder_config.class_ids and school classes
+// from builder_config.school_class_ids, once each.
+func chosenClasses(cfg json.RawMessage) (spaces, schoolClasses []int64, problem string) {
+	const badList = "Classes must be a list of class ids."
 	var body struct {
-		ClassIDs []int64 `json:"class_ids"`
+		ClassIDs       []int64 `json:"class_ids"`
+		SchoolClassIDs []int64 `json:"school_class_ids"`
 	}
 	if err := json.Unmarshal(cfg, &body); err != nil {
-		return nil, "Classes must be a list of class ids."
+		return nil, nil, badList
 	}
-	seen := make(map[int64]bool, len(body.ClassIDs))
-	out := make([]int64, 0, len(body.ClassIDs))
-	for _, id := range body.ClassIDs {
+	spaces, okSpaces := distinctIDs(body.ClassIDs)
+	schoolClasses, okClasses := distinctIDs(body.SchoolClassIDs)
+	if !okSpaces || !okClasses {
+		return nil, nil, badList
+	}
+	if len(spaces)+len(schoolClasses) > maxClasses {
+		return nil, nil, "Set work for at most 50 classes at a time."
+	}
+	return spaces, schoolClasses, ""
+}
+
+// distinctIDs keeps each id once, in order; false when one can't be an id.
+func distinctIDs(ids []int64) ([]int64, bool) {
+	seen := make(map[int64]bool, len(ids))
+	out := make([]int64, 0, len(ids))
+	for _, id := range ids {
 		if id <= 0 {
-			return nil, "Classes must be a list of class ids."
+			return nil, false
 		}
 		if !seen[id] {
 			seen[id] = true
 			out = append(out, id)
 		}
 	}
-	if len(out) > maxClassSpaces {
-		return nil, "Set work for at most 50 classes at a time."
-	}
-	return out, ""
+	return out, true
 }
 
 // dueGrace lets a due time a moment in the past through (a slow phone, a clock a little behind).

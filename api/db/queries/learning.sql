@@ -102,6 +102,27 @@ WHERE teacher_id = sqlc.arg(teacher_id) AND id = ANY(sqlc.arg(space_ids)::bigint
 INSERT INTO assessment_classes (assessment_id, space_id)
 SELECT sqlc.arg(assessment_id), unnest(sqlc.arg(space_ids)::bigint[]);
 
+-- name: CountOwnSchoolClasses :one
+SELECT count(*)
+FROM classes_class
+WHERE teacher_id = sqlc.arg(teacher_id) AND id = ANY(sqlc.arg(class_ids)::bigint[]);
+
+-- name: SetAssessmentSchoolClasses :exec
+INSERT INTO assessment_classes (assessment_id, class_id)
+SELECT sqlc.arg(assessment_id), unnest(sqlc.arg(class_ids)::bigint[]);
+
+-- name: CountAssessmentLearners :one
+-- How many learners the work reaches through the classes it is set for, each counted once.
+SELECT count(DISTINCT r.student_id)
+FROM (
+    SELECT l.student_id FROM assessment_classes t JOIN class_space_learners l ON l.space_id = t.space_id
+    WHERE t.assessment_id = sqlc.arg(assessment_id)
+    UNION ALL
+    SELECT e.student_id FROM assessment_classes t
+    JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
+    WHERE t.assessment_id = sqlc.arg(assessment_id)
+) r;
+
 -- name: ListQuestions :many
 SELECT id, assessment_id, type, content, marks, options, correct_answer, "order"
 FROM assessments_question

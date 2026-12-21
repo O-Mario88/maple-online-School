@@ -85,7 +85,7 @@ describe('teacherDashboardFromApi', () => {
   it("offers the design's four Quick Actions: Create Assignment, Send Message, Open Resources and View Analytics", () => {
     const d = teacherDashboardFromApi(sampleApi, 'Sarah', 'http://localhost:8088', NOW);
     expect(d.quick.map((q) => [q.label, q.icon, q.go])).toEqual([
-      ['Create Assignment', 'notes', '/new-assignment'],
+      ['Create Assignment', 'notes', '/teach/assignments/new'],
       ['Send Message', 'chat', '/messages/new'],
       ['Open Resources', 'book', '/learn/library'],
       ['View Analytics', 'chart', 'analytics'],

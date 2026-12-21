@@ -11,10 +11,7 @@ SELECT
     s.term_title,
     s.term_dates,
     s.capacity,
-    GREATEST(
-        s.students_count,
-        (SELECT COUNT(*)::int FROM teacher_class_space_members m WHERE m.space_id = s.id)
-    )::int AS students_count,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = s.id)::int AS students_count,
     s.curriculum_coverage,
     s.join_method,
     s.join_code,
@@ -46,10 +43,7 @@ SELECT
     s.term_title,
     s.term_dates,
     s.capacity,
-    GREATEST(
-        s.students_count,
-        (SELECT COUNT(*)::int FROM teacher_class_space_members m WHERE m.space_id = s.id)
-    )::int AS students_count,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = s.id)::int AS students_count,
     s.curriculum_coverage,
     s.join_method,
     s.join_code,
@@ -79,7 +73,6 @@ INSERT INTO teacher_class_spaces (
     term_title,
     term_dates,
     capacity,
-    students_count,
     curriculum_coverage,
     join_method,
     join_code,
@@ -87,8 +80,9 @@ INSERT INTO teacher_class_spaces (
     thumb_key,
     personal
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity, students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at;
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = teacher_class_spaces.id)::int AS students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at;
 
 -- name: UpdateTeacherClassSpace :one
 UPDATE teacher_class_spaces
@@ -104,7 +98,8 @@ SET title = $3,
     status = $12,
     updated_at = now()
 WHERE id = $1 AND teacher_id = $2
-RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity, students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at;
+RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = teacher_class_spaces.id)::int AS students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at;
 
 -- name: DeleteTeacherClassSpace :execrows
 DELETE FROM teacher_class_spaces
@@ -123,3 +118,46 @@ WHERE teacher_class_spaces.id = $1 AND teacher_class_spaces.teacher_id = $2
 -- Moves the space into one of the teacher's school classes, or into their personal teaching (no class).
 UPDATE teacher_class_spaces SET class_id = $3, personal = $4, updated_at = now()
 WHERE id = $1 AND teacher_id = $2;
+
+-- name: ListAssignmentClasses :many
+-- What the teacher can set work for in this workspace, with the learners it would reach: their class spaces that
+-- aren't archived, then their school classes. Those with nobody in them come last.
+SELECT x.kind, x.id, x.title, x.detail, x.learner_ids
+FROM (
+    SELECT 'space'::text AS kind, s.id, s.title, s.term_title AS detail, s.updated_at,
+           ARRAY(SELECT l.student_id FROM class_space_learners l WHERE l.space_id = s.id ORDER BY l.student_id)::bigint[] AS learner_ids
+    FROM teacher_class_spaces s
+    WHERE s.teacher_id = sqlc.arg(teacher_id) AND s.status <> 'archived'
+      AND (sqlc.arg(workspace_school)::bigint = 0
+           OR (s.class_id IS NULL AND s.personal AND sqlc.arg(workspace_school)::bigint = -1)
+           OR (s.class_id IS NULL AND NOT s.personal AND sqlc.arg(show_unsorted)::boolean)
+           OR EXISTS (SELECT 1 FROM classes_class wc
+                      WHERE wc.id = s.class_id AND wc.teacher_id = s.teacher_id
+                        AND wc.institution_id = sqlc.arg(workspace_school)::bigint))
+    UNION ALL
+    SELECT 'school_class', c.id, c.title::text, concat_ws(' · ', v.name, i.name), c.created_at,
+           ARRAY(SELECT DISTINCT e.student_id FROM classes_classenrollment e
+                 WHERE e.enrolled_class_id = c.id AND e.status = 'active' ORDER BY e.student_id)::bigint[]
+    FROM classes_class c
+    JOIN institutions_institution i ON i.id = c.institution_id
+    JOIN curriculum_classlevel v ON v.id = c.class_level_id
+    WHERE c.teacher_id = sqlc.arg(teacher_id)
+      AND (sqlc.arg(workspace_school)::bigint = 0 OR c.institution_id = sqlc.arg(workspace_school)::bigint)
+) x
+ORDER BY cardinality(x.learner_ids) = 0, x.kind = 'school_class', x.updated_at DESC, x.id DESC;
+
+-- name: JoinableClassSpace :one
+-- The active class space a join code opens, as one learner sees it.
+SELECT s.id, s.title, s.grade_level, s.subject, s.term_title, s.capacity, u.full_name::text AS teacher,
+       EXISTS (SELECT 1 FROM class_space_learners l WHERE l.space_id = s.id AND l.student_id = sqlc.arg(student_id))::boolean AS joined,
+       (SELECT count(*) FROM class_space_learners l WHERE l.space_id = s.id)::int AS learners
+FROM teacher_class_spaces s
+JOIN accounts_user u ON u.id = s.teacher_id AND u.is_active
+WHERE replace(s.join_code, ' ', '') = sqlc.arg(code)::text AND s.status = 'active';
+
+-- name: LockClassSpace :one
+-- Holds the space while someone joins, so two learners can't both take its last place.
+SELECT id FROM teacher_class_spaces WHERE id = $1 FOR UPDATE;
+
+-- name: JoinClassSpace :exec
+INSERT INTO teacher_class_space_members (space_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;

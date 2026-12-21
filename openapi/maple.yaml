@@ -8617,6 +8617,48 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/TeacherWorkspaces" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/assignment-classes/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    get:
+      summary: The classes the teacher can set work for, and who would receive it
+      description: >-
+        The teacher's school classes in this workspace, then their class spaces that aren't archived. learner_ids are
+        the learners work set for the class reaches now: those actively enrolled, or who joined the space. Counting
+        each learner once over the classes chosen is how many people a piece of work reaches.
+      responses:
+        "200":
+          description: The classes, those with learners first
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentClasses" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/class-spaces/{code}/:
+    parameters:
+      - { name: code, in: path, required: true, description: "The six digits a teacher shares, with or without the space between", schema: { type: string } }
+    get:
+      summary: The class space a join code opens, for a learner deciding whether to join
+      responses:
+        "200":
+          description: The class, its teacher and whether the learner is in it
+          content: { application/json: { schema: { $ref: "#/components/schemas/JoinableClass" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Join a class space by its code
+      description: >-
+        For learners whose guardian isn't still to approve them. Joining twice changes nothing. 409 when the class is
+        full. A code opens an active class only.
+      responses:
+        "200":
+          description: The learner is in the class
+          content: { application/json: { schema: { $ref: "#/components/schemas/JoinableClass" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The class is full
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/teacher/class-spaces/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -24690,10 +24732,42 @@ components:
         questions:
           type: array
           items: { $ref: "#/components/schemas/Question" }
+        learners_reached: { type: integer, description: "On creating published work: how many learners it reaches, each counted once" }
+    AssignmentClasses:
+      type: object
+      required: [results]
+      properties:
+        results: { type: array, items: { $ref: "#/components/schemas/AssignmentClass" } }
+    AssignmentClass:
+      type: object
+      required: [kind, id, title, detail, learner_ids]
+      properties:
+        kind: { type: string, enum: [school_class, space], description: "Which list of builder_config the id goes in: school_class_ids or class_ids" }
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        detail: { type: string, description: "A school class's level and school, or a space's term" }
+        learner_ids: { type: array, items: { type: integer, format: int64 } }
+    JoinableClass:
+      type: object
+      required: [title, grade_level, subject, term_title, teacher, joined, full]
+      properties:
+        title: { type: string }
+        grade_level: { type: string }
+        subject: { type: string }
+        term_title: { type: string }
+        teacher: { type: string }
+        joined: { type: boolean }
+        full: { type: boolean }
     NewAssessment:
       type: object
       required: [title, instructions]
       properties:
+        builder_config:
+          type: object
+          additionalProperties: true
+          description: >-
+            How the work was built. class_ids are the teacher's class spaces and school_class_ids their school classes
+            the work is set for. Published work must reach at least one learner through them.
         title: { type: string, maxLength: 255 }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }

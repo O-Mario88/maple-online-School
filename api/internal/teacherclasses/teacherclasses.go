@@ -95,6 +95,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pathSpaces, h.create)
 		r.Patch(pathSpaceID, h.update)
 		r.Delete(pathSpaceID, h.remove)
+		r.Get(pathAssignmentClasses, h.assignmentClasses)
+		r.Group(func(r chi.Router) {
+			r.Use(httpx.RateLimitBy(joinTries, joinWindow, signedInPerson))
+			r.Get(pathJoin, h.lookBeforeJoining)
+			r.Post(pathJoin, h.join)
+		})
 	})
 }
 
@@ -284,7 +290,6 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 			TermTitle:          termTitle,
 			TermDates:          termDates,
 			Capacity:           int32(capVal),
-			StudentsCount:      0,
 			CurriculumCoverage: 0,
 			JoinMethod:         joinMethod,
 			JoinCode:           code,
@@ -479,7 +484,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 
 	httpx.WriteJSON(w, http.StatusOK, toSpace(
 		updated.ID, updated.Title, updated.GradeLevel, updated.Subject,
-		updated.TermTitle, updated.TermDates, int(updated.Capacity), int(cur.StudentsCount),
+		updated.TermTitle, updated.TermDates, int(updated.Capacity), int(updated.StudentsCount),
 		int(updated.CurriculumCoverage), updated.JoinMethod, updated.JoinCode, updated.Status,
 		updated.ThumbKey, updated.CreatedAt.Time, updated.UpdatedAt.Time,
 	))

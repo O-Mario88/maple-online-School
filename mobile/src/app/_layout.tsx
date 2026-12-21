@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DefaultTheme, type Href, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import Head from 'expo-router/head';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { useReportActivity } from '@/lib/activity';
+import { takeAfterSignIn } from '@/lib/auth/after-sign-in';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
 import { useReportPresence } from '@/lib/presence';
@@ -83,7 +84,11 @@ function RootNavigator() {
   useEffect(() => {
     if (!goHome.current || status !== 'signedIn' || path === '/sign-in' || path === '/sign-up') return;
     goHome.current = false;
-    if (path !== '/') router.replace('/');
+    // Someone who had to sign in to open a link goes back to it, still open underneath; anyone else to their dashboard.
+    const link = takeAfterSignIn();
+    if (link) {
+      if (path !== link) router.dismissTo(link as Href);
+    } else if (path !== '/') router.replace('/');
   }, [path, status]);
 
   // The splash screen stays up while the saved session is checked. Pages anyone can open draw at once,
@@ -139,6 +144,8 @@ function RootNavigator() {
       <Stack.Screen name="consent" />
       <Stack.Screen name="guardian-consent" />
       <Stack.Screen name="claim-child" />
+      <Stack.Screen name="join/index" />
+      <Stack.Screen name="join/[code]" />
       <Stack.Screen name="pricing" />
       <Stack.Screen name="curriculums" />
       <Stack.Screen name="teachers" />

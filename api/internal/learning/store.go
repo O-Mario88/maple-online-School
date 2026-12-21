@@ -122,6 +122,17 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 			return Assessment{}, ErrNotYourClass
 		}
 	}
+	if len(in.SchoolClasses) > 0 {
+		own, err := q.CountOwnSchoolClasses(ctx, dbgen.CountOwnSchoolClassesParams{
+			TeacherID: in.CreatedBy, ClassIds: in.SchoolClasses,
+		})
+		if err != nil {
+			return Assessment{}, fmt.Errorf("check school classes: %w", err)
+		}
+		if own != int64(len(in.SchoolClasses)) {
+			return Assessment{}, ErrNotYourClass
+		}
+	}
 	row, err := q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
 		Title: in.Title, Instructions: in.Instructions, Type: in.Type, Source: "manual_school_test",
 		MaxScore: maxScore, IsPublished: in.IsPublished, CreatedByID: pgtype.Int8{Int64: in.CreatedBy, Valid: true},
@@ -135,11 +146,26 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 			return Assessment{}, fmt.Errorf("set the assignment's classes: %w", err)
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return Assessment{}, fmt.Errorf("commit: %w", err)
+	if len(in.SchoolClasses) > 0 {
+		if err := q.SetAssessmentSchoolClasses(ctx, dbgen.SetAssessmentSchoolClassesParams{AssessmentID: row.ID, ClassIds: in.SchoolClasses}); err != nil {
+			return Assessment{}, fmt.Errorf("set the assignment's school classes: %w", err)
+		}
 	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
 	a.Questions = []Question{}
+	if in.IsPublished {
+		reached, err := q.CountAssessmentLearners(ctx, row.ID)
+		if err != nil {
+			return Assessment{}, fmt.Errorf("count the learners reached: %w", err)
+		}
+		if reached == 0 {
+			return Assessment{}, ErrNobodyReached
+		}
+		a.LearnersReached = &reached
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Assessment{}, fmt.Errorf("commit: %w", err)
+	}
 	return a, nil
 }
 

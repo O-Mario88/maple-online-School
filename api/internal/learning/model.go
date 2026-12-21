@@ -19,7 +19,8 @@ var (
 	ErrNotFound         = errors.New("not found")
 	ErrAlreadySubmitted = errors.New("already submitted")
 	ErrScoreTooHigh     = errors.New("score is above the assignment's maximum")
-	ErrNotYourClass     = errors.New("not one of the teacher's class spaces")
+	ErrNotYourClass     = errors.New("not one of the teacher's classes")
+	ErrNobodyReached    = errors.New("no learner is in the classes the work is set for")
 )
 
 // JSON shapes match the Django serializers so existing clients keep working.
@@ -53,6 +54,8 @@ type Assessment struct {
 	DueAt         *time.Time      `json:"due_at"`
 	BuilderConfig json.RawMessage `json:"builder_config,omitempty"`
 	Questions     []Question      `json:"questions"`
+	// LearnersReached is how many learners newly published work reaches, each counted once.
+	LearnersReached *int64 `json:"learners_reached,omitempty"`
 }
 
 type Submission struct {
@@ -94,6 +97,8 @@ type NewAssessment struct {
 	BuilderConfig json.RawMessage
 	// Spaces are the teacher's class spaces the work is set for (builder_config.class_ids).
 	Spaces []int64
+	// SchoolClasses are the teacher's school classes the work is set for (builder_config.school_class_ids).
+	SchoolClasses []int64
 }
 
 // ---- decimals ---------------------------------------------------------------

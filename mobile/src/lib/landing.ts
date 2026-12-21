@@ -52,7 +52,7 @@ const OPEN_TO_EVERYONE = new Set([
   'welcome', 'sign-in', 'sign-up', 'forgot-password', 'activate', 'reset-password',
   'courses', 'universities', 'explore', 'schools', 'p', 'pay', 'shorts', 'live', 'past-papers',
   'event', 'digest', 'verify', 'help', 'get-started', 'qr-sign-in', 'qr-login', 'consent',
-  'guardian-consent', 'claim-child', 'pricing', 'curriculums', 'teachers', 'about', 'terms', 'privacy',
+  'guardian-consent', 'claim-child', 'join', 'pricing', 'curriculums', 'teachers', 'about', 'terms', 'privacy',
 ]);
 
 /**

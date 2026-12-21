@@ -10,20 +10,26 @@ import (
 // RateLimit allows at most limit requests per window from one client IP.
 // It is in-memory, so each API instance counts separately.
 func RateLimit(limit int, window time.Duration) func(http.Handler) http.Handler {
+	return RateLimitBy(limit, window, clientIP)
+}
+
+// RateLimitBy is RateLimit counting requests by key, such as the signed-in person, so a school whose learners share
+// one connection isn't counted as one client.
+func RateLimitBy(limit int, window time.Duration, key func(*http.Request) string) func(http.Handler) http.Handler {
 	var (
 		mu      sync.Mutex
 		buckets = map[string]*bucket{}
 	)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ip := clientIP(r)
+			client := key(r)
 			now := time.Now()
 
 			mu.Lock()
-			b, ok := buckets[ip]
+			b, ok := buckets[client]
 			if !ok || now.After(b.resetAt) {
 				b = &bucket{resetAt: now.Add(window)}
-				buckets[ip] = b
+				buckets[client] = b
 			}
 			b.count++
 			over := b.count > limit

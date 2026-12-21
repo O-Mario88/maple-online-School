@@ -38,12 +38,40 @@ export interface AssignmentAttachment {
   readonly url?: string;
 }
 
+/** A class the teacher can set work for. A space and a school class can share an id, so `kind` is part of which it is. */
 export interface AssignableClass {
+  readonly kind: 'space' | 'school_class';
   readonly id: number;
   readonly title: string;
-  readonly subtitle: string;
-  readonly studentCount: number;
+  /** Its term, or a school class's level and school. */
+  readonly detail: string;
+  /** The learners work set for it reaches. */
+  readonly learnerIds: readonly number[];
 }
+
+export const classKey = (c: AssignableClass): string => `${c.kind}-${c.id}`;
+
+const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+export const studentsLabel = (n: number): string => counted(n, 'student', 'students');
+export const classesLabel = (n: number): string => counted(n, 'class', 'classes');
+
+export const classLine = (c: AssignableClass): string => [c.detail, studentsLabel(c.learnerIds.length)].filter(Boolean).join(' • ');
+
+/** How many learners the classes hold together: someone in two of them is one learner. */
+export function learnersReached(classes: readonly AssignableClass[]): number {
+  return new Set(classes.flatMap((c) => c.learnerIds)).size;
+}
+
+const STARTING_CLASSES = 2;
+
+/** The classes ticked when the builder opens: the first two with someone in them. */
+export function startingChoice(classes: readonly AssignableClass[]): AssignableClass[] {
+  return classes.filter((c) => c.learnerIds.length > 0).slice(0, STARTING_CLASSES);
+}
+
+export const publishedLine = (title: string, learners: number, classes: number): string =>
+  `Published “${title}” to ${studentsLabel(learners)} in ${classesLabel(classes)}.`;
 
 export interface CurriculumAlignmentRef {
   readonly country: string;
@@ -79,7 +107,10 @@ export interface AssignmentBuilderConfig {
   readonly allow_resubmit: boolean;
   readonly show_model_answer: boolean;
   readonly time_limit_minutes: number | null;
+  /** The teacher's class spaces the work is set for. */
   readonly class_ids: readonly number[];
+  /** The teacher's school classes the work is set for. */
+  readonly school_class_ids: readonly number[];
   readonly attachments: readonly AssignmentAttachment[];
   readonly rubric: readonly RubricRow[];
   readonly curriculum?: CurriculumAlignmentRef;
@@ -332,7 +363,7 @@ export function buildAssignmentPayload(input: {
   allowResubmit: boolean;
   showModelAnswer: boolean;
   timeLimitMinutes: number | null;
-  classIds: readonly number[];
+  classes: readonly AssignableClass[];
   attachments: readonly AssignmentAttachment[];
   rubric: readonly RubricRow[];
   curriculum?: CurriculumAlignmentRef;
@@ -347,6 +378,12 @@ export function buildAssignmentPayload(input: {
   const weight = totalRubricWeight(input.rubric);
   if (input.rubric.length > 0 && weight !== 100) {
     return { error: `Rubric weights currently total ${weight}%. Normalize or adjust them to 100%.` };
+  }
+  if (input.isPublished && input.classes.length === 0) {
+    return { error: 'Choose a class to publish to, or save this as a draft.' };
+  }
+  if (input.isPublished && learnersReached(input.classes) === 0) {
+    return { error: 'Nobody has joined these classes yet. Share the join code, choose another class, or save this as a draft.' };
   }
 
   return {
@@ -366,7 +403,8 @@ export function buildAssignmentPayload(input: {
         allow_resubmit: input.allowResubmit,
         show_model_answer: input.showModelAnswer,
         time_limit_minutes: input.timeLimitMinutes,
-        class_ids: [...input.classIds],
+        class_ids: input.classes.filter((c) => c.kind === 'space').map((c) => c.id),
+        school_class_ids: input.classes.filter((c) => c.kind === 'school_class').map((c) => c.id),
         attachments: [...input.attachments],
         rubric: [...input.rubric],
         ...(input.curriculum ? { curriculum: input.curriculum } : {}),

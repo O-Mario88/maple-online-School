@@ -33,13 +33,12 @@ const FORMS: readonly Form[] = [
     name: 'assignment',
     post: /^\/api\/v1\/assessments\/assessment\/$/,
     fill: async (page, marker) => {
-      await page.goto('/new-assignment');
+      await page.goto('/teach/assignments/new');
       await settle(page);
       await textbox(page, 'Title').fill(marker);
       await textbox(page, 'Instructions').fill('Questions 1 to 5 on page 12.');
       // A draft, so no learner is told about a test record.
-      await page.getByRole('switch', { name: 'Publish now' }).click();
-      return page.getByRole('button', { name: 'Save draft' });
+      return page.getByRole('button', { name: 'Save Draft' });
     },
     saved: async (token, marker) => (await everyPage<{ id: number; title: string }>(token, '/api/v1/assessments/assessment/')).filter((a) => a.title === marker).map((a) => a.id),
     remove: (ids) => void sql(`DELETE FROM assessments_assessment WHERE id = ANY(${idList(ids)})`),

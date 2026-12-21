@@ -762,6 +762,11 @@ func run() error {
 		}
 	}
 	fmt.Println("Brought the storefronts' figures forward, so each adds up to its design's.")
+	spaceLearners, err := fillClassSpaces(ctx, pool, exported)
+	if err != nil {
+		return fmt.Errorf("the class spaces' learners: %w", err)
+	}
+	fmt.Printf("Put %d learners in the design teacher's class spaces.\n", spaceLearners)
 	// After every page's people, which its counts take in.
 	growth, err := seedUsersGrowth(s, exported, *appRoot, time.Now())
 	if err != nil {

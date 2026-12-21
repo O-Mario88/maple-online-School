@@ -23516,6 +23516,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/assignment-classes/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The classes the teacher can set work for, and who would receive it
+         * @description The teacher's school classes in this workspace, then their class spaces that aren't archived. learner_ids are the learners work set for the class reaches now: those actively enrolled, or who joined the space. Counting each learner once over the classes chosen is how many people a piece of work reaches.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The classes, those with learners first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentClasses"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/class-spaces/{code}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The six digits a teacher shares, with or without the space between */
+                code: string;
+            };
+            cookie?: never;
+        };
+        /** The class space a join code opens, for a learner deciding whether to join */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The six digits a teacher shares, with or without the space between */
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class, its teacher and whether the learner is in it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JoinableClass"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Join a class space by its code
+         * @description For learners whose guardian isn't still to approve them. Joining twice changes nothing. 409 when the class is full. A code opens an active class only.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The six digits a teacher shares, with or without the space between */
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner is in the class */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JoinableClass"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class is full */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/class-spaces/": {
         parameters: {
             query?: never;
@@ -56063,8 +56193,39 @@ export interface components {
              */
             due_at: string | null;
             questions: components["schemas"]["Question"][];
+            /** @description On creating published work: how many learners it reaches, each counted once */
+            learners_reached?: number;
+        };
+        AssignmentClasses: {
+            results: components["schemas"]["AssignmentClass"][];
+        };
+        AssignmentClass: {
+            /**
+             * @description Which list of builder_config the id goes in: school_class_ids or class_ids
+             * @enum {string}
+             */
+            kind: "school_class" | "space";
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @description A school class's level and school, or a space's term */
+            detail: string;
+            learner_ids: number[];
+        };
+        JoinableClass: {
+            title: string;
+            grade_level: string;
+            subject: string;
+            term_title: string;
+            teacher: string;
+            joined: boolean;
+            full: boolean;
         };
         NewAssessment: {
+            /** @description How the work was built. class_ids are the teacher's class spaces and school_class_ids their school classes the work is set for. Published work must reach at least one learner through them. */
+            builder_config?: {
+                [key: string]: unknown;
+            };
             title: string;
             instructions: string;
             /**

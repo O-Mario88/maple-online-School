@@ -202,6 +202,12 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-014 · P0 · A teacher's published work can reach no learners while the builder says it reached 32
 
+> **Fixed 21 Dec 2026.** A space's learners are counted from the people who joined it and those enrolled in its class
+> (`class_space_learners`); the stored count is gone. The builder lists the teacher's school classes beside their
+> spaces and says how many different learners the work reaches. Publishing to nobody is refused; a draft is kept. Join
+> codes and links now work (`/join`). The older form at `/new-assignment`, which never asked for a class, opens the
+> builder instead.
+
 - **Workflow:** 8.4, assignment lifecycle. Role: the design teacher (user 2, class teacher at schools 1 and 2).
 - **Steps:** as the teacher, create and publish work through `POST /api/v1/assessments/assessment/` with `builder_config.class_ids: [1]`, the payload the assignment builder sends.
 - **Actual:**

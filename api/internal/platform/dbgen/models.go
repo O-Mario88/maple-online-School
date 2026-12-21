@@ -728,6 +728,11 @@ type ClassPhoto struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ClassSpaceLearner struct {
+	SpaceID   int64
+	StudentID int64
+}
+
 type ClassTopicGuide struct {
 	ClassID     int64
 	TopicID     int64
@@ -7345,7 +7350,6 @@ type TeacherClassSpace struct {
 	TermTitle          string
 	TermDates          string
 	Capacity           int32
-	StudentsCount      int32
 	JoinMethod         string
 	JoinCode           string
 	Status             string

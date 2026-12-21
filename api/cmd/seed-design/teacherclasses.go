@@ -144,15 +144,15 @@ func seedTeacherClassSpaces(ctx context.Context, pool *pgxpool.Pool, pages pages
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO teacher_class_spaces (
 					teacher_id, title, grade_level, subject, term_title, term_dates,
-					capacity, students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)
+					capacity, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at
+				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)
 				ON CONFLICT (join_code) DO UPDATE SET teacher_id = EXCLUDED.teacher_id, title = EXCLUDED.title,
 				    grade_level = EXCLUDED.grade_level, subject = EXCLUDED.subject, term_title = EXCLUDED.term_title,
-				    term_dates = EXCLUDED.term_dates, capacity = EXCLUDED.capacity, students_count = EXCLUDED.students_count,
+				    term_dates = EXCLUDED.term_dates, capacity = EXCLUDED.capacity,
 				    curriculum_coverage = EXCLUDED.curriculum_coverage, join_method = EXCLUDED.join_method,
 				    status = EXCLUDED.status, thumb_key = EXCLUDED.thumb_key
 			`, teacherID, sp.title, sp.grade, sp.subject, sp.termTitle, sp.termDates,
-				sp.capacity, sp.studentsCount, sp.coverage, sp.joinMethod, sp.joinCode, sp.status, sp.thumbKey, at); err != nil {
+				sp.capacity, sp.coverage, sp.joinMethod, sp.joinCode, sp.status, sp.thumbKey, at); err != nil {
 				return fmt.Errorf("seed class space %s: %w", sp.title, err)
 			}
 		}
@@ -162,4 +162,51 @@ func seedTeacherClassSpaces(ctx context.Context, pool *pgxpool.Pool, pages pages
 		return 0, err
 	}
 	return len(c.spaces), nil
+}
+
+// fillClassSpaces puts learners in the design teacher's class spaces, as many as the design shows in each, so its
+// counts are people who are there and work set for a space reaches them. They are learners the teacher already
+// teaches, those in a class of the space's subject first.
+func fillClassSpaces(ctx context.Context, pool *pgxpool.Pool, pages pagesExport) (int, error) {
+	var teacher struct {
+		ClassSpaces json.RawMessage `json:"classSpacesManager"`
+	}
+	if err := json.Unmarshal(pages.Pages["teacher"], &teacher); err != nil {
+		return 0, fmt.Errorf("read the sample teacher: %w", err)
+	}
+	c, err := teacherClassesFromExport(teacher.ClassSpaces)
+	if err != nil {
+		return 0, err
+	}
+	total := 0
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		for _, sp := range c.spaces {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO teacher_class_space_members (space_id, student_id, joined_at)
+				SELECT s.id, l.student_id, s.created_at
+				FROM teacher_class_spaces s
+				CROSS JOIN LATERAL (
+					SELECT e.student_id, bool_or(c.title ILIKE '%' || s.subject || '%') AS takes_subject
+					FROM classes_class c
+					JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
+					JOIN accounts_user u ON u.id = e.student_id AND u.is_active AND u.role = 'student'
+					WHERE c.teacher_id = s.teacher_id
+					GROUP BY e.student_id ORDER BY takes_subject DESC, e.student_id LIMIT $2) l
+				WHERE s.join_code = $1
+				ON CONFLICT DO NOTHING`, sp.joinCode, sp.studentsCount); err != nil {
+				return fmt.Errorf("fill class space %s: %w", sp.title, err)
+			}
+			var members int
+			if err := tx.QueryRow(ctx, `SELECT count(*) FROM class_space_learners l JOIN teacher_class_spaces s ON s.id = l.space_id
+				WHERE s.join_code = $1`, sp.joinCode).Scan(&members); err != nil {
+				return fmt.Errorf("count class space %s: %w", sp.title, err)
+			}
+			if members != sp.studentsCount {
+				return fmt.Errorf("class space %s holds %d learners, the design shows %d", sp.title, members, sp.studentsCount)
+			}
+			total += members
+		}
+		return nil
+	})
+	return total, err
 }

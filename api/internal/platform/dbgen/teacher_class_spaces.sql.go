@@ -21,7 +21,6 @@ INSERT INTO teacher_class_spaces (
     term_title,
     term_dates,
     capacity,
-    students_count,
     curriculum_coverage,
     join_method,
     join_code,
@@ -29,8 +28,9 @@ INSERT INTO teacher_class_spaces (
     thumb_key,
     personal
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity, students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = teacher_class_spaces.id)::int AS students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at
 `
 
 type CreateTeacherClassSpaceParams struct {
@@ -42,7 +42,6 @@ type CreateTeacherClassSpaceParams struct {
 	TermTitle          string
 	TermDates          string
 	Capacity           int32
-	StudentsCount      int32
 	CurriculumCoverage int32
 	JoinMethod         string
 	JoinCode           string
@@ -81,7 +80,6 @@ func (q *Queries) CreateTeacherClassSpace(ctx context.Context, arg CreateTeacher
 		arg.TermTitle,
 		arg.TermDates,
 		arg.Capacity,
-		arg.StudentsCount,
 		arg.CurriculumCoverage,
 		arg.JoinMethod,
 		arg.JoinCode,
@@ -157,10 +155,7 @@ SELECT
     s.term_title,
     s.term_dates,
     s.capacity,
-    GREATEST(
-        s.students_count,
-        (SELECT COUNT(*)::int FROM teacher_class_space_members m WHERE m.space_id = s.id)
-    )::int AS students_count,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = s.id)::int AS students_count,
     s.curriculum_coverage,
     s.join_method,
     s.join_code,
@@ -238,6 +233,132 @@ func (q *Queries) GetTeacherClassSpaceByID(ctx context.Context, arg GetTeacherCl
 	return i, err
 }
 
+const joinClassSpace = `-- name: JoinClassSpace :exec
+INSERT INTO teacher_class_space_members (space_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type JoinClassSpaceParams struct {
+	SpaceID   int64
+	StudentID int64
+}
+
+func (q *Queries) JoinClassSpace(ctx context.Context, arg JoinClassSpaceParams) error {
+	_, err := q.db.Exec(ctx, joinClassSpace, arg.SpaceID, arg.StudentID)
+	return err
+}
+
+const joinableClassSpace = `-- name: JoinableClassSpace :one
+SELECT s.id, s.title, s.grade_level, s.subject, s.term_title, s.capacity, u.full_name::text AS teacher,
+       EXISTS (SELECT 1 FROM class_space_learners l WHERE l.space_id = s.id AND l.student_id = $1)::boolean AS joined,
+       (SELECT count(*) FROM class_space_learners l WHERE l.space_id = s.id)::int AS learners
+FROM teacher_class_spaces s
+JOIN accounts_user u ON u.id = s.teacher_id AND u.is_active
+WHERE replace(s.join_code, ' ', '') = $2::text AND s.status = 'active'
+`
+
+type JoinableClassSpaceParams struct {
+	StudentID int64
+	Code      string
+}
+
+type JoinableClassSpaceRow struct {
+	ID         int64
+	Title      string
+	GradeLevel string
+	Subject    string
+	TermTitle  string
+	Capacity   int32
+	Teacher    string
+	Joined     bool
+	Learners   int32
+}
+
+// The active class space a join code opens, as one learner sees it.
+func (q *Queries) JoinableClassSpace(ctx context.Context, arg JoinableClassSpaceParams) (JoinableClassSpaceRow, error) {
+	row := q.db.QueryRow(ctx, joinableClassSpace, arg.StudentID, arg.Code)
+	var i JoinableClassSpaceRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.GradeLevel,
+		&i.Subject,
+		&i.TermTitle,
+		&i.Capacity,
+		&i.Teacher,
+		&i.Joined,
+		&i.Learners,
+	)
+	return i, err
+}
+
+const listAssignmentClasses = `-- name: ListAssignmentClasses :many
+SELECT x.kind, x.id, x.title, x.detail, x.learner_ids
+FROM (
+    SELECT 'space'::text AS kind, s.id, s.title, s.term_title AS detail, s.updated_at,
+           ARRAY(SELECT l.student_id FROM class_space_learners l WHERE l.space_id = s.id ORDER BY l.student_id)::bigint[] AS learner_ids
+    FROM teacher_class_spaces s
+    WHERE s.teacher_id = $1 AND s.status <> 'archived'
+      AND ($2::bigint = 0
+           OR (s.class_id IS NULL AND s.personal AND $2::bigint = -1)
+           OR (s.class_id IS NULL AND NOT s.personal AND $3::boolean)
+           OR EXISTS (SELECT 1 FROM classes_class wc
+                      WHERE wc.id = s.class_id AND wc.teacher_id = s.teacher_id
+                        AND wc.institution_id = $2::bigint))
+    UNION ALL
+    SELECT 'school_class', c.id, c.title::text, concat_ws(' · ', v.name, i.name), c.created_at,
+           ARRAY(SELECT DISTINCT e.student_id FROM classes_classenrollment e
+                 WHERE e.enrolled_class_id = c.id AND e.status = 'active' ORDER BY e.student_id)::bigint[]
+    FROM classes_class c
+    JOIN institutions_institution i ON i.id = c.institution_id
+    JOIN curriculum_classlevel v ON v.id = c.class_level_id
+    WHERE c.teacher_id = $1
+      AND ($2::bigint = 0 OR c.institution_id = $2::bigint)
+) x
+ORDER BY cardinality(x.learner_ids) = 0, x.kind = 'school_class', x.updated_at DESC, x.id DESC
+`
+
+type ListAssignmentClassesParams struct {
+	TeacherID       int64
+	WorkspaceSchool int64
+	ShowUnsorted    bool
+}
+
+type ListAssignmentClassesRow struct {
+	Kind       string
+	ID         int64
+	Title      string
+	Detail     string
+	LearnerIds []int64
+}
+
+// What the teacher can set work for in this workspace, with the learners it would reach: their class spaces that
+// aren't archived, then their school classes. Those with nobody in them come last.
+func (q *Queries) ListAssignmentClasses(ctx context.Context, arg ListAssignmentClassesParams) ([]ListAssignmentClassesRow, error) {
+	rows, err := q.db.Query(ctx, listAssignmentClasses, arg.TeacherID, arg.WorkspaceSchool, arg.ShowUnsorted)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAssignmentClassesRow{}
+	for rows.Next() {
+		var i ListAssignmentClassesRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.ID,
+			&i.Title,
+			&i.Detail,
+			&i.LearnerIds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTeacherClassSpaces = `-- name: ListTeacherClassSpaces :many
 
 SELECT
@@ -250,10 +371,7 @@ SELECT
     s.term_title,
     s.term_dates,
     s.capacity,
-    GREATEST(
-        s.students_count,
-        (SELECT COUNT(*)::int FROM teacher_class_space_members m WHERE m.space_id = s.id)
-    )::int AS students_count,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = s.id)::int AS students_count,
     s.curriculum_coverage,
     s.join_method,
     s.join_code,
@@ -340,6 +458,17 @@ func (q *Queries) ListTeacherClassSpaces(ctx context.Context, arg ListTeacherCla
 	return items, nil
 }
 
+const lockClassSpace = `-- name: LockClassSpace :one
+SELECT id FROM teacher_class_spaces WHERE id = $1 FOR UPDATE
+`
+
+// Holds the space while someone joins, so two learners can't both take its last place.
+func (q *Queries) LockClassSpace(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRow(ctx, lockClassSpace, id)
+	err := row.Scan(&id)
+	return id, err
+}
+
 const moveTeacherClassSpace = `-- name: MoveTeacherClassSpace :exec
 UPDATE teacher_class_spaces SET class_id = $3, personal = $4, updated_at = now()
 WHERE id = $1 AND teacher_id = $2
@@ -377,7 +506,8 @@ SET title = $3,
     status = $12,
     updated_at = now()
 WHERE id = $1 AND teacher_id = $2
-RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity, students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at
+RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, term_dates, capacity,
+    (SELECT COUNT(*) FROM class_space_learners l WHERE l.space_id = teacher_class_spaces.id)::int AS students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at
 `
 
 type UpdateTeacherClassSpaceParams struct {

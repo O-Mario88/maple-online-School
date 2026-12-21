@@ -476,8 +476,12 @@ func TestLearnersSeeOnlyWorkSetForTheirOwnClasses(t *testing.T) {
 		t.Fatalf("create: %d %v", code, set)
 	}
 	_, unset := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{
-		"title": "For nobody yet", "instructions": "x", "max_score": "10", "is_published": true,
+		"title": "For nobody yet", "instructions": "x", "max_score": "10", "is_published": false,
 	})
+	// Published work for no class can't be made any more, but older work like it exists.
+	if _, err := w.pool.Exec(context.Background(), `UPDATE assessments_assessment SET is_published = true WHERE id = $1`, idOf(unset)); err != nil {
+		t.Fatal(err)
+	}
 	detail := func(id int64) string { return fmt.Sprintf("%s%d/", assessmentsURL, id) }
 
 	// The learner in the class sees it and can hand it in; work set for no class reaches no learner.

@@ -30,19 +30,19 @@ import { ExerciseOverview } from '@/features/teacher/activities/ExerciseOverview
 import { useStaffExercises } from '@/features/teacher/activities/exercises-api';
 import { ProjectMarking } from '@/features/teacher/activities/ProjectMarking';
 import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
-import { useTeacherClassSpacesApi } from '@/features/teacher/class-spaces/class-spaces-api';
 import { useTeacherGradingApi } from '@/features/teacher/grading/grading-api';
 import {
   LiveTeacherGradingScreen,
   SampleTeacherGradingScreen,
 } from '@/features/teacher/grading/TeacherGradingScreen';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import type { Submitted } from '@/lib/api/use-submit';
 import { useMyAssignments } from '@/lib/learning/queries';
 import { useLibrary } from '@/lib/library/queries';
 import type { AssignmentBuilder } from '@/mock/teacher-assignment-new';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
-import { type AssessmentWithConfig, usePublishTeacherAssignment } from './assignment-builder-api';
+import { type AssessmentWithConfig, type SavedAssignment, useAssignmentClasses, usePublishTeacherAssignment } from './assignment-builder-api';
 import {
   type AssignableClass,
   type AssignmentAttachment,
@@ -51,6 +51,7 @@ import {
   curriculumAlignmentLabel,
   formatDueSummary,
   formatOptionByKey,
+  learnersReached,
   parseBuilderConfig,
   type RecentAssignmentItem,
 } from './assignment-builder-data';
@@ -58,6 +59,27 @@ import { type CreateAssignmentDraftSeed, CreateAssignmentModal } from './CreateA
 
 export type AssignmentsHubTab = 'assignments' | 'marking' | 'activities' | 'projects' | 'exercises';
 type StatusFilter = 'all' | 'published' | 'draft';
+
+const NO_CLASSES: readonly AssignableClass[] = [];
+
+/** How many learners the design's sample shows in each class it lists. */
+const SAMPLE_LEARNERS = [32, 28, 24] as const;
+const SAMPLE_ID_STEP = 100;
+
+/** A sample class: its line is "Term 3 • 32 students", and no sample learner is in two classes. */
+function sampleClass(c: AssignmentBuilder['classes'][number], i: number): AssignableClass {
+  const count = SAMPLE_LEARNERS[i] ?? SAMPLE_LEARNERS[SAMPLE_LEARNERS.length - 1];
+  return {
+    kind: 'space',
+    id: i + 1,
+    title: c.title,
+    detail: c.subtitle.split(' • ')[0],
+    learnerIds: Array.from({ length: count }, (_, n) => i * SAMPLE_ID_STEP + n + 1),
+  };
+}
+
+const classesFor = (classes: readonly AssignableClass[], payload: CreateAssignmentPayload) =>
+  classes.filter((c) => payload.builder_config.class_ids.includes(c.id));
 
 function toAssignmentItem(a: AssessmentWithConfig): RecentAssignmentItem {
   const cfg = parseBuilderConfig(a.builder_config);
@@ -103,7 +125,7 @@ export function LiveTeacherAssignmentsHubScreen({
 
   const assignmentsQuery = useMyAssignments();
   const gradingQuery = useTeacherGradingApi(resolvedAssignmentId);
-  const classesQuery = useTeacherClassSpacesApi();
+  const classesQuery = useAssignmentClasses();
   const libraryQuery = useLibrary('');
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
@@ -113,19 +135,6 @@ export function LiveTeacherAssignmentsHubScreen({
   const items = useMemo<RecentAssignmentItem[]>(
     () => ((assignmentsQuery.data ?? []) as AssessmentWithConfig[]).map(toAssignmentItem),
     [assignmentsQuery.data],
-  );
-
-  const classes = useMemo<AssignableClass[]>(
-    () =>
-      (classesQuery.data?.spaces ?? [])
-        .filter((sp) => sp.status !== 'archived')
-        .map((sp) => ({
-          id: sp.id,
-          title: sp.title,
-          subtitle: `${sp.term_title || 'Term 3'} • ${sp.students_count} students`,
-          studentCount: sp.students_count,
-        })),
-    [classesQuery.data],
   );
 
   const libraryItems = useMemo<AssignmentAttachment[]>(
@@ -152,14 +161,12 @@ export function LiveTeacherAssignmentsHubScreen({
       activitiesWaiting={activityWork.data?.length ?? 0}
       projectsWaiting={teams.data?.length ?? 0}
       exercisesCount={exercises.data?.length ?? 0}
-      classes={classes}
+      classes={classesQuery.data ?? NO_CLASSES}
       classesLoading={classesQuery.isPending && !classesQuery.data}
+      classesError={classesQuery.isError && !classesQuery.data ? classesQuery.error.message : null}
       libraryItems={libraryItems}
-      createBusy={publish.isPending}
-      onCreateAssignment={async (payload) => {
-        const saved = await publish.mutateAsync(payload);
-        return saved.id;
-      }}
+      createBusy={publish.busy}
+      onCreateAssignment={publish.submit}
       renderMarking={(assignmentId, onOpenCreate) => (
         <LiveTeacherGradingScreen
           embedded
@@ -186,16 +193,7 @@ export function SampleTeacherAssignmentsHubScreen({
   const resolvedInitialTab: AssignmentsHubTab =
     params.tab === 'marking' ? 'marking' : initialTab;
 
-  const classes = useMemo<AssignableClass[]>(
-    () =>
-      builder.classes.map((c, idx) => ({
-        id: idx + 1,
-        title: c.title,
-        subtitle: c.subtitle,
-        studentCount: idx === 0 ? 32 : idx === 1 ? 28 : 24,
-      })),
-    [builder.classes],
-  );
+  const classes = useMemo<AssignableClass[]>(() => builder.classes.map(sampleClass), [builder.classes]);
 
   const [items, setItems] = useState<RecentAssignmentItem[]>(() =>
     builder.assignments.map((a, idx) => ({
@@ -246,6 +244,7 @@ export function SampleTeacherAssignmentsHubScreen({
       exercisesCount={0}
       classes={classes}
       classesLoading={false}
+      classesError={null}
       libraryItems={libraryItems}
       createBusy={false}
       onCreateAssignment={async (payload) => {
@@ -264,7 +263,7 @@ export function SampleTeacherAssignmentsHubScreen({
           },
           ...prev,
         ]);
-        return id;
+        return { status: 'done', value: { id, learnersReached: payload.is_published ? learnersReached(classesFor(classes, payload)) : null } };
       }}
       renderMarking={(_assignmentId, onOpenCreate) => (
         <SampleTeacherGradingScreen g={grader} dueAt={graderDue} embedded onOpenCreate={onOpenCreate} />
@@ -288,9 +287,10 @@ interface HubProps {
   exercisesCount: number;
   classes: readonly AssignableClass[];
   classesLoading: boolean;
+  classesError: string | null;
   libraryItems: readonly AssignmentAttachment[];
   createBusy: boolean;
-  onCreateAssignment: (payload: CreateAssignmentPayload) => Promise<number>;
+  onCreateAssignment: (payload: CreateAssignmentPayload) => Promise<Submitted<SavedAssignment>>;
   renderMarking: (assignmentId: number | undefined, onOpenCreate: () => void) => React.ReactNode;
 }
 
@@ -309,6 +309,7 @@ function AssignmentsHubBoard({
   exercisesCount,
   classes,
   classesLoading,
+  classesError,
   libraryItems,
   createBusy,
   onCreateAssignment,
@@ -709,6 +710,7 @@ function AssignmentsHubBoard({
         seed={createSeed}
         classes={classes}
         classesLoading={classesLoading}
+        classesError={classesError}
         libraryItems={libraryItems}
         busy={createBusy}
         onClose={() => setCreateOpen(false)}
