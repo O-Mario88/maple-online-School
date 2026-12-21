@@ -21,6 +21,17 @@ export interface SampleGrades {
   readonly distinctions: number;
   readonly credits: number;
   readonly passes: number;
+  /** The cohort's mean grade as the school works it out from UNEB's grades 1 to 9, and the share who went on to A level. */
+  readonly meanGrade?: string;
+  readonly transitionPct?: number;
+}
+
+/** A file the school shares. The seeder makes the file itself: a page that names it, in a ZIP when the name says so. */
+export interface SampleResource {
+  readonly title: string;
+  readonly fileName: string;
+  readonly updatedAt: string;
+  readonly bytes: number;
 }
 
 export interface SampleProspectus {
@@ -41,13 +52,14 @@ export interface SampleProspectus {
   readonly clubs: readonly string[];
   /** In the order the school shows them. */
   readonly projects: readonly SampleProject[];
+  readonly resources: readonly SampleResource[];
 }
 
 const { irrigation, solar, jam } = photos.prospectus.projects;
-const { dormitory, library, dining } = photos.prospectus.campus;
+const { dormitory, library, dining, innovation, wellness, commons } = photos.prospectus.campus;
 
-const grades = (rows: readonly (readonly [number, number, number, number])[]): SampleGrades[] =>
-  rows.map(([candidates, distinctions, credits, passes]) => ({ candidates, distinctions, credits, passes }));
+const grades = (rows: readonly (readonly [number, number, number, number, string?, number?])[]): SampleGrades[] =>
+  rows.map(([candidates, distinctions, credits, passes, meanGrade, transitionPct]) => ({ candidates, distinctions, credits, passes, ...(meanGrade ? { meanGrade, transitionPct } : {}) }));
 
 export const schoolProspectus: Readonly<Record<'lakeview' | 'greenhill' | 'kigezi', SampleProspectus>> = {
   lakeview: {
@@ -58,11 +70,20 @@ export const schoolProspectus: Readonly<Record<'lakeview' | 'greenhill' | 'kigez
     learnersBefore: 1161,
     teachersBefore: 83,
     learningResources: 3612,
-    grades: grades([[392, 82, 180, 75], [416, 100, 200, 66], [438, 123, 219, 57], [452, 144, 235, 46], [476, 171, 243, 52]]),
+    grades: grades([
+      [392, 82, 180, 75, 'C5 (4.9)', 82.4],
+      [416, 100, 200, 66, 'C5 (4.7)', 84.6],
+      [438, 123, 219, 57, 'C4 (4.3)', 87.9],
+      [452, 144, 235, 46, 'C4 (4.0)', 91.2],
+      [476, 171, 243, 52, 'C4 (3.7)', 94.5],
+    ]),
     campus: [
       { title: 'Boarding & Accommodation', photo: dormitory },
       { title: 'Library & Study Spaces', photo: library },
       { title: 'Dining & Student Welfare', photo: dining },
+      { title: 'Innovation Lab', photo: innovation },
+      { title: 'Counselling & Wellness', photo: wellness },
+      { title: 'Student Commons', photo: commons },
     ],
     fees: {
       year: 2027,
@@ -80,6 +101,12 @@ export const schoolProspectus: Readonly<Record<'lakeview' | 'greenhill' | 'kigez
       { title: 'Smart Irrigation for School Gardens', area: 'Agriculture', classLabel: 'Senior 3', photo: irrigation },
       { title: 'Solar Power for Boarding Houses', area: 'Physics', classLabel: 'Senior 4', photo: solar },
       { title: 'Value Addition: Pineapple Jam', area: 'Entrepreneurship', classLabel: 'Senior 2', photo: jam },
+    ],
+    resources: [
+      { title: 'School Prospectus', fileName: 'Lakeview prospectus 2027.pdf', updatedAt: '2026-12-10T06:30:00Z', bytes: 921 },
+      { title: 'Academic Calendar 2027', fileName: 'Academic calendar 2027.pdf', updatedAt: '2026-12-05T07:00:00Z', bytes: 926 },
+      { title: 'Subject Course Guides', fileName: 'Subject course guides.zip', updatedAt: '2026-12-03T09:15:00Z', bytes: 621 },
+      { title: 'Parent & Student Handbook', fileName: 'Parent and student handbook.pdf', updatedAt: '2026-11-28T08:45:00Z', bytes: 929 },
     ],
   },
   greenhill: {
@@ -105,6 +132,7 @@ export const schoolProspectus: Readonly<Record<'lakeview' | 'greenhill' | 'kigez
       { title: 'Green Campus', area: 'Geography', classLabel: 'Senior 2' },
       { title: 'Community Health Outreach', area: 'Biology', classLabel: 'Senior 3' },
     ],
+    resources: [],
   },
   kigezi: {
     tagline: 'A Boarding School in the Kigezi Hills',
@@ -129,5 +157,6 @@ export const schoolProspectus: Readonly<Record<'lakeview' | 'greenhill' | 'kigez
       { title: 'Plastic Recycling', area: 'Chemistry', classLabel: 'Senior 2' },
       { title: 'Digital Heritage Archive', area: 'History', classLabel: 'Senior 4' },
     ],
+    resources: [],
   },
 };

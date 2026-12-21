@@ -270,3 +270,55 @@ func TestResultsAndPhotosWaitForMaple(t *testing.T) {
 		t.Error("an unchecked result or photo already shows")
 	}
 }
+
+func TestAYearsResultsCarryTheCohortAndTheirEvidence(t *testing.T) {
+	s := setup(t)
+	listed(t, s)
+	upload := func(kind string) string {
+		return scalar[string](t, s.World, `INSERT INTO media_files (owner_id, content_type, size_bytes, sha256, storage_key)
+			VALUES ($1, $2, 10, 'x', 'test/'||gen_random_uuid()) RETURNING id::text`, s.head, kind)
+	}
+	pdf, zip := upload("application/pdf"), upload("application/zip")
+	t.Cleanup(func() {
+		_, _ = s.Pool.Exec(context.Background(), `DELETE FROM network_result_submissions WHERE school_id = $1`, s.school)
+		_, _ = s.Pool.Exec(context.Background(), `DELETE FROM media_files WHERE id = ANY($1::uuid[])`, []string{pdf, zip})
+	})
+	body := func(change map[string]any) map[string]any {
+		b := map[string]any{"exam": "UCE", "year": 2024, "source": "UNEB UCE 2024 results", "media": pdf, "evidence_name": "UCE_2024.pdf",
+			"candidates": 452, "distinctions": 144, "credits": 235, "passes": 46, "mean_grade": "C4 (4.0)", "transition_pct": 91.5}
+		for k, v := range change {
+			b[k] = v
+		}
+		return b
+	}
+	for name, change := range map[string]map[string]any{
+		"more grades than candidates":       {"passes": 200},
+		"grades without their candidates":   {"candidates": nil},
+		"a pass rate the grades don't make": {"pass_rate": 50},
+		"over 100% going on":                {"transition_pct": 130},
+		"a ZIP as evidence":                 {"media": zip},
+		"neither a rate nor grades":         {"candidates": nil, "distinctions": nil, "credits": nil, "passes": nil},
+	} {
+		if code, out := s.Call(s.head, http.MethodPost, path(s.school, "results/"), body(change)); code != http.StatusBadRequest {
+			t.Errorf("%s: %d %v", name, code, out)
+		}
+	}
+	// Another board has no O-level bands: its candidates come with the pass rate alone.
+	if code, out := s.Call(s.head, http.MethodPost, path(s.school, "results/"),
+		body(map[string]any{"exam": "UACE", "distinctions": nil, "credits": nil, "passes": nil, "pass_rate": 96})); code != http.StatusCreated {
+		t.Errorf("candidates with a pass rate: %d %v", code, out)
+	}
+	for range 2 {
+		if code, out := s.Call(s.head, http.MethodPost, path(s.school, "results/"), body(nil)); code != http.StatusCreated {
+			t.Fatalf("a year with a PDF: %d %v", code, out)
+		}
+	}
+	if n := scalar[int](t, s.World, `SELECT count(*) FROM network_result_submissions WHERE school_id = $1 AND exam = 'UCE' AND decision IS NULL`, s.school); n != 1 {
+		t.Errorf("sent twice, Maple has one to check, the latest: %d", n)
+	}
+	got := scalar[string](t, s.World, `SELECT concat_ws('|', pass_rate, candidates, mean_grade, transition_pct, evidence_name) FROM network_result_submissions
+		WHERE school_id = $1 AND exam = 'UCE' AND decision IS NULL`, s.school)
+	if got != "94|452|C4 (4.0)|91.5|UCE_2024.pdf" {
+		t.Errorf("the year, its rate worked out from its grades: %s", got)
+	}
+}

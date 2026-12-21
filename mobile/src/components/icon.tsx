@@ -12,6 +12,14 @@ import ChartPieGlyph from 'lucide-react-native/icons/chart-pie';
 import MessageCircleGlyph from 'lucide-react-native/icons/message-circle';
 import Share2Glyph from 'lucide-react-native/icons/share-2';
 import TriangleGlyph from 'lucide-react-native/icons/triangle';
+import BotGlyph from 'lucide-react-native/icons/bot';
+import ChessKnightGlyph from 'lucide-react-native/icons/chess-knight';
+import MedalGlyph from 'lucide-react-native/icons/medal';
+import EighthNotesGlyph from 'lucide-react-native/icons/eighth-notes';
+import PaletteGlyph from 'lucide-react-native/icons/palette';
+import RugbyBallGlyph from 'lucide-react-native/icons/rugby-ball';
+import VolleyballGlyph from 'lucide-react-native/icons/volleyball';
+import WavesGlyph from 'lucide-react-native/icons/waves-horizontal';
 import AtomGlyph from 'lucide-react-native/icons/atom';
 import AudioLinesGlyph from 'lucide-react-native/icons/audio-lines';
 import AwardGlyph from 'lucide-react-native/icons/award';
@@ -349,6 +357,14 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   external: { glyph: ExternalLinkGlyph },
   ban: { glyph: BanGlyph },
   chatBubble: { glyph: MessageCircleGlyph },
+  ball: { glyph: VolleyballGlyph },
+  rugby: { glyph: RugbyBallGlyph },
+  medal: { glyph: MedalGlyph },
+  swim: { glyph: WavesGlyph },
+  knight: { glyph: ChessKnightGlyph },
+  robot: { glyph: BotGlyph },
+  music: { glyph: EighthNotesGlyph },
+  palette: { glyph: PaletteGlyph },
 };
 
 interface IconProps {

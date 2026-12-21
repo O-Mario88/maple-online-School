@@ -348,6 +348,9 @@ export const photos = {
       dormitory: require('@/assets/images/mock/prospectus-dormitory.jpg') as Photo,
       library: require('@/assets/images/mock/prospectus-library.jpg') as Photo,
       dining: require('@/assets/images/mock/prospectus-dining.jpg') as Photo,
+      innovation: require('@/assets/images/mock/prospectus-innovation.jpg') as Photo,
+      wellness: require('@/assets/images/mock/prospectus-wellness.jpg') as Photo,
+      commons: require('@/assets/images/mock/prospectus-commons.jpg') as Photo,
     },
     projects: {
       irrigation: require('@/assets/images/mock/prospectus-irrigation.jpg') as Photo,

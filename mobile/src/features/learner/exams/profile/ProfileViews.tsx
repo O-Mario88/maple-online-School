@@ -18,7 +18,7 @@ import type { IconName } from '@/lib/icons';
 
 import { Crumbs, Frame } from '../centres/CentresFrame';
 import type { Pic } from '../examHome';
-import type { ProfilePage, ProfilePicture, ProfileStat } from './profile';
+import type { ProfileFile, ProfilePage, ProfilePicture, ProfileStat } from './profile';
 import { ResultsPanel } from './ResultsPanel';
 
 /** What the real page does when a control is pressed; the design build leaves them out. */
@@ -29,6 +29,7 @@ export interface ProfileLive {
   onSave?: (on: boolean) => void;
   onAdmission?: () => void;
   onApplication?: () => void;
+  onFile?: (f: ProfileFile) => void;
   registering?: boolean;
   saving?: boolean;
   /** Why the learner can't register through this school now, or empty. */
@@ -41,7 +42,7 @@ interface Props {
   live?: ProfileLive;
 }
 
-type More = 'projects' | 'teams' | 'gallery';
+type More = 'projects' | 'teams' | 'gallery' | 'files';
 type OnMore = (more: More) => void;
 
 /** From this width the three buttons fit side by side. */
@@ -135,13 +136,17 @@ function Hero({ page, phone }: { page: ProfilePage; phone?: boolean }) {
   );
 }
 
-function Stat({ stat }: { stat: ProfileStat }) {
+/** A figure about the school; the learning resources open the files it shares, when there are any. */
+function Stat({ stat, onOpen }: { stat: ProfileStat; onOpen?: () => void }) {
   const { change } = stat;
-  return (
-    <View style={s.stat}>
+  const body = (
+    <>
       <Icon name={stat.icon} size={32} color={L.ink} />
       <View style={s.shrink}>
-        <Text style={s.small}>{stat.label}</Text>
+        <View style={s.tight}>
+          <Text style={s.small}>{stat.label}</Text>
+          {onOpen ? <Icon name="chevronRight" size={16} color={Maple.blueText} /> : null}
+        </View>
         <Text style={change || stat.note ? s.figure : s.body}>{stat.value}</Text>
         {change ? (
           <View style={s.tight}>
@@ -151,7 +156,13 @@ function Stat({ stat }: { stat: ProfileStat }) {
         ) : null}
         {stat.note ? <Text style={s.meta}>{stat.note}</Text> : null}
       </View>
-    </View>
+    </>
+  );
+  if (!onOpen) return <View style={s.stat}>{body}</View>;
+  return (
+    <Tap label={`${stat.label}: open the school’s files`} onPress={onOpen} style={s.stat} hoverStyle={s.hover}>
+      {body}
+    </Tap>
   );
 }
 
@@ -168,11 +179,11 @@ function Ticks({ items }: { items: readonly string[] }) {
   );
 }
 
-function Numbers({ page, phone }: { page: ProfilePage; phone?: boolean }) {
+function Numbers({ page, phone, onMore }: { page: ProfilePage; phone?: boolean; onMore: OnMore }) {
   return (
     <View style={[s.panel, s.numbers, phone && s.numbersPhone]}>
       {page.stats.map((x) => (
-        <Stat key={x.key} stat={x} />
+        <Stat key={x.key} stat={x} onOpen={x.key === 'resources' && page.files.length ? () => onMore('files') : undefined} />
       ))}
       <Ticks items={page.ticks} />
     </View>
@@ -309,11 +320,26 @@ function Results({ page, fill }: { page: ProfilePage; fill?: boolean }) {
   );
 }
 
-const MORE_TITLE: Record<More, string> = { projects: 'CBC Projects', teams: 'Teams and clubs', gallery: 'Campus Life' };
+const MORE_TITLE: Record<More, string> = { projects: 'CBC Projects', teams: 'Teams and clubs', gallery: 'Campus Life', files: 'School files' };
 
 /** All of a card's items, in a sheet over the page. */
-function MoreSheet({ page, more, onClose }: { page: ProfilePage; more?: More; onClose: () => void }) {
+function MoreSheet({ page, more, onFile, onClose }: { page: ProfilePage; more?: More; onFile?: (f: ProfileFile) => void; onClose: () => void }) {
   if (!more) return null;
+  if (more === 'files')
+    return (
+      <Sheet visible title={MORE_TITLE.files} onClose={onClose}>
+        {page.files.map((f) => (
+          <Tap key={f.title} label={`Open ${f.title}`} onPress={() => onFile?.(f)} style={s.file} hoverStyle={s.hover}>
+            <Icon name="doc" size={22} color={L.ink} />
+            <View style={s.grow}>
+              <Text style={s.caption}>{f.title}</Text>
+              <Text style={s.meta}>{f.note}</Text>
+            </View>
+            <Icon name="download" size={20} color={Maple.blueText} />
+          </Tap>
+        ))}
+      </Sheet>
+    );
   const pictures = more === 'gallery' ? page.campus : page.projects;
   return (
     <Sheet visible title={MORE_TITLE[more]} onClose={onClose}>
@@ -337,40 +363,51 @@ function MoreSheet({ page, more, onClose }: { page: ProfilePage; more?: More; on
   );
 }
 
-export function ProfileDesk({ page, live }: Props) {
+/** The profile under its heading, as the learner's page and the school's own preview show it. */
+export function ProfileBody({ page, live, phone }: Props & { phone?: boolean }) {
   const [more, setMore] = useState<More>();
+  return (
+    <>
+      <Hero page={page} phone={phone} />
+      <Numbers page={page} phone={phone} onMore={setMore} />
+      {phone ? (
+        <>
+          <Results page={page} />
+          <Life page={page} onMore={setMore} />
+          <Fees fees={page.fees} />
+        </>
+      ) : (
+        <View style={s.columns}>
+          <View style={s.wide}>
+            <Results page={page} fill />
+          </View>
+          <View style={s.middle}>
+            <Life page={page} onMore={setMore} />
+          </View>
+          <View style={s.side}>
+            <Fees fees={page.fees} fill />
+          </View>
+        </View>
+      )}
+      <MoreSheet page={page} more={more} onFile={live?.onFile} onClose={() => setMore(undefined)} />
+    </>
+  );
+}
+
+export function ProfileDesk({ page, live }: Props) {
   return (
     <Frame>
       <Head page={page} live={live} />
-      <Hero page={page} />
-      <Numbers page={page} />
-      <View style={s.columns}>
-        <View style={s.wide}>
-          <Results page={page} fill />
-        </View>
-        <View style={s.middle}>
-          <Life page={page} onMore={setMore} />
-        </View>
-        <View style={s.side}>
-          <Fees fees={page.fees} fill />
-        </View>
-      </View>
-      <MoreSheet page={page} more={more} onClose={() => setMore(undefined)} />
+      <ProfileBody page={page} live={live} />
     </Frame>
   );
 }
 
 export function ProfilePhone({ page, live }: Props) {
-  const [more, setMore] = useState<More>();
   return (
     <Frame phone>
       <Head page={page} live={live} phone />
-      <Hero page={page} phone />
-      <Numbers page={page} phone />
-      <Results page={page} />
-      <Life page={page} onMore={setMore} />
-      <Fees fees={page.fees} />
-      <MoreSheet page={page} more={more} onClose={() => setMore(undefined)} />
+      <ProfileBody page={page} live={live} phone />
     </Frame>
   );
 }
@@ -439,4 +476,5 @@ const s = StyleSheet.create({
   noteGood: { backgroundColor: Maple.successSoft },
   goodTitle: { ...TypeScale.label, fontWeight: '700', color: Maple.successText },
   sheetItem: { gap: Space.xs },
+  file: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 52, borderBottomWidth: 1, borderBottomColor: Maple.border },
 });

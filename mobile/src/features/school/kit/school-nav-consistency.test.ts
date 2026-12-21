@@ -24,7 +24,7 @@ const REDIRECT_ONLY_ROUTES = new Set(['/admin/accounting', '/admin/community']);
  * Built pages the school menu doesn't list yet: Edwin approves each visible menu change first
  * (docs/navigation-standard.md). A page leaves this set when its menu item is approved.
  */
-const AWAITING_MENU_APPROVAL = new Set(['/admin/exam-applications', '/admin/exam-centre', '/admin/exam-visits']);
+const AWAITING_MENU_APPROVAL = new Set(['/admin/exam-applications', '/admin/exam-centre', '/admin/exam-visits', '/admin/school-prospectus']);
 
 const ALL_SCHOOL_PAGES = [
   '/',

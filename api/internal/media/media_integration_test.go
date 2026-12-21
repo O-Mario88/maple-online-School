@@ -155,3 +155,25 @@ func TestVoiceNotesAndPDFsAreAcceptedOnlyWhenAskedFor(t *testing.T) {
 		t.Errorf("a PDF can't be your photo: %d", code)
 	}
 }
+
+// A school shares a prospectus or a bundle of guides: a PDF or a ZIP, up to 25 MB, and only when asked for.
+func TestAResourceIsAPDFOrAZipLargerThanAPicture(t *testing.T) {
+	w := newWorld(t)
+	owner := w.Person("teacher", "", 0)
+	zip := append([]byte("PK\x03\x04"), make([]byte, 6<<20)...)
+	pdf := append([]byte("%PDF-1.4\n"), make([]byte, 6<<20)...)
+	for want, file := range map[string][]byte{"application/zip": zip, "application/pdf": pdf} {
+		if code, body := uploadAs(w, owner, "resource", file); code != http.StatusCreated || field(body, "content_type") != want {
+			t.Errorf("a 6 MB resource (%s): %d %s", want, code, body)
+		}
+	}
+	if code, _ := uploadAs(w, owner, "resource", pngBytes(t)); code != http.StatusUnsupportedMediaType {
+		t.Errorf("a picture isn't a resource: %d", code)
+	}
+	if code, _ := uploadAs(w, owner, "document", zip); code != http.StatusRequestEntityTooLarge {
+		t.Errorf("a document keeps its own limit: %d", code)
+	}
+	if code, body := uploadAs(w, owner, "resource", append(pdf, make([]byte, 20<<20)...)); code != http.StatusRequestEntityTooLarge || !strings.Contains(body, "25 MB") {
+		t.Errorf("over 25 MB is refused, saying the limit: %d %s", code, body)
+	}
+}

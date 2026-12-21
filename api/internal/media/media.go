@@ -26,8 +26,10 @@ import (
 
 const (
 	prefix = "/api/v1/media/"
-	// maxBytes is the largest image accepted: 5 MB (the database checks it too).
+	// maxBytes is the largest image, voice note or document accepted: 5 MB (the database checks it too).
 	maxBytes = 5 << 20
+	// maxResourceBytes is the largest file a school shares on its prospectus: 25 MB.
+	maxResourceBytes = 25 << 20
 	// formOverhead allows for a form upload's boundaries and headers around the image.
 	formOverhead = 64 << 10
 	cacheControl = "private, max-age=3600"
@@ -42,14 +44,16 @@ var voices = map[string]string{"video/mp4": "audio/mp4", "audio/mp4": "audio/mp4
 	"audio/webm": "audio/webm", "application/ogg": "audio/ogg", "audio/ogg": "audio/ogg", "audio/mpeg": "audio/mpeg"}
 
 // kinds says what each upload kind accepts and how to word a refusal. An upload is an image unless it asks
-// to be a voice note or a document (a PDF, or a picture of a page).
+// to be a voice note, a document (a PDF, or a picture of a page) or a resource a school shares (a PDF or a ZIP).
 var kinds = map[string]struct {
 	accept func(sniffed string) (string, bool)
 	refuse string
+	max    int64
 }{
-	"image":    {func(t string) (string, bool) { return t, allowed[t] }, "Upload a JPEG, PNG or WebP image."},
-	"voice":    {func(t string) (string, bool) { v, ok := voices[t]; return v, ok }, "Record a voice note (MP4, WebM, Ogg or MP3 audio)."},
-	"document": {func(t string) (string, bool) { return t, t == "application/pdf" || allowed[t] }, "Upload a PDF or a JPEG, PNG or WebP image."},
+	"image":    {func(t string) (string, bool) { return t, allowed[t] }, "Upload a JPEG, PNG or WebP image.", maxBytes},
+	"voice":    {func(t string) (string, bool) { v, ok := voices[t]; return v, ok }, "Record a voice note (MP4, WebM, Ogg or MP3 audio).", maxBytes},
+	"document": {func(t string) (string, bool) { return t, t == "application/pdf" || allowed[t] }, "Upload a PDF or a JPEG, PNG or WebP image.", maxBytes},
+	"resource": {func(t string) (string, bool) { return t, t == "application/pdf" || t == "application/zip" }, "Upload a PDF or a ZIP file.", maxResourceBytes},
 }
 
 // File is a stored image.
@@ -141,9 +145,9 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Get(prefix+"{id}/", h.serve)
 }
 
-// readImage takes the upload from a raw body or a phone's form upload (field "file"), at most maxBytes.
-func readImage(w http.ResponseWriter, r *http.Request) ([]byte, int) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+formOverhead)
+// readUpload takes the upload from a raw body or a phone's form upload (field "file"), at most limit bytes.
+func readUpload(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, int) {
+	r.Body = http.MaxBytesReader(w, r.Body, limit+formOverhead)
 	var src io.Reader = r.Body
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 		if err := r.ParseMultipartForm(maxBytes); err != nil {
@@ -156,9 +160,9 @@ func readImage(w http.ResponseWriter, r *http.Request) ([]byte, int) {
 		defer f.Close()
 		src = f
 	}
-	data, err := io.ReadAll(io.LimitReader(src, maxBytes+1))
+	data, err := io.ReadAll(io.LimitReader(src, limit+1))
 	var tooBig *http.MaxBytesError
-	if errors.As(err, &tooBig) || len(data) > maxBytes {
+	if errors.As(err, &tooBig) || int64(len(data)) > limit {
 		return nil, http.StatusRequestEntityTooLarge
 	}
 	if err != nil || len(data) == 0 {
@@ -168,22 +172,22 @@ func readImage(w http.ResponseWriter, r *http.Request) ([]byte, int) {
 }
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
-	data, problem := readImage(w, r)
-	switch problem {
-	case http.StatusRequestEntityTooLarge:
-		httpx.WriteError(w, problem, "too_large", "Uploads can be up to 5 MB.")
-		return
-	case http.StatusBadRequest:
-		httpx.WriteError(w, problem, "invalid", "Send one image, as the body or a form's \"file\".")
-		return
-	}
 	as := r.URL.Query().Get("kind")
 	if as == "" {
 		as = "image"
 	}
 	rule, known := kinds[as]
 	if !known {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "An upload is an image, a voice note or a document.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "An upload is an image, a voice note, a document or a resource.")
+		return
+	}
+	data, problem := readUpload(w, r, rule.max)
+	switch problem {
+	case http.StatusRequestEntityTooLarge:
+		httpx.WriteError(w, problem, "too_large", fmt.Sprintf("Uploads can be up to %d MB.", rule.max>>20))
+		return
+	case http.StatusBadRequest:
+		httpx.WriteError(w, problem, "invalid", "Send one image, as the body or a form's \"file\".")
 		return
 	}
 	kind, ok := rule.accept(http.DetectContentType(data))

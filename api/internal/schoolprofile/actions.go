@@ -16,6 +16,9 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 )
 
+// pictures are the image types Maple stores.
+var pictures = []string{"image/jpeg", "image/png", "image/webp"}
+
 // kampala is the time zone the school's year and dates are read in.
 var kampala = time.FixedZone("EAT", 3*60*60)
 
@@ -136,53 +139,18 @@ func writeListing(ctx context.Context, tx pgx.Tx, school int64, l listing) error
 	return nil
 }
 
-// ownPicture checks that the picture was uploaded by the person sending it, as an image.
-func ownPicture(ctx context.Context, tx pgx.Tx, media string, user int64) error {
+// ownFile checks that the file was uploaded by the person sending it, as one of kinds.
+func ownFile(ctx context.Context, tx pgx.Tx, media string, user int64, kinds []string) error {
 	var ok bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM media_files WHERE id::text = $1 AND owner_id = $2
-		AND content_type LIKE 'image/%')`, media, user).Scan(&ok)
+		AND content_type = ANY($3))`, media, user, kinds).Scan(&ok)
 	if err != nil {
-		return fmt.Errorf("the picture: %w", err)
+		return fmt.Errorf("the file: %w", err)
 	}
 	if !ok {
-		return invalid("Upload the picture first, then send it.")
+		return invalid("Upload the file first, then send it.")
 	}
 	return nil
-}
-
-type resultsBody struct {
-	Exam     string `json:"exam"`
-	Year     int    `json:"year"`
-	PassRate int    `json:"pass_rate"`
-	Source   string `json:"source"`
-	Media    string `json:"media"`
-}
-
-// submitResults sends exam results, with a picture of the official results, for Maple to check.
-func (h *Handler) submitResults(w http.ResponseWriter, r *http.Request) {
-	var b resultsBody
-	if err := httpx.DecodeJSON(r, &b); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the exam, year, pass rate, source and a picture of the results.")
-		return
-	}
-	b.Exam, b.Source = strings.TrimSpace(b.Exam), strings.TrimSpace(b.Source)
-	thisYear := time.Now().In(kampala).Year()
-	switch {
-	case b.Exam == "" || len(b.Exam) > 40:
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Name the exam, such as UCE.")
-		return
-	case b.Year < firstYear || b.Year > thisYear:
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Give a year between %d and %d.", firstYear, thisYear))
-		return
-	case b.PassRate < 0 || b.PassRate > 100:
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give the pass rate as a percentage from 0 to 100.")
-		return
-	case b.Source == "" || len(b.Source) > shortText:
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say where the results come from, such as UNEB UCE 2026 results.")
-		return
-	}
-	h.submit(w, r, b.Media, `INSERT INTO network_result_submissions (school_id, exam, year, pass_rate, source, evidence, submitted_by)
-		VALUES ($1, $3, $4, $5, $6, $2::uuid, $7)`, b.Exam, b.Year, b.PassRate, b.Source)
 }
 
 // submitPhoto sends a gallery photo for Maple to approve.
@@ -194,22 +162,24 @@ func (h *Handler) submitPhoto(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the uploaded photo.")
 		return
 	}
-	h.submit(w, r, b.Media, `INSERT INTO network_photo_submissions (school_id, photo, submitted_by) VALUES ($1, $2::uuid, $3)`)
+	h.submit(w, r, b.Media, pictures, func(ctx context.Context, tx pgx.Tx, school, user int64) error {
+		_, err := tx.Exec(ctx, `INSERT INTO network_photo_submissions (school_id, photo, submitted_by) VALUES ($1, $2::uuid, $3)`, school, b.Media, user)
+		return err
+	})
 }
 
-// submit stores a submission for Maple: insert gets the school, the picture, then extra, then the sender.
-func (h *Handler) submit(w http.ResponseWriter, r *http.Request, media, insert string, extra ...any) {
+// submit stores a submission for Maple with its file, which must be one of kinds.
+func (h *Handler) submit(w http.ResponseWriter, r *http.Request, media string, kinds []string, store func(ctx context.Context, tx pgx.Tx, school, user int64) error) {
 	school, ok := h.school(w, r)
 	if !ok {
 		return
 	}
 	user := identity.UserFrom(r.Context()).ID
 	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
-		if err := ownPicture(r.Context(), tx, media, user); err != nil {
+		if err := ownFile(r.Context(), tx, media, user, kinds); err != nil {
 			return err
 		}
-		args := append(append([]any{school, media}, extra...), user)
-		if _, err := tx.Exec(r.Context(), insert, args...); err != nil {
+		if err := store(r.Context(), tx, school, user); err != nil {
 			return fmt.Errorf("the submission: %w", err)
 		}
 		return nil

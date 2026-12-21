@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -226,16 +227,19 @@ func storeCentreFiles(s *seeder, tx pgx.Tx, x sampleCentreSetup, school, officer
 }
 
 func centreFilePDF(label string, x sampleCentreSetup) []byte {
+	return samplePagePDF(label,
+		fmt.Sprintf("%s (%s)", x.Centre.Name, x.Centre.CentreNumber),
+		fmt.Sprintf("%s %d: %d rooms of %d candidates", x.Exam, x.Year, x.Offer.Rooms, x.Offer.RoomCapacity))
+}
+
+// samplePagePDF is a one-page document with a title and a few lines, which says it is a sample.
+func samplePagePDF(title string, lines ...string) []byte {
 	p := pdfdoc.New()
-	p.Text(pdfdoc.MarginX, label, true, 18)
+	p.Text(pdfdoc.MarginX, title, true, 18)
 	p.Next(24)
 	p.Rule()
 	p.Next(16)
-	for _, line := range []string{
-		fmt.Sprintf("%s (%s)", x.Centre.Name, x.Centre.CentreNumber),
-		fmt.Sprintf("%s %d: %d rooms of %d candidates", x.Exam, x.Year, x.Offer.Rooms, x.Offer.RoomCapacity),
-		"Sample document of Maple's design database.",
-	} {
+	for _, line := range append(slices.Clone(lines), "Sample document of Maple's design database.") {
 		p.Text(pdfdoc.MarginX, line, false, 11)
 		p.Next(18)
 	}

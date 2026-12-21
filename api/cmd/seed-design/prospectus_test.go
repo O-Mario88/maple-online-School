@@ -1,6 +1,8 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"testing"
 )
@@ -31,5 +33,27 @@ func TestAProspectusKeepsItsProjectsInOrderAndRefusesAnEmptyOne(t *testing.T) {
 	}
 	if _, err := prospectusFromExport(json.RawMessage(`{"lakeview":{"teachers":0}}`)); err == nil {
 		t.Error("a school without its teachers is refused")
+	}
+}
+
+func TestASampleFileIsWhatItsNameSays(t *testing.T) {
+	pdf, kind, err := resourceFile("Lakeview", sampleResource{Title: "School Prospectus", FileName: "Prospectus 2027.pdf"})
+	if err != nil || kind != "application/pdf" || !bytes.HasPrefix(pdf, []byte("%PDF")) {
+		t.Errorf("a PDF: %s %v", kind, err)
+	}
+	guides := sampleResource{Title: "Subject Course Guides", FileName: "Subject course guides.zip"}
+	data, kind, err := resourceFile("Lakeview", guides)
+	if err != nil || kind != "application/zip" {
+		t.Fatalf("a ZIP: %s %v", kind, err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil || len(z.File) != 1 || z.File[0].Name != "Subject course guides.pdf" {
+		t.Errorf("the ZIP holds its document: %v", err)
+	}
+	if again, _, _ := resourceFile("Lakeview", guides); !bytes.Equal(again, data) {
+		t.Error("the same sample makes the same file, so seeding again stores nothing new")
+	}
+	if _, _, err := resourceFile("Lakeview", sampleResource{Title: "Notes", FileName: "notes.docx"}); err == nil {
+		t.Error("a file of another kind is refused")
 	}
 }

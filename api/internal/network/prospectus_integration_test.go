@@ -138,13 +138,13 @@ func TestAProspectusSaysNothingForWhatIsMissingAndHidesUnlistedSchools(t *testin
 
 func TestGrowthIsWorkedOutOnlyFromTwoCounts(t *testing.T) {
 	last := 83
-	if c := people(87, &last); c == nil || *c.ChangePct != 4.8 {
+	if c := People(87, &last); c == nil || *c.ChangePct != 4.8 {
 		t.Errorf("87 after 83 is 4.8%% more: %+v", c)
 	}
-	if c := people(87, nil); c == nil || c.ChangePct != nil {
+	if c := People(87, nil); c == nil || c.ChangePct != nil {
 		t.Errorf("no growth without last year's count: %+v", c)
 	}
-	if people(0, &last) != nil {
+	if People(0, &last) != nil {
 		t.Error("a school that recorded nobody says nothing")
 	}
 }

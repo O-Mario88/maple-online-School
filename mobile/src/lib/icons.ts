@@ -175,6 +175,14 @@ export const ICON_NAMES = [
   'external',
   'ban',
   'chatBubble',
+  'ball',
+  'rugby',
+  'medal',
+  'swim',
+  'knight',
+  'robot',
+  'music',
+  'palette',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

@@ -193,13 +193,18 @@ func storeUpload(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRoot stri
 	if contentType == "" {
 		contentType = http.DetectContentType(data)
 	}
+	return storeBytes(ctx, tx, blobs, owner, data, contentType)
+}
+
+// storeBytes keeps a sample file's bytes as the owner's upload and returns its media id, the same one each time.
+func storeBytes(ctx context.Context, tx pgx.Tx, blobs media.Blobs, owner int64, data []byte, contentType string) (string, error) {
 	sum := sha256.Sum256(data)
 	key := "design-" + hex.EncodeToString(sum[:16])
 	if err := blobs.Put(ctx, key, data); err != nil {
 		return "", err
 	}
 	var id string
-	err = tx.QueryRow(ctx, `INSERT INTO media_files (owner_id, content_type, size_bytes, sha256, storage_key)
+	err := tx.QueryRow(ctx, `INSERT INTO media_files (owner_id, content_type, size_bytes, sha256, storage_key)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (storage_key) DO UPDATE SET storage_key = EXCLUDED.storage_key
 		RETURNING id::text`, owner, contentType, len(data), hex.EncodeToString(sum[:]), key).Scan(&id)

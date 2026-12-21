@@ -29116,7 +29116,7 @@ export interface paths {
         put?: never;
         /**
          * Send results for Maple to verify
-         * @description An exam's results with a picture of the official results (uploaded to /api/v1/media/ first). They appear once Maple has checked them.
+         * @description An exam year's results with the official results as a picture or PDF (uploaded to /api/v1/media/ first). Give the pass rate, with the candidates if you have them, or the candidates with their distinctions, credits and passes, which make it. They appear once Maple has checked them; sent again before that, they take the place of the earlier ones.
          */
         post: {
             parameters: {
@@ -29132,10 +29132,20 @@ export interface paths {
                     "application/json": {
                         exam: string;
                         year: number;
-                        pass_rate: number;
+                        pass_rate?: number;
                         source: string;
-                        /** @description The uploaded picture's id */
+                        /** @description The uploaded file's id */
                         media: string;
+                        /** @description The file's own name */
+                        evidence_name?: string;
+                        candidates?: number;
+                        distinctions?: number;
+                        credits?: number;
+                        passes?: number;
+                        /** @description The cohort's mean grade as the school works it out, such as C4 (4.0) */
+                        mean_grade?: string;
+                        /** @description The share of the cohort who went on to the next level */
+                        transition_pct?: number;
                     };
                 };
             };
@@ -29204,6 +29214,193 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/prospectus/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The school's prospectus as its leaders and registrar edit it
+         * @description The draft being prepared, or what the public profile shows while there is none, with the results sent and what Maple said of the last submission.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The prospectus */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProspectusEditor"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Save the whole draft
+         * @description Learners see it only once Maple has approved it. Refused with 409 when someone saved since the revision sent.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The revision the page was drawn from */
+                        revision: number;
+                        content: components["schemas"]["ProspectusContentInput"];
+                    };
+                };
+            };
+            responses: {
+                /** @description The prospectus as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProspectusEditor"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Someone saved since that revision, or the school is not on the School Network */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/prospectus/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The public profile with the draft on it, for the school alone */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolProspectus"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school is not on the School Network */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/prospectus/submissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the draft to Maple to review
+         * @description Maple alone puts it on the public profile. A newer draft takes the place of one Maple has not decided on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The prospectus as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProspectusEditor"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Maple is already reviewing this, or the profile already shows it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -39808,12 +40005,12 @@ export interface paths {
         put?: never;
         /**
          * Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents
-         * @description Ask for kind=voice to upload a voice note (MP4/AAC, WebM, Ogg or MP3 audio) or kind=document for a PDF or picture of a page.
+         * @description Ask for kind=voice to upload a voice note (MP4/AAC, WebM, Ogg or MP3 audio), kind=document for a PDF or picture of a page, or kind=resource for a PDF or ZIP a school shares on its prospectus (up to 25 MB).
          */
         post: {
             parameters: {
                 query?: {
-                    kind?: "image" | "voice" | "document";
+                    kind?: "image" | "voice" | "document" | "resource";
                 };
                 header?: never;
                 path?: never;
@@ -50418,6 +50615,120 @@ export interface components {
             /** @description Since last year, to one place; null until last year's count is known */
             change_pct: number | null;
         } | null;
+        /** @description What a school says of itself. A photo is "asset:" and its key once Maple has put it on the profile, "media:" and the uploaded file's id until then, or empty. Links, sizes and kinds are the API's own and are ignored when sent. */
+        ProspectusContentInput: {
+            name: string;
+            tagline: string;
+            about: string;
+            cover: string;
+            students: number;
+            staff: number;
+            projects: {
+                title: string;
+                area: string;
+                class_label: string;
+                photo: string;
+                /** @description Shown on the public profile */
+                published: boolean;
+            }[];
+            resources: {
+                title: string;
+                /** @description The uploaded file's id (kind=resource) */
+                media: string;
+                file_name: string;
+            }[];
+            facilities: {
+                title: string;
+                photo: string;
+                available: boolean;
+            }[];
+            sports: string[];
+            clubs: string[];
+        };
+        ProspectusEditor: {
+            /** Format: int64 */
+            school: number;
+            /** @description False until Maple has put the school on the School Network */
+            listed: boolean;
+            /** @description 0 while there is no draft */
+            revision: number;
+            content: {
+                name: string;
+                tagline: string;
+                about: string;
+                cover: string;
+                cover_url: string | null;
+                students: number;
+                staff: number;
+                projects: {
+                    title: string;
+                    area: string;
+                    class_label: string;
+                    photo: string;
+                    photo_url: string | null;
+                    published: boolean;
+                }[];
+                resources: {
+                    title: string;
+                    media: string;
+                    file_name: string;
+                    /** Format: date-time */
+                    updated_at: string;
+                    content_type: string;
+                    size_bytes: number;
+                    url: string;
+                }[];
+                facilities: {
+                    title: string;
+                    photo: string;
+                    photo_url: string | null;
+                    available: boolean;
+                }[];
+                sports: string[];
+                clubs: string[];
+            };
+            /** @description Kept on School Profile */
+            levels: string[];
+            /** @description Kept on School Profile */
+            established: number | null;
+            /** @description Each examination year once, as last sent, newest first */
+            results: {
+                exam: string;
+                /** @description Primary, O-Level or A-Level; empty for an examination Maple doesn't know */
+                level: string;
+                year: number;
+                pass_rate: number;
+                candidates: number | null;
+                mean_grade: string;
+                transition_pct: number | null;
+                /** @enum {string} */
+                status: "waiting" | "verified" | "returned";
+                /** @description Why Maple sent them back */
+                note: string;
+                evidence: {
+                    name: string;
+                    url: string;
+                };
+            }[];
+            exams: {
+                code: string;
+                name: string;
+                level: string;
+            }[];
+            submission: {
+                /** @enum {string} */
+                status: "submitted" | "approved" | "returned";
+                note: string;
+                /** Format: date-time */
+                submitted_at: string;
+                /** Format: date-time */
+                decided_at: string | null;
+            } | null;
+            /** @description There is something Maple has not been sent */
+            changed: boolean;
+            /** @description What Maple needs before it can review */
+            missing: string[];
+        };
         SchoolProspectus: {
             /** Format: int64 */
             school: number;
@@ -50472,6 +50783,17 @@ export interface components {
                 title: string;
                 photo: string | null;
                 available: boolean;
+            }[];
+            /** @description The files the school shares, in its own order */
+            resources: {
+                title: string;
+                file_name: string;
+                content_type: string;
+                size_bytes: number;
+                /** Format: date-time */
+                updated_at: string;
+                /** @description A signed link to the file */
+                url: string;
             }[];
             fees: {
                 /** @description The academic year they are for */

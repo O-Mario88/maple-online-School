@@ -10544,7 +10544,10 @@ paths:
   /api/v1/schools/{school}/profile/results/:
     post:
       summary: Send results for Maple to verify
-      description: An exam's results with a picture of the official results (uploaded to /api/v1/media/ first). They appear once Maple has checked them.
+      description: >-
+        An exam year's results with the official results as a picture or PDF (uploaded to /api/v1/media/ first). Give the
+        pass rate, with the candidates if you have them, or the candidates with their distinctions, credits and passes, which make it. They appear once Maple has
+        checked them; sent again before that, they take the place of the earlier ones.
       parameters:
         - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
       requestBody:
@@ -10553,13 +10556,20 @@ paths:
           application/json:
             schema:
               type: object
-              required: [exam, year, pass_rate, source, media]
+              required: [exam, year, source, media]
               properties:
                 exam: { type: string }
                 year: { type: integer }
                 pass_rate: { type: integer, minimum: 0, maximum: 100 }
                 source: { type: string }
-                media: { type: string, description: The uploaded picture's id }
+                media: { type: string, description: The uploaded file's id }
+                evidence_name: { type: string, description: The file's own name }
+                candidates: { type: integer, minimum: 1 }
+                distinctions: { type: integer, minimum: 0 }
+                credits: { type: integer, minimum: 0 }
+                passes: { type: integer, minimum: 0 }
+                mean_grade: { type: string, description: "The cohort's mean grade as the school works it out, such as C4 (4.0)" }
+                transition_pct: { type: number, minimum: 0, maximum: 100, description: The share of the cohort who went on to the next level }
       responses:
         "201": { description: Sent to Maple, content: { application/json: { schema: { type: object, properties: { detail: { type: string } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -10580,6 +10590,58 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/prospectus/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: The school's prospectus as its leaders and registrar edit it
+      description: The draft being prepared, or what the public profile shows while there is none, with the results sent and what Maple said of the last submission.
+      responses:
+        "200": { description: The prospectus, content: { application/json: { schema: { $ref: "#/components/schemas/ProspectusEditor" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Save the whole draft
+      description: Learners see it only once Maple has approved it. Refused with 409 when someone saved since the revision sent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, content]
+              properties:
+                revision: { type: integer, description: The revision the page was drawn from }
+                content: { $ref: "#/components/schemas/ProspectusContentInput" }
+      responses:
+        "200": { description: The prospectus as it now stands, content: { application/json: { schema: { $ref: "#/components/schemas/ProspectusEditor" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Someone saved since that revision, or the school is not on the School Network" }
+  /api/v1/schools/{school}/prospectus/preview/:
+    get:
+      summary: The public profile with the draft on it, for the school alone
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The profile, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolProspectus" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "The school is not on the School Network" }
+  /api/v1/schools/{school}/prospectus/submissions/:
+    post:
+      summary: Send the draft to Maple to review
+      description: Maple alone puts it on the public profile. A newer draft takes the place of one Maple has not decided on.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The prospectus as it now stands, content: { application/json: { schema: { $ref: "#/components/schemas/ProspectusEditor" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Maple is already reviewing this, or the profile already shows it" }
   /api/v1/schools/onboarding/:
     get:
       summary: Onboarding
@@ -14414,9 +14476,11 @@ paths:
   /api/v1/media/:
     post:
       summary: Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents
-      description: Ask for kind=voice to upload a voice note (MP4/AAC, WebM, Ogg or MP3 audio) or kind=document for a PDF or picture of a page.
+      description: >-
+        Ask for kind=voice to upload a voice note (MP4/AAC, WebM, Ogg or MP3 audio), kind=document for a PDF or picture of
+        a page, or kind=resource for a PDF or ZIP a school shares on its prospectus (up to 25 MB).
       parameters:
-        - { name: kind, in: query, required: false, schema: { type: string, enum: [image, voice, document], default: image } }
+        - { name: kind, in: query, required: false, schema: { type: string, enum: [image, voice, document, resource], default: image } }
       requestBody:
         required: true
         content:
@@ -14432,7 +14496,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/MediaUpload" }
         "401": { description: Sign in first }
-        "413": { description: Over 5 MB }
+        "413": { description: Over 5 MB, or over 25 MB for a resource }
         "400": { description: Not a kind Maple takes }
         "415": { description: Not what the kind takes (an image, a voice note, or a PDF or image) }
   /api/v1/media/{id}/:
@@ -20208,9 +20272,113 @@ components:
       properties:
         count: { type: integer }
         change_pct: { type: number, nullable: true, description: "Since last year, to one place; null until last year's count is known" }
+    ProspectusContentInput:
+      type: object
+      description: >-
+        What a school says of itself. A photo is "asset:" and its key once Maple has put it on the profile, "media:" and the
+        uploaded file's id until then, or empty. Links, sizes and kinds are the API's own and are ignored when sent.
+      required: [name, tagline, about, cover, students, staff, projects, resources, facilities, sports, clubs]
+      properties:
+        name: { type: string }
+        tagline: { type: string, maxLength: 120 }
+        about: { type: string, maxLength: 500 }
+        cover: { type: string }
+        students: { type: integer }
+        staff: { type: integer }
+        projects:
+          type: array
+          items:
+            type: object
+            required: [title, area, class_label, photo, published]
+            properties: { title: { type: string }, area: { type: string }, class_label: { type: string }, photo: { type: string }, published: { type: boolean, description: Shown on the public profile } }
+        resources:
+          type: array
+          items:
+            type: object
+            required: [title, media, file_name]
+            properties: { title: { type: string }, media: { type: string, description: "The uploaded file's id (kind=resource)" }, file_name: { type: string } }
+        facilities:
+          type: array
+          items:
+            type: object
+            required: [title, photo, available]
+            properties: { title: { type: string }, photo: { type: string }, available: { type: boolean } }
+        sports: { type: array, items: { type: string } }
+        clubs: { type: array, items: { type: string } }
+    ProspectusEditor:
+      type: object
+      required: [school, listed, revision, content, levels, established, results, exams, submission, changed, missing]
+      properties:
+        school: { type: integer, format: int64 }
+        listed: { type: boolean, description: False until Maple has put the school on the School Network }
+        revision: { type: integer, description: 0 while there is no draft }
+        content:
+          type: object
+          required: [name, tagline, about, cover, cover_url, students, staff, projects, resources, facilities, sports, clubs]
+          properties:
+            name: { type: string }
+            tagline: { type: string }
+            about: { type: string }
+            cover: { type: string }
+            cover_url: { type: string, nullable: true }
+            students: { type: integer }
+            staff: { type: integer }
+            projects:
+              type: array
+              items:
+                type: object
+                required: [title, area, class_label, photo, photo_url, published]
+                properties: { title: { type: string }, area: { type: string }, class_label: { type: string }, photo: { type: string }, photo_url: { type: string, nullable: true }, published: { type: boolean } }
+            resources:
+              type: array
+              items:
+                type: object
+                required: [title, media, file_name, updated_at, content_type, size_bytes, url]
+                properties: { title: { type: string }, media: { type: string }, file_name: { type: string }, updated_at: { type: string, format: date-time }, content_type: { type: string }, size_bytes: { type: integer }, url: { type: string } }
+            facilities:
+              type: array
+              items:
+                type: object
+                required: [title, photo, photo_url, available]
+                properties: { title: { type: string }, photo: { type: string }, photo_url: { type: string, nullable: true }, available: { type: boolean } }
+            sports: { type: array, items: { type: string } }
+            clubs: { type: array, items: { type: string } }
+        levels: { type: array, items: { type: string }, description: Kept on School Profile }
+        established: { type: integer, nullable: true, description: Kept on School Profile }
+        results:
+          type: array
+          description: Each examination year once, as last sent, newest first
+          items:
+            type: object
+            required: [exam, level, year, pass_rate, candidates, mean_grade, transition_pct, status, note, evidence]
+            properties:
+              exam: { type: string }
+              level: { type: string, description: "Primary, O-Level or A-Level; empty for an examination Maple doesn't know" }
+              year: { type: integer }
+              pass_rate: { type: integer }
+              candidates: { type: integer, nullable: true }
+              mean_grade: { type: string }
+              transition_pct: { type: number, nullable: true }
+              status: { type: string, enum: [waiting, verified, returned] }
+              note: { type: string, description: Why Maple sent them back }
+              evidence: { type: object, required: [name, url], properties: { name: { type: string }, url: { type: string } } }
+        exams:
+          type: array
+          items: { type: object, required: [code, name, level], properties: { code: { type: string }, name: { type: string }, level: { type: string } } }
+        submission:
+          type: object
+          nullable: true
+          required: [status, note, submitted_at, decided_at]
+          properties:
+            status: { type: string, enum: [submitted, approved, returned] }
+            note: { type: string }
+            submitted_at: { type: string, format: date-time }
+            decided_at: { type: string, format: date-time, nullable: true }
+        changed: { type: boolean, description: There is something Maple has not been sent }
+        missing: { type: array, items: { type: string }, description: What Maple needs before it can review }
     SchoolProspectus:
       type: object
-      required: [school, slug, name, tagline, town, district, country, stay, levels, cover, crest, learners, teachers, learning_resources, exam_centre, results, projects, sports, sports_photo, clubs, campus, fees, saved]
+      required: [school, slug, name, tagline, town, district, country, stay, levels, cover, crest, learners, teachers, learning_resources, exam_centre, results, projects, sports, sports_photo, clubs, campus, resources, fees, saved]
       properties:
         school: { type: integer, format: int64 }
         slug: { type: string }
@@ -20276,6 +20444,19 @@ components:
             type: object
             required: [title, photo, available]
             properties: { title: { type: string }, photo: { type: string, nullable: true }, available: { type: boolean } }
+        resources:
+          type: array
+          description: The files the school shares, in its own order
+          items:
+            type: object
+            required: [title, file_name, content_type, size_bytes, updated_at, url]
+            properties:
+              title: { type: string }
+              file_name: { type: string }
+              content_type: { type: string }
+              size_bytes: { type: integer }
+              updated_at: { type: string, format: date-time }
+              url: { type: string, description: A signed link to the file }
         fees:
           type: object
           required: [year, lines, includes, verified]

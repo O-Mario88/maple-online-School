@@ -21,28 +21,30 @@ export type DocumentThumbs = Record<number, Picture>;
 const SEND_FAILED = 'Could not upload that file. Please try again.';
 const isWeb = Platform.OS === 'web';
 
-export async function pickFiles(many: boolean): Promise<LocalFile[]> {
-  const picked = await DocumentPicker.getDocumentAsync({ type: DOCUMENT_TYPES, copyToCacheDirectory: true, multiple: many });
+export async function pickFiles(many: boolean, types: readonly string[] = DOCUMENT_TYPES): Promise<LocalFile[]> {
+  const picked = await DocumentPicker.getDocumentAsync({ type: [...types], copyToCacheDirectory: true, multiple: many });
   if (picked.canceled) return [];
   return picked.assets.map((a) => ({ uri: a.uri, name: a.name, type: a.mimeType ?? '', ...(a.size == null ? {} : { size: a.size }), ...(a.file ? { file: a.file } : {}) }));
 }
 
 const APPLICATIONS = '/api/v1/national-exams/applications';
 
-/** Sends a file as a form to an address of the Go API, with the fields that say what it is. */
-export async function postFile(path: string, fields: Readonly<Record<string, string>>, f: LocalFile): Promise<void> {
+/** Sends a file as a form to an address of the Go API, with the fields that say what it is, and gives back its answer. */
+export async function postFile(path: string, fields: Readonly<Record<string, string>>, f: LocalFile): Promise<unknown> {
   const body = new FormData();
   Object.entries(fields).forEach(([name, value]) => body.append(name, value));
   if (isWeb) body.append('file', f.file ?? (await (await fetch(f.uri)).blob()), f.name);
   // React Native sends a file from the device by its address.
   else body.append('file', { uri: f.uri, name: f.name, type: f.type } as unknown as Blob);
   const res = await session.fetch(new Request(`${API_URL}${path}`, { method: 'POST', body }));
-  if (res.ok) return;
   const out = (await res.json().catch(() => ({}))) as { detail?: string };
+  if (res.ok) return out;
   throw new Error(out.detail ?? SEND_FAILED);
 }
 
-export const sendFile = (app: number, key: string, f: LocalFile): Promise<void> => postFile(`${APPLICATIONS}/${app}/documents/`, { doc_key: key }, f);
+export async function sendFile(app: number, key: string, f: LocalFile): Promise<void> {
+  await postFile(`${APPLICATIONS}/${app}/documents/`, { doc_key: key }, f);
+}
 
 async function readFile(path: string): Promise<{ bytes: ArrayBuffer; type: string }> {
   const res = await session.fetch(new Request(`${API_URL}${path}`));

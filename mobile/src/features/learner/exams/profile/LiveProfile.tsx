@@ -12,6 +12,7 @@ import { useSetSaved } from '@/lib/network/queries';
 import { toast } from '@/lib/toast';
 
 import { openStep, Waiting } from '../apply/applicationData';
+import { openPath } from '../apply/documentFiles';
 import { adaptCentres, applyProblem } from '../centres/centres';
 import { type Sitting, useCentres, useSitting, useStart, why } from '../centres/LiveCentres';
 import { adaptProfile, type ProfileInput, type ProfilePage } from './profile';
@@ -65,6 +66,7 @@ function Loaded({ page }: { page: ProfilePage }) {
     error: save.error?.message,
     onHome: () => router.push('/learn'),
     onDiscover: () => router.push('/learn/exams/centres'),
+    onFile: (f) => void openPath(f.url, f.name).catch((e: Error) => toast(e.message)),
     onAdmission: () => router.push({ pathname: '/learn/apply', params: { school: String(page.id) } }),
     onSave: (on) =>
       save.mutate(

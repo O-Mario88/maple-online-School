@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 
 	"github.com/jackc/pgx/v5"
 
@@ -63,12 +64,19 @@ func storeCentreResults(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRo
 	}
 	for _, y := range years {
 		var g [4]*int
+		mean, transition, proof, name := "", (*float64)(nil), file, fmt.Sprintf("%s_%d%s", exam, y.Year, path.Ext(r.Evidence.Path))
 		if y.Grades != nil {
 			g = [4]*int{&y.Grades.Candidates, &y.Grades.Distinctions, &y.Grades.Credits, &y.Grades.Passes}
+			mean, transition, name = y.Grades.MeanGrade, y.Grades.TransitionPct, fmt.Sprintf("%s_%d.pdf", exam, y.Year)
+			proof, err = storeBytes(ctx, tx, blobs, admin, resultsPDF("Centre "+c.CentreNumber, exam, y), "application/pdf")
+			if err != nil {
+				return fmt.Errorf("the evidence of its %d results: %w", y.Year, err)
+			}
 		}
-		tag, err := tx.Exec(ctx, `UPDATE network_result_submissions SET pass_rate = $4, candidates = $5, distinctions = $6, credits = $7, passes = $8
+		tag, err := tx.Exec(ctx, `UPDATE network_result_submissions SET pass_rate = $4, candidates = $5, distinctions = $6, credits = $7, passes = $8,
+			  mean_grade = $9, transition_pct = $10, evidence = $11, evidence_name = $12
 			WHERE school_id = (SELECT school_id FROM network_profiles WHERE slug = $1) AND exam = $2 AND year = $3 AND decision = 'approved'`,
-			c.Slug, exam, y.Year, y.Rate, g[0], g[1], g[2], g[3])
+			c.Slug, exam, y.Year, y.Rate, g[0], g[1], g[2], g[3], mean, transition, proof, name)
 		if err != nil {
 			return fmt.Errorf("its %d results: %w", y.Year, err)
 		}
@@ -77,13 +85,20 @@ func storeCentreResults(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRo
 		}
 		// Sent in the February after the examinations, when the board releases them, and approved a week later.
 		if _, err := tx.Exec(ctx, `INSERT INTO network_result_submissions (school_id, exam, year, pass_rate, source, evidence, submitted_at,
-			  decision, decided_by, decided_at, candidates, distinctions, credits, passes)
+			  decision, decided_by, decided_at, candidates, distinctions, credits, passes, mean_grade, transition_pct, evidence_name)
 			SELECT school_id, $2, $3::int, $4, $5, $6, make_timestamptz($3::int + 1, 2, 12, 9, 0, 0, 'Africa/Kampala'),
-			  'approved', $7, make_timestamptz($3::int + 1, 2, 19, 11, 0, 0, 'Africa/Kampala'), $8, $9, $10, $11
+			  'approved', $7, make_timestamptz($3::int + 1, 2, 19, 11, 0, 0, 'Africa/Kampala'), $8, $9, $10, $11, $12, $13, $14
 			FROM network_profiles WHERE slug = $1`,
-			c.Slug, exam, y.Year, y.Rate, fmt.Sprintf("UNEB %s %d", exam, y.Year), file, admin, g[0], g[1], g[2], g[3]); err != nil {
+			c.Slug, exam, y.Year, y.Rate, fmt.Sprintf("UNEB %s %d", exam, y.Year), proof, admin, g[0], g[1], g[2], g[3], mean, transition, name); err != nil {
 			return fmt.Errorf("its %d results: %w", y.Year, err)
 		}
 	}
 	return nil
+}
+
+// resultsPDF is the sheet that proves a year: the cohort's totals, and no candidate's name.
+func resultsPDF(centre, exam string, y sampleYearResult) []byte {
+	g := y.Grades
+	return samplePagePDF(fmt.Sprintf("%s %d results", exam, y.Year), centre,
+		fmt.Sprintf("%d candidates: %d distinctions, %d credits, %d passes", g.Candidates, g.Distinctions, g.Credits, g.Passes))
 }

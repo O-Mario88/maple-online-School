@@ -33,6 +33,16 @@ const (
 type Discovery struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	files       FileLinks
+}
+
+// FileLinks signs links to the files schools share.
+type FileLinks interface{ File(id string) string }
+
+// WithFiles lets a prospectus link to the school's files.
+func (d *Discovery) WithFiles(files FileLinks) *Discovery {
+	d.files = files
+	return d
 }
 
 // NewDiscovery serves discovery from pool.

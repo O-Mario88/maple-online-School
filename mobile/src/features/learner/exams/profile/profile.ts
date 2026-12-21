@@ -6,6 +6,7 @@
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 
+import { sizeLabel } from '../apply/documentsStep';
 import { type Pic, picture } from '../examHome';
 
 type Api = components['schemas']['SchoolProspectus'];
@@ -44,6 +45,14 @@ export interface ProfilePicture {
   readonly photo?: Pic;
 }
 
+/** A file the school shares; its address is signed by the API. */
+export interface ProfileFile {
+  readonly title: string;
+  readonly note: string;
+  readonly name: string;
+  readonly url: string;
+}
+
 export interface ProfilePage {
   readonly id: number;
   readonly slug: string;
@@ -65,6 +74,7 @@ export interface ProfilePage {
   readonly sportsPhoto?: Pic;
   readonly clubs: readonly string[];
   readonly campus: readonly ProfilePicture[];
+  readonly files: readonly ProfileFile[];
   /** The period is "Academic Year 2027", or empty. */
   readonly fees: { readonly period: string; readonly lines: readonly { readonly label: string; readonly amount: string }[]; readonly includes: string; readonly verified: boolean };
   readonly saved: boolean;
@@ -168,6 +178,7 @@ export function adaptProfile(p: ProfileInput, apiUrl = ''): ProfilePage {
     sportsPhoto: picture(p.sports_photo, apiUrl),
     clubs: p.clubs,
     campus: p.campus.filter((x) => x.available).map((x) => ({ title: x.title, photo: picture(x.photo, apiUrl) })),
+    files: p.resources.map((x) => ({ title: x.title, note: `${x.content_type === 'application/zip' ? 'ZIP' : 'PDF'} • ${sizeLabel(x.size_bytes)}`, name: x.file_name, url: x.url })),
     fees: {
       period: p.fees.year ? `Academic Year ${p.fees.year}` : '',
       lines: p.fees.lines.map((l) => ({ label: l.label, amount: `UGX ${count(l.amount_ugx)}` })),

@@ -5127,23 +5127,57 @@ type NetworkProject struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type NetworkProspectusDraft struct {
+	SchoolID int64
+	Content  []byte
+	Revision int32
+	SavedBy  pgtype.Int8
+	SavedAt  pgtype.Timestamptz
+}
+
+type NetworkProspectusSubmission struct {
+	ID          int64
+	SchoolID    int64
+	Content     []byte
+	Status      string
+	Note        string
+	SubmittedBy pgtype.Int8
+	SubmittedAt pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+	DecidedAt   pgtype.Timestamptz
+}
+
+type NetworkResource struct {
+	ID        int64
+	SchoolID  int64
+	Title     string
+	Media     pgtype.UUID
+	FileName  string
+	Position  int16
+	UpdatedAt pgtype.Timestamptz
+}
+
 type NetworkResultSubmission struct {
-	ID           int64
-	SchoolID     int64
-	Exam         string
-	Year         int16
-	PassRate     int16
-	Source       string
-	Evidence     pgtype.UUID
-	SubmittedBy  pgtype.Int8
-	SubmittedAt  pgtype.Timestamptz
-	Decision     pgtype.Text
-	DecidedBy    pgtype.Int8
-	DecidedAt    pgtype.Timestamptz
-	Candidates   pgtype.Int4
-	Distinctions pgtype.Int4
-	Credits      pgtype.Int4
-	Passes       pgtype.Int4
+	ID            int64
+	SchoolID      int64
+	Exam          string
+	Year          int16
+	PassRate      int16
+	Source        string
+	Evidence      pgtype.UUID
+	SubmittedBy   pgtype.Int8
+	SubmittedAt   pgtype.Timestamptz
+	Decision      pgtype.Text
+	DecidedBy     pgtype.Int8
+	DecidedAt     pgtype.Timestamptz
+	Candidates    pgtype.Int4
+	Distinctions  pgtype.Int4
+	Credits       pgtype.Int4
+	Passes        pgtype.Int4
+	MeanGrade     string
+	TransitionPct pgtype.Numeric
+	EvidenceName  string
+	DecisionNote  string
 }
 
 type NetworkSafe struct {

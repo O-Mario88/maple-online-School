@@ -24,6 +24,14 @@ describe('a school profile (mockup 04)', () => {
     expect(resources).toMatchObject({ value: '3,612', note: 'Books • Devices • Lab • Library' });
   });
 
+  it('lists the files the school shares, with what they are', () => {
+    const { files } = adaptProfile(sample());
+    expect(files).toHaveLength(4);
+    expect(files[0]).toMatchObject({ title: 'School Prospectus', name: 'Lakeview prospectus 2027.pdf' });
+    expect(files[0].note).toMatch(/^PDF • .*KB$/);
+    expect(files[2].note).toMatch(/^ZIP/);
+  });
+
   it('works each grade out as a share of the year’s candidates', () => {
     const { results } = adaptProfile(sample());
     expect(results?.title).toBe('National Results (UNEB)');

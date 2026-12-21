@@ -770,3 +770,4 @@ export { schoolCommunity } from './school-community';
 export { examCentre } from './exam-centre';
 export { examReview } from './exam-review';
 export { examVisits } from './exam-visits';
+export { prospectusEditor } from './prospectus-editor';
