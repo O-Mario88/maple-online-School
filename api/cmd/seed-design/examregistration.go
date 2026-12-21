@@ -39,6 +39,17 @@ type sampleExamCentre struct {
 	Venues       []sampleExamVenue `json:"venues"`
 	// Practicals are the practicals the centre runs for the sitting, by curriculum subject code.
 	Practicals []string `json:"practicals"`
+	// ChargeUGX is what the centre adds to the board's fee, when it isn't the sitting's usual charge.
+	ChargeUGX *int64 `json:"chargeUGX"`
+	// Rates are its pass rates in the examination, a year each from the sample's first year.
+	Rates []int `json:"rates"`
+}
+
+func (c sampleExamCentre) charge(r sampleExamRequirement) int64 {
+	if c.ChargeUGX != nil {
+		return *c.ChargeUGX
+	}
+	return r.CentreChargeUGX
 }
 
 type sampleExamRequirement struct {
@@ -121,14 +132,20 @@ type sampleExamRegistration struct {
 	Learner struct {
 		Name string `json:"name"`
 	} `json:"learner"`
-	Centres     []sampleExamCentre    `json:"centres"`
-	Requirement sampleExamRequirement `json:"requirement"`
-	Home        struct {
+	Centres []sampleExamCentre `json:"centres"`
+	// CentreResults is where the centres' yearly pass rates start, and their evidence.
+	CentreResults sampleCentreResults   `json:"centreResults"`
+	Requirement   sampleExamRequirement `json:"requirement"`
+	Home          struct {
 		Application *sampleExamApplication `json:"application"`
 		Saved       []struct {
 			Slug string `json:"slug"`
 		} `json:"saved"`
 	} `json:"home"`
+	// Discover holds the district the candidate measures distances from.
+	Discover struct {
+		Near string `json:"near"`
+	} `json:"discover"`
 	Candidate      *sampleExamCandidate `json:"candidate"`
 	MyApplications json.RawMessage      `json:"myApplications"`
 	Visit          json.RawMessage      `json:"visit"`
@@ -251,6 +268,13 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 			if err := storeExamCentre(s, tx, c, x.Requirement, admin); err != nil {
 				return fmt.Errorf("the centre %s: %w", c.Slug, err)
 			}
+			if err := storeCentreResults(s.ctx, tx, mediaBlobs(), appRoot, x.Requirement.Exam, c, x.CentreResults, admin); err != nil {
+				return fmt.Errorf("the centre %s: %w", c.Slug, err)
+			}
+		}
+		if _, err := tx.Exec(s.ctx, `INSERT INTO network_prefs (user_id, district) VALUES ($1, $2)
+			ON CONFLICT (user_id) DO UPDATE SET district = EXCLUDED.district`, candidate, x.Discover.Near); err != nil {
+			return fmt.Errorf("her district: %w", err)
 		}
 		if _, err := tx.Exec(s.ctx, `INSERT INTO network_saves (user_id, school_id)
 			SELECT $1, school_id FROM network_profiles WHERE slug = ANY($2) ON CONFLICT DO NOTHING`, candidate, x.savedSlugs()); err != nil {
@@ -314,7 +338,7 @@ func storeExamRequirement(s *seeder, tx pgx.Tx, r sampleExamRequirement, admin i
 
 func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequirement, admin int64) error {
 	var school int64
-	err := tx.QueryRow(s.ctx, `UPDATE network_exam_centres SET centre_number = $2
+	err := tx.QueryRow(s.ctx, `UPDATE network_exam_centres SET centre_number = $2, external = true
 		WHERE school_id = (SELECT school_id FROM network_profiles WHERE slug = $1) RETURNING school_id`, c.Slug, c.CentreNumber).Scan(&school)
 	if err != nil {
 		return fmt.Errorf("its centre number (is it a verified centre?): %w", err)
@@ -336,7 +360,7 @@ func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequi
 		ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity,
 		  centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by,
 		  practical_subjects = EXCLUDED.practical_subjects, updated_at = now()`,
-		school, r.Exam, r.Year, c.Capacity, r.CentreChargeUGX, r.ClosesOn, admin, nonNilCodes(c.Practicals))
+		school, r.Exam, r.Year, c.Capacity, c.charge(r), r.ClosesOn, admin, nonNilCodes(c.Practicals))
 	if err != nil {
 		return fmt.Errorf("its places for the sitting: %w", err)
 	}

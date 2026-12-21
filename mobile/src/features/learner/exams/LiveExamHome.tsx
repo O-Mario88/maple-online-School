@@ -28,8 +28,9 @@ export function useExamHome() {
   });
 }
 
-// Continue opens the learner's application; the centres list and compare join as each is built.
+// Compare joins when its page is built.
 const live: ExamHomeLive = {
+  onBrowse: ({ exam, year }) => router.push({ pathname: '/learn/exams/centres', params: { exam, year: String(year) } }),
   onContinue: (application) => router.push({ pathname: '/learn/exams/apply', params: { id: String(application) } }),
 };
 

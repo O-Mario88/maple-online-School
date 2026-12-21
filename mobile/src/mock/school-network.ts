@@ -128,7 +128,7 @@ const schools: readonly SchoolCard[] = [
     passSource: 'UNEB UCE 2025, school-published, verified by Maple',
     facilities: ['School farm', 'Boarding houses', 'Science laboratories'],
     admissions: { opens: '1 Nov 2026', deadline: '10 Jan 2027', feesUGX: [1_300_000, 1_700_000], requirements: ['Latest report card', 'Medical form'] },
-    exam: { boards: ['UNEB'], exams: ['UCE', 'UACE'], external: false, deadline: '28 Feb 2027', feeUGX: 210_000 },
+    exam: { boards: ['UNEB'], exams: ['UCE', 'UACE'], external: true, deadline: '28 Feb 2027', feeUGX: 210_000 },
   },
   {
     id: 'stmarys',

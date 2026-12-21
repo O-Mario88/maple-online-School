@@ -5905,8 +5905,29 @@ paths:
         - { name: exam, in: query, required: true, schema: { type: string } }
         - { name: year, in: query, required: true, schema: { type: integer } }
         - { name: category, in: query, schema: { type: string, enum: [private, school, resit] } }
+        - { name: near, in: query, description: The district to measure distance from; defaults to the learner's saved district, schema: { type: string, maxLength: 120 } }
       responses:
-        "200": { description: The centres, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/ExamCentre" } } } } } } }
+        "200":
+          description: The centres
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, near, districts, application]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ExamCentre" } }
+                  near: { type: string, description: "The district distances are measured from, or empty" }
+                  districts: { type: array, items: { type: string }, description: The districts a distance can be measured from }
+                  application:
+                    type: object
+                    nullable: true
+                    description: The learner's live application for the sitting; they may have only one
+                    required: [id, status, school, school_name]
+                    properties:
+                      id: { type: integer, format: int64 }
+                      status: { type: string }
+                      school: { type: integer, format: int64 }
+                      school_name: { type: string }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/national-exams/applications/:
@@ -19896,7 +19917,7 @@ components:
               choices: { type: array, items: { type: string } }
     RankedSchoolFacts:
       type: object
-      required: [school, name, score, evidenced, parts, slug, town, district, stay, mode, levels, curricula, fees, pass, exam_centre]
+      required: [school, name, score, evidenced, parts, slug, town, district, stay, mode, levels, curricula, fees, pass, exam_centre, distance_km]
       properties:
         school: { type: integer, format: int64 }
         name: { type: string }
@@ -19923,6 +19944,7 @@ components:
         fees: { type: object, additionalProperties: true }
         pass: { type: object, additionalProperties: true }
         exam_centre: { type: object, additionalProperties: true }
+        distance_km: { type: number, nullable: true, description: "Straight line from the learner's district, when known" }
     RecruitmentApplicant:
       type: object
       required: [id, learner, name, applying_for, context, status, submitted_at, decided_at]
@@ -19975,7 +19997,7 @@ components:
               window: { type: string, enum: [upcoming, open, late, closed] }
     ExamCentre:
       type: object
-      required: [school, name, town, district, slug, verified, capacity, places_left, centre_charge_ugx, register_by, board_fee_ugx, total_fee_ugx]
+      required: [school, name, town, district, slug, verified, capacity, places_left, centre_charge_ugx, register_by, board_fee_ugx, total_fee_ugx, centre_number, photo, availability, venue, results, distance_km, score, saved]
       properties:
         school: { type: integer, format: int64 }
         name: { type: string }
@@ -19989,6 +20011,22 @@ components:
         register_by: { type: string }
         board_fee_ugx: { type: integer, format: int64, nullable: true }
         total_fee_ugx: { type: integer, format: int64, nullable: true }
+        centre_number: { type: string, description: The board's centre number, empty until Maple records it }
+        photo: { type: string, nullable: true }
+        availability: { type: string, enum: [open, full, closed], description: Closed outside the sitting's window or after the centre's last day; full once its places are taken }
+        venue:
+          type: object
+          nullable: true
+          description: The centre's main sitting venue
+          required: [name, hall]
+          properties: { name: { type: string }, hall: { type: string } }
+        results:
+          type: array
+          description: The school's pass rates in this examination that Maple verified, at most the five latest years, oldest first
+          items: { type: object, required: [year, rate], properties: { year: { type: integer }, rate: { type: integer } } }
+        distance_km: { type: number, nullable: true, description: "Straight line from the learner's district, when known" }
+        score: { type: number, description: The school's discovery score out of 100 }
+        saved: { type: boolean, description: Whether the learner saved the school }
     ExamGuardianConsent:
       type: object
       description: A linked parent's consent to the application, which only they can give from their own account

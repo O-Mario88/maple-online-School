@@ -81,10 +81,10 @@ export function openStep(id: number, step: ApplyStep) {
   router.push({ pathname: '/learn/exams/apply', params: step === 'centre' ? { id: String(id) } : { id: String(id), step } });
 }
 
-export function Waiting({ error }: { error?: string }) {
+export function Waiting({ error, label = 'Loading your application' }: { error?: string; label?: string }) {
   return (
     <View style={s.center}>
-      {error ? <ErrorText message={error} /> : <ActivityIndicator color={L.blue} size="large" accessibilityLabel="Loading your application" />}
+      {error ? <ErrorText message={error} /> : <ActivityIndicator color={L.blue} size="large" accessibilityLabel={label} />}
     </View>
   );
 }

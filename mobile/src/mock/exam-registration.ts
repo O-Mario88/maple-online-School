@@ -9,6 +9,7 @@ import type { CentreStepInput } from '@/features/learner/exams/apply/centreStep'
 import type { DocumentsStepInput } from '@/features/learner/exams/apply/documentsStep';
 import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep';
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
+import type { CentresInput } from '@/features/learner/exams/centres/centres';
 import type { MyApplicationsInput } from '@/features/learner/applications/myApplications';
 import type { VisitInput } from '@/features/learner/exams/visit/visit';
 import type { ConfirmedInput } from '@/features/learner/exams/confirmed/confirmed';
@@ -24,6 +25,9 @@ const centres = [
     slug: 'lakeview',
     centreNumber: 'U0421',
     capacity: 1200,
+    /** What the centre adds to the board's fee, and its UCE pass rates, 2021 to 2025, as Maple verified them. */
+    chargeUGX: 20_000,
+    rates: [86, 88, 91, 94, 98],
     /** The practicals Lakeview runs for the sitting, by curriculum subject code. */
     practicals: ['BIO', 'CHE', 'PHY', 'ICT'],
     venues: [
@@ -31,9 +35,28 @@ const centres = [
       { code: 'U0422', name: 'Lakeview Annex', kind: 'annex', hall: 'Main Hall', address: 'Plot 22, Annex Close, Nakasero, Kampala, Uganda', capacity: 1500, lat: 0.3221, lng: 32.5848 },
     ],
   },
-  { slug: 'greenhill', centreNumber: 'U0387', capacity: 420, practicals: ['BIO', 'CHE', 'PHY'], venues: [] },
-  { slug: 'kigezi', centreNumber: 'U0394', capacity: 350, practicals: ['BIO', 'CHE', 'PHY'], venues: [] },
+  {
+    slug: 'greenhill',
+    centreNumber: 'U0387',
+    capacity: 420,
+    chargeUGX: 15_000,
+    rates: [86, 88, 90, 92, 95],
+    practicals: ['BIO', 'CHE', 'PHY'],
+    venues: [{ code: 'U0387', name: 'Greenhill Academy', kind: 'main', hall: 'New Examination Block', address: 'Plot 7, Bell Avenue, Jinja, Uganda', capacity: 420, lat: 0.4427, lng: 33.3072 }],
+  },
+  {
+    slug: 'kigezi',
+    centreNumber: 'U0394',
+    capacity: 350,
+    chargeUGX: 25_000,
+    rates: [79, 83, 86, 89, 93],
+    practicals: ['BIO', 'CHE', 'PHY'],
+    venues: [{ code: 'U0394', name: 'Kigezi Hills College', kind: 'main', hall: 'Main Hall (Block A)', address: 'Plot 3, Makanga Hill, Kabale, Uganda', capacity: 350, lat: -1.2486, lng: 29.9899 }],
+  },
 ] as const;
+
+/** The file each centre sent Maple as evidence of its results, and the first year of them. */
+const centreResults = { firstYear: 2021, evidence: photos.examDocs.report } as const;
 
 /** UCE 2027 for private candidates, as Maple keeps it: the board's fee, of which its registration fee, and the window. */
 const requirement = {
@@ -84,6 +107,44 @@ const home: ExamHomeInput = {
 };
 
 const lakeview = centres[0];
+
+/** Discover Exam Centres (mockup 03): the three centres she saved, all taking external candidates for the sitting. */
+const discover: CentresInput = {
+  choice: { country: 'Uganda', board: 'UNEB', exam: 'UCE', year: 2027 },
+  near: 'Kampala',
+  districts: ['Jinja', 'Kabale', 'Kampala', 'Mbarara', 'Mukono', 'Wakiso'],
+  application: { id: 27041, status: 'draft', school: 1, school_name: 'Lakeview International School' },
+  results: centres.map((c, i) => {
+    const school = home.saved[i];
+    const [town, district, km, score] = ([
+      ['Kampala', 'Kampala', 0, 74],
+      ['Jinja', 'Jinja', 70.4, 69],
+      ['Kabale', 'Kabale', 336.1, 66],
+    ] as const)[i];
+    return {
+      school: school.id,
+      name: school.name,
+      slug: c.slug,
+      town,
+      district,
+      verified: true,
+      centre_number: c.centreNumber,
+      photo: school.photo,
+      capacity: c.capacity,
+      places_left: i === 0 ? 1163 : c.capacity,
+      centre_charge_ugx: c.chargeUGX,
+      register_by: requirement.closesOn,
+      board_fee_ugx: requirement.boardFeeUGX,
+      total_fee_ugx: requirement.boardFeeUGX + c.chargeUGX,
+      availability: 'open',
+      venue: { name: c.venues[0].name, hall: c.venues[0].hall },
+      results: c.rates.map((rate, y) => ({ year: centreResults.firstYear + y, rate })),
+      distance_km: km,
+      score,
+      saved: true,
+    };
+  }),
+};
 
 /** The application's Centre step (mockup 06): Lakeview registers her; she sits at its annex. */
 const centreStep: CentreStepInput = {
@@ -514,8 +575,10 @@ export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
   centres,
+  centreResults,
   requirement,
   home,
+  discover,
   centreStep,
   candidate,
   candidateStep,

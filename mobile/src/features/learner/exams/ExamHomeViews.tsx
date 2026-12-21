@@ -10,14 +10,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button, Tap } from '@/components/ui';
-import { Sheet } from '@/components/ui/Sheet';
+import { Button } from '@/components/ui';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import type { IconName } from '@/lib/icons';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
+import { Choice } from './Choice';
 import { UgandaFlag } from './UgandaFlag';
 import type { ExamHomeApplication, ExamHomeChoice, ExamHomeData, ExamHomeSchool, ExamHomeStep, PillTone, StepKey } from './examHome';
 
@@ -44,53 +44,6 @@ const PILL: Record<PillTone, { ground: string; ink: string }> = {
   slate: { ground: Maple.border, ink: Maple.secondary },
 };
 
-interface SelectProps<T extends string | number> {
-  label: string;
-  value: T | undefined;
-  options: readonly { value: T; label: string }[];
-  onChange: (v: T) => void;
-  flag?: boolean;
-  phone?: boolean;
-}
-
-/** A labelled drop-down: the box shows the choice, a press opens the list. */
-function Select<T extends string | number>({ label, value, options, onChange, flag, phone }: SelectProps<T>) {
-  const [open, setOpen] = useState(false);
-  const shown = options.find((o) => o.value === value)?.label ?? 'None open';
-  return (
-    <View style={[s.field, phone && s.fieldPhone]}>
-      <Text style={s.fieldLabel}>{label}</Text>
-      <Tap label={`${label}: ${shown}`} onPress={() => setOpen(true)} style={s.select} hoverStyle={s.selectHover} disabled={options.length === 0}>
-        <View style={s.selectValue}>
-          {flag ? <UgandaFlag /> : null}
-          <Text style={s.selectText} numberOfLines={1}>
-            {shown}
-          </Text>
-        </View>
-        <Icon name="chevronDown" size={20} color={L.ink} />
-      </Tap>
-      <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
-        {options.map((o) => (
-          <Tap
-            key={String(o.value)}
-            role="radio"
-            checked={o.value === value}
-            label={o.label}
-            style={[s.option, o.value === value && s.optionOn]}
-            hoverStyle={s.selectHover}
-            onPress={() => {
-              setOpen(false);
-              onChange(o.value);
-            }}>
-            <Text style={s.optionText}>{o.label}</Text>
-            {o.value === value ? <Icon name="check" size={18} color={Maple.blue} /> : null}
-          </Tap>
-        ))}
-      </Sheet>
-    </View>
-  );
-}
-
 /** The four drop-downs: each narrows the next, and the sitting resets to the first open year of the examination. */
 function Finder({ page, live, phone }: Props & { phone?: boolean }) {
   const [choice, setChoice] = useState<ExamHomeChoice>(page.choice);
@@ -108,10 +61,10 @@ function Finder({ page, live, phone }: Props & { phone?: boolean }) {
   };
   return (
     <View style={[s.card, s.finder, phone && s.finderPhone]}>
-      <Select label="Country" value={choice.country} options={page.countries.map((c) => ({ value: c, label: c }))} onChange={pickCountry} flag={choice.country === 'Uganda'} phone={phone} />
-      <Select label="Board" value={choice.board} options={boards.map((b) => ({ value: b, label: b }))} onChange={pickBoard} phone={phone} />
-      <Select label="Exam" value={choice.exam} options={exams.map((e) => ({ value: e.code, label: e.code }))} onChange={pickExam} phone={phone} />
-      <Select label="Sitting" value={choice.year} options={years.map((y) => ({ value: y, label: String(y) }))} onChange={(year) => setChoice({ ...choice, year })} phone={phone} />
+      <Choice label="Country" value={choice.country} options={page.countries.map((c) => ({ value: c, label: c }))} onChange={pickCountry} lead={choice.country === 'Uganda' ? <UgandaFlag /> : null} phone={phone} />
+      <Choice label="Board" value={choice.board} options={boards.map((b) => ({ value: b, label: b }))} onChange={pickBoard} phone={phone} />
+      <Choice label="Exam" value={choice.exam} options={exams.map((e) => ({ value: e.code, label: e.code }))} onChange={pickExam} phone={phone} />
+      <Choice label="Sitting" value={choice.year} options={years.map((y) => ({ value: y, label: String(y) }))} onChange={(year) => setChoice({ ...choice, year })} phone={phone} />
       <View style={[s.browse, phone && s.browsePhone]}>
         <Button label="Browse centres" icon="pin" size="large" block={phone} disabled={!choice.exam || !choice.year} onPress={() => live?.onBrowse?.(choice)} />
       </View>
@@ -321,16 +274,6 @@ const s = StyleSheet.create({
   heroSubPhone: { ...TypeScale.body },
   finder: { flexDirection: 'row', alignItems: 'flex-end', gap: Space.xl, paddingHorizontal: Space.xl, paddingTop: Space.md, paddingBottom: Space.lg },
   finderPhone: { flexDirection: 'column', alignItems: 'stretch', gap: Space.md, marginBottom: 0 },
-  field: { flex: 1 },
-  fieldPhone: { flex: undefined },
-  fieldLabel: { ...TypeScale.label, color: L.body, marginBottom: Space.xs },
-  select: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: Maple.borderStrong, borderRadius: Radii.control, paddingHorizontal: Space.md, backgroundColor: L.white },
-  selectHover: { backgroundColor: Maple.blueSoft },
-  selectValue: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, flex: 1 },
-  selectText: { ...TypeScale.lead, color: L.navy },
-  option: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Space.md, borderRadius: Radii.control },
-  optionOn: { backgroundColor: Maple.blueSelected },
-  optionText: { ...TypeScale.body, color: L.navy },
   browse: { width: 236 },
   browsePhone: { width: undefined },
   app: { paddingHorizontal: Space.xl, paddingVertical: Space.lg },

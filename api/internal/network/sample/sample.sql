@@ -76,7 +76,7 @@ INSERT INTO network_exam_centres (school_id, boards, exams, external, register_b
 SELECT p.school_id, '{UNEB}', c.exams, c.external, '2027-02-28', c.fee, now()
 FROM (VALUES ('lakeview', '{UCE,UACE}'::text[], true, 220000::bigint),
              ('greenhill', '{UCE}'::text[], true, 200000::bigint),
-             ('kigezi', '{UCE,UACE}'::text[], false, 210000::bigint)) AS c(slug, exams, external, fee)
+             ('kigezi', '{UCE,UACE}'::text[], true, 210000::bigint)) AS c(slug, exams, external, fee)
 JOIN network_profiles p ON p.slug = c.slug
 ON CONFLICT (school_id) DO UPDATE SET exams = EXCLUDED.exams, external = EXCLUDED.external,
   register_by = EXCLUDED.register_by, fee_ugx = EXCLUDED.fee_ugx, verified_at = EXCLUDED.verified_at;

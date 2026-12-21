@@ -15725,6 +15725,8 @@ export interface paths {
                     exam: string;
                     year: number;
                     category?: "private" | "school" | "resit";
+                    /** @description The district to measure distance from; defaults to the learner's saved district */
+                    near?: string;
                 };
                 header?: never;
                 path?: never;
@@ -15740,6 +15742,19 @@ export interface paths {
                     content: {
                         "application/json": {
                             results: components["schemas"]["ExamCentre"][];
+                            /** @description The district distances are measured from, or empty */
+                            near: string;
+                            /** @description The districts a distance can be measured from */
+                            districts: string[];
+                            /** @description The learner's live application for the sitting; they may have only one */
+                            application: {
+                                /** Format: int64 */
+                                id: number;
+                                status: string;
+                                /** Format: int64 */
+                                school: number;
+                                school_name: string;
+                            } | null;
                         };
                     };
                 };
@@ -49624,6 +49639,8 @@ export interface components {
             exam_centre: {
                 [key: string]: unknown;
             };
+            /** @description Straight line from the learner's district, when known */
+            distance_km: number | null;
         };
         RecruitmentApplicant: {
             /** Format: int64 */
@@ -49700,6 +49717,30 @@ export interface components {
             board_fee_ugx: number | null;
             /** Format: int64 */
             total_fee_ugx: number | null;
+            /** @description The board's centre number */
+            centre_number: string;
+            photo: string | null;
+            /**
+             * @description Closed outside the sitting's window or after the centre's last day; full once its places are taken
+             * @enum {string}
+             */
+            availability: "open" | "full" | "closed";
+            /** @description The centre's main sitting venue */
+            venue: {
+                name: string;
+                hall: string;
+            } | null;
+            /** @description The school's pass rates in this examination that Maple verified, at most the five latest years, oldest first */
+            results: {
+                year: number;
+                rate: number;
+            }[];
+            /** @description Straight line from the learner's district, when known */
+            distance_km: number | null;
+            /** @description The school's discovery score out of 100 */
+            score: number;
+            /** @description Whether the learner saved the school */
+            saved: boolean;
         };
         /** @description A linked parent's consent to the application, which only they can give from their own account */
         ExamGuardianConsent: {

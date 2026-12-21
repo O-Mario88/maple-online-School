@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -236,63 +235,4 @@ func liveRequirement(ctx context.Context, q pgx.Tx, exam string, year int, categ
 		return 0, 0, nil, conflict("Maple hasn't verified the requirements for that sitting yet.")
 	}
 	return id, fee, docs, err
-}
-
-// centres lists the verified centres that take external candidates for a sitting, with their places left and
-// the full fee: the board's fee and the centre's own approved charge.
-func (h *Handler) centres(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	exam := strings.ToUpper(q.Get("exam"))
-	year, err := strconv.Atoi(q.Get("year"))
-	category := q.Get("category")
-	if category == "" {
-		category = "private"
-	}
-	if exam == "" || err != nil || !contains(categories, category) {
-		fail(w, r, bad("Choose the examination and year."))
-		return
-	}
-	rows, err := h.pool.Query(r.Context(), `
-		SELECT i.id, i.name, p.town, p.district, p.slug, o.capacity, o.centre_charge_ugx,
-		       COALESCE(to_char(o.register_by, 'YYYY-MM-DD'), ''), q.board_fee_ugx,
-		       (SELECT count(*) FROM exam_registration_applications a WHERE a.school_id = o.school_id
-		          AND a.exam_code = o.exam_code AND a.exam_year = o.exam_year AND a.status = ANY($4))::int
-		FROM exam_centre_offers o
-		JOIN network_exam_centres c ON c.school_id = o.school_id
-		JOIN network_profiles p ON p.school_id = o.school_id
-		JOIN institutions_institution i ON i.id = o.school_id
-		LEFT JOIN national_exam_requirements q ON q.exam_code = o.exam_code AND q.exam_year = o.exam_year
-		    AND q.candidate_category = $3 AND q.active
-		WHERE o.exam_code = $1 AND o.exam_year = $2 AND c.verified_at IS NOT NULL AND c.external AND $1 = ANY(c.exams)
-		  AND p.verified_at IS NOT NULL AND p.published_at IS NOT NULL AND i.is_active
-		ORDER BY i.name, i.id`, exam, year, category, holdsPlace)
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	defer rows.Close()
-	out := []map[string]any{}
-	for rows.Next() {
-		var school int64
-		var name, town, district, slug, registerBy string
-		var capacity, taken int
-		var charge int64
-		var boardFee *int64
-		if err := rows.Scan(&school, &name, &town, &district, &slug, &capacity, &charge, &registerBy, &boardFee, &taken); err != nil {
-			fail(w, r, err)
-			return
-		}
-		c := map[string]any{"school": school, "name": name, "town": town, "district": district, "slug": slug,
-			"verified": true, "capacity": capacity, "places_left": max(capacity-taken, 0), "centre_charge_ugx": charge,
-			"register_by": registerBy, "board_fee_ugx": boardFee, "total_fee_ugx": nil}
-		if boardFee != nil {
-			c["total_fee_ugx"] = *boardFee + charge
-		}
-		out = append(out, c)
-	}
-	if err := rows.Err(); err != nil {
-		fail(w, r, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
 }

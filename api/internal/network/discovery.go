@@ -62,6 +62,8 @@ type schoolFacts struct {
 	Fees       map[string]any `json:"fees"`
 	Pass       map[string]any `json:"pass"`
 	ExamCentre map[string]any `json:"exam_centre"`
+	// DistanceKm is the straight line from the learner's district, nil when either place isn't known.
+	DistanceKm *float64 `json:"distance_km"`
 }
 
 // evidenceSelect gathers each listed school's evidence. $1 is the learner's district, empty when unknown.
@@ -106,27 +108,54 @@ func scanFacts(rows pgx.Rows) (schoolFacts, error) {
 		return f, fmt.Errorf("school evidence: %w", err)
 	}
 	f.Ranking = rank(e)
+	f.DistanceKm = e.DistanceKm
 	f.Fees = map[string]any{"min_ugx": feeMin, "max_ugx": feeMax}
 	f.Pass = map[string]any{"rate": e.PassRate, "exam": passExam, "year": passYear, "source": passSource}
 	f.ExamCentre = map[string]any{"verified": centre, "exams": exams}
 	return f, nil
 }
 
-// learnerDistrict is the district to measure distance from: the one asked for, or the learner's saved preference.
-func (d *Discovery) learnerDistrict(ctx context.Context, r *http.Request) (string, error) {
-	if near := strings.TrimSpace(r.URL.Query().Get("near")); near != "" {
+// District is the district to measure distance from: the one asked for, or the learner's saved preference.
+func District(ctx context.Context, pool *pgxpool.Pool, user int64, asked string) (string, error) {
+	if near := strings.TrimSpace(asked); near != "" {
 		return near, nil
 	}
 	var district string
-	err := d.pool.QueryRow(ctx, `SELECT COALESCE(district, '') FROM network_prefs WHERE user_id = $1`, identity.UserFrom(ctx).ID).Scan(&district)
+	err := pool.QueryRow(ctx, `SELECT COALESCE(district, '') FROM network_prefs WHERE user_id = $1`, user).Scan(&district)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
-	return district, err
+	if err != nil {
+		return "", fmt.Errorf("the learner's district: %w", err)
+	}
+	return district, nil
 }
 
-func (d *Discovery) facts(ctx context.Context, near, where string, args ...any) ([]schoolFacts, error) {
-	rows, err := d.pool.Query(ctx, evidenceSelect+where, append([]any{near}, args...)...)
+func learnerDistrict(ctx context.Context, d *Discovery, r *http.Request) (string, error) {
+	return District(ctx, d.pool, identity.UserFrom(ctx).ID, r.URL.Query().Get("near"))
+}
+
+// Standing is a listed school's place in discovery: its score, and how far it is from the learner's district.
+type Standing struct {
+	Score      float64
+	DistanceKm *float64
+}
+
+// Standings are the standings of the listed schools among ids, by the same evidence and weights as discovery.
+func Standings(ctx context.Context, pool *pgxpool.Pool, near string, ids []int64) (map[int64]Standing, error) {
+	list, err := facts(ctx, pool, near, " AND p.school_id = ANY($2)", ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]Standing, len(list))
+	for _, f := range list {
+		out[f.School] = Standing{Score: f.Score, DistanceKm: f.DistanceKm}
+	}
+	return out, nil
+}
+
+func facts(ctx context.Context, pool *pgxpool.Pool, near, where string, args ...any) ([]schoolFacts, error) {
+	rows, err := pool.Query(ctx, evidenceSelect+where, append([]any{near}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("discover: %w", err)
 	}
@@ -170,12 +199,12 @@ func (d *Discovery) discover(w http.ResponseWriter, r *http.Request) {
 		args = append(args, v)
 		where += fmt.Sprintf(f.clause, len(args)+1)
 	}
-	near, err := d.learnerDistrict(ctx, r)
+	near, err := learnerDistrict(ctx, d, r)
 	if err != nil {
 		failed(w, r, err)
 		return
 	}
-	list, err := d.facts(ctx, near, where, args...)
+	list, err := facts(ctx, d.pool, near, where, args...)
 	if err != nil {
 		failed(w, r, err)
 		return
@@ -240,12 +269,12 @@ func (d *Discovery) compare(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Compare two to four schools.")
 		return
 	}
-	near, err := d.learnerDistrict(ctx, r)
+	near, err := learnerDistrict(ctx, d, r)
 	if err != nil {
 		failed(w, r, err)
 		return
 	}
-	list, err := d.facts(ctx, near, " AND p.school_id = ANY($2)", ids)
+	list, err := facts(ctx, d.pool, near, " AND p.school_id = ANY($2)", ids)
 	if err != nil {
 		failed(w, r, err)
 		return
