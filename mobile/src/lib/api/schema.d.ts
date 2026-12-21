@@ -18166,6 +18166,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/assignments/{ref}/feedback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A learner's marked assignment
+         * @description The teacher's mark, rubric and comment, and whatever they sent with it. What they didn't send is null or empty. The level is by KNEC's KJSEA bands and only for CBC and CBE classes. 404 not_marked until the teacher marks it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The marked work */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkedWork"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/feedback/pages.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** The pages the teacher wrote on, as one PDF */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/feedback/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the teacher who marked the work
+         * @description Joins the learner's conversation with that teacher, starting it if need be. Every parent linked to the learner reads it too. 400 held_back when the safety check stops it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            thread_id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/practice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a try at the practice set with a marked assignment
+         * @description One choice for every question, counted from 0. Maple marks it and keeps the last try; the assignment's mark never changes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        picks: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The try, marked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/assignments/{ref}/uploads/": {
         parameters: {
             query?: never;
@@ -61194,6 +61392,98 @@ export interface components {
             attempts_used: number;
             attempts_max: number;
             editable: boolean;
+        };
+        PracticeResult: {
+            picks: number[];
+            correct: number;
+            total: number;
+            /** Format: date-time */
+            completed_at: string;
+        };
+        MarkedWork: {
+            ref: string;
+            /** Format: int64 */
+            assessment_id: number;
+            title: string;
+            subject: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            marked_at: string;
+            score: number;
+            max_score: number;
+            percent: number;
+            /** @description CBC, CBE or empty */
+            framework: string;
+            level: string;
+            verdict: string;
+            summary: string;
+            comment: string;
+            /** @description RACE, Rubric or empty */
+            rubric: string;
+            criteria: {
+                key: string;
+                label: string;
+                score: number;
+                max: number;
+                note: string;
+            }[];
+            skills: {
+                label: string;
+                icon: string;
+            }[];
+            teacher: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                role: string;
+                country_code: string;
+                verified: boolean;
+                photo: string;
+                /** @description Their public page */
+                handle: string;
+            };
+            voice: {
+                url: string;
+                seconds: number;
+            } | null;
+            video: {
+                url: string;
+                seconds: number;
+                title: string;
+                text: string;
+                frame: string;
+                chapters: {
+                    at: number;
+                    title: string;
+                }[];
+                transcript: {
+                    at: number;
+                    text: string;
+                }[];
+            } | null;
+            pages: {
+                image: string;
+                note: string;
+            }[];
+            pdf_path: string;
+            next_steps: string;
+            practice: {
+                topic: string;
+                questions: {
+                    text: string;
+                    options: string[];
+                    answer: number;
+                    explanation: string;
+                    group: string;
+                }[];
+                result: components["schemas"]["PracticeResult"] | null;
+            } | null;
+            /**
+             * Format: int64
+             * @description The learner's conversation with this teacher
+             */
+            thread_id: number | null;
         };
         AssignmentWork: {
             ref: string;

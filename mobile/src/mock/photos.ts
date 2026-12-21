@@ -314,17 +314,14 @@ export const photos = {
   } as Readonly<Record<string, Photo>>,
   /** Graded feedback reference: the annotated page (zoom buttons removed), page thumbnails, teacher video frame and face, next-step icons. */
   feedback: {
-    'next-chat': require('@/assets/images/mock/fb-next-chat.png') as Photo,
-    'next-practice': require('@/assets/images/mock/fb-next-practice.png') as Photo,
-    'next-tutor': require('@/assets/images/mock/fb-next-tutor.png') as Photo,
-    'page-1': require('@/assets/images/mock/fb-physics-page-1.png') as Photo,
-    'page-2': require('@/assets/images/mock/fb-physics-page-2.png') as Photo,
-    'page-3': require('@/assets/images/mock/fb-physics-page-3.png') as Photo,
-    'teacher': require('@/assets/images/mock/fb-grace-teacher.jpg') as Photo,
-    'thumb-1': require('@/assets/images/mock/fb-physics-page-1.png') as Photo,
-    'thumb-2': require('@/assets/images/mock/fb-physics-page-2.png') as Photo,
-    'thumb-3': require('@/assets/images/mock/fb-physics-page-3.png') as Photo,
-    'video': require('@/assets/images/mock/fb-grace-video.jpg') as Photo,
+    'page-1': require('@/assets/images/mock/fb-marked-page-1.jpg') as Photo,
+    'page-2': require('@/assets/images/mock/fb-marked-page-2.jpg') as Photo,
+    'page-3': require('@/assets/images/mock/fb-marked-page-3.jpg') as Photo,
+    'teacher': require('@/assets/images/mock/fb-teacher-grace.jpg') as Photo,
+    'thumb-1': require('@/assets/images/mock/fb-thumb-1.jpg') as Photo,
+    'thumb-2': require('@/assets/images/mock/fb-thumb-2.jpg') as Photo,
+    'thumb-3': require('@/assets/images/mock/fb-thumb-3.jpg') as Photo,
+    'video': require('@/assets/images/mock/fb-walkthrough.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
   /** Assignment workspace reference: the diagram and graph cut from it, two pages of workings and Maple's own worksheet. */
   work: {

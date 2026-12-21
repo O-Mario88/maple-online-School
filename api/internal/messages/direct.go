@@ -79,13 +79,7 @@ func (s *PostgresStore) WritePage(ctx context.Context, writer identity.User, han
 	if reason := safety.Check(in.Body); reason != "" {
 		return 0, HeldBack{reason}
 	}
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	q := dbgen.New(tx)
-	teacher, err := q.PageTeacher(ctx, handle)
+	teacher, err := dbgen.New(s.pool).PageTeacher(ctx, handle)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, ErrNotFound
 	}
@@ -95,13 +89,38 @@ func (s *PostgresStore) WritePage(ctx context.Context, writer identity.User, han
 	if teacher.UserID == writer.ID {
 		return 0, ErrOwnPage
 	}
+	return s.writeDirect(ctx, writer, teacher.UserID, "From "+teacher.FullName+"'s page", in)
+}
+
+// WriteTeacher adds a learner's message to their conversation with a teacher they already learn with, starting it if
+// need be, and returns the conversation. The caller has checked that the teacher teaches the writer.
+func (s *PostgresStore) WriteTeacher(ctx context.Context, writer identity.User, teacher int64, subject, body string) (int64, error) {
+	if reason := safety.Check(body); reason != "" {
+		return 0, HeldBack{reason}
+	}
+	var active bool
+	err := s.pool.QueryRow(ctx, `SELECT is_active FROM accounts_user WHERE id = $1`, teacher).Scan(&active)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
+		return 0, ErrNotFound
+	}
+	if err != nil {
+		return 0, fmt.Errorf("teacher: %w", err)
+	}
+	return s.writeDirect(ctx, writer, teacher, subject, PageMessage{Body: body})
+}
+
+func (s *PostgresStore) writeDirect(ctx context.Context, writer identity.User, teacher int64, subject string, in PageMessage) (int64, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := dbgen.New(tx)
 	other, err := side(ctx, q, writer.ID, writer.Role, in.Student)
 	if err != nil {
 		return 0, err
 	}
-	id, err := q.CreateDirectThread(ctx, dbgen.CreateDirectThreadParams{
-		Student: other, Staff: teacher.UserID, Subject: "From " + teacher.FullName + "'s page", CreatedBy: writer.ID,
-	})
+	id, err := q.CreateDirectThread(ctx, dbgen.CreateDirectThreadParams{Student: other, Staff: teacher, Subject: subject, CreatedBy: writer.ID})
 	if err != nil {
 		return 0, fmt.Errorf("thread: %w", err)
 	}

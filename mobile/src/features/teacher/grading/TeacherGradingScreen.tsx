@@ -48,15 +48,17 @@ import {
   initialsOf,
   initialRubricFor,
   QUICK_COMMENTS,
-  RUBRIC_DEFS,
+  rubricFor,
   statusLabel,
   sumRubric,
   type GradingStatus,
   type GradingSubmission,
   type GradingViewModel,
   type QueueFilter,
-  type RubricCriterionDef,
 } from './grading-data';
+
+/** Criteria worth more than this move two marks at a time. */
+const SMALL_CRITERION = 10;
 
 type MarkingTab = 'assignments' | 'activities' | 'projects';
 
@@ -332,7 +334,7 @@ function TeacherSpeedGraderBoard({
     Record<
       number,
       {
-        rubric: Record<RubricCriterionDef['key'], number>;
+        rubric: Record<string, number>;
         feedback: string;
         quickSelected: Record<string, boolean>;
       }
@@ -361,7 +363,7 @@ function TeacherSpeedGraderBoard({
   const activeDraft = useMemo(() => {
     if (!currentSub) {
       return {
-        rubric: { correctness: 0, method: 0, communication: 0, presentation: 0 },
+        rubric: {} as Record<string, number>,
         feedback: '',
         quickSelected: {} as Record<string, boolean>,
       };
@@ -390,13 +392,14 @@ function TeacherSpeedGraderBoard({
   };
 
   const maxScore = currentSub?.maxScore ?? vm.activeAssignment?.maxScore ?? 100;
-  const maxes = useMemo(() => criterionMaxes(maxScore), [maxScore]);
+  const criteria = rubricFor(currentSub);
+  const maxes = useMemo(() => criterionMaxes(maxScore, criteria), [maxScore, criteria]);
   const totalScore = sumRubric(rubric);
   const band = gradeBand(totalScore, maxScore);
 
-  function adjustCriterion(key: RubricCriterionDef['key'], delta: number) {
+  function adjustCriterion(key: string, delta: number) {
     updateDraft((cur) => {
-      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta));
+      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta * (maxes[key] > SMALL_CRITERION ? 2 : 1)));
       return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
     });
   }
@@ -816,7 +819,7 @@ function TeacherSpeedGraderBoard({
                   {/* Rubric Criteria Steppers */}
                   <View style={styles.rubricList}>
                     <Type role="label">Rubric Breakdown</Type>
-                    {RUBRIC_DEFS.map((cr) => {
+                    {criteria.map((cr) => {
                       const val = rubric[cr.key] ?? 0;
                       const max = maxes[cr.key];
                       const pct = max > 0 ? Math.round((val / max) * 100) : 0;
@@ -830,7 +833,7 @@ function TeacherSpeedGraderBoard({
                             <View style={styles.critStepper}>
                               <Tap
                                 label={`Decrease ${cr.title}`}
-                                onPress={() => adjustCriterion(cr.key, -2)}
+                                onPress={() => adjustCriterion(cr.key, -1)}
                                 style={styles.critBtn}>
                                 <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
                               </Tap>
@@ -839,7 +842,7 @@ function TeacherSpeedGraderBoard({
                               </Text>
                               <Tap
                                 label={`Increase ${cr.title}`}
-                                onPress={() => adjustCriterion(cr.key, 2)}
+                                onPress={() => adjustCriterion(cr.key, 1)}
                                 style={styles.critBtn}>
                                 <Text style={[TypeScale.label, { color: Maple.navy }]}>+</Text>
                               </Tap>
@@ -932,7 +935,7 @@ function TeacherSpeedGraderBoard({
             </View>
             <View style={styles.sectionBlock}>
               <Type role="label">Rubric Summary</Type>
-              {RUBRIC_DEFS.map((cr) => (
+              {criteria.map((cr) => (
                 <View key={cr.key} style={styles.previewRow}>
                   <Type role="meta">{cr.title}</Type>
                   <Text style={[TypeScale.label, { color: Maple.navy }]}>

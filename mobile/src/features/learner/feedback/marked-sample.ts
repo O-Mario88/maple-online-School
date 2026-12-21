@@ -1,0 +1,59 @@
+/** The design build's marked assignment: the sample, answering as the Go API does, with nothing sent. */
+import { useMemo, useState } from 'react';
+import { Linking } from 'react-native';
+
+import { addressOf } from '@/features/learner/work/work-sample';
+import type { MockData } from '@/mock';
+
+import { type MarkedActions, type MarkedPageData, type PracticeResult, practiceScore } from './marked';
+
+type Sample = MockData['learner']['assignmentFeedback'];
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEK = 7;
+
+/** The latest such weekday before today, so the page always reads as the reference does. */
+function lastDay(name: string, before: Date): Date {
+  const back = (before.getDay() - DAYS.indexOf(name) + WEEK - 1) % WEEK + 1;
+  const day = new Date(before);
+  day.setDate(day.getDate() - back);
+  return day;
+}
+
+function pageFrom(f: Sample): MarkedPageData {
+  const marked = lastDay(f.marked, new Date());
+  return {
+    ...f,
+    assessment_id: 0,
+    submitted_at: lastDay(f.submitted, marked).toISOString(),
+    marked_at: marked.toISOString(),
+    criteria: [...f.criteria],
+    skills: [...f.skills],
+    teacher: { ...f.teacher, id: 0, handle: '' },
+    voice: { url: addressOf(f.voice.recording), seconds: f.voice.seconds },
+    video: { ...f.video, url: addressOf(f.video.recording), chapters: [...f.video.chapters], transcript: [...f.video.transcript] },
+    pdf_path: addressOf(f.pages[0].image),
+    practice: { ...f.practice, questions: [...f.practice.questions], result: null },
+    thread_id: null,
+  };
+}
+
+export function useSampleMarked(sample: Sample): { work: MarkedPageData; actions: MarkedActions } {
+  const [work, setWork] = useState(() => pageFrom(sample));
+  const actions = useMemo<MarkedActions>(
+    () => ({
+      practise: async (picks) => {
+        const { questions } = sample.practice;
+        const result: PracticeResult = { picks, correct: practiceScore(questions, picks), total: questions.length, completed_at: new Date().toISOString() };
+        setWork((w) => (w.practice ? { ...w, practice: { ...w.practice, result } } : w));
+        return result;
+      },
+      message: async () => null,
+      download: async () => {
+        await Linking.openURL(addressOf(sample.pages[0].image));
+      },
+    }),
+    [sample],
+  );
+  return { work, actions };
+}

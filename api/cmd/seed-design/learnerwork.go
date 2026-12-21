@@ -26,14 +26,16 @@ type sampleLearnerWork struct {
 	Max      float64  `json:"max"`
 	Score    *float64 `json:"score"`
 	Feedback string   `json:"feedback"`
+	// Teacher set and marked it, when that isn't the class's own teacher.
+	Teacher string `json:"teacher"`
 }
 
 type learnerWorkSeed struct {
-	kind, title, level, subject, topic, state, feedback string
-	max                                                 float64
-	score                                               *float64
-	setAt                                               time.Time
-	dueAt, draftAt, submittedAt, markedAt               *time.Time
+	kind, title, level, subject, topic, state, feedback, teacher string
+	max                                                          float64
+	score                                                        *float64
+	setAt                                                        time.Time
+	dueAt, draftAt, submittedAt, markedAt                        *time.Time
 }
 
 const (
@@ -195,7 +197,7 @@ func placeLearnerWork(s sampleLearnerWork, now time.Time) (learnerWorkSeed, erro
 	if s.Kind != assignmentWork && s.Kind != topicCheckWork {
 		return learnerWorkSeed{}, fmt.Errorf("the kind %q", s.Kind)
 	}
-	w := learnerWorkSeed{kind: s.Kind, title: s.Title, level: parts[0], subject: parts[1], state: s.State, max: s.Max, score: s.Score, feedback: s.Feedback}
+	w := learnerWorkSeed{kind: s.Kind, title: s.Title, level: parts[0], subject: parts[1], state: s.State, max: s.Max, score: s.Score, feedback: s.Feedback, teacher: s.Teacher}
 	if len(parts) > 2 {
 		w.topic = parts[2]
 	}
@@ -365,6 +367,14 @@ func storeLearnerWork(ctx context.Context, tx pgx.Tx, learner int64, w learnerWo
 	}
 	if err := clearSampleWork(ctx, tx, w.title, teacher); err != nil {
 		return err
+	}
+	if w.teacher != "" {
+		if teacher, err = upsertPerson(ctx, tx, w.teacher, "teacher"); err != nil {
+			return err
+		}
+		if err := clearSampleWork(ctx, tx, w.title, teacher); err != nil {
+			return err
+		}
 	}
 	var topicID any
 	if topic != 0 {

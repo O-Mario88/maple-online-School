@@ -6599,6 +6599,67 @@ paths:
         "409":
           description: It can't be handed in as it is
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/feedback/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    get:
+      summary: A learner's marked assignment
+      description: >-
+        The teacher's mark, rubric and comment, and whatever they sent with it. What they didn't send is null or empty.
+        The level is by KNEC's KJSEA bands and only for CBC and CBE classes. 404 not_marked until the teacher marks it.
+      responses:
+        "200":
+          description: The marked work
+          content: { application/json: { schema: { $ref: "#/components/schemas/MarkedWork" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/assignments/{ref}/feedback/pages.pdf:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The pages the teacher wrote on, as one PDF
+      responses:
+        "200": { description: The PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/assignments/{ref}/feedback/messages/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Write to the teacher who marked the work
+      description: >-
+        Joins the learner's conversation with that teacher, starting it if need be. Every parent linked to the learner
+        reads it too. 400 held_back when the safety check stops it.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, maxLength: 4000 } } } } }
+      responses:
+        "201":
+          description: Sent
+          content: { application/json: { schema: { type: object, required: [thread_id], properties: { thread_id: { type: integer, format: int64 } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/assignments/{ref}/practice/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Keep a try at the practice set with a marked assignment
+      description: One choice for every question, counted from 0. Maple marks it and keeps the last try; the assignment's mark never changes.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [picks], properties: { picks: { type: array, items: { type: integer } } } } } }
+      responses:
+        "200":
+          description: The try, marked
+          content: { application/json: { schema: { $ref: "#/components/schemas/PracticeResult" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/assignments/{ref}/uploads/:
     parameters:
       - { name: ref, in: path, required: true, schema: { type: string } }
@@ -30108,6 +30169,85 @@ components:
         attempts_used: { type: integer }
         attempts_max: { type: integer }
         editable: { type: boolean }
+    PracticeResult:
+      type: object
+      required: [picks, correct, total, completed_at]
+      properties:
+        picks: { type: array, items: { type: integer } }
+        correct: { type: integer }
+        total: { type: integer }
+        completed_at: { type: string, format: date-time }
+    MarkedWork:
+      type: object
+      required: [ref, assessment_id, title, subject, submitted_at, marked_at, score, max_score, percent, framework, level, verdict, summary, comment, rubric, criteria, skills, teacher, voice, video, pages, pdf_path, next_steps, practice, thread_id]
+      properties:
+        ref: { type: string }
+        assessment_id: { type: integer, format: int64 }
+        title: { type: string }
+        subject: { type: string }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        marked_at: { type: string, format: date-time }
+        score: { type: number }
+        max_score: { type: number }
+        percent: { type: integer }
+        framework: { type: string, description: "CBC, CBE or empty" }
+        level: { type: string }
+        verdict: { type: string }
+        summary: { type: string }
+        comment: { type: string }
+        rubric: { type: string, description: "RACE, Rubric or empty" }
+        criteria:
+          type: array
+          items:
+            type: object
+            required: [key, label, score, max, note]
+            properties: { key: { type: string }, label: { type: string }, score: { type: number }, max: { type: number }, note: { type: string } }
+        skills: { type: array, items: { type: object, required: [label, icon], properties: { label: { type: string }, icon: { type: string } } } }
+        teacher:
+          type: object
+          required: [id, name, role, country_code, verified, photo, handle]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            role: { type: string }
+            country_code: { type: string }
+            verified: { type: boolean }
+            photo: { type: string }
+            handle: { type: string, description: Their public page, or empty }
+        voice:
+          type: object
+          nullable: true
+          required: [url, seconds]
+          properties: { url: { type: string }, seconds: { type: integer } }
+        video:
+          type: object
+          nullable: true
+          required: [url, seconds, title, text, frame, chapters, transcript]
+          properties:
+            url: { type: string }
+            seconds: { type: integer }
+            title: { type: string }
+            text: { type: string }
+            frame: { type: string }
+            chapters: { type: array, items: { type: object, required: [at, title], properties: { at: { type: integer }, title: { type: string } } } }
+            transcript: { type: array, items: { type: object, required: [at, text], properties: { at: { type: integer }, text: { type: string } } } }
+        pages: { type: array, items: { type: object, required: [image, note], properties: { image: { type: string }, note: { type: string } } } }
+        pdf_path: { type: string }
+        next_steps: { type: string }
+        practice:
+          type: object
+          nullable: true
+          required: [topic, questions, result]
+          properties:
+            topic: { type: string }
+            questions:
+              type: array
+              items:
+                type: object
+                required: [text, options, answer, explanation, group]
+                properties: { text: { type: string }, options: { type: array, items: { type: string } }, answer: { type: integer }, explanation: { type: string }, group: { type: string } }
+            result: { nullable: true, allOf: [{ $ref: "#/components/schemas/PracticeResult" }] }
+        thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
       required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, weight, status, editable, closed, receipt_code, submitted_at, saved_at]

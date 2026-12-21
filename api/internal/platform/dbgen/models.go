@@ -2496,6 +2496,39 @@ type FixedAsset struct {
 	DepreciatedMonths int32
 }
 
+type GradeFeedback struct {
+	GradeID         int64
+	Summary         string
+	CriterionNotes  []byte
+	Skills          []byte
+	NextSteps       string
+	VoiceMedia      pgtype.UUID
+	VoiceSeconds    int32
+	VideoMedia      pgtype.UUID
+	VideoFrame      pgtype.UUID
+	VideoSeconds    int32
+	VideoTitle      string
+	VideoText       string
+	VideoChapters   []byte
+	VideoTranscript []byte
+	PracticeTopic   string
+	Practice        []byte
+}
+
+type GradeFeedbackPage struct {
+	GradeID  int64
+	Position int32
+	MediaID  pgtype.UUID
+	Note     string
+}
+
+type GradePracticeResult struct {
+	GradeID     int64
+	Picks       []int32
+	Correct     int32
+	CompletedAt pgtype.Timestamptz
+}
+
 type GradingGraderecord struct {
 	ID              int64
 	Score           pgtype.Numeric
@@ -2785,118 +2818,53 @@ type LearnerAchievement struct {
 }
 
 type LearnerAssignmentBrief struct {
-	ID                  int64
-	LearnerUserID       int64
-	RefKey              string
-	Title               string
-	SubjectName         string
-	TopicName           string
-	Crumbs              []string
-	PhoneCrumbs         []string
-	FeedbackCrumbs      []string
-	FeedbackPhoneCrumbs []string
-	Kind                string
-	FeedbackKind        string
-	DueLabel            string
-	DueLong             string
-	Subtitle            string
-	Scenario            string
-	Competency          string
-	Domains             []string
-	Skills              []string
-	Instructions        []string
-	Questions           []string
-	EditorDraft         string
-	VivaFrameAsset      string
-	VivaSeconds         int32
-	VivaMax             int32
-	VivaTips            []string
-	AttemptsUsed        int32
-	AttemptsMax         int32
-	AssessmentLabel     string
-	CountsToward        string
-	Status              string
-	SubmittedLabel      string
-	GradedLabel         string
-	Verdict             string
-	VerdictText         string
-	RaceRelevance       int32
-	RaceAccuracy        int32
-	RaceCoherence       int32
-	RaceExcellence      int32
-	RaceNoteRelevance   string
-	RaceNoteAccuracy    string
-	RaceNoteCoherence   string
-	RaceNoteExcellence  string
-	ValuesSeen          []string
-	TeacherName         string
-	TeacherRole         string
-	TeacherGradedLabel  string
-	TeacherPhoneGraded  string
-	TeacherPhotoAsset   string
-	TeacherVoiceSeconds int32
-	TeacherComment      string
-	VideoFrameAsset     string
-	VideoSeconds        int32
-	UpdatedAt           pgtype.Timestamptz
-	AssessmentID        pgtype.Int8
-	DiagramAsset        string
-	GraphAsset          string
-	CompetencyTag       string
-	StepsJson           []byte
-	ChecklistJson       []byte
-	FilesJson           []byte
-	FinalAnswer         string
-	WeightLabel         string
-	CodeDraft           string
-	RaceMaxPerCriterion int32
-	ScoreObtained       int32
-	ScoreMax            int32
-	CbcLevel            string
-	TeacherCountry      string
-	TeacherVerified     bool
-	VideoTitle          string
-	VideoSubtitle       string
-	NextStepsSummary    string
-	CodeLanguage        string
-	CodeFilename        string
-	ExpectedOutput      string
-	ExpectedOutputHint  string
-	ScenarioTasksJson   []byte
-	CompetencyTags      []string
-	ReceiptCode         string
-	SubmittedAtLabel    string
-	CorrectionFormula   string
-	RevisitSkill        string
-	PracticeResultJson  []byte
-}
-
-type LearnerAssignmentFeedbackItem struct {
-	ID          int64
-	BriefID     int64
-	ItemKind    string
-	AtSeconds   int32
-	ItemKey     string
-	Title       string
-	Subtitle    string
-	ActionLabel string
-	IconAsset   string
-	ScoreLevel  int32
-	Options     []string
-	AnswerIndex int32
-	SortOrder   int32
-	Explanation string
-	SkillGroup  string
-}
-
-type LearnerAssignmentPage struct {
-	ID         int64
-	BriefID    int64
-	PageKind   string
-	ImageAsset string
-	ThumbAsset string
-	Note       pgtype.Text
-	SortOrder  int32
+	ID                 int64
+	LearnerUserID      int64
+	RefKey             string
+	Title              string
+	SubjectName        string
+	TopicName          string
+	Crumbs             []string
+	PhoneCrumbs        []string
+	Kind               string
+	DueLabel           string
+	DueLong            string
+	Subtitle           string
+	Scenario           string
+	Competency         string
+	Domains            []string
+	Skills             []string
+	Instructions       []string
+	Questions          []string
+	EditorDraft        string
+	VivaFrameAsset     string
+	VivaSeconds        int32
+	VivaMax            int32
+	VivaTips           []string
+	AttemptsUsed       int32
+	AttemptsMax        int32
+	AssessmentLabel    string
+	CountsToward       string
+	Status             string
+	UpdatedAt          pgtype.Timestamptz
+	AssessmentID       pgtype.Int8
+	DiagramAsset       string
+	GraphAsset         string
+	CompetencyTag      string
+	StepsJson          []byte
+	ChecklistJson      []byte
+	FilesJson          []byte
+	FinalAnswer        string
+	WeightLabel        string
+	CodeDraft          string
+	CodeLanguage       string
+	CodeFilename       string
+	ExpectedOutput     string
+	ExpectedOutputHint string
+	ScenarioTasksJson  []byte
+	CompetencyTags     []string
+	ReceiptCode        string
+	SubmittedAtLabel   string
 }
 
 type LearnerAssignmentResource struct {

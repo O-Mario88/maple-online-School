@@ -92,7 +92,7 @@ func TestAScanCanBeAPNGAndIsMadeNoLargerThanAPageNeeds(t *testing.T) {
 }
 
 func TestScannedPagesMakeOnePDF(t *testing.T) {
-	pdf, err := pagesPDF([][]byte{jpegOf(t, picture(80, 40)), jpegOf(t, picture(40, 80))})
+	pdf, err := PagesPDF([][]byte{jpegOf(t, picture(80, 40)), jpegOf(t, picture(40, 80))})
 	if err != nil {
 		t.Fatal(err)
 	}

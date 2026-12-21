@@ -4,6 +4,7 @@
  */
 import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { RACE } from '@/lib/cbc';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
 export type GradingStatus = 'needs_review' | 'ai_scored' | 'graded';
@@ -11,7 +12,7 @@ export type QueueFilter = 'toGrade' | 'graded' | 'all';
 export type AvatarSource = number | { readonly uri: string };
 
 export interface RubricCriterionDef {
-  readonly key: 'correctness' | 'method' | 'communication' | 'presentation';
+  readonly key: string;
   readonly title: string;
   readonly description: string;
   readonly weight: number; // sums to 1.0
@@ -43,6 +44,12 @@ export const RUBRIC_DEFS: readonly RubricCriterionDef[] = [
     weight: 0.1,
   },
 ] as const;
+
+/** RACE, for work done in the Assignment Workspace: the learner is shown these four before they submit. */
+export const RACE_DEFS: readonly RubricCriterionDef[] = RACE.map((r) => ({ key: r.key, title: r.label, description: `${r.hint}.`, weight: 1 / RACE.length }));
+
+/** Where an unmarked rubric starts, as the design draws it. */
+const STARTING_SHARE = 0.78;
 
 export const QUICK_COMMENTS = [
   'Great effort!',
@@ -124,51 +131,40 @@ export function initialsOf(name: string): string {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
-export function criterionMaxes(maxScore: number): Record<RubricCriterionDef['key'], number> {
+/** The rubric a piece of work is marked with; one already marked keeps the rubric it was marked under. */
+export function rubricFor(sub: Pick<GradingSubmission, 'handIn' | 'rubricScores'> | null): readonly RubricCriterionDef[] {
+  if (!sub || typeof sub.rubricScores.correctness === 'number') return RUBRIC_DEFS;
+  return sub.handIn || typeof sub.rubricScores.relevance === 'number' ? RACE_DEFS : RUBRIC_DEFS;
+}
+
+/** Each criterion's marks. RACE shares them evenly, what is left over going one each to the first; the API reads them so too. */
+export function criterionMaxes(maxScore: number, defs: readonly RubricCriterionDef[] = RUBRIC_DEFS): Record<string, number> {
   const total = Math.max(1, Math.round(maxScore));
-  const correctness = Math.round(total * 0.4);
-  const method = Math.round(total * 0.3);
-  const communication = Math.round(total * 0.2);
-  const presentation = Math.max(0, total - correctness - method - communication);
-  return { correctness, method, communication, presentation };
-}
-
-export function initialRubricFor(
-  sub: GradingSubmission,
-): Record<RubricCriterionDef['key'], number> {
-  const maxes = criterionMaxes(sub.maxScore);
-  if (
-    sub.rubricScores &&
-    typeof sub.rubricScores.correctness === 'number' &&
-    typeof sub.rubricScores.method === 'number'
-  ) {
-    return {
-      correctness: Math.min(maxes.correctness, Math.max(0, sub.rubricScores.correctness)),
-      method: Math.min(maxes.method, Math.max(0, sub.rubricScores.method)),
-      communication: Math.min(maxes.communication, Math.max(0, sub.rubricScores.communication ?? 0)),
-      presentation: Math.min(maxes.presentation, Math.max(0, sub.rubricScores.presentation ?? 0)),
-    };
+  if (defs === RACE_DEFS) {
+    const each = Math.floor(total / defs.length);
+    return Object.fromEntries(defs.map((d, i) => [d.key, each + (i < total % defs.length ? 1 : 0)]));
   }
-  const target = sub.score ?? sub.suggestedScore ?? Math.round(sub.maxScore * 0.78);
-  const ratio = sub.maxScore > 0 ? Math.min(1, Math.max(0, target / sub.maxScore)) : 0.78;
-  const correctness = Math.min(maxes.correctness, Math.round(maxes.correctness * ratio));
-  const method = Math.min(maxes.method, Math.round(maxes.method * ratio));
-  const communication = Math.min(maxes.communication, Math.round(maxes.communication * ratio));
-  const presentation = Math.min(
-    maxes.presentation,
-    Math.max(0, target - correctness - method - communication),
-  );
-  return { correctness, method, communication, presentation };
+  const rounded = defs.slice(0, -1).map((d) => [d.key, Math.round(total * d.weight)] as const);
+  const used = rounded.reduce((sum, [, marks]) => sum + marks, 0);
+  return Object.fromEntries([...rounded, [defs[defs.length - 1].key, Math.max(0, total - used)]]);
 }
 
-export function sumRubric(rubric: Readonly<Record<string, number>>): number {
-  return (
-    (rubric.correctness ?? 0) +
-    (rubric.method ?? 0) +
-    (rubric.communication ?? 0) +
-    (rubric.presentation ?? 0)
-  );
+export function initialRubricFor(sub: GradingSubmission): Record<string, number> {
+  const defs = rubricFor(sub);
+  const maxes = criterionMaxes(sub.maxScore, defs);
+  if (typeof sub.rubricScores[defs[0].key] === 'number' && typeof sub.rubricScores[defs[1].key] === 'number')
+    return Object.fromEntries(defs.map((d) => [d.key, Math.min(maxes[d.key], Math.max(0, sub.rubricScores[d.key] ?? 0))]));
+  const target = sub.score ?? sub.suggestedScore ?? Math.round(sub.maxScore * STARTING_SHARE);
+  const ratio = sub.maxScore > 0 ? Math.min(1, Math.max(0, target / sub.maxScore)) : STARTING_SHARE;
+  // Each takes its share of the mark, the later ones making up what rounding left out.
+  const last = defs.length - 1;
+  return defs.reduce<Record<string, number>>((marks, d, i) => {
+    const left = Math.max(0, target - sumRubric(marks));
+    return { ...marks, [d.key]: Math.min(maxes[d.key], i === last ? left : Math.min(left, Math.round(maxes[d.key] * ratio))) };
+  }, {});
 }
+
+export const sumRubric = (rubric: Readonly<Record<string, number>>): number => Object.values(rubric).reduce((sum, marks) => sum + marks, 0);
 
 export function gradeBand(score: number, maxScore: number): { label: string; tone: 'good' | 'warning' | 'danger' } {
   const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;

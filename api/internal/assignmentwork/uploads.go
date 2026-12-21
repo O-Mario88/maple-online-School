@@ -408,5 +408,5 @@ func (h *Handler) scansPDF(ctx context.Context, scans []Upload) ([]byte, error) 
 	if err != nil {
 		return nil, fmt.Errorf("read the pages: %w", err)
 	}
-	return pagesPDF(pages)
+	return PagesPDF(pages)
 }

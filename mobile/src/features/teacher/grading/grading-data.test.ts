@@ -8,6 +8,9 @@ import {
   fromMock,
   gradeBand,
   initialRubricFor,
+  RACE_DEFS,
+  RUBRIC_DEFS,
+  rubricFor,
   sumRubric,
 } from './grading-data';
 
@@ -15,6 +18,27 @@ describe('teacher grading speed-grader helpers', () => {
   it('scales rubric maximums cleanly to any max score', () => {
     expect(criterionMaxes(100)).toEqual({ correctness: 40, method: 30, communication: 20, presentation: 10 });
     expect(criterionMaxes(50)).toEqual({ correctness: 20, method: 15, communication: 10, presentation: 5 });
+  });
+
+  it('marks work done in the Assignment Workspace with RACE, an even share each', () => {
+    const [sample] = fromMock(speedGrader).submissions;
+    const handIn = { solution: 'F = ma', finalAnswer: '9 m/s²', graph: '', code: '', codeLanguage: '', files: [] };
+    const fresh = { ...sample, handIn, score: null, suggestedScore: null, maxScore: 20, rubricScores: {} };
+    expect(rubricFor(fresh)).toBe(RACE_DEFS);
+    expect(criterionMaxes(20, RACE_DEFS)).toEqual({ relevance: 5, accuracy: 5, coherence: 5, excellence: 5 });
+    expect(criterionMaxes(22, RACE_DEFS)).toEqual({ relevance: 6, accuracy: 6, coherence: 5, excellence: 5 });
+    const marked = { ...fresh, score: 18, rubricScores: { relevance: 5, accuracy: 3, coherence: 5, excellence: 5 } };
+    expect(initialRubricFor(marked)).toEqual(marked.rubricScores);
+    expect(sumRubric(initialRubricFor(marked))).toBe(18);
+    // A mark kept without its criteria still opens on that mark.
+    expect(sumRubric(initialRubricFor({ ...fresh, score: 13 }))).toBe(13);
+  });
+
+  it('keeps the rubric work was already marked with, and the general one for everything else', () => {
+    const [sample] = fromMock(speedGrader).submissions;
+    expect(rubricFor(sample)).toBe(RUBRIC_DEFS);
+    const handIn = { solution: 'x', finalAnswer: '', graph: '', code: '', codeLanguage: '', files: [] };
+    expect(rubricFor({ ...sample, handIn, rubricScores: { correctness: 8, method: 6, communication: 4, presentation: 2 } })).toBe(RUBRIC_DEFS);
   });
 
   it('computes grade bands cleanly', () => {

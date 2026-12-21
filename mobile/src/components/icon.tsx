@@ -13,6 +13,7 @@ import ChartBarsUpGlyph from 'lucide-react-native/icons/chart-no-axes-column-inc
 import ChartPieGlyph from 'lucide-react-native/icons/chart-pie';
 import MessageCircleGlyph from 'lucide-react-native/icons/message-circle';
 import Share2Glyph from 'lucide-react-native/icons/share-2';
+import SetSquareGlyph from 'lucide-react-native/icons/triangle-right';
 import TriangleGlyph from 'lucide-react-native/icons/triangle';
 import BotGlyph from 'lucide-react-native/icons/bot';
 import ChessKnightGlyph from 'lucide-react-native/icons/chess-knight';
@@ -275,6 +276,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   send: { glyph: SendGlyph },
   close: { glyph: XGlyph },
   playFill: { glyph: PlayGlyph, filled: true },
+  playLine: { glyph: PlayGlyph },
   pause: { glyph: PauseGlyph, filled: true },
   volume: { glyph: Volume2Glyph },
   volumeOff: { glyph: VolumeXGlyph },
@@ -367,6 +369,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   sliders: { glyph: SlidersHorizontalGlyph },
   barsUp: { glyph: ChartBarsUpGlyph },
   triangle: { glyph: TriangleGlyph },
+  setSquare: { glyph: SetSquareGlyph },
   pie: { glyph: ChartPieGlyph },
   shareNodes: { glyph: Share2Glyph },
   idCard: { glyph: IdCardGlyph },

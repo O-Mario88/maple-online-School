@@ -148,8 +148,8 @@ func tiffOrientation(tiff []byte) int {
 	return asItIs
 }
 
-// pagesPDF is the stored pages as one PDF, a page to a scan.
-func pagesPDF(pages [][]byte) ([]byte, error) {
+// PagesPDF is the stored pages as one PDF, a page to a scan.
+func PagesPDF(pages [][]byte) ([]byte, error) {
 	var out bytes.Buffer
 	offsets := []int{}
 	object := func(head string, stream []byte) {

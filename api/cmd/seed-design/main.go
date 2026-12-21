@@ -361,6 +361,9 @@ func run() error {
 		return fmt.Errorf("shared public pages: %w", err)
 	}
 	fmt.Printf("Stored shared Checkout, Report Concern, and Live Classroom (%d classroom site_assets).\n", clsAssets)
+	if err := seedFeedbackTeacher(ctx, pool, exported); err != nil {
+		return fmt.Errorf("the marked assignment's teacher: %w", err)
+	}
 	lMods, lAssets, err := seedLearnerSuite(ctx, pool, exported, *appRoot, s.accountEmails["student"])
 	if err != nil {
 		return fmt.Errorf("learner workspace suite: %w", err)
@@ -737,6 +740,10 @@ func run() error {
 		return fmt.Errorf("the learner's assignment workspace: %w", err)
 	}
 	fmt.Println("Stored the design learner's assignment workspace.")
+	if err := seedAssignmentFeedback(ctx, pool, exported, *appRoot, s.accountEmails["student"]); err != nil {
+		return fmt.Errorf("the learner's marked assignment: %w", err)
+	}
+	fmt.Println("Stored what the teacher sent with the design learner's marked assignment.")
 	linked, err := setUnsetWork(ctx, pool)
 	if err != nil {
 		return fmt.Errorf("the classes work is set for: %w", err)

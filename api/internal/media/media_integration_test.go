@@ -177,3 +177,20 @@ func TestAResourceIsAPDFOrAZipLargerThanAPicture(t *testing.T) {
 		t.Errorf("over 25 MB is refused, saying the limit: %d %s", code, body)
 	}
 }
+
+// iPhones ask for a recording a piece at a time and won't play one that comes back whole.
+func TestARecordingIsServedInPieces(t *testing.T) {
+	w := newWorld(t)
+	owner := w.Person("teacher", "", 0)
+	code, body := upload(w, owner, pngBytes(t), "image/png")
+	if code != http.StatusCreated {
+		t.Fatalf("upload = %d %s", code, body)
+	}
+	req := httptest.NewRequest(http.MethodGet, strings.ReplaceAll(field(body, "url"), `\u0026`, "&"), nil)
+	req.Header.Set("Range", "bytes=0-3")
+	rec := httptest.NewRecorder()
+	w.Router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusPartialContent || rec.Body.Len() != 4 || !strings.HasPrefix(rec.Header().Get("Content-Range"), "bytes 0-3/") {
+		t.Errorf("a piece = %d %q, %d bytes", rec.Code, rec.Header().Get("Content-Range"), rec.Body.Len())
+	}
+}

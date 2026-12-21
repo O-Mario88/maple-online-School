@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Picture } from '@/components/picture';
-import type { Feedback } from '@/features/learner/feedback/FeedbackParts';
 import type { Page } from '@/features/learner/projects/useProjects';
 import type { Room } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
@@ -269,71 +268,5 @@ export function useLearnerSquads() {
   return useQuery<ApiLearnerSquadsResponse>({
     queryKey: ['learner', 'squads'],
     queryFn: () => apiJson<ApiLearnerSquadsResponse>('/api/v1/learner/squads/'),
-  });
-}
-
-// ---- 5. Assignment feedback -------------------------------------------------
-
-export function useLearnerAssignmentFeedback(ref: string) {
-  const safeRef = ref.trim() || 'default';
-  return useQuery<Feedback>({
-    queryKey: ['learner', 'assignment-feedback', safeRef],
-    queryFn: async () => {
-      const raw = await apiJson<Record<string, unknown>>(
-        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/feedback/`,
-      );
-      const teacher = (raw.teacher as Record<string, unknown>) ?? {};
-      const video = (raw.video as Record<string, unknown>) ?? {};
-      const pages = ((raw.pages as { image: string; thumb: string; note: string | null }[]) ?? []).map((p) => ({
-        image: pic(p.image) as unknown as number,
-        thumb: pic(p.thumb) as unknown as number,
-        note: p.note,
-      }));
-      const next = ((raw.next as { key: string; title: string; sub: string; action: string; icon: string }[]) ?? []).map((n) => ({
-        ...n,
-        icon: pic(n.icon) as unknown as number,
-      }));
-      return {
-        ...(raw as unknown as Feedback),
-        sub: typeof raw.sub === 'string' && raw.sub ? raw.sub : 'S3 · Physics',
-        scoreObtained: typeof raw.scoreObtained === 'number' ? raw.scoreObtained : 18,
-        scoreMax: typeof raw.scoreMax === 'number' ? raw.scoreMax : 20,
-        raceMaxPerCriterion: typeof raw.raceMaxPerCriterion === 'number' ? raw.raceMaxPerCriterion : 5,
-        cbcLevel: typeof raw.cbcLevel === 'string' ? raw.cbcLevel : 'CBC · Exceeding expectations',
-        correctionFormula: typeof raw.correctionFormula === 'string' ? raw.correctionFormula : '',
-        revisitSkill: typeof raw.revisitSkill === 'string' ? raw.revisitSkill : '',
-        nextStepsSummary: typeof raw.nextStepsSummary === 'string' ? raw.nextStepsSummary : '',
-        practiceResult: (raw.practiceResult as Feedback['practiceResult']) ?? null,
-        teacher: {
-          ...(teacher as unknown as Feedback['teacher']),
-          country: typeof teacher.country === 'string' ? teacher.country : 'Uganda',
-          verified: teacher.verified !== false,
-          photo: pic(teacher.photo as string) as unknown as number,
-        },
-        video: {
-          ...(video as unknown as Feedback['video']),
-          title: typeof video.title === 'string' && video.title ? video.title : 'Video walkthrough',
-          subtitle: typeof video.subtitle === 'string' ? video.subtitle : '',
-          frame: pic(video.frame as string) as unknown as number,
-        },
-        pages,
-        next,
-      };
-    },
-  });
-}
-
-export function useSaveRemedialPractice(ref: string) {
-  const qc = useQueryClient();
-  const safeRef = ref.trim() || 'default';
-  return useMutation({
-    mutationFn: (input: { correct: number; total: number; picks: readonly (number | null)[] }) =>
-      apiJson<{ correct: number; total: number; picks: (number | null)[]; completedAt: string }>(
-        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/practice/`,
-        { method: 'POST', body: JSON.stringify(input) },
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-feedback', safeRef] });
-    },
   });
 }

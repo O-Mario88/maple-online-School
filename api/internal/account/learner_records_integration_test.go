@@ -48,11 +48,6 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 		VALUES ($1, $2, 'daniel', 'Daniel Okello')`, squadID, learnerA); err != nil {
 		t.Fatalf("seed squad member: %v", err)
 	}
-	if _, err := w.Pool.Exec(ctx, `
-		INSERT INTO learner_assignment_briefs (learner_user_id, ref_key, title, subject_name)
-		VALUES ($1, 'a5', 'Assignment 3: Fractions', 'Mathematics')`, learnerA); err != nil {
-		t.Fatalf("seed brief: %v", err)
-	}
 
 	// 1. Passport: learnerA sees their record & real certificate; learnerB sees empty arrays (never learnerA's data).
 	code, body := w.Call(learnerA, http.MethodGet, pathLearnerPassport, nil)
@@ -120,14 +115,6 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 	if code != http.StatusOK || len(body["squads"].([]any)) != 0 {
 		t.Fatalf("non-member B must see 0 squads, got %d %v", code, body)
 	}
-
-	// 5. A marked assignment's feedback is its learner's alone.
-	if code, body = w.Call(learnerA, http.MethodGet, pathLearnerAssignment+"a5/feedback/", nil); code != http.StatusOK || body["title"] != "Assignment 3: Fractions" {
-		t.Fatalf("GET feedback A = %d: %v", code, body)
-	}
-	if code, _ = w.Call(learnerB, http.MethodGet, pathLearnerAssignment+"a5/feedback/", nil); code != http.StatusNotFound {
-		t.Fatalf("expected 404 for learner B reading A's feedback, got %d", code)
-	}
 }
 
 // A school's published report card names the learner's class (their class level), not the first
@@ -164,23 +151,5 @@ func TestAPublishedReportCardNamesTheLearnersClassNotASubject(t *testing.T) {
 	}
 	if got := recs[0].(map[string]any)["class"]; got != level {
 		t.Errorf("class = %v, want the class level %q", got, level)
-	}
-}
-
-func TestRemedialPracticeIsKept(t *testing.T) {
-	w := testkit.New(t)
-	r := chi.NewRouter()
-	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
-	w.Router = r
-	learner := w.Person("student", "", 0)
-	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO learner_assignment_briefs (learner_user_id, ref_key, title) VALUES ($1, 'm7', 'Forces')`, learner); err != nil {
-		t.Fatal(err)
-	}
-	if code, body := w.Call(learner, http.MethodPost, pathLearnerAssignment+"m7/practice/", map[string]any{"correct": 4, "total": 5, "picks": []int{1, 1, 1, 0, 1}}); code != http.StatusOK || body["correct"] != 4.0 {
-		t.Fatalf("POST practice = %d: %v", code, body)
-	}
-	code, body := w.Call(learner, http.MethodGet, pathLearnerAssignment+"m7/feedback/", nil)
-	if pr, _ := body["practiceResult"].(map[string]any); code != http.StatusOK || pr == nil || pr["correct"] != 4.0 || pr["total"] != 5.0 {
-		t.Fatalf("GET feedback after practice = %d: %v", code, body["practiceResult"])
 	}
 }

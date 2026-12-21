@@ -14,7 +14,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 )
@@ -23,9 +22,8 @@ const (
 	pathLearnerPassport = "/api/v1/learner/passport/"
 	pathLearnerShorts   = "/api/v1/learner/shorts/"
 	// The Projects page (/learn/projects). /api/v1/learner/projects/ is the subjects' project list (internal/subjects).
-	pathLearnerProjects   = "/api/v1/learner/project-board/"
-	pathLearnerSquads     = "/api/v1/learner/squads/"
-	pathLearnerAssignment = "/api/v1/learner/assignments/"
+	pathLearnerProjects = "/api/v1/learner/project-board/"
+	pathLearnerSquads   = "/api/v1/learner/squads/"
 )
 
 var slugUnsafeRe = regexp.MustCompile(`[^a-z0-9]+`)
@@ -42,8 +40,6 @@ func (h *Handler) mountLearnerRecords(r chi.Router) {
 		r.Get(pathLearnerSquads, h.getLearnerSquads)
 		r.Post(pathLearnerSquads+"{slug}/messages/", h.postLearnerSquadMessage)
 		r.Patch(pathLearnerSquads+"{slug}/tasks/{taskId}/", h.patchLearnerSquadTask)
-		r.Get(pathLearnerAssignment+"{ref}/feedback/", h.getLearnerAssignmentFeedback)
-		r.Post(pathLearnerAssignment+"{ref}/practice/", h.postLearnerAssignmentPractice)
 	})
 }
 
@@ -868,227 +864,6 @@ func (h *Handler) patchLearnerSquadTask(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": updatedID, "done": in.Done})
-}
-
-// ---- 5. Learner Assignment Work & Feedback -----------------------------------
-
-func (h *Handler) getLearnerAssignmentFeedback(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	user := identity.UserFrom(ctx)
-	ref := chi.URLParam(r, "ref")
-	briefID, err := assignmentwork.Find(ctx, h.pool, user.ID, ref)
-	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteError(w, http.StatusNotFound, "not_found", "Assignment feedback not found for this learner.")
-		return
-	}
-	if err != nil {
-		serverError(w, err)
-		return
-	}
-
-	var refKey, title, subLine, fbKind, submitted, graded, verdict, verdictText, cbcLevel, correctionFormula, revisitSkill string
-	var rRel, rAcc, rCoh, rExc, raceMax, scoreObt, scoreMax int
-	var rnRel, rnAcc, rnCoh, rnExc string
-	var tName, tRole, tCountry, tGraded, tPhoneGraded, tPhoto, tComment string
-	var tVerified bool
-	var tVoiceSec, vSec int
-	var vTitle, vSub, vFrame, nextSummary string
-	var fbCrumbs, fbPhoneCrumbs, valuesSeen []string
-	var practiceResRaw []byte
-
-	err = h.pool.QueryRow(ctx, `
-		SELECT ref_key, title, subtitle, feedback_crumbs, feedback_phone_crumbs, feedback_kind,
-		       submitted_label, graded_label, verdict, verdict_text, cbc_level,
-		       correction_formula, revisit_skill,
-		       score_obtained, score_max, race_max_per_criterion,
-		       race_relevance, race_accuracy, race_coherence, race_excellence,
-		       race_note_relevance, race_note_accuracy, race_note_coherence, race_note_excellence,
-		       values_seen, teacher_name, teacher_role, teacher_country, teacher_verified,
-		       teacher_graded_label, teacher_phone_graded,
-		       teacher_photo_asset, teacher_voice_seconds, teacher_comment,
-		       video_title, video_subtitle, video_frame_asset, video_seconds, next_steps_summary,
-		       practice_result_json
-		  FROM learner_assignment_briefs
-		 WHERE id = $1 AND learner_user_id = $2`, briefID, user.ID).Scan(
-		&refKey, &title, &subLine, &fbCrumbs, &fbPhoneCrumbs, &fbKind,
-		&submitted, &graded, &verdict, &verdictText, &cbcLevel,
-		&correctionFormula, &revisitSkill,
-		&scoreObt, &scoreMax, &raceMax,
-		&rRel, &rAcc, &rCoh, &rExc,
-		&rnRel, &rnAcc, &rnCoh, &rnExc,
-		&valuesSeen, &tName, &tRole, &tCountry, &tVerified,
-		&tGraded, &tPhoneGraded,
-		&tPhoto, &tVoiceSec, &tComment,
-		&vTitle, &vSub, &vFrame, &vSec, &nextSummary,
-		&practiceResRaw,
-	)
-	if err != nil {
-		serverError(w, err)
-		return
-	}
-
-	pages := []map[string]any{}
-	pRows, err := h.pool.Query(ctx, `
-		SELECT image_asset, thumb_asset, note
-		  FROM learner_assignment_pages
-		 WHERE brief_id = $1 AND page_kind = 'annotated' ORDER BY sort_order ASC, id ASC`, briefID)
-	if err == nil {
-		for pRows.Next() {
-			var img, thumb string
-			var note *string
-			if pRows.Scan(&img, &thumb, &note) == nil {
-				pages = append(pages, map[string]any{"image": img, "thumb": thumb, "note": note})
-			}
-		}
-		pRows.Close()
-	}
-
-	chapters := []map[string]any{}
-	transcript := []map[string]any{}
-	skillsSeen := []map[string]any{}
-	nextSteps := []map[string]any{}
-	practice := []map[string]any{}
-
-	iRows, err := h.pool.Query(ctx, `
-		SELECT item_kind, at_seconds, item_key, title, subtitle, action_label, icon_asset, score_level, options, answer_index, explanation, skill_group
-		  FROM learner_assignment_feedback_items
-		 WHERE brief_id = $1 ORDER BY sort_order ASC, id ASC`, briefID)
-	if err == nil {
-		for iRows.Next() {
-			var ik, key, itTitle, sub, act, icon, explanation, skillGroup string
-			var atSec, scoreLvl, ansIdx int
-			var opts []string
-			if iRows.Scan(&ik, &atSec, &key, &itTitle, &sub, &act, &icon, &scoreLvl, &opts, &ansIdx, &explanation, &skillGroup) == nil {
-				switch ik {
-				case "chapter":
-					chapters = append(chapters, map[string]any{"at": atSec, "title": itTitle})
-				case "transcript":
-					transcript = append(transcript, map[string]any{"at": atSec, "text": itTitle})
-				case "skill":
-					skillsSeen = append(skillsSeen, map[string]any{"key": key, "label": itTitle, "icon": icon, "id": scoreLvl})
-				case "next_step":
-					nextSteps = append(nextSteps, map[string]any{"key": key, "title": itTitle, "sub": sub, "action": act, "icon": icon})
-				case "practice":
-					practice = append(practice, map[string]any{
-						"text":        itTitle,
-						"options":     nonNilStrings(opts),
-						"answer":      ansIdx,
-						"explanation": explanation,
-						"skillGroup":  skillGroup,
-					})
-				}
-			}
-		}
-		iRows.Close()
-	}
-
-	if raceMax <= 0 {
-		raceMax = 5
-	}
-	if scoreMax <= 0 {
-		scoreMax = raceMax * 4
-	}
-	if scoreObt <= 0 && (rRel+rAcc+rCoh+rExc) > 0 {
-		scoreObt = rRel + rAcc + rCoh + rExc
-	}
-	if vTitle == "" {
-		vTitle = "Video walkthrough"
-	}
-
-	var practiceResult any
-	if len(practiceResRaw) > 0 && string(practiceResRaw) != "null" {
-		practiceResult = json.RawMessage(practiceResRaw)
-	}
-
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"id":                  refKey,
-		"crumbs":              nonNilStrings(fbCrumbs),
-		"phoneCrumbs":         nonNilStrings(fbPhoneCrumbs),
-		"title":               title,
-		"sub":                 subLine,
-		"submitted":           submitted,
-		"graded":              graded,
-		"kind":                fbKind,
-		"scoreObtained":       scoreObt,
-		"scoreMax":            scoreMax,
-		"raceMaxPerCriterion": raceMax,
-		"cbcLevel":            cbcLevel,
-		"correctionFormula":   correctionFormula,
-		"revisitSkill":        revisitSkill,
-		"verdict":             verdict,
-		"verdictText":         verdictText,
-		"race": map[string]int{
-			"relevance": rRel, "accuracy": rAcc, "coherence": rCoh, "excellence": rExc,
-		},
-		"raceNotes": map[string]string{
-			"relevance": rnRel, "accuracy": rnAcc, "coherence": rnCoh, "excellence": rnExc,
-		},
-		"skillsSeen": skillsSeen,
-		"valuesSeen": nonNilStrings(valuesSeen),
-		"teacher": map[string]any{
-			"name":         tName,
-			"role":         tRole,
-			"country":      tCountry,
-			"verified":     tVerified,
-			"graded":       tGraded,
-			"phoneGraded":  tPhoneGraded,
-			"photo":        tPhoto,
-			"voiceSeconds": tVoiceSec,
-			"comment":      tComment,
-		},
-		"pages": pages,
-		"video": map[string]any{
-			"title":      vTitle,
-			"subtitle":   vSub,
-			"frame":      vFrame,
-			"seconds":    vSec,
-			"chapters":   chapters,
-			"transcript": transcript,
-		},
-		"nextStepsSummary": nextSummary,
-		"next":             nextSteps,
-		"practice":         practice,
-		"practiceResult":   practiceResult,
-	})
-}
-
-func (h *Handler) postLearnerAssignmentPractice(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	user := identity.UserFrom(ctx)
-	ref := chi.URLParam(r, "ref")
-	briefID, err := assignmentwork.Find(ctx, h.pool, user.ID, ref)
-	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteError(w, http.StatusNotFound, "not_found", "Assignment feedback not found for this learner.")
-		return
-	}
-	if err != nil {
-		serverError(w, err)
-		return
-	}
-	var in struct {
-		Correct int    `json:"correct"`
-		Total   int    `json:"total"`
-		Picks   []*int `json:"picks"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Invalid practice payload.")
-		return
-	}
-	payload := map[string]any{
-		"correct":     in.Correct,
-		"total":       in.Total,
-		"picks":       in.Picks,
-		"completedAt": time.Now().UTC().Format(time.RFC3339),
-	}
-	raw, _ := json.Marshal(payload)
-	if _, err := h.pool.Exec(ctx, `
-		UPDATE learner_assignment_briefs
-		   SET practice_result_json = $1::jsonb, updated_at = now()
-		 WHERE id = $2 AND learner_user_id = $3`, string(raw), briefID, user.ID); err != nil {
-		serverError(w, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, payload)
 }
 
 func nonNilStrings(s []string) []string {

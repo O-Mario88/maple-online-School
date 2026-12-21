@@ -196,6 +196,8 @@ export const ICON_NAMES = [
   'squarePen',
   'uploadTray',
   'scanFrame',
+  'setSquare',
+  'playLine',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

@@ -1,5 +1,6 @@
 /** Learner fixtures (design builds only; never bundled in deployment). */
 
+import { assignmentFeedback } from './assignment-feedback';
 import { photos } from './photos';
 import { Maple } from '@/constants/maple';
 
@@ -226,7 +227,9 @@ export const assignments = [
     state: 'graded' as AssignmentState,
     max: 20,
     score: 18,
-    feedback: 'Excellent understanding of forces and motion.',
+    /** Set and marked by a Maple teacher, whose words and marks are the marked page's (assignment-feedback.ts). */
+    teacher: assignmentFeedback.teacher.name,
+    feedback: assignmentFeedback.comment,
   },
   {
     id: 'a4',
@@ -405,7 +408,7 @@ export { schoolFeed, teacherFeed } from './network-feeds-staff';
 export { schoolSpace, teacherSpace } from './network-spaces';
 export { riversideProfile } from './network-profile';
 export { assignmentWork } from './assignment-work';
-export { assignmentFeedback } from './assignment-feedback';
+export { assignmentFeedback };
 export { learnerHome } from './learner-home';
 export { learnerDashboard } from './learner-dashboard';
 export { projectsPage } from './projects';
