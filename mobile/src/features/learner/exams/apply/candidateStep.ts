@@ -99,7 +99,7 @@ export function dateLabel(ymd: string): string {
   return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : '';
 }
 
-function consentCard(c: ApiApplication['guardian_consent'], editable: boolean): ConsentCard {
+export function consentCard(c: ApiApplication['guardian_consent'], editable: boolean): ConsentCard {
   switch (c.status) {
     case 'approved':
       return { tone: 'good', title: 'Consent received', line: `${c.by || 'Your guardian'} approved on ${c.at ? whenLabel(c.at) : 'Maple'}.`, canAsk: false };

@@ -15813,7 +15813,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Save the draft as the learner goes (while it is a draft, or sent back for information or correction) */
+        /** Save the draft as the learner goes (while it is a draft, or sent back for information or correction). Moving on to documents needs an eligible subject choice, and to review every required document. */
         patch: {
             parameters: {
                 query?: never;
@@ -15880,7 +15880,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send the application to the centre, once the required documents are attached and the window is open */
+        /** Send the application to the centre, once the required documents are attached and the window is open. The learner declares that what they sent is true; the timeline keeps that they did. */
         post: {
             parameters: {
                 query?: never;
@@ -15890,7 +15890,14 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        declaration: true;
+                    };
+                };
+            };
             responses: {
                 /** @description Sent */
                 200: {
@@ -15977,7 +15984,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Attach a document the sitting asks for (PDF, JPEG or PNG, at most 8 MB). A new file replaces the earlier one, which stays on record. */
+        /** Attach a document the sitting asks for (PDF, JPEG or PNG, at most 10 MB). A new file replaces the earlier one, which stays on record. */
         post: {
             parameters: {
                 query?: never;
@@ -49519,8 +49526,16 @@ export interface components {
             };
             guardian_consent: components["schemas"]["ExamGuardianConsent"];
             school_note?: string;
-            requirement?: {
-                [key: string]: unknown;
+            /** @description The version of the sitting's requirements this application was made under */
+            requirement: {
+                /** Format: int64 */
+                id: number;
+                version: number;
+                documents: {
+                    key: string;
+                    label: string;
+                    required: boolean;
+                }[];
             };
             fees: components["schemas"]["ExamApplicationFees"];
             documents: {
@@ -49528,6 +49543,9 @@ export interface components {
                 id: number;
                 key: string;
                 file_name: string;
+                mime_type: string;
+                /** Format: int64 */
+                size_bytes: number;
                 /** @enum {string} */
                 status: "pending" | "accepted" | "rejected";
                 note: string;

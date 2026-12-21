@@ -102,7 +102,7 @@ func TestTheSubjectsStepFollowsTheExaminationsClassAndTheCentresPracticals(t *te
 	if code, _ := s.upload(t, s.learner, app, "ple"); code != http.StatusCreated {
 		t.Fatalf("upload")
 	}
-	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", nil); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(res["detail"]), "Chemistry") {
+	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", declared); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(res["detail"]), "Chemistry") {
 		t.Errorf("an application isn't sent with an unfinished choice: %d %v", code, res)
 	}
 
@@ -130,7 +130,7 @@ func TestTheSubjectsStepFollowsTheExaminationsClassAndTheCentresPracticals(t *te
 	if history["level"] != "Lower Secondary (S.3)" || history["year"] != "2025" || history["result"] != "Satisfactory" {
 		t.Errorf("the academic history, kept when the school history is saved again: %v", history)
 	}
-	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", nil); code != http.StatusOK {
+	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", declared); code != http.StatusOK {
 		t.Errorf("submit: %d %v", code, res)
 	}
 }

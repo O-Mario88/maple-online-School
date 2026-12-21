@@ -24,10 +24,13 @@ import (
 const (
 	practicalAvailable   = "available"
 	practicalUnavailable = "unavailable"
+
+	stepDocuments = "documents"
+	stepReview    = "review"
 )
 
 // pastSubjects are the draft steps after Subjects: moving to one needs a choice the examination accepts.
-var pastSubjects = []string{"documents", "review"}
+var pastSubjects = []string{stepDocuments, stepReview}
 
 type examSubject struct {
 	Code string `json:"code"`

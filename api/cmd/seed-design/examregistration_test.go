@@ -77,3 +77,18 @@ func TestTheExamRegistrationSampleNeedsACentreForItsApplication(t *testing.T) {
 		t.Error("an application through a centre the sample doesn't list is refused")
 	}
 }
+
+func TestTheExamRegistrationSampleSendsOnlyDocumentsTheSittingAsksFor(t *testing.T) {
+	var raw map[string]any
+	if err := json.Unmarshal([]byte(sampleExamRegistrationJSON), &raw); err != nil {
+		t.Fatal(err)
+	}
+	raw["requirement"].(map[string]any)["documents"] = []any{map[string]any{"key": "photo", "label": "Passport photo", "required": true}}
+	for key, want := range map[string]bool{"photo": true, "visa": false} {
+		raw["candidate"].(map[string]any)["documents"] = []any{map[string]any{"key": key, "fileName": "a.jpg", "at": "2026-12-12T07:24:00Z", "file": map[string]any{"$asset": "a.jpg"}}}
+		body, _ := json.Marshal(raw)
+		if _, err := examRegistrationFromExport(body); (err == nil) != want {
+			t.Errorf("a file for %q: %v", key, err)
+		}
+	}
+}

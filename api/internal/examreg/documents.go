@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	maxDocBytes = 8 << 20
+	maxDocBytes = 10 << 20
 	maxFileName = 200
 )
 
@@ -45,7 +45,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxDocBytes+1<<20)
 	if err := r.ParseMultipartForm(maxDocBytes); err != nil {
-		fail(w, r, bad("Send one file of at most 8 MB."))
+		fail(w, r, bad("Send one file of at most 10 MB."))
 		return
 	}
 	key := strings.TrimSpace(r.FormValue("doc_key"))
@@ -57,7 +57,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, maxDocBytes+1))
 	if err != nil || len(data) == 0 || len(data) > maxDocBytes {
-		fail(w, r, bad("Send one file of at most 8 MB."))
+		fail(w, r, bad("Send one file of at most 10 MB."))
 		return
 	}
 	mime := http.DetectContentType(data)

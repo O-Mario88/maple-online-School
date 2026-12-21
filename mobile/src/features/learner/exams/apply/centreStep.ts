@@ -104,7 +104,7 @@ function venueCard(v: ApiVenue): CentreCard {
   return { name: v.name, number: v.code, hall: v.hall, address: v.address, capacity: candidates(v.capacity), places: '' };
 }
 
-function feeLines(f: Schemas['ExamApplicationFees'], board: string): FeeLine[] {
+export function feeLines(f: Schemas['ExamApplicationFees'], board: string): FeeLine[] {
   const boardLines =
     f.registration_fee_ugx > 0
       ? [

@@ -33,6 +33,9 @@ type world struct {
 	learner, second, parent int64
 }
 
+// declared is what a learner sends with their application.
+var declared = map[string]any{"declaration": true}
+
 func school(w *testkit.World, name string, verified bool) int64 {
 	w.T.Helper()
 	id := w.School(name)
@@ -206,14 +209,14 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if code, _ := s.w.Call(s.second, http.MethodGet, url, nil); code != http.StatusNotFound {
 		t.Errorf("another learner can't read it: %d", code)
 	}
-	code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", nil)
+	code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared)
 	if code != http.StatusBadRequest {
 		t.Errorf("the required PLE slip is missing: %d %v", code, res)
 	}
 	if code, body := s.upload(t, s.learner, appID, "ple"); code != http.StatusCreated {
 		t.Fatalf("upload: %d %s", code, body)
 	}
-	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", nil); code != http.StatusOK || res["status"] != "submitted" || res["next_party"] != "school" {
+	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK || res["status"] != "submitted" || res["next_party"] != "school" {
 		t.Fatalf("submit: %d %v", code, res)
 	}
 	if n := s.w.Notes(s.registrar, "exam_registration"); n != 1 {
@@ -239,7 +242,7 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if code, _ := s.upload(t, s.learner, appID, "ple"); code != http.StatusCreated {
 		t.Errorf("replace the slip: %d", code)
 	}
-	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", nil); code != http.StatusOK || res["status"] != "submitted" {
+	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK || res["status"] != "submitted" {
 		t.Fatalf("resubmit: %d %v", code, res)
 	}
 	if code, res := s.act(s.registrar, s.centre, appID, "accept", nil); code != http.StatusOK || res["status"] != "accepted" || res["official"] != false {
@@ -299,7 +302,7 @@ func TestAppointmentsAndCentreCapacityCannotBeOverbooked(t *testing.T) {
 			t.Fatalf("upload")
 		}
 		s.choose(t, learner, app)
-		if code, res := s.w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", appsURL, app), nil); code != http.StatusOK {
+		if code, res := s.w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", appsURL, app), declared); code != http.StatusOK {
 			t.Fatalf("submit: %d %v", code, res)
 		}
 		apps = append(apps, app)

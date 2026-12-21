@@ -6,6 +6,8 @@
  */
 import type { CandidateStepInput } from '@/features/learner/exams/apply/candidateStep';
 import type { CentreStepInput } from '@/features/learner/exams/apply/centreStep';
+import type { DocumentsStepInput } from '@/features/learner/exams/apply/documentsStep';
+import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep';
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
@@ -42,6 +44,13 @@ const requirement = {
   centreChargeUGX: 20_000,
   /** The sitting's subjects with a practical paper, by curriculum subject code. */
   practicalSubjects: ['BIO', 'CHE', 'PHY', 'ICT'],
+  /** What each candidate sends on the Documents step. */
+  documents: [
+    { key: 'identity', label: 'Proof of identity (ID card)', required: true },
+    { key: 'report', label: 'Report card (S.3)', required: true },
+    { key: 'photo', label: 'Recent passport photo', required: true },
+    { key: 'ple', label: 'PLE result slip', required: true },
+  ],
 } as const;
 
 const home: ExamHomeInput = {
@@ -125,6 +134,13 @@ const candidate = {
   consent: { by: 'Grace Nakimuli', at: '2026-12-10T06:24:00Z', requestedAt: '2026-12-09T15:10:00Z' },
   /** Her subjects (mockup 08): UCE's seven compulsory subjects and two electives. */
   subjects: ['ENG', 'MATH', 'BIO', 'CHE', 'PHY', 'GEO', 'HPE', 'ICT', 'ENT'],
+  /** The files she sent on the Documents step (mockup 09); the seeder stores each file with its own size. */
+  documents: [
+    { key: 'identity', fileName: 'ruth_nakimuli_id.jpg', at: '2026-12-12T07:24:00Z', size: 27_482, file: photos.examDocs.identity },
+    { key: 'report', fileName: 'ruth_nakimuli_s3_report.jpg', at: '2026-12-12T07:27:00Z', size: 51_414, file: photos.examDocs.report },
+    { key: 'photo', fileName: 'ruth_nakimuli_photo.jpg', at: '2026-12-12T07:29:00Z', size: 19_799, file: photos.examDocs.photo },
+    { key: 'ple', fileName: 'ruth_nakimuli_ple_slip.jpg', at: '2026-12-12T07:31:00Z', size: 33_090, file: photos.examDocs.ple },
+  ],
 } as const;
 
 const candidateStep: CandidateStepInput = {
@@ -194,6 +210,33 @@ const subjectsStep: SubjectsStepInput = {
   problem: '',
 };
 
+/** The Documents step (mockup 09): all four sent; a centre checks them only once the application is with it. */
+const documentsStep: DocumentsStepInput = {
+  id: 27041,
+  reference: 'EX-27041',
+  status: 'draft',
+  requirement: { id: 1, version: 1, documents: requirement.documents.map((d) => ({ ...d })) },
+  documents: candidate.documents.map((d, i) => ({ id: i + 1, key: d.key, file_name: d.fileName, mime_type: 'image/jpeg', size_bytes: d.size, status: 'pending', note: '', at: d.at })),
+  guardian: candidate.guardian,
+  guardian_consent: candidateStep.guardian_consent,
+};
+
+/** Each sample document's picture, by its number. */
+const documentThumbs = Object.fromEntries(candidate.documents.map((d, i) => [i + 1, d.file]));
+
+/** The Review step (mockup 10): what the four steps before it saved. */
+const reviewStep: ReviewStepInput = {
+  application: {
+    ...documentsStep,
+    learner_name: candidateStep.learner_name,
+    personal: candidate.personal,
+    fees: centreStep.application.fees,
+    sitting: { ...centreStep.centre.venues[1] },
+  },
+  centre: centreStep.centre.centre,
+  subjects: subjectsStep,
+};
+
 export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
@@ -204,4 +247,7 @@ export const examRegistration = {
   candidate,
   candidateStep,
   subjectsStep,
+  documentsStep,
+  documentThumbs,
+  reviewStep,
 };

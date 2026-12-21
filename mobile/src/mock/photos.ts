@@ -340,6 +340,13 @@ export const photos = {
     'res-video': require('@/assets/images/mock/work-res-video.png') as Photo,
     'viva': require('@/assets/images/mock/work-viva.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
+  /** The sample exam candidate's own documents: illustrative, marked as samples, with no board's or government's marks. */
+  examDocs: {
+    identity: require('@/assets/images/mock/exam-doc-id.jpg') as Photo,
+    report: require('@/assets/images/mock/exam-doc-report.jpg') as Photo,
+    photo: require('@/assets/images/mock/exam-doc-photo.jpg') as Photo,
+    ple: require('@/assets/images/mock/exam-doc-ple.jpg') as Photo,
+  } as const,
   /** Live classes hub reference: hero (printed card removed), subject icons, tutor photos, class thumbnails, faces and bootcamp icons. */
   liveHub: {
     'camp-1': require('@/assets/images/mock/livehub-camp-1.png') as Photo,

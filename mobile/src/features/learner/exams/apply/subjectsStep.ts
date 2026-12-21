@@ -41,7 +41,7 @@ export interface SubjectsSummary {
   reason: string;
 }
 
-const CANDIDATE_TYPE: Record<SubjectsStepInput['candidate_category'], string> = {
+export const CANDIDATE_TYPE: Record<SubjectsStepInput['candidate_category'], string> = {
   private: 'Private candidate',
   school: 'School candidate',
   resit: 'Resit candidate',

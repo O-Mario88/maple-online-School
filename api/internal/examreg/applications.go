@@ -91,6 +91,8 @@ type document struct {
 	ID       int64     `json:"id"`
 	Key      string    `json:"key"`
 	FileName string    `json:"file_name"`
+	MimeType string    `json:"mime_type"`
+	Size     int64     `json:"size_bytes"`
 	Status   string    `json:"status"`
 	Note     string    `json:"note"`
 	At       time.Time `json:"at"`
@@ -150,7 +152,7 @@ func load(ctx context.Context, db dbgen.DBTX, where string, args ...any) (applic
 	if err != nil {
 		return a, err
 	}
-	rows, err := db.Query(ctx, `SELECT id, doc_key, file_name, status, review_note, created_at FROM exam_application_documents
+	rows, err := db.Query(ctx, `SELECT id, doc_key, file_name, mime_type, size_bytes, status, review_note, created_at FROM exam_application_documents
 		WHERE application_id = $1 AND status <> 'replaced' ORDER BY id`, a.ID)
 	if err != nil {
 		return a, fmt.Errorf("documents: %w", err)
@@ -159,7 +161,7 @@ func load(ctx context.Context, db dbgen.DBTX, where string, args ...any) (applic
 	a.Documents = []document{}
 	for rows.Next() {
 		var d document
-		if err := rows.Scan(&d.ID, &d.Key, &d.FileName, &d.Status, &d.Note, &d.At); err != nil {
+		if err := rows.Scan(&d.ID, &d.Key, &d.FileName, &d.MimeType, &d.Size, &d.Status, &d.Note, &d.At); err != nil {
 			return a, fmt.Errorf("document: %w", err)
 		}
 		a.Documents = append(a.Documents, d)
@@ -171,6 +173,30 @@ func load(ctx context.Context, db dbgen.DBTX, where string, args ...any) (applic
 		}
 	}
 	return a, rows.Err()
+}
+
+// documentsReady refuses an application still missing a document the sitting asks for (or whose file was rejected).
+func (a application) documentsReady() error {
+	if len(a.Missing) == 0 {
+		return nil
+	}
+	return bad("Add the required documents first: " + strings.Join(a.Missing, ", ") + ".")
+}
+
+// patchDocuments checks the documents when a PATCH moves the draft on to Review.
+func patchDocuments(ctx context.Context, db dbgen.DBTX, me, app int64, in patchIn) error {
+	if in.DraftStep == nil || *in.DraftStep != stepReview {
+		return nil
+	}
+	a, err := load(ctx, db, "a.id = $1 AND a.learner_id = $2", app, me)
+	if errors.Is(err, errNotFound) {
+		// The update that follows answers for an application that isn't theirs.
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return a.documentsReady()
 }
 
 // event records a change of status on the application's timeline.
@@ -343,6 +369,10 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	if err := patchDocuments(r.Context(), h.pool, me, app, in); err != nil {
+		fail(w, r, err)
+		return
+	}
 	var subjects any
 	if store != nil {
 		subjects = store
@@ -402,10 +432,21 @@ func lockOwn(ctx context.Context, tx pgx.Tx, app, me int64) (string, int64, erro
 	return status, school, err
 }
 
-// submit sends the application to the centre once its required documents are there and the window is open.
+// submitNote keeps on the timeline that the learner declared what they sent is true.
+const submitNote = "Declared the information true and correct."
+
+// submit sends the application to the centre once its required documents are there and the window is open. The
+// learner declares that what they send is true; the timeline keeps it.
 func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	me, app, ok := h.own(w, r)
-	if !ok {
+	var in struct {
+		Declaration bool `json:"declaration"`
+	}
+	if !ok || !decode(w, r, &in) {
+		return
+	}
+	if !in.Declaration {
+		fail(w, r, bad("Confirm that the information in your application is true and correct."))
 		return
 	}
 	ctx := r.Context()
@@ -421,8 +462,8 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if len(a.Missing) > 0 {
-			return bad("Add the required documents first: " + strings.Join(a.Missing, ", ") + ".")
+		if err := a.documentsReady(); err != nil {
+			return err
 		}
 		var open bool
 		if err := tx.QueryRow(ctx, `SELECT current_date BETWEEN opens_on AND COALESCE(late_closes_on, closes_on), guardian_required
@@ -441,7 +482,7 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, submitted_at = now(), updated_at = now() WHERE id = $1`, app, stSubmitted); err != nil {
 			return fmt.Errorf("submit: %w", err)
 		}
-		if err := event(ctx, tx, app, status, stSubmitted, me, ""); err != nil {
+		if err := event(ctx, tx, app, status, stSubmitted, me, submitNote); err != nil {
 			return err
 		}
 		return tellSchool(ctx, tx, school, fmt.Sprintf("%s applied to sit %s %d at your centre.", a.LearnerName, a.Exam, a.Year), app)

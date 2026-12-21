@@ -622,7 +622,7 @@ func run() error {
 	}
 	fmt.Printf("Stored %d School Network cards' pictures, reviews, views and places, and the design learner's choices and saves.\n", cards)
 	// After the cards, whose schools are the sample's exam centres.
-	if err := seedExamRegistration(s, exported, time.Now()); err != nil {
+	if err := seedExamRegistration(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("exam registration: %w", err)
 	}
 	fmt.Println("Stored the exam centres' numbers, venues and places, the sitting's requirements, and the independent candidate's saved schools and draft application.")
