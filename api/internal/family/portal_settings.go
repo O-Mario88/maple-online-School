@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -166,15 +167,18 @@ func (s *PostgresStore) loadPortalMeAndPrefs(ctx context.Context, userID int64) 
 	if err != nil {
 		return me, prefs, err
 	}
-	var unreadMessages int
-	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(SUM(unread_count), 0) FROM parent_message_threads WHERE parent_user_id = $1`,
-		userID).Scan(&unreadMessages); err != nil {
-		return me, prefs, fmt.Errorf("count unread messages: %w", err)
+	unreadMessages, err := s.unreadMessages(ctx, userID)
+	if err != nil {
+		return me, prefs, err
 	}
 
-	avatarKey := prefAvatar
-	if avatarKey == "" {
-		avatarKey = "parent/pp-mary.png"
+	avatar := assetPath(prefAvatar)
+	if avatar == "" {
+		photos, err := s.photosOf(ctx, userID)
+		if err != nil {
+			return me, prefs, err
+		}
+		avatar = photos[userID]
 	}
 
 	me = PortalMe{
@@ -182,7 +186,7 @@ func (s *PostgresStore) loadPortalMeAndPrefs(ctx context.Context, userID int64) 
 		Email:          userEmail,
 		Phone:          userPhone,
 		Mode:           "Parent Mode",
-		Avatar:         assetPath(avatarKey),
+		Avatar:         avatar,
 		Notifications:  unreadNotes,
 		UnreadMessages: unreadMessages,
 	}
@@ -208,13 +212,7 @@ func (s *PostgresStore) loadPortalChildren(ctx context.Context, userID int64) ([
 		if err := rows.Scan(&c.ID, &c.StudentUserID, &c.Name, &c.Level, &c.School, &avatar, &c.ActiveTerm); err != nil {
 			return nil, fmt.Errorf("scan portal child: %w", err)
 		}
-		if avatar == "" {
-			avatar = "parent/pp-daniel.png"
-		}
 		c.Avatar = assetPath(avatar)
-		if c.ActiveTerm == "" {
-			c.ActiveTerm = "Term 2, 2026"
-		}
 		if c.StudentUserID != nil {
 			seenStudent[*c.StudentUserID] = true
 		}
@@ -224,50 +222,87 @@ func (s *PostgresStore) loadPortalChildren(ctx context.Context, userID int64) ([
 		return nil, err
 	}
 
-	// Merge any newly approved family links not yet present in parent_portal_children.
-	linkRows, err := s.pool.Query(ctx, `
-		SELECT su.id, su.full_name, COALESCE(i.name, (
-		         SELECT mi.name FROM institutions_institutionmembership m
-		           JOIN institutions_institution mi ON mi.id = m.institution_id
-		          WHERE m.user_id = su.id AND m.role = 'student' AND m.status = 'active'
-		          ORDER BY m.id DESC LIMIT 1), 'Maple Online School')
+	linked, err := s.childrenFromLinks(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range linked {
+		if seenStudent[*c.StudentUserID] {
+			continue
+		}
+		// Skip self-named placeholder student if seeded children already exist.
+		if len(children) > 0 && strings.EqualFold(strings.TrimSpace(c.Name), "Mary N.") {
+			continue
+		}
+		children = append(children, c)
+	}
+	return s.withOwnPhotos(ctx, children)
+}
+
+// childrenFromLinks are the learners the parent has an approved family link to, with their class level and their
+// school's active term as the records have them; what the records don't say is left empty.
+func (s *PostgresStore) childrenFromLinks(ctx context.Context, userID int64) ([]PortalChild, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT su.id, su.full_name, COALESCE(i.name, 'Maple Online School'),
+		       COALESCE((SELECT l.name FROM classes_classenrollment e
+		                   JOIN classes_class c ON c.id = e.enrolled_class_id JOIN curriculum_classlevel l ON l.id = c.class_level_id
+		                  WHERE e.student_id = su.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), 'Learner'),
+		       COALESCE((SELECT t.name FROM scheduling_academicterm t WHERE t.institution_id = i.id AND t.is_active
+		                  ORDER BY t.start_date LIMIT 1), '')
 		  FROM parent_portal_parentstudentlink l
 		  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 		  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
 		  JOIN accounts_user su ON su.id = sp.user_id
-		  LEFT JOIN institutions_institution i ON i.id = sp.default_institution_id
+		  LEFT JOIN institutions_institution i ON i.id = COALESCE(sp.default_institution_id, (
+		         SELECT m.institution_id FROM institutions_institutionmembership m
+		          WHERE m.user_id = su.id AND m.role = 'student' AND m.status = 'active'
+		          ORDER BY m.id DESC LIMIT 1))
 		 WHERE pp.user_id = $1 AND l.consent_status = 'approved'
 		 ORDER BY l.id`, userID)
 	if err != nil {
-		return children, nil
+		return nil, fmt.Errorf("load linked children: %w", err)
 	}
-	defer linkRows.Close()
-
-	for linkRows.Next() {
-		var suID int64
-		var name, school string
-		if err := linkRows.Scan(&suID, &name, &school); err != nil {
-			continue
-		}
-		if seenStudent[suID] {
-			continue
-		}
-		// Skip self-named placeholder student if seeded children already exist.
-		if len(children) > 0 && strings.EqualFold(strings.TrimSpace(name), "Mary N.") {
-			continue
-		}
-		uid := suID
-		children = append(children, PortalChild{
-			ID:            "student-" + strconv.FormatInt(suID, 10),
-			StudentUserID: &uid,
-			Name:          name,
-			Level:         "Learner",
-			School:        school,
-			Avatar:        assetPath("parent/pp-daniel.png"),
-			ActiveTerm:    "Term 2, 2026",
-		})
+	children, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (PortalChild, error) {
+		var c PortalChild
+		var learner int64
+		var term string
+		err := row.Scan(&learner, &c.Name, &c.School, &c.Level, &term)
+		c.ID, c.StudentUserID, c.ActiveTerm = "student-"+strconv.FormatInt(learner, 10), &learner, termLabel(term)
+		return c, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("load linked children: %w", err)
 	}
 	return children, nil
+}
+
+// withOwnPhotos gives each child without a stored picture their own profile photo, when they have one.
+func (s *PostgresStore) withOwnPhotos(ctx context.Context, children []PortalChild) ([]PortalChild, error) {
+	learners := []int64{}
+	for _, c := range children {
+		if c.Avatar == "" && c.StudentUserID != nil {
+			learners = append(learners, *c.StudentUserID)
+		}
+	}
+	photos, err := s.photosOf(ctx, learners...)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]PortalChild, len(children))
+	for i, c := range children {
+		if c.Avatar == "" && c.StudentUserID != nil {
+			c.Avatar = photos[*c.StudentUserID]
+		}
+		out[i] = c
+	}
+	return out, nil
+}
+
+var yearAtEnd = regexp.MustCompile(`^(.*[^,\s])\s+(\d{4})$`)
+
+// termLabel names a school's term as the parent pages do: "Term 3 2026" is "Term 3, 2026".
+func termLabel(name string) string {
+	return yearAtEnd.ReplaceAllString(strings.TrimSpace(name), "$1, $2")
 }
 
 func (s *PostgresStore) ParentSettings(ctx context.Context, userID int64) (ParentSettingsResponse, error) {
@@ -307,9 +342,6 @@ func (s *PostgresStore) ParentSettings(ctx context.Context, userID int64) (Paren
 		var avatar string
 		if err := rows.Scan(&g.ID, &g.Name, &g.Role, &g.Contact, &g.Access, &g.Verified, &avatar); err != nil {
 			return ParentSettingsResponse{}, fmt.Errorf("scan guardian: %w", err)
-		}
-		if avatar == "" {
-			avatar = "parent/pp-john.png"
 		}
 		g.Avatar = assetPath(avatar)
 		guardians = append(guardians, g)
@@ -419,11 +451,11 @@ func (s *PostgresStore) AddGuardian(ctx context.Context, userID int64, in Guardi
 	if access != "Full Access" && access != "View Only" {
 		access = "View Only"
 	}
-	avatar := "parent/pp-john.png"
+	var avatar string
 	var g PortalGuardian
 	err := s.pool.QueryRow(ctx, `
 		INSERT INTO parent_portal_guardians (parent_user_id, name, role_label, contact, access_level, verified, avatar_asset, sort_order)
-		VALUES ($1, $2, $3, $4, $5, FALSE, $6,
+		VALUES ($1, $2, $3, $4, $5, FALSE, '',
 		        COALESCE((SELECT MAX(sort_order) + 1 FROM parent_portal_guardians WHERE parent_user_id = $1), 1))
 		ON CONFLICT (parent_user_id, name) DO UPDATE SET
 			role_label = EXCLUDED.role_label,
@@ -431,7 +463,7 @@ func (s *PostgresStore) AddGuardian(ctx context.Context, userID int64, in Guardi
 			access_level = EXCLUDED.access_level,
 			updated_at = NOW()
 		RETURNING id, name, role_label, contact, access_level, verified, avatar_asset`,
-		userID, name, role, contact, access, avatar,
+		userID, name, role, contact, access,
 	).Scan(&g.ID, &g.Name, &g.Role, &g.Contact, &g.Access, &g.Verified, &avatar)
 	if err != nil {
 		return PortalGuardian{}, fmt.Errorf("add guardian: %w", err)
@@ -457,9 +489,6 @@ func (s *PostgresStore) UpdateGuardian(ctx context.Context, userID, guardianID i
 	}
 	if err != nil {
 		return PortalGuardian{}, fmt.Errorf("update guardian: %w", err)
-	}
-	if avatar == "" {
-		avatar = "parent/pp-john.png"
 	}
 	g.Avatar = assetPath(avatar)
 	return g, nil

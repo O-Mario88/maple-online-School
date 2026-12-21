@@ -51,12 +51,11 @@ func (s *PostgresStore) Children(ctx context.Context, userID int64) ([]PortalChi
 // chosen child, their open homework this term (the Academics page's Assignments). A child of "" counts no homework.
 func (s *PostgresStore) MenuCounts(ctx context.Context, userID int64, child PortalChild) (map[string]int64, error) {
 	counts := map[string]int64{}
-	var unread int64
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COALESCE(SUM(unread_count), 0) FROM parent_message_threads WHERE parent_user_id = $1`, userID).Scan(&unread); err != nil {
-		return nil, fmt.Errorf("count unread messages: %w", err)
+	unread, err := s.unreadMessages(ctx, userID)
+	if err != nil {
+		return nil, err
 	}
-	counts["messages"] = unread
+	counts["messages"] = int64(unread)
 	if child.ID == "" {
 		return counts, nil
 	}

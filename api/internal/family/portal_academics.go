@@ -128,16 +128,13 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 	if term == "" {
 		term = selected.ActiveTerm
 	}
-	if term == "" {
-		term = "Term 2, 2026"
-	}
 
 	resp := ParentAcademicsResponse{
 		Me:              me,
 		Children:        children,
 		SelectedChildID: selected.ID,
 		Term:            term,
-		AvailableTerms:  []string{term},
+		AvailableTerms:  []string{},
 		Subjects:        []AcademicSubjectScore{},
 		Homework:        []AcademicHomework{},
 		Grades:          []AcademicGrade{},
@@ -157,6 +154,9 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 		},
 	}
 
+	if term != "" {
+		resp.AvailableTerms = append(resp.AvailableTerms, term)
+	}
 	if selected.ID == "" {
 		return resp, nil
 	}
@@ -283,9 +283,6 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 		var avatar string
 		if err := noteRows.Scan(&n.ID, &n.Teacher, &n.Role, &avatar, &n.Duration, &n.Text, &n.Date); err != nil {
 			return resp, err
-		}
-		if avatar == "" {
-			avatar = "parent/pp-sarah.png"
 		}
 		n.Avatar = assetPath(avatar)
 		resp.TeacherNotes = append(resp.TeacherNotes, n)

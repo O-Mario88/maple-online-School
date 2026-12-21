@@ -158,7 +158,6 @@ export const styles = StyleSheet.create({
   },
   badgeText: { fontSize: 10, fontWeight: '700', color: Maple.surface },
   me: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  avatar: { width: 36, height: 36, borderRadius: 18 },
   meName: { fontSize: 13, fontWeight: '700', color: INK },
   meSubRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   meGrade: { fontSize: 11, color: BODY },
@@ -278,11 +277,6 @@ export const styles = StyleSheet.create({
     backgroundColor: Maple.surface,
     borderWidth: 2,
     borderColor: BLUE,
-  },
-  childPillAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
   },
   childPillName: {
     fontSize: 11.5,
@@ -409,7 +403,6 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Maple.blueSelected,
   },
-  matchedAvatar: { width: 38, height: 38, borderRadius: 19 },
   matchedTagRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -446,11 +439,6 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-  profileBigAvatar: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
   },
   profileTextCol: {
     gap: 3,
@@ -613,11 +601,6 @@ export const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
-  },
-  teacherAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
   },
   voiceMeta: {
     width: 175,

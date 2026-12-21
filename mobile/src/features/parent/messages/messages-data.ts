@@ -54,6 +54,13 @@ export interface ApiParentTeacher {
   avatar: string;
 }
 
+interface ApiBookingDay {
+  dow: string;
+  date: string;
+  year: number;
+  slots: string[];
+}
+
 export interface ApiParentMessagesResponse {
   me: ApiPortalMe;
   children: ApiPortalChild[];
@@ -63,7 +70,8 @@ export interface ApiParentMessagesResponse {
     teacher: string;
     types: string[];
     range: string;
-    days: { dow: string; date: string; slots: string[] }[];
+    days: ApiBookingDay[];
+    weeks: { range: string; days: ApiBookingDay[] }[];
     modes: { key: string; label: string; icon: string }[];
   };
   meetings: ApiParentMeeting[];
@@ -145,6 +153,7 @@ export function adaptParentMessages(api: ApiParentMessagesResponse, apiUrl: stri
         types: api.booking.types,
         range: api.booking.range,
         days: api.booking.days,
+        weeks: api.booking.weeks,
         modes: api.booking.modes.map((m) => ({
           key: m.key,
           label: m.label,

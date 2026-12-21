@@ -1,4 +1,3 @@
-import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -10,6 +9,7 @@ import type { ParentChildProfile } from './home-data';
 import { BLUE, BODY } from './ParentHomeViews.styles';
 import { useParentSheet } from './ParentSheet';
 import { Maple } from '@/constants/maple';
+import { FacePhoto } from '@/features/portal/FacePhoto';
 
 /**
  * Interactive Cross-School Child Claim Panel (opened when parent clicks "+ Add Child"):
@@ -117,7 +117,7 @@ export function AddChildClaimModal({
         </View>
 
         <View style={styles.matchedCard}>
-          <Image decorative source={claimable.avatar} style={styles.matchedAvatar} />
+          <FacePhoto source={claimable.avatar} name={claimable.fullName} size={38} />
           <View style={styles.flex}>
             <View style={styles.matchedTagRow}>
               <Text style={styles.matchedName}>{claimable.fullName}</Text>

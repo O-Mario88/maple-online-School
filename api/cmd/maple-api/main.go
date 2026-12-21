@@ -198,7 +198,6 @@ func run() error {
 	}
 	fees := finance.NewHandler(finance.NewPostgresStore(pool), signedIn, pay)
 	shelf := library.NewHandler(library.NewPostgresStore(pool), signedIn, library.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)})
-	households := family.NewHandler(family.NewPostgresStore(pool), signedIn)
 	notes := inbox.NewHandler(inbox.NewPostgresStore(pool), signedIn)
 	watch := insights.NewHandler(insights.NewPostgresStore(pool), signedIn)
 	talk := messages.NewHandler(messages.NewPostgresStore(pool), signedIn)
@@ -207,6 +206,7 @@ func run() error {
 	saved := offline.NewHandler(offline.NewPostgresStore(pool), access.NewPostgresStore(pool), library.NewPostgresStore(pool), signedIn, offline.Settings{Enabled: cfg.Offline.Enabled, Key: cfg.Offline.Key})
 	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
 	fees.WithPhotos(media.NewPhotoLinks(pool, signer))
+	households := family.NewHandler(family.NewPostgresStore(pool).WithPhotos(media.NewPhotoLinks(pool, signer)), signedIn)
 	images := media.NewHandler(media.NewPostgresStore(pool), media.DiskBlobs{Dir: cfg.MediaDir}, signer, auth.RequireUser)
 	camps := bootcamps.NewHandler(bootcamps.NewPostgresStore(pool), signedIn)
 	feed := netfeed.NewHandler(netfeed.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), signedIn)

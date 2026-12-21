@@ -9,6 +9,7 @@ import { PremiumTiles } from '@/features/portal/Premium';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
+import { FacePhoto } from '@/features/portal/FacePhoto';
 import { distinctChildSchools } from '@/lib/family/links';
 import { useSwitcher } from '@/lib/switcher-context';
 import { type ParentChildProfile, type ParentHomeData, type ParentHomeLive, parentPage } from './home-data';
@@ -130,16 +131,18 @@ function ParentHeader({ p, child }: { p: ParentHomeData; child: ParentChildProfi
         accessibilityLabel={`Notifications, ${p.unreadNotifications} unread`}
         hitSlop={8}>
         <Icon name="bell" size={21} color={INK} />
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{p.unreadNotifications}</Text>
-        </View>
+        {p.unreadNotifications > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{p.unreadNotifications}</Text>
+          </View>
+        ) : null}
       </Pressable>
       <Pressable
         style={styles.me}
         onPress={switcher?.open}
         accessibilityRole="button"
         accessibilityHint="Opens the mode switcher" testID="signed-in-person">
-        <Image decorative source={child.avatar} style={styles.avatar} />
+        <FacePhoto source={child.avatar} name={child.fullName} size={36} />
         <View>
           <Text style={styles.meName}>{child.fullName}</Text>
           <View style={styles.meSubRow}>
@@ -243,7 +246,7 @@ function ParentHeroBanner({
                 onPress={() => onSelect(c.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}>
-                <Image decorative source={c.avatar} style={styles.childPillAvatar} />
+                <FacePhoto source={c.avatar} name={c.fullName} size={28} />
                 <View>
                   <Text style={[styles.childPillName, on && styles.childPillNameOn]}>{c.tabName}</Text>
                   <Text style={styles.childPillGrade}>{c.tabGrade}</Text>
@@ -275,7 +278,7 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
         <View style={styles.profileTopRow}>
           {/* Student Avatar + Name + Grade/School + Active Learner Badge */}
           <View style={styles.profileIdentity}>
-            <Image decorative source={child.avatar} style={styles.profileBigAvatar} contentFit="cover" />
+            <FacePhoto source={child.avatar} name={child.fullName} size={phone ? 68 : 82} />
             <View style={styles.profileTextCol}>
               <Text style={styles.profileName}>{child.fullName}</Text>
               <Text style={styles.profileSchool}>{child.gradeAndSchool}</Text>
@@ -371,7 +374,7 @@ function ParentTeacherVoiceCard({ child }: { child: ParentChildProfile }) {
   return (
     <Card>
       <View style={styles.voiceRow}>
-        <Image decorative source={m.avatar} style={styles.teacherAvatar} contentFit="cover" />
+        <FacePhoto source={m.avatar} name={m.teacherName} size={52} />
         <View style={styles.voiceMeta}>
           <Text style={styles.voiceTitle}>{m.heading}</Text>
           <Text style={styles.voiceSub}>{m.teacherName}</Text>

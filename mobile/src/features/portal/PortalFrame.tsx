@@ -13,6 +13,7 @@ import type { NavItem, PortalChild } from './portalTypes';
 import { openMenuPage } from '@/lib/menu-nav';
 import { isSchoolRefPath } from '@/lib/portal-frame';
 
+import { FacePhoto, Initial } from './FacePhoto';
 import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
@@ -163,15 +164,6 @@ export function MeChip({ name, role, avatar, initial }: { name: string; role: st
   );
 }
 
-/** A navy circle with a white initial (the admin's avatar in the onboarding reference). */
-export function Initial({ letter, size }: { letter: string; size: number }) {
-  return (
-    <View style={[styles.initial, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={[styles.initialText, { fontSize: size * 0.42 }]}>{letter}</Text>
-    </View>
-  );
-}
-
 // The child being looked at, shared by every parent page and kept while moving between them.
 let currentChild = 'daniel';
 const childListeners = new Set<() => void>();
@@ -209,7 +201,7 @@ export function ChildPills({ list, compact = false }: { list: readonly PortalChi
             onPress={() => setCurrent(c.id)}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}>
-            <Image decorative source={c.avatar} style={styles.pillAvatar} contentFit="cover" />
+            <FacePhoto source={c.avatar} name={c.name} size={40} />
             <View>
               <Text style={styles.pillName}>{c.name}</Text>
               <Text style={styles.pillLevel}>{c.level}</Text>
@@ -372,7 +364,7 @@ export function ChildCards({ list }: { list: readonly PortalChild[] }) {
             onPress={() => setCurrent(c.id)}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}>
-            <Image decorative source={c.avatar} style={styles.cardAvatar} contentFit="cover" />
+            <FacePhoto source={c.avatar} name={c.name} size={40} />
             <View>
               <Text style={styles.cardName}>{c.name}</Text>
               <Text style={styles.cardLevel}>{c.level}</Text>
@@ -546,13 +538,10 @@ const styles = StyleSheet.create({
   meAvatar: { width: 52, height: 52, borderRadius: 26 },
   meName: { fontSize: 16, fontWeight: '700', color: NAVY },
   meRole: { fontSize: 14, color: BODY },
-  initial: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueHover },
-  initialText: { color: WHITE, fontWeight: '700' },
   pills: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 11, width: 160, height: 58, paddingHorizontal: 10, borderRadius: 13, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   pillCompact: { width: 170 },
   pillOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },
-  pillAvatar: { width: 40, height: 40, borderRadius: 20 },
   pillName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   pillLevel: { fontSize: 13, color: BODY },
   addChild: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: 14, backgroundColor: Maple.blueSelected },
@@ -561,7 +550,6 @@ const styles = StyleSheet.create({
   cards: { gap: 8, paddingHorizontal: 20, paddingVertical: 4, alignItems: 'center' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 8, width: 110, height: 60, paddingHorizontal: 7, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   cardOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },
-  cardAvatar: { width: 40, height: 40, borderRadius: 20 },
   cardName: { fontSize: 14, fontWeight: '700', color: NAVY },
   cardLevel: { fontSize: 12.5, color: BODY },
   cardMore: { width: 22, height: 60, alignItems: 'center', justifyContent: 'center' },

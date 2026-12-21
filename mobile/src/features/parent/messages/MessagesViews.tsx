@@ -17,6 +17,7 @@ import {
   HelpCard,
   MESSAGE_TABS,
   MeetingsCard,
+  rescheduleSlots,
   type MessageTab,
   TeachersCard,
   ThreadRow,
@@ -136,7 +137,7 @@ export function MessagesDesk({ p, live }: { p: ParentMessagesPortalData; live?: 
         </Card>
         <View style={[styles.side, styles.colSide]}>
           <BookingCard b={m.booking} teacherOverride={bookTeacher} modeOverride={bookMode} onBook={live?.onBookMeeting} />
-          <MeetingsCard meetings={m.meetings} onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
+          <MeetingsCard meetings={m.meetings} slots={rescheduleSlots(m.booking)} onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
         </View>
       </View>
       <View style={styles.bottom}>
@@ -219,7 +220,7 @@ export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?:
           </Pressable>
           <View style={styles.phoneBody}>
             <BookingCard b={m.booking} teacherOverride={bookTeacher} modeOverride={bookMode} onBook={live?.onBookMeeting} phone />
-            <MeetingsCard meetings={m.meetings} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
+            <MeetingsCard meetings={m.meetings} slots={rescheduleSlots(m.booking)} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
           </View>
         </ScrollView>
       </View>
@@ -259,7 +260,7 @@ export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?:
               />
             ))}
           </View>
-          <MeetingsCard meetings={m.meetings} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
+          <MeetingsCard meetings={m.meetings} slots={rescheduleSlots(m.booking)} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
         </View>
       </ScrollView>
     </View>

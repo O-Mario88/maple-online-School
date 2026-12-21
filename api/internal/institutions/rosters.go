@@ -155,6 +155,10 @@ func (s *PostgresStore) SchoolRosters(ctx context.Context, user identity.User, a
 		return SchoolRostersResponse{}, fmt.Errorf("ensure staging batch: %w", err)
 	}
 
+	var unread int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND read_at IS NULL`, user.ID).Scan(&unread); err != nil {
+		return SchoolRostersResponse{}, fmt.Errorf("count unread notifications: %w", err)
+	}
 	initial := "A"
 	if t := strings.TrimSpace(user.FullName); len(t) > 0 {
 		initial = strings.ToUpper(t[:1])
@@ -164,9 +168,8 @@ func (s *PostgresStore) SchoolRosters(ctx context.Context, user identity.User, a
 		Me: SettingsMe{
 			Name:          user.FullName,
 			Role:          "School Administrator",
-			Avatar:        schoolAssetPath("school/pp-mary.png"),
 			Initial:       initial,
-			Notifications: 3,
+			Notifications: unread,
 		},
 		Audience: aud,
 		Mapping:  defaultRosterMapping,

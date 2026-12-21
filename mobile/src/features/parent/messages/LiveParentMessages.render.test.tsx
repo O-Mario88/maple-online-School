@@ -66,7 +66,8 @@ const mockPayload: ApiParentMessagesResponse = {
     teacher: 'Ms. Sarah N.',
     types: ['Parent–Teacher Meeting', 'Progress Review'],
     range: 'Oct 27 – Oct 31, 2026',
-    days: [{ dow: 'Tue', date: '28 Oct', slots: ['3:00 PM', '4:00 PM'] }],
+    days: [{ dow: 'Tue', date: '28 Oct', year: 2026, slots: ['3:00 PM', '4:00 PM'] }],
+    weeks: [{ range: 'Oct 27 – Oct 31, 2026', days: [{ dow: 'Tue', date: '28 Oct', year: 2026, slots: ['3:00 PM', '4:00 PM'] }] }],
     modes: [{ key: 'video', label: 'Video Call', icon: 'video' }],
   },
   meetings: [

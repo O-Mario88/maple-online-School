@@ -92,7 +92,7 @@ func (s *PostgresStore) recordProfile(ctx context.Context, c PortalChild) (Paren
 		first = f[0]
 	}
 	p := ParentHomeChildProfile{
-		ID: c.ID, TabName: c.Name, TabGrade: grade, FirstName: first, FullName: c.Name, Grade: grade, School: c.School,
+		ID: c.ID, Avatar: c.Avatar, TabName: c.Name, TabGrade: grade, FirstName: first, FullName: c.Name, Grade: grade, School: c.School,
 		GradeAndSchool: strings.Trim(grade+" • "+c.School, " •"), ClaimSource: "Family link", StatusBadge: "Learner",
 		Subjects: subjectsFrom(work), UpcomingActivities: upcomingFrom(work, time.Now()), RecentWork: recentFrom(work),
 		Achievements: []HomeAchievement{}, HomeTips: HomeTips{Items: []string{}}, CompletedReading: []HomeCompletedReading{},

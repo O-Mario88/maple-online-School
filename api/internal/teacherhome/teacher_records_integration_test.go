@@ -42,6 +42,10 @@ func TestTeacherRelationalRecordsAndIsolation(t *testing.T) {
 	if code != http.StatusOK || body["session"] == nil {
 		t.Fatalf("GET host A = %d: %v", code, body)
 	}
+	// Never the sample teacher's photo or count (audit finding F-015).
+	if me := body["me"].(map[string]any); me["avatar"] != "" || me["notifications"] != float64(0) {
+		t.Errorf("a teacher with no photo or notifications: %v", me)
+	}
 	code, _ = w.Call(teacherA, http.MethodPost, pathTeacherHost+"events/", map[string]any{
 		"session_title": "Quadratic Equations",
 		"event_kind":    "pulse_quiz_launched",

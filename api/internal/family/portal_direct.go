@@ -81,6 +81,27 @@ func (d directThread) childLabel() string {
 	return firstName(d.child) + " (" + d.lvl + ")"
 }
 
+// parentsDirect picks, among msg_threads t, the direct conversations of parent $1 and of the children linked to them.
+const parentsDirect = `t.kind = 'direct' AND (t.student_id = $1 OR EXISTS (
+		         SELECT 1 FROM parent_portal_parentstudentlink l
+		         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		         WHERE pp.user_id = $1 AND sp.user_id = t.student_id AND l.consent_status <> 'revoked'))`
+
+// unreadMessages counts what the parent hasn't read on their Messages page, in its own threads and in the direct ones.
+func (s *PostgresStore) unreadMessages(ctx context.Context, parent int64) (int, error) {
+	var n int
+	if err := s.pool.QueryRow(ctx, `
+		SELECT (SELECT COALESCE(SUM(unread_count), 0) FROM parent_message_threads WHERE parent_user_id = $1)
+		     + (SELECT count(*) FROM msg_threads t
+		          JOIN msg_messages m ON m.thread_id = t.id AND m.author_id <> $1
+		          LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
+		         WHERE `+parentsDirect+` AND (ts.last_read_at IS NULL OR m.created_at > ts.last_read_at))`, parent).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count unread messages: %w", err)
+	}
+	return n, nil
+}
+
 // loadDirect adds the parent's and their children's direct conversations to the top of resp, newest first.
 func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *ParentMessagesResponse) error {
 	rows, err := s.pool.Query(ctx, `
@@ -93,11 +114,7 @@ func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *Pare
 		  JOIN accounts_user su ON su.id = t.student_id
 		  JOIN accounts_user st ON st.id = t.staff_id
 		  LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
-		 WHERE t.kind = 'direct' AND (t.student_id = $1 OR EXISTS (
-		         SELECT 1 FROM parent_portal_parentstudentlink l
-		         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
-		         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-		         WHERE pp.user_id = $1 AND sp.user_id = t.student_id AND l.consent_status <> 'revoked'))
+		 WHERE `+parentsDirect+`
 		 ORDER BY t.last_message_at DESC, t.id DESC
 		 LIMIT $2`, parent, directThreads)
 	if err != nil {
@@ -179,7 +196,24 @@ func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *Pare
 		list = append(list, t)
 	}
 	resp.Threads = append(list, resp.Threads...)
+	resp.Teachers = withDirectTeachers(resp.Teachers, list)
 	return nil
+}
+
+// withDirectTeachers adds the teachers of the direct conversations to those the parent can message or meet, once each.
+func withDirectTeachers(teachers []ParentTeacherSummary, direct []ParentMessageThread) []ParentTeacherSummary {
+	seen := map[string]bool{}
+	for _, t := range teachers {
+		seen[t.Name] = true
+	}
+	out := append([]ParentTeacherSummary{}, teachers...)
+	for _, t := range direct {
+		if !seen[t.Name] {
+			seen[t.Name] = true
+			out = append(out, ParentTeacherSummary{Name: t.Name, Detail: t.Child, Avatar: t.Avatar})
+		}
+	}
+	return out
 }
 
 // sendDirect writes the parent's message into a direct conversation through the messages package.

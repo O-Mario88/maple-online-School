@@ -170,7 +170,14 @@ export interface ChatMessage {
 export interface BookingDay {
   dow: string;
   date: string;
+  /** The day's year, so a week across the new year keeps its dates. The sample days are in 2026. */
+  year?: number;
   slots: readonly string[];
+}
+
+export interface BookingWeek {
+  range: string;
+  days: readonly BookingDay[];
 }
 
 export interface BookingConfig {
@@ -178,6 +185,8 @@ export interface BookingConfig {
   types: readonly string[];
   range: string;
   days: readonly BookingDay[];
+  /** The weeks the arrows move between; the samples have a second one of their own. */
+  weeks?: readonly BookingWeek[];
   modes: readonly { key: string; label: string; icon: IconName }[];
 }
 

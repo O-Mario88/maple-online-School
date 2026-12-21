@@ -5,6 +5,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { Icon } from '@/components/icon';
 import { useCurrentChild } from '@/features/portal/PortalFrame';
+import { FacePhoto } from '@/features/portal/FacePhoto';
 import { Avatar, Btn, Card, CardHead, Pill, Toggle } from '@/features/portal/PortalParts';
 import type { GuardianItem, ParentSettingsData, PortalChild } from '@/features/portal/portalTypes';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
@@ -33,7 +34,7 @@ export function ChildrenCard({ list, phone = false }: { list: readonly PortalChi
           style={({ hovered }) => [styles.child, phone && styles.childPhone, hovered && styles.hover]}
           onPress={() => openChild(c)}
           accessibilityRole="button">
-          <Image decorative source={c.avatar} style={phone ? styles.childAvatarPhone : styles.childAvatar} contentFit="cover" />
+          <FacePhoto source={c.avatar} name={c.name} size={84} />
           <View style={styles.flex}>
             <Text style={styles.childName}>{c.name}</Text>
             {phone ? (
@@ -166,7 +167,7 @@ export function GuardiansCard({ s, phone = false, live }: { s: Settings; phone?:
       <View style={styles.childList}>
         {visible.map((g) => (
           <View key={g.id ? `g-${g.id}` : g.name} style={[styles.guardian, phone && styles.guardianPhone]}>
-            <Avatar source={g.avatar} size={phone ? 48 : 64} badge={(g.verified ?? g.name.startsWith('John')) && !phone ? 'check' : 'none'} />
+            <Avatar source={g.avatar} name={g.name} size={phone ? 48 : 64} badge={(g.verified ?? g.name.startsWith('John')) && !phone ? 'check' : 'none'} />
             <View style={styles.flex}>
               <Text style={[styles.guardianName, phone && styles.guardianNamePhone]} numberOfLines={1}>
                 {g.name}
@@ -484,8 +485,6 @@ const styles = StyleSheet.create({
   childList: { gap: 12 },
   child: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   childPhone: { gap: 18, paddingHorizontal: 14, paddingVertical: 12 },
-  childAvatar: { width: 84, height: 84, borderRadius: 42 },
-  childAvatarPhone: { width: 84, height: 84, borderRadius: 42 },
   childName: { fontSize: 20, fontWeight: '800', color: NAVY },
   childMeta: { marginTop: 3, fontSize: 15.5, color: BODY },
   active: { alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 8 },

@@ -1,6 +1,8 @@
 package teacherhome
 
 import (
+	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -62,17 +64,21 @@ func (h *Handler) teachersOnly(next http.Handler) http.Handler {
 	})
 }
 
-func (h *Handler) buildTeacherMe(user identity.User) TeacherMeDTO {
-	name := strings.TrimSpace(user.FullName)
-	if name == "" {
-		name = "Teacher"
+// buildTeacherMe is the signed-in teacher: their own profile photo ("" without one) and unread notifications.
+func (h *Handler) buildTeacherMe(ctx context.Context, user identity.User) (TeacherMeDTO, error) {
+	me := TeacherMeDTO{Name: cmp.Or(strings.TrimSpace(user.FullName), "Teacher"), Mode: "Teacher Mode"}
+	if err := h.pool.QueryRow(ctx, `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND read_at IS NULL`, user.ID).Scan(&me.Notifications); err != nil {
+		return me, fmt.Errorf("count unread notifications: %w", err)
 	}
-	return TeacherMeDTO{
-		Name:          name,
-		Avatar:        "/api/v1/site/assets/teacher/teacher-home-sarah.png",
-		Notifications: 3,
-		Mode:          "Teacher Mode",
+	if h.photos == nil {
+		return me, nil
 	}
+	photos, err := h.photos.Links(ctx, []int64{user.ID})
+	if err != nil {
+		return me, err
+	}
+	me.Avatar = photos[user.ID]
+	return me, nil
 }
 
 // ---- 1. Teacher Live Host Console --------------------------------------------
@@ -80,6 +86,11 @@ func (h *Handler) buildTeacherMe(user identity.User) TeacherMeDTO {
 func (h *Handler) getTeacherHost(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := identity.UserFrom(ctx)
+	me, err := h.buildTeacherMe(ctx, user)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	slug := strings.TrimSpace(r.URL.Query().Get("session"))
 
 	var sessionID int64
@@ -89,7 +100,6 @@ func (h *Handler) getTeacherHost(w http.ResponseWriter, r *http.Request) {
 	var compPct, compStrong, compGood, compHelp, compStuck int
 	var pdfSteps []string
 
-	var err error
 	if slug != "" {
 		err = h.pool.QueryRow(ctx, `
 			SELECT id, session_slug, course_title, topic_title, elapsed_seconds, students_count, co_teachers_count,
@@ -120,7 +130,7 @@ func (h *Handler) getTeacherHost(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{
-			"me":      h.buildTeacherMe(user),
+			"me":      me,
 			"session": nil,
 		})
 		return
@@ -206,7 +216,7 @@ func (h *Handler) getTeacherHost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"me": h.buildTeacherMe(user),
+		"me": me,
 		"session": map[string]any{
 			"sessionId":       sessionSlug,
 			"course":          course,
@@ -305,7 +315,7 @@ func (h *Handler) postTeacherHostChat(w http.ResponseWriter, r *http.Request) {
 	var id int64
 	if err := h.pool.QueryRow(ctx, `
 		INSERT INTO teacher_host_messages (session_id, sender_name, time_label, body, photo_asset)
-		VALUES ($1, $2, $3, $4, '/api/v1/site/assets/teacher/teacher-home-sarah.png') RETURNING id`,
+		VALUES ($1, $2, $3, $4, '') RETURNING id`,
 		sessionID, sender, tl, strings.TrimSpace(in.Body)).Scan(&id); err != nil {
 		failed(w, err)
 		return
@@ -318,6 +328,11 @@ func (h *Handler) postTeacherHostChat(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) getTeacherStudio(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := identity.UserFrom(ctx)
+	me, err := h.buildTeacherMe(ctx, user)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 
 	var courseID int64
 	var slug, title, status, desc, board, subject, sampleFile, coverAsset string
@@ -325,7 +340,7 @@ func (h *Handler) getTeacherStudio(w http.ResponseWriter, r *http.Request) {
 	var lessonsCount, quizAns int
 	var quizOpts, objectives []string
 
-	err := h.pool.QueryRow(ctx, `
+	err = h.pool.QueryRow(ctx, `
 		SELECT id, slug, title, status, description, lessons_count, board_label, subject_label,
 		       sample_file, cover_asset, preview_lesson_title, preview_lesson_length, preview_lesson_video_asset,
 		       quiz_kind, quiz_marks, quiz_question, quiz_options, quiz_answer_index, objectives
@@ -338,7 +353,7 @@ func (h *Handler) getTeacherStudio(w http.ResponseWriter, r *http.Request) {
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{
-			"me":     h.buildTeacherMe(user),
+			"me":     me,
 			"course": nil,
 		})
 		return
@@ -422,7 +437,7 @@ func (h *Handler) getTeacherStudio(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"me": h.buildTeacherMe(user),
+		"me": me,
 		"course": map[string]any{
 			"slug":        slug,
 			"sampleFile":  sampleFile,

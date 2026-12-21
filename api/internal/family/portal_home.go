@@ -296,7 +296,7 @@ func (s *PostgresStore) ClaimParentHomeChild(ctx context.Context, userID int64, 
 	// Also ensure the claimed child appears in parent_portal_children (for Settings & Academics).
 	_, _ = s.pool.Exec(ctx, `
 		INSERT INTO parent_portal_children (parent_user_id, child_key, display_name, level_label, school_name, avatar_asset, active_term, sort_order)
-		VALUES ($1, $2, $3, $4, $5, $6, 'Term 2, 2026',
+		VALUES ($1, $2, $3, $4, $5, $6, COALESCE((SELECT active_term FROM parent_portal_children WHERE parent_user_id = $1 ORDER BY sort_order, id LIMIT 1), ''),
 		        COALESCE((SELECT MAX(sort_order) + 1 FROM parent_portal_children WHERE parent_user_id = $1), 1))
 		ON CONFLICT (parent_user_id, child_key) DO NOTHING`,
 		userID, c.ID, c.TabName, c.TabGrade, c.School, strings.TrimPrefix(c.Avatar, "/api/v1/site/assets/"),

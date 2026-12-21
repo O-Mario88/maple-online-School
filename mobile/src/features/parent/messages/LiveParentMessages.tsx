@@ -59,7 +59,7 @@ export function LiveParentMessages() {
     },
     onBookMeeting: (input) => {
       bookMtg.mutate(input, {
-        onSuccess: (m) => toast(`Booked meeting with ${m.teacher} (${m.when}).`),
+        onSuccess: (m) => toast(`Asked ${m.teacher} for a meeting on ${m.when}. They answer in your messages.`),
         onError: (e) => toast(e.message),
       });
     },

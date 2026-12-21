@@ -1,10 +1,11 @@
-import { Image, type Picture } from '@/components/picture';
+import type { Picture } from '@/components/picture';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Switch, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 
+import { FacePhoto } from './FacePhoto';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, SELECT, TONES, type Tone, WHITE } from './tokens';
 import { Maple } from '@/constants/maple';
 
@@ -127,12 +128,12 @@ export function IconTile({ icon, tone, size = 44, solid = false, iconSize, radiu
 
 export type AvatarBadge = 'online' | 'away' | 'mic' | 'check' | 'none';
 
-/** A round photo with an optional corner badge: a green or red dot, a voice-note mic or a blue check. */
-export function Avatar({ source, size = 44, badge = 'none' }: { source: Picture; size?: number; badge?: AvatarBadge }) {
+/** A round photo (their initial when they have none) with an optional corner badge: a green or red dot, a voice-note mic or a blue check. */
+export function Avatar({ source, name, size = 44, badge = 'none' }: { source: Picture; name: string; size?: number; badge?: AvatarBadge }) {
   const dot = Math.max(12, Math.round(size * 0.28));
   return (
     <View style={{ width: size, height: size }}>
-      <Image decorative source={source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />
+      <FacePhoto source={source} name={name} size={size} />
       {badge === 'online' || badge === 'away' ? (
         <View style={[styles.dot, { width: dot, height: dot, borderRadius: dot / 2, backgroundColor: badge === 'online' ? GREEN : Maple.error }]} />
       ) : null}

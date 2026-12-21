@@ -250,7 +250,7 @@ export function TeacherNote({ n, layout }: { n: Academics['teacherNotes'][number
     return (
       <View style={styles.notePhone}>
         <View style={styles.noteRow}>
-          <Avatar source={n.avatar} size={54} badge="mic" />
+          <Avatar source={n.avatar} name={n.teacher} size={54} badge="mic" />
           <View style={styles.noteWho}>
             <Text style={styles.noteName}>{n.teacher}</Text>
             <Text style={styles.noteRole}>{n.role}</Text>
@@ -265,7 +265,7 @@ export function TeacherNote({ n, layout }: { n: Academics['teacherNotes'][number
   if (layout === 'row') {
     return (
       <View style={styles.noteRow}>
-        <Avatar source={n.avatar} size={62} badge="mic" />
+        <Avatar source={n.avatar} name={n.teacher} size={62} badge="mic" />
         <View style={styles.noteBody}>
           <View style={styles.noteTop}>
             <View style={styles.noteWho}>
@@ -282,7 +282,7 @@ export function TeacherNote({ n, layout }: { n: Academics['teacherNotes'][number
   }
   return (
     <View style={styles.noteStack}>
-      <Avatar source={n.avatar} size={78} badge="mic" />
+      <Avatar source={n.avatar} name={n.teacher} size={78} badge="mic" />
       <View style={styles.noteBody}>
         <Text style={styles.noteName}>{n.teacher}</Text>
         <Text style={styles.noteRole}>{n.role}</Text>
