@@ -21,9 +21,20 @@ func commandWorld(t *testing.T) *testkit.World {
 	w := testkit.New(t)
 	r := chi.NewRouter()
 	w.Auth.Mount(r)
-	command.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	command.NewHandler(w.Pool, w.Auth.RequireUser).WithPhotos(photos{}).Mount(r)
 	w.Router = r
 	return w
+}
+
+// photos gives everyone a photo link named after them.
+type photos struct{}
+
+func (photos) Links(_ context.Context, users []int64) (map[int64]string, error) {
+	out := map[int64]string{}
+	for _, u := range users {
+		out[u] = fmt.Sprintf("/photo-%d", u)
+	}
+	return out, nil
 }
 
 // sample adds rows for the test and removes them when it ends.

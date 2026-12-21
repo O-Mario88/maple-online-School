@@ -114,6 +114,10 @@ func (h *Handler) trustHub(w http.ResponseWriter, r *http.Request) {
 		fail(w, "trust hub", err)
 		return
 	}
+	if err := h.withHubPhotos(r.Context(), page.Applications); err != nil {
+		fail(w, "trust hub", err)
+		return
+	}
 	f := forwardFrom(fwd)
 	for _, m := range HubFigureMeasures {
 		page.Figures[m] += f.get(m, allPeriods)
@@ -125,6 +129,26 @@ func (h *Handler) trustHub(w http.ResponseWriter, r *http.Request) {
 	}
 	page.AsOf = h.now().In(eat).Format(time.DateOnly)
 	httpx.WriteJSON(w, http.StatusOK, page)
+}
+
+// withHubPhotos gives each application made on Maple the photo its teacher put on it.
+func (h *Handler) withHubPhotos(ctx context.Context, apps []HubApplication) error {
+	users := []int64{}
+	for _, a := range apps {
+		if a.Maple != nil {
+			users = append(users, a.Maple.UserID)
+		}
+	}
+	links, err := h.applicantPhotos(ctx, users)
+	if err != nil {
+		return err
+	}
+	for i, a := range apps {
+		if link, ok := links[maple(a.Maple)]; ok && a.Photo == nil {
+			apps[i].Photo = &link
+		}
+	}
+	return nil
 }
 
 // TrustHubOf is the hub from its records alone, with what they count.

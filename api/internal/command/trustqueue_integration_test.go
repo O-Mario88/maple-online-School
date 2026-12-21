@@ -101,6 +101,9 @@ func TestTheQueueListsScreenedApplicationsThenMapleOnesAndCountsTheTabs(t *testi
 	if checks[0].(map[string]any)["state"] != "ok" || checks[1].(map[string]any)["state"] != "fail" || checks[2].(map[string]any)["state"] != "warn" {
 		t.Fatalf("a Maple application's checks are its documents: %v", checks)
 	}
+	if m["photo"] != fmt.Sprintf("/photo-%d", teacher) || a["photo"] != nil {
+		t.Fatalf("a Maple applicant's own photo, and none for a screened one without: %v %v", m["photo"], a["photo"])
+	}
 	if m["documents"].([]any)[0].(map[string]any)["stored"] != true {
 		t.Fatalf("a Maple application's documents are stored: %v", m["documents"])
 	}

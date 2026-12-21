@@ -6,6 +6,7 @@ package command
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -28,6 +29,30 @@ type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
 	now         func() time.Time
+	photos      Photos
+}
+
+// Photos gives people's photo links (media.PhotoLinks).
+type Photos interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
+}
+
+// WithPhotos shows the photo a teacher put on their application in the trust pages; without it, none is shown.
+func (h *Handler) WithPhotos(p Photos) *Handler {
+	h.photos = p
+	return h
+}
+
+// applicantPhotos maps each Maple applicant with a profile photo to its link.
+func (h *Handler) applicantPhotos(ctx context.Context, users []int64) (map[int64]string, error) {
+	if h.photos == nil || len(users) == 0 {
+		return map[int64]string{}, nil
+	}
+	links, err := h.photos.Links(ctx, users)
+	if err != nil {
+		return nil, fmt.Errorf("applicants' photos: %w", err)
+	}
+	return links, nil
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {

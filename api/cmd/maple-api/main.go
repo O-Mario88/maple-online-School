@@ -247,7 +247,7 @@ func run() error {
 	// Maple's own books: the expenses and bills Maple itself pays, for its admins.
 	modules = append(modules, mapleBooks.Mount, credits.Mount)
 	// Maple Command's platform pages outside Finance: the school pipeline, for Maple's admins.
-	modules = append(modules, command.NewHandler(pool, signedIn).Mount)
+	modules = append(modules, command.NewHandler(pool, signedIn).WithPhotos(media.NewPhotoLinks(pool, signer)).Mount)
 	// Command › Users & Growth: the accounts on Maple, how people sign up and what an admin may do to an account.
 	adminLinks := signup.AdminLinks{Store: signup.NewPostgresStore(pool), Links: signup.Signer{Key: cfg.JWTSigningKey}, Mail: mailer(cfg.SMTP), AppURL: cfg.AppURL}
 	modules = append(modules, usergrowth.NewHandler(pool, adminLinks, usergrowth.NewAnalytics(cfg.IntelligenceURL), signedIn).Mount)

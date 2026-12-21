@@ -4,6 +4,7 @@ import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } fro
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
+import { HIDDEN } from '@/lib/hidden';
 import { Card } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
@@ -413,7 +414,7 @@ export function PhotoDot({ source, size = 32 }: { source: number | string; size?
   return <Image decorative source={typeof source === 'string' ? { uri: source } : source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
 }
 
-/** Initials in a blue circle, for people without a photo. */
+/** Initials in a blue circle, for people without a photo. The letters drawn in place of a photo; like the photo, they sit beside the name, so a screen reader skips them. */
 export function Initials({ name, size = 32 }: { name: string; size?: number }) {
   const letters = name
     .split(/\s+/)
@@ -423,7 +424,7 @@ export function Initials({ name, size = 32 }: { name: string; size?: number }) {
     .join('')
     .toUpperCase();
   return (
-    <View style={[styles.initials, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[styles.initials, { width: size, height: size, borderRadius: size / 2 }]} {...HIDDEN}>
       <Text style={[styles.initialsText, { fontSize: size * 0.36 }]}>{letters}</Text>
     </View>
   );
