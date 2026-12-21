@@ -14,6 +14,9 @@ export interface ReadingSpot {
 /** The reading line sits a third of the way down the screen: the line the learner's eyes are on. */
 const READING_LINE = 1 / 3;
 
+/** A scroll position is a whole number of pixels, so a page's top can fall this far below the reading line it was sent to. */
+const PIXEL = 1;
+
 const round = (value: number, places: number): number => {
   const scale = 10 ** places;
   return Math.round(value * scale) / scale;
@@ -27,7 +30,7 @@ export function pageAt(tops: readonly number[], height: number, scrollTop: numbe
   const line = scrollTop + viewport * READING_LINE;
   let index = 0;
   for (let i = 0; i < tops.length; i += 1) {
-    if (tops[i] <= line) index = i;
+    if (tops[i] <= line + PIXEL) index = i;
     else break;
   }
   return { page: index + 1, offset: round(clamp((line - tops[index]) / height, 0, 1), 3) };
