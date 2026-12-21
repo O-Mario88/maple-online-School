@@ -15433,7 +15433,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Recruitment & transitions for the school's leaders and registrar: figures, the last 30 days from discovery to admission (visitor figures hidden below min_cohort), twelve months of discovery, the applicants who sent their details and the admitted learners awaiting enrolment */
+        /** Recruitment & transitions for the school's leaders and registrar: figures beside what they were a month or a year before, the last 30 days from discovery to admission (visitor figures hidden below min_cohort), twelve months of discovery, the learners who took a step towards the school and those offered a place */
         get: {
             parameters: {
                 query?: never;
@@ -15451,33 +15451,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            kpis: {
-                                external_candidates: number;
-                                active_enrolments: number;
-                                conversion_rate: number | null;
-                                transitions_12m: number;
-                                transitions_prior_12m: number;
-                                independent_transitions_12m: number;
-                                independent_transitions_prior_12m: number;
-                                admissions_this_month: number;
-                                admissions_last_month: number;
-                            };
-                            funnel: {
-                                days: number;
-                                discovery: number | null;
-                                engaged: number | null;
-                                applied: number;
-                                admitted: number;
-                            };
-                            trend: {
-                                month: string;
-                                discovery: number | null;
-                            }[];
-                            prospective: components["schemas"]["RecruitmentApplicant"][];
-                            admitted: components["schemas"]["RecruitmentApplicant"][];
-                            min_cohort: number;
-                        };
+                        "application/json": components["schemas"]["SchoolRecruitment"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -15486,6 +15460,63 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/recruitment/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite prospects to apply for admission. Maple tells each learner and their family, once an intake year; the school is given no contact details. Only learners who took a step towards the school and haven't applied. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learners: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description How many were told now; those already invited this intake year are not told again */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invited: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school's public profile isn't published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -50812,19 +50843,81 @@ export interface components {
             };
             saved: boolean;
         };
-        RecruitmentApplicant: {
+        SchoolRecruitment: {
+            /** Format: date-time */
+            as_of: string;
+            school_name: string;
+            /** @description The _before figures are those of 30 days ago; conversion is null where discovery is hidden */
+            kpis: {
+                /** @description Applied and not yet enrolled */
+                external_candidates: number;
+                external_candidates_before: number;
+                active_enrolments: number;
+                active_enrolments_before: number;
+                conversion_rate: number | null;
+                conversion_rate_before: number | null;
+                transitions_12m: number;
+                transitions_prior_12m: number;
+                independent_transitions_12m: number;
+                independent_transitions_prior_12m: number;
+                admissions_this_month: number;
+                admissions_last_month: number;
+            };
+            funnel: {
+                days: number;
+                /** @description Visits to the public profile */
+                discovery: number | null;
+                /** @description Enquiries and exam applications sent */
+                engaged: number | null;
+                applied: number;
+                admitted: number;
+            };
+            trend: {
+                month: string;
+                discovery: number | null;
+            }[];
+            prospective: components["schemas"]["RecruitmentProspect"][];
+            admitted: components["schemas"]["RecruitmentOffer"][];
+            min_cohort: number;
+        };
+        /** @description A learner who took a step towards the school. No contact details until they send an application. */
+        RecruitmentProspect: {
             /** Format: int64 */
+            learner: number;
+            name: string;
+            /** @enum {string} */
+            context: "independent" | "overseas" | "returning" | "school";
+            /** @description What they applied for, the exam they would sit at the school, or their class */
+            interest: string;
+            /**
+             * @description Saved the school, sent it an exam application, started an admission application, sent it
+             * @enum {string}
+             */
+            stage: "discovery" | "engaged" | "ready" | "applied";
+            /** Format: date-time */
+            last_activity: string;
+            /**
+             * Format: date-time
+             * @description This intake year's invitation
+             */
+            invited_at: string | null;
+            /** Format: int64 */
+            application: number | null;
+            shared: components["schemas"]["NetworkShared"] | null;
+        };
+        RecruitmentOffer: {
+            /**
+             * Format: int64
+             * @description The application
+             */
             id: number;
             /** Format: int64 */
             learner: number;
             name: string;
             applying_for: string;
-            context: string;
-            status: string;
             /** Format: date-time */
-            submitted_at: string;
-            /** Format: date-time */
-            decided_at: string | null;
+            offered_at: string;
+            shared: components["schemas"]["NetworkShared"];
         };
         NationalExamRequirementInput: {
             exam: string;

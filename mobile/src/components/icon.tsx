@@ -3,6 +3,8 @@ import type { ColorValue } from 'react-native';
 import ActivityGlyph from 'lucide-react-native/icons/activity';
 import AlignLeftGlyph from 'lucide-react-native/icons/text-align-start';
 import ArrowDownGlyph from 'lucide-react-native/icons/arrow-down';
+import ArrowDownRightGlyph from 'lucide-react-native/icons/arrow-down-right';
+import ArrowUpRightGlyph from 'lucide-react-native/icons/arrow-up-right';
 import ArrowLeftGlyph from 'lucide-react-native/icons/arrow-left';
 import ArrowLeftRightGlyph from 'lucide-react-native/icons/arrow-left-right';
 import ArrowRightGlyph from 'lucide-react-native/icons/arrow-right';
@@ -92,6 +94,7 @@ import LibraryBigGlyph from 'lucide-react-native/icons/library-big';
 import LightbulbGlyph from 'lucide-react-native/icons/lightbulb';
 import LinkGlyph from 'lucide-react-native/icons/link';
 import ListGlyph from 'lucide-react-native/icons/list';
+import FunnelGlyph from 'lucide-react-native/icons/funnel';
 import ListFilterGlyph from 'lucide-react-native/icons/list-filter';
 import ListOrderedGlyph from 'lucide-react-native/icons/list-ordered';
 import LockGlyph from 'lucide-react-native/icons/lock';
@@ -291,6 +294,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   megaphone: { glyph: MegaphoneGlyph },
   paperclip: { glyph: PaperclipGlyph },
   filter: { glyph: ListFilterGlyph },
+  funnel: { glyph: FunnelGlyph },
   flask: { glyph: FlaskConicalGlyph },
   calculator: { glyph: CalculatorGlyph },
   campus: { glyph: Building2Glyph },
@@ -319,6 +323,8 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   inspect: { glyph: FileSearchGlyph },
   arrowUp: { glyph: ArrowUpGlyph },
   arrowDown: { glyph: ArrowDownGlyph },
+  arrowUpRight: { glyph: ArrowUpRightGlyph },
+  arrowDownRight: { glyph: ArrowDownRightGlyph },
   diamond: { glyph: GemGlyph },
   tick: { glyph: CheckGlyph },
   target: { glyph: TargetGlyph },

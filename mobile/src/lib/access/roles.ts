@@ -44,6 +44,7 @@ const SCHOOL_PAGES: readonly [string, readonly string[]][] = [
   ['/admin/onboarding', LEADERS],
   ['/admin/growth', LEADERS],
   ['/admin/school-profile', LEADERS],
+  ['/admin/recruitment', ADMISSIONS],
   ['/admin/school-prospectus', ADMISSIONS],
   ['/admin/community', LEADERS],
   ['/network/school', LEADERS],

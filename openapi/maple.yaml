@@ -5774,48 +5774,33 @@ paths:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
       summary: >-
-        Recruitment & transitions for the school's leaders and registrar: figures, the last 30 days from discovery to
-        admission (visitor figures hidden below min_cohort), twelve months of discovery, the applicants who sent their
-        details and the admitted learners awaiting enrolment
+        Recruitment & transitions for the school's leaders and registrar: figures beside what they were a month or a
+        year before, the last 30 days from discovery to admission (visitor figures hidden below min_cohort), twelve
+        months of discovery, the learners who took a step towards the school and those offered a place
       responses:
         "200":
           description: The page
           content:
             application/json:
-              schema:
-                type: object
-                required: [kpis, funnel, trend, prospective, admitted, min_cohort]
-                properties:
-                  kpis:
-                    type: object
-                    required: [external_candidates, active_enrolments, conversion_rate, transitions_12m, transitions_prior_12m, independent_transitions_12m, independent_transitions_prior_12m, admissions_this_month, admissions_last_month]
-                    properties:
-                      external_candidates: { type: integer }
-                      active_enrolments: { type: integer }
-                      conversion_rate: { type: number, nullable: true }
-                      transitions_12m: { type: integer }
-                      transitions_prior_12m: { type: integer }
-                      independent_transitions_12m: { type: integer }
-                      independent_transitions_prior_12m: { type: integer }
-                      admissions_this_month: { type: integer }
-                      admissions_last_month: { type: integer }
-                  funnel:
-                    type: object
-                    required: [days, discovery, engaged, applied, admitted]
-                    properties:
-                      days: { type: integer }
-                      discovery: { type: integer, nullable: true }
-                      engaged: { type: integer, nullable: true }
-                      applied: { type: integer }
-                      admitted: { type: integer }
-                  trend:
-                    type: array
-                    items: { type: object, required: [month, discovery], properties: { month: { type: string }, discovery: { type: integer, nullable: true } } }
-                  prospective: { type: array, items: { $ref: "#/components/schemas/RecruitmentApplicant" } }
-                  admitted: { type: array, items: { $ref: "#/components/schemas/RecruitmentApplicant" } }
-                  min_cohort: { type: integer }
+              schema: { $ref: "#/components/schemas/SchoolRecruitment" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/recruitment/invitations/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Invite prospects to apply for admission. Maple tells each learner and their family, once an intake year; the
+        school is given no contact details. Only learners who took a step towards the school and haven't applied.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [learners], properties: { learners: { type: array, minItems: 1, maxItems: 50, items: { type: integer, format: int64 } } } } } }
+      responses:
+        "200":
+          description: How many were told now; those already invited this intake year are not told again
+          content: { application/json: { schema: { type: object, required: [invited], properties: { invited: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The school's public profile isn't published }
   /api/v1/schools/{school}/recruitment/applications/{app}/{action}/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -20468,18 +20453,68 @@ components:
             includes: { type: string }
             verified: { type: boolean, description: Maple checked them against the school's own published fees }
         saved: { type: boolean }
-    RecruitmentApplicant:
+    SchoolRecruitment:
       type: object
-      required: [id, learner, name, applying_for, context, status, submitted_at, decided_at]
+      required: [as_of, school_name, kpis, funnel, trend, prospective, admitted, min_cohort]
       properties:
-        id: { type: integer, format: int64 }
+        as_of: { type: string, format: date-time }
+        school_name: { type: string }
+        kpis:
+          type: object
+          description: The _before figures are those of 30 days ago; conversion is null where discovery is hidden
+          required: [external_candidates, external_candidates_before, active_enrolments, active_enrolments_before, conversion_rate, conversion_rate_before, transitions_12m, transitions_prior_12m, independent_transitions_12m, independent_transitions_prior_12m, admissions_this_month, admissions_last_month]
+          properties:
+            external_candidates: { type: integer, description: Applied and not yet enrolled }
+            external_candidates_before: { type: integer }
+            active_enrolments: { type: integer }
+            active_enrolments_before: { type: integer }
+            conversion_rate: { type: number, nullable: true }
+            conversion_rate_before: { type: number, nullable: true }
+            transitions_12m: { type: integer }
+            transitions_prior_12m: { type: integer }
+            independent_transitions_12m: { type: integer }
+            independent_transitions_prior_12m: { type: integer }
+            admissions_this_month: { type: integer }
+            admissions_last_month: { type: integer }
+        funnel:
+          type: object
+          required: [days, discovery, engaged, applied, admitted]
+          properties:
+            days: { type: integer }
+            discovery: { type: integer, nullable: true, description: Visits to the public profile }
+            engaged: { type: integer, nullable: true, description: Enquiries and exam applications sent }
+            applied: { type: integer }
+            admitted: { type: integer }
+        trend:
+          type: array
+          items: { type: object, required: [month, discovery], properties: { month: { type: string }, discovery: { type: integer, nullable: true } } }
+        prospective: { type: array, items: { $ref: "#/components/schemas/RecruitmentProspect" } }
+        admitted: { type: array, items: { $ref: "#/components/schemas/RecruitmentOffer" } }
+        min_cohort: { type: integer }
+    RecruitmentProspect:
+      type: object
+      description: A learner who took a step towards the school. No contact details until they send an application.
+      required: [learner, name, context, interest, stage, last_activity, invited_at, application, shared]
+      properties:
+        learner: { type: integer, format: int64 }
+        name: { type: string }
+        context: { type: string, enum: [independent, overseas, returning, school] }
+        interest: { type: string, description: "What they applied for, the exam they would sit at the school, or their class" }
+        stage: { type: string, enum: [discovery, engaged, ready, applied], description: "Saved the school, sent it an exam application, started an admission application, sent it" }
+        last_activity: { type: string, format: date-time }
+        invited_at: { type: string, format: date-time, nullable: true, description: This intake year's invitation }
+        application: { type: integer, format: int64, nullable: true }
+        shared: { allOf: [{ $ref: "#/components/schemas/NetworkShared" }], nullable: true }
+    RecruitmentOffer:
+      type: object
+      required: [id, learner, name, applying_for, offered_at, shared]
+      properties:
+        id: { type: integer, format: int64, description: The application }
         learner: { type: integer, format: int64 }
         name: { type: string }
         applying_for: { type: string }
-        context: { type: string }
-        status: { type: string }
-        submitted_at: { type: string, format: date-time }
-        decided_at: { type: string, format: date-time, nullable: true }
+        offered_at: { type: string, format: date-time }
+        shared: { $ref: "#/components/schemas/NetworkShared" }
     NationalExamRequirementInput:
       type: object
       required: [exam, year, category, opens_on, closes_on, board_fee_ugx, source_url, verified_on]

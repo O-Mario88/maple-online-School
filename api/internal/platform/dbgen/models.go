@@ -6461,6 +6461,15 @@ type SchoolPlanVersion struct {
 	Highlights     []string
 }
 
+type SchoolProspectInvitation struct {
+	ID         int64
+	SchoolID   int64
+	LearnerID  int64
+	IntakeYear int16
+	InvitedBy  pgtype.Int8
+	InvitedAt  pgtype.Timestamptz
+}
+
 type SchoolPublicProfileRevision struct {
 	ID            int64
 	InstitutionID int64
@@ -6470,6 +6479,18 @@ type SchoolPublicProfileRevision struct {
 	Published     bool
 	UpdatedBy     pgtype.Int8
 	UpdatedAt     pgtype.Timestamptz
+}
+
+type SchoolRecruitmentBroughtForward struct {
+	SchoolID    int64
+	Day         pgtype.Date
+	Engaged     int32
+	Applied     int32
+	Offered     int32
+	Declined    int32
+	Enrolled    int32
+	Independent int32
+	Learners    int32
 }
 
 type SchoolReportCardApproval struct {

@@ -637,6 +637,10 @@ func run() error {
 	if err := seedExamVisits(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("physical verification: %w", err)
 	}
+	// After the cards and every exam application, which its figures count.
+	if err := seedRecruitment(s, exported, time.Now()); err != nil {
+		return fmt.Errorf("recruitment and transitions: %w", err)
+	}
 	fmt.Println("Stored the exam centres' numbers, venues and places, the sitting's requirements, and the independent candidate's saved schools and draft application, and the second candidate's applications.")
 	if err := seedLearningSpace(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("learning space: %w", err)

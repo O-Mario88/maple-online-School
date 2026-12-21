@@ -60,6 +60,7 @@ export function AreaChart({
   format = (n) => `${n}`,
   every = 1,
   stacked = false,
+  right = 0,
 }: {
   labels: readonly string[];
   series: readonly Trend[];
@@ -71,11 +72,13 @@ export function AreaChart({
   /** Print every nth x label. */
   every?: number;
   stacked?: boolean;
+  /** Room kept after the last point, for a label centred under it. */
+  right?: number;
 }) {
   const [width, setWidth] = useWidth();
   const plotH = height - BOTTOM - 6;
   const n = Math.max(...series.map((s) => s.values.length));
-  const x = (i: number) => LEFT + 6 + (n > 1 ? (i / (n - 1)) * (width - LEFT - 12) : 0);
+  const x = (i: number) => LEFT + 6 + (n > 1 ? (i / (n - 1)) * (width - LEFT - 12 - right) : 0);
   const y = (v: number) => 6 + plotH - ((v - min) / (max - min)) * plotH;
   // Stacked areas sit on the ones before them.
   const bases = series.map((_, k) => Array.from({ length: n }, (__, i) => (stacked ? series.slice(0, k).reduce((sum, s) => sum + (s.values[i] ?? 0), 0) : min)));

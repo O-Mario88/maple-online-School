@@ -18,153 +18,163 @@ const (
 	listLimit   = 200
 )
 
-// applicant is a learner who sent the school their details.
-type applicant struct {
-	ID          int64      `json:"id"`
-	Learner     int64      `json:"learner"`
-	Name        string     `json:"name"`
-	ApplyingFor string     `json:"applying_for"`
-	Context     string     `json:"context"`
-	Status      string     `json:"status"`
-	SubmittedAt time.Time  `json:"submitted_at"`
-	DecidedAt   *time.Time `json:"decided_at"`
+// kpis are the page's figures, each beside what it was before.
+type kpis struct {
+	ExternalCandidates       int64    `json:"external_candidates"`
+	ExternalCandidatesBefore int64    `json:"external_candidates_before"`
+	ActiveEnrolments         int64    `json:"active_enrolments"`
+	ActiveEnrolmentsBefore   int64    `json:"active_enrolments_before"`
+	ConversionRate           *float64 `json:"conversion_rate"`
+	ConversionRateBefore     *float64 `json:"conversion_rate_before"`
+	Transitions              int64    `json:"transitions_12m"`
+	TransitionsPrior         int64    `json:"transitions_prior_12m"`
+	Independent              int64    `json:"independent_transitions_12m"`
+	IndependentPrior         int64    `json:"independent_transitions_prior_12m"`
+	AdmissionsThisMonth      int64    `json:"admissions_this_month"`
+	AdmissionsLastMonth      int64    `json:"admissions_last_month"`
 }
 
-// page is the school's recruitment: figures, funnel, trend and the learners awaiting a decision or an enrolment.
+// funnel is a run of days from discovery to admission. Discovery and engagement are about visitors, so they stay
+// hidden below network.MinCohort; applications and offers are the school's own applicants, counted exactly.
+type funnel struct {
+	Days      int    `json:"days"`
+	Discovery *int64 `json:"discovery"`
+	Engaged   *int64 `json:"engaged"`
+	Applied   int64  `json:"applied"`
+	Admitted  int64  `json:"admitted"`
+}
+
+// rate is the share of those who discovered the school that it offered a place, when discovery may be shown.
+func (f funnel) rate() *float64 {
+	if f.Discovery == nil {
+		return nil
+	}
+	r := float64(f.Admitted) / float64(*f.Discovery)
+	return &r
+}
+
+type month struct {
+	Month     string `json:"month"`
+	Discovery *int64 `json:"discovery"`
+}
+
+type pageOut struct {
+	AsOf        time.Time  `json:"as_of"`
+	SchoolName  string     `json:"school_name"`
+	Kpis        kpis       `json:"kpis"`
+	Funnel      funnel     `json:"funnel"`
+	Trend       []month    `json:"trend"`
+	Prospective []prospect `json:"prospective"`
+	Admitted    []offer    `json:"admitted"`
+	MinCohort   int        `json:"min_cohort"`
+}
+
+// page is the school's recruitment: figures, funnel, trend, the learners who took a step towards the school and those
+// offered a place and not yet enrolled.
 func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	school, ok := h.school(w, r)
 	if !ok {
 		return
 	}
 	ctx := r.Context()
-	kpis, err := h.kpis(ctx, school)
+	out := pageOut{AsOf: time.Now(), MinCohort: network.MinCohort}
+	err := pgx.BeginTxFunc(ctx, h.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT name FROM institutions_institution WHERE id = $1`, school).Scan(&out.SchoolName); err != nil {
+			return fmt.Errorf("school: %w", err)
+		}
+		if err := out.figures(ctx, tx, school); err != nil {
+			return err
+		}
+		var err error
+		if out.Trend, err = trend(ctx, tx, school, out.AsOf); err != nil {
+			return err
+		}
+		if out.Prospective, err = prospects(ctx, tx, school, out.AsOf); err != nil {
+			return err
+		}
+		out.Admitted, err = offers(ctx, tx, school)
+		return err
+	})
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
-	funnel, err := h.funnel(ctx, school)
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	trend, err := h.trend(ctx, school)
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	prospective, err := h.applicants(ctx, school, "submitted")
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	admitted, err := h.applicants(ctx, school, "admitted")
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	if funnel["discovery"] != nil && funnel["discovery"].(int64) > 0 {
-		kpis["conversion_rate"] = float64(funnel["admitted"].(int64)) / float64(funnel["discovery"].(int64))
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"kpis": kpis, "funnel": funnel, "trend": trend,
-		"prospective": prospective, "admitted": admitted, "min_cohort": network.MinCohort})
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h *Handler) kpis(ctx context.Context, school int64) (map[string]any, error) {
-	var waiting, active, t12, tPrior, i12, iPrior, thisMonth, lastMonth int64
-	err := h.pool.QueryRow(ctx, `SELECT
-		(SELECT count(*) FROM network_applications WHERE school_id = $1 AND status IN ('submitted', 'admitted')),
-		(SELECT count(*) FROM institutions_institutionmembership WHERE institution_id = $1 AND role = 'student' AND status = 'active'),
-		(SELECT count(*) FROM learner_transitions WHERE school_id = $1 AND confirmed_at > now() - interval '12 months'),
-		(SELECT count(*) FROM learner_transitions WHERE school_id = $1 AND confirmed_at <= now() - interval '12 months'
-		   AND confirmed_at > now() - interval '24 months'),
-		(SELECT count(*) FROM learner_transitions WHERE school_id = $1 AND from_kind = 'independent' AND confirmed_at > now() - interval '12 months'),
-		(SELECT count(*) FROM learner_transitions WHERE school_id = $1 AND from_kind = 'independent'
-		   AND confirmed_at <= now() - interval '12 months' AND confirmed_at > now() - interval '24 months'),
-		(SELECT count(*) FROM learner_transitions WHERE school_id = $1 AND confirmed_at >= date_trunc('month', now())),
-		(SELECT count(*) FROM learner_transitions WHERE school_id = $1 AND confirmed_at >= date_trunc('month', now()) - interval '1 month'
-		   AND confirmed_at < date_trunc('month', now()))`, school).
-		Scan(&waiting, &active, &t12, &tPrior, &i12, &iPrior, &thisMonth, &lastMonth)
+func funnelOver(ctx context.Context, q Querier, school int64, to time.Time) (funnel, error) {
+	from := to.AddDate(0, 0, -funnelDays)
+	seen, err := views(ctx, q, school, from, to)
 	if err != nil {
-		return nil, fmt.Errorf("figures: %w", err)
+		return funnel{}, err
 	}
-	return map[string]any{
-		"external_candidates": waiting, "active_enrolments": active, "conversion_rate": nil,
-		"transitions_12m": t12, "transitions_prior_12m": tPrior,
-		"independent_transitions_12m": i12, "independent_transitions_prior_12m": iPrior,
-		"admissions_this_month": thisMonth, "admissions_last_month": lastMonth,
-	}, nil
+	c, err := counts(ctx, q, school, from, to)
+	if err != nil {
+		return funnel{}, err
+	}
+	return funnel{Days: funnelDays, Discovery: cohort(seen), Engaged: cohort(c.Engaged), Applied: c.Applied, Admitted: c.Offered}, nil
 }
 
-// funnel is the last 30 days from discovery to admission. Discovery and engagement are about visitors, so they stay
-// hidden below network.MinCohort; applications and offers are the school's own applicants, counted exactly.
-func (h *Handler) funnel(ctx context.Context, school int64) (map[string]any, error) {
-	var views, engaged, applied, admitted int64
-	err := h.pool.QueryRow(ctx, `SELECT
-		(SELECT COALESCE(sum(views), 0) FROM network_profile_views WHERE school_id = $1 AND day > current_date - $2::int)::bigint,
-		(SELECT count(*) FROM network_saves WHERE school_id = $1 AND created_at > now() - make_interval(days => $2::int))
-		  + (SELECT count(*) FROM school_inquiries WHERE school_id = $1 AND created_at > now() - make_interval(days => $2::int)),
-		(SELECT count(*) FROM network_applications WHERE school_id = $1 AND submitted_at > now() - make_interval(days => $2::int)),
-		(SELECT count(*) FROM network_applications WHERE school_id = $1 AND status IN ('admitted', 'enrolled')
-		   AND decided_at > now() - make_interval(days => $2::int))`, school, funnelDays).Scan(&views, &engaged, &applied, &admitted)
+func (p *pageOut) figures(ctx context.Context, q Querier, school int64) error {
+	now := p.AsOf
+	before := now.AddDate(0, 0, -funnelDays)
+	last, err := funnelOver(ctx, q, school, before)
 	if err != nil {
-		return nil, fmt.Errorf("funnel: %w", err)
+		return err
 	}
-	return map[string]any{"days": funnelDays, "discovery": cohort(views), "engaged": cohort(engaged), "applied": applied, "admitted": admitted}, nil
-}
-
-func cohort(n int64) any {
-	if n < network.MinCohort {
-		return nil
+	if p.Funnel, err = funnelOver(ctx, q, school, now); err != nil {
+		return err
 	}
-	return n
+	k := &p.Kpis
+	k.ConversionRate, k.ConversionRateBefore = p.Funnel.rate(), last.rate()
+	if k.ExternalCandidates, k.ActiveEnrolments, err = standing(ctx, q, school, now); err != nil {
+		return err
+	}
+	if k.ExternalCandidatesBefore, k.ActiveEnrolmentsBefore, err = standing(ctx, q, school, before); err != nil {
+		return err
+	}
+	// A month opens at its first midnight; counts start after the moment they are given.
+	thisMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).Add(-time.Second)
+	lastMonth := time.Date(now.Year(), now.Month()-1, 1, 0, 0, 0, 0, now.Location()).Add(-time.Second)
+	yearAgo, twoYearsAgo := now.AddDate(-1, 0, 0), now.AddDate(-2, 0, 0)
+	for _, span := range []struct {
+		from, to time.Time
+		all, ind *int64
+	}{
+		{thisMonth, now, &k.AdmissionsThisMonth, nil}, {lastMonth, thisMonth, &k.AdmissionsLastMonth, nil},
+		{yearAgo, now, &k.Transitions, &k.Independent}, {twoYearsAgo, yearAgo, &k.TransitionsPrior, &k.IndependentPrior},
+	} {
+		c, err := counts(ctx, q, school, span.from, span.to)
+		if err != nil {
+			return err
+		}
+		*span.all = c.Enrolled
+		if span.ind != nil {
+			*span.ind = c.Independent
+		}
+	}
+	return nil
 }
 
 // trend is the profile views in each of the last twelve months, oldest first.
-func (h *Handler) trend(ctx context.Context, school int64) ([]map[string]any, error) {
-	rows, err := h.pool.Query(ctx, `SELECT to_char(m, 'YYYY-MM'),
+func trend(ctx context.Context, tx pgx.Tx, school int64, now time.Time) ([]month, error) {
+	rows, err := tx.Query(ctx, `SELECT to_char(m, 'YYYY-MM'),
 		(SELECT COALESCE(sum(v.views), 0) FROM network_profile_views v WHERE v.school_id = $1 AND v.day >= m::date
 		   AND v.day < (m + interval '1 month')::date)::bigint
-		FROM generate_series(date_trunc('month', now()) - make_interval(months => $2::int - 1), date_trunc('month', now()), interval '1 month') AS m
-		ORDER BY m`, school, trendMonths)
+		FROM generate_series(date_trunc('month', $3::timestamptz) - make_interval(months => $2::int - 1), date_trunc('month', $3::timestamptz), interval '1 month') AS m
+		ORDER BY m`, school, trendMonths, now)
 	if err != nil {
 		return nil, fmt.Errorf("trend: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (map[string]any, error) {
-		var month string
-		var views int64
-		err := row.Scan(&month, &views)
-		return map[string]any{"month": month, "discovery": cohort(views)}, err
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (month, error) {
+		var m month
+		var seen int64
+		err := row.Scan(&m.Month, &seen)
+		m.Discovery = cohort(seen)
+		return m, err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("trend: %w", err)
-	}
-	return out, nil
-}
-
-// applicants is the applications in one status, with what each learner chose to share.
-func (h *Handler) applicants(ctx context.Context, school int64, status string) ([]applicant, error) {
-	rows, err := h.pool.Query(ctx, `SELECT a.id, a.user_id,
-		       btrim(concat_ws(' ', a.shared->'applicant'->>'first', a.shared->'applicant'->>'last')),
-		       COALESCE(a.shared->>'applying_for', ''),
-		       CASE WHEN EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = a.user_id
-		                           AND m.role = 'student' AND m.status = 'active' AND m.institution_id <> a.school_id)
-		            THEN 'At another school' ELSE 'Independent learner' END,
-		       a.status, a.submitted_at, a.decided_at
-		FROM network_applications a WHERE a.school_id = $1 AND a.status = $2
-		ORDER BY a.submitted_at DESC, a.id DESC LIMIT $3`, school, status, listLimit)
-	if err != nil {
-		return nil, fmt.Errorf("applicants: %w", err)
-	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (applicant, error) {
-		var a applicant
-		err := row.Scan(&a.ID, &a.Learner, &a.Name, &a.ApplyingFor, &a.Context, &a.Status, &a.SubmittedAt, &a.DecidedAt)
-		return a, err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("applicants: %w", err)
-	}
-	if out == nil {
-		out = []applicant{}
 	}
 	return out, nil
 }

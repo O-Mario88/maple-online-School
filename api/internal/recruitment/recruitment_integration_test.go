@@ -108,8 +108,8 @@ func TestAdmittingAndConfirmingEnrolmentCountsATransitionOnce(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("page: %d %v", code, page)
 	}
-	if got := names(page["prospective"]); len(got) != 3 {
-		t.Errorf("only applicants who sent their details are named, never someone who only started: %v", got)
+	if got := names(page["prospective"]); len(got) != 4 {
+		t.Errorf("the three who applied and the one filling in the form are listed: %v", got)
 	}
 	if code, _ := s.act(s.browsing, "admit"); code != http.StatusNotFound {
 		t.Errorf("an unsent application can't be admitted: %d", code)
@@ -170,6 +170,9 @@ func TestAdmittingAndConfirmingEnrolmentCountsATransitionOnce(t *testing.T) {
 	}
 	if funnel["engaged"] != nil {
 		t.Errorf("visitor figures under five people stay hidden: %v", funnel)
+	}
+	if kpis["active_enrolments"] != float64(2) || kpis["active_enrolments_before"] != float64(0) {
+		t.Errorf("the two who joined are the school's only learners, and nobody was a month ago: %v", kpis)
 	}
 	if len(page["trend"].([]any)) != 12 || len(page["admitted"].([]any)) != 0 {
 		t.Errorf("twelve months of trend, nobody left awaiting confirmation: %v", page)

@@ -167,7 +167,7 @@ describe('isLiveDesign', () => {
 
     const allSchool = [
       '/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/counselling', '/admin/exam-applications', '/admin/exam-centre', '/admin/exam-visits', '/admin/growth', '/admin/library',
-      '/admin/onboarding', '/admin/report-cards', '/admin/rosters', '/admin/scan', '/admin/school-profile', '/admin/school-prospectus',
+      '/admin/onboarding', '/admin/recruitment', '/admin/report-cards', '/admin/rosters', '/admin/scan', '/admin/school-profile', '/admin/school-prospectus',
       '/admin/settings', '/admin/subscription', '/admin/timetable', '/admin/finance/fees',
       '/admin/finance/ledger', '/admin/finance/accounting', '/admin/finance/chart-of-accounts',
       '/admin/finance/journal-entries', '/admin/finance/expenses', '/admin/finance/vendors', '/admin/finance/payroll',
