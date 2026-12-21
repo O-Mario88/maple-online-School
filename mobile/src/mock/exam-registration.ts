@@ -6,6 +6,7 @@
  */
 import type { CandidateStepInput } from '@/features/learner/exams/apply/candidateStep';
 import type { CentreStepInput } from '@/features/learner/exams/apply/centreStep';
+import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
 import { photos } from './photos';
@@ -137,6 +138,62 @@ const candidateStep: CandidateStepInput = {
   guardian_consent: { status: 'approved', by: candidate.consent.by, at: candidate.consent.at, requested_at: candidate.consent.requestedAt },
 };
 
+/** A subject as the Subjects step lists it, with its practical where the sitting has one and Lakeview runs it. */
+function subject([code, name]: readonly [string, string], group = ''): ExamSubject {
+  const needs = (requirement.practicalSubjects as readonly string[]).includes(code);
+  const runs = (lakeview.practicals as readonly string[]).includes(code);
+  return { code, name, group, practical: needs ? (runs ? 'available' : 'unavailable') : '' };
+}
+
+const PRACTICAL_GROUP = 'Practical (pre-vocational)';
+
+/** The Subjects step (mockup 08): S4's subjects as the curriculum keeps them, in the order the API lists them. */
+const subjectsStep: SubjectsStepInput = {
+  application: 27041,
+  reference: 'EX-27041',
+  exam: 'UCE',
+  exam_name: 'Uganda Certificate of Education',
+  year: 2027,
+  candidate_category: 'private',
+  class_name: 'S4',
+  editable: true,
+  history: { level: candidate.academic.completed_level, year: candidate.academic.completed_year, result: candidate.academic.completed_result },
+  core: (
+    [
+      ['BIO', 'Biology'],
+      ['CHE', 'Chemistry'],
+      ['ENG', 'English'],
+      ['GEO', 'Geography'],
+      ['HPE', 'History and Political Education'],
+      ['MATH', 'Mathematics'],
+      ['PHY', 'Physics'],
+    ] as const
+  ).map((x) => subject(x)),
+  electives: [
+    subject(['AGR', 'Agriculture'], PRACTICAL_GROUP),
+    subject(['ARA', 'Arabic'], 'Languages'),
+    subject(['ART', 'Art and Design'], PRACTICAL_GROUP),
+    subject(['CHI', 'Chinese'], 'Languages'),
+    subject(['ENT', 'Entrepreneurship'], PRACTICAL_GROUP),
+    subject(['FRE', 'French'], 'Languages'),
+    subject(['GER', 'German'], 'Languages'),
+    subject(['ICT', 'Information and Communication Technology'], PRACTICAL_GROUP),
+    subject(['KIS', 'Kiswahili'], 'Languages'),
+    subject(['LAT', 'Latin'], 'Languages'),
+    subject(['LIT', 'Literature in English'], 'Languages'),
+    subject(['LL', 'Local Language'], 'Languages'),
+    subject(['NFT', 'Nutrition and Food Technology'], PRACTICAL_GROUP),
+    subject(['PA', 'Performing Arts'], PRACTICAL_GROUP),
+    subject(['PE', 'Physical Education'], PRACTICAL_GROUP),
+    subject(['RE', 'Religious Education'], 'Religious Education'),
+    subject(['TD', 'Technology and Design'], PRACTICAL_GROUP),
+  ],
+  min_electives: 1,
+  max_electives: 2,
+  chosen: [...candidate.subjects],
+  problem: '',
+};
+
 export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
@@ -146,4 +203,5 @@ export const examRegistration = {
   centreStep,
   candidate,
   candidateStep,
+  subjectsStep,
 };

@@ -16206,6 +16206,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/national-exams/applications/{app}/subjects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** The application's Subjects step, the learner's own only - the examination class's compulsory subjects and electives from the curriculum, how many electives to take, which practicals the centre runs, the learner's saved choice and what keeps it from going forward */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subjects and the saved choice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamApplicationSubjects"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Maple doesn't have this examination's subjects yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/national-exams/applications/{app}/guardian-consent/": {
         parameters: {
             query?: never;
@@ -16422,6 +16470,8 @@ export interface paths {
                         centre_charge_ugx?: number;
                         /** @description YYYY-MM-DD */
                         register_by?: string;
+                        /** @description The practicals the centre can run for the sitting */
+                        practical_subjects?: string[];
                     };
                 };
             };
@@ -49370,6 +49420,8 @@ export interface components {
                 label: string;
                 required: boolean;
             }[];
+            /** @description The sitting's subjects with a practical paper */
+            practical_subjects?: string[];
             guardian_required?: boolean;
             /** @description The https address of the board's notice checked */
             source_url: string;
@@ -49539,6 +49591,43 @@ export interface components {
                 lat: number | null;
                 lng: number | null;
             }[];
+        };
+        ExamSubject: {
+            /** @description The curriculum's subject code */
+            code: string;
+            name: string;
+            /** @description An elective's group in the curriculum; empty for a compulsory subject */
+            group: string;
+            /**
+             * @description Empty when the subject has no practical paper; otherwise whether the centre runs it
+             * @enum {string}
+             */
+            practical: "" | "available" | "unavailable";
+        };
+        ExamApplicationSubjects: {
+            /** Format: int64 */
+            application: number;
+            reference: string;
+            exam: string;
+            exam_name: string;
+            year: number;
+            /** @enum {string} */
+            candidate_category: "private" | "school" | "resit";
+            class_name: string;
+            editable: boolean;
+            /** @description The last completed level as the learner gave it (academic.completed_level, completed_year and completed_result) */
+            history: {
+                level: string;
+                year: string;
+                result: string;
+            };
+            core: components["schemas"]["ExamSubject"][];
+            electives: components["schemas"]["ExamSubject"][];
+            min_electives: number;
+            max_electives: number;
+            chosen: string[];
+            /** @description What keeps the saved choice from going forward; empty when it is eligible */
+            problem: string;
         };
         ExamSittingCentre: {
             /** Format: int64 */

@@ -398,7 +398,7 @@ function Body({ page, live, phone }: Props & { phone?: boolean }) {
 
 export function CandidateStepDesk({ page, live }: Props) {
   return (
-    <ApplyDesk step="candidate" title={TITLE} lead={LEAD} onStep={live?.onStep} onExams={live?.onExams}>
+    <ApplyDesk step="candidate" title={TITLE} lead={LEAD} reached={live?.reached} onStep={live?.onStep} onExams={live?.onExams}>
       <Body page={page} live={live} />
     </ApplyDesk>
   );
@@ -406,7 +406,7 @@ export function CandidateStepDesk({ page, live }: Props) {
 
 export function CandidateStepPhone({ page, live }: Props) {
   return (
-    <ApplyPhone step="candidate" title={TITLE} lead={LEAD} onStep={live?.onStep} onExams={live?.onExams}>
+    <ApplyPhone step="candidate" title={TITLE} lead={LEAD} reached={live?.reached} onStep={live?.onStep} onExams={live?.onExams}>
       <Body page={page} live={live} phone />
     </ApplyPhone>
   );

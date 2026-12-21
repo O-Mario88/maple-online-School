@@ -1,6 +1,6 @@
 package main
 
-// School Connect's national excandidatetion registration as the design draws it (mock learner.examRegistration,
+// School Connect's national examination registration as the design draws it (mock learner.examRegistration,
 // Edwin's mockups 01 and 06–14): the sample's verified centres get their board centre numbers, sitting venues and
 // places for the sitting; Maple's record of the sitting's requirements; and Ruth Nakimuli, an independent learner, with
 // her saved schools and her draft application at the centre's annex. Run again, it leaves the same.

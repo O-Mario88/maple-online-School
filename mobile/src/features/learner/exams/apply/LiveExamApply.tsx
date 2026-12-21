@@ -19,6 +19,8 @@ import { adaptCandidateStep, type CandidateForm, candidatePatch } from './candid
 import { type CandidateStepLive, CandidateStepDesk, CandidateStepPhone } from './CandidateStepViews';
 import { adaptCentreStep } from './centreStep';
 import { type CentreStepLive, CentreStepDesk, CentreStepPhone } from './CentreStepViews';
+import { type AcademicHistory, adaptSubjectsStep, historyPatch, type SubjectsStepInput } from './subjectsStep';
+import { SubjectsStepDesk, type SubjectsStepLive, SubjectsStepPhone } from './SubjectsStepViews';
 
 type ApiApplication = components['schemas']['ExamApplication'];
 type ApiCentre = components['schemas']['ExamApplicationCentre'];
@@ -70,6 +72,41 @@ function useSaveCandidate(id: number) {
       if (error) throw new Error(error.detail ?? 'Could not save your details.');
     },
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: applicationKey(id) }), qc.invalidateQueries({ queryKey: examHomeKey })]),
+  });
+}
+
+function useApplicationSubjects(id: number) {
+  return useQuery({
+    queryKey: [...applicationKey(id), 'subjects'],
+    queryFn: async (): Promise<SubjectsStepInput> => {
+      const { data, error } = await api.GET('/api/v1/national-exams/applications/{app}/subjects/', { params: { path: { app: id } } });
+      if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'Could not load your subjects.');
+      return data;
+    },
+  });
+}
+
+/** Saves the subjects and moves the draft on to its Documents step; the API refuses a choice that isn't eligible. */
+function useSaveSubjects(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (subjects: string[]) => {
+      const { error } = await api.PATCH('/api/v1/national-exams/applications/{app}/', { params: { path: { app: id } }, body: { subjects, draft_step: 'documents' } });
+      if (error) throw new Error(error.detail ?? 'Could not save your subjects.');
+    },
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: applicationKey(id) }), qc.invalidateQueries({ queryKey: examHomeKey })]),
+  });
+}
+
+/** Saves the last level the candidate completed. */
+function useSaveHistory(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (history: AcademicHistory) => {
+      const { error } = await api.PATCH('/api/v1/national-exams/applications/{app}/', { params: { path: { app: id } }, body: { academic: historyPatch(history) } });
+      if (error) throw new Error(error.detail ?? 'Could not save your academic history.');
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: applicationKey(id) }),
   });
 }
 
@@ -128,12 +165,11 @@ function LiveCandidate({ id }: { id: number }) {
       await ask.mutateAsync();
       toast('We asked your guardian for their consent.');
     },
-    // The Subjects step joins next; until then Continue saves the details and returns to the registration page.
     onContinue: async (form) => {
       setMoving(true);
       try {
         if (page.editable) await save.mutateAsync({ form, next: 'subjects' });
-        router.push('/learn/exams');
+        openStep(id, 'subjects');
       } finally {
         setMoving(false);
       }
@@ -143,7 +179,37 @@ function LiveCandidate({ id }: { id: number }) {
   return wide ? <CandidateStepDesk key={app.dataUpdatedAt} page={page} live={live} /> : <CandidateStepPhone key={app.dataUpdatedAt} page={page} live={live} />;
 }
 
+function LiveSubjects({ id }: { id: number }) {
+  const { wide } = useShell();
+  const app = useApplication(id);
+  const subjects = useApplicationSubjects(id);
+  const save = useSaveSubjects(id);
+  const history = useSaveHistory(id);
+  const page = useMemo(() => (subjects.data ? adaptSubjectsStep(subjects.data) : undefined), [subjects.data]);
+  if (!page || !app.data) return <Waiting error={(app.error ?? subjects.error)?.message} />;
+  const live: SubjectsStepLive = {
+    reached: reachedOf(app.data),
+    continuing: save.isPending,
+    savingHistory: history.isPending,
+    error: save.error?.message,
+    historyError: history.error?.message,
+    onExams: () => router.push('/learn/exams'),
+    onStep: (step) => openStep(id, step),
+    onSaveHistory: async (h) => {
+      await history.mutateAsync(h);
+      toast('Academic history saved.');
+    },
+    // The Documents step joins next; until then Continue saves the choice and returns to the registration page.
+    onContinue: async (chosen) => {
+      if (page.editable) await save.mutateAsync(chosen);
+      router.push('/learn/exams');
+    },
+  };
+  return wide ? <SubjectsStepDesk page={page} live={live} /> : <SubjectsStepPhone page={page} live={live} />;
+}
+
 export function LiveExamApply({ id, step }: { id: number; step: ApplyStep }) {
+  if (step === 'subjects') return <LiveSubjects id={id} />;
   return step === 'candidate' ? <LiveCandidate id={id} /> : <LiveCentre id={id} />;
 }
 

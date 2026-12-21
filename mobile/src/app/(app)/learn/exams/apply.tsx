@@ -7,10 +7,12 @@ import { CandidateStepDesk, CandidateStepPhone } from '@/features/learner/exams/
 import { adaptCentreStep } from '@/features/learner/exams/apply/centreStep';
 import { CentreStepDesk, CentreStepPhone } from '@/features/learner/exams/apply/CentreStepViews';
 import { LiveExamApply } from '@/features/learner/exams/apply/LiveExamApply';
+import { adaptSubjectsStep } from '@/features/learner/exams/apply/subjectsStep';
+import { SubjectsStepDesk, SubjectsStepPhone } from '@/features/learner/exams/apply/SubjectsStepViews';
 import { mockData } from '@/lib/mock';
 
 /** The steps built so far; any other opens the first. */
-const STEPS = ['centre', 'candidate'] as const;
+const STEPS = ['centre', 'candidate', 'subjects'] as const;
 type Step = (typeof STEPS)[number];
 
 function SampleStep({ step, wide }: { step: Step; wide: boolean }) {
@@ -20,6 +22,10 @@ function SampleStep({ step, wide }: { step: Step; wide: boolean }) {
   if (step === 'candidate') {
     const page = adaptCandidateStep(sample.candidateStep);
     return wide ? <CandidateStepDesk page={page} /> : <CandidateStepPhone page={page} />;
+  }
+  if (step === 'subjects') {
+    const page = adaptSubjectsStep(sample.subjectsStep);
+    return wide ? <SubjectsStepDesk page={page} /> : <SubjectsStepPhone page={page} />;
   }
   const page = adaptCentreStep(sample.centreStep);
   return wide ? <CentreStepDesk page={page} /> : <CentreStepPhone page={page} />;

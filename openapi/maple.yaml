@@ -6002,6 +6002,14 @@ paths:
       responses:
         "200": { description: The centre and its venues, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplicationCentre" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/national-exams/applications/{app}/subjects/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The application's Subjects step, the learner's own only - the examination class's compulsory subjects and electives from the curriculum, how many electives to take, which practicals the centre runs, the learner's saved choice and what keeps it from going forward
+      responses:
+        "200": { description: The subjects and the saved choice, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplicationSubjects" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Maple doesn't have this examination's subjects yet }
   /api/v1/national-exams/applications/{app}/guardian-consent/:
     parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -6066,6 +6074,7 @@ paths:
                 capacity: { type: integer, minimum: 0 }
                 centre_charge_ugx: { type: integer, format: int64, minimum: 0 }
                 register_by: { type: string, description: YYYY-MM-DD }
+                practical_subjects: { type: array, items: { type: string }, description: The practicals the centre can run for the sitting, by curriculum subject code }
       responses:
         "200": { description: Saved }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -19873,6 +19882,7 @@ components:
         documents:
           type: array
           items: { type: object, required: [key, label, required], properties: { key: { type: string }, label: { type: string }, required: { type: boolean } } }
+        practical_subjects: { type: array, items: { type: string }, description: The sitting's subjects with a practical paper, by curriculum subject code }
         guardian_required: { type: boolean }
         source_url: { type: string, description: The https address of the board's notice checked }
         verified_on: { type: string }
@@ -20018,6 +20028,40 @@ components:
               capacity: { type: integer }
               lat: { type: number, nullable: true }
               lng: { type: number, nullable: true }
+    ExamSubject:
+      type: object
+      required: [code, name, group, practical]
+      properties:
+        code: { type: string, description: The curriculum's subject code }
+        name: { type: string }
+        group: { type: string, description: An elective's group in the curriculum; empty for a compulsory subject }
+        practical: { type: string, enum: ["", available, unavailable], description: Empty when the subject has no practical paper; otherwise whether the centre runs it }
+    ExamApplicationSubjects:
+      type: object
+      required: [application, reference, exam, exam_name, year, candidate_category, class_name, editable, history, core, electives, min_electives, max_electives, chosen, problem]
+      properties:
+        application: { type: integer, format: int64 }
+        reference: { type: string }
+        exam: { type: string }
+        exam_name: { type: string }
+        year: { type: integer }
+        candidate_category: { type: string, enum: [private, school, resit] }
+        class_name: { type: string }
+        editable: { type: boolean }
+        history:
+          type: object
+          description: The last completed level as the learner gave it (academic.completed_level, completed_year and completed_result)
+          required: [level, year, result]
+          properties:
+            level: { type: string }
+            year: { type: string }
+            result: { type: string }
+        core: { type: array, items: { $ref: "#/components/schemas/ExamSubject" } }
+        electives: { type: array, items: { $ref: "#/components/schemas/ExamSubject" } }
+        min_electives: { type: integer }
+        max_electives: { type: integer }
+        chosen: { type: array, items: { type: string } }
+        problem: { type: string, description: What keeps the saved choice from going forward; empty when it is eligible }
     ExamSittingCentre:
       type: object
       required: [id, code, name, hall, address, capacity]
