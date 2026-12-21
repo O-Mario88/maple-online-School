@@ -45,7 +45,14 @@ export function usePublishTeacherAssignment() {
     async (body: CreateAssignmentPayload, key): Promise<SavedAssignment> => {
       const { data, error } = await api.POST('/api/v1/assessments/assessment/', {
         params: { header: { 'Idempotency-Key': key } },
-        body: { ...body, builder_config: { ...body.builder_config } },
+        body: {
+          ...body,
+          builder_config: {
+            ...body.builder_config,
+            class_ids: [...body.builder_config.class_ids],
+            school_class_ids: [...body.builder_config.school_class_ids],
+          },
+        },
       });
       if (error || !data) throw new Error(problem(error, 'Could not save assignment.'));
       return { id: data.id, learnersReached: data.learners_reached ?? null };

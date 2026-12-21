@@ -56573,8 +56573,13 @@ export interface components {
             full: boolean;
         };
         NewAssessment: {
-            /** @description How the work was built. class_ids are the teacher's class spaces and school_class_ids their school classes the work is set for. Published work must reach at least one learner through them. */
+            /** @description How the work was built. Published work must reach at least one learner through its classes. */
             builder_config?: {
+                /** @description The teacher's class spaces the work is set for. */
+                class_ids?: number[];
+                /** @description The teacher's school classes the work is set for. */
+                school_class_ids?: number[];
+            } & {
                 [key: string]: unknown;
             };
             title: string;

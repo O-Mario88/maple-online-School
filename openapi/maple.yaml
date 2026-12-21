@@ -24966,9 +24966,16 @@ components:
         builder_config:
           type: object
           additionalProperties: true
-          description: >-
-            How the work was built. class_ids are the teacher's class spaces and school_class_ids their school classes
-            the work is set for. Published work must reach at least one learner through them.
+          description: How the work was built. Published work must reach at least one learner through its classes.
+          properties:
+            class_ids:
+              type: array
+              description: The teacher's class spaces the work is set for.
+              items: { type: integer, format: int64 }
+            school_class_ids:
+              type: array
+              description: The teacher's school classes the work is set for.
+              items: { type: integer, format: int64 }
         title: { type: string, maxLength: 255 }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
