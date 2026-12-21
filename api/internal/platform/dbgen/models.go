@@ -1939,6 +1939,7 @@ type ExamRegistrationApplication struct {
 	GuardianConsentBy          pgtype.Int8
 	GuardianConsentAt          pgtype.Timestamptz
 	CorrectionDueAt            pgtype.Timestamptz
+	EvidenceOn                 pgtype.Date
 }
 
 type ExamSittingCentre struct {
@@ -1956,6 +1957,21 @@ type ExamSittingCentre struct {
 	CreatedAt  pgtype.Timestamptz
 	VerifiedAt pgtype.Timestamptz
 	VerifiedBy pgtype.Int8
+}
+
+type ExamVisitCheck struct {
+	ApplicationID      int64
+	CheckedInAt        pgtype.Timestamptz
+	CheckedInBy        pgtype.Int8
+	Originals          []string
+	IdentityMatchedAt  pgtype.Timestamptz
+	IdentityMatchedBy  pgtype.Int8
+	Signature          []byte
+	SignedName         string
+	SignedRelationship string
+	SignedAt           pgtype.Timestamptz
+	WitnessedBy        pgtype.Int8
+	UpdatedAt          pgtype.Timestamptz
 }
 
 type Exercise struct {

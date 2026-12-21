@@ -168,7 +168,7 @@ const queue: ExamReviewInput = {
   exam: requirement.exam,
   year: requirement.year,
   subjects: [...subjectsStep.core, ...subjectsStep.electives].map(({ code, name }) => ({ code, name })),
-  places: { capacity: 1200, taken: 2, open_visits: 81 },
+  places: { capacity: 1200, taken: 10, open_visits: 81 },
   // Asha Namutebi's application is the twenty-fourth.
   count: candidates.length + 1,
   page: 1,

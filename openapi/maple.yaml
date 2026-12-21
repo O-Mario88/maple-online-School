@@ -6326,7 +6326,7 @@ paths:
   /api/v1/schools/{school}/exam-centre/slots/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: Add a time when the centre sees candidates in person
+      summary: Add a time when the centre sees candidates in person, or a stretch of them
       requestBody:
         required: true
         content:
@@ -6337,14 +6337,25 @@ paths:
               properties:
                 starts_at: { type: string, format: date-time }
                 ends_at: { type: string, format: date-time }
-                places: { type: integer, minimum: 1, maximum: 500 }
+                minutes: { type: integer, minimum: 5, description: "Splits the time into visits this long, which must fill it exactly; without it the whole time is one visit" }
+                places: { type: integer, minimum: 1, maximum: 500, description: Candidates in each visit }
                 location: { type: string }
                 office: { type: string }
       responses:
-        "201": { description: Added, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
+        "201": { description: Added, content: { application/json: { schema: { type: object, required: [id, added], properties: { id: { type: integer, format: int64, description: The first visit added }, added: { type: integer } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: Not a verified centre }
+        "409": { description: "Not a verified centre, or the centre already sees candidates there then" }
+  /api/v1/schools/{school}/exam-visits/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: day, in: query, schema: { type: string, format: date }, description: "East African Time; without it today, or the next day somebody comes when nobody does today" }
+    get:
+      summary: A day's appointments at the centre, the earliest first, with what was checked at each
+      responses:
+        "200": { description: The day, content: { application/json: { schema: { $ref: "#/components/schemas/ExamVisitDay" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/exam-applications/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -6396,6 +6407,72 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/exam-applications/{app}/visit/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: One candidate's visit in person
+      responses:
+        "200": { description: The visit, content: { application/json: { schema: { $ref: "#/components/schemas/ExamVisit" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Record what was checked at the visit; what is left out stays as it is
+      description: >-
+        The candidate is checked in first. Marking them verified needs every original seen, the identity matched and
+        the signature; none of it is official registration. The checks stand once the candidate is verified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                checked_in: { type: boolean }
+                originals: { type: array, items: { type: string }, description: The keys of every document whose original was seen }
+                identity_matched: { type: boolean }
+                signature:
+                  type: object
+                  nullable: true
+                  description: The guardian's signature, or an adult candidate's own; null to take it again
+                  required: [name, relationship, strokes]
+                  properties:
+                    name: { type: string, maxLength: 120 }
+                    relationship: { type: string, maxLength: 40 }
+                    strokes: { $ref: "#/components/schemas/SignatureStrokes" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/ExamVisit" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Not checked in yet, or the visit is finished" }
+  /api/v1/schools/{school}/exam-applications/{app}/visit/slip/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: The verification slip, as an A4 PDF, once every check is made
+      responses:
+        "200": { description: The slip, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: A check is still to make }
+  /api/v1/schools/{school}/exam-applications/{app}/evidence/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Add the examination board's evidence of registration, a PDF or a picture up to 10 MB, in place of an earlier one
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } }
+      responses:
+        "201": { description: "Added, to be checked with documents/{doc}/review/", content: { application/json: { schema: { $ref: "#/components/schemas/ExamVisit" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The candidate hasn't been checked in at their visit, or registration is confirmed" }
   /api/v1/schools/{school}/exam-applications/{app}/{action}/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -6405,8 +6482,9 @@ paths:
       summary: >-
         The centre moves the application on. Accepting holds one of the sitting's places and is not official
         registration; it accepts the documents sent with the application, and waits while one has to be replaced.
-        confirm records official registration and needs the board's evidence. Nothing here enrols the learner at the
-        school. request_info and return need a note.
+        verified needs every check of the visit, and missed a candidate who was never checked in. confirm records
+        official registration and needs the board's evidence, added and accepted, with its reference, its date and the
+        centre numbers Maple holds. Nothing here enrols the learner at the school. request_info and return need a note.
       requestBody:
         content:
           application/json:
@@ -6416,7 +6494,9 @@ paths:
                 note: { type: string, maxLength: 1000 }
                 evidence_kind: { type: string, enum: [index_number, registration_receipt, board_letter] }
                 evidence_ref: { type: string, maxLength: 100 }
-                evidence_document: { type: integer, format: int64 }
+                evidence_on: { type: string, format: date, description: "confirm: the date on the evidence" }
+                registration_centre: { type: string, description: "confirm: the registering centre's number on the evidence" }
+                sitting_centre: { type: string, description: "confirm: the sitting centre's number on the evidence" }
                 correction_due: { type: string, format: date-time, description: "request_info and return only: when the school needs the correction by, before registration closes" }
                 documents: { type: array, items: { type: integer, format: int64 }, description: "request_info and return only: the documents to replace, each marked with the note" }
       responses:
@@ -20517,20 +20597,7 @@ components:
               type: array
               items: { type: object, required: [key, label, required], properties: { key: { type: string }, label: { type: string }, required: { type: boolean } } }
         fees: { $ref: "#/components/schemas/ExamApplicationFees" }
-        documents:
-          type: array
-          items:
-            type: object
-            required: [id, key, file_name, mime_type, size_bytes, status, note, at]
-            properties:
-              id: { type: integer, format: int64 }
-              key: { type: string }
-              file_name: { type: string }
-              mime_type: { type: string }
-              size_bytes: { type: integer, format: int64 }
-              status: { type: string, enum: [pending, accepted, rejected] }
-              note: { type: string }
-              at: { type: string, format: date-time }
+        documents: { type: array, items: { $ref: "#/components/schemas/ExamDocument" } }
         missing_documents: { type: array, items: { type: string } }
         evidence:
           type: object
@@ -20540,6 +20607,7 @@ components:
           properties:
             kind: { type: string, enum: [index_number, registration_receipt, board_letter] }
             ref: { type: string }
+            on: { type: string, format: date, nullable: true, description: The date on the evidence }
             confirmed_at: { type: string, format: date-time, nullable: true }
         appointment:
           type: object
@@ -20556,6 +20624,57 @@ components:
         submitted_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ExamDocument:
+      type: object
+      required: [id, key, file_name, mime_type, size_bytes, status, note, at]
+      properties:
+        id: { type: integer, format: int64 }
+        key: { type: string }
+        file_name: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        status: { type: string, enum: [pending, accepted, rejected] }
+        note: { type: string }
+        at: { type: string, format: date-time }
+    SignatureStrokes:
+      type: array
+      description: The lines drawn, each as x, y, x, y on a sheet 600 wide and 240 high
+      items: { type: array, items: { type: integer } }
+    ExamVisitDay:
+      type: object
+      required: [today, day, previous_day, next_day, appointments]
+      properties:
+        today: { type: string, format: date }
+        day: { type: string, format: date }
+        previous_day: { type: string, format: date, nullable: true, description: The last day before it with a visit }
+        next_day: { type: string, format: date, nullable: true }
+        appointments: { type: array, items: { $ref: "#/components/schemas/ExamVisit" } }
+    ExamVisit:
+      type: object
+      required: [application, visit]
+      properties:
+        application: { $ref: "#/components/schemas/ExamApplication" }
+        visit:
+          type: object
+          required: [checked_in_at, originals, identity_matched_at, signature, ready, evidence]
+          properties:
+            checked_in_at: { type: string, format: date-time, nullable: true }
+            originals:
+              type: array
+              description: The documents whose originals the candidate brings; the photograph has none, the person is matched with it
+              items: { type: object, required: [key, label, seen], properties: { key: { type: string }, label: { type: string }, seen: { type: boolean } } }
+            identity_matched_at: { type: string, format: date-time, nullable: true }
+            signature:
+              type: object
+              nullable: true
+              required: [name, relationship, strokes, signed_at]
+              properties:
+                name: { type: string }
+                relationship: { type: string }
+                strokes: { $ref: "#/components/schemas/SignatureStrokes" }
+                signed_at: { type: string, format: date-time }
+            ready: { type: boolean, description: Every check is made, so the candidate can be marked verified }
+            evidence: { allOf: [{ $ref: "#/components/schemas/ExamDocument" }], nullable: true, description: The board's evidence the school holds; only an accepted one confirms registration }
     ExamAppointmentTimes:
       type: object
       required: [slots]

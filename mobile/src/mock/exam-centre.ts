@@ -18,7 +18,7 @@ export const examCentre: ExamCentreInput = {
   year: 2027,
   window: { closes_on: '2027-02-28', starts_on: '2027-05-10', ends_on: '2027-05-28' },
   fees: { board_ugx: 220_000, inspection_ugx: 150_000, annex_ugx: 100_000 },
-  offer: { rooms: 30, room_capacity: 40, capacity: 1200, taken: 4, centre_charge_ugx: 20_000, register_by: '2027-02-28', practical_subjects: ['BIO', 'CHE', 'PHY', 'ICT'] },
+  offer: { rooms: 30, room_capacity: 40, capacity: 1200, taken: 10, centre_charge_ugx: 20_000, register_by: '2027-02-28', practical_subjects: ['BIO', 'CHE', 'PHY', 'ICT'] },
   venues: [
     { id: 1, code: 'U0421', name: 'Lakeview International School', kind: 'main', hall: 'Assembly Hall', address: 'Plot 18, Lakeview Road, Nakasero, Kampala, Uganda', places: 900, verified: true },
     { id: 2, code: 'U0422', name: 'Lakeview Annex', kind: 'annex', hall: 'Main Hall', address: 'Plot 22, Annex Close, Nakasero, Kampala, Uganda', places: 300, verified: true },

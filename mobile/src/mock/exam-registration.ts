@@ -150,7 +150,7 @@ const discover: CentresInput = {
       centre_number: c.centreNumber,
       photo: school.photo,
       capacity: c.capacity,
-      places_left: i === 0 ? 1163 : c.capacity,
+      places_left: i === 0 ? 1190 : c.capacity,
       centre_charge_ugx: c.chargeUGX,
       register_by: requirement.closesOn,
       board_fee_ugx: requirement.boardFeeUGX,
@@ -274,7 +274,7 @@ const centreStep: CentreStepInput = {
       name: 'Lakeview International School',
       centre_number: lakeview.centreNumber,
       capacity: lakeview.capacity,
-      places_left: 1163,
+      places_left: 1190,
       exam: 'UCE',
       exam_name: 'Uganda Certificate of Education',
       board: 'UNEB',
@@ -641,7 +641,7 @@ const registeredApplication = {
 } as const;
 
 /** What the board gave the school for her, confirmed when her timeline says. */
-const registeredEvidence = { kind: 'index_number', ref: 'UCE/27/88431' } as const;
+const registeredEvidence = { kind: 'index_number', ref: 'UCE/27/88431', on: '2026-12-10' } as const;
 
 const confirmed = {
   /** What the seeder stores: the candidate, her application, the board's evidence and the sitting's papers. */

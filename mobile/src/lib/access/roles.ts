@@ -39,6 +39,7 @@ const SCHOOL_PAGES: readonly [string, readonly string[]][] = [
   ['/admin/admissions', ADMISSIONS],
   ['/admin/exam-applications', ADMISSIONS],
   ['/admin/exam-centre', ADMISSIONS],
+  ['/admin/exam-visits', ADMISSIONS],
   ['/admin/settings', LEADERS],
   ['/admin/onboarding', LEADERS],
   ['/admin/growth', LEADERS],

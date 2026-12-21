@@ -19,6 +19,8 @@ import (
 type sampleExamEvidence struct {
 	Kind string `json:"kind"`
 	Ref  string `json:"ref"`
+	// On is the date the board put on it.
+	On string `json:"on"`
 }
 
 type sampleExamPaper struct {

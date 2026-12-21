@@ -263,6 +263,7 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if ref, _ := booked["reference"].(string); ref == "" {
 		t.Errorf("an application reference to bring: %v", booked)
 	}
+	s.checkVisit(t, appID)
 	for _, step := range []string{"verified", "official_pending"} {
 		if code, res := s.act(s.registrar, s.centre, appID, step, nil); code != http.StatusOK {
 			t.Fatalf("%s: %d %v", step, code, res)
@@ -271,7 +272,8 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if code, res := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{}); code != http.StatusBadRequest {
 		t.Errorf("official registration needs the board's evidence: %d %v", code, res)
 	}
-	code, done := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0000/123"})
+	s.evidence(t, appID)
+	code, done := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0000/123", "evidence_on": time.Now().Format(time.DateOnly)})
 	if code != http.StatusOK || done["status"] != "official_confirmed" || done["official"] != true {
 		t.Fatalf("confirm: %d %v", code, done)
 	}

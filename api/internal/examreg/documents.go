@@ -42,16 +42,25 @@ type sentFile struct {
 	data            []byte
 }
 
-// readDocument reads the one file of a form: a PDF or a picture of at most 10 MB, with the document it is.
+// readDocument reads a form's file and which of a list of documents it is.
 func readDocument(w http.ResponseWriter, r *http.Request) (sentFile, error) {
+	f, err := readFile(w, r)
+	if err == nil && f.key == "" {
+		err = bad("Choose which document this is and attach the file.")
+	}
+	return f, err
+}
+
+// readFile reads the one file of a form: a PDF or a picture of at most 10 MB.
+func readFile(w http.ResponseWriter, r *http.Request) (sentFile, error) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxDocBytes+1<<20)
 	if err := r.ParseMultipartForm(maxDocBytes); err != nil {
 		return sentFile{}, bad("Send one file of at most 10 MB.")
 	}
 	key := strings.TrimSpace(r.FormValue("doc_key"))
 	file, header, err := r.FormFile("file")
-	if err != nil || key == "" {
-		return sentFile{}, bad("Choose which document this is and attach the file.")
+	if err != nil {
+		return sentFile{}, bad("Attach the file.")
 	}
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, maxDocBytes+1))
@@ -100,24 +109,34 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		if !known {
 			return bad("This sitting doesn't ask for that document.")
 		}
-		blob, err := newBlobKey("exam-documents", app)
-		if err != nil {
-			return err
-		}
-		if err := h.blobs.Put(ctx, blob, f.data); err != nil {
-			return fmt.Errorf("store: %w", err)
-		}
-		if _, err := tx.Exec(ctx, `UPDATE exam_application_documents SET status = 'replaced' WHERE application_id = $1 AND doc_key = $2 AND status <> 'replaced'`, app, f.key); err != nil {
-			return fmt.Errorf("replace: %w", err)
-		}
-		return tx.QueryRow(ctx, `INSERT INTO exam_application_documents (application_id, doc_key, file_name, mime_type, size_bytes, blob_key, uploaded_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, app, f.key, f.name, f.mime, len(f.data), blob, me).Scan(&id)
+		id, err = h.keepDocument(ctx, tx, app, me, f.key, f)
+		return err
 	})
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "key": f.key, "file_name": f.name, "status": "pending"})
+}
+
+// keepDocument stores a file as one of the application's documents; the one it replaces stays on record.
+func (h *Handler) keepDocument(ctx context.Context, tx pgx.Tx, app, by int64, key string, f sentFile) (int64, error) {
+	blob, err := newBlobKey("exam-documents", app)
+	if err != nil {
+		return 0, err
+	}
+	if err := h.blobs.Put(ctx, blob, f.data); err != nil {
+		return 0, fmt.Errorf("store: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE exam_application_documents SET status = 'replaced' WHERE application_id = $1 AND doc_key = $2 AND status <> 'replaced'`, app, key); err != nil {
+		return 0, fmt.Errorf("replace: %w", err)
+	}
+	var id int64
+	if err := tx.QueryRow(ctx, `INSERT INTO exam_application_documents (application_id, doc_key, file_name, mime_type, size_bytes, blob_key, uploaded_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, app, key, f.name, f.mime, len(f.data), blob, by).Scan(&id); err != nil {
+		return 0, fmt.Errorf("document: %w", err)
+	}
+	return id, nil
 }
 
 // serveDoc writes a document's file when where (with the document id as $1) finds it.
@@ -164,7 +183,8 @@ func (h *Handler) schoolFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// reviewDoc accepts or rejects one document; a rejection tells the learner why.
+// reviewDoc accepts or rejects one document; a rejection tells the learner why, unless the file is the school's own
+// evidence. Nothing is reviewed again once registration is confirmed.
 func (h *Handler) reviewDoc(w http.ResponseWriter, r *http.Request) {
 	u, school, ok := h.staff(w, r)
 	var in struct {
@@ -184,12 +204,12 @@ func (h *Handler) reviewDoc(w http.ResponseWriter, r *http.Request) {
 		var label string
 		err := tx.QueryRow(ctx, `UPDATE exam_application_documents d SET status = $4, review_note = $5, reviewed_by = $6
 			FROM exam_registration_applications a WHERE d.id = $1 AND a.id = d.application_id AND a.id = $2 AND a.school_id = $3
-			  AND d.status <> 'replaced' AND a.status <> 'draft'
+			  AND d.status <> 'replaced' AND a.status NOT IN ('draft', 'official_confirmed')
 			RETURNING a.learner_id, d.doc_key`, pathID(r, "doc"), pathID(r, "app"), school, in.Status, strings.TrimSpace(in.Note), u.ID).Scan(&learnerID, &label)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
-		if err != nil || in.Status == "accepted" {
+		if err != nil || in.Status == "accepted" || label == evidenceKey {
 			return err
 		}
 		return tellLearner(ctx, tx, learnerID, pathID(r, "app"), "A document needs replacing", "The school couldn't accept your "+label+". "+in.Note, false)
@@ -251,6 +271,9 @@ func (h *Handler) book(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, slot_id = $3, updated_at = now() WHERE id = $1`, app, stScheduled, in.Slot); err != nil {
 			return fmt.Errorf("book: %w", err)
+		}
+		if err := leaveDoor(ctx, tx, app); err != nil {
+			return err
 		}
 		if err := event(ctx, tx, app, status, stScheduled, me, "Appointment "+starts.Format(time.RFC3339)); err != nil {
 			return err

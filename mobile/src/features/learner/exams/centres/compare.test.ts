@@ -19,7 +19,7 @@ describe('Compare Schools', () => {
     expect(cell('venues')).toMatchObject({ main: 'Lakeview International School, Assembly Hall (U0421); Lakeview Annex, Main Hall (U0422)' });
     expect(cell('distance')).toMatchObject({ main: 'In Kampala' });
     expect(cell('distance', 1)).toMatchObject({ main: '70 km', sub: '(in a straight line)' });
-    expect(cell('availability')).toMatchObject({ main: 'Places available', sub: '1,163 of 1,200 (96% available)', tone: 'good' });
+    expect(cell('availability')).toMatchObject({ main: 'Places available', sub: '1,190 of 1,200 (99% available)', tone: 'good' });
     expect(cell('fees')).toMatchObject({ main: 'UGX 1,800,000 – 2,600,000', sub: '(UGX 5,400,000 – 7,800,000 per year)' });
     expect(cell('teachers')).toMatchObject({ main: '87 teachers', sub: '(Student–teacher ratio 14:1)' });
     expect(cell('sports')).toMatchObject({ main: 'Football, Netball, Athletics, Rugby, Basketball' });

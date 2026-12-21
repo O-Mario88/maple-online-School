@@ -51,3 +51,11 @@ func TestWidthMeasuresHelveticaSoFiguresLineUpOnTheRight(t *testing.T) {
 		t.Errorf("the figure ends at the right edge: %s", p.Bytes())
 	}
 }
+
+func TestALineIsDrawnThroughItsPointsUnderTheCurrentLine(t *testing.T) {
+	p := New()
+	p.Line([][2]float64{{50, 0}, {60, 10}, {70, 5}})
+	if out := string(p.Bytes()); !strings.Contains(out, "50.00 790.00 m 60.00 780.00 l 70.00 785.00 l S") {
+		t.Errorf("a line through three points: %s", out)
+	}
+}

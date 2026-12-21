@@ -80,18 +80,15 @@ func examSignIn(s *seeder, name, key string) (int64, error) {
 
 func storeExamVisit(s *seeder, tx pgx.Tx, appRoot string, x sampleExamVisit, r sampleExamRequirement, req, learner, officer int64) error {
 	a := x.Application
-	for _, t := range x.Slots {
-		if _, err := tx.Exec(s.ctx, `INSERT INTO exam_appointment_slots (school_id, starts_at, ends_at, places, location, office, created_by)
-			SELECT p.school_id, $2, $3, $4, $5, $6, $7 FROM network_profiles p WHERE p.slug = $1
-			  AND NOT EXISTS (SELECT 1 FROM exam_appointment_slots e WHERE e.school_id = p.school_id AND e.starts_at = $2)`,
-			a.Slug, t.StartsAt, t.EndsAt, t.Places, t.Location, t.Office, officer); err != nil {
-			return fmt.Errorf("the visit time at %s: %w", t.StartsAt, err)
-		}
-	}
 	var slot int64
-	if err := tx.QueryRow(s.ctx, `SELECT e.id FROM exam_appointment_slots e JOIN network_profiles p USING (school_id)
-		WHERE p.slug = $1 AND e.starts_at = $2 ORDER BY e.id LIMIT 1`, a.Slug, x.Booked).Scan(&slot); err != nil {
-		return fmt.Errorf("the booked time: %w", err)
+	for _, t := range x.Slots {
+		id, err := storeVisitTime(s, tx, a.Slug, t, officer)
+		if err != nil {
+			return err
+		}
+		if t.StartsAt.Equal(x.Booked) {
+			slot = id
+		}
 	}
 	if err := storeMyApplication(s, tx, a, r, req, learner, officer, applicationProof{slot: &slot}); err != nil {
 		return err

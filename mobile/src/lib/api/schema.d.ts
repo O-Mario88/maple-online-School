@@ -17237,7 +17237,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a time when the centre sees candidates in person */
+        /** Add a time when the centre sees candidates in person, or a stretch of them */
         post: {
             parameters: {
                 query?: never;
@@ -17254,6 +17254,9 @@ export interface paths {
                         starts_at: string;
                         /** Format: date-time */
                         ends_at: string;
+                        /** @description Splits the time into visits this long, which must fill it exactly; without it the whole time is one visit */
+                        minutes?: number;
+                        /** @description Candidates in each visit */
                         places: number;
                         location: string;
                         office?: string;
@@ -17268,14 +17271,18 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** Format: int64 */
+                            /**
+                             * Format: int64
+                             * @description The first visit added
+                             */
                             id: number;
+                            added: number;
                         };
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
-                /** @description Not a verified centre */
+                /** @description Not a verified centre, or the centre already sees candidates there then */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -17284,6 +17291,54 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-visits/": {
+        parameters: {
+            query?: {
+                /** @description East African Time; without it today, or the next day somebody comes when nobody does today */
+                day?: string;
+            };
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** A day's appointments at the centre, the earliest first, with what was checked at each */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description East African Time; without it today, or the next day somebody comes when nobody does today */
+                    day?: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The day */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamVisitDay"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17493,6 +17548,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/exam-applications/{app}/visit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** One candidate's visit in person */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The visit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamVisit"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Record what was checked at the visit; what is left out stays as it is
+         * @description The candidate is checked in first. Marking them verified needs every original seen, the identity matched and the signature; none of it is official registration. The checks stand once the candidate is verified.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        checked_in?: boolean;
+                        /** @description The keys of every document whose original was seen */
+                        originals?: string[];
+                        identity_matched?: boolean;
+                        /** @description The guardian's signature, or an adult candidate's own; null to take it again */
+                        signature?: {
+                            name: string;
+                            relationship: string;
+                            strokes: components["schemas"]["SignatureStrokes"];
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamVisit"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not checked in yet, or the visit is finished */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-applications/{app}/visit/slip/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** The verification slip, as an A4 PDF, once every check is made */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The slip */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A check is still to make */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-applications/{app}/evidence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                app: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the examination board's evidence of registration, a PDF or a picture up to 10 MB, in place of an earlier one */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Added, to be checked with documents/{doc}/review/ */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamVisit"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The candidate hasn't been checked in at their visit, or registration is confirmed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/exam-applications/{app}/{action}/": {
         parameters: {
             query?: never;
@@ -17506,7 +17766,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The centre moves the application on. Accepting holds one of the sitting's places and is not official registration; it accepts the documents sent with the application, and waits while one has to be replaced. confirm records official registration and needs the board's evidence. Nothing here enrols the learner at the school. request_info and return need a note. */
+        /** The centre moves the application on. Accepting holds one of the sitting's places and is not official registration; it accepts the documents sent with the application, and waits while one has to be replaced. verified needs every check of the visit, and missed a candidate who was never checked in. confirm records official registration and needs the board's evidence, added and accepted, with its reference, its date and the centre numbers Maple holds. Nothing here enrols the learner at the school. request_info and return need a note. */
         post: {
             parameters: {
                 query?: never;
@@ -17525,8 +17785,15 @@ export interface paths {
                         /** @enum {string} */
                         evidence_kind?: "index_number" | "registration_receipt" | "board_letter";
                         evidence_ref?: string;
-                        /** Format: int64 */
-                        evidence_document?: number;
+                        /**
+                         * Format: date
+                         * @description confirm: the date on the evidence
+                         */
+                        evidence_on?: string;
+                        /** @description confirm: the registering centre's number on the evidence */
+                        registration_centre?: string;
+                        /** @description confirm: the sitting centre's number on the evidence */
+                        sitting_centre?: string;
                         /**
                          * Format: date-time
                          * @description request_info and return only: when the school needs the correction by, before registration closes
@@ -50590,26 +50857,18 @@ export interface components {
                 }[];
             };
             fees: components["schemas"]["ExamApplicationFees"];
-            documents: {
-                /** Format: int64 */
-                id: number;
-                key: string;
-                file_name: string;
-                mime_type: string;
-                /** Format: int64 */
-                size_bytes: number;
-                /** @enum {string} */
-                status: "pending" | "accepted" | "rejected";
-                note: string;
-                /** Format: date-time */
-                at: string;
-            }[];
+            documents: components["schemas"]["ExamDocument"][];
             missing_documents: string[];
             /** @description The board's evidence of the official registration, once the school recorded it */
             evidence?: {
                 /** @enum {string} */
                 kind: "index_number" | "registration_receipt" | "board_letter";
                 ref: string;
+                /**
+                 * Format: date
+                 * @description The date on the evidence
+                 */
+                on?: string | null;
                 /** Format: date-time */
                 confirmed_at: string | null;
             } | null;
@@ -50635,6 +50894,62 @@ export interface components {
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        ExamDocument: {
+            /** Format: int64 */
+            id: number;
+            key: string;
+            file_name: string;
+            mime_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @enum {string} */
+            status: "pending" | "accepted" | "rejected";
+            note: string;
+            /** Format: date-time */
+            at: string;
+        };
+        /** @description The lines drawn, each as x, y, x, y on a sheet 600 wide and 240 high */
+        SignatureStrokes: number[][];
+        ExamVisitDay: {
+            /** Format: date */
+            today: string;
+            /** Format: date */
+            day: string;
+            /**
+             * Format: date
+             * @description The last day before it with a visit
+             */
+            previous_day: string | null;
+            /** Format: date */
+            next_day: string | null;
+            appointments: components["schemas"]["ExamVisit"][];
+        };
+        ExamVisit: {
+            application: components["schemas"]["ExamApplication"];
+            visit: {
+                /** Format: date-time */
+                checked_in_at: string | null;
+                /** @description The documents whose originals the candidate brings; the photograph has none, the person is matched with it */
+                originals: {
+                    key: string;
+                    label: string;
+                    seen: boolean;
+                }[];
+                /** Format: date-time */
+                identity_matched_at: string | null;
+                signature: {
+                    name: string;
+                    relationship: string;
+                    strokes: components["schemas"]["SignatureStrokes"];
+                    /** Format: date-time */
+                    signed_at: string;
+                } | null;
+                /** @description Every check is made */
+                ready: boolean;
+                /** @description The board's evidence the school holds; only an accepted one confirms registration */
+                evidence: components["schemas"]["ExamDocument"] | null;
+            };
         };
         ExamAppointmentTimes: {
             slots: {

@@ -4,8 +4,8 @@
  * draft and Save and continue beside them. The design build draws the sample; the real page passes the learner's
  * application and the controls' actions (LiveDocuments).
  */
-import { createElement, type ReactNode, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image, type Picture } from '@/components/picture';
@@ -20,6 +20,7 @@ import { ApplyDesk, ApplyPhone } from './ApplyFrame';
 import type { ApplyStep } from './applySteps';
 import type { DocumentThumbs } from './documentFiles';
 import { type DocumentRow, type DocumentsStepData, type DocumentState, fileProblem, type GuardianApproval, onlyMissing } from './documentsStep';
+import { DropZone } from './DropZone';
 
 /** What the real page does when a control is pressed; the design build leaves them out. */
 export interface DocumentsStepLive {
@@ -53,7 +54,6 @@ interface Props {
 const TITLE = 'Exam Application · Documents';
 const LEAD = 'Upload the required documents for your exam application. All files are securely stored, and your exam centre verifies them.';
 const PILL: Record<Exclude<DocumentState, 'missing'>, string> = { uploaded: 'Uploaded', verified: 'Verified', correction: 'Correction requested' };
-const isWeb = Platform.OS === 'web';
 
 function StateDot({ state, size = 26 }: { state: DocumentState; size?: number }) {
   const icon: IconName = state === 'correction' ? 'alert' : state === 'missing' ? 'minus' : 'tick';
@@ -73,41 +73,6 @@ function CardHead({ icon, title, lead }: { icon: IconName; title: string; lead: 
         <Text style={s.body}>{lead}</Text>
       </View>
     </View>
-  );
-}
-
-function toLocalFile(f: File): LocalFile {
-  return { uri: '', name: f.name, type: f.type, size: f.size, file: f };
-}
-
-function DropZone({ onBrowse, onFiles, phone }: { onBrowse: () => void; onFiles: (files: LocalFile[]) => void; phone?: boolean }) {
-  const [over, setOver] = useState(false);
-  const zone = (
-    <Tap label="Choose files to upload" onPress={onBrowse} style={[s.drop, over && s.dropOver]} hoverStyle={s.dropOver}>
-      <Icon name="cloudUpload" size={phone ? 40 : 52} color={L.ink} />
-      <Text style={s.dropText}>
-        {isWeb && !phone ? 'Drag and drop files here, or ' : 'Choose your files: '}
-        <Text style={s.dropLink}>{isWeb && !phone ? 'click to browse' : 'tap to browse'}</Text>
-      </Text>
-      <Text style={s.dropHint}>PDF, JPG or PNG · up to 10 MB per file · Multiple files allowed</Text>
-    </Tap>
-  );
-  if (!isWeb) return zone;
-  return createElement(
-    'div',
-    {
-      onDragOver: (e: DragEvent) => {
-        e.preventDefault();
-        setOver(true);
-      },
-      onDragLeave: () => setOver(false),
-      onDrop: (e: DragEvent) => {
-        e.preventDefault();
-        setOver(false);
-        onFiles(Array.from(e.dataTransfer?.files ?? []).map(toLocalFile));
-      },
-    },
-    zone,
   );
 }
 
@@ -383,11 +348,6 @@ const s = StyleSheet.create({
   docsHead: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   docsTitle: { ...TypeScale.pageTitle, color: L.navy },
   docsLead: { marginTop: Space.xs, marginBottom: Space.md },
-  drop: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: Space.xs, minHeight: 148, padding: Space.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Maple.borderStrong, borderRadius: Radii.panel, backgroundColor: Maple.canvas },
-  dropOver: { backgroundColor: Maple.blueSelected, borderColor: Maple.blue },
-  dropText: { ...TypeScale.body, color: L.navy, textAlign: 'center' },
-  dropLink: { fontWeight: '700', color: Maple.blueText },
-  dropHint: { ...TypeScale.meta, color: L.body, textAlign: 'center' },
   list: { marginTop: Space.md, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md },
   rowPhone: { flexDirection: 'column', alignItems: 'stretch', gap: Space.sm },

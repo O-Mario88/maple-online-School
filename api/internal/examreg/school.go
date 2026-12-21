@@ -177,49 +177,14 @@ func (h *Handler) rows(ctx context.Context, query string, args ...any) ([]map[st
 	return nonNil(out), nil
 }
 
-// addSlot adds a time when the centre sees candidates in person.
-func (h *Handler) addSlot(w http.ResponseWriter, r *http.Request) {
-	u, school, ok := h.staff(w, r)
-	var in struct {
-		StartsAt time.Time `json:"starts_at"`
-		EndsAt   time.Time `json:"ends_at"`
-		Places   int       `json:"places"`
-		Location string    `json:"location"`
-		Office   string    `json:"office"`
-	}
-	if !ok || !decode(w, r, &in) {
-		return
-	}
-	if !in.EndsAt.After(in.StartsAt) || !in.StartsAt.After(time.Now()) || in.Places < 1 || in.Places > maxSlotPlaces || strings.TrimSpace(in.Location) == "" {
-		fail(w, r, bad("Give a future time, its end, from 1 to 500 places and where to come."))
-		return
-	}
-	ctx := r.Context()
-	var id int64
-	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		verified, err := verifiedCentre(ctx, tx, school)
-		if err != nil {
-			return err
-		}
-		if !verified {
-			return conflict("Maple hasn't verified your school as an examination centre yet.")
-		}
-		return tx.QueryRow(ctx, `INSERT INTO exam_appointment_slots (school_id, starts_at, ends_at, places, location, office, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, school, in.StartsAt, in.EndsAt, in.Places, strings.TrimSpace(in.Location),
-			strings.TrimSpace(in.Office), u.ID).Scan(&id)
-	})
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id})
-}
-
 type decision struct {
 	Note         string `json:"note"`
 	EvidenceKind string `json:"evidence_kind"`
 	EvidenceRef  string `json:"evidence_ref"`
-	EvidenceDoc  *int64 `json:"evidence_document"`
+	// EvidenceOn is the date on the evidence, and the two centres the numbers it names.
+	EvidenceOn         string `json:"evidence_on"`
+	RegistrationCentre string `json:"registration_centre"`
+	SittingCentre      string `json:"sitting_centre"`
 	// CorrectionDue is when the school needs a correction by, when it asks for one.
 	CorrectionDue *time.Time `json:"correction_due"`
 	// Documents are the files a correction sends back, each to be replaced before the learner submits again.
@@ -246,9 +211,8 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name == "confirm" {
-		in.EvidenceRef = strings.TrimSpace(in.EvidenceRef)
-		if !slices.Contains(evidenceKinds, in.EvidenceKind) || in.EvidenceRef == "" || len(in.EvidenceRef) > maxEvidence {
-			fail(w, r, bad("Record the board's evidence: the candidate's index number, the registration receipt or the board's letter, with its reference."))
+		if err := in.checkEvidence(); err != nil {
+			fail(w, r, err)
 			return
 		}
 	}
@@ -286,6 +250,16 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if err := placeLeft(ctx, tx, school, exam, year); err != nil {
+				return err
+			}
+		}
+		if act.to == stVerified {
+			if err := visitDone(ctx, tx, app, school); err != nil {
+				return err
+			}
+		}
+		if act.to == stMissed {
+			if err := notHere(ctx, tx, app); err != nil {
 				return err
 			}
 		}
@@ -345,19 +319,7 @@ func placeLeft(ctx context.Context, tx pgx.Tx, school int64, exam string, year i
 
 func (h *Handler) apply(ctx context.Context, tx pgx.Tx, app int64, to string, in decision, by int64) error {
 	if to == stOfficial {
-		if in.EvidenceDoc != nil {
-			var ours bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM exam_application_documents WHERE id = $1 AND application_id = $2)`, *in.EvidenceDoc, app).Scan(&ours); err != nil {
-				return fmt.Errorf("evidence document: %w", err)
-			}
-			if !ours {
-				return bad("That evidence document isn't part of this application.")
-			}
-		}
-		_, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, evidence_kind = $3, evidence_ref = $4,
-			evidence_document_id = $5, confirmed_by = $6, confirmed_at = now(), correction_due_at = NULL, updated_at = now() WHERE id = $1`,
-			app, to, in.EvidenceKind, in.EvidenceRef, in.EvidenceDoc, by)
-		return err
+		return confirmOfficial(ctx, tx, app, in, by)
 	}
 	_, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, updated_at = now(),
 		school_note = CASE WHEN $3 = '' THEN school_note ELSE $3 END, correction_due_at = $4 WHERE id = $1`, app, to, in.Note, in.CorrectionDue)
