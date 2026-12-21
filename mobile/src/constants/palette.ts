@@ -297,7 +297,8 @@ export const QaPalette = {
   greenSoft: '#EAF6EC',
   greenBox: '#EDF7EF',
   amber: '#E39B26',
-  amberText: '#A86B1D',
+  // The darker amber of Maple's tokens: the design's #A86B1D read too faint on the soft amber.
+  amberText: '#8A5206',
   amberSoft: '#FDF6E8',
   amberLine: '#EDD3A3',
   grey: '#B9BFCC',

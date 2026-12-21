@@ -134,7 +134,7 @@ function Promo({ promo, onPress }: { promo: RailPromo; onPress?: () => void }) {
 
 function Account({ account, onPress }: { account: NonNullable<NetworkFrameProps['account']>; onPress?: () => void }) {
   return (
-    <Tap style={s.account} onPress={onPress ?? (() => undefined)} role="button" label={`${account.name}. Switch account or mode`}>
+    <Tap style={s.account} onPress={onPress ?? (() => undefined)} role="button" hint="Switch account or mode">
       <Image decorative source={account.avatar} style={s.avatarS} contentFit="cover" />
       <View>
         <Text style={s.accountName}>{account.name}</Text>

@@ -500,7 +500,6 @@ function AssignmentsHubBoard({
             {kpis.map((k) => (
               <Tap
                 key={k.label}
-                label={`${k.label}: ${k.value}`}
                 onPress={k.onPress}
                 style={[styles.kpiCard, wide && styles.kpiCardWide]}>
                 <View style={[styles.kpiIcon, { backgroundColor: k.bg }]}>

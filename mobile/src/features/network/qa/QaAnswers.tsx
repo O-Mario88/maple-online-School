@@ -86,7 +86,7 @@ export function AnswersHeader({ qa, size, onFilter }: { qa: QaState; size: QaSiz
         {TABS[size].map((t) => {
           const on = qa.tab === t.key;
           return (
-            <Tap key={t.key} onPress={() => qa.setTab(t.key)} label={t.label} role="tab" selected={on} style={[s.tab, phone && s.tabPhone]}>
+            <Tap key={t.key} onPress={() => qa.setTab(t.key)} role="tab" selected={on} style={[s.tab, phone && s.tabPhone]}>
               {t.key === 'helpful' ? <Icon name="star" size={16} color={on ? Qa.blueText : Qa.body} /> : null}
               <Text style={[s.tabText, phone && s.tabTextPhone, on && s.tabTextOn]}>{t.label}</Text>
               {t.key !== 'helpful' ? <Count n={qa.counts[t.key]} on={on} /> : null}

@@ -37,7 +37,7 @@ const TOP_BAR = 58;
 
 function NavRow({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <Tap onPress={() => router.push(item.href as Href)} label={item.label} selected={active} style={[s.item, active && s.itemActive]} hoverStyle={!active && s.itemHover}>
+    <Tap onPress={() => router.push(item.href as Href)} selected={active} style={[s.item, active && s.itemActive]} hoverStyle={!active && s.itemHover}>
       <Icon name={item.icon} size={18} color={Qa.onNavy} strokeWidth={1.8} />
       <Text style={s.itemLabel} numberOfLines={2}>
         {item.label}

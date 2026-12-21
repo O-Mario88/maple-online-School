@@ -376,7 +376,6 @@ function CreateAssignmentDialogBody({
                   return (
                     <Tap
                       key={item.key}
-                      label={`Select ${item.title}`}
                       selected={on}
                       onPress={() => handleSelectFormat(item.key)}
                       style={[styles.formatCard, on && styles.formatCardOn]}>
@@ -608,7 +607,6 @@ function CreateAssignmentDialogBody({
                 <View style={styles.subHeadRow}>
                   <Type role="label">Attachments ({attachments.length})</Type>
                   <Tap
-                    label="Add resource attachment"
                     onPress={() => {
                       setLinkError(null);
                       setAddingAttach((v) => !v);
