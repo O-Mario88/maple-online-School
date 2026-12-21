@@ -19,6 +19,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 // Guardian consent: a learner under 18 who signs up alone waits for a parent or guardian. They name one by email;
@@ -193,7 +194,7 @@ func (h *Handler) openConsent(w http.ResponseWriter, r *http.Request) {
 	}
 	view := map[string]any{"learner": firstName(link.LearnerName), "school": link.School, "status": consentPending, "expires_at": link.ExpiresAt}
 	if link.DateOfBirth != nil {
-		view["age"] = ageOn(*link.DateOfBirth, h.now())
+		view["age"] = schoolday.AgeOn(*link.DateOfBirth, h.now())
 	}
 	httpx.WriteJSON(w, http.StatusOK, view)
 }
@@ -362,14 +363,4 @@ func firstName(full string) string {
 		return f[0]
 	}
 	return ""
-}
-
-// ageOn is a person's age in whole years on now's date.
-func ageOn(dob, now time.Time) int {
-	now = now.UTC()
-	age := now.Year() - dob.Year()
-	if now.Month() < dob.Month() || (now.Month() == dob.Month() && now.Day() < dob.Day()) {
-		age--
-	}
-	return age
 }

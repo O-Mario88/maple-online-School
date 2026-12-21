@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
@@ -123,7 +124,7 @@ const adultAge = 18
 
 // under18 reports whether a learner's account is for someone under adultAge on now's date.
 func (a NewAccount) under18(now time.Time) bool {
-	return a.Role == "student" && a.DateOfBirth != nil && a.DateOfBirth.After(now.UTC().AddDate(-adultAge, 0, 0))
+	return a.Role == "student" && a.DateOfBirth != nil && schoolday.AgeOn(*a.DateOfBirth, now) < adultAge
 }
 
 // under18 refuses a learner's onboarding by someone else when they are under 18: they sign up themselves and
