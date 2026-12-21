@@ -59,3 +59,27 @@ func TestASampleSwitchMapleDoesNotKnowIsRefused(t *testing.T) {
 		t.Error("want an error for a switch Maple has no setting for")
 	}
 }
+
+// The five design accounts get the same ids on every run (the learner is always 1), so a link or a test that names
+// one by id works on any fresh seed; a map's order changes from run to run.
+func TestTheDesignAccountsAreCreatedInTheSameOrderEveryRun(t *testing.T) {
+	accounts := map[string]account{"admin": {}, "parent": {}, "zeta": {}, "institution": {}, "student": {}, "alpha": {}, "teacher": {}}
+	want := []string{"student", "teacher", "parent", "institution", "admin", "alpha", "zeta"}
+	for range 20 {
+		if got := accountOrder(accounts); !slices.Equal(got, want) {
+			t.Fatalf("accountOrder = %v, want %v", got, want)
+		}
+	}
+}
+
+// The parent's children are linked in the sample API's order, so her first child (and every sample that names no
+// child) is the same learner on every run.
+func TestTheParentsChildrenAreLinkedInTheSampleOrder(t *testing.T) {
+	fake := map[int64]string{14: "samuel n", 3: "daniel okello", 9: "mary n", 11: "grace n"}
+	want := []string{"daniel okello", "mary n", "grace n", "samuel n"}
+	for range 20 {
+		if got := childrenInSampleOrder(fake); !slices.Equal(got, want) {
+			t.Fatalf("childrenInSampleOrder = %v, want %v", got, want)
+		}
+	}
+}

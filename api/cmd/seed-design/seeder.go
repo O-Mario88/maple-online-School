@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -172,7 +173,8 @@ func (s *seeder) user(name string) (int64, error) {
 // seedPeople creates the five demo accounts (their real demo emails, so the design's sign-in
 // screen works) and everyone else the samples name: learners, teachers and staff.
 func (s *seeder) seedPeople() error {
-	for key, a := range s.data.Accounts {
+	for _, key := range accountOrder(s.data.Accounts) {
+		a := s.data.Accounts[key]
 		if _, err := s.person(a.FullName, a.Role, a.Email); err != nil {
 			return err
 		}
@@ -182,6 +184,27 @@ func (s *seeder) seedPeople() error {
 		return err
 	}
 	return s.seedDesignPeople()
+}
+
+// designAccountOrder is the order the five design accounts are created in, so each has the same id on every run.
+var designAccountOrder = []string{"student", "teacher", "parent", "institution", "admin"}
+
+// accountOrder lists the export's accounts in a fixed order: the five design accounts first, then any other by name.
+func accountOrder(accounts map[string]account) []string {
+	keys := make([]string, 0, len(accounts))
+	for _, k := range designAccountOrder {
+		if _, ok := accounts[k]; ok {
+			keys = append(keys, k)
+		}
+	}
+	rest := make([]string, 0, len(accounts))
+	for k := range accounts {
+		if !slices.Contains(designAccountOrder, k) {
+			rest = append(rest, k)
+		}
+	}
+	slices.Sort(rest)
+	return append(keys, rest...)
 }
 
 func (s *seeder) seedFakeAPIPeople() error {

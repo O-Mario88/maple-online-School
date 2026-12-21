@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -62,7 +64,8 @@ func (s *seeder) seedAccess() error {
 		}
 	}
 	start := pgtype.Date{Time: trialStartFor(now, s.data.Access.TrialDaysUsed["school"]), Valid: true}
-	for _, school := range s.schools {
+	for _, fake := range slices.Sorted(maps.Keys(s.schools)) {
+		school := s.schools[fake]
 		if err := q.UpsertSchoolSubscription(s.ctx, dbgen.UpsertSchoolSubscriptionParams{SchoolID: pgtype.Int8{Int64: school, Valid: true}, TrialStart: start}); err != nil {
 			return fmt.Errorf("school free month: %w", err)
 		}

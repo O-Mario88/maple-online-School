@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -365,7 +367,8 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 		memberNames := map[string]string{}
 		memberAvatars := map[string]string{}
 
-		for pKey, pRaw := range peopleMap {
+		for _, pKey := range slices.Sorted(maps.Keys(peopleMap)) {
+			pRaw := peopleMap[pKey]
 			pm, _ := pRaw.(map[string]any)
 			pName := asString(pm["name"])
 			if pName == "" {

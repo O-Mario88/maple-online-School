@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -122,7 +124,8 @@ func seedProspectus(s *seeder, pages pagesExport, appRoot string) error {
 		return fmt.Errorf("maple's administrator: %w", err)
 	}
 	return pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
-		for slug, p := range list {
+		for _, slug := range slices.Sorted(maps.Keys(list)) {
+			p := list[slug]
 			school, err := storeProspectus(s, tx, appRoot, slug, p)
 			if err == nil {
 				err = storeResources(s, tx, school, owner, p.Resources)
