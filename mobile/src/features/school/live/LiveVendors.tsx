@@ -151,7 +151,7 @@ function SchoolVendorsView({ school, person }: { school: SchoolChoice; person: B
           <Text style={styles.kpiValue}>{totals.active}</Text>
           <Text style={styles.kpiSub}>{rows.length} total registered</Text>
         </View>
-        <View style={[styles.kpiCard, { borderLeftColor: totals.owed > 0 ? '#D97706' : GREEN }]}>
+        <View style={[styles.kpiCard, { borderLeftColor: totals.owed > 0 ? Maple.warning : GREEN }]}>
           <Text style={styles.kpiLabel}>Total Accounts Payable</Text>
           <Text style={styles.kpiValue}>{ugx(totals.owed)}</Text>
           <Text style={styles.kpiSub}>{totals.bills} recorded bills</Text>
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
     borderColor: LINE,
     backgroundColor: WHITE,
   },
-  vendorRowSelected: { borderColor: BLUE, backgroundColor: '#F8FAFF' },
+  vendorRowSelected: { borderColor: BLUE, backgroundColor: Maple.subtle },
   vendorMain: { flex: 1, minWidth: 220, gap: 4 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   vendorName: { fontSize: 15, fontWeight: '700', color: NAVY },

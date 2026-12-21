@@ -89,7 +89,7 @@ export function OfflineManager() {
 
           {/* Status cards */}
           <View style={styles.kpiRow}>
-            <View style={[styles.kpiCard, { borderLeftColor: status.data.enabled ? GREEN : '#D97706' }]}>
+            <View style={[styles.kpiCard, { borderLeftColor: status.data.enabled ? GREEN : Maple.warning }]}>
               <Text style={styles.kpiLabel}>Service Status</Text>
               <Text style={styles.kpiValue}>{status.data.enabled ? 'Available' : 'Not Enabled'}</Text>
               <Text style={styles.kpiSub}>
@@ -326,9 +326,9 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   heroText: { flex: 1, minWidth: 240, gap: 6 },
-  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: '#93C5FD' },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: Maple.onBlueMuted },
   heroTitle: { fontSize: 22, fontWeight: '800', color: WHITE },
-  heroSub: { fontSize: 14, color: '#DBEAFE', lineHeight: 20 },
+  heroSub: { fontSize: 14, color: Maple.onBlueMuted, lineHeight: 20 },
   kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   kpiCard: {
     flex: 1,
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     backgroundColor: WHITE,
   },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
-  chipOn: { borderColor: BLUE, backgroundColor: '#EFF6FF' },
+  chipOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
   chipText: { fontSize: 12, fontWeight: '600', color: BODY },
   chipTextOn: { color: BLUE, fontWeight: '700' },
   split: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' },
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     backgroundColor: WHITE,
     gap: 10,
   },
-  deviceCardOn: { borderColor: BLUE, backgroundColor: '#F8FAFF' },
+  deviceCardOn: { borderColor: BLUE, backgroundColor: Maple.subtle },
   licRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

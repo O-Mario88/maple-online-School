@@ -351,7 +351,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                     <View style={styles.cardHead}>
                       <View style={styles.titleLine}>
                         <Text style={styles.bold}>{s.held_on}</Text>
-                        <View style={[styles.badge, { backgroundColor: '#EFF6FF' }]}>
+                        <View style={[styles.badge, { backgroundColor: Maple.blueSoft }]}>
                           <Text style={[styles.badgeText, { color: BLUE }]}>{s.area}</Text>
                         </View>
                         <View style={[styles.badge, { backgroundColor: SOFT }]}>
@@ -360,9 +360,9 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                         <View
                           style={[
                             styles.badge,
-                            { backgroundColor: s.closed_at ? Maple.successSoft : '#FEF3C7' },
+                            { backgroundColor: s.closed_at ? Maple.successSoft : Maple.warningSoft },
                           ]}>
-                          <Text style={[styles.badgeText, { color: s.closed_at ? GREEN : '#B45309' }]}>
+                          <Text style={[styles.badgeText, { color: s.closed_at ? GREEN : Maple.warningText }]}>
                             {s.closed_at ? 'Closed' : 'Open'}
                           </Text>
                         </View>
@@ -415,7 +415,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                 </Text>
                 <Text style={styles.kpiSub}>Academic · Career · Psychosocial</Text>
               </View>
-              <View style={[styles.kpiCard, { borderLeftColor: '#D97706' }]}>
+              <View style={[styles.kpiCard, { borderLeftColor: Maple.warning }]}>
                 <Text style={styles.kpiLabel}>Referrals & Follow-ups</Text>
                 <Text style={styles.kpiValue}>{summary.data.referred}</Text>
                 <Text style={styles.kpiSub}>
@@ -440,9 +440,9 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                     <View
                       style={[
                         styles.badge,
-                        { backgroundColor: f.overdue ? Maple.errorSoft : '#FEF3C7' },
+                        { backgroundColor: f.overdue ? Maple.errorSoft : Maple.warningSoft },
                       ]}>
-                      <Text style={[styles.badgeText, { color: f.overdue ? RED : '#B45309' }]}>
+                      <Text style={[styles.badgeText, { color: f.overdue ? RED : Maple.warningText }]}>
                         {f.overdue ? 'Overdue' : 'Due soon'}
                       </Text>
                     </View>
@@ -594,9 +594,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#EFF6FF',
+    backgroundColor: Maple.blueSoft,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: Maple.blueLine,
     borderRadius: 10,
     padding: 12,
   },
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
   textArea: { minHeight: 84, textAlignVertical: 'top' },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
-  chipOn: { borderColor: BLUE, backgroundColor: '#EFF6FF' },
+  chipOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
   chipText: { fontSize: 12, fontWeight: '600', color: BODY },
   chipTextOn: { color: BLUE, fontWeight: '700' },
   formActions: { flexDirection: 'row', justifyContent: 'flex-end' },

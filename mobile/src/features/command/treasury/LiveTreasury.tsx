@@ -15,7 +15,7 @@ import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, WHITE } from '@/featur
 import { useMe } from '@/lib/auth/auth-context';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { toast } from '@/lib/toast';
-import { Maple } from '@/constants/maple';
+import { Categorical, Maple } from '@/constants/maple';
 
 import {
   type SettlementAccount,
@@ -42,7 +42,7 @@ const ACCOUNTS: readonly { key: SettlementAccount; label: string; hint: string }
 
 const TREASURY_PROMO: Promo = {
   icon: 'shield',
-  color: '#0D9488',
+  color: Categorical.teal,
   title: 'Segregated Trust Ledger',
   body: 'Every provider settlement and daily wallet sweep posts an idempotent double-entry journal locked against treasury concurrency.',
 };
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
     borderColor: LINE,
     backgroundColor: WHITE,
   },
-  choiceChipOn: { borderColor: BLUE, backgroundColor: '#EFF6FF' },
+  choiceChipOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
   choiceText: { fontSize: 13, fontWeight: '600', color: BODY },
   choiceTextOn: { color: BLUE, fontWeight: '700' },
   accountCard: {
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     backgroundColor: WHITE,
     gap: 4,
   },
-  accountCardOn: { borderColor: BLUE, backgroundColor: '#EFF6FF' },
+  accountCardOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
   accountHint: { fontSize: 12, color: MUTED },
   submitRow: { flexDirection: 'row', marginTop: 8 },
   successBox: {

@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: LINE,
     paddingVertical: 4,
-    shadowColor: '#0B1A3F',
+    shadowColor: Maple.navyDeep,
     shadowOpacity: 0.12,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
