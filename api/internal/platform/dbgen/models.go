@@ -3810,6 +3810,13 @@ type LiveReservation struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type LiveSessionHost struct {
+	SessionID int64
+	TeacherID int64
+	JoinedAt  pgtype.Timestamptz
+	Source    string
+}
+
 type LiveSessionsLivesession struct {
 	ID                 int64
 	MeetingLink        string
