@@ -16,6 +16,14 @@ func TestGroupedAndEscape(t *testing.T) {
 	}
 }
 
+func TestABarFillsItsPlaceUnderTheCurrentLine(t *testing.T) {
+	p := New()
+	p.Bar(50, 1.5, 40)
+	if out := string(p.Bytes()); !strings.Contains(out, "50.00 750 1.50 40 re f") {
+		t.Errorf("a bar 40 points deep from the current line: %s", out)
+	}
+}
+
 func TestPagesBreakAtTheBottom(t *testing.T) {
 	p := New()
 	for range 60 {

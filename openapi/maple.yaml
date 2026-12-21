@@ -5981,6 +5981,12 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/national-exams/applications/{app}/appointments/:
     parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The times to come when the learner's centre sees candidates in person, soonest first, once it has accepted the application
+      responses:
+        "200": { description: The times, content: { application/json: { schema: { $ref: "#/components/schemas/ExamAppointmentTimes" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not accepted yet, or already past the visit }
     post:
       summary: Book one of the centre's times to bring original documents (once accepted; a full time can't be booked)
       requestBody:
@@ -5991,6 +5997,16 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Not accepted yet, the time is full or has passed }
+  /api/v1/national-exams/applications/{app}/appointment-pass/:
+    parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The learner's pass for their booked visit, as an A4 PDF with the application's reference as a barcode
+      responses:
+        "200":
+          description: The pass
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: No visit is booked }
   /api/v1/national-exams/applications/{app}/timeline/:
     parameters: [{ name: app, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -19977,6 +19993,7 @@ components:
           properties:
             id: { type: integer, format: int64 }
             version: { type: integer }
+            category: { type: string, enum: [private, school, resit] }
             registration_closes_on: { type: string, format: date, description: The last day an application can be sent, late window included }
             exams_start_on: { type: string, format: date, nullable: true, description: The day of the first paper, once the board has published it }
             documents:
@@ -19999,11 +20016,38 @@ components:
               at: { type: string, format: date-time }
         missing_documents: { type: array, items: { type: string } }
         evidence: { type: object, nullable: true, additionalProperties: true }
-        appointment: { type: object, nullable: true, additionalProperties: true }
+        appointment:
+          type: object
+          nullable: true
+          required: [slot, starts_at, ends_at, location, office, bring]
+          properties:
+            slot: { type: integer, format: int64 }
+            starts_at: { type: string, format: date-time }
+            ends_at: { type: string, format: date-time }
+            location: { type: string }
+            office: { type: string }
+            bring: { type: string }
         correction_due_at: { type: string, format: date-time, nullable: true, description: When the school needs the correction by, while it asks for one }
         submitted_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ExamAppointmentTimes:
+      type: object
+      required: [slots]
+      properties:
+        slots:
+          type: array
+          items:
+            type: object
+            required: [id, starts_at, ends_at, location, office, open, mine]
+            properties:
+              id: { type: integer, format: int64 }
+              starts_at: { type: string, format: date-time }
+              ends_at: { type: string, format: date-time }
+              location: { type: string }
+              office: { type: string }
+              open: { type: boolean, description: Whether this learner can book it - it has a place left, or the place is theirs }
+              mine: { type: boolean, description: The time the learner holds now }
     ExamApplicationFees:
       type: object
       required: [board_fee_ugx, registration_fee_ugx, examination_fee_ugx, centre_charge_ugx, total_ugx]

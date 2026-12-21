@@ -210,7 +210,7 @@ func (h *Handler) book(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if status != stAccepted && status != stScheduled && status != stMissed {
+		if !slices.Contains(bookable, status) {
 			return conflict("You can book a visit once the school accepts your application.")
 		}
 		var places, taken int

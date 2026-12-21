@@ -131,6 +131,7 @@ type sampleExamRegistration struct {
 	} `json:"home"`
 	Candidate      *sampleExamCandidate `json:"candidate"`
 	MyApplications json.RawMessage      `json:"myApplications"`
+	Visit          json.RawMessage      `json:"visit"`
 }
 
 func (x sampleExamRegistration) savedSlugs() []string {
@@ -224,6 +225,14 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 	if err != nil {
 		return err
 	}
+	visit, err := examVisitFromExport(x.Visit)
+	if err != nil {
+		return err
+	}
+	visitor, err := examVisitor(s, visit)
+	if err != nil {
+		return err
+	}
 	return pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
 		req, err := storeExamRequirement(s, tx, x.Requirement, admin, now)
 		if err != nil {
@@ -240,6 +249,9 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 		}
 		if err := storeMyApplications(s, tx, appRoot, mine, x.Requirement, req, people); err != nil {
 			return err
+		}
+		if err := storeExamVisit(s, tx, appRoot, visit, x.Requirement, req, visitor, people.officer); err != nil {
+			return fmt.Errorf("the exam visit: %w", err)
 		}
 		if x.Home.Application == nil {
 			return nil

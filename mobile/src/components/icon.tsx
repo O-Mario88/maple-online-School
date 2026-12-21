@@ -134,6 +134,11 @@ import StarGlyph from 'lucide-react-native/icons/star';
 import TargetGlyph from 'lucide-react-native/icons/target';
 import ThumbsDownGlyph from 'lucide-react-native/icons/thumbs-down';
 import ThumbsUpGlyph from 'lucide-react-native/icons/thumbs-up';
+import ArmchairGlyph from 'lucide-react-native/icons/armchair';
+import BanGlyph from 'lucide-react-native/icons/ban';
+import ExternalLinkGlyph from 'lucide-react-native/icons/external-link';
+import IdCardGlyph from 'lucide-react-native/icons/id-card';
+import PrinterGlyph from 'lucide-react-native/icons/printer';
 import TicketGlyph from 'lucide-react-native/icons/ticket';
 import TimerGlyph from 'lucide-react-native/icons/timer';
 import Trash2Glyph from 'lucide-react-native/icons/trash';
@@ -338,6 +343,11 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   triangle: { glyph: TriangleGlyph },
   pie: { glyph: ChartPieGlyph },
   shareNodes: { glyph: Share2Glyph },
+  idCard: { glyph: IdCardGlyph },
+  chair: { glyph: ArmchairGlyph },
+  print: { glyph: PrinterGlyph },
+  external: { glyph: ExternalLinkGlyph },
+  ban: { glyph: BanGlyph },
   chatBubble: { glyph: MessageCircleGlyph },
 };
 

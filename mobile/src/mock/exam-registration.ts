@@ -10,6 +10,7 @@ import type { DocumentsStepInput } from '@/features/learner/exams/apply/document
 import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep';
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
 import type { MyApplicationsInput } from '@/features/learner/applications/myApplications';
+import type { VisitInput } from '@/features/learner/exams/visit/visit';
 import type { ExamHomeInput } from '@/features/learner/exams/examHome';
 
 import { photos } from './photos';
@@ -352,6 +353,77 @@ const myApplications = {
   } satisfies MyApplicationsInput,
 };
 
+/**
+ * The visit in person (mockups 12 and 13): a third candidate, whom Lakeview has accepted and who booked 17 February at
+ * 11:00. The seeder stores her application with its timeline, and the exam office's visit times.
+ */
+const visiting = {
+  learner: { name: 'Stella Kirabo' },
+  personal: { full_name: 'Stella Kirabo', date_of_birth: '2010-11-05', gender: 'female', nationality: 'Ugandan', id_type: 'national_id', id_number: 'CF10110500283K' },
+  academic: candidate.academic,
+  guardian: { name: 'Harriet Kirabo', relationship: 'mother', phone: '+256 703 456 789', email: 'harriet.kirabo@example.com' },
+  consent: { by: 'Harriet Kirabo', at: '2026-12-08T07:00:00Z', requestedAt: '2026-12-07T16:20:00Z' },
+  subjects: candidate.subjects,
+  documents: candidate.documents.map((d) => ({ ...d, fileName: d.fileName.replace('ruth_nakimuli', 'stella_kirabo'), at: d.at.replace('2026-12-12', '2026-12-09'), status: 'accepted', note: '' })),
+} as const;
+
+const visitingApplication = {
+  id: 27033,
+  slug: 'lakeview',
+  status: 'appointment_scheduled',
+  sitting: 'U0422',
+  events: [
+    { from: null, to: 'draft', note: 'Application started.', at: '2026-12-07T08:00:00Z', by: 'learner' },
+    { from: 'draft', to: 'submitted', note: declared, at: '2026-12-09T09:15:00Z', by: 'learner' },
+    { from: 'submitted', to: 'under_review', note: '', at: '2026-12-10T06:40:00Z', by: 'school' },
+    { from: 'under_review', to: 'accepted', note: '', at: '2026-12-15T07:05:00Z', by: 'school' },
+    { from: 'accepted', to: 'appointment_scheduled', note: 'Appointment 2027-02-17T11:00:00+03:00', at: '2026-12-16T10:20:00Z', by: 'learner' },
+  ],
+} as const;
+
+/** Lakeview's exam office sees candidates on nine February days, for half an hour each, in East African Time. */
+const VISIT_DAYS = [16, 17, 18, 19, 22, 23, 24, 25, 26];
+const VISIT_STARTS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'];
+const HALF_HOUR_MS = 30 * 60 * 1000;
+const visitSlots = VISIT_DAYS.flatMap((day) =>
+  VISIT_STARTS.map((start) => {
+    const at = new Date(`2027-02-${day}T${start}:00+03:00`);
+    return { startsAt: at.toISOString(), endsAt: new Date(at.getTime() + HALF_HOUR_MS).toISOString(), places: 3, location: 'Lakeview International School', office: 'Examinations Office' };
+  }),
+);
+const visitStartsAt = new Date('2027-02-17T11:00:00+03:00').toISOString();
+const visitSlotId = visitSlots.findIndex((t) => t.startsAt === visitStartsAt) + 1;
+
+const visit = {
+  /** What the seeder stores: the candidate, her application, the office's times and the one she booked. */
+  candidate: visiting,
+  application: visitingApplication,
+  slots: visitSlots,
+  booked: visitStartsAt,
+  input: {
+    application: {
+      id: visitingApplication.id,
+      reference: `EX-${visitingApplication.id}`,
+      learner_name: visiting.learner.name,
+      status: visitingApplication.status,
+      exam: 'UCE',
+      year: 2027,
+      sitting: { ...centreStep.centre.venues[1] },
+      requirement: { ...documentsStep.requirement, category: requirement.category },
+      appointment: {
+        slot: visitSlotId,
+        starts_at: visitStartsAt,
+        ends_at: visitSlots[visitSlotId - 1].endsAt,
+        location: visitSlots[visitSlotId - 1].location,
+        office: visitSlots[visitSlotId - 1].office,
+        bring: '',
+      },
+    },
+    centre: centreStep.centre,
+    slots: visitSlots.map((t, i) => ({ id: i + 1, starts_at: t.startsAt, ends_at: t.endsAt, location: t.location, office: t.office, open: true, mine: i + 1 === visitSlotId })),
+  } satisfies VisitInput,
+};
+
 export const examRegistration = {
   /** The independent learner the pages belong to. */
   learner: { name: 'Ruth Nakimuli' },
@@ -366,4 +438,5 @@ export const examRegistration = {
   documentThumbs,
   reviewStep,
   myApplications,
+  visit,
 };

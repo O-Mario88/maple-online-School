@@ -48,7 +48,7 @@ export interface StatusStep {
   state: 'done' | 'current' | 'next';
 }
 
-export type NextAction = 'resubmit' | 'continue' | 'none';
+export type NextAction = 'resubmit' | 'continue' | 'none' | 'visit' | 'pass';
 
 export interface ExamDetail {
   /** "Not officially registered yet" until the centre records the board's evidence. */
@@ -162,9 +162,12 @@ function statusSteps(status: Status, events: ApiEvent[]): StatusStep[] {
   return [sent, review, step(STATUS[status], at(status), 'current'), official];
 }
 
+/** Once the school accepts, the learner books their visit, then shows its pass. */
+const AFTER_ACCEPTANCE: Partial<Record<Status, NextAction>> = { accepted: 'visit', appointment_missed: 'visit', appointment_scheduled: 'pass' };
+
 function nextStep(app: MyApplicationsInput['exams'][number], back: string[]): ExamDetail['next'] {
   if (app.status === 'draft') return { action: 'continue', text: app.next_action, due: '' };
-  if (!CORRECTING.has(app.status)) return { action: 'none', text: app.next_action, due: '' };
+  if (!CORRECTING.has(app.status)) return { action: AFTER_ACCEPTANCE[app.status] ?? 'none', text: app.next_action, due: '' };
   const todo = back.length > 0 ? `Replace the ${andList(back.map(inSentence))}` : 'Check what the school asked for';
   const due = app.correction_due_at ? whenLabel(app.correction_due_at) : '';
   return { action: 'resubmit', text: due ? `${todo}, then resubmit your application by ` : `${todo}, then resubmit your application.`, due };

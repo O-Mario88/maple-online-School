@@ -30,7 +30,7 @@ const appSelect = `
 	       COALESCE(c.centre_number, ''), v.id, COALESCE(v.code, ''), COALESCE(v.name, ''), COALESCE(v.hall, ''),
 	       COALESCE(v.address, ''), COALESCE(v.capacity, 0),
 	       a.guardian_consent_requested_at, COALESCE(a.guardian_consent_decision, ''), COALESCE(cu.full_name, ''), a.guardian_consent_at,
-	       a.correction_due_at, to_char(COALESCE(q.late_closes_on, q.closes_on), 'YYYY-MM-DD'), to_char(q.exams_start_on, 'YYYY-MM-DD')
+	       a.correction_due_at, to_char(COALESCE(q.late_closes_on, q.closes_on), 'YYYY-MM-DD'), to_char(q.exams_start_on, 'YYYY-MM-DD'), q.candidate_category
 	FROM exam_registration_applications a
 	JOIN accounts_user u ON u.id = a.learner_id
 	LEFT JOIN accounts_user cu ON cu.id = a.guardian_consent_by
@@ -78,6 +78,9 @@ type application struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 	docSpecs        []docSpec
 	slot            *int64
+	// The booked visit, as the appointment pass prints it.
+	visitStarts, visitEnds     *time.Time
+	visitLocation, visitOffice string
 }
 
 // sittingCentre is a venue a centre's candidates sit at: the centre itself or its annex, with the board's code.
@@ -112,18 +115,17 @@ func scanApp(row pgx.Row) (application, error) {
 	var boardFee, registrationFee, charge int64
 	var kind, ref string
 	var confirmed *time.Time
-	var starts, ends *time.Time
-	var location, office string
 	var venueID *int64
 	var venue sittingCentre
 	var consentAsked, consentAt *time.Time
 	var consentDecision, consentBy, closesOn string
 	var examsStart *string
+	var category string
 	err := row.Scan(&a.ID, &a.Learner, &a.LearnerName, &a.School, &a.SchoolName, &a.Exam, &a.Year, &a.Status, &a.DraftStep,
 		&a.Personal, &a.Academic, &a.Subjects, &a.Guardian, &a.SchoolNote, &reqID, &version, &boardFee, &registrationFee, &charge, &a.docSpecs,
-		&kind, &ref, &confirmed, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &starts, &ends, &location, &office,
+		&kind, &ref, &confirmed, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &a.visitStarts, &a.visitEnds, &a.visitLocation, &a.visitOffice,
 		&a.CentreNumber, &venueID, &venue.Code, &venue.Name, &venue.Hall, &venue.Address, &venue.Capacity,
-		&consentAsked, &consentDecision, &consentBy, &consentAt, &a.CorrectionDueAt, &closesOn, &examsStart)
+		&consentAsked, &consentDecision, &consentBy, &consentAt, &a.CorrectionDueAt, &closesOn, &examsStart, &category)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, errNotFound
 	}
@@ -138,14 +140,15 @@ func scanApp(row pgx.Row) (application, error) {
 	}
 	a.NextParty, a.NextAction, a.Official = nextParty(a.Status), nextAction[a.Status], a.Status == stOfficial
 	a.Requirement = map[string]any{"id": reqID, "version": version, "documents": a.docSpecs,
-		"registration_closes_on": closesOn, "exams_start_on": examsStart}
+		"registration_closes_on": closesOn, "exams_start_on": examsStart, "category": category}
 	a.Fees = map[string]any{"board_fee_ugx": boardFee, "registration_fee_ugx": registrationFee,
 		"examination_fee_ugx": boardFee - registrationFee, "centre_charge_ugx": charge, "total_ugx": boardFee + charge}
 	if a.Official {
 		a.Evidence = map[string]any{"kind": kind, "ref": ref, "confirmed_at": confirmed}
 	}
-	if starts != nil {
-		a.Appointment = map[string]any{"starts_at": starts, "ends_at": ends, "location": location, "office": office,
+	if a.visitStarts != nil {
+		a.Appointment = map[string]any{"slot": a.slot, "starts_at": a.visitStarts, "ends_at": a.visitEnds,
+			"location": a.visitLocation, "office": a.visitOffice,
 			"bring": "Your original documents and this application's reference."}
 	}
 	return a, nil

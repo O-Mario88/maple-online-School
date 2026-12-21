@@ -12,6 +12,8 @@ const SUB_ROUTES = new Set([
   '/learn/apply',
   '/learn/course',
   '/learn/exams/apply',
+  '/learn/exams/visit',
+  '/learn/exams/pass',
   '/learn/lesson',
   '/learn/library/read',
   '/learn/live-room',

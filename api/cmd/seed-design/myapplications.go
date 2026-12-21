@@ -137,7 +137,7 @@ func storeMyApplications(s *seeder, tx pgx.Tx, appRoot string, x sampleMyApplica
 		if a.Slug == x.Candidate.Office.Slug {
 			reviewer = who.officer
 		}
-		if err := storeMyApplication(s, tx, a, r, req, who.learner, reviewer); err != nil {
+		if err := storeMyApplication(s, tx, a, r, req, who.learner, reviewer, nil); err != nil {
 			return fmt.Errorf("application %d: %w", a.ID, err)
 		}
 		if err := storeExamCandidate(s, tx, a.ID, who.learner, x.Candidate.sampleExamCandidate); err != nil {
@@ -162,19 +162,20 @@ func storeMyApplications(s *seeder, tx pgx.Tx, appRoot string, x sampleMyApplica
 	return nil
 }
 
-// storeMyApplication keeps one application under the design's number, with exactly the design's timeline.
-func storeMyApplication(s *seeder, tx pgx.Tx, a sampleMyApplication, r sampleExamRequirement, req, learner, reviewer int64) error {
+// storeMyApplication keeps one application under the design's number, with exactly the design's timeline and, when its
+// visit is booked, the time of it.
+func storeMyApplication(s *seeder, tx pgx.Tx, a sampleMyApplication, r sampleExamRequirement, req, learner, reviewer int64, slot *int64) error {
 	first, last := a.Events[0].At, a.Events[len(a.Events)-1].At
 	tag, err := tx.Exec(s.ctx, `INSERT INTO exam_registration_applications (id, learner_id, school_id, exam_code, exam_year,
-			requirement_id, status, draft_step, sitting_centre_id, submitted_at, created_at, updated_at)
-		SELECT $1, $2, p.school_id, $4, $5, $6, $7, 'review', (SELECT id FROM exam_sitting_centres WHERE code = $8), $9, $10, $11
+			requirement_id, status, draft_step, sitting_centre_id, submitted_at, created_at, updated_at, slot_id)
+		SELECT $1, $2, p.school_id, $4, $5, $6, $7, 'review', (SELECT id FROM exam_sitting_centres WHERE code = $8), $9, $10, $11, $12
 		FROM network_profiles p WHERE p.slug = $3
 		ON CONFLICT (id) DO UPDATE SET learner_id = EXCLUDED.learner_id, school_id = EXCLUDED.school_id,
 		  exam_code = EXCLUDED.exam_code, exam_year = EXCLUDED.exam_year, requirement_id = EXCLUDED.requirement_id,
 		  status = EXCLUDED.status, draft_step = EXCLUDED.draft_step, sitting_centre_id = EXCLUDED.sitting_centre_id,
 		  submitted_at = EXCLUDED.submitted_at, created_at = EXCLUDED.created_at, updated_at = EXCLUDED.updated_at,
-		  correction_due_at = NULL, school_note = '', slot_id = NULL`,
-		a.ID, learner, a.Slug, r.Exam, r.Year, req, a.Status, a.Sitting, a.submittedAt(), first, last)
+		  correction_due_at = NULL, school_note = '', slot_id = EXCLUDED.slot_id`,
+		a.ID, learner, a.Slug, r.Exam, r.Year, req, a.Status, a.Sitting, a.submittedAt(), first, last, slot)
 	if err != nil {
 		return fmt.Errorf("the application: %w", err)
 	}

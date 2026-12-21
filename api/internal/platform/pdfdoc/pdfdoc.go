@@ -108,6 +108,11 @@ func (p *Pages) Rule() {
 	fmt.Fprintf(p.pages[len(p.pages)-1], "0.8 w %d %d m %d %d l S\n", MarginX, p.y+10, PageW-MarginX, p.y+10)
 }
 
+// Bar fills a black bar from the current line down, for barcodes; x and width are in points.
+func (p *Pages) Bar(x, width float64, depth int) {
+	fmt.Fprintf(p.pages[len(p.pages)-1], "%.2f %d %.2f %d re f\n", x, p.y-depth, width, depth)
+}
+
 // Count is the number of pages so far.
 func (p *Pages) Count() int { return len(p.pages) }
 

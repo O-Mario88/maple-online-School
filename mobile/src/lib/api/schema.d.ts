@@ -16084,7 +16084,37 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /** The times to come when the learner's centre sees candidates in person, soonest first, once it has accepted the application */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The times */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamAppointmentTimes"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Not accepted yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
         /** Book one of the centre's times to bring original documents (once accepted; a full time can't be booked) */
         post: {
@@ -16125,6 +16155,54 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/national-exams/applications/{app}/appointment-pass/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app: number;
+            };
+            cookie?: never;
+        };
+        /** The learner's pass for their booked visit, as an A4 PDF with the application's reference as a barcode */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The pass */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description No visit is booked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -49538,6 +49616,8 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 version: number;
+                /** @enum {string} */
+                category?: "private" | "school" | "resit";
                 /**
                  * Format: date
                  * @description The last day an application can be sent
@@ -49574,7 +49654,15 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             appointment?: {
-                [key: string]: unknown;
+                /** Format: int64 */
+                slot: number;
+                /** Format: date-time */
+                starts_at: string;
+                /** Format: date-time */
+                ends_at: string;
+                location: string;
+                office: string;
+                bring: string;
             } | null;
             /**
              * Format: date-time
@@ -49587,6 +49675,22 @@ export interface components {
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        ExamAppointmentTimes: {
+            slots: {
+                /** Format: int64 */
+                id: number;
+                /** Format: date-time */
+                starts_at: string;
+                /** Format: date-time */
+                ends_at: string;
+                location: string;
+                office: string;
+                /** @description Whether this learner can book it - it has a place left */
+                open: boolean;
+                /** @description The time the learner holds now */
+                mine: boolean;
+            }[];
         };
         ExamApplicationFees: {
             /** Format: int64 */

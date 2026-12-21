@@ -169,6 +169,11 @@ export const ICON_NAMES = [
   'triangle',
   'pie',
   'shareNodes',
+  'idCard',
+  'chair',
+  'print',
+  'external',
+  'ban',
   'chatBubble',
 ] as const;
 
