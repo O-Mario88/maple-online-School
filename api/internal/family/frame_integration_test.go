@@ -44,6 +44,8 @@ func TestParentFrameNamesTheParentAndTheirChildren(t *testing.T) {
 // photoOf answers a link that names whose photo it is.
 type photoOf map[int64]bool
 
+func (p photoOf) File(id string) string { return "/media/" + id }
+
 func (p photoOf) Links(_ context.Context, users []int64) (map[int64]string, error) {
 	out := map[int64]string{}
 	for _, u := range users {

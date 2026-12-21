@@ -107,3 +107,45 @@ func TestAPublishedCardIsSignedAndAnyoneCanCheckIt(t *testing.T) {
 		t.Fatalf("a card changed after signing doesn't check out: %v", got)
 	}
 }
+
+// A parent downloads the card the school published, even after their child changed class; nobody else does.
+func TestAParentDownloadsTheirChildsPublishedCard(t *testing.T) {
+	s := setup(t)
+	parent, stranger := s.Person("parent", "", 0), s.Person("parent", "", 0)
+	s.LinkParent(parent, s.amy, "approved")
+	s.LinkParent(stranger, s.amy, "pending")
+	for _, m := range [][3]any{{s.maths, s.amy, 92.0}, {s.eng, s.amy, 84.0}, {s.maths, s.ben, 60.0}, {s.eng, s.ben, 70.0}} {
+		s.mark(t, m[0].(int64), m[1].(int64), m[2].(float64))
+	}
+	s.signOff(t, s.head, "moderation", http.StatusOK)
+	s.signOff(t, s.classTeacher, "class_teacher", http.StatusOK)
+	s.signOff(t, s.head, "head_teacher", http.StatusOK)
+	s.call(t, s.head, http.MethodPost, "publish/", map[string]any{"term": s.term, "class": s.class}, http.StatusOK)
+	id := scalar[int64](t, s.World, `SELECT id FROM grading_reportcard WHERE student_id = $1 AND term_id = $2`, s.amy, s.term)
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE classes_classenrollment SET status = 'withdrawn' WHERE student_id = $1`, s.amy); err != nil {
+		t.Fatal(err)
+	}
+	get := func(who int64) (int, string) {
+		req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("/api/v1/family/report-cards/%d.pdf", id), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.Raw(who, req)
+	}
+	for name, who := range map[string]int64{"the linked parent": parent, "the learner": s.amy} {
+		if code, body := get(who); code != http.StatusOK || !strings.HasPrefix(body, "%PDF") {
+			t.Errorf("%s: %d %.80q", name, code, body)
+		}
+	}
+	for name, who := range map[string]int64{"a parent whose link isn't approved": stranger, "another learner": s.ben, "a head elsewhere": s.outsider} {
+		if code, _ := get(who); code != http.StatusNotFound {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE grading_reportcard SET is_published = false WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := get(parent); code != http.StatusNotFound {
+		t.Errorf("a card that isn't published: %d", code)
+	}
+}

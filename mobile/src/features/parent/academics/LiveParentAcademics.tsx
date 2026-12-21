@@ -10,6 +10,7 @@ import { toast } from '@/lib/toast';
 import { downloadReportCardFile, useParentAcademics } from './academics-api';
 import { adaptParentAcademics, type ParentAcademicsLive } from './academics-data';
 import { AcademicsDesk, AcademicsPhone, AcademicsTablet } from './AcademicsViews';
+import { type OpenedWork, WorkSheet } from './WorkSheet';
 
 const DESK_FROM = 1280;
 
@@ -18,6 +19,7 @@ export function LiveParentAcademics() {
   const { width } = useWindowDimensions();
   const [childId] = useCurrentChild();
   const [term, setTerm] = useState<string | undefined>(undefined);
+  const [opened, setOpened] = useState<OpenedWork | null>(null);
 
   const query = useParentAcademics(childId, term);
   const viewData = useMemo(() => (query.data ? adaptParentAcademics(query.data, API_URL) : null), [query.data]);
@@ -43,20 +45,23 @@ export function LiveParentAcademics() {
   const live: ParentAcademicsLive = {
     availableTerms: query.data.available_terms,
     onSelectTerm: (next) => setTerm(next),
-    onDownloadReportCard: (reportId, title) => {
-      if (!reportId) {
-        toast(`${title} is not published yet.`);
-        return;
-      }
-      void downloadReportCardFile(reportId, title)
+    onDownloadReportCard: (file, title) => {
+      void downloadReportCardFile(file, title)
         .then(() => toast(`Downloaded ${title}.`))
         .catch((e: Error) => toast(e.message));
     },
+    onOpenHomework: (item) => setOpened({ kind: 'homework', item }),
+    onOpenGrade: (item) => setOpened({ kind: 'grade', item }),
     skillTree: child?.student_user_id ? { learnerId: child.student_user_id, name: child.name } : undefined,
   };
 
-  if (!wide) return <AcademicsPhone p={viewData} live={live} />;
-  return width >= DESK_FROM ? <AcademicsDesk p={viewData} live={live} /> : <AcademicsTablet p={viewData} live={live} />;
+  const Page = !wide ? AcademicsPhone : width >= DESK_FROM ? AcademicsDesk : AcademicsTablet;
+  return (
+    <>
+      <Page p={viewData} live={live} />
+      <WorkSheet opened={opened} onClose={() => setOpened(null)} />
+    </>
+  );
 }
 
 const styles = StyleSheet.create({

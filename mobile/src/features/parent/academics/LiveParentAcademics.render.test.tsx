@@ -11,12 +11,21 @@ jest.mock('@/lib/api/client', () => ({
   session: { fetch: (...args: unknown[]) => mockFetch(...args) },
   api: { GET: (...args: unknown[]) => mockGet(...args) },
 }));
+const mockSave = jest.fn();
+jest.mock('@/lib/files/save-file', () => ({ saveFile: (...args: unknown[]) => mockSave(...args) }));
+jest.mock('expo-audio', () => ({
+  useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn(), seekTo: jest.fn() }),
+  useAudioPlayerStatus: () => ({ playing: false, currentTime: 0, didJustFinish: false }),
+}));
 jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   usePathname: () => '/family/academics',
 }));
+
+// eslint-disable-next-line import/first -- load after mocks
+import { router } from 'expo-router';
 
 // eslint-disable-next-line import/first -- load after mocks
 import type { ApiParentAcademicsResponse } from './academics-data';
@@ -61,15 +70,16 @@ const mockPayload: ApiParentAcademicsResponse = {
     { subject: 'English', score: 82, delta: 8, tone: 'red', icon: 'book' },
   ],
   homework: [
-    { id: 1, title: 'Maths Worksheet', topic: 'Algebra – Fractions', subject: 'Mathematics', due: 'Today', date: 'Today', status: 'Due Today', tone: 'blue', icon: 'doc' },
+    { id: 1, title: 'Maths Worksheet', topic: 'Algebra – Fractions', subject: 'Mathematics', due: 'Today', date: 'Today', status: 'Due Today', tone: 'blue', icon: 'doc', teacher: '', instructions: '' },
   ],
   grades: [
-    { id: 2, assessment: 'Mathematics Test 1', title: 'Mathematics Test', topic: 'Algebra', subject: 'Mathematics', score: 92, grade: 'A', date: '24 Oct', tone: 'blue', icon: 'doc' },
+    { id: 2, assessment: 'Mathematics Test 1', title: 'Mathematics Test', topic: 'Algebra', subject: 'Mathematics', score: 92, grade: 'A', date: '24 Oct', tone: 'blue', icon: 'doc', teacher: '', comment: 'Good understanding of fractions.', paper: '', voice: '', voice_seconds: 0 },
   ],
   teacher_notes: [
     { id: 3, teacher: 'Ms. Sarah N.', role: 'Mathematics Teacher', avatar: '/api/v1/site/assets/parent/pp-sarah.png', duration: '0:20', text: 'Great work on the algebra test!', date: '24 Oct' },
   ],
   feedback: {
+    grade_id: 2,
     title: 'Mathematics Test 1',
     topic: 'Algebra – Fractions',
     status: 'Graded',
@@ -78,9 +88,11 @@ const mockPayload: ApiParentAcademicsResponse = {
     duration: '0:20',
     text: 'Good understanding of fractions.',
     paper: '/api/v1/site/assets/parent/pp-paper.png',
+    voice: '',
+    voice_seconds: 0,
   },
-  report_card: { id: 10, title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026', size: '2.0 MB' },
-  past_reports: [{ id: 11, term: 'Term 3, 2025', size: '2.1 MB' }],
+  report_card: { id: 10, title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026', size: '2.0 MB', file: '/api/v1/family/academics/report-cards/10/download/' },
+  past_reports: [{ id: 11, term: 'Term 3, 2025', size: '2.1 MB', file: '/api/v1/family/academics/report-cards/11/download/' }],
 };
 
 function renderLive() {
@@ -97,6 +109,8 @@ function renderLive() {
 describe('LiveParentAcademics', () => {
   beforeEach(() => {
     mockFetch.mockReset();
+    mockSave.mockReset();
+    (router.push as jest.Mock).mockClear();
   });
 
   it('renders approved Academics view from Go API and triggers report card download', async () => {
@@ -108,7 +122,7 @@ describe('LiveParentAcademics', () => {
         return {
           ok: true,
           status: 200,
-          text: async () => 'MAPLE ONLINE SCHOOL — OFFICIAL TERM REPORT CARD',
+          arrayBuffer: async () => new ArrayBuffer(4),
         } as Response;
       }
       return {
@@ -124,11 +138,45 @@ describe('LiveParentAcademics', () => {
     expect(screen.getByText('Ms. Sarah N.')).toBeTruthy();
     expect(screen.getByText('86%')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Download Report Card'));
+    await fireEvent.press(screen.getByText('Download Report Card'));
 
     await waitFor(() => {
       expect(calls.some((u) => u.includes('/api/v1/family/academics/report-cards/10/download/'))).toBe(true);
     });
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('term-1-report-card.txt', expect.anything(), 'text/plain'));
+  });
+
+  // Audit finding F-015: the page opens the child's own work, and never a learner's page a parent can't use.
+  it('opens a real child’s mark and homework, and says what isn’t there', async () => {
+    const real: ApiParentAcademicsResponse = {
+      ...mockPayload,
+      term: 'Term 3, 2026',
+      available_terms: ['Term 3, 2026'],
+      subjects: [{ subject: 'Mathematics', score: 60, delta: null, tone: 'blue', icon: 'calculator' }],
+      homework: [{ ...mockPayload.homework[0], title: 'Next worksheet', teacher: 'Ms. Achieng', instructions: 'Show your working.' }],
+      grades: [{ ...mockPayload.grades[0], id: 9, assessment: 'Algebra test', teacher: 'Ms. Achieng', comment: 'Check question 4.', voice: '/media/v', voice_seconds: 75 }],
+      teacher_notes: [],
+      feedback: { ...mockPayload.feedback, grade_id: 9, title: 'Algebra test', paper: '', duration: '1:15', text: 'Check question 4.', voice: '/media/v', voice_seconds: 75 },
+      report_card: { id: 0, title: 'Term 3, 2026 Report Card', year: 'Academic Year 2026', status: 'Not published yet', date: '', size: '', file: '' },
+      past_reports: [],
+    };
+    mockFetch.mockImplementation(async () => ({ ok: true, status: 200, json: async () => real }) as Response);
+    await renderLive();
+
+    expect(await screen.findByText('No earlier report cards on Maple.')).toBeTruthy();
+    expect(screen.getByText('No teacher has written yet.')).toBeTruthy();
+    expect(screen.getByLabelText('Mathematics: 60%')).toBeTruthy();
+    expect(screen.queryByLabelText('Marked script with the teacher\'s notes')).toBeNull();
+    await fireEvent.press(screen.getByText('Download Report Card'));
+    expect(mockSave).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('View Full Feedback'));
+    expect(await screen.findByText('What the teacher said')).toBeTruthy();
+    expect(screen.getByText('Marked by')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Close'));
+    await fireEvent.press(screen.getByLabelText(/^Next worksheet/));
+    expect(await screen.findByText('Show your working.')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   // Edwin, 17 Dec 2026: the child's Skill Tree is a tab after Report Cards, read for the selected child's account.
@@ -138,7 +186,7 @@ describe('LiveParentAcademics', () => {
 
     await renderLive();
     await screen.findByText('Term 1 Report Card');
-    fireEvent.press(screen.getAllByText('Skill Tree').at(-1)!);
+    await fireEvent.press(screen.getAllByText('Skill Tree').at(-1)!);
 
     await waitFor(() => {
       expect(mockGet).toHaveBeenCalledWith('/api/v1/learners/{id}/progress/', { params: { path: { id: 5 } } });

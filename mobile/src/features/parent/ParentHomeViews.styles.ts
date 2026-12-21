@@ -803,7 +803,8 @@ export const styles = StyleSheet.create({
     color: Maple.blueHover,
   },
   workScore: {
-    width: 36,
+    minWidth: 36,
+    flexShrink: 0,
     fontSize: 11.5,
     fontWeight: '800',
     color: INK,

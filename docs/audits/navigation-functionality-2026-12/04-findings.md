@@ -267,6 +267,11 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-015 · P1 · Real accounts are shown fixed sample counts and other people's photos
 
+> **Fixed 21 Dec 2026.** Every frame shows the person's own photo or their initial, counts what is really unread, and takes
+> the term and class from the child's records. The parent's Academics page reads the child's own work, marks, feedback,
+> teacher messages and published report cards, and opens each in place; a published card downloads as the school's PDF.
+> Only the stored sample family keeps the approved design's figures.
+
 Several frame endpoints fall back to sample values when a real account has none of its own:
 
 | Endpoint (file) | Fallback shown to every real account |

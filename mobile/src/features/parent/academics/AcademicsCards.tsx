@@ -11,12 +11,19 @@ import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
 import type { ParentAcademicsLive } from './academics-data';
+import { VoicePlayer } from './VoicePlayer';
 
 type Academics = ParentAcademicsData;
 
-/** Where a homework or grade row leads in a design build. */
+/** Where a homework or grade row leads in a design build; a real page opens the work itself. */
 const openWork = () => router.push('/learn/assignments');
 const openFeedback = () => router.push('/learn/assignments/a5/feedback' as never);
+const openProgress = () => router.push('/learn/progress');
+
+/** What a list says when the child has nothing in it. */
+function Nothing({ text }: { text: string }) {
+  return <Text style={styles.nothing}>{text}</Text>;
+}
 
 /** The term picker at the top right ("Term 2, 2026"). */
 export function TermPicker({
@@ -29,7 +36,7 @@ export function TermPicker({
   onSelect?: (next: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const options = terms && terms.length > 0 ? terms : [term, 'Term 1, 2026', 'Term 3, 2025'];
+  const options = terms ? (terms.length > 0 ? terms : [term]) : [term, 'Term 1, 2026', 'Term 3, 2025'];
   const choose = (t: string) => {
     setOpen(false);
     if (onSelect && t !== term) onSelect(t);
@@ -61,16 +68,18 @@ export function TermPicker({
   );
 }
 
-/** One subject's score: a solid icon tile, the name, the percentage, its rise and a bar. */
-export function SubjectTile({ s, size = 'large' }: { s: SubjectScore; size?: 'large' | 'small' }) {
+/** One subject's score: a solid icon tile, the name, the percentage, its change and a bar. */
+export function SubjectTile({ s, size = 'large', onOpen = openProgress }: { s: SubjectScore; size?: 'large' | 'small'; onOpen?: () => void }) {
   const t = TONES[s.tone];
   const small = size === 'small';
+  const fell = s.delta !== null && s.delta < 0;
+  const change = s.delta === null ? '' : `, ${fell ? 'down' : 'up'} ${Math.abs(s.delta)}%`;
   return (
     <Pressable
       style={[styles.subject, small && styles.subjectSmall, { backgroundColor: t.soft + '99' }]}
-      onPress={() => router.push('/learn/progress')}
+      onPress={onOpen}
       accessibilityRole="link"
-      accessibilityLabel={`${s.subject}: ${s.score}%, up ${s.delta}%`}>
+      accessibilityLabel={`${s.subject}: ${s.score}%${change}`}>
       <View style={styles.subjectTop}>
         <IconTile icon={s.icon} tone={s.tone} solid size={small ? 36 : 58} radius={small ? 9 : 14} />
         <View style={styles.subjectText}>
@@ -79,7 +88,7 @@ export function SubjectTile({ s, size = 'large' }: { s: SubjectScore; size?: 'la
           </Text>
           <View style={styles.subjectScoreRow}>
             <Text style={[styles.subjectScore, small && styles.subjectScoreSmall]}>{`${s.score}%`}</Text>
-            <Text style={[styles.delta, small && styles.deltaSmall]}>{`↑ ${s.delta}%`}</Text>
+            {s.delta === null ? null : <Text style={[styles.delta, small && styles.deltaSmall, fell && styles.deltaDown]}>{`${fell ? '↓' : '↑'} ${Math.abs(s.delta)}%`}</Text>}
           </View>
         </View>
       </View>
@@ -89,17 +98,21 @@ export function SubjectTile({ s, size = 'large' }: { s: SubjectScore; size?: 'la
 }
 
 /** The four subject tiles in a 2×2 grid. */
-export function SubjectGrid({ subjects, size = 'large' }: { subjects: readonly SubjectScore[]; size?: 'large' | 'small' }) {
+export function SubjectGrid({ subjects, size = 'large', onOpen }: { subjects: readonly SubjectScore[]; size?: 'large' | 'small'; onOpen?: () => void }) {
+  if (subjects.length === 0) return <Nothing text="No subject has marked work this term yet." />;
   return (
     <View style={styles.grid}>
       {subjects.map((s) => (
         <View key={s.subject} style={styles.gridCell}>
-          <SubjectTile s={s} size={size} />
+          <SubjectTile s={s} size={size} onOpen={onOpen} />
         </View>
       ))}
     </View>
   );
 }
+
+const NO_HOMEWORK = 'Nothing to hand in right now.';
+const NO_GRADES = 'No marked work this term yet.';
 
 function DueLabel({ h, size = 14 }: { h: Homework; size?: number }) {
   const today = h.status === 'Due Today';
@@ -113,15 +126,16 @@ function DueLabel({ h, size = 14 }: { h: Homework; size?: number }) {
 }
 
 /** Homework as a list: subject tile, title and topic, due date and a chevron. */
-export function HomeworkList({ items, size = 'desk' }: { items: readonly Homework[]; size?: 'desk' | 'phone' }) {
+export function HomeworkList({ items, size = 'desk', onOpen = openWork }: { items: readonly Homework[]; size?: 'desk' | 'phone'; onOpen?: (h: Homework) => void }) {
+  if (items.length === 0) return <Nothing text={NO_HOMEWORK} />;
   const phone = size === 'phone';
   return (
     <View style={styles.list}>
       {items.map((h, i) => (
         <Pressable
-          key={h.title}
+          key={h.id ?? h.title}
           style={({ hovered }) => [styles.listRow, phone && styles.listRowPhone, i > 0 && styles.listRowLine, hovered && styles.hover]}
-          onPress={openWork}
+          onPress={() => onOpen(h)}
           accessibilityRole="link"
           accessibilityLabel={`${h.title}, ${h.topic}, due ${h.due}`}>
           <IconTile icon={h.icon} tone={h.tone} solid size={phone ? 40 : 40} radius={10} />
@@ -142,7 +156,8 @@ export function HomeworkList({ items, size = 'desk' }: { items: readonly Homewor
 }
 
 /** Homework as a table: date, assignment, subject and a status pill. */
-export function HomeworkTable({ items }: { items: readonly Homework[] }) {
+export function HomeworkTable({ items, onOpen = openWork }: { items: readonly Homework[]; onOpen?: (h: Homework) => void }) {
+  if (items.length === 0) return <Nothing text={NO_HOMEWORK} />;
   return (
     <View style={styles.table}>
       <View style={[styles.tr, styles.th]}>
@@ -154,7 +169,7 @@ export function HomeworkTable({ items }: { items: readonly Homework[] }) {
       {items.map((h) => {
         const today = h.status === 'Due Today';
         return (
-          <Pressable key={h.title} style={({ hovered }) => [styles.tr, hovered && styles.hover]} onPress={openWork} accessibilityRole="link" accessibilityLabel={`${h.title}, ${h.topic}, ${h.status}`}>
+          <Pressable key={h.id ?? h.title} style={({ hovered }) => [styles.tr, hovered && styles.hover]} onPress={() => onOpen(h)} accessibilityRole="link" accessibilityLabel={`${h.title}, ${h.topic}, ${h.status}`}>
             <Text style={[styles.td, styles.cDate, today && styles.dueToday]}>{h.date}</Text>
             <Text style={[styles.td, styles.cAssign]} numberOfLines={3}>
               <Text style={styles.tdStrong}>{h.title}</Text>
@@ -174,7 +189,8 @@ export function HomeworkTable({ items }: { items: readonly Homework[] }) {
 }
 
 /** Recent grades as a table; the desktop one adds a "View Feedback" column. */
-export function GradesTable({ rows, feedback = false }: { rows: readonly GradeRow[]; feedback?: boolean }) {
+export function GradesTable({ rows, feedback = false, onOpen = openFeedback }: { rows: readonly GradeRow[]; feedback?: boolean; onOpen?: (g: GradeRow) => void }) {
+  if (rows.length === 0) return <Nothing text={NO_GRADES} />;
   return (
     <View style={styles.table}>
       <View style={[styles.tr, styles.th]}>
@@ -186,7 +202,7 @@ export function GradesTable({ rows, feedback = false }: { rows: readonly GradeRo
         {feedback ? <Text style={[styles.thText, styles.gFeedback]}>Feedback</Text> : null}
       </View>
       {rows.map((g) => (
-        <View key={g.assessment} style={[styles.tr, styles.trTall]}>
+        <View key={g.id ?? g.assessment} style={[styles.tr, styles.trTall]}>
           <Text style={[styles.td, styles.gAssess, styles.tdLink]} numberOfLines={2}>
             {g.assessment}
           </Text>
@@ -200,7 +216,7 @@ export function GradesTable({ rows, feedback = false }: { rows: readonly GradeRo
           <Text style={[styles.td, styles.gDate]}>{g.date}</Text>
           {feedback ? (
             <View style={styles.gFeedback}>
-              <Pressable style={styles.feedbackLink} onPress={openFeedback} accessibilityRole="link" accessibilityLabel={`View feedback on ${g.assessment}`}>
+              <Pressable style={styles.feedbackLink} onPress={() => onOpen(g)} accessibilityRole="link" accessibilityLabel={`View feedback on ${g.assessment}`}>
                 <Text style={styles.feedbackLinkText} numberOfLines={1}>
                   View Feedback
                 </Text>
@@ -214,11 +230,12 @@ export function GradesTable({ rows, feedback = false }: { rows: readonly GradeRo
 }
 
 /** Recent grades as phone rows: subject tile, title and topic, score and grade. */
-export function GradesList({ rows }: { rows: readonly GradeRow[] }) {
+export function GradesList({ rows, onOpen = openFeedback }: { rows: readonly GradeRow[]; onOpen?: (g: GradeRow) => void }) {
+  if (rows.length === 0) return <Nothing text={NO_GRADES} />;
   return (
     <View style={styles.list}>
       {rows.map((g, i) => (
-        <Pressable key={g.assessment} style={[styles.listRow, styles.listRowPhone, i > 0 && styles.listRowLine]} onPress={openFeedback} accessibilityRole="link" accessibilityLabel={`${g.title}, ${g.topic}: ${g.score}%, grade ${g.grade}`}>
+        <Pressable key={g.id ?? g.assessment} style={[styles.listRow, styles.listRowPhone, i > 0 && styles.listRowLine]} onPress={() => onOpen(g)} accessibilityRole="link" accessibilityLabel={`${g.title}, ${g.topic}: ${g.score}%, grade ${g.grade}`}>
           <IconTile icon={g.icon} tone={g.tone} solid size={40} radius={10} />
           <View style={styles.listText}>
             <Text style={[styles.rowTitle, styles.rowTitlePhone]} numberOfLines={1}>
@@ -239,7 +256,8 @@ export function GradesList({ rows }: { rows: readonly GradeRow[] }) {
 /** A teacher's voice note: avatar with a mic badge, who, a player and the words. */
 export function TeacherNote({ n, layout }: { n: Academics['teacherNotes'][number]; layout: 'row' | 'stack' | 'phone' }) {
   const [playing, setPlaying] = useState(false);
-  const player = (
+  // A written message has nothing to play.
+  const player = n.duration === '' ? null : (
     <View style={styles.player}>
       <PlayButton playing={playing} onPress={() => setPlaying((p) => !p)} size={layout === 'row' ? 38 : 44} label={`${n.teacher}'s voice note`} />
       <Wave played={playing ? 0.55 : 1} bars={layout === 'row' ? 22 : 28} height={24} />
@@ -250,7 +268,7 @@ export function TeacherNote({ n, layout }: { n: Academics['teacherNotes'][number
     return (
       <View style={styles.notePhone}>
         <View style={styles.noteRow}>
-          <Avatar source={n.avatar} name={n.teacher} size={54} badge="mic" />
+          <Avatar source={n.avatar} name={n.teacher} size={54} badge={n.duration === '' ? 'none' : 'mic'} />
           <View style={styles.noteWho}>
             <Text style={styles.noteName}>{n.teacher}</Text>
             <Text style={styles.noteRole}>{n.role}</Text>
@@ -265,7 +283,7 @@ export function TeacherNote({ n, layout }: { n: Academics['teacherNotes'][number
   if (layout === 'row') {
     return (
       <View style={styles.noteRow}>
-        <Avatar source={n.avatar} name={n.teacher} size={62} badge="mic" />
+        <Avatar source={n.avatar} name={n.teacher} size={62} badge={n.duration === '' ? 'none' : 'mic'} />
         <View style={styles.noteBody}>
           <View style={styles.noteTop}>
             <View style={styles.noteWho}>
@@ -282,7 +300,7 @@ export function TeacherNote({ n, layout }: { n: Academics['teacherNotes'][number
   }
   return (
     <View style={styles.noteStack}>
-      <Avatar source={n.avatar} name={n.teacher} size={78} badge="mic" />
+      <Avatar source={n.avatar} name={n.teacher} size={78} badge={n.duration === '' ? 'none' : 'mic'} />
       <View style={styles.noteBody}>
         <Text style={styles.noteName}>{n.teacher}</Text>
         <Text style={styles.noteRole}>{n.role}</Text>
@@ -301,6 +319,7 @@ export function TeacherNotesCard({ notes, layout }: { notes: Academics['teacherN
   return (
     <Card style={styles.gapCard}>
       <CardHead title="Messages from Teachers" link="View All" onLink={() => router.push('/messages')} />
+      {notes.length === 0 ? <Nothing text="No teacher has written yet." /> : null}
       {notes.map((n, i) => (
         <View key={n.teacher} style={[styles.noteWrap, i > 0 && styles.noteLine]}>
           <TeacherNote n={n} layout={layout} />
@@ -310,46 +329,61 @@ export function TeacherNotesCard({ notes, layout }: { notes: Academics['teacherN
   );
 }
 
+interface FeedbackCardProps {
+  f: Academics['feedback'];
+  title: string;
+  layout: 'side' | 'stack' | 'phone';
+  primary?: boolean;
+  /** Opens the marked work; a design build opens the sample result. */
+  onOpen?: () => void;
+  onAll?: () => void;
+}
+
 /** The latest marked script: the annotated paper, the score and the teacher's voice feedback. */
-export function FeedbackCard({ f, title, layout, primary = false }: { f: Academics['feedback']; title: string; layout: 'side' | 'stack' | 'phone'; primary?: boolean }) {
+export function FeedbackCard({ f, title, layout, primary = false, onOpen = openFeedback, onAll = openFeedback }: FeedbackCardProps) {
   const [playing, setPlaying] = useState(false);
   const details = (
     <View style={styles.fbDetails}>
       <Text style={styles.fbTitle}>{f.title}</Text>
       <Text style={styles.fbTopic}>{f.topic}</Text>
       <View style={styles.fbChips}>
-        <Pill label={f.status} tone="red" size={14} />
-        <Pill label={f.score} tone="green" size={14} />
+        {f.status ? <Pill label={f.status} tone="red" size={14} /> : null}
+        {f.score ? <Pill label={f.score} tone="green" size={14} /> : null}
         <Text style={styles.fbDate}>{f.date}</Text>
       </View>
-      <View style={styles.player}>
-        <PlayButton playing={playing} onPress={() => setPlaying((p) => !p)} size={40} label="the teacher's feedback" />
-        <Wave played={playing ? 0.5 : 1} bars={20} height={24} />
-        <Text style={styles.duration}>{f.duration}</Text>
-      </View>
+      {f.voice ? <VoicePlayer voice={f.voice} label="the teacher's feedback" /> : null}
+      {f.duration && !f.voice ? (
+        <View style={styles.player}>
+          <PlayButton playing={playing} onPress={() => setPlaying((p) => !p)} size={40} label="the teacher's feedback" />
+          <Wave played={playing ? 0.5 : 1} bars={20} height={24} />
+          <Text style={styles.duration}>{f.duration}</Text>
+        </View>
+      ) : null}
       <Text style={styles.fbText}>{f.text}</Text>
     </View>
   );
   return (
     <Card style={styles.gapCard}>
-      <CardHead title={title} link="View All" onLink={openFeedback} />
+      <CardHead title={title} link="View All" onLink={onAll} />
       <View style={layout === 'phone' ? styles.fbColumn : styles.fbRow}>
-        <Image
-          source={f.paper}
-          style={layout === 'side' ? styles.paperSide : layout === 'phone' ? styles.paperPhone : styles.paperStack}
-          contentFit="cover"
-          contentPosition="top"
-          accessibilityLabel="Marked script with the teacher's notes"
-        />
+        {f.paper ? (
+          <Image
+            source={f.paper}
+            style={layout === 'side' ? styles.paperSide : layout === 'phone' ? styles.paperPhone : styles.paperStack}
+            contentFit="cover"
+            contentPosition="top"
+            accessibilityLabel="Marked script with the teacher's notes"
+          />
+        ) : null}
         {layout === 'side' ? (
           <>
             {details}
-            <Btn label="View Full Feedback" onPress={openFeedback} style={styles.fbBtnSide} height={46} />
+            <Btn label="View Full Feedback" onPress={onOpen} style={styles.fbBtnSide} height={46} />
           </>
         ) : (
           <View style={layout === 'phone' ? undefined : styles.flex}>
             {details}
-            <Btn label="View Full Feedback" kind={primary ? 'primary' : 'outline'} onPress={openFeedback} style={styles.fbBtn} height={46} />
+            {f.status ? <Btn label="View Full Feedback" kind={primary ? 'primary' : 'outline'} onPress={onOpen} style={styles.fbBtn} height={46} /> : null}
           </View>
         )}
       </View>
@@ -375,13 +409,13 @@ export function ReportCardsCard({
 }) {
   const r = a.reportCard;
   const [downloaded, setDownloaded] = useState<string | null>(null);
-  const download = (id: number | undefined, what: string) => {
-    if (live) {
-      live.onDownloadReportCard(id, what);
-    } else {
-      setDownloaded(what);
-    }
+  const ready = !live || r.file !== undefined;
+  const statusTone = ready ? 'green' : 'blue';
+  const download = (file: string | undefined, what: string) => {
+    if (!live) setDownloaded(what);
+    else if (file) live.onDownloadReportCard(file, what);
   };
+  const notReady = ready ? undefined : 'The school has not published this report card yet';
   const current = (
     <View style={styles.reportRow}>
       <Icon name="doc" size={compact ? 30 : 36} color={BLUE} />
@@ -390,35 +424,36 @@ export function ReportCardsCard({
         <Text style={styles.reportSub}>{r.year}</Text>
         {phone ? (
           <View style={styles.reportPhoneStatus}>
-            <Pill label={r.status} tone="green" size={13} />
+            <Pill label={r.status} tone={statusTone} size={13} />
             <Text style={styles.reportSub}>{r.date}</Text>
           </View>
         ) : null}
       </View>
       {phone ? null : (
         <View style={styles.reportStatus}>
-          <Pill label={r.status} tone="green" size={13} />
+          <Pill label={r.status} tone={statusTone} size={13} />
           <Text style={styles.reportSub}>{r.date}</Text>
         </View>
       )}
-      {compact ? <Btn label="Download" icon="download" onPress={() => download(r.id, r.title)} height={42} style={styles.reportBtnSmall} /> : null}
+      {compact ? <Btn label="Download" icon="download" disabled={!ready} hint={notReady} onPress={() => download(r.file, r.title)} height={42} style={styles.reportBtnSmall} /> : null}
     </View>
   );
   return (
     <Card style={styles.gapCard}>
       <CardHead title={title} link={compact && onViewAll ? 'View All' : undefined} onLink={onViewAll} />
       {current}
-      {compact ? null : <Btn label="Download Report Card" icon="download" onPress={() => download(r.id, r.title)} height={48} />}
+      {compact ? null : <Btn label="Download Report Card" icon="download" disabled={!ready} hint={notReady} onPress={() => download(r.file, r.title)} height={48} />}
       {downloaded ? <Text style={styles.dlNote}>{`Prepared ${downloaded}`}</Text> : null}
       <Text style={styles.pastHead}>Past Report Cards</Text>
       <View style={styles.pastList}>
+        {a.pastReports.length === 0 ? <Text style={[styles.nothing, styles.nothingPast]}>No earlier report cards on Maple.</Text> : null}
         {a.pastReports.map((p, i) => (
           <View key={p.id ? `rc-${p.id}` : p.term} style={[styles.pastRow, i > 0 && styles.listRowLine]}>
             <Text style={styles.pastTerm} numberOfLines={1}>
               {p.term}
             </Text>
-            <Text style={styles.pastMeta}>{`PDF • ${p.size}`}</Text>
-            <Pressable style={styles.pastDl} onPress={() => download(p.id, `${p.term} report card`)} accessibilityRole="button" accessibilityLabel={`Download ${p.term} report card`}>
+            <Text style={styles.pastMeta}>{p.size ? `PDF • ${p.size}` : 'PDF'}</Text>
+            <Pressable style={styles.pastDl} onPress={() => download(p.file, `${p.term} report card`)} accessibilityRole="button" accessibilityLabel={`Download ${p.term} report card`}>
               <Icon name="download" size={19} color={BLUE} />
             </Pressable>
           </View>
@@ -454,6 +489,9 @@ const styles = StyleSheet.create({
   subjectScoreSmall: { fontSize: 20 },
   delta: { fontSize: 15, fontWeight: '600', color: Maple.successText },
   deltaSmall: { fontSize: 12.5 },
+  deltaDown: { color: RED },
+  nothing: { fontSize: 14.5, lineHeight: 21, color: BODY },
+  nothingPast: { paddingHorizontal: 14, paddingVertical: 12 },
   subjectBar: { marginLeft: 74 },
   subjectBarSmall: { marginLeft: 0 },
   due: { flexDirection: 'row', alignItems: 'center', gap: 5 },

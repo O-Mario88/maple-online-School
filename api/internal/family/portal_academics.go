@@ -18,9 +18,10 @@ import (
 type AcademicSubjectScore struct {
 	Subject string `json:"subject"`
 	Score   int    `json:"score"`
-	Delta   int    `json:"delta"`
-	Tone    string `json:"tone"`
-	Icon    string `json:"icon"`
+	// Delta is the change since the term before; nil when that term has no marks in the subject.
+	Delta *int   `json:"delta"`
+	Tone  string `json:"tone"`
+	Icon  string `json:"icon"`
 }
 
 type AcademicHomework struct {
@@ -33,6 +34,9 @@ type AcademicHomework struct {
 	Status  string `json:"status"`
 	Tone    string `json:"tone"`
 	Icon    string `json:"icon"`
+	// Teacher set the work, with these instructions; empty on the design's stored rows.
+	Teacher      string `json:"teacher"`
+	Instructions string `json:"instructions"`
 }
 
 type AcademicGrade struct {
@@ -46,6 +50,12 @@ type AcademicGrade struct {
 	Date       string `json:"date"`
 	Tone       string `json:"tone"`
 	Icon       string `json:"icon"`
+	// What the teacher sent back with the mark; empty where they sent nothing.
+	Teacher      string `json:"teacher"`
+	Comment      string `json:"comment"`
+	Paper        string `json:"paper"`
+	Voice        string `json:"voice"`
+	VoiceSeconds int    `json:"voice_seconds"`
 }
 
 type AcademicTeacherNote struct {
@@ -59,6 +69,8 @@ type AcademicTeacherNote struct {
 }
 
 type AcademicFeedback struct {
+	// GradeID is the mark in grades the feedback is on; 0 when nothing is marked yet.
+	GradeID  int64  `json:"grade_id"`
 	Title    string `json:"title"`
 	Topic    string `json:"topic"`
 	Status   string `json:"status"`
@@ -67,6 +79,9 @@ type AcademicFeedback struct {
 	Duration string `json:"duration"`
 	Text     string `json:"text"`
 	Paper    string `json:"paper"`
+	// Voice is the teacher's recording, when they sent one.
+	Voice        string `json:"voice"`
+	VoiceSeconds int    `json:"voice_seconds"`
 }
 
 type AcademicReportCard struct {
@@ -76,12 +91,15 @@ type AcademicReportCard struct {
 	Status string `json:"status"`
 	Date   string `json:"date"`
 	Size   string `json:"size"`
+	// File is the path of the card's file; empty until the card is published.
+	File string `json:"file"`
 }
 
 type AcademicPastReport struct {
 	ID   int64  `json:"id"`
 	Term string `json:"term"`
 	Size string `json:"size"`
+	File string `json:"file"`
 }
 
 type ParentAcademicsResponse struct {
@@ -125,6 +143,7 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 		selected = children[0]
 	}
 
+	requested := term
 	if term == "" {
 		term = selected.ActiveTerm
 	}
@@ -141,17 +160,10 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 		TeacherNotes:    []AcademicTeacherNote{},
 		PastReports:     []AcademicPastReport{},
 		Feedback: AcademicFeedback{
-			Title:  "No graded feedback yet",
-			Topic:  "Assessments will appear once marked",
-			Status: "Pending",
-			Score:  "—",
-			Paper:  assetPath("parent/pp-paper.png"),
+			Title: "No marked work yet",
+			Topic: "Marked work and what the teacher says about it appear here.",
 		},
-		ReportCard: AcademicReportCard{
-			Title:  "Term Report Card",
-			Year:   "Academic Year 2026",
-			Status: "Pending",
-		},
+		ReportCard: AcademicReportCard{Title: "Term Report Card", Status: statusPending},
 	}
 
 	if term != "" {
@@ -159,6 +171,11 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 	}
 	if selected.ID == "" {
 		return resp, nil
+	}
+	if stored, err := s.academicsStored(ctx, userID, selected.ID); err != nil {
+		return resp, err
+	} else if !stored && selected.StudentUserID != nil {
+		return s.academicsFromRecords(ctx, userID, selected, requested, resp)
 	}
 
 	// Collect available terms from subjects & report cards.
@@ -242,17 +259,16 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 			&fbStatus, &fbDur, &fbText, &fbPaper, &featured); err != nil {
 			return resp, err
 		}
+		r.Comment, r.Paper = fbText, assetPath(fbPaper)
 		resp.Grades = append(resp.Grades, r)
 		if featured && !hasFeatured {
 			hasFeatured = true
-			if fbPaper == "" {
-				fbPaper = "parent/pp-paper.png"
-			}
 			fbTopic := r.Topic
 			if fbTopic == "Algebra" {
 				fbTopic = "Algebra – Fractions"
 			}
 			resp.Feedback = AcademicFeedback{
+				GradeID:  r.ID,
 				Title:    r.Assessment,
 				Topic:    fbTopic,
 				Status:   fbStatus,
@@ -316,12 +332,14 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 				Status: status,
 				Date:   pubDate,
 				Size:   size,
+				File:   storedCardPath(id),
 			}
 		} else {
 			resp.PastReports = append(resp.PastReports, AcademicPastReport{
 				ID:   id,
 				Term: termLbl,
 				Size: size,
+				File: storedCardPath(id),
 			})
 		}
 	}
@@ -330,6 +348,11 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 	}
 
 	return resp, nil
+}
+
+// storedCardPath is where a report card the design's rows describe is downloaded.
+func storedCardPath(id int64) string {
+	return academicsPrefix + "report-cards/" + strconv.FormatInt(id, 10) + "/download/"
 }
 
 func (s *PostgresStore) ReportCardFile(ctx context.Context, userID, reportID int64) (ReportCardDownload, error) {

@@ -768,6 +768,14 @@ paths:
         "200": { description: The link, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyLink" } } } }
         "403": { description: Not admissions staff at the learner's school }
         "404": { description: No such link, or not yours to see }
+  /api/v1/family/report-cards/{id}.pdf:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: A published report card as the school's PDF (the learner, or a parent with an approved link)
+      responses:
+        "200": { description: The PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/family/claim-codes/:
     post:
       summary: Issue a parent claim code for a learner at your school (leaders and the registrar); it works once and lasts 30 days

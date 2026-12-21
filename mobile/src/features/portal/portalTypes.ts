@@ -28,7 +28,8 @@ export interface ParentMe {
 export interface SubjectScore {
   subject: string;
   score: number;
-  delta: number;
+  /** The change since the term before; null when there is nothing to compare with. */
+  delta: number | null;
   tone: SubjectTone;
   icon: IconName;
 }
@@ -42,6 +43,9 @@ export interface Homework {
   status: 'Due Today' | 'Upcoming';
   tone: SubjectTone;
   icon: IconName;
+  id?: number;
+  teacher?: string;
+  instructions?: string;
 }
 
 export interface GradeRow {
@@ -54,6 +58,17 @@ export interface GradeRow {
   date: string;
   tone: SubjectTone;
   icon: IconName;
+  id?: number;
+  teacher?: string;
+  comment?: string;
+  paper?: Picture;
+  voice?: VoiceFeedback;
+}
+
+/** A teacher's recording about marked work. */
+export interface VoiceFeedback {
+  url: string;
+  seconds: number;
 }
 
 export interface TeacherNoteItem {
@@ -74,6 +89,9 @@ export interface FeedbackItem {
   duration: string;
   text: string;
   paper: Picture;
+  /** The marked work the feedback is on (its GradeRow id); absent when nothing is marked. */
+  gradeId?: number;
+  voice?: VoiceFeedback;
 }
 
 export interface ReportCardItem {
@@ -82,10 +100,13 @@ export interface ReportCardItem {
   year: string;
   status: string;
   date: string;
+  /** Where the card's file is; absent until it is published. */
+  file?: string;
 }
 
 export interface PastReportItem {
   id?: number;
+  file?: string;
   term: string;
   size: string;
 }

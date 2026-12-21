@@ -21,6 +21,10 @@ func (h *Handler) cardPDF(w http.ResponseWriter, r *http.Request) {
 		answer(w, "card pdf", err)
 		return
 	}
+	writePDF(w, c)
+}
+
+func writePDF(w http.ResponseWriter, c cardJSON) {
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s %s report card.pdf"`, safeName(c.Learner.Name), safeName(c.Term)))
 	_, _ = w.Write(cardDocument(c))
@@ -63,8 +67,10 @@ func cardDocument(c cardJSON) []byte {
 	p.Text(colMark, formatMark(c.Average), true, 10)
 	p.Text(colGrade, c.Grade, true, 10)
 	p.Next(pdfdoc.LineGap)
-	p.Text(x, "Position in class", true, 10)
-	p.Text(colMark, fmt.Sprintf("%d / %d", c.Position, c.Size), false, 10)
+	if c.Position > 0 {
+		p.Text(x, "Position in class", true, 10)
+		p.Text(colMark, fmt.Sprintf("%d / %d", c.Position, c.Size), false, 10)
+	}
 	p.Next(26)
 	if c.Comment != "" {
 		p.Text(x, "Class teacher's comment", true, 10)

@@ -23,6 +23,9 @@ import { MapleLogo } from '@/components/brand/MapleLogo';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
 
+/** The child's initial in the welcome card, inside the photo's ring on a phone. */
+const HERO_INITIAL = 60;
+
 export { PARENT_HOME_REF_WIDTH };
 export type { ParentHomeData };
 
@@ -44,6 +47,18 @@ const openForChild = (live: ParentHomeLive | undefined, child: ParentChildProfil
 function Card({ style, children }: { style?: object; children: ReactNode }) {
   const styles = useParentSheet();
   return <View style={[styles.card, style]}>{children}</View>;
+}
+
+/** The welcome card's photo of the child: their own picture, else their initial. */
+function HeroChild({ child }: { child: ParentChildProfile }) {
+  const styles = useParentSheet();
+  const photo = child.heroPhoto ?? child.avatar;
+  if (photo) return <Image source={photo} style={styles.heroChildPhoto} contentFit="cover" accessibilityLabel={`${child.fullName} smiling`} />;
+  return (
+    <View style={[styles.heroChildPhoto, extraStyles.heroInitial]}>
+      <FacePhoto source={undefined} name={child.fullName} size={HERO_INITIAL} />
+    </View>
+  );
 }
 
 /** Left dark navy sidebar for the Parent Dashboard (Image 2). */
@@ -176,16 +191,11 @@ function ParentHeroBanner({
   const styles = useParentSheet();
   const [weekOpen, setWeekOpen] = useState(false);
   const [weekRange, setWeekRange] = useState(p.weekRange);
-  const weekOptions = [p.weekRange, '13 – 19 Oct 2026', '6 – 12 Oct 2026'];
+  const weekOptions = p.weeks ?? [p.weekRange, '13 – 19 Oct 2026', '6 – 12 Oct 2026'];
   const activeChild = childrenList.find((c) => c.id === selectedId) ?? childrenList[0];
   return (
     <LinearGradient colors={[Maple.blueLine, Maple.blueSelected, Maple.blueSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-      <Image
-        source={activeChild.heroPhoto}
-        style={styles.heroChildPhoto}
-        contentFit="cover"
-        accessibilityLabel={`${activeChild.fullName} smiling`}
-      />
+      <HeroChild child={activeChild} />
       <View style={styles.heroBody}>
         <View style={styles.heroTopRow}>
           <View style={styles.flex}>
@@ -316,15 +326,17 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
                   <Text style={styles.clusterStatLabel}>Achievements</Text>
                 </View>
               </View>
-              <View style={styles.clusterStatItem}>
-                <View style={styles.upArrowBox}>
-                  <Icon name="chart" size={12} color={Maple.surface} />
+              {child.weeklyDelta ? (
+                <View style={styles.clusterStatItem}>
+                  <View style={styles.upArrowBox}>
+                    <Icon name="chart" size={12} color={Maple.surface} />
+                  </View>
+                  <View>
+                    <Text style={[styles.clusterStatNum, { color: GREEN }]}>{child.weeklyDelta}</Text>
+                    <Text style={styles.clusterStatLabel}>vs. last week</Text>
+                  </View>
                 </View>
-                <View>
-                  <Text style={[styles.clusterStatNum, { color: GREEN }]}>{child.weeklyDelta}</Text>
-                  <Text style={styles.clusterStatLabel}>vs. last week</Text>
-                </View>
-              </View>
+              ) : null}
             </View>
           </View>
         </View>
@@ -353,7 +365,7 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
               <Text style={styles.subjectCardName}>{s.subject}</Text>
               <View style={styles.subjectCardScoreRow}>
                 <Text style={styles.subjectCardScore}>{s.score}</Text>
-                <Text style={styles.subjectCardDelta}>{`↑${s.delta}`}</Text>
+                {s.delta ? <Text style={styles.subjectCardDelta}>{`↑${s.delta}`}</Text> : null}
               </View>
             </View>
           </Pressable>
@@ -496,7 +508,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
                 <View style={[styles.statusBadge, graded ? styles.statusGraded : styles.statusSubmitted]}>
                   <Text style={[styles.statusBadgeText, graded ? styles.statusGradedText : styles.statusSubmittedText]}>{w.status}</Text>
                 </View>
-                <Text style={styles.workScore}>{w.score}</Text>
+                <Text style={styles.workScore} numberOfLines={1}>{w.score}</Text>
                 <Icon name="chevronRight" size={12} color={BODY} />
               </Pressable>
             );
@@ -825,6 +837,7 @@ export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentH
 }
 
 const extraStyles = StyleSheet.create({
+  heroInitial: { alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: { width: '100%', maxWidth: 320, borderRadius: 16, backgroundColor: Maple.surface, padding: 18, gap: 10, borderWidth: 1, borderColor: Maple.border },
   modalTitle: { fontSize: 17, fontWeight: '800', color: INK },

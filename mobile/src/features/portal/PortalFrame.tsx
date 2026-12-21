@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   addChildText: { fontSize: 15, fontWeight: '600', color: BLUE },
   // A 14px gap lets logo, bell and photo fit a 320px phone (20px pushed the photo 7px off screen).
   cards: { gap: 8, paddingHorizontal: 20, paddingVertical: 4, alignItems: 'center' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, width: 110, height: 60, paddingHorizontal: 7, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 110, height: 60, paddingHorizontal: 7, paddingRight: 10, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   cardOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },
   cardName: { fontSize: 14, fontWeight: '700', color: NAVY },
   cardLevel: { fontSize: 12.5, color: BODY },

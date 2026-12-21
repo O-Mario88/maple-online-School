@@ -97,9 +97,10 @@ type PostgresStore struct {
 	photos PhotoLinks
 }
 
-// PhotoLinks signs people's profile photos.
+// PhotoLinks signs people's profile photos, and other media files.
 type PhotoLinks interface {
 	Links(ctx context.Context, users []int64) (map[int64]string, error)
+	File(id string) string
 }
 
 // WithPhotos gives parents and children their own profile photos; without it they have none.

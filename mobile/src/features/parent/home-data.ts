@@ -119,6 +119,8 @@ export interface ParentHomeQuickLink {
 
 export interface ParentHomeData {
   weekRange: string;
+  /** The weeks the picker offers; a design build leaves it out and offers its sample weeks. */
+  weeks?: readonly string[];
   unreadNotifications: number;
   sidebarBooksArt: Picture;
   heroBooksArt: Picture;
@@ -303,6 +305,7 @@ export function adaptParentHome(api: ApiParentHomeResponse, apiUrl: string): Par
   const claimable = api.claimable_child ? mapProfile(api.claimable_child, apiUrl) : profiles[0];
   return {
     weekRange: api.week_range ?? '',
+    weeks: [api.week_range ?? ''],
     unreadNotifications: api.unread_notifications ?? 0,
     sidebarBooksArt: resolveSiteAsset(api.sidebar_books_art, apiUrl),
     heroBooksArt: resolveSiteAsset(api.hero_books_art, apiUrl),
