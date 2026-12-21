@@ -181,7 +181,7 @@ func TestParentSidebarKeepsTheChosenChildOnlyWhileTheyAreTheirs(t *testing.T) {
 func TestParentSidebarCountsFollowTheChosenChild(t *testing.T) {
 	w := accountWorld(t)
 	ctx := context.Background()
-	parent, atSchool, solo, _ := parentFamily(t, w)
+	parent, atSchool, solo, school := parentFamily(t, w)
 	other := w.Person("parent", "", 0)
 
 	for _, row := range []struct {
@@ -194,16 +194,29 @@ func TestParentSidebarCountsFollowTheChosenChild(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, hw := range []struct {
-		child, term, title string
-	}{
-		{childKey(atSchool), "Term 2, 2026", "Fractions worksheet"},
-		{childKey(atSchool), "Term 2, 2026", "Essay"},
-		{childKey(atSchool), "Term 1, 2026", "Last term's map"},
-		{childKey(solo), "Term 2, 2026", "Reading log"},
+	// The first child's academics are the sample family's stored rows; the other's are their own records.
+	if _, err := w.Pool.Exec(ctx, `UPDATE scheduling_academicterm SET name = 'Term 2 2026' WHERE id = $1`, w.Term(school)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Pool.Exec(ctx, `UPDATE accounts_studentprofile SET default_institution_id = $1 WHERE user_id = $2`, school, atSchool); err != nil {
+		t.Fatal(err)
+	}
+	for _, hw := range []struct{ term, title string }{
+		{"Term 2, 2026", "Fractions worksheet"}, {"Term 2, 2026", "Essay"}, {"Term 1, 2026", "Last term's map"},
 	} {
 		if _, err := w.Pool.Exec(ctx, `INSERT INTO parent_child_homework (parent_user_id, child_key, term_label, title, subject, due_label, date_label)
-			VALUES ($1, $2, $3, $4, 'Maths', 'Fri', '20 Dec')`, parent, hw.child, hw.term, hw.title); err != nil {
+			VALUES ($1, $2, $3, $4, 'Maths', 'Fri', '20 Dec')`, parent, childKey(atSchool), hw.term, hw.title); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tutor := w.Person("teacher", "", 0)
+	class := w.Class(school, tutor)
+	w.Enrol(class, solo)
+	for title, dueInHours := range map[string]int{"Reading log": 24, "Missed worksheet": -1} {
+		if _, err := w.Pool.Exec(ctx, `WITH work AS (
+			INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title, due_at, builder_config)
+			VALUES ('assignment', 'manual_school_test', 20, now(), $1, '', true, $2, now() + make_interval(hours => $3), '{}') RETURNING id)
+			INSERT INTO assessment_classes (assessment_id, class_id) SELECT id, $4 FROM work`, tutor, title, dueInHours, class); err != nil {
 			t.Fatal(err)
 		}
 	}

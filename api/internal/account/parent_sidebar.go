@@ -262,7 +262,7 @@ func (h *Handler) parentMenuCounts(ctx context.Context, user identity.User, chil
 	child := family.PortalChild{}
 	if chosen != nil {
 		i := slices.IndexFunc(children, func(c ParentChild) bool { return c.Key == chosen.Child })
-		child = family.PortalChild{ID: chosen.Child, ActiveTerm: children[i].term}
+		child = family.PortalChild{ID: chosen.Child, StudentUserID: children[i].LearnerID, ActiveTerm: children[i].term}
 	}
 	counts, err := family.NewPostgresStore(h.pool).MenuCounts(ctx, user.ID, child)
 	if err != nil {

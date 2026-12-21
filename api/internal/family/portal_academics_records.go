@@ -284,14 +284,37 @@ func dueLabels(at, now time.Time) (due, date string) {
 	return date, date
 }
 
-// homeworkFrom is the work the child still has to hand in, soonest first.
-func homeworkFrom(work []learnerwork.Work, notes map[int64]workNotes, now time.Time) []AcademicHomework {
-	due := []learnerwork.Work{}
+// stillToDo is the work the child has yet to hand in whose due time hasn't passed.
+func stillToDo(work []learnerwork.Work, now time.Time) []learnerwork.Work {
+	out := []learnerwork.Work{}
 	for _, w := range work {
 		if w.DueAt != nil && w.DueAt.After(now) && (w.State == "due" || w.State == "draft") {
-			due = append(due, w)
+			out = append(out, w)
 		}
 	}
+	return out
+}
+
+// openHomework counts the homework the child's Academics page opens on: none while no term of their school runs.
+func (s *PostgresStore) openHomework(ctx context.Context, learner int64) (int64, error) {
+	now := time.Now()
+	terms, err := s.childTerms(ctx, learner)
+	if err != nil {
+		return 0, err
+	}
+	if at := termNamed(terms, ""); at >= 0 && !terms[at].holds(now) {
+		return 0, nil
+	}
+	work, err := learnerwork.ForLearner(ctx, s.pool, learner)
+	if err != nil {
+		return 0, err
+	}
+	return int64(len(stillToDo(work, now))), nil
+}
+
+// homeworkFrom is the work the child still has to hand in, soonest first.
+func homeworkFrom(work []learnerwork.Work, notes map[int64]workNotes, now time.Time) []AcademicHomework {
+	due := stillToDo(work, now)
 	sort.SliceStable(due, func(i, j int) bool { return due[i].DueAt.Before(*due[j].DueAt) })
 	out := []AcademicHomework{}
 	for _, w := range due {
