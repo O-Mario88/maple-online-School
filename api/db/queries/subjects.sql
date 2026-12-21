@@ -54,3 +54,27 @@ JOIN curriculum_subject sub ON sub.id IN (
       AND NOT EXISTS (SELECT 1 FROM account_setup_subjects y WHERE y.account_id = s.account_id))
 WHERE s.account_id = $1
 ORDER BY sub.name, sub.id;
+
+-- name: LearnerSubjectPractice :many
+-- How many published activities (of every kind) and exercises the learner may open in each class level and subject,
+-- and the topic the newest of them is on. Maple's own, or a school's the learner belongs to, as LearnerActivities.
+WITH places AS (
+    SELECT DISTINCT unnest(sqlc.arg(level_ids)::bigint[]) AS level_id, unnest(sqlc.arg(subject_ids)::bigint[]) AS subject_id
+), practice AS (
+    SELECT a.class_level_id, a.subject_id, 'activity' AS kind, a.published_at, a.id,
+           (SELECT t.topic_id FROM learning_activity_topics t WHERE t.activity_id = a.id ORDER BY t.topic_id LIMIT 1) AS topic_id
+    FROM learning_activities a
+    WHERE a.status = 'published' AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+    UNION ALL
+    SELECT e.class_level_id, e.subject_id, 'exercise', e.published_at, e.id, e.topic_id
+    FROM exercises e
+    WHERE e.status = 'published' AND (e.origin = 'maple' OR e.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+)
+SELECT p.level_id::bigint AS level_id, p.subject_id::bigint AS subject_id,
+       count(*) FILTER (WHERE x.kind = 'activity')::bigint AS activities,
+       count(*) FILTER (WHERE x.kind = 'exercise')::bigint AS exercises,
+       COALESCE((array_agg(t.name ORDER BY x.published_at DESC, x.id DESC) FILTER (WHERE t.id IS NOT NULL))[1], '')::text AS latest_topic
+FROM places p
+JOIN practice x ON x.class_level_id = p.level_id AND x.subject_id = p.subject_id
+LEFT JOIN curriculum_topic t ON t.id = x.topic_id
+GROUP BY p.level_id, p.subject_id;

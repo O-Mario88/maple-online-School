@@ -719,6 +719,11 @@ func run() error {
 		return fmt.Errorf("learner assignments: %w", err)
 	}
 	fmt.Printf("Stored the design learner's %d assignments.\n", work)
+	practice, err := seedSubjectPractice(ctx, pool, exported, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("subject practice: %w", err)
+	}
+	fmt.Printf("The design learner's subjects hold %d activities and exercises.\n", practice)
 	if _, err := pool.Exec(ctx, `
 		UPDATE learner_assignment_briefs b
 		   SET assessment_id = a.id

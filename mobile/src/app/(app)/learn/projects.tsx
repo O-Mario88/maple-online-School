@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -226,7 +227,9 @@ export default function ProjectsScreen() {
 }
 
 function ProjectsView({ page, onPropose }: { page: Page; onPropose?: (title: string, subject: string) => void }) {
-  const s = useProjects(page);
+  // The Assignments page opens one project by its address.
+  const { project } = useLocalSearchParams<{ project?: string }>();
+  const s = useProjects(page, project);
   const { wide } = useShell();
   const [newOpen, setNewOpen] = useState(false);
   return (

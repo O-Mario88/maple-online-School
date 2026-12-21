@@ -17880,7 +17880,7 @@ export interface paths {
         };
         /**
          * The signed-in learner's Assignments list
-         * @description Every published piece of work set for a class the learner is actively in (or a class space they joined), newest first, with its class level, subject and topic and where the learner stands on it. Learners only.
+         * @description Every published piece of work set for a class the learner is actively in (or a class space they joined): work still open (due or a draft) soonest due first, then handed-in and marked work latest first, with its class level, subject and topic and where the learner stands on it. Learners only.
          */
         get: {
             parameters: {
@@ -47923,6 +47923,10 @@ export interface components {
             score: number | null;
             /** Format: date-time */
             marked_at: string | null;
+            /** @description Steps ticked in the learner's own checklist for the work. */
+            steps_done: number;
+            /** @description Steps in that checklist; 0 until the learner opens the work. */
+            steps_total: number;
         };
         LearnerWorkDraft: {
             answers_data: {
@@ -47974,6 +47978,18 @@ export interface components {
              * @description Recorded lessons the learner attended.
              */
             done: number;
+            /**
+             * Format: int64
+             * @description Published activities the learner may open. Counted in the subject library only; 0 elsewhere.
+             */
+            activities: number;
+            /**
+             * Format: int64
+             * @description Published exercises the learner may open. Counted in the subject library only; 0 elsewhere.
+             */
+            exercises: number;
+            /** @description The topic of the newest of them; empty without one. */
+            latest_topic: string;
         };
         LearnerSubjectLibrary: {
             context: {

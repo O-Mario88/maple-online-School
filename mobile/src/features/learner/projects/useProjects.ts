@@ -11,8 +11,8 @@ export type TaskState = 'done' | 'doing' | 'todo';
 export const PAGE_SIZE = 5;
 export const STATUS_LABEL: Record<ProjectStatus, string> = { in_progress: 'In Progress', completed: 'Completed', upcoming: 'Upcoming', attention: 'Needs Attention' };
 
-/** The Projects page: list filters and paging, the open project, its task ticks, and new proposals. */
-export function useProjects(page: Page) {
+/** The Projects page: list filters and paging, the open project (the one asked for, else the first), its task ticks, and new proposals. */
+export function useProjects(page: Page, asked?: string) {
   const [proposed, setProposed] = useState<readonly Project[]>([]);
   const projects = [...page.projects, ...proposed];
   const [status, setStatusRaw] = useState<ProjectStatus | undefined>();
@@ -20,7 +20,7 @@ export function useProjects(page: Page) {
   const [query, setQueryRaw] = useState('');
   const [attentionOnly, setAttentionRaw] = useState(false);
   const [pageNo, setPageNo] = useState(1);
-  const [openId, setOpenId] = useState(page.projects[0].id);
+  const [openId, setOpenId] = useState(page.projects.find((p) => p.id === asked)?.id ?? page.projects[0].id);
   const [tab, setTab] = useState<DetailTab>('Overview');
   const [panel, setPanel] = useState(true);
   const [ticks, setTicks] = useState<Readonly<Record<string, TaskState>>>({});

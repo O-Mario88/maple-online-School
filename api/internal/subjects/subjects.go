@@ -71,6 +71,11 @@ type Subject struct {
 	Kinds     map[string]int64 `json:"kinds"`
 	Lessons   int64            `json:"lessons"`
 	Done      int64            `json:"done"`
+	// Activities and Exercises count the practice the learner may open, and LatestTopic is the topic the newest of
+	// it is on; only the library counts them.
+	Activities  int64  `json:"activities"`
+	Exercises   int64  `json:"exercises"`
+	LatestTopic string `json:"latest_topic"`
 }
 
 // Totals add up the subjects.
@@ -347,6 +352,9 @@ func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (L
 				return Library{}, viewer, err
 			}
 		}
+		if subjects, err = h.withPractice(ctx, user.ID, subjects); err != nil {
+			return Library{}, viewer, err
+		}
 	}
 	return Library{Context: contextOf(classes, setup, hasSetup), Subjects: subjects, Totals: totalsOf(subjects)}, viewer, nil
 }
@@ -469,6 +477,36 @@ func (h *Handler) count(ctx context.Context, v library.Viewer, s Subject) (int64
 		return 0, nil, fmt.Errorf("count %s: %w", s.Key, err)
 	}
 	return n, kindsOf(items), nil
+}
+
+// withPractice is the subjects with the activities and exercises the learner may open in each.
+func (h *Handler) withPractice(ctx context.Context, learnerID int64, subjects []Subject) ([]Subject, error) {
+	schools, err := h.q.LearnerSchoolIDs(ctx, learnerID)
+	if err != nil {
+		return nil, fmt.Errorf("the learner's schools: %w", err)
+	}
+	levels, ids := []int64{}, []int64{}
+	for _, s := range subjects {
+		if p, ok := s.pair(); ok {
+			levels, ids = append(levels, p.level), append(ids, p.subject)
+		}
+	}
+	rows, err := h.q.LearnerSubjectPractice(ctx, dbgen.LearnerSubjectPracticeParams{LevelIds: levels, SubjectIds: ids, Schools: schools})
+	if err != nil {
+		return nil, fmt.Errorf("count the subjects' practice: %w", err)
+	}
+	counted := make(map[pair]dbgen.LearnerSubjectPracticeRow, len(rows))
+	for _, row := range rows {
+		counted[pair{level: row.LevelID, subject: row.SubjectID}] = row
+	}
+	out := make([]Subject, len(subjects))
+	for i, s := range subjects {
+		if p, ok := s.pair(); ok {
+			s.Activities, s.Exercises, s.LatestTopic = counted[p].Activities, counted[p].Exercises, counted[p].LatestTopic
+		}
+		out[i] = s
+	}
+	return out, nil
 }
 
 func kindsOf(items []library.Item) map[string]int64 {

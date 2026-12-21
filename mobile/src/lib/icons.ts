@@ -188,6 +188,10 @@ export const ICON_NAMES = [
   'robot',
   'music',
   'palette',
+  'maths',
+  'sprout',
+  'puzzle',
+  'calendarDays',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

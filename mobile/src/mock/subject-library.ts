@@ -30,6 +30,10 @@ const subject = (name: string, i: number) => ({
   kinds: (i === 0 ? { textbook: 2 } : {}) as Record<string, number>,
   lessons: i === 0 ? 3 : 0,
   done: i === 0 ? 1 : 0,
+  // The sample's one activity is on Fractions (./subject-activities).
+  activities: i === 0 ? 1 : 0,
+  exercises: 0,
+  latest_topic: i === 0 ? 'Fractions' : '',
 });
 
 const SUBJECTS = learnerAccount.chosen.map(subject);

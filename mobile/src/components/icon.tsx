@@ -179,8 +179,12 @@ import ALargeSmallGlyph from 'lucide-react-native/icons/a-large-small';
 import BookAGlyph from 'lucide-react-native/icons/book-a';
 import Minimize2Glyph from 'lucide-react-native/icons/minimize-2';
 import CloudDownloadGlyph from 'lucide-react-native/icons/cloud-download';
+import CalendarDaysGlyph from 'lucide-react-native/icons/calendar-days';
+import PuzzleGlyph from 'lucide-react-native/icons/puzzle';
+import SproutGlyph from 'lucide-react-native/icons/sprout';
 import type { LucideIcon } from 'lucide-react-native';
 
+import { MathsGlyph } from '@/components/maths-glyph';
 import { IconStroke } from '@/constants/maple';
 import { HIDDEN } from '@/lib/hidden';
 import type { IconName } from '@/lib/icons';
@@ -375,6 +379,10 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   robot: { glyph: BotGlyph },
   music: { glyph: EighthNotesGlyph },
   palette: { glyph: PaletteGlyph },
+  maths: { glyph: MathsGlyph as LucideIcon },
+  sprout: { glyph: SproutGlyph },
+  puzzle: { glyph: PuzzleGlyph },
+  calendarDays: { glyph: CalendarDaysGlyph },
 };
 
 interface IconProps {

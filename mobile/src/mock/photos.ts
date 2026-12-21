@@ -253,8 +253,11 @@ export const photos = {
     'thumb-4': require('@/assets/images/mock/proj-thumb-4.jpg') as Photo,
     'thumb-5': require('@/assets/images/mock/proj-thumb-5.jpg') as Photo,
     'water-filter': require('@/assets/images/mock/project-water-filter.jpg') as Photo,
+    'thumb-water-filter': require('@/assets/images/mock/assign-proj-water-filter.jpg') as Photo,
     'solar-oven': require('@/assets/images/mock/project-solar-oven.jpg') as Photo,
+    'thumb-solar-oven': require('@/assets/images/mock/assign-proj-solar-oven.jpg') as Photo,
     'nursery-garden': require('@/assets/images/mock/project-nursery-garden.jpg') as Photo,
+    'thumb-nursery-garden': require('@/assets/images/mock/assign-proj-nursery.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
   /** Learner home (sidebar) reference: hero (text and cards removed), sidebar kid, quick-action icons, course and book thumbnails, teachers, badges. */
   learnerHome: {
