@@ -21,7 +21,7 @@ func TestTheBulkAccountsFillWhatTheRecordsLeave(t *testing.T) {
 		old:     57, verified: 65, verifiedOld: 55, today: 10,
 	}
 	midnight := now.Add(-15 * time.Hour)
-	list, err := planAccounts(smallUsersGrowth(), rec, now, midnight)
+	list, err := planAccounts(smallUsersGrowth(), nil, rec, now, midnight)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestTheBulkAccountsFillWhatTheRecordsLeave(t *testing.T) {
 
 func TestTheRecordsCannotHoldMoreThanTheSample(t *testing.T) {
 	rec := recordedAccounts{country: map[string]accountAges{"UG": {total: 500}}, roles: map[string]int{"student": 500}}
-	if _, err := planAccounts(smallUsersGrowth(), rec, time.Now(), time.Now()); err == nil {
+	if _, err := planAccounts(smallUsersGrowth(), nil, rec, time.Now(), time.Now()); err == nil {
 		t.Error("500 Ugandan accounts don't fit in 400")
 	}
 }

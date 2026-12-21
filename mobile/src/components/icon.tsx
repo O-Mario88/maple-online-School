@@ -11,6 +11,8 @@ import ArrowRightGlyph from 'lucide-react-native/icons/arrow-right';
 import ArrowUpGlyph from 'lucide-react-native/icons/arrow-up';
 import ChartBarsUpGlyph from 'lucide-react-native/icons/chart-no-axes-column-increasing';
 import ChartPieGlyph from 'lucide-react-native/icons/chart-pie';
+import WifiGlyph from 'lucide-react-native/icons/wifi';
+import RiseGlyph from 'lucide-react-native/icons/chart-no-axes-combined';
 import MessageCircleGlyph from 'lucide-react-native/icons/message-circle';
 import Share2Glyph from 'lucide-react-native/icons/share-2';
 import SetSquareGlyph from 'lucide-react-native/icons/triangle-right';
@@ -209,6 +211,8 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   wallet: { glyph: WalletGlyph },
   school: { glyph: LandmarkGlyph },
   chart: { glyph: ChartColumnGlyph },
+  wifi: { glyph: WifiGlyph },
+  rise: { glyph: RiseGlyph },
   people: { glyph: UsersGlyph },
   person: { glyph: CircleUserGlyph },
   calendar: { glyph: CalendarGlyph },

@@ -7,6 +7,7 @@ const COMMAND_DESIGNED = [
   '/command/growth',
   '/command/engagement',
   '/command/retention',
+  '/command/regions',
   '/command/ops',
   '/command/alignment',
   '/command/communications',

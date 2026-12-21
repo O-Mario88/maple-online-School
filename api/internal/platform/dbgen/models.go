@@ -653,6 +653,14 @@ type CatalogueReview struct {
 	Comment   string
 }
 
+type CellReading struct {
+	Cell     string
+	At       pgtype.Timestamptz
+	Requests int32
+	TotalMs  int64
+	Failed   int32
+}
+
 type Certificate struct {
 	ID           int64
 	Code         string
@@ -1612,6 +1620,16 @@ type CounsellingSession struct {
 type CounsellingSessionLearner struct {
 	SessionID int64
 	LearnerID int64
+}
+
+type CountryLaunch struct {
+	Country      string
+	Stage        string
+	Curriculum   string
+	Board        string
+	Rails        []string
+	TaxResidency pgtype.Text
+	UpdatedAt    pgtype.Timestamptz
 }
 
 type CoverageExemption struct {
@@ -2883,6 +2901,14 @@ type JournalLine struct {
 	ForeignCurrency    pgtype.Text
 	ForeignAmountMinor pgtype.Int8
 	FxRateMicros       pgtype.Int8
+}
+
+type LaunchWaitlist struct {
+	ID         int64
+	Country    string
+	Curriculum string
+	AccountID  pgtype.Int8
+	CreatedAt  pgtype.Timestamptz
 }
 
 type LearnerAchievement struct {

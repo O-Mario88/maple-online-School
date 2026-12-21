@@ -39,8 +39,8 @@ describe('Authoritative Platform Admin navigation registry', () => {
     }
   });
 
-  it('registers all 19 remaining missing destinations as unavailable and hides them by default in production', () => {
-    expect(MISSING_COMMAND_DESTINATIONS).toHaveLength(19);
+  it('registers all 18 remaining missing destinations as unavailable and hides them by default in production', () => {
+    expect(MISSING_COMMAND_DESTINATIONS).toHaveLength(18);
     for (const item of MISSING_COMMAND_DESTINATIONS) {
       expect(item.status).toBe('unavailable');
       expect(item.unavailableReason).toBeTruthy();
@@ -60,7 +60,7 @@ describe('Authoritative Platform Admin navigation registry', () => {
     ];
     expect(prodItems.every((i) => i.status === 'available')).toBe(true);
     // Users & Growth shows the pages it has; a group whose children are all unavailable (Commerce) is omitted.
-    expect(prodTree.groups.find((g) => g.group.id === 'users-growth')?.items.map((i) => i.id)).toEqual(['users-management', 'users-engagement', 'users-retention']);
+    expect(prodTree.groups.find((g) => g.group.id === 'users-growth')?.items.map((i) => i.id)).toEqual(['users-management', 'users-engagement', 'users-retention', 'users-regions']);
     expect(prodTree.groups.some((g) => g.group.id === 'commerce')).toBe(false);
 
     // When development tracking enables unavailable items, they are present as disabled entries.
@@ -71,7 +71,7 @@ describe('Authoritative Platform Admin navigation registry', () => {
       ...devTree.standaloneBottom,
       ...devTree.utilityItems,
     ].filter((i) => i.status === 'unavailable');
-    expect(devUnavailable).toHaveLength(19);
+    expect(devUnavailable).toHaveLength(18);
   });
 
   it('never maps Platform Settings to Finance Integrations', () => {

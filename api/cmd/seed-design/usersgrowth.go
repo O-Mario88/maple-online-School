@@ -112,6 +112,7 @@ func growthFromExport(pages pagesExport) (usersGrowthSample, error) {
 type growthSeeder struct {
 	tx      pgx.Tx
 	s       usersGrowthSample
+	regions regionsSample
 	now     time.Time
 	shift   int
 	schools map[string]int64
@@ -134,6 +135,10 @@ func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time
 	if err != nil {
 		return stored, err
 	}
+	where, err := regionsFromExport(pages)
+	if err != nil {
+		return stored, err
+	}
 	shift, err := dayShift(sample.Today, now)
 	if err != nil {
 		return stored, err
@@ -143,14 +148,16 @@ func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time
 		shift--
 	}
 	err = pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
-		g := &growthSeeder{tx: tx, s: sample, now: now, shift: shift, schools: map[string]int64{}}
+		g := &growthSeeder{tx: tx, s: sample, regions: where, now: now, shift: shift, schools: map[string]int64{}}
 		for _, step := range []func(context.Context) error{
+			g.spreadJoins,
 			g.storeSchools,
 			g.storePeople,
 			func(ctx context.Context) error { return g.openedPerson(ctx, appRoot) },
 			func(ctx context.Context) (err error) { stored.accounts, err = g.storeBulk(ctx); return },
 			func(ctx context.Context) (err error) { stored.visits, err = g.storeVisits(ctx); return },
 			func(ctx context.Context) (err error) { stored.days, err = g.storeActivity(ctx, use, stay); return },
+			g.storeRegions,
 			g.linkVisits,
 			g.storeFlags,
 			g.storeTrials,
@@ -166,7 +173,7 @@ func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time
 		return growthStored{}, err
 	}
 	// The directory's pages are chosen by index once the planner knows how many accounts there are.
-	_, err = s.pool.Exec(s.ctx, `ANALYZE accounts_user, institutions_institutionmembership, signup_journeys, account_flags, user_activity_days, account_setups, growth_history, account_first_payments, access_pass_orders, learner_work_drafts`)
+	_, err = s.pool.Exec(s.ctx, `ANALYZE accounts_user, institutions_institutionmembership, signup_journeys, account_flags, user_activity_days, account_setups, growth_history, account_first_payments, access_pass_orders, learner_work_drafts, launch_waitlist, cell_readings`)
 	return stored, err
 }
 
@@ -218,6 +225,18 @@ func (g *growthSeeder) storeSchools(ctx context.Context) error {
 
 // memberRoles is the role a person holds at their school; a guardian belongs to it through their child.
 var memberRoles = map[string]string{"student": "student", "teacher": "class_teacher", "institution": "registrar"}
+
+// spreadJoins spreads the people the other pages' samples stored, who would all have joined as the seeder ran, over the
+// last three weeks, so no day has hundreds. The first of them, whom the samples sign in as, stay the newest: their
+// free month has the longest to run.
+func (g *growthSeeder) spreadJoins(ctx context.Context) error {
+	if _, err := g.tx.Exec(ctx, `UPDATE accounts_user u SET date_joined = u.date_joined - (x.n - 1) * $2::int * interval '1 day' / x.of
+		FROM (SELECT id, row_number() OVER (ORDER BY id) AS n, count(*) OVER () AS of FROM accounts_user WHERE date_joined > $1) x WHERE x.id = u.id`,
+		g.now.AddDate(0, 0, -1), joinsSpread); err != nil {
+		return fmt.Errorf("spread who joined today: %w", err)
+	}
+	return nil
+}
 
 // storePeople adds the sample's people, whoever is listed first having signed in last.
 func (g *growthSeeder) storePeople(ctx context.Context) error {
@@ -316,10 +335,10 @@ func (g *growthSeeder) openedPerson(ctx context.Context, appRoot string) error {
 }
 
 func (g *growthSeeder) recorded(ctx context.Context) (recordedAccounts, error) {
-	rec := recordedAccounts{roles: map[string]int{}, country: map[string]accountAges{}}
+	rec := recordedAccounts{roles: map[string]int{}, country: map[string]accountAges{}, learners: map[string]int{}, teachers: map[string]int{}}
 	from, before := g.now.AddDate(0, 0, -growthWindow), g.now.AddDate(0, 0, -2*growthWindow)
 	today := g.now.In(eat).Format(time.DateOnly)
-	rows, err := g.tx.Query(ctx, `SELECT role, country_code, date_joined, email_verified, COALESCE(email_verified_at, date_joined) FROM accounts_user`)
+	rows, err := g.tx.Query(ctx, `SELECT role, country_code, date_joined, email_verified, COALESCE(email_verified_at, date_joined), is_active, verified_at IS NOT NULL FROM accounts_user`)
 	if err != nil {
 		return rec, fmt.Errorf("count the accounts: %w", err)
 	}
@@ -327,9 +346,15 @@ func (g *growthSeeder) recorded(ctx context.Context) (recordedAccounts, error) {
 	for rows.Next() {
 		var role, country string
 		var joined, confirmed time.Time
-		var verified bool
-		if err := rows.Scan(&role, &country, &joined, &verified, &confirmed); err != nil {
+		var verified, active, checked bool
+		if err := rows.Scan(&role, &country, &joined, &verified, &confirmed, &active, &checked); err != nil {
 			return rec, fmt.Errorf("count the accounts: %w", err)
+		}
+		if role == studentRole && active && verified {
+			rec.learners[country]++
+		}
+		if role == teacherRole && active && checked {
+			rec.teachers[country]++
 		}
 		rec.roles[role]++
 		c := rec.country[country]
@@ -364,7 +389,7 @@ func (g *growthSeeder) storeBulk(ctx context.Context) (int, error) {
 	}
 	// Nobody made up signed in after the sample's people, who are listed first.
 	last := g.s.Person.LastSignIn.AddDate(0, 0, g.shift).Add(-10 * time.Minute)
-	list, err := planAccounts(g.s, rec, last, g.through().AddDate(0, 0, 1).Add(-3*time.Hour))
+	list, err := planAccounts(g.s, g.regions.Evidence.Markets, rec, last, g.through().AddDate(0, 0, 1).Add(-3*time.Hour))
 	if err != nil {
 		return 0, err
 	}
@@ -376,11 +401,11 @@ func (g *growthSeeder) storeBulk(ctx context.Context) (int, error) {
 		return 0, fmt.Errorf("%d accounts run into the sample's %d", len(list), g.s.Person.ID)
 	}
 	columns := []string{"id", "password", "is_superuser", "email", "full_name", "country_code", "role", "whatsapp_opt_in", "is_active", "is_staff",
-		"date_joined", "email_verified", "email_verified_at", "last_login"}
+		"date_joined", "email_verified", "email_verified_at", "last_login", "verified_at"}
 	n, err := g.tx.CopyFrom(ctx, pgx.Identifier{"accounts_user"}, columns, pgx.CopyFromSlice(len(list), func(i int) ([]any, error) {
 		a, id := list[i], first+int64(i)
 		return []any{id, "!", false, bulkEmail(a.name, id), a.name, a.country, a.role, false, true, false,
-			a.joined, a.verifiedAt != nil, a.verifiedAt, a.lastLogin}, nil
+			a.joined, a.verifiedAt != nil, a.verifiedAt, a.lastLogin, a.teaches}, nil
 	}))
 	if err != nil {
 		return 0, fmt.Errorf("store the accounts: %w", err)

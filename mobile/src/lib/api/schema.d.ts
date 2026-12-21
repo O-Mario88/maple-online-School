@@ -5970,6 +5970,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/regions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: how Maple is doing in each country
+         * @description Joining, growth and new schools are of the period up to now; the rest is as it stands. The rates come from the analytics service and are null while it can't be reached.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    window?: "7d" | "30d" | "90d" | "term";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The countries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandRegions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/regions/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: the regions figures as a CSV with nobody in it
+         * @description Groups of fewer than five people read "<5", and a country with so few leaves out its revenue. The export and its reason go in the audit log first.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    window?: "7d" | "30d" | "90d" | "term";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Why; it is kept in the audit log */
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activity/": {
         parameters: {
             query?: never;
@@ -48613,6 +48708,138 @@ export interface components {
             lessons: components["schemas"]["CommandRateFigure"];
             digest_opens: components["schemas"]["CommandRateFigure"];
             replies: components["schemas"]["CommandRateFigure"];
+        };
+        CommandRegions: {
+            /** @description The database holds the sample school */
+            sample: boolean;
+            days: number;
+            /**
+             * Format: date
+             * @description The last full day counted
+             */
+            through: string;
+            /** @description Most people first */
+            countries: components["schemas"]["CommandCountry"][];
+            /**
+             * Format: int64
+             * @description Everyone in a country outside Africa
+             */
+            diaspora: number;
+            /**
+             * Format: int64
+             * @description How long the server regions took to answer over the last ten minutes, by how much each was asked
+             */
+            latency_ms: number | null;
+            cells: components["schemas"]["CommandCell"][];
+            launches: components["schemas"]["CommandLaunch"][];
+            /** @description Who asked for a curriculum Maple hasn't opened in the last six months, most first */
+            demand: {
+                curriculum: string;
+                /** Format: int64 */
+                waiting: number;
+            }[];
+            rates: components["schemas"]["CommandRegionalRates"] | null;
+        };
+        CommandCountry: {
+            code: string;
+            /** @description The server region the country is served from, or "" while none is */
+            cell: string;
+            /** Format: int64 */
+            users: number;
+            /**
+             * Format: int64
+             * @description Confirmed their address and may sign in
+             */
+            active_learners: number;
+            /**
+             * Format: int64
+             * @description Verified by Maple
+             */
+            teachers: number;
+            /** Format: int64 */
+            schools: number;
+            /**
+             * Format: int64
+             * @description Joined in the period
+             */
+            schools_joined: number;
+            /**
+             * Format: int64
+             * @description People who joined in the period
+             */
+            joined: number;
+            /**
+             * Format: int64
+             * @description Monthly subscriptions in shillings of Uganda
+             */
+            mrr_ugx: number;
+            /** Format: int64 */
+            mrr_usd: number | null;
+            /**
+             * Format: int64
+             * @description In currency; null without a rate for it
+             */
+            mrr_local: number | null;
+            currency: string;
+            /** @description Where its schools' people are, most first */
+            districts: {
+                name: string;
+                /** Format: int64 */
+                users: number;
+                /** Format: int64 */
+                schools: number;
+            }[];
+        };
+        CommandCell: {
+            /** @enum {string} */
+            cell: "ea" | "wa" | "za" | "eu";
+            /**
+             * @description Judged on its last ten minutes: degraded is slow or failing, unavailable is unheard of
+             * @enum {string}
+             */
+            status: "healthy" | "degraded" | "unavailable";
+            /** Format: int64 */
+            latency_ms: number | null;
+            failed_pct: number | null;
+            /** @description The last minute it reported, "" when it never has */
+            heard_at: string;
+            countries: string[];
+            /** @description The data-protection laws of the people it serves */
+            laws: string[];
+        };
+        CommandLaunch: {
+            country: string;
+            /** @enum {string} */
+            stage: "live" | "pilot" | "waitlist";
+            /** Format: int64 */
+            waiting: number;
+            curriculum: string;
+            /** @description The examining body Maple prepares learners for there, or "" */
+            board: string;
+            /** @description One of its ways to pay is connected now */
+            payments: boolean;
+            rails: string[];
+            /** @enum {string} */
+            tax: "local" | "non_local" | "";
+            /** @description Its server region answers */
+            routing: boolean;
+        };
+        CommandRegionalRates: {
+            countries: {
+                code: string;
+                /** @description New people against the period before, as a percentage */
+                growth: number | null;
+                /** @description Of those whose free month has ended, the percentage who paid */
+                conversion: number | null;
+                /** @description The percentage still coming 30 days after joining */
+                kept: number | null;
+                /** Format: int64 */
+                arpu_ugx: number | null;
+            }[];
+            fastest: {
+                code: string;
+                growth: number;
+            } | null;
         };
         CommandRetention: {
             /** @description The database holds the sample school */

@@ -146,6 +146,21 @@ export const Palette = {
   flagTzYellow: '#FCD116',
   flagTzBlack: '#000000',
   flagTzBlue: '#00A3DD',
+  flagNgGreen: '#008753',
+  flagRwBlue: '#00A1DE',
+  flagRwYellow: '#FAD201',
+  flagRwGreen: '#20603D',
+  flagGhRed: '#CE1126',
+  flagGhYellow: '#FCD116',
+  flagGhGreen: '#006B3F',
+  flagGhBlack: '#000000',
+  flagZaRed: '#E03C31',
+  flagZaBlue: '#001489',
+  flagZaGreen: '#007749',
+  flagZaYellow: '#FFB81C',
+  flagZaBlack: '#000000',
+  flagGbBlue: '#012169',
+  flagGbRed: '#C8102E',
 } as const;
 
 /**

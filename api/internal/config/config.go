@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/cellmeter"
 	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
 )
 
@@ -48,6 +49,9 @@ type Config struct {
 	Offline Offline
 	// IntelligenceURL is Maple's Python Academic Intelligence service (default http://localhost:8091).
 	IntelligenceURL string
+	// Cell is the region this server runs in (MAPLE_CELL: ea, wa, za or eu). It then records how it answers each
+	// minute, which is what Maple Command's Regions page judges a cell on; "" records nothing.
+	Cell string
 	// IntegrationsKey seals Maple's financial integrations' credentials (INTEGRATIONS_KEY, 32 bytes in base64).
 	IntegrationsKey []byte
 	// PassportKey signs published report cards for the Maple Learning Passport (PASSPORT_SIGNING_KEY, a 32-byte
@@ -98,6 +102,7 @@ func Load() (Config, error) {
 		MediaDir:          os.Getenv("MEDIA_DIR"),
 		IntelligenceURL:   env("INTELLIGENCE_URL", "http://localhost:8091"),
 		ArchiveDir:        os.Getenv("ARCHIVE_DIR"),
+		Cell:              os.Getenv("MAPLE_CELL"),
 		Teams: msteams.Config{
 			TenantID: os.Getenv("MS_TENANT_ID"), ClientID: os.Getenv("MS_CLIENT_ID"),
 			ClientSecret: os.Getenv("MS_CLIENT_SECRET"), Organizer: os.Getenv("MS_TEAMS_ORGANIZER"),
@@ -128,6 +133,9 @@ func Load() (Config, error) {
 	}
 	if len(cfg.JWTSigningKey) < minKeyLength {
 		problems = append(problems, fmt.Errorf("JWT_SIGNING_KEY must be at least %d characters (keep the old Django SECRET_KEY to keep existing sessions)", minKeyLength))
+	}
+	if cfg.Cell != "" && !cellmeter.Known(cfg.Cell) {
+		problems = append(problems, fmt.Errorf("MAPLE_CELL must be one of %s", strings.Join(cellmeter.Cells, ", ")))
 	}
 	problems = append(problems, teamsProblems(cfg.Teams)...)
 	if cfg.Finance.Sandbox && os.Getenv("APP_ENV") == "production" {

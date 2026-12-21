@@ -18,9 +18,12 @@ const (
 	growthSpan = 27 * 24 * time.Hour
 	// joinedSpan is how much of a window its new accounts are spread over: all but the last day and a half, for the
 	// same reason.
-	joinedSpan   = 57 * 12 * time.Hour
-	beforeSpan   = 28 * 24 * time.Hour
+	joinedSpan = 57 * 12 * time.Hour
+	// beforeSpare keeps the month before's first accounts inside it for a day after seeding.
+	beforeSpare  = 26 * time.Hour
 	oldestJoined = 1_100
+	// joinsSpread is over how many days the people the other pages' samples stored joined.
+	joinsSpread = 21
 	// settledFrom is how many days ago the last account that never confirmed its address joined, after Engagement's
 	// plan begins to follow newcomers.
 	settledFrom = recentDays + 2
@@ -62,6 +65,8 @@ type recordedAccounts struct {
 	old, verified, verifiedOld int
 	// today is how many joined since the day began.
 	today int
+	// learners are each country's with a confirmed address, and teachers those Maple has verified.
+	learners, teachers map[string]int
 }
 
 type bulkAccount struct {
@@ -69,6 +74,8 @@ type bulkAccount struct {
 	joined              time.Time
 	verifiedAt          *time.Time
 	lastLogin           *time.Time
+	// teaches is when Maple verified a teacher.
+	teaches *time.Time
 }
 
 // dealer hands out keys so each comes up evenly through the deal and exactly as often as it should.
@@ -105,7 +112,7 @@ func evenly(i, picked, total int) bool { return total > 0 && (i+1)*picked/total 
 // planAccounts makes the accounts the sample's counts still need. now is when the last of them joined and midnight
 // when the day began. The page counts 30 days up to now and Retention 30 full days before today, so as many as joined
 // today joined earlier on the day a month ago that only Retention's reach: both then count the same newcomers.
-func planAccounts(s usersGrowthSample, rec recordedAccounts, now, midnight time.Time) ([]bulkAccount, error) {
+func planAccounts(s usersGrowthSample, markets []regionMarket, rec recordedAccounts, now, midnight time.Time) ([]bulkAccount, error) {
 	keys, counts, err := bulkRoles(s, rec)
 	if err != nil {
 		return nil, err
@@ -143,7 +150,7 @@ func planAccounts(s usersGrowthSample, rec recordedAccounts, now, midnight time.
 		for i := range befores[k] {
 			at := monthAgo.Add(-share(i, first, early))
 			if i >= first {
-				at = monthAgo.Add(-early - share(i-first, befores[k]-first, beforeSpan))
+				at = monthAgo.Add(-early - share(i-first, befores[k]-first, growthWindow*24*time.Hour-early-beforeSpare))
 			}
 			list = append(list, bulkAccount{country: s.Countries[k].Code, joined: at})
 		}
@@ -156,7 +163,17 @@ func planAccounts(s usersGrowthSample, rec recordedAccounts, now, midnight time.
 	for i := range list {
 		list[i].role, list[i].name = deal.next(), personName(list[i].country, i)
 	}
-	return list, verify(list, s, rec, total, old, now)
+	if err := verify(list, s, rec, total, old, now); err != nil {
+		return nil, err
+	}
+	if len(markets) == 0 {
+		return list, nil
+	}
+	settled := sort.Search(len(list), func(i int) bool { return !list[i].joined.Before(now.AddDate(0, 0, -settledFrom)) })
+	if err := settleLearners(list, settled, wantedOf(markets, func(m regionMarket) int { return m.Learners }, rec.learners)); err != nil {
+		return nil, err
+	}
+	return list, verifyTeachers(list, wantedOf(markets, func(m regionMarket) int { return m.Teachers }, rec.teachers))
 }
 
 // olderJoins are when a country's accounts from before the page's windows joined: a little fewer each month back, and

@@ -29,6 +29,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/careers"
 	"github.com/O-Mario88/maple-online-School/api/internal/catalogue"
 	"github.com/O-Mario88/maple-online-School/api/internal/cbepapers"
+	"github.com/O-Mario88/maple-online-School/api/internal/cellmeter"
 	"github.com/O-Mario88/maple-online-School/api/internal/certificates"
 	"github.com/O-Mario88/maple-online-School/api/internal/cocurricular"
 	"github.com/O-Mario88/maple-online-School/api/internal/command"
@@ -287,10 +288,17 @@ func run() error {
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)
 		slog.Warn("serving the design database's sample pages (DESIGN_PAGES is on)")
 	}
+	var meter func(http.Handler) http.Handler
+	if cfg.Cell != "" {
+		cell := cellmeter.New(cfg.Cell)
+		meter = cell.Count
+		go cell.Run(ctx, pool)
+	}
 	handler, err := server.NewRouter(server.Options{
 		Pinger:            pool,
 		CORSOrigins:       cfg.CORSOrigins,
 		TrustProxyHeaders: cfg.TrustProxyHeaders,
+		Meter:             meter,
 		Modules:           modules,
 	})
 	if err != nil {

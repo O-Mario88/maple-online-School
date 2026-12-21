@@ -68,7 +68,7 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     order: 2,
   },
 
-  // ---- Users & Growth (4 planned destinations) -------------------------------
+  // ---- Users & Growth -------------------------------
   {
     id: 'users-management',
     label: 'User Management',
@@ -105,10 +105,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     href: '/command/regions',
     parent: 'users-growth',
     icon: 'globe',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 4,
-    unavailableReason: 'Dedicated Regional analytics view is scheduled for a future release.',
   },
 
   // ---- Institutions ----------------------------------------------------------

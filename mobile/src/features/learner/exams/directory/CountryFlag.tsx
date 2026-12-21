@@ -1,4 +1,4 @@
-/** A country's flag, drawn large beside its exam centres (School Connect mockup 02). */
+/** A country's flag: large beside its exam centres (School Connect mockup 02), small in Maple Command's Regions. */
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
@@ -59,14 +59,71 @@ function Tanzania() {
   );
 }
 
-const FLAGS: Readonly<Record<string, () => React.JSX.Element>> = { Uganda, Kenya, Tanzania };
+function Nigeria() {
+  return (
+    <>
+      <Rect width={W} height={H} fill={Maple.white} />
+      <Rect width={30} height={H} fill={P.flagNgGreen} />
+      <Rect x={60} width={30} height={H} fill={P.flagNgGreen} />
+    </>
+  );
+}
 
-export function CountryFlag({ country }: { country: string }) {
+function Rwanda() {
+  return (
+    <>
+      <Rect width={W} height={30} fill={P.flagRwBlue} />
+      <Rect y={30} width={W} height={15} fill={P.flagRwYellow} />
+      <Rect y={45} width={W} height={15} fill={P.flagRwGreen} />
+      <Circle cx={74} cy={15} r={6} fill={P.flagRwYellow} />
+    </>
+  );
+}
+
+function Ghana() {
+  return (
+    <>
+      <Rect width={W} height={20} fill={P.flagGhRed} />
+      <Rect y={20} width={W} height={20} fill={P.flagGhYellow} />
+      <Rect y={40} width={W} height={20} fill={P.flagGhGreen} />
+      <Path d="M45 20 L47.4 27 L54.5 27 L48.8 31.3 L51 38.2 L45 34 L39 38.2 L41.2 31.3 L35.5 27 L42.6 27 Z" fill={P.flagGhBlack} />
+    </>
+  );
+}
+
+function SouthAfrica() {
+  return (
+    <>
+      <Rect width={W} height={30} fill={P.flagZaRed} />
+      <Rect y={30} width={W} height={30} fill={P.flagZaBlue} />
+      {/* The green Y, edged in white above and below and in gold beside the black. */}
+      <Path d={`M0 0 L45 30 L0 ${H} M45 30 H${W}`} stroke={Maple.white} strokeWidth={20} fill="none" />
+      <Path d={`M0 0 L45 30 L0 ${H} Z`} fill={P.flagZaBlack} stroke={P.flagZaYellow} strokeWidth={20} />
+      <Path d={`M0 0 L45 30 L0 ${H} M45 30 H${W}`} stroke={P.flagZaGreen} strokeWidth={12} fill="none" />
+    </>
+  );
+}
+
+function UnitedKingdom() {
+  return (
+    <>
+      <Rect width={W} height={H} fill={P.flagGbBlue} />
+      <Path d={`M0 0 L${W} ${H} M${W} 0 L0 ${H}`} stroke={Maple.white} strokeWidth={12} />
+      <Path d={`M0 0 L${W} ${H} M${W} 0 L0 ${H}`} stroke={P.flagGbRed} strokeWidth={4} />
+      <Path d={`M45 0 V${H} M0 30 H${W}`} stroke={Maple.white} strokeWidth={20} />
+      <Path d={`M45 0 V${H} M0 30 H${W}`} stroke={P.flagGbRed} strokeWidth={12} />
+    </>
+  );
+}
+
+const FLAGS: Readonly<Record<string, () => React.JSX.Element>> = { Uganda, Kenya, Tanzania, Nigeria, Rwanda, Ghana, 'South Africa': SouthAfrica, 'United Kingdom': UnitedKingdom };
+
+export function CountryFlag({ country, small = false }: { country: string; small?: boolean }) {
   const Flag = FLAGS[country];
   if (!Flag)
     return (
       <View style={s.none}>
-        <Icon name="globe" size={32} color={Maple.blue} />
+        <Icon name="globe" size={small ? 12 : 32} color={Maple.blue} />
       </View>
     );
   return (

@@ -2092,6 +2092,32 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/regions/:
+    get:
+      summary: "Maple Command: how Maple is doing in each country"
+      description: >-
+        Joining, growth and new schools are of the period up to now; the rest is as it stands. The rates come from the analytics service and are null while it can't be reached.
+      parameters:
+        - { name: window, in: query, schema: { type: string, enum: [7d, 30d, 90d, term] } }
+      responses:
+        "200": { description: The countries, server regions, launches and demand, content: { application/json: { schema: { $ref: "#/components/schemas/CommandRegions" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/regions/export/:
+    post:
+      summary: "Maple Command: the regions figures as a CSV with nobody in it"
+      description: Groups of fewer than five people read "<5", and a country with so few leaves out its revenue. The export and its reason go in the audit log first.
+      parameters:
+        - { name: window, in: query, schema: { type: string, enum: [7d, 30d, 90d, term] } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 5, maxLength: 200, description: Why; it is kept in the audit log } } } } }
+      responses:
+        "200": { description: The CSV, content: { text/csv: { schema: { type: string } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/activity/:
     put:
       summary: Say that Maple is open in front of the person, once a minute
@@ -17315,6 +17341,83 @@ components:
         lessons: { $ref: "#/components/schemas/CommandRateFigure" }
         digest_opens: { $ref: "#/components/schemas/CommandRateFigure" }
         replies: { $ref: "#/components/schemas/CommandRateFigure" }
+    CommandRegions:
+      type: object
+      required: [sample, days, through, countries, diaspora, latency_ms, cells, launches, demand, rates]
+      properties:
+        sample: { type: boolean, description: The database holds the sample school }
+        days: { type: integer }
+        through: { type: string, format: date, description: The last full day counted }
+        countries: { type: array, description: Most people first, items: { $ref: "#/components/schemas/CommandCountry" } }
+        diaspora: { type: integer, format: int64, description: Everyone in a country outside Africa }
+        latency_ms: { type: integer, format: int64, nullable: true, description: 'How long the server regions took to answer over the last ten minutes, by how much each was asked' }
+        cells: { type: array, items: { $ref: "#/components/schemas/CommandCell" } }
+        launches: { type: array, items: { $ref: "#/components/schemas/CommandLaunch" } }
+        demand:
+          type: array
+          description: Who asked for a curriculum Maple hasn't opened in the last six months, most first
+          items: { type: object, required: [curriculum, waiting], properties: { curriculum: { type: string }, waiting: { type: integer, format: int64 } } }
+        rates: { allOf: [{ $ref: "#/components/schemas/CommandRegionalRates" }], nullable: true }
+    CommandCountry:
+      type: object
+      required: [code, cell, users, active_learners, teachers, schools, schools_joined, joined, mrr_ugx, mrr_usd, mrr_local, currency, districts]
+      properties:
+        code: { type: string }
+        cell: { type: string, description: 'The server region the country is served from, or "" while none is' }
+        users: { type: integer, format: int64 }
+        active_learners: { type: integer, format: int64, description: Confirmed their address and may sign in }
+        teachers: { type: integer, format: int64, description: Verified by Maple }
+        schools: { type: integer, format: int64 }
+        schools_joined: { type: integer, format: int64, description: Joined in the period }
+        joined: { type: integer, format: int64, description: People who joined in the period }
+        mrr_ugx: { type: integer, format: int64, description: Monthly subscriptions in shillings of Uganda }
+        mrr_usd: { type: integer, format: int64, nullable: true }
+        mrr_local: { type: integer, format: int64, nullable: true, description: In currency; null without a rate for it }
+        currency: { type: string }
+        districts:
+          type: array
+          description: Where its schools' people are, most first
+          items: { type: object, required: [name, users, schools], properties: { name: { type: string }, users: { type: integer, format: int64 }, schools: { type: integer, format: int64 } } }
+    CommandCell:
+      type: object
+      required: [cell, status, latency_ms, failed_pct, heard_at, countries, laws]
+      properties:
+        cell: { type: string, enum: [ea, wa, za, eu] }
+        status: { type: string, enum: [healthy, degraded, unavailable], description: 'Judged on its last ten minutes: degraded is slow or failing, unavailable is unheard of' }
+        latency_ms: { type: integer, format: int64, nullable: true }
+        failed_pct: { type: number, nullable: true }
+        heard_at: { type: string, description: 'The last minute it reported, "" when it never has' }
+        countries: { type: array, items: { type: string } }
+        laws: { type: array, description: The data-protection laws of the people it serves, items: { type: string } }
+    CommandLaunch:
+      type: object
+      required: [country, stage, waiting, curriculum, board, payments, rails, tax, routing]
+      properties:
+        country: { type: string }
+        stage: { type: string, enum: [live, pilot, waitlist] }
+        waiting: { type: integer, format: int64 }
+        curriculum: { type: string }
+        board: { type: string, description: 'The examining body Maple prepares learners for there, or ""' }
+        payments: { type: boolean, description: One of its ways to pay is connected now }
+        rails: { type: array, items: { type: string } }
+        tax: { type: string, enum: [local, non_local, ""] }
+        routing: { type: boolean, description: Its server region answers }
+    CommandRegionalRates:
+      type: object
+      required: [countries, fastest]
+      properties:
+        countries:
+          type: array
+          items:
+            type: object
+            required: [code, growth, conversion, kept, arpu_ugx]
+            properties:
+              code: { type: string }
+              growth: { type: number, nullable: true, description: 'New people against the period before, as a percentage' }
+              conversion: { type: number, nullable: true, description: 'Of those whose free month has ended, the percentage who paid' }
+              kept: { type: number, nullable: true, description: The percentage still coming 30 days after joining }
+              arpu_ugx: { type: integer, format: int64, nullable: true }
+        fastest: { type: object, nullable: true, required: [code, growth], properties: { code: { type: string }, growth: { type: number } } }
     CommandRetention:
       type: object
       required: [sample, days, through, began, new, returned, lost, net, rates, countries]

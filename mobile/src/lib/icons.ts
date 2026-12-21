@@ -200,6 +200,8 @@ export const ICON_NAMES = [
   'setSquare',
   'playLine',
   'copy',
+  'wifi',
+  'rise',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

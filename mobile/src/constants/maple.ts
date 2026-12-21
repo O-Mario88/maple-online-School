@@ -131,6 +131,20 @@ export const Growth = {
   terms: ['#21ADA5', '#44B5AC', '#0B9B92', '#077771'],
   avatars: ['#D4F3E7', '#DDE3F8', '#D6EDFD', '#FDEBBF', '#DDF3E9', '#C9E8FE', '#B9E2FA', '#FCE4D4'],
   avatarsPhone: ['#E1ECFC', '#CEEFE8'],
+  /** Regions' map, its marks and the health of Maple's servers. */
+  land: '#D3DAE5',
+  market: '#D4E9E6',
+  marketFar: '#A6E5D4',
+  people: '#14AC88',
+  bands: ['#8EDECB', '#7BD9C3', '#6AD3B8', '#14AC88'],
+  picked: '#2F6BD8',
+  note: '#132642',
+  tile: '#D9F9F0',
+  tileIcon: '#0F8F74',
+  rise: '#0B8261',
+  demand: '#17AA8C',
+  head: '#EAEEF4',
+  slow: '#C27D33',
 } as const;
 
 /**

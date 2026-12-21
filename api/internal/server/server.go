@@ -29,7 +29,9 @@ type Options struct {
 	Pinger            Pinger
 	CORSOrigins       []string
 	TrustProxyHeaders bool
-	Modules           []func(chi.Router)
+	// Meter times every request for the cell this server is in; nil where it belongs to none.
+	Meter   func(http.Handler) http.Handler
+	Modules []func(chi.Router)
 }
 
 // NewRouter builds the service's HTTP handler.
@@ -38,6 +40,9 @@ func NewRouter(opts Options) (http.Handler, error) {
 	r.Use(middleware.RequestID)
 	if opts.TrustProxyHeaders {
 		r.Use(middleware.RealIP)
+	}
+	if opts.Meter != nil {
+		r.Use(opts.Meter)
 	}
 	r.Use(middleware.Logger, middleware.Recoverer, middleware.Timeout(requestTimeout))
 	r.Use(cors.Handler(cors.Options{
