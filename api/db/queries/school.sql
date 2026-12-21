@@ -146,3 +146,18 @@ WHERE (r.institution_id = ANY(sqlc.arg(staff_schools)::bigint[]) OR r.student_id
         WHERE e.enrolled_class_id = sqlc.narg(class_id)::bigint AND e.student_id = r.student_id))
 ORDER BY r.record_date DESC, u.full_name
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
+
+-- name: PauseClassPlaces :exec
+-- A learner who isn't an active member of the school waits outside its classes; a class they had already left stays left.
+UPDATE classes_classenrollment e SET status = 'paused'
+FROM classes_class c
+WHERE c.id = e.enrolled_class_id AND c.institution_id = sqlc.arg(school_id) AND e.student_id = sqlc.arg(student_id) AND e.status = 'active'
+  AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                  WHERE m.user_id = e.student_id AND m.institution_id = c.institution_id AND m.role = 'student' AND m.status = 'active');
+
+-- name: ResumeClassPlaces :exec
+UPDATE classes_classenrollment e SET status = 'active'
+FROM classes_class c
+WHERE c.id = e.enrolled_class_id AND c.institution_id = sqlc.arg(school_id) AND e.student_id = sqlc.arg(student_id) AND e.status = 'paused'
+  AND EXISTS (SELECT 1 FROM institutions_institutionmembership m
+              WHERE m.user_id = e.student_id AND m.institution_id = c.institution_id AND m.role = 'student' AND m.status = 'active');

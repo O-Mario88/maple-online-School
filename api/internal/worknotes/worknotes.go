@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	markKind       = "grade"
+	markKind = "grade"
 	// The learner's account follows: a parent of several children lands on the child the note is about.
 	parentWorkLink = "/family/academics?tab=assignments&learner="
 	parentMarkLink = "/family/academics?tab=grades&learner="

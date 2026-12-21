@@ -609,6 +609,11 @@ func run() error {
 		return fmt.Errorf("the chart's balances: %w", err)
 	}
 	fmt.Printf("Stored %d admissions inquiries with their families' consent, the campaigns and the term's figures brought forward.\n", inquiries)
+	joined, err := joinClassSchools(ctx, pool)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Made %d learners members of the school whose classes they are in.\n", joined)
 	feeFigures, err := seedFeesFigures(ctx, pool, exported, time.Now())
 	if err != nil {
 		return fmt.Errorf("fees and finance: %w", err)
@@ -779,6 +784,9 @@ func run() error {
 	}
 	fmt.Printf("Stored User Management's people, %d made-up accounts, %d sign-up visits, its flags and free months, and Engagement's %d days of use.\n",
 		growth.accounts, growth.visits, growth.days)
+	if err := checkClassMembers(ctx, pool); err != nil {
+		return err
+	}
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
