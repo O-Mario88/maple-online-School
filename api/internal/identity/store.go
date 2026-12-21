@@ -13,7 +13,8 @@ import (
 )
 
 // PostgresStore implements UserReader, ProfileReader and Revoker on Postgres.
-// It reads the Django-owned account tables and writes only identity_revoked_tokens.
+// It reads the account tables and writes only identity_revoked_tokens and
+// identity_sessions.
 type PostgresStore struct {
 	q *dbgen.Queries
 }
@@ -87,7 +88,16 @@ func toUser(row dbgen.UserByIDRow, err error) (User, error) {
 		IsActive:       row.IsActive,
 		EmailVerified:  row.EmailVerified,
 		GuardianStatus: row.GuardianStatus,
+		TokensFrom:     timePtr(row.TokensFrom),
 	}, nil
+}
+
+// timePtr is a nullable moment as a pointer: nil when it is NULL.
+func timePtr(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	return &t.Time
 }
 
 // textPtr is a nullable text column as a pointer: nil when it is NULL.

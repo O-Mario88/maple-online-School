@@ -99,6 +99,28 @@ export const Categorical = {
   navy: '#101E45',
 } as const;
 
+/** Users & Growth's charts and marks (Edwin's references, 21 Dec 2026): teal bars, amber where people are lost, soft tints. */
+export const Growth = {
+  teal: '#1AADA9',
+  tealLight: '#3AC5BB',
+  tealDeep: '#147987',
+  tealEnd: '#0FB4A2',
+  tealText: '#0C7F73',
+  amber: '#F7C452',
+  amberBar: '#E9A133',
+  amberFill: '#FBCF67',
+  amberSoft: '#FBF1DC',
+  amberTint: '#FFEFCB',
+  amberText: '#8A5206',
+  mint: '#DCF7EC',
+  mintText: '#0B6B4B',
+  mintDot: '#0A7C57',
+  chip: '#E4EAF2',
+  track: '#EDF2F6',
+  avatars: ['#D4F3E7', '#DDE3F8', '#D6EDFD', '#FDEBBF', '#DDF3E9', '#C9E8FE', '#B9E2FA', '#FCE4D4'],
+  avatarsPhone: ['#E1ECFC', '#CEEFE8'],
+} as const;
+
 /**
  * The book reader's own colours: the three highlight colours a learner picks (see-through, so the words
  * show through) with a solid swatch for each, a search hit, a selection, and the three reading

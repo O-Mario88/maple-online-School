@@ -158,6 +158,24 @@ func (q *Queries) EmailTaken(ctx context.Context, email string) (bool, error) {
 	return exists, err
 }
 
+const journeyMadeAccount = `-- name: JourneyMadeAccount :exec
+UPDATE signup_journeys
+SET user_id = $1, role = $2, started_at = COALESCE(started_at, now()), step = 'email_verification', step_at = now()
+WHERE id = $3::uuid AND user_id IS NULL AND completed_at IS NULL
+`
+
+type JourneyMadeAccountParams struct {
+	UserID pgtype.Int8
+	Role   string
+	ID     pgtype.UUID
+}
+
+// The visit that led to this account: it now waits for the address to be confirmed.
+func (q *Queries) JourneyMadeAccount(ctx context.Context, arg JourneyMadeAccountParams) error {
+	_, err := q.db.Exec(ctx, journeyMadeAccount, arg.UserID, arg.Role, arg.ID)
+	return err
+}
+
 const linkParent = `-- name: LinkParent :exec
 INSERT INTO parent_portal_parentstudentlink (relationship_type, consent_status, linked_at, parent_profile_id, student_profile_id)
 VALUES ($1, $2, now(), $3, $4)

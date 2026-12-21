@@ -51,6 +51,15 @@ func (q *Queries) ApprovedChildren(ctx context.Context, userID int64) ([]Approve
 	return items, nil
 }
 
+const endSession = `-- name: EndSession :exec
+UPDATE identity_sessions SET ended_at = now() WHERE refresh_id = $1 AND ended_at IS NULL
+`
+
+func (q *Queries) EndSession(ctx context.Context, refreshID string) error {
+	_, err := q.db.Exec(ctx, endSession, refreshID)
+	return err
+}
+
 const memberships = `-- name: Memberships :many
 SELECT m.institution_id, i.name AS institution_name, m.role, m.status
 FROM institutions_institutionmembership m
@@ -91,6 +100,75 @@ func (q *Queries) Memberships(ctx context.Context, userID int64) ([]MembershipsR
 	return items, nil
 }
 
+const moveSession = `-- name: MoveSession :execrows
+UPDATE identity_sessions
+SET refresh_id = $1, expires_at = $2, seen_at = now(),
+    device = CASE WHEN $3::text = '' THEN device ELSE $3 END
+WHERE refresh_id = $4 AND user_id = $5 AND ended_at IS NULL
+`
+
+type MoveSessionParams struct {
+	RefreshID  string
+	ExpiresAt  pgtype.Timestamptz
+	Device     string
+	PreviousID string
+	UserID     int64
+}
+
+func (q *Queries) MoveSession(ctx context.Context, arg MoveSessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveSession,
+		arg.RefreshID,
+		arg.ExpiresAt,
+		arg.Device,
+		arg.PreviousID,
+		arg.UserID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const openSession = `-- name: OpenSession :exec
+INSERT INTO identity_sessions (user_id, refresh_id, expires_at, device)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (refresh_id) DO NOTHING
+`
+
+type OpenSessionParams struct {
+	UserID    int64
+	RefreshID string
+	ExpiresAt pgtype.Timestamptz
+	Device    string
+}
+
+// A device signed in: kept under its refresh token's id, which moves on each time the token is renewed.
+func (q *Queries) OpenSession(ctx context.Context, arg OpenSessionParams) error {
+	_, err := q.db.Exec(ctx, openSession,
+		arg.UserID,
+		arg.RefreshID,
+		arg.ExpiresAt,
+		arg.Device,
+	)
+	return err
+}
+
+const recordSignIn = `-- name: RecordSignIn :exec
+WITH person AS (UPDATE accounts_user u SET last_login = now() WHERE u.id = $2 RETURNING u.id AS signed_in)
+INSERT INTO account_events (user_id, action, detail) SELECT signed_in, 'Signed in', $1::text FROM person
+`
+
+type RecordSignInParams struct {
+	Device string
+	UserID int64
+}
+
+// A new sign-in, however it was made: the person's last one, and a line in their account's history.
+func (q *Queries) RecordSignIn(ctx context.Context, arg RecordSignInParams) error {
+	_, err := q.db.Exec(ctx, recordSignIn, arg.Device, arg.UserID)
+	return err
+}
+
 const revokeToken = `-- name: RevokeToken :execrows
 INSERT INTO identity_revoked_tokens (token_id, user_id, expires_at)
 VALUES ($1, $2, $3)
@@ -112,7 +190,7 @@ func (q *Queries) RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64
 }
 
 const userByEmail = `-- name: UserByEmail :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key, tokens_from
 FROM accounts_user
 WHERE lower(email) = lower($1)
 LIMIT 1
@@ -129,6 +207,7 @@ type UserByEmailRow struct {
 	EmailVerified  bool
 	GuardianStatus string
 	PhotoKey       pgtype.Text
+	TokensFrom     pgtype.Timestamptz
 }
 
 // Match case-insensitively so "Student.A@..." and "student.a@..." are the same login.
@@ -146,12 +225,13 @@ func (q *Queries) UserByEmail(ctx context.Context, email string) (UserByEmailRow
 		&i.EmailVerified,
 		&i.GuardianStatus,
 		&i.PhotoKey,
+		&i.TokensFrom,
 	)
 	return i, err
 }
 
 const userByID = `-- name: UserByID :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key, tokens_from
 FROM accounts_user
 WHERE id = $1
 `
@@ -167,6 +247,7 @@ type UserByIDRow struct {
 	EmailVerified  bool
 	GuardianStatus string
 	PhotoKey       pgtype.Text
+	TokensFrom     pgtype.Timestamptz
 }
 
 func (q *Queries) UserByID(ctx context.Context, id int64) (UserByIDRow, error) {
@@ -183,6 +264,7 @@ func (q *Queries) UserByID(ctx context.Context, id int64) (UserByIDRow, error) {
 		&i.EmailVerified,
 		&i.GuardianStatus,
 		&i.PhotoKey,
+		&i.TokensFrom,
 	)
 	return i, err
 }

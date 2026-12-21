@@ -26,7 +26,8 @@ LEFT JOIN learner_preferences p ON p.account_id = u.id
 WHERE u.id = $1;
 
 -- name: SaveAccountName :exec
-UPDATE accounts_user SET full_name = $2 WHERE id = $1;
+WITH changed AS (UPDATE accounts_user u SET full_name = $2 WHERE u.id = $1 AND u.full_name <> $2 RETURNING u.id AS person)
+INSERT INTO account_events (user_id, action) SELECT person, 'Changed profile details' FROM changed;
 
 -- name: SaveLearnerPreferences :exec
 INSERT INTO learner_preferences (account_id, daily_goal_minutes, study_time) VALUES ($1, $2, $3)

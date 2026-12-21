@@ -52,6 +52,7 @@ import CircleHelpGlyph from 'lucide-react-native/icons/circle-question-mark';
 import CirclePlayGlyph from 'lucide-react-native/icons/circle-play';
 import CircleUserGlyph from 'lucide-react-native/icons/circle-user';
 import ClipboardListGlyph from 'lucide-react-native/icons/clipboard-list';
+import CopyGlyph from 'lucide-react-native/icons/copy';
 import ClockGlyph from 'lucide-react-native/icons/clock';
 import CloudCheckGlyph from 'lucide-react-native/icons/cloud-check';
 import CloudUploadGlyph from 'lucide-react-native/icons/cloud-upload';
@@ -211,6 +212,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   person: { glyph: CircleUserGlyph },
   calendar: { glyph: CalendarGlyph },
   clipboard: { glyph: ClipboardListGlyph },
+  copy: { glyph: CopyGlyph },
   check: { glyph: CircleCheckGlyph },
   alert: { glyph: TriangleAlertGlyph },
   info: { glyph: InfoGlyph },

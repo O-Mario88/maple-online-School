@@ -459,7 +459,7 @@ export function portalTabsFor(portal: string, path: string, parentKind?: ParentK
  * The white phone tab bar of the parent, school-admin and Command references, fitted to the phone: the designed tabs
  * where they fit, fewer on a small phone and more of the menu's pages on a wide one (phoneTabSlots).
  */
-export function PortalTabBar({ tabs, menu }: { tabs: readonly PortalTab[]; menu: Portal }) {
+export function PortalTabBar({ tabs, menu, navy = false }: { tabs: readonly PortalTab[]; menu: Portal; navy?: boolean }) {
   const path = usePathname();
   const { width } = useWindowDimensions();
   const pages = useOptionalPortalMenu(menu);
@@ -468,14 +468,14 @@ export function PortalTabBar({ tabs, menu }: { tabs: readonly PortalTab[]; menu:
     [tabs, width, pages],
   );
   return (
-    <FloatingTabBar canvas={CANVAS}>
+    <FloatingTabBar canvas={CANVAS} navy={navy}>
       {fitted.map((t) => {
         const on = t.href === path;
-        const color = on ? BLUE : BODY;
+        const color = navy ? WHITE : on ? BLUE : BODY;
         return (
           <Pressable key={t.href} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.badge} ${t.label} unread` : t.label}>
             <View>
-              <Icon name={t.icon} size={26} color={color} />
+              <Icon name={t.icon} size={navy ? 20 : 26} color={color} />
               {t.badge ? (
                 // The tab's name already says how many are unread (badge first, as drawn), so the number isn't read twice.
                 <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.tabBadgeAt}>

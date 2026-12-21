@@ -202,7 +202,7 @@ func (h *Handler) poll(w http.ResponseWriter, r *http.Request) {
 	case pending:
 		httpx.WriteJSON(w, http.StatusAccepted, map[string]any{"status": "pending"})
 	default:
-		h.writeTokens(w, userID)
+		h.writeTokens(w, r, userID)
 	}
 }
 
@@ -248,7 +248,7 @@ func (h *Handler) badgeSignIn(w http.ResponseWriter, r *http.Request) {
 	case outcome == badgeRefused:
 		refuseBadge(w)
 	default:
-		h.writeTokens(w, learner)
+		h.writeTokens(w, r, learner)
 	}
 }
 
@@ -371,12 +371,13 @@ func (h *Handler) badgeTarget(w http.ResponseWriter, r *http.Request) (int64, in
 	return school, learner, true
 }
 
-func (h *Handler) writeTokens(w http.ResponseWriter, userID int64) {
+func (h *Handler) writeTokens(w http.ResponseWriter, r *http.Request, userID int64) {
 	pair, err := h.tokens.IssuePair(userID)
 	if err != nil {
 		serverError(w, "issue tokens", err)
 		return
 	}
+	identity.Remember(r, identity.NewPostgresStore(h.pool), h.tokens, userID, "", pair)
 	httpx.WriteJSON(w, http.StatusOK, pair)
 }
 

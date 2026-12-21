@@ -3,6 +3,7 @@ import type { Plan, School, Stage } from '@/features/command/logic/institutions'
 
 import type { KpiData } from './shared';
 import { Maple } from '@/constants/maple';
+import { schools as growthSchools } from './users-growth';
 
 export interface SchoolRow extends School {
   n: number;
@@ -34,6 +35,9 @@ const CITIES: readonly [string, string][] = [['Kampala, Uganda', 'UG'], ['Nairob
 const OWNERS = ['Alice K.', 'Peter O.', 'Grace M.', 'Daniel A.', 'Sarah N.', 'Mary N.'];
 const COLORS = [Maple.successText, Maple.blue, Maple.blue, Maple.warning, '#0EA5E9', Maple.error, '#0F766E'];
 
+/** The schools User Management's accounts belong to, by their number in the generated list. */
+const NAMED = new Map(growthSchools.map((x) => [x.pipeline, x]));
+
 /** Fills the list to 1,248 schools in the reference's proportions, so tabs, counts and pages are real. */
 function generated(): readonly SchoolRow[] {
   const plan: readonly [Stage, number][] = [['Active Tenant', 889], ['Onboarding', 51], ['Contract Signed', 12], ['In Negotiation', 126], ['Qualified', 116], ['Registered', 44]];
@@ -42,13 +46,14 @@ function generated(): readonly SchoolRow[] {
   for (const [stage, count] of plan) {
     for (let i = 0; i < count; i++, n++) {
       const [city, flag] = CITIES[n % CITIES.length];
+      const known = NAMED.get(`sc-${n}`);
       const teachers = stage === 'Registered' ? n % 3 : 3 + (n % 12);
       const p: Plan = stage === 'Registered' || stage === 'Qualified' ? '' : n % 19 === 0 ? 'Enterprise' : n % 2 ? 'Standard' : 'Pro Plan';
       out.push({
         n,
         id: `sc-${n}`,
-        name: `${PREFIX[n % PREFIX.length]} ${SUFFIX[(n * 7) % SUFFIX.length]}`,
-        city,
+        name: known?.name ?? `${PREFIX[n % PREFIX.length]} ${SUFFIX[(n * 7) % SUFFIX.length]}`,
+        city: known ? `${known.town}, Uganda` : city,
         flag,
         teachers,
         students: teachers * (35 + (n % 30)),

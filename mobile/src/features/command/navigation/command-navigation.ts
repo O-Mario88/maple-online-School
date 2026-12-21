@@ -75,10 +75,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     href: '/command/growth',
     parent: 'users-growth',
     icon: 'people',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 1,
-    unavailableReason: 'Dedicated User Management view is scheduled for a future release.',
   },
   {
     id: 'users-engagement',

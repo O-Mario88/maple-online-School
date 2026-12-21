@@ -5429,6 +5429,369 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: every account on Maple, eight to a page
+         * @description Addresses are masked. Maple's admins only.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description A name, email, phone, account id or school */
+                    q?: string;
+                    role?: "student" | "teacher" | "parent" | "institution" | "admin";
+                    context?: "school" | "independent";
+                    status?: "active" | "pending" | "flagged" | "suspended" | "deactivated";
+                    country?: string;
+                    plan?: "trial" | "free" | "premium" | "school";
+                    /** @description Joined within this long */
+                    joined?: "7d" | "30d" | "90d" | "365d";
+                    /** @description "recent" (the default) is whoever signed in last */
+                    sort?: "recent" | "name" | "role" | "context" | "status" | "country" | "plan" | "joined";
+                    dir?: "asc" | "desc";
+                    page?: number;
+                    /** @description Rows to a page; 8 when left out */
+                    size?: 5 | 8;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of accounts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandUserPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/users/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: how many accounts there are and how people sign up */
+        get: {
+            parameters: {
+                query?: {
+                    window?: "7d" | "30d" | "90d";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The figures of the window */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandUserSummary"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/users/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: the accounts as filtered, as a CSV with masked addresses
+         * @description The export and its reason go in the audit log first.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description A name, email, phone, account id or school */
+                    q?: string;
+                    role?: "student" | "teacher" | "parent" | "institution" | "admin";
+                    context?: "school" | "independent";
+                    status?: "active" | "pending" | "flagged" | "suspended" | "deactivated";
+                    country?: string;
+                    plan?: "trial" | "free" | "premium" | "school";
+                    /** @description Joined within this long */
+                    joined?: "7d" | "30d" | "90d" | "365d";
+                    /** @description "recent" (the default) is whoever signed in last */
+                    sort?: "recent" | "name" | "role" | "context" | "status" | "country" | "plan" | "joined";
+                    dir?: "asc" | "desc";
+                    /** @description Only these accounts, as "784310,784311", at most 200 */
+                    ids?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Why; it is kept in the audit log */
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/users/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: one account, with what the admin may do to it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandUser"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/users/{id}/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: what happened to an account, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description At most 100 events */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["CommandUserEvent"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/users/{id}/{action}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: act on an account
+         * @description Each action needs a reason, which goes in the audit log. Giving or taking the admin role takes two admins, and an admin can't act on their own account.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    action: components["schemas"]["CommandUserAction"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Why; it is kept in the audit log */
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The account as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandUser"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not possible as the account stands */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signup-journeys/{journey}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say where a visitor is on the way to an account
+         * @description Under a random id the app makes for the visit. Nothing about who or where the visitor is goes with it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    journey: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        source?: "direct" | "school_link" | "referral_code" | "search" | "other";
+                        /** @enum {string} */
+                        role?: "" | "student" | "teacher" | "parent" | "institution";
+                        /** @description They have begun the form */
+                        started?: boolean;
+                        /**
+                         * @description The step they are at
+                         * @enum {string}
+                         */
+                        step?: "" | "class_choice" | "claim_code" | "guardian_consent";
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/school-approvals/": {
         parameters: {
             query?: never;
@@ -47718,6 +48081,163 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        CommandUserAction: "suspend" | "reactivate" | "reset-password" | "sign-out" | "resend-verification" | "verify-email" | "flag" | "review" | "make-admin" | "remove-admin" | "approve-role" | "decline-role";
+        CommandUserRow: {
+            /** Format: int64 */
+            id: number;
+            /** @description The account id as people quote it */
+            ref: string;
+            name: string;
+            /** @description Masked */
+            email: string;
+            /** @enum {string} */
+            role: "student" | "teacher" | "parent" | "institution" | "admin";
+            /** @description Their school, a guardian's child's school, or empty */
+            school: string;
+            /** @enum {string} */
+            status: "active" | "pending" | "flagged" | "suspended" | "deactivated";
+            country: string;
+            /** @enum {string} */
+            plan: "trial" | "free" | "premium" | "school";
+            plan_name: string;
+            /** Format: date */
+            joined: string;
+        };
+        CommandUserPage: {
+            results: components["schemas"]["CommandUserRow"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            page: number;
+            /** Format: int64 */
+            pages: number;
+            countries: string[];
+        };
+        CommandUser: {
+            /** Format: int64 */
+            id: number;
+            /** @description The account id as people quote it */
+            ref: string;
+            name: string;
+            /** @description Masked */
+            email: string;
+            /** @enum {string} */
+            role: "student" | "teacher" | "parent" | "institution" | "admin";
+            /** @description Their school, a guardian's child's school, or empty */
+            school: string;
+            /** @enum {string} */
+            status: "active" | "pending" | "flagged" | "suspended" | "deactivated";
+            country: string;
+            /** @enum {string} */
+            plan: "trial" | "free" | "premium" | "school";
+            plan_name: string;
+            /** Format: date */
+            joined: string;
+            /** @description Masked */
+            phone: string;
+            photo_url: string | null;
+            email_verified: boolean;
+            teacher_checked: boolean;
+            guardian_status: string;
+            mfa: boolean;
+            /** @description They can sign in with a school's QR badge and PIN */
+            qr_badge: boolean;
+            /** Format: date-time */
+            last_sign_in: string | null;
+            devices: string[];
+            suspend_reason: string;
+            flag_reason: string;
+            schools: components["schemas"]["CommandUserSchool"][];
+            family: components["schemas"]["CommandUserRelative"][];
+            billing: components["schemas"]["CommandUserBilling"];
+            events: components["schemas"]["CommandUserEvent"][];
+            /** @description References of the requests still open */
+            data_requests: string[];
+            admin_request: components["schemas"]["CommandUserRoleRequest"] | null;
+            actions: components["schemas"]["CommandUserAction"][];
+        };
+        CommandUserSchool: {
+            /** Format: int64 */
+            school_id: number;
+            name: string;
+            role: string;
+            town: string;
+            country: string;
+            status: string;
+            primary: boolean;
+        };
+        CommandUserRelative: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @enum {string} */
+            kind: "child" | "guardian";
+            consent: string;
+        };
+        CommandUserBilling: {
+            plan: string;
+            name: string;
+            billing: string;
+            /** Format: date */
+            until: string | null;
+            /** Format: date */
+            trial_ends: string | null;
+        };
+        CommandUserEvent: {
+            /** Format: date-time */
+            at: string;
+            action: string;
+            detail: string;
+        };
+        CommandUserRoleRequest: {
+            /** Format: int64 */
+            id: number;
+            make_admin: boolean;
+            reason: string;
+            by: string;
+            /** Format: date-time */
+            at: string;
+            mine: boolean;
+        };
+        CommandUserSummary: {
+            /** @description The database holds the sample school */
+            sample: boolean;
+            days: number;
+            /** Format: int64 */
+            registered: number;
+            roles: components["schemas"]["CommandRoleCount"][];
+            signups: components["schemas"]["CommandGrowthFigure"];
+            verified: components["schemas"]["CommandGrowthFigure"];
+            paid: components["schemas"]["CommandGrowthFigure"];
+            flagged: components["schemas"]["CommandGrowthFigure"];
+            funnel: {
+                /** @enum {string} */
+                key: "visited" | "started" | "completed" | "activated";
+                /** Format: int64 */
+                count: number;
+                pct: number;
+                roles: components["schemas"]["CommandRoleCount"][];
+            }[];
+            stops: components["schemas"]["CommandGrowthShare"][];
+            channels: components["schemas"]["CommandGrowthShare"][];
+        };
+        CommandRoleCount: {
+            role: string;
+            /** Format: int64 */
+            count: number;
+        };
+        CommandGrowthFigure: {
+            value: number;
+            /** @description From the window before: percent for a count, points for a rate */
+            change: number | null;
+        };
+        CommandGrowthShare: {
+            key: string;
+            /** Format: int64 */
+            count: number;
+            pct: number;
+        };
         SchoolTaxProfile: {
             /** @enum {string} */
             legal_form: "COMPANY" | "SOLE_PROPRIETOR" | "EXEMPT_ORGANISATION";
@@ -56651,6 +57171,8 @@ export interface components {
              * @description YYYY-MM-DD. Required for a student; a student under 18 is refused (403 under_18_invite_required) and joins through their school or a parent. Teachers and schools start unverified until Maple verifies them.
              */
             date_of_birth?: string;
+            /** @description The visit this account came from (PUT /api/v1/signup-journeys/{journey}/) */
+            journey?: string;
         };
         SignUpResult: {
             /** Format: int64 */

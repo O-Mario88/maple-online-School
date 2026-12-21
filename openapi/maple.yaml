@@ -1915,6 +1915,120 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/users/:
+    get:
+      summary: "Maple Command: every account on Maple, eight to a page"
+      description: Addresses are masked. Maple's admins only.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: 'A name, email, phone, account id or school' }
+        - { name: role, in: query, schema: { type: string, enum: [student, teacher, parent, institution, admin] } }
+        - { name: context, in: query, schema: { type: string, enum: [school, independent] } }
+        - { name: status, in: query, schema: { type: string, enum: [active, pending, flagged, suspended, deactivated] } }
+        - { name: country, in: query, schema: { type: string, maxLength: 10 } }
+        - { name: plan, in: query, schema: { type: string, enum: [trial, free, premium, school] } }
+        - { name: joined, in: query, schema: { type: string, enum: [7d, 30d, 90d, 365d] }, description: 'Joined within this long' }
+        - { name: sort, in: query, schema: { type: string, enum: [recent, name, role, context, status, country, plan, joined] }, description: '"recent" (the default) is whoever signed in last' }
+        - { name: dir, in: query, schema: { type: string, enum: [asc, desc] } }
+        - { name: page, in: query, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: size, in: query, schema: { type: integer, enum: [5, 8] }, description: Rows to a page; 8 when left out }
+      responses:
+        "200": { description: One page of accounts, content: { application/json: { schema: { $ref: "#/components/schemas/CommandUserPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/users/summary/:
+    get:
+      summary: "Maple Command: how many accounts there are and how people sign up"
+      parameters:
+        - { name: window, in: query, schema: { type: string, enum: [7d, 30d, 90d] } }
+      responses:
+        "200": { description: The figures of the window, each with its change from the one before, content: { application/json: { schema: { $ref: "#/components/schemas/CommandUserSummary" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/users/export/:
+    post:
+      summary: "Maple Command: the accounts as filtered, as a CSV with masked addresses"
+      description: The export and its reason go in the audit log first.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: 'A name, email, phone, account id or school' }
+        - { name: role, in: query, schema: { type: string, enum: [student, teacher, parent, institution, admin] } }
+        - { name: context, in: query, schema: { type: string, enum: [school, independent] } }
+        - { name: status, in: query, schema: { type: string, enum: [active, pending, flagged, suspended, deactivated] } }
+        - { name: country, in: query, schema: { type: string, maxLength: 10 } }
+        - { name: plan, in: query, schema: { type: string, enum: [trial, free, premium, school] } }
+        - { name: joined, in: query, schema: { type: string, enum: [7d, 30d, 90d, 365d] }, description: 'Joined within this long' }
+        - { name: sort, in: query, schema: { type: string, enum: [recent, name, role, context, status, country, plan, joined] }, description: '"recent" (the default) is whoever signed in last' }
+        - { name: dir, in: query, schema: { type: string, enum: [asc, desc] } }
+        - { name: ids, in: query, schema: { type: string }, description: 'Only these accounts, as "784310,784311", at most 200' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 5, maxLength: 200, description: Why; it is kept in the audit log } } } } }
+      responses:
+        "200": { description: The CSV, content: { text/csv: { schema: { type: string } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/users/{id}/:
+    get:
+      summary: "Maple Command: one account, with what the admin may do to it"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The account, content: { application/json: { schema: { $ref: "#/components/schemas/CommandUser" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/users/{id}/events/:
+    get:
+      summary: "Maple Command: what happened to an account, newest first"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: At most 100 events, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/CommandUserEvent" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/users/{id}/{action}/:
+    post:
+      summary: "Maple Command: act on an account"
+      description: >-
+        Each action needs a reason, which goes in the audit log. Giving or taking the admin role takes two admins, and an
+        admin can't act on their own account.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: action, in: path, required: true, schema: { $ref: "#/components/schemas/CommandUserAction" } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 5, maxLength: 200, description: Why; it is kept in the audit log } } } } }
+      responses:
+        "200": { description: The account as it now stands, content: { application/json: { schema: { $ref: "#/components/schemas/CommandUser" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Not possible as the account stands" }
+  /api/v1/signup-journeys/{journey}/:
+    put:
+      summary: Say where a visitor is on the way to an account
+      description: Under a random id the app makes for the visit. Nothing about who or where the visitor is goes with it.
+      security: []
+      parameters:
+        - { name: journey, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source: { type: string, enum: [direct, school_link, referral_code, search, other] }
+                role: { type: string, enum: ["", student, teacher, parent, institution] }
+                started: { type: boolean, description: They have begun the form }
+                step: { type: string, enum: ["", class_choice, claim_code, guardian_consent], description: The step they are at }
+      responses:
+        "204": { description: Kept }
+        "400": { $ref: "#/components/responses/BadRequest" }
   /api/v1/command/school-approvals/:
     get:
       summary: "Maple Command: the yearly results and public profiles schools have sent, waiting for Maple"
@@ -16905,6 +17019,145 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    CommandUserAction:
+      type: string
+      enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, flag, review, make-admin, remove-admin, approve-role, decline-role]
+    CommandUserRow:
+      type: object
+      required: [id, ref, name, email, role, school, status, country, plan, plan_name, joined]
+      properties:
+        id: { type: integer, format: int64 }
+        ref: { type: string, description: The account id as people quote it }
+        name: { type: string }
+        email: { type: string, description: Masked }
+        role: { type: string, enum: [student, teacher, parent, institution, admin] }
+        school: { type: string, description: "Their school, a guardian's child's school, or empty" }
+        status: { type: string, enum: [active, pending, flagged, suspended, deactivated] }
+        country: { type: string }
+        plan: { type: string, enum: [trial, free, premium, school] }
+        plan_name: { type: string }
+        joined: { type: string, format: date }
+    CommandUserPage:
+      type: object
+      required: [results, total, page, pages, countries]
+      properties:
+        results: { type: array, items: { $ref: "#/components/schemas/CommandUserRow" } }
+        total: { type: integer, format: int64 }
+        page: { type: integer, format: int64 }
+        pages: { type: integer, format: int64 }
+        countries: { type: array, items: { type: string } }
+    CommandUser:
+      type: object
+      required: [id, ref, name, email, role, school, status, country, plan, plan_name, joined, phone, photo_url, email_verified, teacher_checked, guardian_status, mfa, qr_badge, last_sign_in, devices, suspend_reason, flag_reason, schools, family, billing, events, data_requests, admin_request, actions]
+      properties:
+        id: { type: integer, format: int64 }
+        ref: { type: string, description: The account id as people quote it }
+        name: { type: string }
+        email: { type: string, description: Masked }
+        role: { type: string, enum: [student, teacher, parent, institution, admin] }
+        school: { type: string, description: "Their school, a guardian's child's school, or empty" }
+        status: { type: string, enum: [active, pending, flagged, suspended, deactivated] }
+        country: { type: string }
+        plan: { type: string, enum: [trial, free, premium, school] }
+        plan_name: { type: string }
+        joined: { type: string, format: date }
+        phone: { type: string, description: Masked }
+        photo_url: { type: string, nullable: true }
+        email_verified: { type: boolean }
+        teacher_checked: { type: boolean }
+        guardian_status: { type: string }
+        mfa: { type: boolean }
+        qr_badge: { type: boolean, description: They can sign in with a school's QR badge and PIN }
+        last_sign_in: { type: string, format: date-time, nullable: true }
+        devices: { type: array, items: { type: string } }
+        suspend_reason: { type: string }
+        flag_reason: { type: string }
+        schools: { type: array, items: { $ref: "#/components/schemas/CommandUserSchool" } }
+        family: { type: array, items: { $ref: "#/components/schemas/CommandUserRelative" } }
+        billing: { $ref: "#/components/schemas/CommandUserBilling" }
+        events: { type: array, items: { $ref: "#/components/schemas/CommandUserEvent" } }
+        data_requests: { type: array, items: { type: string }, description: References of the requests still open }
+        admin_request: { nullable: true, allOf: [{ $ref: "#/components/schemas/CommandUserRoleRequest" }] }
+        actions: { type: array, items: { $ref: "#/components/schemas/CommandUserAction" } }
+    CommandUserSchool:
+      type: object
+      required: [school_id, name, role, town, country, status, primary]
+      properties:
+        school_id: { type: integer, format: int64 }
+        name: { type: string }
+        role: { type: string }
+        town: { type: string }
+        country: { type: string }
+        status: { type: string }
+        primary: { type: boolean }
+    CommandUserRelative:
+      type: object
+      required: [id, name, kind, consent]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        kind: { type: string, enum: [child, guardian] }
+        consent: { type: string }
+    CommandUserBilling:
+      type: object
+      required: [plan, name, billing, until, trial_ends]
+      properties:
+        plan: { type: string }
+        name: { type: string }
+        billing: { type: string }
+        until: { type: string, format: date, nullable: true }
+        trial_ends: { type: string, format: date, nullable: true }
+    CommandUserEvent:
+      type: object
+      required: [at, action, detail]
+      properties:
+        at: { type: string, format: date-time }
+        action: { type: string }
+        detail: { type: string }
+    CommandUserRoleRequest:
+      type: object
+      required: [id, make_admin, reason, by, at, mine]
+      properties:
+        id: { type: integer, format: int64 }
+        make_admin: { type: boolean }
+        reason: { type: string }
+        by: { type: string }
+        at: { type: string, format: date-time }
+        mine: { type: boolean }
+    CommandUserSummary:
+      type: object
+      required: [sample, days, registered, roles, signups, verified, paid, flagged, funnel, stops, channels]
+      properties:
+        sample: { type: boolean, description: The database holds the sample school }
+        days: { type: integer }
+        registered: { type: integer, format: int64 }
+        roles: { type: array, items: { $ref: "#/components/schemas/CommandRoleCount" } }
+        signups: { $ref: "#/components/schemas/CommandGrowthFigure" }
+        verified: { $ref: "#/components/schemas/CommandGrowthFigure" }
+        paid: { $ref: "#/components/schemas/CommandGrowthFigure" }
+        flagged: { $ref: "#/components/schemas/CommandGrowthFigure" }
+        funnel: { type: array, items: { type: object, required: [key, count, pct, roles], properties: { key: { type: string, enum: [visited, started, completed, activated] }, count: { type: integer, format: int64 }, pct: { type: number }, roles: { type: array, items: { $ref: "#/components/schemas/CommandRoleCount" } } } } }
+        stops: { type: array, items: { $ref: "#/components/schemas/CommandGrowthShare" } }
+        channels: { type: array, items: { $ref: "#/components/schemas/CommandGrowthShare" } }
+    CommandRoleCount:
+      type: object
+      required: [role, count]
+      properties:
+        role: { type: string }
+        count: { type: integer, format: int64 }
+    CommandGrowthFigure:
+      type: object
+      required: [value, change]
+      properties:
+        value: { type: number }
+        change: { type: number, nullable: true, description: "From the window before: percent for a count, points for a rate" }
+    CommandGrowthShare:
+      type: object
+      required: [key, count, pct]
+      properties:
+        key: { type: string }
+        count: { type: integer, format: int64 }
+        pct: { type: number }
     SchoolTaxProfile:
       type: object
       required: [legal_form, tin, nssf_employer_code]
@@ -25829,6 +26082,7 @@ components:
           type: string
           format: date
           description: "YYYY-MM-DD. Required for a student; a student under 18 is refused (403 under_18_invite_required) and joins through their school or a parent. Teachers and schools start unverified until Maple verifies them."
+        journey: { type: string, description: "The visit this account came from (PUT /api/v1/signup-journeys/{journey}/)" }
     SignUpResult:
       type: object
       required: [id, email, full_name, role, country_code, email_verified]

@@ -9,6 +9,7 @@ import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
 import { apiRole, newAccountProblem, parseDob, roleFromLink, type SignUpRole } from '@/lib/auth/signup';
+import { useSignupJourney } from '@/lib/auth/signup-journey';
 import type { IconName } from '@/lib/icons';
 import { MOCK_DATA } from '@/lib/mock';
 import type { MockData } from '@/mock';
@@ -75,8 +76,9 @@ function Field({ label, icon, children, phone, half = false }: { label: string; 
 /** The sign-up card: role, details, social sign-up, terms and the trust strip. Desktop sizes are the reference's pixels. */
 export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean }) {
   const p = phone;
-  const linked = useLocalSearchParams<{ role?: string }>().role;
-  const [role, setRole] = useState<SignUpRole>(() => roleFromLink(linked));
+  const link = useLocalSearchParams<{ role?: string; school?: string; ref?: string }>();
+  const [role, setRole] = useState<SignUpRole>(() => roleFromLink(link.role));
+  const [chose, setChose] = useState(false);
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [grade, setGrade] = useState('');
@@ -96,6 +98,8 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   const busy = register.busy;
   const [done, setDone] = useState<{ email: string; pendingVerification: boolean; needsGuardian: boolean } | null>(null);
   const learner = role === 'learner';
+  const started = chose || [first, last, grade, dob, email, password].some(Boolean);
+  const journey = useSignupJourney({ role, started, grade }, link);
 
   async function submit() {
     const today = new Date();
@@ -110,6 +114,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
       country_code: COUNTRY,
       password,
       role: accountRole,
+      journey,
       ...(born && 'iso' in born ? { date_of_birth: born.iso } : {}),
     });
     if (made.status === 'failed') return setProblem(made.error.message);
@@ -153,6 +158,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
               style={[styles.role, p && styles.roleP, { backgroundColor: on ? Maple.blueSoft : r.fill }, on && styles.roleOn]}
               onPress={() => {
                 setRole(r.key);
+                setChose(true);
                 setProblem(null);
               }}
               accessibilityRole="radio"

@@ -79,6 +79,8 @@ type signupInput struct {
 	Password    string `json:"password"`
 	Role        string `json:"role"`
 	DateOfBirth string `json:"date_of_birth"`
+	// Journey is the app's id for the visit (PUT /signup-journeys/{id}/), if it sent one.
+	Journey string `json:"journey"`
 }
 
 // account checks the fields and hashes the password. It returns a message for a 400.
@@ -113,7 +115,7 @@ func (in signupInput) account(role string) (NewAccount, string) {
 	if err != nil {
 		return NewAccount{}, "Something went wrong. Please try again."
 	}
-	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob}, ""
+	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob, Journey: in.Journey}, ""
 }
 
 // adultAge is the age from which a learner may sign up alone (D5).
@@ -358,10 +360,7 @@ func (h *Handler) checkLink(w http.ResponseWriter, r *http.Request, token string
 // ---- email ----------------------------------------------------------------------
 
 func (h *Handler) sendActivation(ctx context.Context, acct Account) {
-	link := fmt.Sprintf("%s/activate?token=%s", h.appURL, h.links.Make(Activate, acct, h.now()))
-	h.send(ctx, Message{To: acct.Email, Subject: "Activate your Maple Online School account", Body: fmt.Sprintf(
-		"Hi %s,\n\nWelcome to Maple Online School. Activate your account by opening this link within 7 days:\n\n%s\n\n"+
-			"If you didn't sign up, ignore this email.\n", acct.FullName, link)})
+	h.send(ctx, activation(acct, h.appURL, h.links, h.now()))
 }
 
 func (h *Handler) sendParentWelcome(ctx context.Context, parent Account, studentName string) {

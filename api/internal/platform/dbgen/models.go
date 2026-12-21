@@ -118,6 +118,39 @@ type AccessSubscriptionEvent struct {
 	At             pgtype.Timestamptz
 }
 
+type AccountDirectory struct {
+	ID         int64
+	FullName   string
+	Email      string
+	Phone      string
+	Role       string
+	Country    string
+	DateJoined pgtype.Timestamptz
+	LastLogin  pgtype.Timestamptz
+	Status     string
+	SchoolID   interface{}
+	Plan       string
+}
+
+type AccountEvent struct {
+	ID     int64
+	UserID int64
+	At     pgtype.Timestamptz
+	Action string
+	Detail string
+}
+
+type AccountFlag struct {
+	ID         int64
+	UserID     int64
+	Reason     string
+	RaisedAt   pgtype.Timestamptz
+	RaisedBy   pgtype.Int8
+	ResolvedAt pgtype.Timestamptz
+	ResolvedBy pgtype.Int8
+	Outcome    string
+}
+
 type AccountSetup struct {
 	AccountID    int64
 	TrackID      int64
@@ -186,6 +219,11 @@ type AccountsUser struct {
 	GuardianStatus  string
 	PhotoKey        pgtype.Text
 	TimeZone        pgtype.Text
+	TokensFrom      pgtype.Timestamptz
+	MfaEnabledAt    pgtype.Timestamptz
+	SuspendedAt     pgtype.Timestamptz
+	SuspendedBy     pgtype.Int8
+	SuspendReason   string
 }
 
 type ActivityAssessment struct {
@@ -224,6 +262,19 @@ type ActivityAttempt struct {
 	StartedAt      pgtype.Timestamptz
 	SavedAt        pgtype.Timestamptz
 	SubmittedAt    pgtype.Timestamptz
+}
+
+type AdminRoleRequest struct {
+	ID          int64
+	UserID      int64
+	MakeAdmin   bool
+	RoleBefore  string
+	Reason      string
+	RequestedBy int64
+	RequestedAt pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+	DecidedAt   pgtype.Timestamptz
+	Approved    pgtype.Bool
 }
 
 type AnalyticsProcessingEvent struct {
@@ -2591,6 +2642,21 @@ type GradingSubjectgradeHistory struct {
 	RecordedAt     pgtype.Timestamptz
 }
 
+type GrowthHistory struct {
+	Measure    string
+	Day        pgtype.Date
+	Role       string
+	Country    string
+	Context    string
+	Source     string
+	Plan       string
+	Platform   string
+	Curriculum string
+	ClassLevel string
+	Item       string
+	Amount     int64
+}
+
 type GuardianConsentRequest struct {
 	ID            int64
 	LearnerID     int64
@@ -2622,6 +2688,17 @@ type IdentityRevokedToken struct {
 	UserID    int64
 	RevokedAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
+}
+
+type IdentitySession struct {
+	ID        int64
+	UserID    int64
+	RefreshID string
+	ExpiresAt pgtype.Timestamptz
+	Device    string
+	CreatedAt pgtype.Timestamptz
+	SeenAt    pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
 }
 
 type InboxNotification struct {
@@ -6866,6 +6943,20 @@ type ShortReaction struct {
 type ShortView struct {
 	ShortID string
 	Views   int64
+}
+
+type SignupJourney struct {
+	ID          pgtype.UUID
+	Source      string
+	Role        string
+	VisitedAt   pgtype.Timestamptz
+	StartedAt   pgtype.Timestamptz
+	CompletedAt pgtype.Timestamptz
+	ActivatedAt pgtype.Timestamptz
+	Step        string
+	StepAt      pgtype.Timestamptz
+	Stops       []string
+	UserID      pgtype.Int8
 }
 
 type SiteAsset struct {

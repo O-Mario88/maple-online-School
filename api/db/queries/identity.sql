@@ -1,12 +1,12 @@
 -- name: UserByEmail :one
 -- Match case-insensitively so "Student.A@..." and "student.a@..." are the same login.
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key, tokens_from
 FROM accounts_user
 WHERE lower(email) = lower(sqlc.arg(email))
 LIMIT 1;
 
 -- name: UserByID :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key, tokens_from
 FROM accounts_user
 WHERE id = $1;
 
@@ -34,3 +34,23 @@ ORDER BY su.full_name;
 INSERT INTO identity_revoked_tokens (token_id, user_id, expires_at)
 VALUES ($1, $2, $3)
 ON CONFLICT (token_id) DO NOTHING;
+
+-- name: OpenSession :exec
+-- A device signed in: kept under its refresh token's id, which moves on each time the token is renewed.
+INSERT INTO identity_sessions (user_id, refresh_id, expires_at, device)
+VALUES (@user_id, @refresh_id, @expires_at, @device)
+ON CONFLICT (refresh_id) DO NOTHING;
+
+-- name: RecordSignIn :exec
+-- A new sign-in, however it was made: the person's last one, and a line in their account's history.
+WITH person AS (UPDATE accounts_user u SET last_login = now() WHERE u.id = @user_id RETURNING u.id AS signed_in)
+INSERT INTO account_events (user_id, action, detail) SELECT signed_in, 'Signed in', @device::text FROM person;
+
+-- name: MoveSession :execrows
+UPDATE identity_sessions
+SET refresh_id = @refresh_id, expires_at = @expires_at, seen_at = now(),
+    device = CASE WHEN @device::text = '' THEN device ELSE @device END
+WHERE refresh_id = @previous_id AND user_id = @user_id AND ended_at IS NULL;
+
+-- name: EndSession :exec
+UPDATE identity_sessions SET ended_at = now() WHERE refresh_id = @refresh_id AND ended_at IS NULL;

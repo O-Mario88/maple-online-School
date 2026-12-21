@@ -107,6 +107,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 	"github.com/O-Mario88/maple-online-School/api/internal/timetable"
 	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
+	"github.com/O-Mario88/maple-online-School/api/internal/usergrowth"
 	"github.com/O-Mario88/maple-online-School/api/internal/videolessons"
 )
 
@@ -157,7 +158,7 @@ func run() error {
 
 	store := identity.NewPostgresStore(pool)
 	tokens := &identity.TokenIssuer{SigningKey: cfg.JWTSigningKey, AccessTTL: cfg.AccessTTL, RefreshTTL: cfg.RefreshTTL}
-	auth := identity.NewHandler(store, store, store, tokens, cfg.RequireVerified).WithSignIn(schoolperm.SignedIn(pool))
+	auth := identity.NewHandler(store, store, store, tokens, cfg.RequireVerified).WithSignIn(schoolperm.SignedIn(pool)).WithSessions(store)
 	// A POST sent with an Idempotency-Key runs once per person and key; repeats get the first answer
 	// (internal/idempotency). Finance and tutoring also check payment and booking keys themselves,
 	// under their own locks. Media uploads are not keyed. Webhooks are outside sign-in, so unguarded.
@@ -245,6 +246,9 @@ func run() error {
 	modules = append(modules, mapleBooks.Mount, credits.Mount)
 	// Maple Command's platform pages outside Finance: the school pipeline, for Maple's admins.
 	modules = append(modules, command.NewHandler(pool, signedIn).Mount)
+	// Command › Users & Growth: the accounts on Maple, how people sign up and what an admin may do to an account.
+	adminLinks := signup.AdminLinks{Store: signup.NewPostgresStore(pool), Links: signup.Signer{Key: cfg.JWTSigningKey}, Mail: mailer(cfg.SMTP), AppURL: cfg.AppURL}
+	modules = append(modules, usergrowth.NewHandler(pool, adminLinks, signedIn).Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)

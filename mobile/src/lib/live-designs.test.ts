@@ -4,6 +4,7 @@ import { PARENT_REF_PATHS } from './portal-frame';
 const COMMAND_DESIGNED = [
   '/command/overview',
   '/command/school-approvals',
+  '/command/growth',
   '/command/ops',
   '/command/alignment',
   '/command/communications',

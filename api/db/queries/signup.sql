@@ -12,6 +12,12 @@ VALUES (sqlc.arg(password), false, lower(sqlc.arg(email)), sqlc.arg(full_name), 
   sqlc.narg(date_of_birth)::date)
 RETURNING id;
 
+-- name: JourneyMadeAccount :exec
+-- The visit that led to this account: it now waits for the address to be confirmed.
+UPDATE signup_journeys
+SET user_id = sqlc.arg(user_id), role = sqlc.arg(role), started_at = COALESCE(started_at, now()), step = 'email_verification', step_at = now()
+WHERE id = sqlc.arg(id)::uuid AND user_id IS NULL AND completed_at IS NULL;
+
 -- name: CreateStudentProfile :one
 INSERT INTO accounts_studentprofile (onboarding_status, user_id) VALUES ('pending', $1) RETURNING id;
 

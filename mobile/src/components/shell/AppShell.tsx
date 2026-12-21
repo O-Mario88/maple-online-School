@@ -14,7 +14,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { buildLayoutFrame, drawsPortalTabs, hidesAppBars, ownFrame as pageFrame } from '@/lib/portal-frame';
+import { buildLayoutFrame, drawsPortalTabs, hidesAppBars, ownFrame as pageFrame, USERS_GROWTH_PATHS } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -91,10 +91,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   // classroom, the host console and a book holding the screen, in any build) and a page that draws its
   // own bars, such as Q&A with Learners.
   const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus || noBars;
-  const phoneTop = !wide && !fullScreen;
+  // Users & Growth's pages draw a navy bar of their own over a navy tab bar.
+  const navyBars = !wide && !locked && !forbidden && USERS_GROWTH_PATHS.includes(path);
+  const phoneTop = !wide && !fullScreen && !navyBars;
   // The phone host console has a dark header: white status bar icons there, the theme's (over the white
   // top bar) everywhere else. Set here from the route so leaving the console always puts them back.
-  const darkHeader = !locked && !wide && design && hostConsole;
+  const darkHeader = navyBars || (!locked && !wide && design && hostConsole);
   // The top bar owns the notch, so the page under it lays out with no top inset of its own.
   const insets = useSafeAreaInsets();
   const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
@@ -167,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!wide && !locked ? <AdBanner /> : null}
             {!wide && !noBars && !pricingPage ? <TrialStrip /> : null}
           </View>
-          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} menu={tabsMenu} /> : <TabBar />}
+          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} menu={tabsMenu} navy={navyBars} /> : <TabBar />}
         </View>
       </FrameRuleContext.Provider>
     </ShellContext.Provider>

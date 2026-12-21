@@ -44,6 +44,9 @@ const TEACHER_REF_PREFIXES: readonly string[] = [
 const FULL_SCREEN_PATHS: readonly string[] = ['/teach/host', '/learn/live-room', PRICING];
 const FULL_SCREEN_PREFIXES: readonly string[] = ['/teach/live-host/', '/learn/library/'];
 
+/** Users & Growth's pages draw their own navy bar over their tabs on phones and tablets (Edwin's references, 21 Dec 2026). */
+export const USERS_GROWTH_PATHS: readonly string[] = ['/command/growth', '/command/engagement', '/command/retention', '/command/regions'];
+
 /** What decides whether a page shows the app's own bars. */
 export interface AppBarsInput {
   path: string;

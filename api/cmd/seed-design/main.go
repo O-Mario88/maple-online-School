@@ -29,7 +29,7 @@ import (
 
 const (
 	defaultDB   = "postgres://localhost/maple_design"
-	seedTimeout = 2 * time.Minute
+	seedTimeout = 5 * time.Minute
 )
 
 func main() {
@@ -762,6 +762,12 @@ func run() error {
 		}
 	}
 	fmt.Println("Brought the storefronts' figures forward, so each adds up to its design's.")
+	// After every page's people, which its counts take in.
+	madeUp, visits, err := seedUsersGrowth(s, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("users and growth: %w", err)
+	}
+	fmt.Printf("Stored User Management's people, %d made-up accounts, %d sign-up visits, its flags and free months.\n", madeUp, visits)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
