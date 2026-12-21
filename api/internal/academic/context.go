@@ -229,6 +229,10 @@ func (h *Handler) Mount(r chi.Router) {
 // LearnerParam names, on GET, the learner whose context a parent's page reads: one of their approved children.
 const LearnerParam = "learner"
 
+// OptionalParam, when "true", says the page works without a context (it only names the timetable from it), so having
+// no curriculum yet is an empty answer, not a refusal.
+const OptionalParam = "optional"
+
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
 	q := dbgen.New(h.pool)
@@ -251,6 +255,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		account = learner
 	}
 	out, err := Resolve(r.Context(), q, account, Requested(r))
+	if errors.Is(err, ErrChooseCurriculum) && r.URL.Query().Get(OptionalParam) == "true" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if err != nil {
 		WriteError(w, err)
 		return

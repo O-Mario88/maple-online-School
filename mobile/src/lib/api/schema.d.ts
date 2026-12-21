@@ -24805,6 +24805,8 @@ export interface paths {
                 query?: {
                     /** @description An approved child's user id, whose context a parent's page reads. */
                     learner?: number;
+                    /** @description The page works without a context, so having no curriculum yet is 204 rather than 409. */
+                    optional?: boolean;
                 };
                 header?: {
                     /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
@@ -24823,6 +24825,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["AcademicContext"];
                     };
+                };
+                /** @description The account has no curriculum yet and the page said it can do without one */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];

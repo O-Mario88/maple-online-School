@@ -9105,7 +9105,13 @@ paths:
           required: false
           description: An approved child's user id, whose context a parent's page reads.
           schema: { type: integer, format: int64 }
+        - name: optional
+          in: query
+          required: false
+          description: The page works without a context, so having no curriculum yet is 204 rather than 409.
+          schema: { type: boolean }
       responses:
+        "204": { description: The account has no curriculum yet and the page said it can do without one }
         "200":
           description: The academic context
           content: { application/json: { schema: { $ref: "#/components/schemas/AcademicContext" } } }

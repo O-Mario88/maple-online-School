@@ -55,6 +55,10 @@ func TestALearnerWithNoCurriculumIsAskedToChooseOne(t *testing.T) {
 	if code != http.StatusConflict || b["code"] != "choose_curriculum" {
 		t.Errorf("no curriculum, so the learner chooses one and sees nothing academic: %d %v", code, b)
 	}
+	// Audit finding F-013: the live classes page works without one, so to it that is an empty answer.
+	if code, b := w.Call(learner, http.MethodGet, "/api/v1/academic-context/?optional=true", nil); code != http.StatusNoContent {
+		t.Errorf("a page that can do without a context isn't refused: %d %v", code, b)
+	}
 	if code, _ := w.Call(0, http.MethodGet, "/api/v1/academic-context/", nil); code != http.StatusUnauthorized {
 		t.Errorf("only a signed-in account has a context: %d", code)
 	}

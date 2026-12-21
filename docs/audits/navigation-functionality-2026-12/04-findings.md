@@ -132,6 +132,9 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-007 · P2 · An accountant's Attendance page loses its weekly live-class summary
 
+> **Fixed 21 Dec 2026.** The register stays for the registrar; the live-class totals show only to the school's leaders, as the
+> API grants them.
+
 - **Role:** accountant (institution + registrar + bursar).
 - **Route:** `/admin/attendance`.
 - **Actual:** the page opens. `GET /api/v1/live-sessions/live-session/attendance-summary/?period=week` returns 403, and that panel is empty while the rest of the page loads.
@@ -213,6 +216,10 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-011 · P2 · An exam officer's every school page calls an endpoint it is refused
 
+> **Fixed 21 Dec 2026.** The dashboard's Curriculum card asks for schemes of work, the library review and learner
+> arrangements only for the headteacher, deputy and DOS. Before, one refusal failed the whole card for an exam officer, who
+> now sees the subjects by class. The API's rule on who reads schemes is unchanged.
+
 - **Role:** exam officer (account role institution).
 - **Actual:** `GET /api/v1/curriculum/schemes/` returns 403 on every hop, from the frame or dashboard, on desktop, tablet and phone. The API grants it to the headteacher, DOS, teachers and class teachers, but not to the exam officer, registrar, librarian or counsellor.
 - **Recommendation:** request it only for roles that hold it. If exam officers should see schemes of work (they plan assessments), widen the API rule, which is Edwin's call.
@@ -237,6 +244,9 @@ Status is "open" for every finding: this audit changes no application code.
 - **Recommendation:** pick one rule and use it on both pages and in the API. Either the Dashboard includes brought-forward figures too, or Fees & Finance labels them "brought forward" next to the live records. The design's figures stay, per the owner's rule.
 
 ## F-013 · P3 · An independent learner's Live Classes page asks for a school context and gets 409
+
+> **Fixed 21 Dec 2026.** The page says it can do without a context (`?optional=true`), so having no curriculum yet is an
+> empty answer (204). Pages that need one still get 409 `choose_curriculum`.
 
 - **Roles:** independent learner, and that learner's parent viewing the same page.
 - **Actual:** `/learn/live` loads, and `GET /api/v1/academic-context/` returns 409 (learner without a school). The page still works.

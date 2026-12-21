@@ -73,15 +73,15 @@ export function useSetReminder() {
 
 /**
  * The learner's curriculum and class from their academic context, which names their timetable; null when they have
- * no curriculum yet (409), so the hub keeps its general title. A parent names the child chosen in the top bar.
+ * no curriculum yet, so the hub keeps its general title. A parent names the child chosen in the top bar.
  */
 export function useMyCurriculum(learner?: number, enabled = true) {
   return useQuery({
     queryKey: ['academic-context', learner ?? 'me'],
     enabled,
     queryFn: async (): Promise<{ name: string; grade: string } | null> => {
-      const { data, response } = await api.GET('/api/v1/academic-context/', { params: { query: learner ? { learner } : {} } });
-      if (response.status === 409 || !data) return null;
+      const { data } = await api.GET('/api/v1/academic-context/', { params: { query: { optional: true, ...(learner ? { learner } : {}) } } });
+      if (!data) return null;
       return { name: data.academic_context.curriculum_name, grade: data.academic_context.grade_code };
     },
   });
