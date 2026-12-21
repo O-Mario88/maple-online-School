@@ -5741,6 +5741,16 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/network/prospectus/{slug}/:
+    parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: >-
+        A listed school's prospectus as a learner reads it: what the school wrote of itself, and what Maple verified.
+        What it hasn't recorded is null or an empty list. Opening it counts one view for the school.
+      responses:
+        "200": { description: The prospectus, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolProspectus" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/network/sponsored/:
     put:
       summary: A Maple administrator places a verified school's sponsored listing for up to a year. It never changes the school's score or place.
@@ -19960,6 +19970,92 @@ components:
         sports: { type: array, items: { type: string }, description: The sports the school lists }
         projects: { type: array, items: { type: string }, description: The titles of the first three projects the school published }
         photo: { type: string, nullable: true }
+    ProspectusCount:
+      type: object
+      nullable: true
+      required: [count, change_pct]
+      properties:
+        count: { type: integer }
+        change_pct: { type: number, nullable: true, description: "Since last year, to one place; null until last year's count is known" }
+    SchoolProspectus:
+      type: object
+      required: [school, slug, name, tagline, town, district, country, stay, levels, cover, crest, learners, teachers, learning_resources, exam_centre, results, projects, sports, sports_photo, clubs, campus, fees, saved]
+      properties:
+        school: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        tagline: { type: string }
+        town: { type: string }
+        district: { type: string }
+        country: { type: string }
+        stay: { type: string }
+        levels: { type: array, items: { type: string } }
+        cover: { type: string, nullable: true }
+        crest: { type: string, nullable: true }
+        learners: { $ref: "#/components/schemas/ProspectusCount" }
+        teachers: { $ref: "#/components/schemas/ProspectusCount" }
+        learning_resources: { type: integer, nullable: true }
+        exam_centre:
+          type: object
+          nullable: true
+          description: Null unless Maple verified the school as an examination centre
+          required: [boards, exams, external, number, venue]
+          properties:
+            boards: { type: array, items: { type: string } }
+            exams: { type: array, items: { type: string } }
+            external: { type: boolean, description: Takes external candidates }
+            number: { type: string }
+            venue:
+              type: object
+              nullable: true
+              description: Its main sitting venue
+              required: [name, hall]
+              properties: { name: { type: string }, hall: { type: string } }
+        results:
+          type: object
+          nullable: true
+          description: Up to five years Maple verified, oldest first, in the examination the school has most of
+          required: [exam, years]
+          properties:
+            exam: { type: string }
+            years:
+              type: array
+              items:
+                type: object
+                required: [year, rate, candidates, distinctions, credits, passes]
+                properties:
+                  year: { type: integer }
+                  rate: { type: integer }
+                  candidates: { type: integer, nullable: true }
+                  distinctions: { type: integer, nullable: true }
+                  credits: { type: integer, nullable: true }
+                  passes: { type: integer, nullable: true }
+        projects:
+          type: array
+          items:
+            type: object
+            required: [title, area, class_label, photo]
+            properties: { title: { type: string }, area: { type: string }, class_label: { type: string }, photo: { type: string, nullable: true } }
+        sports: { type: array, items: { type: string } }
+        sports_photo: { type: string, nullable: true }
+        clubs: { type: array, items: { type: string } }
+        campus:
+          type: array
+          items:
+            type: object
+            required: [title, photo, available]
+            properties: { title: { type: string }, photo: { type: string, nullable: true }, available: { type: boolean } }
+        fees:
+          type: object
+          required: [year, lines, includes, verified]
+          properties:
+            year: { type: integer, nullable: true, description: The academic year they are for }
+            lines:
+              type: array
+              items: { type: object, required: [label, amount_ugx], properties: { label: { type: string }, amount_ugx: { type: integer, format: int64, description: For the whole year } } }
+            includes: { type: string }
+            verified: { type: boolean, description: Maple checked them against the school's own published fees }
+        saved: { type: boolean }
     RecruitmentApplicant:
       type: object
       required: [id, learner, name, applying_for, context, status, submitted_at, decided_at]

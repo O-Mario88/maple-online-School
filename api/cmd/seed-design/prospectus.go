@@ -9,31 +9,64 @@ import (
 )
 
 // What the sample schools show of their life beyond results (mock learner.schoolProspectus, Edwin's School Connect
-// mockups 04, 05 and 18): their teachers, sports, clubs and projects, on the School Network's own profiles.
+// mockups 04, 05 and 18): their words and pictures,
+// people, results by grade, campus, yearly fees, sports, clubs and projects, on the School Network's own profiles.
 
-type sampleProject struct {
-	Title      string `json:"title"`
-	Area       string `json:"area"`
-	ClassLabel string `json:"classLabel"`
-	Photo      struct {
-		Path string `json:"$asset"`
-	} `json:"photo"`
+type samplePicture struct {
+	Path string `json:"$asset"`
 }
 
-// photoKey is where the project's picture is kept, nil when it has none.
-func (p sampleProject) photoKey() *string {
-	if p.Photo.Path == "" {
+// assetKey is where the picture is kept, nil when there is none.
+func assetKey(p samplePicture) *string {
+	if p.Path == "" {
 		return nil
 	}
-	key := networkPhotos + path.Base(p.Photo.Path)
+	key := networkPhotos + path.Base(p.Path)
 	return &key
 }
 
+type sampleProject struct {
+	Title      string        `json:"title"`
+	Area       string        `json:"area"`
+	ClassLabel string        `json:"classLabel"`
+	Photo      samplePicture `json:"photo"`
+}
+
+type sampleSpace struct {
+	Title string        `json:"title"`
+	Photo samplePicture `json:"photo"`
+}
+
+type sampleGrades struct {
+	Candidates   int `json:"candidates"`
+	Distinctions int `json:"distinctions"`
+	Credits      int `json:"credits"`
+	Passes       int `json:"passes"`
+}
+
+type sampleFees struct {
+	Year  int `json:"year"`
+	Lines []struct {
+		Label  string `json:"label"`
+		Amount int64  `json:"amountUGX"`
+	} `json:"lines"`
+	Includes string `json:"includes"`
+}
+
 type sampleProspectus struct {
-	Teachers int             `json:"teachers"`
-	Sports   []string        `json:"sports"`
-	Clubs    []string        `json:"clubs"`
-	Projects []sampleProject `json:"projects"`
+	Tagline           string          `json:"tagline"`
+	Cover             samplePicture   `json:"cover"`
+	SportsPhoto       samplePicture   `json:"sportsPhoto"`
+	Teachers          int             `json:"teachers"`
+	LearnersBefore    int             `json:"learnersBefore"`
+	TeachersBefore    int             `json:"teachersBefore"`
+	LearningResources int             `json:"learningResources"`
+	Grades            []sampleGrades  `json:"grades"`
+	Campus            []sampleSpace   `json:"campus"`
+	Fees              sampleFees      `json:"fees"`
+	Sports            []string        `json:"sports"`
+	Clubs             []string        `json:"clubs"`
+	Projects          []sampleProject `json:"projects"`
 }
 
 func prospectusFromExport(raw json.RawMessage) (map[string]sampleProspectus, error) {
@@ -52,15 +85,20 @@ func prospectusFromExport(raw json.RawMessage) (map[string]sampleProspectus, err
 	return list, nil
 }
 
-// seedProspectus stores each school's prospectus, after the School Network's sample schools. Run again, it leaves the same.
-func seedProspectus(s *seeder, pages pagesExport, appRoot string) error {
+// sampleProspectuses are the sample schools' prospectuses, by School Network slug.
+func sampleProspectuses(pages pagesExport) (map[string]sampleProspectus, error) {
 	var learner struct {
 		Prospectus json.RawMessage `json:"schoolProspectus"`
 	}
 	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil {
-		return fmt.Errorf("the learner's sample: %w", err)
+		return nil, fmt.Errorf("the learner's sample: %w", err)
 	}
-	list, err := prospectusFromExport(learner.Prospectus)
+	return prospectusFromExport(learner.Prospectus)
+}
+
+// seedProspectus stores each school's prospectus, after the School Network's sample schools. Run again, it leaves the same.
+func seedProspectus(s *seeder, pages pagesExport, appRoot string) error {
+	list, err := sampleProspectuses(pages)
 	if err != nil {
 		return err
 	}
@@ -76,24 +114,43 @@ func seedProspectus(s *seeder, pages pagesExport, appRoot string) error {
 
 func storeProspectus(s *seeder, tx pgx.Tx, appRoot, slug string, p sampleProspectus) error {
 	var school int64
-	if err := tx.QueryRow(s.ctx, `UPDATE network_profiles SET teachers = $2, sports = $3, clubs = $4 WHERE slug = $1 RETURNING school_id`,
-		slug, p.Teachers, nonNilCodes(p.Sports), nonNilCodes(p.Clubs)).Scan(&school); err != nil {
+	if err := tx.QueryRow(s.ctx, `UPDATE network_profiles SET teachers = $2, sports = $3, clubs = $4, tagline = $5, cover = $6, sports_photo = $7,
+		learners_before = NULLIF($8, 0), teachers_before = NULLIF($9, 0), learning_resources = $10, fees_year = NULLIF($11, 0), fees_include = $12,
+		fees_verified_at = COALESCE(fees_verified_at, now()) WHERE slug = $1 RETURNING school_id`,
+		slug, p.Teachers, nonNilCodes(p.Sports), nonNilCodes(p.Clubs), p.Tagline, assetKey(p.Cover), assetKey(p.SportsPhoto),
+		p.LearnersBefore, p.TeachersBefore, p.LearningResources, p.Fees.Year, p.Fees.Includes).Scan(&school); err != nil {
 		return fmt.Errorf("its people and activities: %w", err)
 	}
-	for i, x := range p.Projects {
-		key := x.photoKey()
+	pictures := map[string]string{}
+	keep := func(x samplePicture) *string {
+		key := assetKey(x)
 		if key != nil {
-			if err := storeSiteAssets(s.ctx, tx, appRoot, map[string]string{*key: x.Photo.Path}); err != nil {
-				return err
-			}
+			pictures[*key] = x.Path
 		}
+		return key
+	}
+	keep(p.Cover)
+	keep(p.SportsPhoto)
+	for i, x := range p.Campus {
+		if _, err := tx.Exec(s.ctx, `INSERT INTO network_campus_spaces (school_id, title, photo, position) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (school_id, title) DO UPDATE SET photo = EXCLUDED.photo, position = EXCLUDED.position`, school, x.Title, keep(x.Photo), i+1); err != nil {
+			return fmt.Errorf("the campus space %q: %w", x.Title, err)
+		}
+	}
+	for i, x := range p.Fees.Lines {
+		if _, err := tx.Exec(s.ctx, `INSERT INTO network_fee_lines (school_id, label, amount_ugx, position) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (school_id, label) DO UPDATE SET amount_ugx = EXCLUDED.amount_ugx, position = EXCLUDED.position`, school, x.Label, x.Amount, i+1); err != nil {
+			return fmt.Errorf("the fee %q: %w", x.Label, err)
+		}
+	}
+	for i, x := range p.Projects {
 		if _, err := tx.Exec(s.ctx, `INSERT INTO network_projects (school_id, title, area, class_label, photo, position, published_at)
 			VALUES ($1, $2, $3, $4, $5, $6, now())
 			ON CONFLICT (school_id, title) DO UPDATE SET area = EXCLUDED.area, class_label = EXCLUDED.class_label,
 			  photo = EXCLUDED.photo, position = EXCLUDED.position, updated_at = now()`,
-			school, x.Title, x.Area, x.ClassLabel, key, i+1); err != nil {
+			school, x.Title, x.Area, x.ClassLabel, keep(x.Photo), i+1); err != nil {
 			return fmt.Errorf("the project %q: %w", x.Title, err)
 		}
 	}
-	return nil
+	return storeSiteAssets(s.ctx, tx, appRoot, pictures)
 }

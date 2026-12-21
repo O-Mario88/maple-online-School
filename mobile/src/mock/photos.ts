@@ -342,6 +342,13 @@ export const photos = {
   } as Readonly<Record<string, Photo>>,
   /** Pictures of the sample schools' projects, from Edwin's School Connect mockup 04. */
   prospectus: {
+    cover: require('@/assets/images/mock/prospectus-campus.jpg') as Photo,
+    sports: require('@/assets/images/mock/prospectus-football.jpg') as Photo,
+    campus: {
+      dormitory: require('@/assets/images/mock/prospectus-dormitory.jpg') as Photo,
+      library: require('@/assets/images/mock/prospectus-library.jpg') as Photo,
+      dining: require('@/assets/images/mock/prospectus-dining.jpg') as Photo,
+    },
     projects: {
       irrigation: require('@/assets/images/mock/prospectus-irrigation.jpg') as Photo,
       solar: require('@/assets/images/mock/prospectus-solar.jpg') as Photo,

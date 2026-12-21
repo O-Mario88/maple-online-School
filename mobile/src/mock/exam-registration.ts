@@ -11,6 +11,7 @@ import type { ReviewStepInput } from '@/features/learner/exams/apply/reviewStep'
 import type { ExamSubject, SubjectsStepInput } from '@/features/learner/exams/apply/subjectsStep';
 import type { CentresInput } from '@/features/learner/exams/centres/centres';
 import type { CompareInput } from '@/features/learner/exams/centres/compare';
+import type { ProfileInput } from '@/features/learner/exams/profile/profile';
 import type { MyApplicationsInput } from '@/features/learner/applications/myApplications';
 import type { VisitInput } from '@/features/learner/exams/visit/visit';
 import type { ConfirmedInput } from '@/features/learner/exams/confirmed/confirmed';
@@ -177,6 +178,42 @@ const compare: CompareInput = {
     };
   }),
 };
+
+/** The learner's school profile (mockup 04), for each of the three centres, by School Network slug. */
+const profiles: Readonly<Record<string, ProfileInput>> = Object.fromEntries(
+  centres.map((c, i) => {
+    const p = schoolProspectus[c.slug];
+    const card = schoolNetwork.schools.find((x) => x.id === c.slug);
+    const listed = discover.results[i];
+    const growth = (now: number, before: number) => ({ count: now, change_pct: Math.round(((now - before) / before) * 1000) / 10 });
+    const profile: ProfileInput = {
+      school: listed.school,
+      slug: c.slug,
+      name: listed.name,
+      tagline: p.tagline,
+      town: listed.town,
+      district: listed.district,
+      country: 'Uganda',
+      stay: card?.stay ?? '',
+      levels: [...(card?.levels ?? [])],
+      cover: (p.cover ?? listed.photo) as ProfileInput['cover'],
+      crest: (card?.crest ?? null) as ProfileInput['crest'],
+      learners: card ? growth(card.learners, p.learnersBefore) : null,
+      teachers: growth(p.teachers, p.teachersBefore),
+      learning_resources: p.learningResources,
+      exam_centre: { boards: [...(card?.exam?.boards ?? [])], exams: [...(card?.exam?.exams ?? [])], external: true, number: c.centreNumber, venue: { name: c.venues[0].name, hall: c.venues[0].hall } },
+      results: { exam: 'UCE', years: c.rates.map((rate, y) => ({ year: centreResults.firstYear + y, rate, ...p.grades[y] })) },
+      projects: p.projects.map((x) => ({ title: x.title, area: x.area, class_label: x.classLabel, photo: (x.photo ?? null) as string | number | null })),
+      sports: [...p.sports],
+      sports_photo: (p.sportsPhoto ?? null) as ProfileInput['sports_photo'],
+      clubs: [...p.clubs],
+      campus: p.campus.map((x) => ({ title: x.title, photo: (x.photo ?? null) as string | number | null, available: true })),
+      fees: { year: p.fees.year, lines: p.fees.lines.map((l) => ({ label: l.label, amount_ugx: l.amountUGX })), includes: p.fees.includes, verified: true },
+      saved: listed.saved,
+    };
+    return [c.slug, profile];
+  }),
+);
 
 /** The application's Centre step (mockup 06): Lakeview registers her; she sits at its annex. */
 const centreStep: CentreStepInput = {
@@ -612,6 +649,7 @@ export const examRegistration = {
   home,
   discover,
   compare,
+  profiles,
   centreStep,
   candidate,
   candidateStep,

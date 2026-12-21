@@ -46,6 +46,7 @@ func (d *Discovery) Mount(r chi.Router) {
 		r.Use(d.requireUser)
 		r.Get("/api/v1/network/discover/", d.discover)
 		r.Get("/api/v1/network/compare/", d.compare)
+		r.Get("/api/v1/network/prospectus/{slug}/", d.prospectus)
 		r.Put("/api/v1/network/sponsored/", d.sponsor)
 	})
 }

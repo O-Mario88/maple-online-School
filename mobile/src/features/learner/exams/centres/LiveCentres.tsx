@@ -71,7 +71,7 @@ function LoadedCentres({ choice }: { choice: Sitting }) {
           },
         },
       ),
-    onDetails: (centre) => router.push({ pathname: '/network/schools/[slug]', params: { slug: centre.slug } }),
+    onDetails: (centre) => router.push({ pathname: '/learn/exams/schools/[slug]', params: { slug: centre.slug } }),
     onCompare: (centres) => router.push({ pathname: '/learn/exams/compare', params: { exam: choice.exam, year: String(choice.year), ids: centres.map((c) => c.id).join(',') } }),
     onApply: (centre) => start.mutate(centre.id, { onSuccess: (id) => openStep(id, 'centre') }),
     onApplication: (id) => router.push({ pathname: '/learn/applications', params: { application: String(id) } }),

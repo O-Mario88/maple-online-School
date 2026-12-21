@@ -53,7 +53,7 @@ function LoadedCompare({ sitting, ids }: { sitting: Sitting; ids: readonly numbe
     error: start.error?.message,
     onHome: () => router.push('/learn'),
     onDiscover: () => discover(sitting),
-    onSchool: (school) => router.push({ pathname: '/network/schools/[slug]', params: { slug: school.slug } }),
+    onSchool: (school) => router.push({ pathname: '/learn/exams/schools/[slug]', params: { slug: school.slug } }),
     onSelect: (school) => start.mutate(school.id, { onSuccess: (id) => openStep(id, 'centre') }),
     onApplication: (id) => router.push({ pathname: '/learn/applications', params: { application: String(id) } }),
   };

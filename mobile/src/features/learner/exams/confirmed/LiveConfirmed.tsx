@@ -3,7 +3,7 @@
  * centre and papers from the Go API, the school as the School Network lists it, and the confirmation PDF.
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type Href, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Linking } from 'react-native';
 
@@ -70,7 +70,7 @@ function Loaded({ application, centre, papers }: { application: ApiApplication }
     onDownload: () => save.mutate(),
     onDirections: at ? () => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${at.lat},${at.lng}`) : undefined,
     onApply: () => router.push({ pathname: '/learn/apply', params: { school: String(application.school) } }),
-    onSchool: () => page.invitation && router.push(`/network/schools/${page.invitation.slug}` as Href),
+    onSchool: () => page.invitation && router.push({ pathname: '/learn/exams/schools/[slug]', params: { slug: page.invitation.slug } }),
   };
   const Page = wide ? ConfirmedDesk : ConfirmedPhone;
   return <Page page={page} photo={files[0]?.file ? thumbs[files[0].file.id] : undefined} live={live} />;

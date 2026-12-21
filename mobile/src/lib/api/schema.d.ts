@@ -15331,6 +15331,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/prospectus/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        /** A listed school's prospectus as a learner reads it: what the school wrote of itself, and what Maple verified. What it hasn't recorded is null or an empty list. Opening it counts one view for the school. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The prospectus */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolProspectus"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/network/sponsored/": {
         parameters: {
             query?: never;
@@ -49656,6 +49698,83 @@ export interface components {
             /** @description The titles of the first three projects the school published */
             projects: string[];
             photo: string | null;
+        };
+        ProspectusCount: {
+            count: number;
+            /** @description Since last year, to one place; null until last year's count is known */
+            change_pct: number | null;
+        } | null;
+        SchoolProspectus: {
+            /** Format: int64 */
+            school: number;
+            slug: string;
+            name: string;
+            tagline: string;
+            town: string;
+            district: string;
+            country: string;
+            stay: string;
+            levels: string[];
+            cover: string | null;
+            crest: string | null;
+            learners: components["schemas"]["ProspectusCount"];
+            teachers: components["schemas"]["ProspectusCount"];
+            learning_resources: number | null;
+            /** @description Null unless Maple verified the school as an examination centre */
+            exam_centre: {
+                boards: string[];
+                exams: string[];
+                /** @description Takes external candidates */
+                external: boolean;
+                number: string;
+                /** @description Its main sitting venue */
+                venue: {
+                    name: string;
+                    hall: string;
+                } | null;
+            } | null;
+            /** @description Up to five years Maple verified, oldest first, in the examination the school has most of */
+            results: {
+                exam: string;
+                years: {
+                    year: number;
+                    rate: number;
+                    candidates: number | null;
+                    distinctions: number | null;
+                    credits: number | null;
+                    passes: number | null;
+                }[];
+            } | null;
+            projects: {
+                title: string;
+                area: string;
+                class_label: string;
+                photo: string | null;
+            }[];
+            sports: string[];
+            sports_photo: string | null;
+            clubs: string[];
+            campus: {
+                title: string;
+                photo: string | null;
+                available: boolean;
+            }[];
+            fees: {
+                /** @description The academic year they are for */
+                year: number | null;
+                lines: {
+                    label: string;
+                    /**
+                     * Format: int64
+                     * @description For the whole year
+                     */
+                    amount_ugx: number;
+                }[];
+                includes: string;
+                /** @description Maple checked them against the school's own published fees */
+                verified: boolean;
+            };
+            saved: boolean;
         };
         RecruitmentApplicant: {
             /** Format: int64 */

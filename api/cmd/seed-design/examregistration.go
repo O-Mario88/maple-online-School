@@ -259,6 +259,10 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 	if err != nil {
 		return err
 	}
+	prospectuses, err := sampleProspectuses(pages)
+	if err != nil {
+		return err
+	}
 	return pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
 		req, err := storeExamRequirement(s, tx, x.Requirement, admin, now)
 		if err != nil {
@@ -268,7 +272,7 @@ func seedExamRegistration(s *seeder, pages pagesExport, appRoot string, now time
 			if err := storeExamCentre(s, tx, c, x.Requirement, admin); err != nil {
 				return fmt.Errorf("the centre %s: %w", c.Slug, err)
 			}
-			if err := storeCentreResults(s.ctx, tx, mediaBlobs(), appRoot, x.Requirement.Exam, c, x.CentreResults, admin); err != nil {
+			if err := storeCentreResults(s.ctx, tx, mediaBlobs(), appRoot, x.Requirement.Exam, c, x.CentreResults, prospectuses[c.Slug].Grades, admin); err != nil {
 				return fmt.Errorf("the centre %s: %w", c.Slug, err)
 			}
 		}

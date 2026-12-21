@@ -23,15 +23,20 @@ type sampleCentreResults struct {
 
 type sampleYearResult struct {
 	Year, Rate int
+	// Grades are nil when the sample has the rate alone.
+	Grades *sampleGrades
 }
 
-// years are a centre's rates with the year of each.
-func (r sampleCentreResults) years(rates []int) ([]sampleYearResult, error) {
+// years are a centre's rates with the year of each, and its grades when the sample has them.
+func (r sampleCentreResults) years(rates []int, grades []sampleGrades) ([]sampleYearResult, error) {
 	if len(rates) == 0 {
 		return nil, nil
 	}
 	if r.FirstYear == 0 || r.Evidence.Path == "" {
 		return nil, errors.New("the sample's results name no first year or evidence")
+	}
+	if len(grades) > 0 && len(grades) != len(rates) {
+		return nil, fmt.Errorf("%d years of grades for %d of rates", len(grades), len(rates))
 	}
 	out := make([]sampleYearResult, len(rates))
 	for i, rate := range rates {
@@ -39,13 +44,16 @@ func (r sampleCentreResults) years(rates []int) ([]sampleYearResult, error) {
 			return nil, fmt.Errorf("%d%% is not a pass rate", rate)
 		}
 		out[i] = sampleYearResult{Year: r.FirstYear + i, Rate: rate}
+		if len(grades) > 0 {
+			out[i].Grades = &grades[i]
+		}
 	}
 	return out, nil
 }
 
 // storeCentreResults keeps each year once: a year already approved for the school stays as it is, with today's rate.
-func storeCentreResults(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRoot, exam string, c sampleExamCentre, r sampleCentreResults, admin int64) error {
-	years, err := r.years(c.Rates)
+func storeCentreResults(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRoot, exam string, c sampleExamCentre, r sampleCentreResults, grades []sampleGrades, admin int64) error {
+	years, err := r.years(c.Rates, grades)
 	if err != nil || len(years) == 0 {
 		return err
 	}
@@ -54,9 +62,13 @@ func storeCentreResults(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRo
 		return fmt.Errorf("the evidence of its results: %w", err)
 	}
 	for _, y := range years {
-		tag, err := tx.Exec(ctx, `UPDATE network_result_submissions SET pass_rate = $4
+		var g [4]*int
+		if y.Grades != nil {
+			g = [4]*int{&y.Grades.Candidates, &y.Grades.Distinctions, &y.Grades.Credits, &y.Grades.Passes}
+		}
+		tag, err := tx.Exec(ctx, `UPDATE network_result_submissions SET pass_rate = $4, candidates = $5, distinctions = $6, credits = $7, passes = $8
 			WHERE school_id = (SELECT school_id FROM network_profiles WHERE slug = $1) AND exam = $2 AND year = $3 AND decision = 'approved'`,
-			c.Slug, exam, y.Year, y.Rate)
+			c.Slug, exam, y.Year, y.Rate, g[0], g[1], g[2], g[3])
 		if err != nil {
 			return fmt.Errorf("its %d results: %w", y.Year, err)
 		}
@@ -65,11 +77,11 @@ func storeCentreResults(ctx context.Context, tx pgx.Tx, blobs media.Blobs, appRo
 		}
 		// Sent in the February after the examinations, when the board releases them, and approved a week later.
 		if _, err := tx.Exec(ctx, `INSERT INTO network_result_submissions (school_id, exam, year, pass_rate, source, evidence, submitted_at,
-			  decision, decided_by, decided_at)
+			  decision, decided_by, decided_at, candidates, distinctions, credits, passes)
 			SELECT school_id, $2, $3::int, $4, $5, $6, make_timestamptz($3::int + 1, 2, 12, 9, 0, 0, 'Africa/Kampala'),
-			  'approved', $7, make_timestamptz($3::int + 1, 2, 19, 11, 0, 0, 'Africa/Kampala')
+			  'approved', $7, make_timestamptz($3::int + 1, 2, 19, 11, 0, 0, 'Africa/Kampala'), $8, $9, $10, $11
 			FROM network_profiles WHERE slug = $1`,
-			c.Slug, exam, y.Year, y.Rate, fmt.Sprintf("UNEB %s %d", exam, y.Year), file, admin); err != nil {
+			c.Slug, exam, y.Year, y.Rate, fmt.Sprintf("UNEB %s %d", exam, y.Year), file, admin, g[0], g[1], g[2], g[3]); err != nil {
 			return fmt.Errorf("its %d results: %w", y.Year, err)
 		}
 	}

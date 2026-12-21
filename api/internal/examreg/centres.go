@@ -20,10 +20,8 @@ import (
 // The verified centres taking external candidates for a sitting (Edwin's mockup 03): their places and full fee,
 // where candidates sit, the school's verified results over the years, how far they are, and which the learner saved.
 
-const (
-	resultYears     = 5   // the most years of results shown
-	maxDistrictName = 120 // characters
-)
+// maxDistrictName is in characters.
+const maxDistrictName = 120
 
 const (
 	availOpen   = "open"
@@ -148,7 +146,7 @@ func (h *Handler) listedCentres(ctx context.Context, me int64, near, exam string
 	for i, c := range list {
 		ids[i] = c.School
 	}
-	results, err := h.verifiedResults(ctx, exam, ids)
+	results, err := network.VerifiedResults(ctx, h.pool, exam, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +156,10 @@ func (h *Handler) listedCentres(ctx context.Context, me int64, near, exam string
 	}
 	out := make([]listedCentre, len(list))
 	for i, c := range list {
-		c.Results = append([]yearResult{}, results[c.School]...)
+		c.Results = make([]yearResult, 0, len(results[c.School]))
+		for _, y := range results[c.School] {
+			c.Results = append(c.Results, yearResult{Year: y.Year, Rate: y.Rate})
+		}
 		c.Score, c.DistanceKm = standings[c.School].Score, standings[c.School].DistanceKm
 		out[i] = c
 	}
@@ -185,37 +186,6 @@ func scanListedCentre(row pgx.CollectableRow) (listedCentre, error) {
 		c.TotalFee = &total
 	}
 	return c, nil
-}
-
-// verifiedResults are each school's latest years of pass rates in the examination, oldest first: those Maple approved
-// from the evidence the school sent, and the one on its verified profile.
-func (h *Handler) verifiedResults(ctx context.Context, exam string, schools []int64) (map[int64][]yearResult, error) {
-	rows, err := h.pool.Query(ctx, `
-		SELECT school_id, year, rate FROM (
-		  SELECT school_id, year, rate, row_number() OVER (PARTITION BY school_id ORDER BY year DESC) AS nth FROM (
-		    SELECT DISTINCT ON (school_id, year) school_id, year::int AS year, rate FROM (
-		      SELECT school_id, year, pass_rate::int AS rate, 1 AS source, decided_at AS at FROM network_result_submissions
-		      WHERE decision = 'approved' AND exam = $1 AND school_id = ANY($2)
-		      UNION ALL
-		      SELECT school_id, pass_year, pass_rate::int, 0, verified_at FROM network_profiles
-		      WHERE pass_rate IS NOT NULL AND pass_exam = $1 AND verified_at IS NOT NULL AND school_id = ANY($2)
-		    ) x ORDER BY school_id, year, source, at DESC
-		  ) y
-		) z WHERE nth <= $3 ORDER BY school_id, year`, exam, schools, resultYears)
-	if err != nil {
-		return nil, fmt.Errorf("verified results: %w", err)
-	}
-	defer rows.Close()
-	out := map[int64][]yearResult{}
-	for rows.Next() {
-		var school int64
-		var y yearResult
-		if err := rows.Scan(&school, &y.Year, &y.Rate); err != nil {
-			return nil, fmt.Errorf("verified results: %w", err)
-		}
-		out[school] = append(out[school], y)
-	}
-	return out, rows.Err()
 }
 
 // districts are those a distance can be measured from.

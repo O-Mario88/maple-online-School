@@ -4905,6 +4905,16 @@ type NetworkApplication struct {
 	SchoolNote  string
 }
 
+type NetworkCampusSpace struct {
+	ID        int64
+	SchoolID  int64
+	Title     string
+	Photo     pgtype.Text
+	Available bool
+	Position  int16
+	CreatedAt pgtype.Timestamptz
+}
+
 type NetworkDistrictCentre struct {
 	District string
 	Lat      pgtype.Numeric
@@ -4921,6 +4931,14 @@ type NetworkExamCentre struct {
 	VerifiedAt   pgtype.Timestamptz
 	VerifiedBy   pgtype.Int8
 	CentreNumber pgtype.Text
+}
+
+type NetworkFeeLine struct {
+	ID        int64
+	SchoolID  int64
+	Label     string
+	AmountUgx int64
+	Position  int16
 }
 
 type NetworkPhotoSubmission struct {
@@ -4999,6 +5017,15 @@ type NetworkProfile struct {
 	Teachers           int32
 	Sports             []string
 	Clubs              []string
+	Tagline            string
+	Cover              pgtype.Text
+	SportsPhoto        pgtype.Text
+	LearnersBefore     pgtype.Int4
+	TeachersBefore     pgtype.Int4
+	LearningResources  pgtype.Int4
+	FeesYear           pgtype.Int2
+	FeesInclude        string
+	FeesVerifiedAt     pgtype.Timestamptz
 }
 
 type NetworkProfileDraft struct {
@@ -5028,18 +5055,22 @@ type NetworkProject struct {
 }
 
 type NetworkResultSubmission struct {
-	ID          int64
-	SchoolID    int64
-	Exam        string
-	Year        int16
-	PassRate    int16
-	Source      string
-	Evidence    pgtype.UUID
-	SubmittedBy pgtype.Int8
-	SubmittedAt pgtype.Timestamptz
-	Decision    pgtype.Text
-	DecidedBy   pgtype.Int8
-	DecidedAt   pgtype.Timestamptz
+	ID           int64
+	SchoolID     int64
+	Exam         string
+	Year         int16
+	PassRate     int16
+	Source       string
+	Evidence     pgtype.UUID
+	SubmittedBy  pgtype.Int8
+	SubmittedAt  pgtype.Timestamptz
+	Decision     pgtype.Text
+	DecidedBy    pgtype.Int8
+	DecidedAt    pgtype.Timestamptz
+	Candidates   pgtype.Int4
+	Distinctions pgtype.Int4
+	Credits      pgtype.Int4
+	Passes       pgtype.Int4
 }
 
 type NetworkSafe struct {
