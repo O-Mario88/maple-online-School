@@ -136,6 +136,10 @@ import SettingsGlyph from 'lucide-react-native/icons/settings';
 import ShareGlyph from 'lucide-react-native/icons/share';
 import ShieldCheckGlyph from 'lucide-react-native/icons/shield-check';
 import ShoppingCartGlyph from 'lucide-react-native/icons/shopping-cart';
+import SquarePlayGlyph from 'lucide-react-native/icons/square-play';
+import ScanGlyph from 'lucide-react-native/icons/scan';
+import UploadGlyph from 'lucide-react-native/icons/upload';
+import SquarePenGlyph from 'lucide-react-native/icons/square-pen';
 import SigmaGlyph from 'lucide-react-native/icons/sigma';
 import SmileGlyph from 'lucide-react-native/icons/face-slightly-smiling';
 import SparklesGlyph from 'lucide-react-native/icons/sparkles';
@@ -383,6 +387,10 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   sprout: { glyph: SproutGlyph },
   puzzle: { glyph: PuzzleGlyph },
   calendarDays: { glyph: CalendarDaysGlyph },
+  watch: { glyph: SquarePlayGlyph },
+  squarePen: { glyph: SquarePenGlyph },
+  uploadTray: { glyph: UploadGlyph },
+  scanFrame: { glyph: ScanGlyph },
 };
 
 interface IconProps {

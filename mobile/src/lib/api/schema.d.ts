@@ -18006,6 +18006,433 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/assignments/{ref}/work/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The work's number */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Open a piece of work in the Assignment Workspace
+         * @description The instructions, the learner's solution, scans, files and recording, their checklist, and where the work stands. Work the learner can see in their list, or already handed in; 404 otherwise. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The work's number */
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The work */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentWork"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Save the learner's work
+         * @description Keeps what they typed and ticked; a field left out stays as it was. The teacher sees nothing until it is handed in. 409 once the work is marked (marked) or its attempts are used up (no_attempts).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The work's number */
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignmentDraft"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentStanding"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work can't be changed any more */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in the work
+         * @description Saves the work and hands it in as it is at that moment. 200 with the same receipt when this very work is already in. 409 when something is missing (incomplete, with missing naming work or viva), it is marked, its attempts are used up, or its time has passed and the teacher takes nothing late (closed).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignmentDraft"];
+                };
+            };
+            responses: {
+                /** @description Already handed in */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentStanding"];
+                    };
+                };
+                /** @description Handed in */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentStanding"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It can't be handed in as it is */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/uploads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a scanned page, a file or a spoken explanation to the work
+         * @description Up to 15 MB, told by what the file holds. A scan is a JPEG or PNG, kept upright and without the camera's details; a new recording takes the last one's place. Up to 20 scans and 10 files.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** @enum {string} */
+                        kind: "file" | "scan" | "voice";
+                        duration_secs?: number;
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentUpload"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work can't be changed, or holds as many of these as it can */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not a file Maple takes */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/uploads/{upload}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                upload: number;
+            };
+            cookie?: never;
+        };
+        /** Open something the learner added */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                    upload: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Take it out of the work
+         * @description What was already handed in keeps its files.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                    upload: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken out */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            removed: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work can't be changed any more */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/files/{key}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                /** @description solution, scans or upload-{id} */
+                key: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Open one of the files that make up the work
+         * @description The typed solution as a Word document, the scanned pages as one PDF, or a file or recording as it was added.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                    /** @description solution, scans or upload-{id} */
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/submissions/{id}/files/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Open a file a learner handed in
+         * @description As it was handed in. Only for the teacher who set the work.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/": {
         parameters: {
             query?: never;
@@ -60717,6 +61144,120 @@ export interface components {
             graded: number;
             total: number;
         };
+        /** @description One of the files that make up a piece of work. */
+        AssignmentFile: {
+            key: string;
+            name: string;
+            /** @enum {string} */
+            kind: "text" | "image" | "audio" | "other";
+            content_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description Scanned pages; 0 for other files */
+            pages: number;
+            duration_secs: number;
+            path: string;
+        };
+        AssignmentUpload: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "file" | "scan" | "voice";
+            filename: string;
+            content_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            duration_secs: number;
+            /** Format: date-time */
+            created_at: string;
+            path: string;
+        };
+        AssignmentDraft: {
+            /** @description The typed work as plain text with light marks (api/internal/solutiontext); never HTML */
+            solution?: string;
+            final_answer?: string;
+            code?: string;
+            code_language?: string;
+            /** @description Checklist keys to ticked */
+            checklist?: {
+                [key: string]: boolean;
+            };
+        };
+        AssignmentStanding: {
+            /** @enum {string} */
+            status: "due" | "draft" | "submitted" | "graded";
+            /** Format: date-time */
+            saved_at: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            receipt_code: string;
+            attempts_used: number;
+            attempts_max: number;
+            editable: boolean;
+        };
+        AssignmentWork: {
+            ref: string;
+            /** Format: int64 */
+            assessment_id: number | null;
+            title: string;
+            subject: string;
+            subtitle: string;
+            kind: string;
+            /** Format: date-time */
+            due_at: string | null;
+            scenario: string;
+            competency: string;
+            competency_tag: string;
+            steps: {
+                title: string;
+                body: string;
+            }[];
+            /** @description A picture's path */
+            diagram: string;
+            graph: string;
+            resources: {
+                title: string;
+                meta: string;
+                icon: string;
+                action: string;
+                href: string;
+            }[];
+            solution: string;
+            final_answer: string;
+            code: string;
+            code_language: string;
+            code_filename: string;
+            expected_output: string;
+            expected_output_hint: string;
+            checklist: {
+                key: string;
+                title: string;
+                sub: string;
+                done: boolean;
+            }[];
+            uploads: components["schemas"]["AssignmentUpload"][];
+            files: components["schemas"]["AssignmentFile"][];
+            viva: {
+                required: boolean;
+                max_seconds: number;
+                frame: string;
+                tips: string[];
+            };
+            attempts_used: number;
+            attempts_max: number;
+            assessment_label: string;
+            /** @description Empty when the teacher set none */
+            weight: string;
+            /** @enum {string} */
+            status: "due" | "draft" | "submitted" | "graded";
+            editable: boolean;
+            closed: boolean;
+            receipt_code: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            saved_at: string | null;
+        };
         TeacherAnswerStep: {
             question: string;
             working: string;
@@ -60739,6 +61280,14 @@ export interface components {
             submitted_at: string | null;
             filename: string;
             answer_text: string;
+            /** @description The typed work with its marks */
+            solution: string;
+            final_answer: string;
+            /** @description The picture the typed work shows. */
+            graph: string;
+            code: string;
+            code_language: string;
+            files: components["schemas"]["AssignmentFile"][];
             steps: components["schemas"]["TeacherAnswerStep"][];
             score: number | null;
             suggested_score: number | null;

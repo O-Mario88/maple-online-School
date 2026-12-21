@@ -71,9 +71,9 @@ func (h *Handler) Mount(r chi.Router) {
 	})
 }
 
-// visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a
+// Visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a
 // class they are actively enrolled in, or a class space they joined.
-const visible = `a.is_published AND EXISTS (
+const Visible = `a.is_published AND EXISTS (
 	SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
 	WHERE t.assessment_id = a.id
 	  AND (EXISTS (SELECT 1 FROM classes_classenrollment e
@@ -139,7 +139,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 			FROM (SELECT b.checklist_json FROM learner_assignment_briefs b
 			      WHERE b.learner_user_id = $1 AND b.assessment_id = a.id ORDER BY b.updated_at DESC, b.id LIMIT 1) own,
 			     jsonb_array_elements(own.checklist_json) AS c(step)) steps ON true
-		WHERE `+visible+`
+		WHERE `+Visible+`
 		ORDER BY a.created_at DESC, a.id DESC`, learnerID)
 	if err != nil {
 		return nil, fmt.Errorf("list the learner's work: %w", err)
@@ -210,7 +210,7 @@ func (h *Handler) own(w http.ResponseWriter, r *http.Request, learner int64) (in
 		return 0, false
 	}
 	var found bool
-	if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM assessments_assessment a WHERE a.id = $2 AND `+visible+`)`, learner, id).Scan(&found); err != nil {
+	if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM assessments_assessment a WHERE a.id = $2 AND `+Visible+`)`, learner, id).Scan(&found); err != nil {
 		fail(w, "find the learner's work", err)
 		return 0, false
 	}

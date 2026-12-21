@@ -70,6 +70,16 @@ export interface WorkedStep {
   readonly highlight: string;
 }
 
+/** What the learner handed in from their Assignment Workspace. */
+export interface HandIn {
+  readonly solution: string;
+  readonly finalAnswer: string;
+  readonly graph: string;
+  readonly code: string;
+  readonly codeLanguage: string;
+  readonly files: readonly { readonly key: string; readonly name: string; readonly kind: 'text' | 'image' | 'audio' | 'other'; readonly sizeBytes: number; readonly path: string }[];
+}
+
 export interface GradingSubmission {
   readonly id: number;
   readonly assessmentId: number;
@@ -81,6 +91,8 @@ export interface GradingSubmission {
   readonly submittedAt: string | null;
   readonly filename: string;
   readonly answerText: string;
+  /** Null when the work came another way, such as answers to questions. */
+  readonly handIn: HandIn | null;
   readonly steps: readonly WorkedStep[];
   readonly score: number | null;
   readonly suggestedScore: number | null;
@@ -204,6 +216,18 @@ export function filterQueue(
   });
 }
 
+function handInOf(s: components['schemas']['TeacherGradingPage']['submissions'][number]): HandIn | null {
+  if (!s.solution && !s.final_answer && !s.code && s.files.length === 0) return null;
+  return {
+    solution: s.solution,
+    finalAnswer: s.final_answer,
+    graph: s.graph,
+    code: s.code,
+    codeLanguage: s.code_language,
+    files: s.files.map((f) => ({ key: f.key, name: f.name, kind: f.kind, sizeBytes: f.size_bytes, path: f.path })),
+  };
+}
+
 export function fromApi(data: components['schemas']['TeacherGradingPage']): GradingViewModel {
   const assignments: GradingAssignment[] = data.assignments.map((a) => ({
     id: a.id,
@@ -236,6 +260,7 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
     submittedAt: s.submitted_at ?? null,
     filename: s.filename,
     answerText: s.answer_text,
+    handIn: handInOf(s),
     steps: s.steps.map((st) => ({
       question: st.question,
       working: st.working,
@@ -286,6 +311,7 @@ export function fromMock(g: SpeedGrader, dueAt: string = g.dueAt): GradingViewMo
       status,
       submittedAt: s.submittedAt,
       filename: s.filename,
+      handIn: null,
       answerText: `Completed all 3 quadratic problems (${s.filename}).`,
       steps: g.steps,
       score: s.score,

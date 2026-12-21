@@ -38,7 +38,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Maple uses the camera to scan QR badges at the school gate and in lessons.",
+          "cameraPermission": "Maple uses the camera to scan QR badges at the school gate and in lessons, and to photograph your written work.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

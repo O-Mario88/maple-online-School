@@ -1,0 +1,102 @@
+/** The Assignment Workspace's data and rules, apart from how it is drawn. */
+import type { Picture } from '@/components/picture';
+import type { components } from '@/lib/api/schema';
+import { schoolDay, shortDate, timeOfDay } from '@/lib/format/dates';
+import type { LocalFile } from '@/lib/network/feedback-media';
+import { hasWriting } from '@/lib/solution-text';
+
+type ApiWork = components['schemas']['AssignmentWork'];
+export type WorkFile = components['schemas']['AssignmentFile'];
+export type WorkUpload = components['schemas']['AssignmentUpload'];
+export type Draft = components['schemas']['AssignmentDraft'];
+export type Standing = components['schemas']['AssignmentStanding'];
+export type WorkResource = ApiWork['resources'][number];
+export type UploadKind = WorkUpload['kind'];
+
+/** One piece of work as the page draws it. */
+export interface WorkPage extends Omit<ApiWork, 'diagram' | 'graph'> {
+  readonly diagram: Picture | null;
+  /** Where the assignment's own picture is, for the typed page; '' when it has none. */
+  readonly graph: string;
+}
+
+/** What the page can do with the work: on the API in the real app, on the sample in the design build. */
+export interface WorkActions {
+  readonly save: (draft: Draft) => Promise<void>;
+  readonly submit: (draft: Draft) => Promise<void>;
+  readonly upload: (kind: UploadKind, file: LocalFile, seconds?: number) => Promise<void>;
+  readonly remove: (upload: number) => Promise<void>;
+  /** Opens a file in its own tab, or the phone's share sheet. */
+  readonly open: (file: { path: string; name: string }) => Promise<void>;
+  /** An address this device can draw a picture or play a recording from. */
+  readonly address: (upload: WorkUpload) => Promise<string>;
+}
+
+export type PageTab = 'instructions' | 'work' | 'submit' | 'feedback';
+export type WorkTab = 'text' | 'code' | 'files' | 'scanner' | 'viva';
+
+/** What is typed into the page. */
+export interface Typed {
+  readonly solution: string;
+  readonly final_answer: string;
+  readonly code: string;
+  readonly code_language: string;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const KB = 1024;
+const JUST_NOW_MS = 60 * 1000;
+
+const daysTo = (at: string, now: Date) => Math.round((Date.parse(schoolDay(at)) - Date.parse(schoolDay(now))) / DAY_MS);
+const dayName = (at: string, now: Date) => ({ '-1': 'yesterday', 0: 'today', 1: 'tomorrow' })[daysTo(at, now)] ?? shortDate(at, now);
+
+/** "Due today 23:59", "Due Fri 18 Dec 16:00", or "Was due yesterday 23:59". */
+export function dueText(at: string | null, now: Date = new Date()): string {
+  if (!at) return 'No due date';
+  return `${Date.parse(at) < now.getTime() ? 'Was due' : 'Due'} ${dayName(at, now)} ${timeOfDay(at)}`;
+}
+
+/** "today at 16:42", for a hand-in. */
+export const whenText = (at: string, now: Date = new Date()): string => `${dayName(at, now)} at ${timeOfDay(at)}`;
+
+export function savedText(at: string | null, now: Date = new Date()): string {
+  if (!at) return 'Saved as you type';
+  return now.getTime() - Date.parse(at) < JUST_NOW_MS ? 'Saved just now' : `Saved ${daysTo(at, now) === 0 ? '' : `${dayName(at, now)} `}${timeOfDay(at)}`;
+}
+
+export function sizeText(bytes: number): string {
+  if (bytes < KB) return `${bytes} B`;
+  return bytes < KB * KB ? `${Math.round(bytes / KB)} KB` : `${(bytes / KB / KB).toFixed(1)} MB`;
+}
+
+/** 0:42 */
+export function clockText(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+export function progressOf(checks: readonly { done: boolean }[]): { done: number; total: number; percent: number } {
+  const done = checks.filter((c) => c.done).length;
+  return { done, total: checks.length, percent: checks.length ? Math.round((done / checks.length) * 100) : 0 };
+}
+
+export type Missing = 'work' | 'viva';
+
+/** What the work still needs before it can go in; the API holds the same rule. */
+export function missingFrom(typed: Typed, uploads: readonly WorkUpload[], vivaRequired: boolean): Missing[] {
+  const has = (kind: UploadKind) => uploads.some((u) => u.kind === kind);
+  const work = hasWriting(typed.solution) || typed.final_answer.trim() !== '' || typed.code.trim() !== '' || has('scan') || has('file');
+  return [...(work ? [] : (['work'] as const)), ...(vivaRequired && !has('voice') ? (['viva'] as const) : [])];
+}
+
+export function missingText(missing: readonly Missing[]): string {
+  if (missing.length === 2) return 'Add your work and record your viva, then submit.';
+  return missing[0] === 'work' ? 'Type your solution, scan your pages or upload a file, then submit.' : 'Record your viva, then submit.';
+}
+
+/** Where a file in "Files to submit" is changed. */
+export function tabFor(file: WorkFile): WorkTab {
+  if (file.key === 'solution') return 'text';
+  if (file.key === 'scans') return 'scanner';
+  return file.kind === 'audio' ? 'viva' : 'files';
+}

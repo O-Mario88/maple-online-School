@@ -2907,6 +2907,7 @@ type LearnerAssignmentResource struct {
 	IconAsset   string
 	ActionLabel string
 	SortOrder   int32
+	Href        string
 }
 
 type LearnerAssignmentUpload struct {
@@ -2920,6 +2921,7 @@ type LearnerAssignmentUpload struct {
 	DurationSecs  int32
 	Bytes         []byte
 	CreatedAt     pgtype.Timestamptz
+	RemovedAt     pgtype.Timestamptz
 }
 
 type LearnerBadge struct {
@@ -3294,6 +3296,8 @@ type LearnerWorkSubmission struct {
 	FilesJson     []byte
 	Status        string
 	SubmittedAt   pgtype.Timestamptz
+	Content       []byte
+	UploadIds     []int64
 }
 
 type LearningActivity struct {

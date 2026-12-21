@@ -115,6 +115,16 @@ export const Reader = {
   pageShadow: 'rgba(16, 30, 69, 0.14)',
 } as const;
 
+/** The pens a learner can write their work with; each reads at 4.5:1 or more on white. */
+export const Pen = {
+  blue: '#1D4ED8',
+  red: '#B42318',
+  green: '#0F7A38',
+  orange: '#B45309',
+  purple: '#6D28D9',
+  grey: '#596880',
+} as const;
+
 /** 4px spacing scale. */
 export const Space = {
   xxs: 4,

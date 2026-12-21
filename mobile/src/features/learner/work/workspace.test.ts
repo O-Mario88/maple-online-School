@@ -1,0 +1,40 @@
+import { clockText, dueText, missingFrom, missingText, progressOf, savedText, sizeText, tabFor, type Typed, whenText, type WorkUpload } from './workspace';
+
+const NOW = new Date('2026-12-21T12:00:00+03:00');
+const EMPTY: Typed = { solution: '# Solution', final_answer: '', code: '', code_language: '' };
+const upload = (kind: WorkUpload['kind']): WorkUpload => ({ id: 1, kind, filename: 'a', content_type: '', size_bytes: 1, duration_secs: 0, created_at: '', path: '' });
+
+test('when work is due', () => {
+  expect(dueText('2026-12-21T23:59:00+03:00', NOW)).toBe('Due today 23:59');
+  expect(dueText('2026-12-22T08:00:00+03:00', NOW)).toBe('Due tomorrow 08:00');
+  expect(dueText('2026-12-20T23:59:00+03:00', NOW)).toBe('Was due yesterday 23:59');
+  expect(dueText(null, NOW)).toBe('No due date');
+  expect(whenText('2026-12-21T11:42:00+03:00', NOW)).toBe('today at 11:42');
+});
+
+test('when it was saved', () => {
+  expect(savedText('2026-12-21T11:59:30+03:00', NOW)).toBe('Saved just now');
+  expect(savedText('2026-12-21T09:05:00+03:00', NOW)).toBe('Saved 09:05');
+  expect(savedText('2026-12-20T09:05:00+03:00', NOW)).toBe('Saved yesterday 09:05');
+  expect(savedText(null, NOW)).toBe('Saved as you type');
+});
+
+test('sizes, lengths and progress', () => {
+  expect([sizeText(500), sizeText(236 * 1024), sizeText(1.8 * 1024 * 1024)]).toEqual(['500 B', '236 KB', '1.8 MB']);
+  expect([clockText(42), clockText(75.4), clockText(-1)]).toEqual(['0:42', '1:15', '0:00']);
+  expect(progressOf([{ done: true }, { done: true }, { done: true }, { done: false }])).toEqual({ done: 3, total: 4, percent: 75 });
+  expect(progressOf([]).percent).toBe(0);
+});
+
+test('what is missing before work can go in', () => {
+  expect(missingFrom(EMPTY, [], true)).toEqual(['work', 'viva']);
+  expect(missingFrom({ ...EMPTY, solution: '# Solution\nx = 10' }, [], true)).toEqual(['viva']);
+  expect(missingFrom(EMPTY, [upload('scan'), upload('voice')], true)).toEqual([]);
+  expect(missingFrom({ ...EMPTY, code: 'print(1)' }, [], false)).toEqual([]);
+  expect(missingText(['viva'])).toBe('Record your viva, then submit.');
+});
+
+test('each file opens where it is changed', () => {
+  const file = (key: string, kind: 'text' | 'image' | 'audio') => ({ key, kind, name: '', content_type: '', size_bytes: 0, pages: 0, duration_secs: 0, path: '' });
+  expect([file('solution', 'text'), file('scans', 'image'), file('upload-3', 'audio'), file('upload-4', 'image')].map(tabFor)).toEqual(['text', 'scanner', 'viva', 'files']);
+});

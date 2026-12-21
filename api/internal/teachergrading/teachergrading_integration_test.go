@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -164,6 +166,11 @@ func TestGradingStaysInItsSchool(t *testing.T) {
 	workA, _ := work(w.Term(a), "School A work")
 	_, subB := work(w.Term(b), "School B work")
 	own, _ := work(nil, "Own work")
+	// Work set for a class belongs to the class's school, whether or not it was given a term.
+	classWork, _ := work(nil, "Class work at A")
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, classWork, w.Class(a, teacher)); err != nil {
+		t.Fatal(err)
+	}
 
 	list := func(headers map[string]string) []int64 {
 		t.Helper()
@@ -178,11 +185,11 @@ func TestGradingStaysInItsSchool(t *testing.T) {
 		return ids
 	}
 	in := func(v string) map[string]string { return map[string]string{"X-Maple-School": v} }
-	if got := list(nil); len(got) != 3 {
+	if got := list(nil); len(got) != 4 {
 		t.Fatalf("no header lists all work, got %v", got)
 	}
-	if got := list(in(strconv.FormatInt(a, 10))); len(got) != 1 || got[0] != workA {
-		t.Fatalf("school A lists %v, want only %d", got, workA)
+	if got := list(in(strconv.FormatInt(a, 10))); len(got) != 2 || !slices.Contains(got, workA) || !slices.Contains(got, classWork) {
+		t.Fatalf("school A lists %v, want %d and %d", got, workA, classWork)
 	}
 	if got := list(in("personal")); len(got) != 1 || got[0] != own {
 		t.Fatalf("personal lists %v, want only %d", got, own)
@@ -194,5 +201,16 @@ func TestGradingStaysInItsSchool(t *testing.T) {
 	}
 	if code, _ := w.CallWithHeaders(teacher, http.MethodPut, path, map[string]any{"score": 50}, in(strconv.FormatInt(b, 10))); code != http.StatusOK {
 		t.Fatalf("mark school B work from B = %d, want 200", code)
+	}
+}
+
+// A learner's typed work and files, as the Assignment Workspace hands them in, reach the marking page.
+func TestAHandInsFilesReachTheMarkingPage(t *testing.T) {
+	got := parseAnswersData([]byte(`{"text":"Area is 100 m²","solution":"Area is **100** m^{2}","final_answer":"10 m","code":"print(1)","code_language":"Python 3","graph":"/g.png","filename":"Solution.docx",
+		"files":[{"key":"scans","name":"Scanned pages.pdf","kind":"image","pages":2,"size_bytes":900}]}`))
+	files := assignmentwork.SubmittedFiles(7, got.files)
+	if got.answerText != "Area is 100 m²" || got.solution != "Area is **100** m^{2}" || got.finalAnswer != "10 m" || got.code != "print(1)" || got.codeLanguage != "Python 3" || got.graph != "/g.png" || len(files) != 1 ||
+		files[0].Path != "/api/v1/teacher/submissions/7/files/scans" || files[0].Pages != 2 {
+		t.Errorf("hand-in = %+v, files %+v", got, files)
 	}
 }

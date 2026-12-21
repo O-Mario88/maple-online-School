@@ -35,6 +35,7 @@ import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
+import { HandInWork } from './HandInWork';
 import { useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
   criterionMaxes,
@@ -708,7 +709,9 @@ function TeacherSpeedGraderBoard({
                   ) : null}
 
                   {/* Worked Steps Sheet */}
-                  {currentSub.steps.length > 0 ? (
+                  {currentSub.handIn ? (
+                    <HandInWork work={currentSub.handIn} name={currentSub.studentName} />
+                  ) : currentSub.steps.length > 0 ? (
                     <View style={styles.stepsList}>
                       {currentSub.steps.map((st, idx) => {
                         const needsCheck = /check|cannot|sign|error/i.test(st.highlight);

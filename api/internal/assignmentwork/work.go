@@ -1,0 +1,231 @@
+package assignmentwork
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
+	"unicode/utf8"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+)
+
+const (
+	maxSolution    = 100_000
+	maxCode        = 50_000
+	maxFinalAnswer = 2_000
+	maxLanguage    = 40
+)
+
+// Step is one numbered part of the instructions.
+type Step struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+// Check is one line of the learner's checklist.
+type Check struct {
+	Key   string `json:"key"`
+	Title string `json:"title"`
+	Sub   string `json:"sub"`
+	Done  bool   `json:"done"`
+}
+
+// Resource is something to open while working: a page of the app or a stored file at Href.
+type Resource struct {
+	Title  string `json:"title"`
+	Meta   string `json:"meta"`
+	Icon   string `json:"icon"`
+	Action string `json:"action"`
+	Href   string `json:"href"`
+}
+
+// Viva is the learner's spoken explanation: whether the teacher asked for one, and how long it may be.
+type Viva struct {
+	Required   bool     `json:"required"`
+	MaxSeconds int      `json:"max_seconds"`
+	Frame      string   `json:"frame"`
+	Tips       []string `json:"tips"`
+}
+
+// Work is everything the workspace shows. Status is due, draft, submitted or graded.
+type Work struct {
+	Ref                string     `json:"ref"`
+	AssessmentID       *int64     `json:"assessment_id"`
+	Title              string     `json:"title"`
+	Subject            string     `json:"subject"`
+	Subtitle           string     `json:"subtitle"`
+	Kind               string     `json:"kind"`
+	DueAt              *time.Time `json:"due_at"`
+	Scenario           string     `json:"scenario"`
+	Competency         string     `json:"competency"`
+	CompetencyTag      string     `json:"competency_tag"`
+	Steps              []Step     `json:"steps"`
+	Diagram            string     `json:"diagram"`
+	Graph              string     `json:"graph"`
+	Resources          []Resource `json:"resources"`
+	Solution           string     `json:"solution"`
+	FinalAnswer        string     `json:"final_answer"`
+	Code               string     `json:"code"`
+	CodeLanguage       string     `json:"code_language"`
+	CodeFilename       string     `json:"code_filename"`
+	ExpectedOutput     string     `json:"expected_output"`
+	ExpectedOutputHint string     `json:"expected_output_hint"`
+	Checklist          []Check    `json:"checklist"`
+	Uploads            []Upload   `json:"uploads"`
+	Files              []File     `json:"files"`
+	Viva               Viva       `json:"viva"`
+	AttemptsUsed       int        `json:"attempts_used"`
+	AttemptsMax        int        `json:"attempts_max"`
+	AssessmentLabel    string     `json:"assessment_label"`
+	Weight             string     `json:"weight"`
+	Status             string     `json:"status"`
+	// Editable is false once the work is marked or its attempts are used up; Closed once its time has passed and the
+	// teacher takes nothing late.
+	Editable    bool       `json:"editable"`
+	Closed      bool       `json:"closed"`
+	ReceiptCode string     `json:"receipt_code"`
+	SubmittedAt *time.Time `json:"submitted_at"`
+	SavedAt     *time.Time `json:"saved_at"`
+}
+
+func (h *Handler) getWork(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	out, err := h.read(r.Context(), user.ID, chi.URLParam(r, "ref"))
+	if err != nil {
+		fail(w, "open the work", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, error) {
+	id, err := Find(ctx, h.pool, learnerID, ref)
+	if err != nil {
+		return Work{}, err
+	}
+	b, err := load(ctx, h.pool, id, false)
+	if err != nil {
+		return Work{}, err
+	}
+	rows, err := h.pool.Query(ctx, `SELECT title, meta, icon_asset, action_label, href FROM learner_assignment_resources WHERE brief_id = $1 ORDER BY sort_order, id`, id)
+	if err != nil {
+		return Work{}, fmt.Errorf("read the resources: %w", err)
+	}
+	if b.work.Resources, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Resource]); err != nil {
+		return Work{}, fmt.Errorf("read the resources: %w", err)
+	}
+	c, err := h.current(ctx, h.pool, b)
+	if err != nil {
+		return Work{}, err
+	}
+	base := pathAssignments + b.ref + "/"
+	b.work.Uploads = c.withPaths(base)
+	if b.work.Files, err = c.files(base + "files/"); err != nil {
+		return Work{}, err
+	}
+	b.work.Checklist = b.checklist(nil, c.voice() != nil)
+	return b.work, nil
+}
+
+// draftIn is what the workspace saves; a field left out is left as it was.
+type draftIn struct {
+	Solution     *string         `json:"solution"`
+	FinalAnswer  *string         `json:"final_answer"`
+	Code         *string         `json:"code"`
+	CodeLanguage *string         `json:"code_language"`
+	Checklist    map[string]bool `json:"checklist"`
+}
+
+func (d draftIn) check() error {
+	for _, f := range []struct {
+		text *string
+		max  int
+		what string
+	}{{d.Solution, maxSolution, "solution"}, {d.Code, maxCode, "code"}, {d.FinalAnswer, maxFinalAnswer, "final answer"}, {d.CodeLanguage, maxLanguage, "code language"}} {
+		if f.text != nil && utf8.RuneCountInString(*f.text) > f.max {
+			return refusal{status: http.StatusBadRequest, code: "too_long", detail: fmt.Sprintf("Your %s is too long. Keep it under %d characters.", f.what, f.max)}
+		}
+	}
+	return nil
+}
+
+func readDraft(r *http.Request) (draftIn, error) {
+	var in draftIn
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		return in, refusal{status: http.StatusBadRequest, code: "invalid", detail: "Send the work as JSON."}
+	}
+	return in, in.check()
+}
+
+func (h *Handler) saveWork(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	in, err := readDraft(r)
+	if err != nil {
+		fail(w, "read the draft", err)
+		return
+	}
+	ctx := r.Context()
+	var id int64
+	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		var err error
+		if id, err = Find(ctx, tx, user.ID, chi.URLParam(r, "ref")); err != nil {
+			return err
+		}
+		b, err := load(ctx, tx, id, true)
+		if err != nil {
+			return err
+		}
+		return h.save(ctx, tx, b, in)
+	})
+	if err != nil {
+		fail(w, "save the draft", err)
+		return
+	}
+	b, err := load(ctx, h.pool, id, false)
+	if err != nil {
+		fail(w, "read the draft back", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, standing(b))
+}
+
+// save keeps what the learner typed and ticked.
+func (h *Handler) save(ctx context.Context, tx pgx.Tx, b brief, in draftIn) error {
+	if err := b.refuses(); err != nil {
+		return err
+	}
+	c, err := h.current(ctx, tx, b)
+	if err != nil {
+		return err
+	}
+	checks, err := json.Marshal(b.checklist(in.Checklist, c.voice() != nil))
+	if err != nil {
+		return fmt.Errorf("write the checklist: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE learner_assignment_briefs SET editor_draft = COALESCE($2, editor_draft), final_answer = COALESCE($3, final_answer),
+			code_draft = COALESCE($4, code_draft), code_language = COALESCE($5, code_language), checklist_json = $6::jsonb,
+			status = CASE WHEN status = 'assigned' THEN 'draft' ELSE status END, updated_at = now() WHERE id = $1`,
+		b.id, in.Solution, in.FinalAnswer, in.Code, in.CodeLanguage, string(checks)); err != nil {
+		return fmt.Errorf("save the draft: %w", err)
+	}
+	return b.touch(ctx, tx)
+}
+
+// standing is where the work stands after a save or a hand-in.
+func standing(b brief) map[string]any {
+	return map[string]any{
+		"status": b.work.Status, "saved_at": b.work.SavedAt, "submitted_at": b.work.SubmittedAt, "receipt_code": b.work.ReceiptCode,
+		"attempts_used": b.work.AttemptsUsed, "attempts_max": b.work.AttemptsMax, "editable": b.work.Editable,
+	}
+}

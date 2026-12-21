@@ -733,6 +733,10 @@ func run() error {
 		   AND lower(a.title) = lower(b.title)`, s.accountEmails["student"]); err != nil {
 		return fmt.Errorf("link learner assignment briefs: %w", err)
 	}
+	if err := seedAssignmentWork(ctx, pool, exported, *appRoot, s.accountEmails["student"]); err != nil {
+		return fmt.Errorf("the learner's assignment workspace: %w", err)
+	}
+	fmt.Println("Stored the design learner's assignment workspace.")
 	linked, err := setUnsetWork(ctx, pool)
 	if err != nil {
 		return fmt.Errorf("the classes work is set for: %w", err)

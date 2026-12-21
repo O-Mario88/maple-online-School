@@ -15,7 +15,7 @@ import {
   TeacherCard,
 } from '@/features/learner/feedback/FeedbackParts';
 import { useLearnerAssignmentFeedback, useSaveRemedialPractice } from '@/features/learner/records-api';
-import { Crumbs } from '@/features/learner/work/WorkSide';
+import { Crumbs } from '@/features/learner/work/Crumbs';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
@@ -41,7 +41,7 @@ function FeedbackHeader({ f, compact }: { f: Feedback; compact: boolean }) {
   return (
     <View style={styles.headerBlock}>
       <View style={[styles.brandBar, compact && styles.brandBarCompact]}>
-        <Crumbs items={compact ? f.phoneCrumbs : f.crumbs} phone={compact} />
+        <Crumbs items={(compact ? f.phoneCrumbs : f.crumbs).map((label) => ({ label }))} />
       </View>
 
       <View style={styles.titleRow}>

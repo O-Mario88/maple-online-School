@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -58,24 +59,32 @@ type AnswerStep struct {
 }
 
 type SubmissionItem struct {
-	ID            int64          `json:"id"`
-	AssessmentID  int64          `json:"assessment_id"`
-	StudentID     int64          `json:"student_id"`
-	StudentName   string         `json:"student_name"`
-	StudentEmail  string         `json:"student_email"`
-	AvatarURL     string         `json:"avatar_url"`
-	Status        string         `json:"status"`
-	SubmittedAt   *time.Time     `json:"submitted_at"`
-	Filename      string         `json:"filename"`
-	AnswerText    string         `json:"answer_text"`
-	Steps         []AnswerStep   `json:"steps"`
-	Score         *int           `json:"score"`
-	Suggested     *int           `json:"suggested_score"`
-	MaxScore      int            `json:"max_score"`
-	Feedback      string         `json:"feedback"`
-	GradedAt      *time.Time     `json:"graded_at"`
-	RubricScores  map[string]int `json:"rubric_scores"`
-	QuickComments []string       `json:"quick_comments"`
+	ID           int64      `json:"id"`
+	AssessmentID int64      `json:"assessment_id"`
+	StudentID    int64      `json:"student_id"`
+	StudentName  string     `json:"student_name"`
+	StudentEmail string     `json:"student_email"`
+	AvatarURL    string     `json:"avatar_url"`
+	Status       string     `json:"status"`
+	SubmittedAt  *time.Time `json:"submitted_at"`
+	Filename     string     `json:"filename"`
+	AnswerText   string     `json:"answer_text"`
+	// Solution and FinalAnswer are the learner's typed work with its marks (internal/solutiontext), and Files what they
+	// handed in: the solution as a document, their scanned pages, uploads and recording.
+	Solution      string                `json:"solution"`
+	FinalAnswer   string                `json:"final_answer"`
+	Graph         string                `json:"graph"` // the picture the typed work shows
+	Code          string                `json:"code"`
+	CodeLanguage  string                `json:"code_language"`
+	Files         []assignmentwork.File `json:"files"`
+	Steps         []AnswerStep          `json:"steps"`
+	Score         *int                  `json:"score"`
+	Suggested     *int                  `json:"suggested_score"`
+	MaxScore      int                   `json:"max_score"`
+	Feedback      string                `json:"feedback"`
+	GradedAt      *time.Time            `json:"graded_at"`
+	RubricScores  map[string]int        `json:"rubric_scores"`
+	QuickComments []string              `json:"quick_comments"`
 }
 
 type GradingResponse struct {
@@ -289,6 +298,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			SubmittedAt:   submittedAt,
 			Filename:      parsed.filename,
 			AnswerText:    parsed.answerText,
+			Solution:      parsed.solution,
+			FinalAnswer:   parsed.finalAnswer,
+			Graph:         parsed.graph,
+			Code:          parsed.code,
+			CodeLanguage:  parsed.codeLanguage,
+			Files:         assignmentwork.SubmittedFiles(sr.ID, parsed.files),
 			Steps:         parsed.steps,
 			Score:         score,
 			Suggested:     suggested,
@@ -447,11 +462,16 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 }
 
 type parsedAnswer struct {
-	answerText  string
-	filename    string
-	avatarKey   string
-	aiSuggested *int
-	steps       []AnswerStep
+	answerText   string
+	filename     string
+	avatarKey    string
+	aiSuggested  *int
+	steps        []AnswerStep
+	solution     string
+	finalAnswer  string
+	graph, code  string
+	codeLanguage string
+	files        []assignmentwork.File
 }
 
 func parseAnswersData(raw []byte) parsedAnswer {
@@ -482,6 +502,13 @@ func parseAnswersData(raw []byte) parsedAnswer {
 	}
 	out.filename = str("filename")
 	out.avatarKey = str("avatar_key")
+	out.solution, out.finalAnswer, out.graph = str("solution"), str("final_answer"), str("graph")
+	out.code, out.codeLanguage = str("code"), str("code_language")
+	if rawFiles, ok := m["files"]; ok {
+		if err := json.Unmarshal(rawFiles, &out.files); err != nil {
+			slog.Error("teacher grading: read a hand-in's files", "err", err)
+		}
+	}
 	if rawSug, ok := m["ai_suggested_score"]; ok {
 		var n int
 		if json.Unmarshal(rawSug, &n) == nil && n >= 0 {

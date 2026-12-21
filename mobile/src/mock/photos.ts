@@ -326,22 +326,14 @@ export const photos = {
     'thumb-3': require('@/assets/images/mock/fb-physics-page-3.png') as Photo,
     'video': require('@/assets/images/mock/fb-grace-video.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
-  /** Assignment workspace reference: scanned pages, diagrams, the viva frame (printed buttons removed), resource and file icons. */
+  /** Assignment workspace reference: the diagram and graph cut from it, two pages of workings and Maple's own worksheet. */
   work: {
-    'file-image': require('@/assets/images/mock/work-file-image.png') as Photo,
-    'file-text': require('@/assets/images/mock/work-file-text.png') as Photo,
-    'file-video': require('@/assets/images/mock/work-file-video.png') as Photo,
     'garden-diagram': require('@/assets/images/mock/work-garden-diagram.png') as Photo,
     'hero-blueprint': require('@/assets/images/mock/assign-hero-blueprint.png') as Photo,
     'parabola-graph': require('@/assets/images/mock/work-parabola-graph.png') as Photo,
     'page-1': require('@/assets/images/mock/work-page-1.jpg') as Photo,
     'page-2': require('@/assets/images/mock/work-page-2.jpg') as Photo,
-    'page-3': require('@/assets/images/mock/work-page-3.jpg') as Photo,
-    'res-chat': require('@/assets/images/mock/work-res-chat.png') as Photo,
-    'res-guide': require('@/assets/images/mock/work-res-guide.png') as Photo,
-    'res-pdf': require('@/assets/images/mock/work-res-pdf.png') as Photo,
-    'res-video': require('@/assets/images/mock/work-res-video.png') as Photo,
-    'viva': require('@/assets/images/mock/work-viva.jpg') as Photo,
+    'worksheet': require('@/assets/images/mock/worksheet-school-garden.pdf') as Photo,
   } as Readonly<Record<string, Photo>>,
   /** Pictures of the sample schools' projects, from Edwin's School Connect mockup 04. */
   prospectus: {

@@ -6539,6 +6539,149 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/learner/assignments/{ref}/work/:
+    parameters:
+      - { name: ref, in: path, required: true, description: The work's number, schema: { type: string } }
+    get:
+      summary: Open a piece of work in the Assignment Workspace
+      description: >-
+        The instructions, the learner's solution, scans, files and recording, their checklist, and where the work stands.
+        Work the learner can see in their list, or already handed in; 404 otherwise. Learners only.
+      responses:
+        "200":
+          description: The work
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentWork" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Save the learner's work
+      description: >-
+        Keeps what they typed and ticked; a field left out stays as it was. The teacher sees nothing until it is handed in.
+        409 once the work is marked (marked) or its attempts are used up (no_attempts).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentDraft" } } }
+      responses:
+        "200":
+          description: Saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentStanding" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The work can't be changed any more
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/submit/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Hand in the work
+      description: >-
+        Saves the work and hands it in as it is at that moment. 200 with the same receipt when this very work is already
+        in. 409 when something is missing (incomplete, with missing naming work or viva), it is marked, its attempts are
+        used up, or its time has passed and the teacher takes nothing late (closed).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentDraft" } } }
+      responses:
+        "200":
+          description: Already handed in
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentStanding" } } }
+        "201":
+          description: Handed in
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentStanding" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: It can't be handed in as it is
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/uploads/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Add a scanned page, a file or a spoken explanation to the work
+      description: >-
+        Up to 15 MB, told by what the file holds. A scan is a JPEG or PNG, kept upright and without the camera's details;
+        a new recording takes the last one's place. Up to 20 scans and 10 files.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, file]
+              properties:
+                kind: { type: string, enum: [file, scan, voice] }
+                duration_secs: { type: integer }
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Added
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentUpload" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The work can't be changed, or holds as many of these as it can
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "413":
+          description: Too large
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "415":
+          description: Not a file Maple takes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/uploads/{upload}/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+      - { name: upload, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: Open something the learner added
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take it out of the work
+      description: What was already handed in keeps its files.
+      responses:
+        "200":
+          description: Taken out
+          content: { application/json: { schema: { type: object, required: [removed], properties: { removed: { type: integer, format: int64 } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The work can't be changed any more
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/files/{key}/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+      - { name: key, in: path, required: true, description: "solution, scans or upload-{id}", schema: { type: string } }
+    get:
+      summary: Open one of the files that make up the work
+      description: The typed solution as a Word document, the scanned pages as one PDF, or a file or recording as it was added.
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/submissions/{id}/files/{key}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Open a file a learner handed in
+      description: As it was handed in. Only for the teacher who set the work.
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/:
     get:
       summary: The signed-in learner's Subject Library
@@ -29921,6 +30064,89 @@ components:
         to_grade: { type: integer }
         graded: { type: integer }
         total: { type: integer }
+    AssignmentFile:
+      type: object
+      description: One of the files that make up a piece of work.
+      required: [key, name, kind, content_type, size_bytes, pages, duration_secs, path]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [text, image, audio, other] }
+        content_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        pages: { type: integer, description: Scanned pages; 0 for other files }
+        duration_secs: { type: integer }
+        path: { type: string }
+    AssignmentUpload:
+      type: object
+      required: [id, kind, filename, content_type, size_bytes, duration_secs, created_at, path]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { type: string, enum: [file, scan, voice] }
+        filename: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        duration_secs: { type: integer }
+        created_at: { type: string, format: date-time }
+        path: { type: string }
+    AssignmentDraft:
+      type: object
+      properties:
+        solution: { type: string, description: "The typed work as plain text with light marks (api/internal/solutiontext); never HTML" }
+        final_answer: { type: string }
+        code: { type: string }
+        code_language: { type: string }
+        checklist: { type: object, description: Checklist keys to ticked, additionalProperties: { type: boolean } }
+    AssignmentStanding:
+      type: object
+      required: [status, saved_at, submitted_at, receipt_code, attempts_used, attempts_max, editable]
+      properties:
+        status: { type: string, enum: [due, draft, submitted, graded] }
+        saved_at: { type: string, format: date-time, nullable: true }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        receipt_code: { type: string }
+        attempts_used: { type: integer }
+        attempts_max: { type: integer }
+        editable: { type: boolean }
+    AssignmentWork:
+      type: object
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, weight, status, editable, closed, receipt_code, submitted_at, saved_at]
+      properties:
+        ref: { type: string }
+        assessment_id: { type: integer, format: int64, nullable: true }
+        title: { type: string }
+        subject: { type: string }
+        subtitle: { type: string }
+        kind: { type: string }
+        due_at: { type: string, format: date-time, nullable: true }
+        scenario: { type: string }
+        competency: { type: string }
+        competency_tag: { type: string }
+        steps: { type: array, items: { type: object, required: [title, body], properties: { title: { type: string }, body: { type: string } } } }
+        diagram: { type: string, description: A picture's path, or empty }
+        graph: { type: string }
+        resources: { type: array, items: { type: object, required: [title, meta, icon, action, href], properties: { title: { type: string }, meta: { type: string }, icon: { type: string }, action: { type: string }, href: { type: string } } } }
+        solution: { type: string }
+        final_answer: { type: string }
+        code: { type: string }
+        code_language: { type: string }
+        code_filename: { type: string }
+        expected_output: { type: string }
+        expected_output_hint: { type: string }
+        checklist: { type: array, items: { type: object, required: [key, title, sub, done], properties: { key: { type: string }, title: { type: string }, sub: { type: string }, done: { type: boolean } } } }
+        uploads: { type: array, items: { $ref: "#/components/schemas/AssignmentUpload" } }
+        files: { type: array, items: { $ref: "#/components/schemas/AssignmentFile" } }
+        viva: { type: object, required: [required, max_seconds, frame, tips], properties: { required: { type: boolean }, max_seconds: { type: integer }, frame: { type: string }, tips: { type: array, items: { type: string } } } }
+        attempts_used: { type: integer }
+        attempts_max: { type: integer }
+        assessment_label: { type: string }
+        weight: { type: string, description: Empty when the teacher set none }
+        status: { type: string, enum: [due, draft, submitted, graded] }
+        editable: { type: boolean }
+        closed: { type: boolean }
+        receipt_code: { type: string }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        saved_at: { type: string, format: date-time, nullable: true }
     TeacherAnswerStep:
       type: object
       required: [question, working, answer, highlight]
@@ -29931,7 +30157,7 @@ components:
         highlight: { type: string }
     TeacherGradingSubmission:
       type: object
-      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, quick_comments]
+      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, quick_comments]
       properties:
         id: { type: integer, format: int64 }
         assessment_id: { type: integer, format: int64 }
@@ -29943,6 +30169,12 @@ components:
         submitted_at: { type: [string, "null"], format: date-time }
         filename: { type: string }
         answer_text: { type: string }
+        solution: { type: string, description: The typed work with its marks }
+        final_answer: { type: string }
+        graph: { type: string, description: The picture the typed work shows. }
+        code: { type: string }
+        code_language: { type: string }
+        files: { type: array, items: { $ref: "#/components/schemas/AssignmentFile" } }
         steps: { type: array, items: { $ref: "#/components/schemas/TeacherAnswerStep" } }
         score: { type: [integer, "null"] }
         suggested_score: { type: [integer, "null"] }

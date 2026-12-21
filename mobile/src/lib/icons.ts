@@ -192,6 +192,10 @@ export const ICON_NAMES = [
   'sprout',
   'puzzle',
   'calendarDays',
+  'watch',
+  'squarePen',
+  'uploadTray',
+  'scanFrame',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
