@@ -66,7 +66,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 /** The moment as a date whose UTC fields read East African Time. */
 const eat = (iso: string): Date => new Date(new Date(iso).getTime() + EAT_OFFSET_MS);
-const dayKey = (iso: string): string => eat(iso).toISOString().slice(0, 10);
+export const dayKey = (iso: string): string => eat(iso).toISOString().slice(0, 10);
 export const clock = (iso: string): string => eat(iso).toISOString().slice(11, 16);
 
 /** "Wednesday, 17 February 2027" */

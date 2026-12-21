@@ -6,33 +6,16 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
+import { Button, EmptyState, ErrorText, Loading, useShell } from '@/components/ui';
 import { downloadPath, openPath, pickFiles, postFile } from '@/features/learner/exams/apply/documentFiles';
 import { fileProblem } from '@/features/learner/exams/apply/documentsStep';
+import { AdmissionsSchool, attempt, FAILED, sayWhy, useAdminPerson } from '@/features/school/exams/live';
 import { api } from '@/lib/api/client';
-import { useMe } from '@/lib/auth/auth-context';
-import { useUnreadCount } from '@/lib/inbox/queries';
-import { admissionsSchools, type SchoolRef } from '@/lib/roles';
-import { adminMe } from '@/lib/school/admin-me';
+import type { SchoolRef } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
 import { type CentreDocument, visitTime } from './examCentre';
 import { EXAM_CENTRE_TITLE, ExamCentreDesk, ExamCentreFrame, type ExamCentreLive, ExamCentrePhone } from './ExamCentreViews';
-
-const FAILED = 'That didn’t go through. Please try again.';
-const NOBODY = { name: '', role: '', initial: '', notifications: 0 };
-
-/** Runs a call to the API: nothing when it went through, or the API's own reason. */
-async function attempt(call: () => Promise<{ error?: unknown; response: Response }>): Promise<string> {
-  try {
-    const { error, response } = await call();
-    return response.ok ? '' : ((error as { detail?: string } | undefined)?.detail ?? FAILED);
-  } catch {
-    return FAILED;
-  }
-}
-
-const reason = (e: unknown) => toast(e instanceof Error && e.message ? e.message : FAILED);
 
 function useExamCentre(school: number) {
   const client = useQueryClient();
@@ -89,9 +72,9 @@ function useExamCentre(school: number) {
         save('Date proposed.', () =>
           api.PUT('/api/v1/schools/{school}/exam-centre/visits/', { params: { path }, body: { ...sitting, kind: visit.kind, starts_at: visitTime(v.day, v.time), ...(visit.venue === null ? {} : { venue: visit.venue }) } }),
         ),
-      upload: (d) => void send(d).catch(reason),
-      view: (d) => (d.file ? void openPath(`${files}${d.file.id}/file/`, d.file.name).catch(reason) : undefined),
-      download: (d) => (d.file ? void downloadPath(`${files}${d.file.id}/file/`, d.file.name).catch(reason) : undefined),
+      upload: (d) => void send(d).catch(sayWhy),
+      view: (d) => (d.file ? void openPath(`${files}${d.file.id}/file/`, d.file.name).catch(sayWhy) : undefined),
+      download: (d) => (d.file ? void downloadPath(`${files}${d.file.id}/file/`, d.file.name).catch(sayWhy) : undefined),
       submit: async () => {
         const refused = await save('Sent to Maple for verification.', () => api.POST('/api/v1/schools/{school}/exam-centre/submissions/', { params: { path }, body: sitting }));
         if (refused) toast(refused);
@@ -103,10 +86,8 @@ function useExamCentre(school: number) {
 
 function SchoolExamCentre({ school }: { school: SchoolRef }) {
   const { wide } = useShell();
-  const me = useMe();
-  const unread = useUnreadCount();
+  const person = useAdminPerson(school.id);
   const { page, live } = useExamCentre(school.id);
-  const person = me.data ? { ...adminMe(me.data, school.id, unread.data ?? 0), avatar: undefined } : NOBODY;
   if (page.data?.centre && live) {
     const a = { me: person, examCentre: page.data };
     return wide ? <ExamCentreDesk a={a} live={live} /> : <ExamCentrePhone a={a} live={live} />;
@@ -132,14 +113,9 @@ function SchoolExamCentre({ school }: { school: SchoolRef }) {
 
 /** Real builds: the exam centre of the school the person runs admissions at. */
 export function LiveExamCentre() {
-  const me = useMe();
-  const school = me.data ? admissionsSchools(me.data.memberships)[0] : undefined;
-  if (me.data && !school) {
-    return (
-      <Screen title={EXAM_CENTRE_TITLE}>
-        <EmptyState icon="people" title="For school leaders and registrars" body="Your school’s leaders and registrar keep its examination centre." />
-      </Screen>
-    );
-  }
-  return school ? <SchoolExamCentre key={school.id} school={school} /> : <Loading label="Loading your schools" />;
+  return (
+    <AdmissionsSchool title={EXAM_CENTRE_TITLE} body="Your school’s leaders and registrar keep its examination centre.">
+      {(school) => <SchoolExamCentre key={school.id} school={school} />}
+    </AdmissionsSchool>
+  );
 }

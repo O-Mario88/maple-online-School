@@ -17293,7 +17293,14 @@ export interface paths {
     "/api/v1/schools/{school}/exam-applications/": {
         parameters: {
             query?: {
-                status?: string;
+                /** @description The examination; without a sitting, the first the centre can take candidates for */
+                exam?: string;
+                year?: number;
+                category?: "private" | "school" | "resit";
+                /** @description pending is everything still in review, corrections included */
+                queue?: "pending" | "review" | "correction" | "waitlist" | "accepted" | "verified" | "registered" | "closed";
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path: {
@@ -17301,11 +17308,18 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The applications sent to the centre (never a learner's unsent draft) */
+        /** The applications sent to the centre for a sitting, in the order of their references (never a learner's unsent draft) */
         get: {
             parameters: {
                 query?: {
-                    status?: string;
+                    /** @description The examination; without a sitting, the first the centre can take candidates for */
+                    exam?: string;
+                    year?: number;
+                    category?: "private" | "school" | "resit";
+                    /** @description pending is everything still in review, corrections included */
+                    queue?: "pending" | "review" | "correction" | "waitlist" | "accepted" | "verified" | "registered" | "closed";
+                    page?: number;
+                    page_size?: number;
                 };
                 header?: never;
                 path: {
@@ -17321,11 +17335,10 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            results: components["schemas"]["ExamApplication"][];
-                        };
+                        "application/json": components["schemas"]["ExamReviewQueue"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
             };
         };
@@ -17493,7 +17506,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The centre moves the application on. Accepting holds one of the sitting's places and is not official registration; confirm records official registration and needs the board's evidence. Nothing here enrols the learner at the school. */
+        /** The centre moves the application on. Accepting holds one of the sitting's places and is not official registration; it accepts the documents sent with the application, and waits while one has to be replaced. confirm records official registration and needs the board's evidence. Nothing here enrols the learner at the school. request_info and return need a note. */
         post: {
             parameters: {
                 query?: never;
@@ -17519,6 +17532,8 @@ export interface paths {
                          * @description request_info and return only: when the school needs the correction by, before registration closes
                          */
                         correction_due?: string;
+                        /** @description request_info and return only: the documents to replace, each marked with the note */
+                        documents?: number[];
                     };
                 };
             };
@@ -50324,6 +50339,35 @@ export interface components {
             score: number;
             /** @description Whether the learner saved the school */
             saved: boolean;
+        };
+        /** @description The candidates a centre has for one sitting, a page at a time */
+        ExamReviewQueue: {
+            exams: {
+                code: string;
+                name: string;
+                board: string;
+                years: number[];
+            }[];
+            exam: string;
+            /** @description 0 when the examination has no sitting yet */
+            year: number;
+            /** @description The subjects a candidate for the examination may take, to name the codes an application holds */
+            subjects: {
+                code: string;
+                name: string;
+            }[];
+            places: {
+                /** @description The places the centre offers for the sitting */
+                capacity: number;
+                /** @description Those held by candidates it has accepted */
+                taken: number;
+                /** @description The visit times to come that still have a place */
+                open_visits: number;
+            };
+            count: number;
+            page: number;
+            page_size: number;
+            results: components["schemas"]["ExamApplication"][];
         };
         /** @description A school's examination centre for one sitting (centre is null until its School Profile names the examinations it is a centre for) */
         ExamCentreSetup: {

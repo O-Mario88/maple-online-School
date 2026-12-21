@@ -6,6 +6,7 @@ package main
 // her saved schools and her draft application at the centre's annex. Run again, it leaves the same.
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -120,12 +121,22 @@ type sampleExamCandidate struct {
 	Documents []sampleExamDocument `json:"documents"`
 }
 
-func (c sampleExamCandidate) guardianName() string {
-	var g struct {
-		Name string `json:"name"`
-	}
+type sampleGuardian struct {
+	Name         string `json:"name"`
+	Relationship string `json:"relationship"`
+}
+
+func (c sampleExamCandidate) guardian() sampleGuardian {
+	var g sampleGuardian
 	_ = json.Unmarshal(c.Guardian, &g)
-	return g.Name
+	return g
+}
+
+func (c sampleExamCandidate) guardianName() string { return c.guardian().Name }
+
+// relationship is what the parent who gave consent is to the candidate.
+func (c sampleExamCandidate) relationship() string {
+	return cmp.Or(c.guardian().Relationship, "mother")
 }
 
 type sampleExamRegistration struct {
@@ -440,16 +451,16 @@ func storeExamCandidate(s *seeder, tx pgx.Tx, app, learner int64, c sampleExamCa
 		return err
 	}
 	if _, err := tx.Exec(s.ctx, `INSERT INTO parent_portal_parentstudentlink (relationship_type, consent_status, linked_at, parent_profile_id, student_profile_id)
-		SELECT 'mother', 'approved', now(), pp.id, sp.id FROM accounts_parentprofile pp, accounts_studentprofile sp
+		SELECT $3, 'approved', now(), pp.id, sp.id FROM accounts_parentprofile pp, accounts_studentprofile sp
 		WHERE pp.user_id = $1 AND sp.user_id = $2
 		  AND NOT EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l WHERE l.parent_profile_id = pp.id AND l.student_profile_id = sp.id)`,
-		parent, learner); err != nil {
-		return fmt.Errorf("her mother's link: %w", err)
+		parent, learner, c.relationship()); err != nil {
+		return fmt.Errorf("the parent's link: %w", err)
 	}
 	if _, err := tx.Exec(s.ctx, `UPDATE exam_registration_applications SET guardian_consent_requested_at = $2,
 		guardian_consent_decision = 'approved', guardian_consent_by = $3, guardian_consent_at = $4 WHERE id = $1`,
 		app, c.Consent.RequestedAt, parent, c.Consent.At); err != nil {
-		return fmt.Errorf("her mother's consent: %w", err)
+		return fmt.Errorf("the parent's consent: %w", err)
 	}
 	return nil
 }

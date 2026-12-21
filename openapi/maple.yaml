@@ -6348,11 +6348,17 @@ paths:
   /api/v1/schools/{school}/exam-applications/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
-      - { name: status, in: query, schema: { type: string } }
+      - { name: exam, in: query, schema: { type: string }, description: "The examination; without a sitting, the first the centre can take candidates for" }
+      - { name: year, in: query, schema: { type: integer } }
+      - { name: category, in: query, schema: { type: string, enum: [private, school, resit] } }
+      - { name: queue, in: query, schema: { type: string, enum: [pending, review, correction, waitlist, accepted, verified, registered, closed] }, description: "pending is everything still in review, corrections included" }
+      - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
     get:
-      summary: The applications sent to the centre (never a learner's unsent draft)
+      summary: The applications sent to the centre for a sitting, in the order of their references (never a learner's unsent draft)
       responses:
-        "200": { description: The applications, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/ExamApplication" } } } } } } }
+        "200": { description: The applications, content: { application/json: { schema: { $ref: "#/components/schemas/ExamReviewQueue" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/exam-applications/{app}/:
     parameters:
@@ -6398,8 +6404,9 @@ paths:
     post:
       summary: >-
         The centre moves the application on. Accepting holds one of the sitting's places and is not official
-        registration; confirm records official registration and needs the board's evidence. Nothing here enrols
-        the learner at the school.
+        registration; it accepts the documents sent with the application, and waits while one has to be replaced.
+        confirm records official registration and needs the board's evidence. Nothing here enrols the learner at the
+        school. request_info and return need a note.
       requestBody:
         content:
           application/json:
@@ -6411,6 +6418,7 @@ paths:
                 evidence_ref: { type: string, maxLength: 100 }
                 evidence_document: { type: integer, format: int64 }
                 correction_due: { type: string, format: date-time, description: "request_info and return only: when the school needs the correction by, before registration closes" }
+                documents: { type: array, items: { type: integer, format: int64 }, description: "request_info and return only: the documents to replace, each marked with the note" }
       responses:
         "200": { description: Moved on, content: { application/json: { schema: { $ref: "#/components/schemas/ExamApplication" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -20285,6 +20293,38 @@ components:
         distance_km: { type: number, nullable: true, description: "Straight line from the learner's district, when known" }
         score: { type: number, description: The school's discovery score out of 100 }
         saved: { type: boolean, description: Whether the learner saved the school }
+    ExamReviewQueue:
+      type: object
+      description: The candidates a centre has for one sitting, a page at a time
+      required: [exams, exam, year, subjects, places, count, page, page_size, results]
+      properties:
+        exams:
+          type: array
+          items:
+            type: object
+            required: [code, name, board, years]
+            properties:
+              code: { type: string }
+              name: { type: string }
+              board: { type: string }
+              years: { type: array, items: { type: integer } }
+        exam: { type: string }
+        year: { type: integer, description: 0 when the examination has no sitting yet }
+        subjects:
+          type: array
+          description: The subjects a candidate for the examination may take, to name the codes an application holds
+          items: { type: object, required: [code, name], properties: { code: { type: string }, name: { type: string } } }
+        places:
+          type: object
+          required: [capacity, taken, open_visits]
+          properties:
+            capacity: { type: integer, description: The places the centre offers for the sitting }
+            taken: { type: integer, description: Those held by candidates it has accepted }
+            open_visits: { type: integer, description: The visit times to come that still have a place }
+        count: { type: integer }
+        page: { type: integer }
+        page_size: { type: integer }
+        results: { type: array, items: { $ref: "#/components/schemas/ExamApplication" } }
     ExamCentreSetup:
       type: object
       description: A school's examination centre for one sitting (centre is null until its School Profile names the examinations it is a centre for)

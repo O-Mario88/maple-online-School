@@ -559,7 +559,7 @@ func tellSchool(ctx context.Context, tx pgx.Tx, school int64, body string, app i
 		return fmt.Errorf("school staff: %w", err)
 	}
 	q := dbgen.New(tx)
-	link := fmt.Sprintf("/school/exam-applications/%d", app)
+	link := fmt.Sprintf("%s?application=%d", schoolAppsLink, app)
 	for _, id := range staff {
 		if err := inbox.Notify(ctx, q, id, inbox.Note{Kind: noteKind, Title: "Examination application", Body: body, Link: link}); err != nil {
 			return err

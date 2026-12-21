@@ -3,12 +3,10 @@ import { useState } from 'react';
 
 import { DateField } from '@/features/learner/schools/ApplyParts';
 import { Choice, Choices, FormLabel, FormMessage, FormRow, Input, PrimaryButton } from '@/features/shared/DesignForm';
+import { type SheetProps, useSave, yearsTo } from '@/features/school/exams/form';
 import { FormSheet } from '@/features/shared/FormSheet';
 
 import { type CentreVenue, type CentreVisit, type ExamCentrePage, hour, realDay, wholeNumber } from './examCentre';
-
-/** What a save answers: nothing when it went through, or why it didn't. */
-export type Saved = Promise<string>;
 
 export interface OfferForm {
   rooms: number;
@@ -26,31 +24,8 @@ export interface VenueForm {
   places: number;
 }
 
-interface SheetProps<T> {
-  onSave: (v: T) => Saved;
-  onClose: () => void;
-}
-
 const HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00'];
 const text = (n: number | null | undefined) => (n == null ? '' : String(n));
-
-/** The years a date may fall in: those of the board's last day and the year before it. */
-const yearsTo = (day: string): number[] => {
-  const last = Number(day.slice(0, 4)) || new Date().getFullYear();
-  return [last - 1, last];
-};
-
-/** Runs a save, keeping the form open with the reason when it is refused. */
-function useSave<T>({ onSave, onClose }: SheetProps<T>) {
-  const [problem, setProblem] = useState('');
-  const save = async (value: T | string) => {
-    if (typeof value === 'string') return setProblem(value);
-    const refused = await onSave(value);
-    if (refused) return setProblem(refused);
-    return onClose();
-  };
-  return { problem, save };
-}
 
 export function OfferSheet({ page, ...on }: SheetProps<OfferForm> & { page: ExamCentrePage }) {
   const { problem, save } = useSave(on);

@@ -2,20 +2,21 @@
  * School admin › Exam centre setup (Edwin's School Connect mockup 15, approved 19 Dec 2026): the centre, its window,
  * rooms, sitting centres, documents, the board's charges and the inspection dates, sent to Maple for verification.
  */
-import { type Href, router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Tap } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import { Card, IconTile, Pill } from '@/features/portal/PortalParts';
-import { AdminDesk, type AdminMe, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
+import { ExamFrame } from '@/features/school/exams/ExamFrame';
+import type { Saved } from '@/features/school/exams/form';
+import type { AdminMe } from '@/features/school/kit/AdminKit';
 import type { MockData } from '@/mock';
 
 import { adaptExamCentre, type CentreDocument, type CentreVenue, type CentreVisit, type ExamCentreInput, type ExamCentrePage } from './examCentre';
 import { CapacityCard, type CardActions, ChargesCard, DocumentsCard, ScheduleCard, VenuesCard, WindowCard } from './ExamCentreCards';
-import { type OfferForm, OfferSheet, type Saved, type VenueForm, VenueSheet, VisitSheet } from './ExamCentreSheets';
+import { type OfferForm, OfferSheet, type VenueForm, VenueSheet, VisitSheet } from './ExamCentreSheets';
 
 export const EXAM_CENTRE_TITLE = 'Exam centre setup';
 
@@ -35,38 +36,14 @@ interface PageProps {
   live?: ExamCentreLive;
 }
 
-function Crumbs() {
-  return (
-    <View style={s.crumbs}>
-      <Tap label="Home" onPress={() => router.push('/' as Href)} style={s.crumb} hoverStyle={s.hover}>
-        <Icon name="home" size={18} color={Maple.navy} />
-        <Text style={s.small}>School administration</Text>
-      </Tap>
-      <Icon name="chevronRight" size={14} color={Maple.muted} />
-      <Text style={s.here}>{EXAM_CENTRE_TITLE}</Text>
-    </View>
-  );
-}
-
 const subtitle = (board: string) => `Configure and verify your ${board ? `${board} ` : ''}exam centre details, capacity, documents, charges and schedules for the current window.`;
 
 /** The page's frame with its heading, around the page or what is said while there is none. */
 export function ExamCentreFrame({ me, phone, board = '', children }: { me: AdminMe; phone?: boolean; board?: string; children: ReactNode }) {
-  if (phone)
-    return (
-      <AdminPhone me={me}>
-        <PageHead title={EXAM_CENTRE_TITLE} subtitle={subtitle(board)} phone />
-        {children}
-      </AdminPhone>
-    );
   return (
-    <AdminDesk me={me} search="Search students, staff or pages..." active="Admissions">
-      <View style={s.page}>
-        <Crumbs />
-        <PageHead title={EXAM_CENTRE_TITLE} subtitle={subtitle(board)} />
-        {children}
-      </View>
-    </AdminDesk>
+    <ExamFrame me={me} phone={phone} here={EXAM_CENTRE_TITLE} subtitle={subtitle(board)}>
+      {children}
+    </ExamFrame>
   );
 }
 
@@ -177,14 +154,9 @@ export function ExamCentrePhone({ a, live }: { a: Admin; live?: ExamCentreLive }
 
 const s = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
-  page: { gap: Space.md },
   gap: { gap: Space.xs, alignItems: 'flex-start' },
   stack: { gap: Space.md },
-  crumbs: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
-  crumb: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 32 },
-  hover: { backgroundColor: Maple.blueSoft },
   small: { ...TypeScale.bodySecondary, color: Maple.body },
-  here: { ...TypeScale.button, color: Maple.navy },
   bar: { flexDirection: 'row', alignItems: 'center', gap: Space.lg, padding: Space.lg },
   barPhone: { flexDirection: 'column', alignItems: 'stretch', gap: Space.md, padding: Space.md },
   centre: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Space.md },

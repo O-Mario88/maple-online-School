@@ -631,6 +631,9 @@ func run() error {
 	if err := seedExamCentreSetup(s, exported); err != nil {
 		return fmt.Errorf("exam centre setup: %w", err)
 	}
+	if err := seedExamReview(s, exported, *appRoot); err != nil {
+		return fmt.Errorf("application review: %w", err)
+	}
 	fmt.Println("Stored the exam centres' numbers, venues and places, the sitting's requirements, and the independent candidate's saved schools and draft application, and the second candidate's applications.")
 	if err := seedLearningSpace(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("learning space: %w", err)

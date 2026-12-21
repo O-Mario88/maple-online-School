@@ -215,33 +215,6 @@ func (h *Handler) addSlot(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id})
 }
 
-// schoolApps lists the applications sent to the centre (never a learner's unsent draft).
-func (h *Handler) schoolApps(w http.ResponseWriter, r *http.Request) {
-	_, school, ok := h.staff(w, r)
-	if !ok {
-		return
-	}
-	where := "a.school_id = $1 AND a.status <> 'draft'"
-	args := []any{school}
-	if st := r.URL.Query().Get("status"); st != "" {
-		where += " AND a.status = $2"
-		args = append(args, st)
-	}
-	out, err := loadAll(r.Context(), h.pool, where+" ORDER BY a.submitted_at DESC NULLS LAST, a.id DESC LIMIT 500", args...)
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
-}
-
-func (h *Handler) schoolApp(w http.ResponseWriter, r *http.Request) {
-	_, school, ok := h.staff(w, r)
-	if ok {
-		h.writeApp(w, r, http.StatusOK, "a.id = $1 AND a.school_id = $2 AND a.status <> 'draft'", pathID(r, "app"), school)
-	}
-}
-
 type decision struct {
 	Note         string `json:"note"`
 	EvidenceKind string `json:"evidence_kind"`
@@ -249,6 +222,8 @@ type decision struct {
 	EvidenceDoc  *int64 `json:"evidence_document"`
 	// CorrectionDue is when the school needs a correction by, when it asks for one.
 	CorrectionDue *time.Time `json:"correction_due"`
+	// Documents are the files a correction sends back, each to be replaced before the learner submits again.
+	Documents []int64 `json:"documents"`
 }
 
 // decide moves an application on as the centre decides. Accepting holds one of the sitting's places, and
@@ -277,6 +252,10 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if err := in.checkCorrection(act.to); err != nil {
+		fail(w, r, err)
+		return
+	}
 	app := pathID(r, "app")
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
@@ -295,11 +274,17 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 			return conflict(fmt.Sprintf("An application that is %s can't be moved that way.", strings.ReplaceAll(status, "_", " ")))
 		}
 		if in.CorrectionDue != nil {
-			if err := correctionDate(ctx, tx, app, act.to, *in.CorrectionDue); err != nil {
+			if err := correctionDate(ctx, tx, app, *in.CorrectionDue); err != nil {
 				return err
 			}
 		}
+		if err := sendBack(ctx, tx, app, in, u.ID); err != nil {
+			return err
+		}
 		if act.to == stAccepted {
+			if err := acceptDocuments(ctx, tx, app, u.ID); err != nil {
+				return err
+			}
 			if err := placeLeft(ctx, tx, school, exam, year); err != nil {
 				return err
 			}
@@ -325,10 +310,7 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 }
 
 // correctionDate checks the date a school sets for a correction: still to come, and while registration is open.
-func correctionDate(ctx context.Context, tx pgx.Tx, app int64, to string, due time.Time) error {
-	if to != stInfoRequired && to != stReturned {
-		return bad("Only a correction has a date to send it by.")
-	}
+func correctionDate(ctx context.Context, tx pgx.Tx, app int64, due time.Time) error {
 	var inTime bool
 	if err := tx.QueryRow(ctx, `SELECT $2::timestamptz > now() AND $2::timestamptz < COALESCE(q.late_closes_on, q.closes_on) + 1
 		FROM exam_registration_applications a JOIN national_exam_requirements q ON q.id = a.requirement_id WHERE a.id = $1`, app, due).Scan(&inTime); err != nil {
