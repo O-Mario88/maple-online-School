@@ -28,12 +28,45 @@ const (
 // docTypes are the files a centre accepts: PDFs and photographs.
 var docTypes = []string{"application/pdf", "image/jpeg", "image/png"}
 
-func blobKey(app int64) (string, error) {
+func newBlobKey(folder string, owner int64) (string, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("key: %w", err)
 	}
-	return fmt.Sprintf("exam-documents/%d/%s", app, hex.EncodeToString(b)), nil
+	return fmt.Sprintf("%s/%d/%s", folder, owner, hex.EncodeToString(b)), nil
+}
+
+// sentFile is a document sent as a form: which one it is, and the file.
+type sentFile struct {
+	key, name, mime string
+	data            []byte
+}
+
+// readDocument reads the one file of a form: a PDF or a picture of at most 10 MB, with the document it is.
+func readDocument(w http.ResponseWriter, r *http.Request) (sentFile, error) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxDocBytes+1<<20)
+	if err := r.ParseMultipartForm(maxDocBytes); err != nil {
+		return sentFile{}, bad("Send one file of at most 10 MB.")
+	}
+	key := strings.TrimSpace(r.FormValue("doc_key"))
+	file, header, err := r.FormFile("file")
+	if err != nil || key == "" {
+		return sentFile{}, bad("Choose which document this is and attach the file.")
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxDocBytes+1))
+	if err != nil || len(data) == 0 || len(data) > maxDocBytes {
+		return sentFile{}, bad("Send one file of at most 10 MB.")
+	}
+	mime := http.DetectContentType(data)
+	if !slices.Contains(docTypes, mime) {
+		return sentFile{}, bad("Send a PDF, JPEG or PNG.")
+	}
+	name := header.Filename
+	if len(name) > maxFileName {
+		name = name[:maxFileName]
+	}
+	return sentFile{key: key, name: name, mime: mime, data: data}, nil
 }
 
 // upload keeps a document the learner sends for their application; a new file for the same document replaces
@@ -43,31 +76,10 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxDocBytes+1<<20)
-	if err := r.ParseMultipartForm(maxDocBytes); err != nil {
-		fail(w, r, bad("Send one file of at most 10 MB."))
+	f, err := readDocument(w, r)
+	if err != nil {
+		fail(w, r, err)
 		return
-	}
-	key := strings.TrimSpace(r.FormValue("doc_key"))
-	file, header, err := r.FormFile("file")
-	if err != nil || key == "" {
-		fail(w, r, bad("Choose which document this is and attach the file."))
-		return
-	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxDocBytes+1))
-	if err != nil || len(data) == 0 || len(data) > maxDocBytes {
-		fail(w, r, bad("Send one file of at most 10 MB."))
-		return
-	}
-	mime := http.DetectContentType(data)
-	if !slices.Contains(docTypes, mime) {
-		fail(w, r, bad("Send a PDF, JPEG or PNG."))
-		return
-	}
-	name := header.Filename
-	if len(name) > maxFileName {
-		name = name[:maxFileName]
 	}
 	ctx := r.Context()
 	var id int64
@@ -82,38 +94,43 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		var known bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM exam_registration_applications a
 			JOIN national_exam_requirements q ON q.id = a.requirement_id, jsonb_array_elements(q.documents) d
-			WHERE a.id = $1 AND d->>'key' = $2)`, app, key).Scan(&known); err != nil {
+			WHERE a.id = $1 AND d->>'key' = $2)`, app, f.key).Scan(&known); err != nil {
 			return fmt.Errorf("document kind: %w", err)
 		}
 		if !known {
 			return bad("This sitting doesn't ask for that document.")
 		}
-		blob, err := blobKey(app)
+		blob, err := newBlobKey("exam-documents", app)
 		if err != nil {
 			return err
 		}
-		if err := h.blobs.Put(ctx, blob, data); err != nil {
+		if err := h.blobs.Put(ctx, blob, f.data); err != nil {
 			return fmt.Errorf("store: %w", err)
 		}
-		if _, err := tx.Exec(ctx, `UPDATE exam_application_documents SET status = 'replaced' WHERE application_id = $1 AND doc_key = $2 AND status <> 'replaced'`, app, key); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE exam_application_documents SET status = 'replaced' WHERE application_id = $1 AND doc_key = $2 AND status <> 'replaced'`, app, f.key); err != nil {
 			return fmt.Errorf("replace: %w", err)
 		}
 		return tx.QueryRow(ctx, `INSERT INTO exam_application_documents (application_id, doc_key, file_name, mime_type, size_bytes, blob_key, uploaded_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, app, key, name, mime, len(data), blob, me).Scan(&id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, app, f.key, f.name, f.mime, len(f.data), blob, me).Scan(&id)
 	})
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "key": key, "file_name": name, "status": "pending"})
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "key": f.key, "file_name": f.name, "status": "pending"})
 }
 
 // serveDoc writes a document's file when where (with the document id as $1) finds it.
 func (h *Handler) serveDoc(w http.ResponseWriter, r *http.Request, where string, args ...any) {
-	var blob, mime, name string
-	err := h.pool.QueryRow(r.Context(), `SELECT d.blob_key, d.mime_type, d.file_name FROM exam_application_documents d
+	h.serveFile(w, r, `SELECT d.blob_key, d.mime_type, d.file_name FROM exam_application_documents d
 		JOIN exam_registration_applications a ON a.id = d.application_id WHERE d.id = $1 AND `+where,
-		append([]any{pathID(r, "doc")}, args...)...).Scan(&blob, &mime, &name)
+		append([]any{pathID(r, "doc")}, args...)...)
+}
+
+// serveFile writes the file whose key, type and name query finds.
+func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request, query string, args ...any) {
+	var blob, mime, name string
+	err := h.pool.QueryRow(r.Context(), query, args...).Scan(&blob, &mime, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		fail(w, r, errNotFound)
 		return

@@ -1846,6 +1846,23 @@ type ExamAppointmentSlot struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ExamCentreDocument struct {
+	ID         int64
+	SchoolID   int64
+	ExamCode   string
+	ExamYear   int16
+	DocKey     string
+	FileName   string
+	MimeType   string
+	SizeBytes  int32
+	BlobKey    string
+	Status     string
+	ReviewNote string
+	ReviewedBy pgtype.Int8
+	UploadedBy int64
+	CreatedAt  pgtype.Timestamptz
+}
+
 type ExamCentreOffer struct {
 	SchoolID          int64
 	ExamCode          string
@@ -1856,6 +1873,41 @@ type ExamCentreOffer struct {
 	UpdatedBy         int64
 	UpdatedAt         pgtype.Timestamptz
 	PracticalSubjects []string
+	Rooms             pgtype.Int4
+	RoomCapacity      pgtype.Int4
+}
+
+type ExamCentreSubmission struct {
+	ID          int64
+	SchoolID    int64
+	ExamCode    string
+	ExamYear    int16
+	Status      string
+	Note        string
+	SubmittedBy int64
+	SubmittedAt pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+	DecidedAt   pgtype.Timestamptz
+}
+
+type ExamCentreVisit struct {
+	ID              int64
+	SchoolID        int64
+	ExamCode        string
+	ExamYear        int16
+	Kind            string
+	SittingCentreID pgtype.Int8
+	StartsAt        pgtype.Timestamptz
+	ProposedBy      int64
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type ExamOfferVenue struct {
+	SchoolID        int64
+	ExamCode        string
+	ExamYear        int16
+	SittingCentreID int64
+	Places          int32
 }
 
 type ExamRegistrationApplication struct {
@@ -1890,18 +1942,20 @@ type ExamRegistrationApplication struct {
 }
 
 type ExamSittingCentre struct {
-	ID        int64
-	SchoolID  int64
-	Code      string
-	Name      string
-	Kind      string
-	Hall      string
-	Address   string
-	Capacity  int32
-	MapLat    pgtype.Numeric
-	MapLng    pgtype.Numeric
-	CreatedBy pgtype.Int8
-	CreatedAt pgtype.Timestamptz
+	ID         int64
+	SchoolID   int64
+	Code       string
+	Name       string
+	Kind       string
+	Hall       string
+	Address    string
+	Capacity   int32
+	MapLat     pgtype.Numeric
+	MapLng     pgtype.Numeric
+	CreatedBy  pgtype.Int8
+	CreatedAt  pgtype.Timestamptz
+	VerifiedAt pgtype.Timestamptz
+	VerifiedBy pgtype.Int8
 }
 
 type Exercise struct {
@@ -4756,27 +4810,30 @@ type NationalExamPaper struct {
 }
 
 type NationalExamRequirement struct {
-	ID                 int64
-	ExamCode           string
-	ExamYear           int16
-	CandidateCategory  string
-	Version            int32
-	OpensOn            pgtype.Date
-	ClosesOn           pgtype.Date
-	LateClosesOn       pgtype.Date
-	LateSurchargePct   int16
-	BoardFeeUgx        int64
-	Eligibility        []string
-	Documents          []byte
-	GuardianRequired   bool
-	SourceUrl          string
-	VerifiedOn         pgtype.Date
-	VerifiedBy         int64
-	Active             bool
-	CreatedAt          pgtype.Timestamptz
-	RegistrationFeeUgx int64
-	PracticalSubjects  []string
-	ExamsStartOn       pgtype.Date
+	ID                     int64
+	ExamCode               string
+	ExamYear               int16
+	CandidateCategory      string
+	Version                int32
+	OpensOn                pgtype.Date
+	ClosesOn               pgtype.Date
+	LateClosesOn           pgtype.Date
+	LateSurchargePct       int16
+	BoardFeeUgx            int64
+	Eligibility            []string
+	Documents              []byte
+	GuardianRequired       bool
+	SourceUrl              string
+	VerifiedOn             pgtype.Date
+	VerifiedBy             int64
+	Active                 bool
+	CreatedAt              pgtype.Timestamptz
+	RegistrationFeeUgx     int64
+	PracticalSubjects      []string
+	ExamsStartOn           pgtype.Date
+	CentreDocuments        []byte
+	CentreInspectionFeeUgx int64
+	AnnexFeeUgx            int64
 }
 
 type NationalExamType struct {

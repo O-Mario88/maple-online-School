@@ -58,7 +58,7 @@ func (h *Handler) directoryCentres(ctx context.Context) ([]directoryCentre, erro
 		    AND p.verified_at IS NOT NULL AND p.published_at IS NOT NULL AND i.is_active)
 		SELECT l.id, l.slug, l.name, l.town, l.country, l.board, l.number, l.photo, v.code, v.name, COALESCE(v.hall, '')
 		FROM listed l
-		LEFT JOIN LATERAL (SELECT code, name, hall FROM exam_sitting_centres x WHERE x.school_id = l.id
+		LEFT JOIN LATERAL (SELECT code, name, hall FROM exam_sitting_centres x WHERE x.school_id = l.id AND x.verified_at IS NOT NULL
 		  ORDER BY x.kind = 'main' DESC, x.code LIMIT 1) v ON true
 		ORDER BY count(*) OVER (PARTITION BY l.country) DESC, l.country, l.name, l.id`)
 	if err != nil {

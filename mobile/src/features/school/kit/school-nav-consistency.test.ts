@@ -20,6 +20,12 @@ const SCHOOL_FEATURE_DIR = path.resolve(__dirname, '..');
 
 const REDIRECT_ONLY_ROUTES = new Set(['/admin/accounting', '/admin/community']);
 
+/**
+ * Built pages the school menu doesn't list yet: Edwin approves each visible menu change first
+ * (docs/navigation-standard.md). A page leaves this set when its menu item is approved.
+ */
+const AWAITING_MENU_APPROVAL = new Set(['/admin/exam-centre']);
+
 const ALL_SCHOOL_PAGES = [
   '/',
   '/admin/academics',
@@ -120,7 +126,7 @@ describe('School Admin sidebar navigation consistency', () => {
   it('reaches every School Admin route from ADMIN_NAV, BOOKS_NAV, ACADEMICS_NAV, and live AppShell school nav', () => {
     const discoveredAdmin = discoverAdminRoutes(ADMIN_APP_DIR);
     const expectedAdmin = ALL_SCHOOL_PAGES.filter((p) => p.startsWith('/admin/')).sort();
-    expect(discoveredAdmin).toEqual(expectedAdmin);
+    expect(discoveredAdmin.filter((p) => !AWAITING_MENU_APPROVAL.has(p))).toEqual(expectedAdmin);
 
     const adminHrefs = new Set(ADMIN_NAV.map((i) => stripQuery(i.href)));
     const booksHrefs = new Set(collectGroupLinks(BOOKS_NAV).map((l) => (l.href ? stripQuery(l.href) : undefined)));

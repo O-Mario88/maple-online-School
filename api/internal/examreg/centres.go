@@ -124,7 +124,8 @@ func (h *Handler) listedCentres(ctx context.Context, me int64, near, exam string
 		       (SELECT count(*) FROM exam_registration_applications a WHERE a.school_id = o.school_id
 		          AND a.exam_code = o.exam_code AND a.exam_year = o.exam_year AND a.status = ANY($4))::int,
 		       COALESCE((SELECT json_agg(json_build_object('code', x.code, 'name', x.name, 'hall', COALESCE(x.hall, ''))
-		           ORDER BY x.kind = 'main' DESC, x.code) FROM exam_sitting_centres x WHERE x.school_id = o.school_id), '[]'),
+		           ORDER BY x.kind = 'main' DESC, x.code) FROM exam_sitting_centres x WHERE x.school_id = o.school_id
+		           AND x.verified_at IS NOT NULL), '[]'),
 		       EXISTS (SELECT 1 FROM network_saves s WHERE s.user_id = $5 AND s.school_id = o.school_id)
 		FROM exam_centre_offers o
 		JOIN network_exam_centres c ON c.school_id = o.school_id

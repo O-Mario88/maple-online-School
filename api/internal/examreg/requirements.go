@@ -43,8 +43,12 @@ type requirementIn struct {
 	PracticalSubjects []string `json:"practical_subjects"`
 	// ExamsStartOn is the day of the sitting's first paper, once the board has published it.
 	ExamsStartOn string `json:"exams_start_on"`
-	SourceURL    string `json:"source_url"`
-	VerifiedOn   string `json:"verified_on"`
+	// CentreDocuments are what Maple checks of a centre for the sitting, and the fees are what a centre pays the board.
+	CentreDocuments        []docSpec `json:"centre_documents"`
+	CentreInspectionFeeUGX int64     `json:"centre_inspection_fee_ugx"`
+	AnnexFeeUGX            int64     `json:"annex_fee_ugx"`
+	SourceURL              string    `json:"source_url"`
+	VerifiedOn             string    `json:"verified_on"`
 }
 
 func (in requirementIn) check() error {
@@ -76,7 +80,10 @@ func (in requirementIn) check() error {
 	if in.ExamsStartOn != "" && in.ExamsStartOn < in.ClosesOn {
 		return bad("The papers start after registration closes.")
 	}
-	for _, d := range in.Documents {
+	if in.CentreInspectionFeeUGX < 0 || in.AnnexFeeUGX < 0 {
+		return bad("A centre's fees can't be less than nothing.")
+	}
+	for _, d := range append(append([]docSpec{}, in.Documents...), in.CentreDocuments...) {
 		if strings.TrimSpace(d.Key) == "" || strings.TrimSpace(d.Label) == "" {
 			return bad("Every document needs a key and a label.")
 		}
@@ -122,6 +129,11 @@ func (h *Handler) setRequirement(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	centreDocs, err := json.Marshal(nonNil(in.CentreDocuments))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	var id int64
 	var version int
 	err = pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
@@ -135,13 +147,14 @@ func (h *Handler) setRequirement(w http.ResponseWriter, r *http.Request) {
 		err := tx.QueryRow(r.Context(), `
 			INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version, opens_on, closes_on,
 			    late_closes_on, late_surcharge_pct, board_fee_ugx, eligibility, documents, guardian_required, source_url,
-			    verified_on, verified_by, registration_fee_ugx, practical_subjects, exams_start_on)
-			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+			    verified_on, verified_by, registration_fee_ugx, practical_subjects, exams_start_on,
+			    centre_documents, centre_inspection_fee_ugx, annex_fee_ugx)
+			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
 			FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2 AND candidate_category = $3
 			RETURNING id, version`,
 			in.Exam, in.Year, in.Category, in.OpensOn, in.ClosesOn, optDate(in.LateClosesOn), in.LateSurchargePct,
 			in.BoardFeeUGX, nonNil(in.Eligibility), docs, in.GuardianRequired, in.SourceURL, in.VerifiedOn, u.ID,
-			in.RegistrationFeeUGX, subjectCodes(in.PracticalSubjects), optDate(in.ExamsStartOn)).Scan(&id, &version)
+			in.RegistrationFeeUGX, subjectCodes(in.PracticalSubjects), optDate(in.ExamsStartOn), centreDocs, in.CentreInspectionFeeUGX, in.AnnexFeeUGX).Scan(&id, &version)
 		if err != nil {
 			return fmt.Errorf("requirement: %w", err)
 		}

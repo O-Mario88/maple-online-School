@@ -419,7 +419,7 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 	if in.SittingCentre != nil {
 		var ours bool
 		if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM exam_sitting_centres v
-			JOIN exam_registration_applications a ON a.school_id = v.school_id WHERE v.id = $1 AND a.id = $2)`,
+			JOIN exam_registration_applications a ON a.school_id = v.school_id WHERE v.id = $1 AND a.id = $2 AND v.verified_at IS NOT NULL)`,
 			*in.SittingCentre, app).Scan(&ours); err != nil {
 			fail(w, r, err)
 			return

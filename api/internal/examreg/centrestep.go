@@ -80,7 +80,7 @@ func (h *Handler) applicationCentre(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) venues(r *http.Request, school int64) ([]stepVenue, error) {
 	rows, err := h.pool.Query(r.Context(), `
 		SELECT id, code, name, kind, hall, address, capacity, map_lat::float8, map_lng::float8
-		FROM exam_sitting_centres WHERE school_id = $1
+		FROM exam_sitting_centres WHERE school_id = $1 AND verified_at IS NOT NULL
 		ORDER BY kind <> 'main', code, id`, school)
 	if err != nil {
 		return nil, err

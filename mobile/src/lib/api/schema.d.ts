@@ -16799,7 +16799,11 @@ export interface paths {
                     "application/json": {
                         exam: string;
                         year: number;
-                        capacity: number;
+                        /** @description The places when no rooms are given */
+                        capacity?: number;
+                        /** @description With room_capacity, makes the places */
+                        rooms?: number;
+                        room_capacity?: number;
                         /** Format: int64 */
                         centre_charge_ugx?: number;
                         /** @description YYYY-MM-DD */
@@ -16829,6 +16833,393 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/setup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** Everything the school keeps about its examination centre for one sitting, and what is missing before it can be sent to Maple. Without a sitting, the first the centre can set up. */
+        get: {
+            parameters: {
+                query?: {
+                    exam?: string;
+                    year?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The setup */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamCentreSetup"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/venues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a place where candidates sit. Candidates see it once Maple has verified it. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                        /** @description The board's code for the venue */
+                        code: string;
+                        name: string;
+                        /** @enum {string} */
+                        kind: "main" | "annex";
+                        hall?: string;
+                        address?: string;
+                        places?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The code is taken, the centre has its main venue, the rooms leave fewer places, or Maple is checking the centre */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/venues/{venue}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                venue: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a venue's places in the sitting, and its details until Maple has verified it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    venue: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                        places: number;
+                        code?: string;
+                        name?: string;
+                        hall?: string;
+                        address?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Details Maple has verified or is checking, or more places than the rooms leave */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send one of the documents Maple checks. A new file replaces the earlier one, which stays on record. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        exam: string;
+                        year: number;
+                        doc_key: string;
+                        /**
+                         * Format: binary
+                         * @description A PDF
+                         */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description Maple is checking the centre */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/documents/{doc}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                doc: number;
+            };
+            cookie?: never;
+        };
+        /** The file the school sent */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    doc: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/visits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Propose a date for the main centre's inspection, an annex's or the verification meeting. It replaces the date proposed before. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                        /** @enum {string} */
+                        kind: "inspection" | "annex" | "meeting";
+                        /**
+                         * Format: int64
+                         * @description The annex
+                         */
+                        venue?: number;
+                        /** Format: date-time */
+                        starts_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/exam-centre/submissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the centre to Maple for verification, once nothing is missing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description Something is missing, or Maple is checking the centre already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -49857,6 +50248,22 @@ export interface components {
             practical_subjects?: string[];
             /** @description The day of the first paper */
             exams_start_on?: string;
+            /** @description What Maple checks of a centre for the sitting */
+            centre_documents?: {
+                key: string;
+                label: string;
+                required: boolean;
+            }[];
+            /**
+             * Format: int64
+             * @description What a centre pays the board for its inspection
+             */
+            centre_inspection_fee_ugx?: number;
+            /**
+             * Format: int64
+             * @description What a centre pays the board for each annex
+             */
+            annex_fee_ugx?: number;
             guardian_required?: boolean;
             /** @description The https address of the board's notice checked */
             source_url: string;
@@ -49917,6 +50324,122 @@ export interface components {
             score: number;
             /** @description Whether the learner saved the school */
             saved: boolean;
+        };
+        /** @description A school's examination centre for one sitting (centre is null until its School Profile names the examinations it is a centre for) */
+        ExamCentreSetup: {
+            centre: {
+                /** Format: int64 */
+                school: number;
+                name: string;
+                centre_number: string;
+                district: string;
+                country: string;
+                /** @description Maple verified the school as a centre */
+                verified: boolean;
+                external: boolean;
+            } | null;
+            exams: {
+                code: string;
+                name: string;
+                board: string;
+                /** @description The sittings Maple keeps the board's requirements for */
+                years: number[];
+            }[];
+            exam: string;
+            /** @description 0 when the examination has no sitting yet */
+            year: number;
+            window: {
+                /**
+                 * Format: date
+                 * @description The board's last day to register
+                 */
+                closes_on: string;
+                /** Format: date */
+                starts_on: string | null;
+                /**
+                 * Format: date
+                 * @description The last paper on the timetable Maple recorded
+                 */
+                ends_on: string | null;
+            } | null;
+            /** @description What the board charges */
+            fees: {
+                /**
+                 * Format: int64
+                 * @description For each candidate
+                 */
+                board_ugx: number;
+                /**
+                 * Format: int64
+                 * @description For the centre
+                 */
+                inspection_ugx: number;
+                /**
+                 * Format: int64
+                 * @description For each annex
+                 */
+                annex_ugx: number;
+            } | null;
+            offer: {
+                rooms: number | null;
+                room_capacity: number | null;
+                capacity: number;
+                taken: number;
+                /** Format: int64 */
+                centre_charge_ugx: number;
+                /** Format: date */
+                register_by: string | null;
+                practical_subjects: string[];
+            } | null;
+            /** @description The main venue first */
+            venues: {
+                /** Format: int64 */
+                id: number;
+                code: string;
+                name: string;
+                /** @enum {string} */
+                kind: "main" | "annex";
+                hall: string;
+                address: string;
+                places: number;
+                verified: boolean;
+            }[];
+            documents: {
+                key: string;
+                label: string;
+                required: boolean;
+                file: {
+                    /** Format: int64 */
+                    id: number;
+                    file_name: string;
+                    mime_type: string;
+                    size_bytes: number;
+                    /** @enum {string} */
+                    status: "pending" | "accepted" | "rejected";
+                    note: string;
+                    /** Format: date-time */
+                    uploaded_at: string;
+                } | null;
+            }[];
+            visits: {
+                /** @enum {string} */
+                kind: "inspection" | "annex" | "meeting";
+                /** Format: int64 */
+                venue: number | null;
+                /** Format: date-time */
+                starts_at: string;
+            }[];
+            submission: {
+                /** @enum {string} */
+                status: "submitted" | "approved" | "returned";
+                note: string;
+                /** Format: date-time */
+                submitted_at: string;
+                /** Format: date-time */
+                decided_at: string | null;
+            } | null;
+            /** @description What the school still has to do, in words to show it */
+            missing: string[];
         };
         ExamDirectoryCentre: {
             /** Format: int64 */

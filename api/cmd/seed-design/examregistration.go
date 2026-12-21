@@ -355,7 +355,7 @@ func storeExamCentre(s *seeder, tx pgx.Tx, c sampleExamCentre, r sampleExamRequi
 	_, err = tx.Exec(s.ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
 		  updated_by, practical_subjects)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity,
+		ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity, rooms = NULL, room_capacity = NULL,
 		  centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by,
 		  practical_subjects = EXCLUDED.practical_subjects, updated_at = now()`,
 		school, r.Exam, r.Year, c.Capacity, c.charge(r), r.ClosesOn, admin, nonNilCodes(c.Practicals))
@@ -375,11 +375,12 @@ func storeCentreVenues(s *seeder, tx pgx.Tx, c sampleExamCentre, admin int64) (i
 	}
 	for _, v := range c.Venues {
 		if _, err := tx.Exec(s.ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity,
-			  map_lat, map_lng, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			  map_lat, map_lng, created_by, verified_at, verified_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), $10)
 			ON CONFLICT (code) DO UPDATE SET school_id = EXCLUDED.school_id, name = EXCLUDED.name, kind = EXCLUDED.kind,
 			  hall = EXCLUDED.hall, address = EXCLUDED.address, capacity = EXCLUDED.capacity,
-			  map_lat = EXCLUDED.map_lat, map_lng = EXCLUDED.map_lng`,
+			  map_lat = EXCLUDED.map_lat, map_lng = EXCLUDED.map_lng,
+			  verified_at = COALESCE(exam_sitting_centres.verified_at, EXCLUDED.verified_at), verified_by = COALESCE(exam_sitting_centres.verified_by, EXCLUDED.verified_by)`,
 			school, v.Code, v.Name, v.Kind, v.Hall, v.Address, v.Capacity, v.Lat, v.Lng, admin); err != nil {
 			return 0, fmt.Errorf("the venue %s: %w", v.Code, err)
 		}

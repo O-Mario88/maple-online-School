@@ -24,11 +24,11 @@ func TestTheExamHomeShowsTheApplicationItsVenueAndTheSavedSchools(t *testing.T) 
 		t.Fatalf("centre number: %v", err)
 	}
 	var venue, foreign int64
-	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity)
-		VALUES ($1, $2, 'Centre Annex', 'annex', 'Main Hall', 'Plot 22, Annex Close', 240) RETURNING id`, s.centre, annex).Scan(&venue); err != nil {
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, hall, address, capacity, verified_at)
+		VALUES ($1, $2, 'Centre Annex', 'annex', 'Main Hall', 'Plot 22, Annex Close', 240, now()) RETURNING id`, s.centre, annex).Scan(&venue); err != nil {
 		t.Fatalf("venue: %v", err)
 	}
-	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name) VALUES ($1, $2, 'Other Hall') RETURNING id`,
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, verified_at) VALUES ($1, $2, 'Other Hall', now()) RETURNING id`,
 		s.other, fmt.Sprintf("B%d", 1000+s.other%9000)).Scan(&foreign); err != nil {
 		t.Fatalf("other venue: %v", err)
 	}

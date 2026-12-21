@@ -18,6 +18,8 @@ import (
 
 const (
 	maxSlotPlaces = 500
+	maxRooms      = 500
+	maxRoomSeats  = 1000
 	maxEvidence   = 100
 	maxNote       = 1000
 )
@@ -42,6 +44,9 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		Capacity        int    `json:"capacity"`
 		CentreChargeUGX int64  `json:"centre_charge_ugx"`
 		RegisterBy      string `json:"register_by"`
+		// Rooms and RoomCapacity make the places, when the school gives them.
+		Rooms        *int `json:"rooms"`
+		RoomCapacity *int `json:"room_capacity"`
 		// PracticalSubjects are the practicals the centre can run for the sitting, by curriculum code.
 		PracticalSubjects []string `json:"practical_subjects"`
 	}
@@ -49,6 +54,13 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Exam = strings.ToUpper(in.Exam)
+	if (in.Rooms == nil) != (in.RoomCapacity == nil) || (in.Rooms != nil && (*in.Rooms < 1 || *in.Rooms > maxRooms || *in.RoomCapacity < 1 || *in.RoomCapacity > maxRoomSeats)) {
+		fail(w, r, bad("Give the number of rooms and how many candidates each seats."))
+		return
+	}
+	if in.Rooms != nil {
+		in.Capacity = *in.Rooms * *in.RoomCapacity
+	}
 	if in.Capacity < 0 || in.CentreChargeUGX < 0 || in.Year < 2020 || in.Year > 2100 {
 		fail(w, r, bad("Give the sitting, a number of places and the centre's charge."))
 		return
@@ -75,13 +87,16 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		if !offered {
 			return conflict("Your centre isn't verified for that examination.")
 		}
+		if err := placesHeld(ctx, tx, school, in.Exam, in.Year, in.Capacity); err != nil {
+			return err
+		}
 		_, err = tx.Exec(ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
-			    updated_by, practical_subjects)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			    updated_by, practical_subjects, rooms, room_capacity)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 			ON CONFLICT (school_id, exam_code, exam_year) DO UPDATE SET capacity = EXCLUDED.capacity,
 			    centre_charge_ugx = EXCLUDED.centre_charge_ugx, register_by = EXCLUDED.register_by,
-			    practical_subjects = EXCLUDED.practical_subjects, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-			school, in.Exam, in.Year, in.Capacity, in.CentreChargeUGX, optDate(in.RegisterBy), u.ID, subjectCodes(in.PracticalSubjects))
+			    practical_subjects = EXCLUDED.practical_subjects, rooms = EXCLUDED.rooms, room_capacity = EXCLUDED.room_capacity, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+			school, in.Exam, in.Year, in.Capacity, in.CentreChargeUGX, optDate(in.RegisterBy), u.ID, subjectCodes(in.PracticalSubjects), in.Rooms, in.RoomCapacity)
 		return err
 	})
 	if err != nil {
@@ -89,6 +104,22 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"saved": true})
+}
+
+// placesHeld refuses fewer places than the candidates the centre has accepted. The offer stays locked until it is saved.
+func placesHeld(ctx context.Context, tx pgx.Tx, school int64, exam string, year, capacity int) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM exam_centre_offers WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3 FOR UPDATE`, school, exam, year); err != nil {
+		return fmt.Errorf("offer: %w", err)
+	}
+	var taken int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM exam_registration_applications WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3 AND status = ANY($4)`,
+		school, exam, year, holdsPlace).Scan(&taken); err != nil {
+		return fmt.Errorf("places held: %w", err)
+	}
+	if capacity < taken {
+		return conflict(fmt.Sprintf("Your centre has accepted %s candidates for this sitting, so it needs at least as many places.", grouped(taken)))
+	}
+	return nil
 }
 
 // centre is the school's examination centre as its staff manage it: verification, offers and times.

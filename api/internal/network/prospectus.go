@@ -173,7 +173,7 @@ func (d *Discovery) loadProspectus(ctx context.Context, me int64, slug string) (
 
 func (d *Discovery) mainVenue(ctx context.Context, school int64) (*prospectusVenue, error) {
 	var v prospectusVenue
-	err := d.pool.QueryRow(ctx, `SELECT name, COALESCE(hall, '') FROM exam_sitting_centres WHERE school_id = $1
+	err := d.pool.QueryRow(ctx, `SELECT name, COALESCE(hall, '') FROM exam_sitting_centres WHERE school_id = $1 AND verified_at IS NOT NULL
 		ORDER BY kind = 'main' DESC, code LIMIT 1`, school).Scan(&v.Name, &v.Hall)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
