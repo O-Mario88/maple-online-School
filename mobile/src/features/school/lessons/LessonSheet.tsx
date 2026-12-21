@@ -1,4 +1,4 @@
-/** One lesson: when its teacher came and each learner's attendance. */
+/** One lesson: when its teacher came, its recording and each learner's attendance. */
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, ErrorText, Loading } from '@/components/ui';
@@ -32,6 +32,10 @@ export function LessonSheet({ l, detail, onClose }: { l: LessonRow; detail: Less
       <View style={s.line}>
         <Text style={s.strong}>Learners came</Text>
         <Text style={s.text}>{l.learners}</Text>
+      </View>
+      <View style={s.line}>
+        <Text style={s.strong}>Recording</Text>
+        <Text style={s.text}>{l.recording}</Text>
       </View>
       <Learners detail={detail} counted={l.learners.includes(' of ')} />
     </Sheet>

@@ -18,7 +18,7 @@ const hostEarly = 2 * time.Hour
 
 // hostCame is whether the class's teacher opening the room now is them coming to the lesson.
 func hostCame(s Session, now time.Time) bool {
-	if s.Status != "scheduled" || s.ScheduledStart == nil {
+	if s.Status != "scheduled" || s.EndedAt != nil || s.ScheduledStart == nil {
 		return false
 	}
 	end := s.ScheduledStart.Add(time.Duration(s.DurationMinutes) * time.Minute)

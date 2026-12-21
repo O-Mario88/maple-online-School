@@ -8,19 +8,20 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The states of a scheduled lesson. A lesson counts as held once its teacher opened it, it was marked complete or its
-// register was taken; one that ended with none of those is missed.
+// The states of a scheduled lesson. A lesson counts as held once its teacher opened it or its register was taken, and is
+// complete once its recording is long enough (lessoncompletion); one that ended with none of those is missed.
 const (
 	stateUpcoming  = "upcoming"
 	stateWaiting   = "waiting"  // it has started and its teacher hasn't come
 	stateLive      = "live"     // it is running, with its teacher
 	stateChecking  = "checking" // it ended and Teams hasn't sent who came yet
 	stateHeld      = "held"
+	stateCompleted = "completed"
 	stateMissed    = "missed"
 	stateCancelled = "cancelled"
 )
 
-var states = []string{stateUpcoming, stateWaiting, stateLive, stateChecking, stateHeld, stateMissed, stateCancelled}
+var states = []string{stateUpcoming, stateWaiting, stateLive, stateChecking, stateHeld, stateCompleted, stateMissed, stateCancelled}
 
 const (
 	// onTimeWithin is how long after the start someone may join and still be on time, as in the teacher's register.
@@ -28,7 +29,6 @@ const (
 	// teamsWait is how long Maple keeps asking Teams who came to a meeting (livesessions).
 	teamsWait = 24 * time.Hour
 	teams     = "microsoft_teams"
-	completed = "completed"
 )
 
 // Ref names a class or a person.
@@ -57,13 +57,15 @@ type Lesson struct {
 	Late     int `json:"late"`
 	// Register is whether the teacher, or Teams for them, marked anyone.
 	Register bool `json:"register"`
+	// RecordedSeconds is how long the lesson's recordings run, as Maple measured them; 0 when it has none.
+	RecordedSeconds int `json:"recorded_seconds"`
 }
 
 func (l Lesson) lateTeacher() bool { return l.LateMinutes > 0 }
 
 // counted is whether the lesson's learners can be counted: someone was marked or came.
 func (l Lesson) counted() bool {
-	return (l.State == stateHeld || l.State == stateLive) && (l.Register || l.Attended > 0)
+	return (l.State == stateHeld || l.State == stateCompleted || l.State == stateLive) && (l.Register || l.Attended > 0)
 }
 
 // peopleOf is everyone a lesson expected or saw: the class's learners when it began, and whoever was marked or came.
@@ -92,7 +94,9 @@ const lessonRows = `
 	SELECT s.id, COALESCE(NULLIF(l.short_title, ''), l.title), c.id, c.title, u.id, u.full_name,
 	       COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text, s.scheduled_start, s.duration_minutes,
 	       s.status, s.provider, s.attendance_synced_at IS NOT NULL, h.session_id IS NOT NULL, h.joined_at,
-	       p.expected, p.attended, p.late, p.marked
+	       p.expected, p.attended, p.late, p.marked, s.ended_at,
+	       (SELECT COALESCE(sum(f.seconds), 0) FROM (SELECT max(rec.duration) AS seconds FROM lessons_lessonrecording rec
+	          WHERE rec.lesson_id = l.id AND rec.measured GROUP BY rec.url) f)::bigint
 	FROM live_sessions_livesession s
 	JOIN lessons_lesson l ON l.id = s.lesson_id
 	JOIN classes_class c ON c.id = l.parent_class_id
@@ -115,16 +119,21 @@ type record struct {
 	synced, hosted, marked bool
 	starts                 time.Time
 	minutes                int
+	// ended is when the teacher ended the class; nil when they didn't.
+	ended *time.Time
 }
 
 func (r record) state(now time.Time) string {
 	end := r.starts.Add(time.Duration(r.minutes) * time.Minute)
-	seen := r.hosted || r.marked || r.status == completed
+	if r.ended != nil && r.ended.Before(end) {
+		end = *r.ended
+	}
+	seen := r.hosted || r.marked
 	switch {
 	case r.status == stateCancelled:
 		return stateCancelled
-	case r.status == completed:
-		return stateHeld
+	case r.status == stateCompleted:
+		return stateCompleted
 	case now.Before(r.starts):
 		return stateUpcoming
 	case now.Before(end) && seen:
@@ -153,7 +162,7 @@ func scanLesson(now time.Time) func(pgx.CollectableRow) (Lesson, error) {
 		var r record
 		err := row.Scan(&l.ID, &l.Title, &l.Class.ID, &l.Class.Name, &l.Teacher.ID, &l.Teacher.Name, &l.Subject,
 			&l.StartsAt, &l.Minutes, &r.status, &r.provider, &r.synced, &r.hosted, &l.TeacherJoinedAt,
-			&l.Expected, &l.Attended, &l.Late, &r.marked)
+			&l.Expected, &l.Attended, &l.Late, &r.marked, &r.ended, &l.RecordedSeconds)
 		r.starts, r.minutes = l.StartsAt, l.Minutes
 		l.Register, l.State, l.LateMinutes = r.marked, r.state(now), lateBy(l.StartsAt, l.TeacherJoinedAt)
 		return l, err

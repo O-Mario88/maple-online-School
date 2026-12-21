@@ -195,7 +195,7 @@ func (q *Queries) GetSessionReminder(ctx context.Context, id int64) (LiveSession
 
 const getVisibleLiveSession = `-- name: GetVisibleLiveSession :one
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
-       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id,
+       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id, s.ended_at,
        l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
@@ -234,6 +234,7 @@ type GetVisibleLiveSessionRow struct {
 	Status             string
 	ArtifactSyncStatus string
 	LessonID           int64
+	EndedAt            pgtype.Timestamptz
 	Title              string
 	ShortTitle         string
 	ParentClassID      int64
@@ -265,6 +266,7 @@ func (q *Queries) GetVisibleLiveSession(ctx context.Context, arg GetVisibleLiveS
 		&i.Status,
 		&i.ArtifactSyncStatus,
 		&i.LessonID,
+		&i.EndedAt,
 		&i.Title,
 		&i.ShortTitle,
 		&i.ParentClassID,
@@ -371,7 +373,7 @@ func (q *Queries) ListSessionReminders(ctx context.Context, sessionID int64) ([]
 
 const listVisibleLiveSessions = `-- name: ListVisibleLiveSessions :many
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
-       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id,
+       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id, s.ended_at,
        l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
@@ -414,6 +416,7 @@ type ListVisibleLiveSessionsRow struct {
 	Status             string
 	ArtifactSyncStatus string
 	LessonID           int64
+	EndedAt            pgtype.Timestamptz
 	Title              string
 	ShortTitle         string
 	ParentClassID      int64
@@ -453,6 +456,7 @@ func (q *Queries) ListVisibleLiveSessions(ctx context.Context, arg ListVisibleLi
 			&i.Status,
 			&i.ArtifactSyncStatus,
 			&i.LessonID,
+			&i.EndedAt,
 			&i.Title,
 			&i.ShortTitle,
 			&i.ParentClassID,
@@ -560,7 +564,9 @@ const updateLiveSession = `-- name: UpdateLiveSession :exec
 UPDATE live_sessions_livesession
 SET meeting_link = $1, replay_url = $2, provider = $3,
     scheduled_start = $4, duration_minutes = $5,
-    capacity = $6, status = $7::text,
+    capacity = $6, status = CASE WHEN status = 'completed' THEN status ELSE $7::text END,
+    -- A class moved to another time hasn't ended.
+    ended_at = CASE WHEN scheduled_start IS DISTINCT FROM $4::timestamptz THEN NULL ELSE ended_at END,
     artifact_sync_status = $8::text
 WHERE id = $9
 `

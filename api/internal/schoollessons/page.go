@@ -29,6 +29,8 @@ type Figures struct {
 	Waiting int `json:"waiting"`
 	// Held is the lessons held out of those due: running with their teacher, held or missed.
 	Held Share `json:"held"`
+	// Completed is the lessons held whose recording is long enough to complete them.
+	Completed int `json:"completed"`
 	// OnTime is the lessons the teacher opened on time, of those Maple knows the time of.
 	OnTime Share `json:"on_time"`
 	// Attendance is the learners who came, of those expected, at the lessons Maple can count.
@@ -52,8 +54,11 @@ func (f Figures) plus(l Lesson) Figures {
 	case stateLive:
 		f.Now++
 		f.Held = f.Held.plus(1, 1)
-	case stateHeld:
+	case stateHeld, stateCompleted:
 		f.Held = f.Held.plus(1, 1)
+		if l.State == stateCompleted {
+			f.Completed++
+		}
 		if !l.Register {
 			f.Unmarked++
 		}

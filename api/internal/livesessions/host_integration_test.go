@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -77,7 +78,8 @@ func TestEndClassKeepsAnOldLink(t *testing.T) {
 		t.Fatalf("old link: %v", err)
 	}
 	url := sessionsURL + itoa(sess) + "/"
-	if code, body := w.w.Call(w.teacher, http.MethodPatch, url, map[string]any{"status": "completed"}); code != http.StatusOK {
+	w.startsIn(t, sess, -10*time.Minute)
+	if code, body := w.w.Call(w.teacher, http.MethodPost, url+"end/", nil); code != http.StatusOK {
 		t.Fatalf("end: %d %v", code, body)
 	}
 	if code, _ := w.w.Call(w.teacher, http.MethodPatch, url, map[string]any{"meeting_link": "https://live.example.org/other"}); code != http.StatusBadRequest {

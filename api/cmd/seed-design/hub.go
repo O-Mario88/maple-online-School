@@ -444,15 +444,15 @@ func (s *seeder) hubLiveClass(x hubSession, topic string, class int64, shift int
 	if err != nil {
 		return fmt.Errorf("lesson %s: %w", x.Title, err)
 	}
+	// A replay link says nothing of how long the lesson ran, so it is held and not complete (lessoncompletion).
 	var replay *string
-	status := "scheduled"
 	if x.Recording {
 		link := hubRecordingBase + slugOf(x.Title)
-		replay, status = &link, "completed"
+		replay = &link
 	}
 	err = s.exec(`INSERT INTO live_sessions_livesession (meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity,
 		  enrolled_count, status, artifact_sync_status, lesson_id)
-		VALUES ($1, $2, $3, $4, $5, $6, 0, $7, 'none', $8)`, hubRoom, replay, liveProvider, start, minutesBetween(x.Start, x.End), hubCapacity, status, lesson)
+		VALUES ($1, $2, $3, $4, $5, $6, 0, 'scheduled', 'none', $7)`, hubRoom, replay, liveProvider, start, minutesBetween(x.Start, x.End), hubCapacity, lesson)
 	if err != nil {
 		return fmt.Errorf("live class %s: %w", x.Title, err)
 	}

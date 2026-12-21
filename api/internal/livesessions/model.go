@@ -48,8 +48,10 @@ type Session struct {
 	EnrolledCount      int32      `json:"enrolled_count"`
 	Status             string     `json:"status"`
 	ArtifactSyncStatus string     `json:"artifact_sync_status"`
-	Lesson             int64      `json:"lesson"`
-	Title              string     `json:"title"`
+	// EndedAt is when the class was ended by whoever runs it; nil while it hasn't been.
+	EndedAt *time.Time `json:"ended_at"`
+	Lesson  int64      `json:"lesson"`
+	Title   string     `json:"title"`
 	// ShortTitle is the lesson's name on a phone's schedule, such as "S3 Maths · Quadratics"; empty for the full name.
 	ShortTitle  string  `json:"short_title"`
 	Description *string `json:"description"`
@@ -137,7 +139,7 @@ func joinProblem(s Session, now time.Time) string {
 	switch {
 	case s.Status == "cancelled":
 		return "This session was cancelled."
-	case s.Status == "completed":
+	case s.Status == "completed", s.EndedAt != nil:
 		return "This session has ended."
 	case s.ScheduledStart == nil:
 		return "This session has no start time yet."

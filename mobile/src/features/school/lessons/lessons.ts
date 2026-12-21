@@ -40,7 +40,8 @@ export const STATES: Readonly<Record<LessonState, { label: string; tone: Tone; i
   waiting: { label: 'Waiting for teacher', tone: 'orange', icon: 'clock' },
   live: { label: 'Live now', tone: 'green', icon: 'live' },
   checking: { label: 'Checking Teams', tone: 'grey', icon: 'clock' },
-  held: { label: 'Held', tone: 'green', icon: 'tick' },
+  held: { label: 'Held', tone: 'purple', icon: 'cap' },
+  completed: { label: 'Completed', tone: 'green', icon: 'tick' },
   missed: { label: 'Missed', tone: 'red', icon: 'close' },
   cancelled: { label: 'Cancelled', tone: 'grey', icon: 'minus' },
 };
@@ -78,6 +79,7 @@ export interface LessonRow {
   arrival: string;
   late: boolean;
   learners: string;
+  recording: string;
 }
 
 export interface AttendeeRow {
@@ -140,7 +142,7 @@ export function periodName(p: Pick<LessonsInput, 'period' | 'back' | 'start' | '
 
 function kpisOf(t: LessonsInput['totals']): Kpi[] {
   return [
-    { key: 'held', icon: 'cap', tone: 'blue', title: 'Lessons held', value: percent(t.held), line: said(t.held, `${ratio(t.held)} lessons due`, 'No lessons due yet') },
+    { key: 'held', icon: 'cap', tone: 'blue', title: 'Lessons held', value: percent(t.held), line: said(t.held, `${ratio(t.held)} due, ${t.completed} completed`, 'No lessons due yet') },
     { key: 'missed', icon: 'alert', tone: t.missed > 0 ? 'red' : 'green', title: 'Missed by teachers', value: String(t.missed), line: t.missed > 0 ? 'Ended without the teacher' : 'No lesson was missed' },
     { key: 'on-time', icon: 'clock', tone: 'purple', title: 'Teachers on time', value: percent(t.on_time), line: said(t.on_time, `${ratio(t.on_time)} opened within 5 minutes`, 'No arrival times yet') },
     { key: 'attendance', icon: 'people', tone: 'green', title: 'Learners’ attendance', value: percent(t.attendance), line: said(t.attendance, `${ratio(t.attendance)} expected learners`, 'No registers yet') },
@@ -183,6 +185,7 @@ function arrivalOf(l: LessonInput): string {
     case 'waiting':
       return 'Not here yet';
     case 'held':
+    case 'completed':
     case 'live':
       return 'Time not recorded';
     default:
@@ -191,10 +194,22 @@ function arrivalOf(l: LessonInput): string {
 }
 
 function learnersOf(l: LessonInput): string {
-  if (l.state !== 'held' && l.state !== 'live') return NO_FIGURE;
+  if (l.state !== 'held' && l.state !== 'completed' && l.state !== 'live') return NO_FIGURE;
   if (l.expected === 0) return 'No learners in the class';
   if (l.register || l.attended > 0) return `${l.attended} of ${l.expected}`;
   return l.state === 'live' ? 'None yet' : 'Register not taken';
+}
+
+/** A lesson completes itself once its recordings run this long (api/internal/lessoncompletion). */
+const ENOUGH_MINUTES = 30;
+const SECONDS = 60;
+
+/** What of the lesson's recording is posted: it is what completes a lesson. */
+function recordingOf(l: LessonInput): string {
+  const minutes = Math.floor(l.recorded_seconds / SECONDS);
+  if (l.state === 'completed') return minutes > 0 ? `${minutes} min posted` : 'Length not recorded';
+  if (l.recorded_seconds > 0) return `${minutes} min posted, under ${ENOUGH_MINUTES}`;
+  return l.state === 'held' ? 'Not posted yet' : NO_FIGURE;
 }
 
 export const lessonRow = (l: LessonInput): LessonRow => ({
@@ -207,6 +222,7 @@ export const lessonRow = (l: LessonInput): LessonRow => ({
   arrival: arrivalOf(l),
   late: l.late_minutes > 0,
   learners: learnersOf(l),
+  recording: recordingOf(l),
 });
 
 /** The axis ends on a whole step above the busiest day or week. */
@@ -261,7 +277,7 @@ export function attendeeRows(list: readonly Attendee[]): AttendeeRow[] {
 
 /** The saved report: one row a lesson, after its headings. */
 export function reportRows(lessons: readonly LessonInput[]): string[][] {
-  const head = ['Date', 'Starts', 'Lesson', 'Class', 'Teacher', 'State', 'Teacher opened the room', 'Teacher minutes late', 'Learners who came', 'Learners expected', 'Learners late'];
+  const head = ['Date', 'Starts', 'Lesson', 'Class', 'Teacher', 'State', 'Teacher opened the room', 'Teacher minutes late', 'Learners who came', 'Learners expected', 'Learners late', 'Recording minutes'];
   return [
     head,
     ...lessons.map((l) => {
@@ -270,6 +286,7 @@ export function reportRows(lessons: readonly LessonInput[]): string[][] {
         fullDate(local(l.starts_at)), clock(l.starts_at), l.title, l.class.name, l.teacher.name, STATES[l.state].label,
         l.teacher_joined_at ? clock(l.teacher_joined_at) : '', l.teacher_joined_at ? String(l.late_minutes) : '',
         counted ? String(l.attended) : '', counted ? String(l.expected) : '', counted ? String(l.late) : '',
+        l.recorded_seconds > 0 ? String(Math.floor(l.recorded_seconds / SECONDS)) : '',
       ];
     }),
   ];

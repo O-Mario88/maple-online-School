@@ -218,6 +218,9 @@ func (s *PostgresStore) UpdateSession(ctx context.Context, sess Session, d Draft
 		if err := forgetArrival(ctx, tx, sess.ID); err != nil {
 			return err
 		}
+		if sess.EndedAt != nil && sameTime(d.ScheduledStart, sess.ScheduledStart) {
+			return nil // The class is over: its time was freed when it ended.
+		}
 		return reserve(ctx, q, sess.ID, sess.teacher, sess.class, d)
 	})
 }
@@ -394,7 +397,7 @@ func toSession(r dbgen.GetVisibleLiveSessionRow) Session {
 		ID: r.ID, MeetingLink: r.MeetingLink, ReplayURL: str(r.ReplayUrl), Provider: r.Provider,
 		ProviderEventID: str(r.ProviderEventID), ScheduledStart: start, DurationMinutes: r.DurationMinutes,
 		Capacity: r.Capacity, EnrolledCount: r.EnrolledCount, Status: r.Status, ArtifactSyncStatus: r.ArtifactSyncStatus,
-		Lesson: r.LessonID, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,
+		EndedAt: optTime(r.EndedAt), Lesson: r.LessonID, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,
 		ScheduledStartAlt: start, DurationAlt: r.DurationMinutes, EnrolledAlt: r.EnrolledCount,
 		school: r.InstitutionID, teacher: r.TeacherID, class: r.ParentClassID,
 	}

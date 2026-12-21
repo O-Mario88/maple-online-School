@@ -24,6 +24,7 @@ describe('liveAction', () => {
       href: 'https://vimeo.com/1',
     });
     expect(liveAction(session({ status: 'completed' }), at(12, 0)).kind).toBe('ended');
+    expect(liveAction(session({ ended_at: '2026-12-15T10:05:00Z' }), at(12, 0)).kind).toBe('ended');
   });
   it('says when a session was cancelled', () => {
     expect(liveAction(session({ status: 'cancelled' }), at(9, 0)).kind).toBe('cancelled');

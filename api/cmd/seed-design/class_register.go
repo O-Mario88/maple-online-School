@@ -453,8 +453,8 @@ func registerRecording(ctx context.Context, tx pgx.Tx, r registerSeed, lesson in
 	}
 	end := r.start.Add(time.Duration(r.minutes) * time.Minute)
 	var rec int64
-	if err := tx.QueryRow(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id, poster_key)
-		VALUES ($1, $2, $3, $4, $5) RETURNING id`, fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), r.recordingSeconds,
+	if err := tx.QueryRow(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id, poster_key, measured)
+		VALUES ($1, $2, $3, $4, $5, true) RETURNING id`, fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), r.recordingSeconds,
 		end.Add(10*time.Minute), lesson, r.posterKey).Scan(&rec); err != nil {
 		return fmt.Errorf("the recording: %w", err)
 	}

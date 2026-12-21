@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/lessoncompletion"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -228,11 +229,21 @@ func (s *PostgresStore) CreateRecording(ctx context.Context, lessonID int64, lin
 	return toRecording(r.ID, r.Url, r.Duration, r.CreatedAt, r.LessonID), nil
 }
 
+// DeleteRecording takes a recording away. A live lesson it completed is complete no longer.
 func (s *PostgresStore) DeleteRecording(ctx context.Context, recordingID int64) error {
-	if err := s.q.DeleteLessonRecording(ctx, recordingID); err != nil {
-		return fmt.Errorf("delete recording: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		gone, err := s.q.WithTx(tx).DeleteLessonRecording(ctx, recordingID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("delete recording: %w", err)
+		}
+		if !gone.Measured {
+			return nil
+		}
+		return lessoncompletion.Refresh(ctx, tx, gone.LessonID)
+	})
 }
 
 // ---- attendance -------------------------------------------------------------------

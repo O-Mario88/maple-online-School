@@ -79,9 +79,12 @@ func (w world) session(t *testing.T, lesson int64) int64 {
 	return testkit.ID(body)
 }
 
-// startsIn moves a session's start to d from now, for an hour.
+// startsIn moves a session's start to d from now, for an hour, as its teacher moves one that hasn't started.
 func (w world) startsIn(t *testing.T, session int64, d time.Duration) {
 	t.Helper()
+	if _, err := w.w.Pool.Exec(t.Context(), `UPDATE live_sessions_livesession SET scheduled_start = now() + interval '90 days' WHERE id = $1`, session); err != nil {
+		t.Fatalf("before it starts: %v", err)
+	}
 	start := time.Now().Add(d).UTC().Format(time.RFC3339)
 	if code, body := w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(session)+"/", map[string]any{"scheduled_start": start, "duration_minutes": 60}); code != http.StatusOK {
 		t.Fatalf("reschedule session: %d %v", code, body)
@@ -216,10 +219,6 @@ func TestWhoSeesAndRunsLiveSessions(t *testing.T) {
 		t.Errorf("a zoom link with the zoom provider is fine: %d", code)
 	}
 
-	code, done := w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(id)+"/", map[string]any{"status": "completed"})
-	if code != http.StatusOK || done["artifact_sync_status"] != "pending" {
-		t.Errorf("completing without a replay queues the recording sync: %d %v", code, done)
-	}
 	if code, _ := w.w.Call(w.student, http.MethodPatch, sessionsURL+itoa(id)+"/", map[string]any{"status": "cancelled"}); code != http.StatusForbidden {
 		t.Errorf("a student changing a session: want 403, got %d", code)
 	}

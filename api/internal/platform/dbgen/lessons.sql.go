@@ -190,13 +190,20 @@ func (q *Queries) DeleteLessonNotes(ctx context.Context, lessonID int64) error {
 	return err
 }
 
-const deleteLessonRecording = `-- name: DeleteLessonRecording :exec
-DELETE FROM lessons_lessonrecording WHERE id = $1
+const deleteLessonRecording = `-- name: DeleteLessonRecording :one
+DELETE FROM lessons_lessonrecording WHERE id = $1 RETURNING lesson_id, measured
 `
 
-func (q *Queries) DeleteLessonRecording(ctx context.Context, id int64) error {
-	_, err := q.db.Exec(ctx, deleteLessonRecording, id)
-	return err
+type DeleteLessonRecordingRow struct {
+	LessonID int64
+	Measured bool
+}
+
+func (q *Queries) DeleteLessonRecording(ctx context.Context, id int64) (DeleteLessonRecordingRow, error) {
+	row := q.db.QueryRow(ctx, deleteLessonRecording, id)
+	var i DeleteLessonRecordingRow
+	err := row.Scan(&i.LessonID, &i.Measured)
+	return i, err
 }
 
 const deleteLessonRecordings = `-- name: DeleteLessonRecordings :exec

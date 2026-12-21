@@ -107,5 +107,7 @@ describe('pickHostSession', () => {
     expect(pickHostSession([past, at(5, '2026-12-10T10:00:00Z', 'completed')], NOW)).toBe(5);
     expect(pickHostSession([at(6, '2026-12-15T10:00:00Z', 'cancelled')], NOW)).toBeNull();
     expect(pickHostSession([], NOW)).toBeNull();
+    // A class its teacher ended early isn't running, whatever its time says.
+    expect(pickHostSession([{ ...running, ended_at: '2026-12-15T10:05:00Z' }, next], NOW)).toBe(2);
   });
 });

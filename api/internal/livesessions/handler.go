@@ -38,6 +38,8 @@ type Store interface {
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
 	CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error)
 	UpdateSession(ctx context.Context, sess Session, d Draft) error
+	// EndSession keeps when the class ended and frees its time.
+	EndSession(ctx context.Context, sessionID int64) error
 	Reminders(ctx context.Context, sessionID int64) ([]Reminder, error)
 	CreateReminder(ctx context.Context, sessionID int64, at time.Time) (Reminder, error)
 	Reminder(ctx context.Context, id int64) (Reminder, error)
@@ -118,6 +120,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(sessionsPrefix+"{id}/", h.getSession)
 		r.Patch(sessionsPrefix+"{id}/", h.updateSession)
 		r.Post(sessionsPrefix+"{id}/join/", h.joinSession)
+		r.Post(sessionsPrefix+"{id}/end/", h.endSession)
 		r.Get(sessionsPrefix+"{id}/host/", h.hostConsole)
 		r.Post(sessionsPrefix+"{id}/teams-meeting/", h.teamsMeeting)
 		r.Get(remindersPrefix, h.listReminders)
@@ -309,6 +312,10 @@ func (h *Handler) updateSession(w http.ResponseWriter, r *http.Request) {
 	d, msg := in.merge(draftOf(s))
 	if msg != "" {
 		badRequest(w, msg)
+		return
+	}
+	if problem := changeProblem(s, d, v.leads(s.school, s.teacher), time.Now()); problem != "" {
+		httpx.WriteError(w, http.StatusConflict, "not_allowed_now", problem)
 		return
 	}
 	err := h.store.UpdateSession(r.Context(), s, d)

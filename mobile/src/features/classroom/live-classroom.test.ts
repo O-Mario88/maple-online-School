@@ -14,6 +14,7 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   enrolled_count: 23,
   status: 'scheduled',
   artifact_sync_status: 'none',
+  ended_at: null,
   lesson: 7,
   title: 'Ratios and rates',
   short_title: '',

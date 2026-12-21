@@ -56,9 +56,9 @@ export function pickHostSession(sessions: readonly Session[], now: Date): number
   const timed = sessions
     .filter((s) => s.status !== 'cancelled' && s.scheduled_start)
     .map((s) => ({ s, start: Date.parse(s.scheduled_start as string) }));
-  const running = timed.find(({ s, start }) => s.status === 'scheduled' && start <= t && t < start + s.duration_minutes * 60_000);
+  const running = timed.find(({ s, start }) => s.status === 'scheduled' && !s.ended_at && start <= t && t < start + s.duration_minutes * 60_000);
   if (running) return running.s.id;
-  const next = timed.filter(({ s, start }) => s.status === 'scheduled' && start > t).sort((a, b) => a.start - b.start)[0];
+  const next = timed.filter(({ s, start }) => s.status === 'scheduled' && !s.ended_at && start > t).sort((a, b) => a.start - b.start)[0];
   if (next) return next.s.id;
   const latest = timed.filter(({ start }) => start <= t).sort((a, b) => b.start - a.start)[0];
   return latest ? latest.s.id : null;

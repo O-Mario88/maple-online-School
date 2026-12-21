@@ -32,7 +32,9 @@ func (s *seeder) seedLessonTracking(school int64, now time.Time) error {
 		SELECT id, teacher_id, scheduled_start + make_interval(mins => ($2::int[])[1 + (n % $3)::int]), 'maple'
 		FROM (SELECT ls.id, c.teacher_id, ls.scheduled_start, row_number() OVER (ORDER BY ls.scheduled_start, ls.id) - 1 AS n
 		  FROM live_sessions_livesession ls JOIN lessons_lesson l ON l.id = ls.lesson_id JOIN classes_class c ON c.id = l.parent_class_id
-		  WHERE c.institution_id = $1 AND ls.status = 'completed' AND ls.scheduled_start IS NOT NULL) held
+		  WHERE c.institution_id = $1 AND ls.scheduled_start IS NOT NULL
+		    AND (ls.status = 'completed' OR ls.replay_url IS NOT NULL OR EXISTS (SELECT 1 FROM lessons_lessonattendance a
+		      WHERE a.lesson_id = l.id AND a.status IN ('present', 'late')))) held
 		ON CONFLICT (session_id) DO NOTHING`, school, hostArrivals, len(hostArrivals)); err != nil {
 		return fmt.Errorf("when teachers came to their lessons: %w", err)
 	}

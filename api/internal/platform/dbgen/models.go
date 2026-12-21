@@ -3665,6 +3665,7 @@ type LessonsLessonrecording struct {
 	PosterKey    string
 	UploadedByID pgtype.Int8
 	Board        string
+	Measured     bool
 }
 
 type LessonsRecordingChapter struct {
@@ -3832,6 +3833,7 @@ type LiveSessionsLivesession struct {
 	LessonID           int64
 	AttendanceSyncedAt pgtype.Timestamptz
 	RecordingSyncedAt  pgtype.Timestamptz
+	EndedAt            pgtype.Timestamptz
 }
 
 type LiveSessionsMissedsessionrecovery struct {

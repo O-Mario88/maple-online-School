@@ -15,6 +15,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/lessoncompletion"
 )
 
 const (
@@ -168,12 +170,12 @@ func (s *PostgresStore) TeamsRecordingsToSync(ctx context.Context, now time.Time
 }
 
 // SaveTeamsRecordings adds the stored recordings to the lesson's recorded lessons and marks the class done (with none,
-// when Maple stopped waiting for one).
+// when Maple stopped waiting for one). Recordings that run long enough complete the lesson.
 func (s *PostgresStore) SaveTeamsRecordings(ctx context.Context, c TeamsClass, saved []SavedRecording) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		for _, rec := range saved {
-			if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
-				VALUES ($1, $2, now(), $3)`, recordingsPath+rec.File, rec.Seconds, c.Lesson); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id, measured)
+				VALUES ($1, $2, now(), $3, true)`, recordingsPath+rec.File, rec.Seconds, c.Lesson); err != nil {
 				return fmt.Errorf("save recorded lesson: %w", err)
 			}
 		}
@@ -185,6 +187,9 @@ func (s *PostgresStore) SaveTeamsRecordings(ctx context.Context, c TeamsClass, s
 			artifact_sync_status = $2 WHERE id = $1`, c.SessionID, status); err != nil {
 			return fmt.Errorf("mark teams recordings synced: %w", err)
 		}
-		return nil
+		if len(saved) == 0 {
+			return nil
+		}
+		return lessoncompletion.Refresh(ctx, tx, c.Lesson)
 	})
 }

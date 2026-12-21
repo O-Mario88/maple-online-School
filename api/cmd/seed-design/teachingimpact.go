@@ -202,7 +202,8 @@ func moveRegisterClass(ctx context.Context, tx pgx.Tx, r heldRegister, at time.T
 // and its quiz with its submissions and marks.
 func clearTeachingImpact(ctx context.Context, tx pgx.Tx, teacher int64) error {
 	if _, err := tx.Exec(ctx, `WITH s AS (DELETE FROM live_sessions_livesession WHERE meeting_link LIKE $1 || '%' RETURNING lesson_id),
-		  a AS (DELETE FROM lessons_lessonattendance WHERE lesson_id IN (SELECT lesson_id FROM s))
+		  a AS (DELETE FROM lessons_lessonattendance WHERE lesson_id IN (SELECT lesson_id FROM s)),
+		  r AS (DELETE FROM lessons_lessonrecording WHERE lesson_id IN (SELECT lesson_id FROM s))
 		DELETE FROM lessons_lesson WHERE id IN (SELECT lesson_id FROM s)`, impactLinkPrefix); err != nil {
 		return fmt.Errorf("clear the impact classes: %w", err)
 	}
@@ -230,6 +231,11 @@ func storeImpactSession(ctx context.Context, tx pgx.Tx, class int64, n int, s im
 		return fmt.Errorf("the live class %s: %w", s.topic, err)
 	}
 	end := s.start.Add(impactMinutes * time.Minute)
+	// Its recording is what makes it complete (lessoncompletion).
+	if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id, measured)
+		VALUES ($1, $2, $3, $4, true)`, fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), impactMinutes*60, end.Add(10*time.Minute), lesson); err != nil {
+		return fmt.Errorf("the recording of %s: %w", s.topic, err)
+	}
 	for i, student := range learners {
 		status, minutes := "present", impactMinutes
 		if (i+n*3)%len(learners) >= s.present {

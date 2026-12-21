@@ -10416,6 +10416,20 @@ paths:
         "403": { description: "Not enrolled or not the class's staff (forbidden), or the week's free live classes are used (live_limit)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "The room isn't open (not_open): no start time yet, more than 15 minutes early, ended, cancelled or no link" }
+  /api/v1/live-sessions/live-session/{id}/end/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: End a class that has started, for its teacher or the school's leaders
+      description: >-
+        Closes the room and frees its reserved time. The lesson isn't complete until its recording of 30 minutes or
+        more is among its recorded lessons.
+      responses:
+        "200":
+          description: The session, with ended_at
+          content: { application/json: { schema: { $ref: "#/components/schemas/LiveSession" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "It hasn't started (not_started), or is complete or cancelled (not_running)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/live-sessions/live-session/{id}/host/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -21371,8 +21385,9 @@ components:
     SchoolLessonState:
       type: string
       description: >-
-        waiting is running without its teacher; checking has ended and Microsoft Teams hasn't said who came yet.
-      enum: [upcoming, waiting, live, checking, held, missed, cancelled]
+        waiting is running without its teacher; checking has ended and Microsoft Teams hasn't said who came yet;
+        completed was held and its recording of 30 minutes or more is posted.
+      enum: [upcoming, waiting, live, checking, held, completed, missed, cancelled]
     LessonShare:
       type: object
       required: [done, of]
@@ -21387,7 +21402,7 @@ components:
         name: { type: string }
     LessonFigures:
       type: object
-      required: [scheduled, upcoming, cancelled, missed, now, waiting, held, on_time, attendance, learners_on_time, unmarked]
+      required: [scheduled, upcoming, cancelled, missed, now, waiting, held, completed, on_time, attendance, learners_on_time, unmarked]
       properties:
         scheduled: { type: integer }
         upcoming: { type: integer }
@@ -21396,13 +21411,14 @@ components:
         now: { type: integer, description: Lessons running. }
         waiting: { type: integer, description: Those of them whose teacher hasn't come. }
         held: { $ref: "#/components/schemas/LessonShare" }
+        completed: { type: integer, description: Lessons held whose recording of 30 minutes or more is posted. }
         on_time: { $ref: "#/components/schemas/LessonShare" }
         attendance: { $ref: "#/components/schemas/LessonShare" }
         learners_on_time: { $ref: "#/components/schemas/LessonShare" }
         unmarked: { type: integer, description: Lessons held whose register nobody has taken. }
     SchoolLesson:
       type: object
-      required: [id, title, class, teacher, subject, starts_at, minutes, state, teacher_joined_at, late_minutes, expected, attended, late, register]
+      required: [id, title, class, teacher, subject, starts_at, minutes, state, teacher_joined_at, late_minutes, expected, attended, late, register, recorded_seconds]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -21418,6 +21434,7 @@ components:
         attended: { type: integer }
         late: { type: integer }
         register: { type: boolean, description: Whether anyone was marked. }
+        recorded_seconds: { type: integer, description: How long the lesson's posted recordings run; 0 when Maple measured none. }
     SchoolLessonTeacher:
       allOf:
         - { $ref: "#/components/schemas/LessonRef" }
@@ -26611,7 +26628,7 @@ components:
         learners: { type: integer, description: Different learners who attended }
     LiveSession:
       type: object
-      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, short_title, hostName, subject, level, period]
+      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, ended_at, lesson, title, short_title, hostName, subject, level, period]
       properties:
         id: { type: integer, format: int64 }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
@@ -26624,6 +26641,7 @@ components:
         enrolled_count: { type: integer }
         status: { type: string, enum: [scheduled, completed, cancelled] }
         artifact_sync_status: { type: string, enum: [none, pending, syncing, completed, failed] }
+        ended_at: { type: [string, "null"], format: date-time, description: When the class was ended before its time was up }
         lesson: { type: integer, format: int64 }
         title: { type: string }
         short_title: { type: string, description: "The lesson's name on a phone's schedule, such as S3 Maths · Quadratics; empty for the full name" }

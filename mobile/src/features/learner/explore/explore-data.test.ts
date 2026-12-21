@@ -65,6 +65,7 @@ const session = (over: Partial<LiveSession>): LiveSession => ({
   enrolled_count: 18,
   status: 'scheduled',
   artifact_sync_status: 'none',
+  ended_at: null,
   lesson: 3,
   title: 'Quadratic Equations',
   short_title: '',

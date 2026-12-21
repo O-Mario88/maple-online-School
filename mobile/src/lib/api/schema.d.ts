@@ -29070,6 +29070,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live-sessions/live-session/{id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a class that has started, for its teacher or the school's leaders
+         * @description Closes the room and frees its reserved time. The lesson isn't complete until its recording of 30 minutes or more is among its recorded lessons.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The session, with ended_at */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveSession"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It hasn't started (not_started), or is complete or cancelled (not_running) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live-sessions/live-session/{id}/host/": {
         parameters: {
             query?: never;
@@ -52943,10 +52997,10 @@ export interface components {
             saved: boolean;
         };
         /**
-         * @description waiting is running without its teacher; checking has ended and Microsoft Teams hasn't said who came yet.
+         * @description waiting is running without its teacher; checking has ended and Microsoft Teams hasn't said who came yet; completed was held and its recording of 30 minutes or more is posted.
          * @enum {string}
          */
-        SchoolLessonState: "upcoming" | "waiting" | "live" | "checking" | "held" | "missed" | "cancelled";
+        SchoolLessonState: "upcoming" | "waiting" | "live" | "checking" | "held" | "completed" | "missed" | "cancelled";
         LessonShare: {
             done: number;
             of: number;
@@ -52966,6 +53020,8 @@ export interface components {
             /** @description Those of them whose teacher hasn't come. */
             waiting: number;
             held: components["schemas"]["LessonShare"];
+            /** @description Lessons held whose recording of 30 minutes or more is posted. */
+            completed: number;
             on_time: components["schemas"]["LessonShare"];
             attendance: components["schemas"]["LessonShare"];
             learners_on_time: components["schemas"]["LessonShare"];
@@ -52995,6 +53051,8 @@ export interface components {
             late: number;
             /** @description Whether anyone was marked. */
             register: boolean;
+            /** @description How long the lesson's posted recordings run; 0 when Maple measured none. */
+            recorded_seconds: number;
         };
         SchoolLessonTeacher: components["schemas"]["LessonRef"] & components["schemas"]["LessonFigures"] & {
             photo_url: string;
@@ -58240,6 +58298,11 @@ export interface components {
             status: "scheduled" | "completed" | "cancelled";
             /** @enum {string} */
             artifact_sync_status: "none" | "pending" | "syncing" | "completed" | "failed";
+            /**
+             * Format: date-time
+             * @description When the class was ended before its time was up
+             */
+            ended_at: string | null;
             /** Format: int64 */
             lesson: number;
             title: string;

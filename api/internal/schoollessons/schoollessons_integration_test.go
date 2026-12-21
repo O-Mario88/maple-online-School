@@ -109,7 +109,7 @@ func TestALeaderSeesHowTheSchoolsLessonsAreGoing(t *testing.T) {
 		t.Errorf("week: %v to %v, %v lessons", body["start"], body["end"], body["count"])
 	}
 	totals := body["totals"].(map[string]any)
-	for key, want := range map[string]any{"scheduled": 6.0, "upcoming": 1.0, "cancelled": 1.0, "missed": 1.0, "now": 1.0, "waiting": 1.0, "unmarked": 1.0} {
+	for key, want := range map[string]any{"scheduled": 6.0, "upcoming": 1.0, "cancelled": 1.0, "missed": 1.0, "now": 1.0, "waiting": 1.0, "unmarked": 1.0, "completed": 1.0} {
 		if totals[key] != want {
 			t.Errorf("%s = %v, want %v", key, totals[key], want)
 		}

@@ -1,18 +1,18 @@
 import { adaptLessons, attendeeRows, lessonRow, type LessonsInput, periodName, reportRows } from './lessons';
 
 const figures = {
-  scheduled: 0, upcoming: 0, cancelled: 0, missed: 0, now: 0, waiting: 0, unmarked: 0,
+  scheduled: 0, upcoming: 0, cancelled: 0, missed: 0, now: 0, waiting: 0, unmarked: 0, completed: 0,
   held: { done: 0, of: 0 }, on_time: { done: 0, of: 0 }, attendance: { done: 0, of: 0 }, learners_on_time: { done: 0, of: 0 },
 };
 
 const lesson = {
   id: 7, title: 'Quadratic Equations', class: { id: 9, name: 'Mathematics' }, teacher: { id: 51, name: 'Ms. Achieng' }, subject: 'Mathematics',
-  starts_at: '2026-12-21T05:40:00Z', minutes: 40, state: 'held' as const, teacher_joined_at: '2026-12-21T05:52:00Z', late_minutes: 12, expected: 4, attended: 3, late: 1, register: true,
+  starts_at: '2026-12-21T05:40:00Z', minutes: 40, state: 'held' as const, teacher_joined_at: '2026-12-21T05:52:00Z', late_minutes: 12, expected: 4, attended: 3, late: 1, register: true, recorded_seconds: 0,
 };
 
 const page: LessonsInput = {
   school: 'Kampala Hill School', period: 'week', back: 0, start: '2026-12-21', end: '2026-12-27', term: 'Term 3 2026',
-  totals: { ...figures, scheduled: 9, upcoming: 2, missed: 1, now: 1, waiting: 1, unmarked: 2, held: { done: 5, of: 6 }, on_time: { done: 3, of: 4 }, attendance: { done: 30, of: 40 }, learners_on_time: { done: 27, of: 30 } },
+  totals: { ...figures, scheduled: 9, upcoming: 2, missed: 1, now: 1, waiting: 1, unmarked: 2, held: { done: 5, of: 6 }, completed: 3, on_time: { done: 3, of: 4 }, attendance: { done: 30, of: 40 }, learners_on_time: { done: 27, of: 30 } },
   trend: [{ start: '2026-12-21', held: 5, missed: 1, attendance: { done: 30, of: 40 } }, { start: '2026-12-22', held: 0, missed: 0, attendance: { done: 0, of: 0 } }],
   teachers: [
     { id: 51, name: 'Ms. Achieng', photo_url: '', classes: [{ id: 9, name: 'Mathematics' }, { id: 10, name: 'Physics' }], ...figures, scheduled: 4, missed: 1, held: { done: 3, of: 4 }, on_time: { done: 2, of: 3 }, attendance: { done: 9, of: 12 } },
@@ -28,7 +28,7 @@ describe('the school’s Lessons page', () => {
   it('says how lessons are going in five figures, with a dash where nothing was counted', () => {
     const { kpis } = adaptLessons(page, delivery);
     expect(kpis.map((k) => [k.key, k.value, k.line])).toEqual([
-      ['held', '83%', '5 of 6 lessons due'],
+      ['held', '83%', '5 of 6 due, 3 completed'],
       ['missed', '1', 'Ended without the teacher'],
       ['on-time', '75%', '3 of 4 opened within 5 minutes'],
       ['attendance', '75%', '30 of 40 expected learners'],
@@ -59,13 +59,23 @@ describe('the school’s Lessons page', () => {
   });
 
   it('names a lesson’s state, its teacher’s arrival and who came', () => {
-    expect(lessonRow(lesson)).toMatchObject({ when: 'Mon 21 Dec, 08:40', state: { label: 'Held', tone: 'green' }, arrival: '08:52, 12 min late', late: true, learners: '3 of 4' });
+    expect(lessonRow(lesson)).toMatchObject({ when: 'Mon 21 Dec, 08:40', state: { label: 'Held', tone: 'purple' }, arrival: '08:52, 12 min late', late: true, learners: '3 of 4' });
     expect(lessonRow({ ...lesson, state: 'missed', teacher_joined_at: null, late_minutes: 0, attended: 0, register: false })).toMatchObject({ state: { label: 'Missed', tone: 'red' }, arrival: 'Didn’t come', learners: '–' });
     expect(lessonRow({ ...lesson, teacher_joined_at: null, late_minutes: 0 }).arrival).toBe('Time not recorded');
     expect(lessonRow({ ...lesson, attended: 0, register: false }).learners).toBe('Register not taken');
     expect(lessonRow({ ...lesson, state: 'live', attended: 0, register: false }).learners).toBe('None yet');
     expect(lessonRow({ ...lesson, state: 'waiting', teacher_joined_at: null, late_minutes: 0 }).arrival).toBe('Not here yet');
     expect(lessonRow({ ...lesson, state: 'upcoming', teacher_joined_at: null, late_minutes: 0 }).arrival).toBe('–');
+  });
+
+  it('says which lessons their recordings completed, and what the others still lack', () => {
+    expect(lessonRow(lesson).recording).toBe('Not posted yet');
+    expect(lessonRow({ ...lesson, recorded_seconds: 1799 }).recording).toBe('29 min posted, under 30');
+    expect(lessonRow({ ...lesson, state: 'completed', recorded_seconds: 2400 })).toMatchObject({ state: { label: 'Completed', tone: 'green' }, recording: '40 min posted', learners: '3 of 4' });
+    // One marked complete before its recording had to say so.
+    expect(lessonRow({ ...lesson, state: 'completed' }).recording).toBe('Length not recorded');
+    expect(lessonRow({ ...lesson, state: 'missed' }).recording).toBe('–');
+    expect(reportRows([{ ...lesson, state: 'completed', recorded_seconds: 2400 }])[1].at(-1)).toBe('40');
   });
 
   it('names the dates it covers', () => {
@@ -80,7 +90,7 @@ describe('the school’s Lessons page', () => {
   it('saves every lesson with what the page shows about it', () => {
     const [head, row] = reportRows([lesson]);
     expect(head).toContain('Teacher opened the room');
-    expect(row).toEqual(['21 Dec 2026', '08:40', 'Quadratic Equations', 'Mathematics', 'Ms. Achieng', 'Held', '08:52', '12', '3', '4', '1']);
+    expect(row).toEqual(['21 Dec 2026', '08:40', 'Quadratic Equations', 'Mathematics', 'Ms. Achieng', 'Held', '08:52', '12', '3', '4', '1', '']);
   });
 
   it('says how each learner’s attendance is known', () => {

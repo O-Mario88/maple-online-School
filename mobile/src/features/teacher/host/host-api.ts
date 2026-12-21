@@ -42,15 +42,12 @@ export function useHostConsole(id: number | null) {
   });
 }
 
-/** Marks the session ended (completed); true when it saved. */
+/** Ends the class and closes its room; true when it saved. Its recording, not its teacher, completes the lesson. */
 export function useEndClass(id: number | null) {
   const client = useQueryClient();
   const end = useMutation({
     mutationFn: async () => {
-      const { error } = await api.PATCH('/api/v1/live-sessions/live-session/{id}/', {
-        params: { path: { id: id as number } },
-        body: { status: 'completed' },
-      });
+      const { error } = await api.POST('/api/v1/live-sessions/live-session/{id}/end/', { params: { path: { id: id as number } } });
       if (error) throw new Error((error as { detail?: string }).detail ?? 'Could not end the class.');
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ['live-sessions'] }),
@@ -58,7 +55,7 @@ export function useEndClass(id: number | null) {
   return async (): Promise<boolean> => {
     try {
       await end.mutateAsync();
-      toast('Class ended. It is marked as taught.');
+      toast('Class ended. The lesson completes when its recording of 30 minutes or more is posted.');
       return true;
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not end the class.');

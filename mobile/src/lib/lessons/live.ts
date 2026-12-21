@@ -5,7 +5,7 @@ export type LiveSession = components['schemas']['LiveSession'];
 /** The meeting opens this long before the start. */
 const JOIN_EARLY_MS = 15 * 60_000;
 
-type SessionLike = Pick<LiveSession, 'status' | 'scheduled_start' | 'duration_minutes' | 'meeting_link' | 'replay_url'>;
+type SessionLike = Pick<LiveSession, 'status' | 'scheduled_start' | 'duration_minutes' | 'meeting_link' | 'replay_url'> & Partial<Pick<LiveSession, 'ended_at'>>;
 
 export type LiveAction =
   | { kind: 'join'; href: string }
@@ -18,7 +18,8 @@ export type LiveAction =
 export function liveAction(s: SessionLike, now: Date): LiveAction {
   if (s.status === 'cancelled') return { kind: 'cancelled' };
   if (s.replay_url) return { kind: 'replay', href: s.replay_url };
-  if (s.status === 'completed' || !s.scheduled_start) return { kind: s.status === 'completed' ? 'ended' : 'wait' };
+  if (s.status === 'completed' || s.ended_at) return { kind: 'ended' };
+  if (!s.scheduled_start) return { kind: 'wait' };
   const start = new Date(s.scheduled_start).getTime();
   const end = start + s.duration_minutes * 60_000;
   const t = now.getTime();
