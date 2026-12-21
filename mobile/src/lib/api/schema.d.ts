@@ -42475,11 +42475,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Billed, collected and outstanding for a school */
+        /**
+         * Billed, collected and outstanding for a school's term
+         * @description The same totals as Fees & Finance: the term's invoices with what the school brought forward for the term. Without term, the school's active term, else its latest; without currency, the one the school bills in.
+         */
         get: {
             parameters: {
                 query: {
                     school: number;
+                    term?: number;
                     currency?: string;
                 };
                 header?: never;
@@ -42497,6 +42501,7 @@ export interface paths {
                         "application/json": components["schemas"]["FinanceSummary"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
             };
         };
@@ -62565,6 +62570,11 @@ export interface components {
         FinanceSummary: {
             /** Format: int64 */
             school: number;
+            /**
+             * Format: int64
+             * @description The term they are for; null when the school has no terms
+             */
+            term: number | null;
             currency: string;
             /** Format: int64 */
             billed_minor: number;

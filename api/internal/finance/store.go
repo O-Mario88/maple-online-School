@@ -1,6 +1,7 @@
 package finance
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -796,13 +797,59 @@ func (s *PostgresStore) Statement(ctx context.Context, school, student int64) (S
 	return st, nil
 }
 
-func (s *PostgresStore) Summary(ctx context.Context, school int64, currency string) (Summary, error) {
-	r, err := s.q.SchoolSummary(ctx, dbgen.SchoolSummaryParams{SchoolID: school, Currency: currency})
+// Summary counts the term's invoices and adds what the school brought forward for the term, as Fees & Finance does,
+// so a school's fee totals are the same on every page.
+func (s *PostgresStore) Summary(ctx context.Context, school int64, term *int64, currency string) (Summary, error) {
+	term, err := s.feesTerm(ctx, school, term)
+	if err != nil {
+		return Summary{}, err
+	}
+	own, err := s.q.SchoolFeesCurrency(ctx, school)
+	if err != nil {
+		return Summary{}, fmt.Errorf("the school's currency: %w", err)
+	}
+	own = cmp.Or(own, defaultCurrency)
+	currency = cmp.Or(currency, own)
+	r, err := s.q.SchoolSummary(ctx, dbgen.SchoolSummaryParams{SchoolID: school, Currency: currency, TermID: id(term)})
 	if err != nil {
 		return Summary{}, fmt.Errorf("summary: %w", err)
 	}
-	return Summary{School: school, Currency: currency, BilledMinor: r.BilledMinor, CollectedMinor: r.CollectedMinor,
-		OutstandingMinor: r.OutstandingMinor, PendingPayments: r.PendingPayments}, nil
+	sum := Summary{School: school, Term: term, Currency: currency, BilledMinor: r.BilledMinor, CollectedMinor: r.CollectedMinor,
+		OutstandingMinor: r.OutstandingMinor, PendingPayments: r.PendingPayments}
+	if term == nil || currency != own {
+		return sum, nil
+	}
+	forward, err := s.BroughtForward(ctx, school, *term)
+	if err != nil {
+		return Summary{}, err
+	}
+	sum.BilledMinor += forward["billed"]
+	sum.CollectedMinor += forward["collected"]
+	sum.OutstandingMinor += forward["outstanding"]
+	return sum, nil
+}
+
+// feesTerm is the school's term asked for (errNoFeesTerm when it isn't the school's), or the one Fees & Finance opens
+// on; nil when the school has no terms.
+func (s *PostgresStore) feesTerm(ctx context.Context, school int64, term *int64) (*int64, error) {
+	if term != nil {
+		owner, err := s.TermSchool(ctx, *term)
+		if errors.Is(err, ErrNotFound) || (err == nil && owner != school) {
+			return nil, errNoFeesTerm
+		}
+		if err != nil {
+			return nil, fmt.Errorf("load term: %w", err)
+		}
+		return term, nil
+	}
+	id, err := s.q.FeesTerm(ctx, school)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("the school's current term: %w", err)
+	}
+	return &id, nil
 }
 
 func (s *PostgresStore) Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error) {
@@ -867,12 +914,8 @@ func textOf(s *string) pgtype.Text {
 // BroughtForward is the school's Fees & Finance figures for a term from before its records, by measure. The term
 // must be the school's (errNoFeesTerm otherwise).
 func (s *PostgresStore) BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error) {
-	owner, err := s.TermSchool(ctx, term)
-	if errors.Is(err, ErrNotFound) || (err == nil && owner != school) {
-		return nil, errNoFeesTerm
-	}
-	if err != nil {
-		return nil, fmt.Errorf("load term: %w", err)
+	if _, err := s.feesTerm(ctx, school, &term); err != nil {
+		return nil, err
 	}
 	rows, err := s.q.BroughtForward(ctx, dbgen.BroughtForwardParams{SchoolID: school, Page: feesPage, TermID: term})
 	if err != nil {

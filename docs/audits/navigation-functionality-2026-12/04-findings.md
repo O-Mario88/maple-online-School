@@ -213,6 +213,11 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-012 · P1 · The school's fee totals differ between the Dashboard and Fees & Finance
 
+> **Fixed 21 Dec 2026.** `finance/summary` follows Fees & Finance's rule: the active term's invoices with what the
+> school brought forward for that term, in the currency the school bills in. Both pages show UGX 185.6M (78%) and
+> 41.2M outstanding for the sample school, and a payment changes both. The design build's Dashboard sample was aligned
+> to the Fees & Finance sample. The 320 on Rosters is the number of rows in an import file, not the school's learners.
+
 - **Role:** headteacher, school 1, Term 3 2026. Desktop.
 - **Actual:**
 

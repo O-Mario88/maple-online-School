@@ -15242,14 +15242,18 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/finance/summary/:
     get:
-      summary: Billed, collected and outstanding for a school
-      parameters: [{ name: school, in: query, required: true, schema: { type: integer, format: int64 } }, { name: currency, in: query, schema: { type: string, default: UGX } }]
+      summary: Billed, collected and outstanding for a school's term
+      description: >-
+        The same totals as Fees & Finance: the term's invoices with what the school brought forward for the term.
+        Without term, the school's active term, else its latest; without currency, the one the school bills in.
+      parameters: [{ name: school, in: query, required: true, schema: { type: integer, format: int64 } }, { name: term, in: query, schema: { type: integer, format: int64 } }, { name: currency, in: query, schema: { type: string } }]
       responses:
         "200":
           description: The summary
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FinanceSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/finance/brought-forward/:
     get:
@@ -30508,9 +30512,10 @@ components:
         lines: { type: array, items: { $ref: "#/components/schemas/StatementLine" } }
     FinanceSummary:
       type: object
-      required: [school, currency, billed_minor, collected_minor, outstanding_minor, pending_payments]
+      required: [school, term, currency, billed_minor, collected_minor, outstanding_minor, pending_payments]
       properties:
         school: { type: integer, format: int64 }
+        term: { type: integer, format: int64, nullable: true, description: The term they are for; null when the school has no terms }
         currency: { type: string }
         billed_minor: { type: integer, format: int64 }
         collected_minor: { type: integer, format: int64 }

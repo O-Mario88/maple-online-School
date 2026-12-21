@@ -155,7 +155,9 @@ type Statement struct {
 }
 
 type Summary struct {
-	School           int64  `json:"school"`
+	School int64 `json:"school"`
+	// Term is the term they are for; nil when the school has no terms.
+	Term             *int64 `json:"term"`
 	Currency         string `json:"currency"`
 	BilledMinor      int64  `json:"billed_minor"`
 	CollectedMinor   int64  `json:"collected_minor"`

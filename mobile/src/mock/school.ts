@@ -13,7 +13,7 @@ export const leadership = {
   studentAttendance: 0.93,
   teacherAttendance: 0.97,
   syllabusCoverage: 0.68,
-  feeCollection: 0.71,
+  feeCollection: 0.78,
   byClass: [
     { class: 'S1 East', attendance: 0.95, coverage: 0.72, mastery: 0.66 },
     { class: 'S2 East', attendance: 0.94, coverage: 0.7, mastery: 0.63 },

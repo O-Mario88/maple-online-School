@@ -335,13 +335,32 @@ JOIN fin_accounts a ON a.id = e.account_id
 WHERE a.school_id = $1 AND a.role = 'receivable' AND e.student_id = $2
 ORDER BY j.created_at, j.id;
 
+-- name: FeesTerm :one
+-- The term Fees & Finance opens on: the active one, else the latest.
+SELECT id FROM scheduling_academicterm WHERE institution_id = $1
+ORDER BY is_active DESC, CASE WHEN is_active THEN start_date END, start_date DESC LIMIT 1;
+
+-- name: SchoolFeesCurrency :one
+-- The currency most of the school's invoices are in; empty when it has billed nobody.
+SELECT COALESCE((SELECT i.currency FROM fin_invoices i WHERE i.school_id = $1 AND i.status <> 'void'
+  GROUP BY i.currency ORDER BY count(*) DESC, i.currency LIMIT 1), '')::text;
+
 -- name: SchoolSummary :one
-SELECT
-  COALESCE((SELECT sum(total_minor) FROM fin_invoices WHERE school_id = sqlc.arg(school_id)::bigint AND status <> 'void' AND currency = sqlc.arg(currency)::text), 0)::bigint AS billed_minor,
-  COALESCE((SELECT sum(amount_minor) FROM fin_payments WHERE school_id = sqlc.arg(school_id)::bigint AND status = 'successful' AND currency = sqlc.arg(currency)::text), 0)::bigint AS collected_minor,
-  COALESCE((SELECT sum(e.debit_minor - e.credit_minor) FROM fin_entries e JOIN fin_accounts a ON a.id = e.account_id
-            WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.role = 'receivable' AND e.currency = sqlc.arg(currency)::text), 0)::bigint AS outstanding_minor,
-  (SELECT count(*) FROM fin_payments WHERE school_id = sqlc.arg(school_id)::bigint AND status = 'pending')::bigint AS pending_payments;
+-- What the term's invoices bill, what was paid on them and what they still owe; every invoice when the school has no
+-- terms. Payments still pending count for the whole school.
+WITH billed AS (
+  SELECT i.total_minor,
+    COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0) AS paid,
+    COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+      + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0) AS credited
+  FROM fin_invoices i
+  WHERE i.school_id = sqlc.arg(school_id)::bigint AND i.status <> 'void' AND i.currency = sqlc.arg(currency)::text
+    AND (sqlc.narg(term_id)::bigint IS NULL OR i.term_id = sqlc.narg(term_id)::bigint)
+)
+SELECT COALESCE(sum(total_minor), 0)::bigint AS billed_minor, COALESCE(sum(paid), 0)::bigint AS collected_minor,
+  COALESCE(sum(total_minor - paid - credited), 0)::bigint AS outstanding_minor,
+  (SELECT count(*) FROM fin_payments WHERE school_id = sqlc.arg(school_id)::bigint AND status = 'pending')::bigint AS pending_payments
+FROM billed;
 
 -- name: JournalExport :many
 -- Every posted line for a school, for QuickBooks / Xero import.

@@ -1450,11 +1450,13 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
   }
   if (path === '/api/v1/finance/summary/') {
     return jsonResponse({
+      // The same totals as the Fees & Finance sample (mock/school-admin.ts).
       school: 1,
+      term: 1,
       currency: 'UGX',
-      billed_minor: 10000000000,
-      collected_minor: 7100000000,
-      outstanding_minor: 2900000000,
+      billed_minor: 237_948_718,
+      collected_minor: 185_600_000,
+      outstanding_minor: 41_200_000,
       pending_payments: 3,
     });
   }
