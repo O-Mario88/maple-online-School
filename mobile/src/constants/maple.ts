@@ -117,6 +117,9 @@ export const Growth = {
   mintDot: '#0A7C57',
   chip: '#E4EAF2',
   track: '#EDF2F6',
+  daily: '#E2A03F',
+  weekly: '#4A7FC6',
+  monthly: '#3A9E94',
   avatars: ['#D4F3E7', '#DDE3F8', '#D6EDFD', '#FDEBBF', '#DDF3E9', '#C9E8FE', '#B9E2FA', '#FCE4D4'],
   avatarsPhone: ['#E1ECFC', '#CEEFE8'],
 } as const;

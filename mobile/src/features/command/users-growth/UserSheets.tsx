@@ -135,7 +135,7 @@ export function DetailsSheet({ p, onClose }: { p: Person; onClose: () => void })
   );
 }
 
-export function ExportSheet({ what, save, onClose }: { what: string; save: (reason: string) => Promise<string>; onClose: () => void }) {
+export function ExportSheet({ what, note = 'Email addresses are masked in the file.', save, onClose }: { what: string; note?: string; save: (reason: string) => Promise<string>; onClose: () => void }) {
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
@@ -150,7 +150,7 @@ export function ExportSheet({ what, save, onClose }: { what: string; save: (reas
   };
   return (
     <FormSheet visible title="Export CSV" onClose={onClose}>
-      <Text style={s.text}>{`${what} Email addresses are masked in the file.`}</Text>
+      <Text style={s.text}>{`${what} ${note}`}</Text>
       <ReasonField value={reason} onChange={setReason} />
       <FormMessage text={problem} />
       <PrimaryButton label="Export CSV" busy={busy} onPress={send} />

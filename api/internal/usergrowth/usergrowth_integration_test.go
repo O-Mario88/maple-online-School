@@ -34,13 +34,16 @@ func (p *post) SendActivation(_ context.Context, user int64) error {
 	return nil
 }
 
-func world(t *testing.T) (*testkit.World, *post) {
+func world(t *testing.T) (*testkit.World, *post) { return worldWith(t, "") }
+
+// worldWith is a world whose analytics service is at the address, "" for none.
+func worldWith(t *testing.T, analytics string) (*testkit.World, *post) {
 	t.Helper()
 	w := testkit.New(t)
 	sent := &post{}
 	r := chi.NewRouter()
 	w.Auth.WithSessions(w.Ids).Mount(r)
-	usergrowth.NewHandler(w.Pool, sent, w.Auth.RequireUser).Mount(r)
+	usergrowth.NewHandler(w.Pool, sent, usergrowth.NewAnalytics(analytics), w.Auth.RequireUser).Mount(r)
 	w.Router = r
 	return w, sent
 }

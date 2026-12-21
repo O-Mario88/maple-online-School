@@ -2008,6 +2008,65 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "Not possible as the account stands" }
+  /api/v1/command/engagement/:
+    get:
+      summary: "Maple Command: how much people use Maple"
+      description: >-
+        Up to the last full day in East Africa. The rates come from the analytics service and are null while it can't be
+        reached. Role, class, curriculum and platform don't divide the figures on classes, marking and families.
+      parameters:
+        - { name: window, in: query, schema: { type: string, enum: [7d, 30d, 90d, term] } }
+        - { name: role, in: query, schema: { type: string, enum: [student, teacher, parent, institution, admin] } }
+        - { name: context, in: query, schema: { type: string, enum: [school, independent] } }
+        - { name: school, in: query, schema: { type: integer, format: int64 }, description: 'One school, from its records alone' }
+        - { name: region, in: query, schema: { type: string, maxLength: 2 }, description: 'A country, or ea, wa, za or eu for the countries a server region serves' }
+        - { name: curriculum, in: query, schema: { type: string, maxLength: 40 }, description: 'A curriculum code from choices' }
+        - { name: class, in: query, schema: { type: string, enum: [primary, lower, upper] } }
+        - { name: platform, in: query, schema: { type: string, enum: [web, ios, android] } }
+      responses:
+        "200": { description: The counts and their rates, content: { application/json: { schema: { $ref: "#/components/schemas/CommandEngagement" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/engagement/export/:
+    post:
+      summary: "Maple Command: the engagement figures as filtered, as a CSV with nobody in it"
+      description: Groups of fewer than five people read "<5". The export and its reason go in the audit log first.
+      parameters:
+        - { name: window, in: query, schema: { type: string, enum: [7d, 30d, 90d, term] } }
+        - { name: role, in: query, schema: { type: string, enum: [student, teacher, parent, institution, admin] } }
+        - { name: context, in: query, schema: { type: string, enum: [school, independent] } }
+        - { name: school, in: query, schema: { type: integer, format: int64 }, description: 'One school, from its records alone' }
+        - { name: region, in: query, schema: { type: string, maxLength: 2 }, description: 'A country, or ea, wa, za or eu for the countries a server region serves' }
+        - { name: curriculum, in: query, schema: { type: string, maxLength: 40 }, description: 'A curriculum code from choices' }
+        - { name: class, in: query, schema: { type: string, enum: [primary, lower, upper] } }
+        - { name: platform, in: query, schema: { type: string, enum: [web, ios, android] } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 5, maxLength: 200, description: Why; it is kept in the audit log } } } } }
+      responses:
+        "200": { description: The CSV, content: { text/csv: { schema: { type: string } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activity/:
+    put:
+      summary: Say that Maple is open in front of the person, once a minute
+      description: Counts the day as active and, when they are learning, a minute of that part of Maple. Two devices at once count one minute.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [area, platform]
+              properties:
+                area: { type: string, enum: ["", reading, video, live, practice, squads], description: '"" is anywhere that is not learning' }
+                platform: { type: string, enum: [web, ios, android] }
+      responses:
+        "204": { description: Kept }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/signup-journeys/{journey}/:
     put:
       summary: Say where a visitor is on the way to an account
@@ -17139,6 +17198,85 @@ components:
         funnel: { type: array, items: { type: object, required: [key, count, pct, roles], properties: { key: { type: string, enum: [visited, started, completed, activated] }, count: { type: integer, format: int64 }, pct: { type: number }, roles: { type: array, items: { $ref: "#/components/schemas/CommandRoleCount" } } } } }
         stops: { type: array, items: { $ref: "#/components/schemas/CommandGrowthShare" } }
         channels: { type: array, items: { $ref: "#/components/schemas/CommandGrowthShare" } }
+    CommandEngagement:
+      type: object
+      required: [sample, days, through, daily, weekly, monthly, trend, products, lessons, replies, rates, choices]
+      properties:
+        sample: { type: boolean, description: The database holds the sample school }
+        days: { type: integer }
+        through: { type: string, format: date, description: The last full day counted }
+        daily: { type: integer, format: int64 }
+        weekly: { type: integer, format: int64, description: Active in the 7 days up to through }
+        monthly: { type: integer, format: int64, description: Active in the 30 days up to through }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [day, daily, weekly, monthly]
+            properties:
+              day: { type: string, format: date }
+              daily: { type: integer, format: int64 }
+              weekly: { type: integer, format: int64 }
+              monthly: { type: integer, format: int64 }
+        products:
+          type: array
+          items:
+            type: object
+            required: [key, users, daily]
+            properties:
+              key: { type: string, enum: [reading, video, live, practice, squads] }
+              users: { type: integer, format: int64 }
+              daily: { type: array, items: { type: integer, format: int64 } }
+        lessons: { type: integer, format: int64, description: Live lessons held }
+        replies: { type: integer, format: int64, description: Messages parents sent their children's teachers }
+        rates: { allOf: [{ $ref: "#/components/schemas/CommandEngagementRates" }], nullable: true }
+        choices:
+          type: object
+          required: [countries, schools, curricula, term]
+          properties:
+            countries: { type: array, items: { type: string } }
+            schools: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } } }
+            curricula: { type: array, items: { type: object, required: [code, name, country], properties: { code: { type: string }, name: { type: string }, country: { type: string } } } }
+            term: { type: boolean, description: A school term is under way }
+    CommandEngagementRates:
+      type: object
+      required: [stickiness, study_minutes, active_days, live_attendance, frequency, products, mastery, grading_hours, lessons, digest_opens, replies]
+      properties:
+        stickiness: { type: number, nullable: true }
+        study_minutes: { type: number, nullable: true, description: The median over days with any learning }
+        active_days: { type: number, nullable: true }
+        live_attendance: { type: number, nullable: true }
+        frequency: { type: array, items: { type: object, required: [key, pct], properties: { key: { type: string, enum: ["0", 1-2, 3-4, 5+] }, pct: { type: number, nullable: true } } } }
+        products:
+          type: array
+          items:
+            type: object
+            required: [key, usage_rate, minutes, visits, change]
+            properties:
+              key: { type: string, enum: [reading, video, live, practice, squads] }
+              usage_rate: { type: number, nullable: true, description: Of everyone active in the period }
+              minutes: { type: number, nullable: true, description: A visit }
+              visits: { type: number, nullable: true, description: A person }
+              change: { type: number, nullable: true, description: "In people, percent from the window before" }
+        mastery:
+          type: object
+          required: [high_effort_minutes, low_mastery, learners, flagged, points]
+          properties:
+            high_effort_minutes: { type: integer }
+            low_mastery: { type: integer }
+            learners: { type: integer, nullable: true, description: Null when fewer than five }
+            flagged: { type: integer, nullable: true }
+            points: { type: array, items: { type: object, required: [minutes, mastery, flagged], properties: { minutes: { type: integer }, mastery: { type: integer }, flagged: { type: boolean } } } }
+        grading_hours: { $ref: "#/components/schemas/CommandRateFigure" }
+        lessons: { $ref: "#/components/schemas/CommandRateFigure" }
+        digest_opens: { $ref: "#/components/schemas/CommandRateFigure" }
+        replies: { $ref: "#/components/schemas/CommandRateFigure" }
+    CommandRateFigure:
+      type: object
+      required: [value, change]
+      properties:
+        value: { type: number, nullable: true }
+        change: { type: number, nullable: true }
     CommandRoleCount:
       type: object
       required: [role, count]

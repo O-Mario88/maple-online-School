@@ -248,7 +248,7 @@ func run() error {
 	modules = append(modules, command.NewHandler(pool, signedIn).Mount)
 	// Command › Users & Growth: the accounts on Maple, how people sign up and what an admin may do to an account.
 	adminLinks := signup.AdminLinks{Store: signup.NewPostgresStore(pool), Links: signup.Signer{Key: cfg.JWTSigningKey}, Mail: mailer(cfg.SMTP), AppURL: cfg.AppURL}
-	modules = append(modules, usergrowth.NewHandler(pool, adminLinks, signedIn).Mount)
+	modules = append(modules, usergrowth.NewHandler(pool, adminLinks, usergrowth.NewAnalytics(cfg.IntelligenceURL), signedIn).Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)

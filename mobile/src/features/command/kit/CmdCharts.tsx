@@ -6,7 +6,7 @@ import { BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { Maple } from '@/constants/maple';
 
 /** Chart text uses the app's font, not the SVG default serif. */
-const FONT = Platform.OS === 'web' ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' : undefined;
+export const FONT = Platform.OS === 'web' ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' : undefined;
 const LEFT = 44;
 const BOTTOM = 22;
 

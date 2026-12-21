@@ -24,7 +24,7 @@ the item back to the same page by mistake.
 | # | Menu item | Group | Future route | Old behaviour | Where the function lives today |
 |---|---|---|---|---|---|
 | 1 | ~~User Management~~ | Users & Growth | `/command/growth` | "Users & Growth" opened Executive Overview | Its own page, shipped 21 December 2026 |
-| 2 | Engagement | Users & Growth | `/command/engagement` | Opened Executive Overview | Engagement figures on Executive Overview |
+| 2 | ~~Engagement~~ | Users & Growth | `/command/engagement` | Opened Executive Overview | Its own page, shipped 21 December 2026 |
 | 3 | Retention | Users & Growth | `/command/retention` | Opened Executive Overview | Day-1 Retention card on Executive Overview |
 | 4 | Regions | Users & Growth | `/command/regions` | Opened Institutional Onboarding | Regional Growth map on Executive Overview |
 | 5 | Schools | Institutions | `/command/schools` | Opened Institutional Onboarding and highlighted Institutions | School pipeline on Institutional Onboarding |

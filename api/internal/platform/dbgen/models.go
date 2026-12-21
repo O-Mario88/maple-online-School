@@ -1842,6 +1842,7 @@ type DigestLink struct {
 	WeekStart pgtype.Date
 	ExpiresAt pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
+	OpenedAt  pgtype.Timestamptz
 }
 
 type DigestVoiceNote struct {
@@ -7972,6 +7973,24 @@ type TutoringSession struct {
 	Currency   string
 	Open       bool
 	CreatedAt  pgtype.Timestamptz
+}
+
+type UserActivityDay struct {
+	UserID         int64
+	Day            pgtype.Date
+	Platform       string
+	ReadingMin     int16
+	ReadingVisits  int16
+	VideoMin       int16
+	VideoVisits    int16
+	LiveMin        int16
+	LiveVisits     int16
+	PracticeMin    int16
+	PracticeVisits int16
+	SquadsMin      int16
+	SquadsVisits   int16
+	Area           string
+	SeenAt         pgtype.Timestamptz
 }
 
 type UserPresence struct {

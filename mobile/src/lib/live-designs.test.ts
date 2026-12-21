@@ -5,6 +5,7 @@ const COMMAND_DESIGNED = [
   '/command/overview',
   '/command/school-approvals',
   '/command/growth',
+  '/command/engagement',
   '/command/ops',
   '/command/alignment',
   '/command/communications',

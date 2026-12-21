@@ -138,6 +138,7 @@ import SettingsGlyph from 'lucide-react-native/icons/settings';
 import ShareGlyph from 'lucide-react-native/icons/share';
 import ShieldCheckGlyph from 'lucide-react-native/icons/shield-check';
 import ShoppingCartGlyph from 'lucide-react-native/icons/shopping-cart';
+import SquareCheckGlyph from 'lucide-react-native/icons/square-check-big';
 import SquarePlayGlyph from 'lucide-react-native/icons/square-play';
 import ScanGlyph from 'lucide-react-native/icons/scan';
 import UploadGlyph from 'lucide-react-native/icons/upload';
@@ -392,6 +393,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   sprout: { glyph: SproutGlyph },
   puzzle: { glyph: PuzzleGlyph },
   calendarDays: { glyph: CalendarDaysGlyph },
+  squareCheck: { glyph: SquareCheckGlyph },
   watch: { glyph: SquarePlayGlyph },
   squarePen: { glyph: SquarePenGlyph },
   uploadTray: { glyph: UploadGlyph },

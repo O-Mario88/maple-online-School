@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
+import { useReportActivity } from '@/lib/activity';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
 import { useReportPresence } from '@/lib/presence';
@@ -65,6 +66,7 @@ function RootNavigator() {
   useReportPresence(mockData() == null);
   const current = sessionOf(status, demo);
   const path = usePathname();
+  useReportActivity(path, mockData() == null);
   const previous = useRef(current);
   // Set when someone has just signed in: signing in closes the sign-in page and the app falls back to
   // its anchor (on the web, the homepage), so the dashboard opens once that fall-back has happened.

@@ -37,6 +37,9 @@ func TestTheBulkAccountsFillWhatTheRecordsLeave(t *testing.T) {
 			c.before++
 		}
 		countries[a.country] = c
+		if a.verifiedAt == nil && a.joined.After(now.AddDate(0, 0, -recentDays)) {
+			t.Fatalf("a newcomer never confirmed: %+v", a)
+		}
 		if a.verifiedAt != nil {
 			verified++
 			if a.verifiedAt.Before(from) {

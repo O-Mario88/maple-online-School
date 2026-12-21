@@ -90,11 +90,9 @@ func (h *Handler) figures(ctx context.Context, days int) (Summary, error) {
 			return out, err
 		}
 	}
-	err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM site_content WHERE key = 'sample-data')`).Scan(&out.Sample)
-	if err != nil {
-		return out, fmt.Errorf("sample marker: %w", err)
-	}
-	return out, nil
+	var err error
+	out.Sample, err = h.isSample(ctx)
+	return out, err
 }
 
 func (h *Handler) accounts(ctx context.Context, s span, out *Summary) error {

@@ -5736,6 +5736,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/engagement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: how much people use Maple
+         * @description Up to the last full day in East Africa. The rates come from the analytics service and are null while it can't be reached. Role, class, curriculum and platform don't divide the figures on classes, marking and families.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    window?: "7d" | "30d" | "90d" | "term";
+                    role?: "student" | "teacher" | "parent" | "institution" | "admin";
+                    context?: "school" | "independent";
+                    /** @description One school, from its records alone */
+                    school?: number;
+                    /** @description A country, or ea, wa, za or eu for the countries a server region serves */
+                    region?: string;
+                    /** @description A curriculum code from choices */
+                    curriculum?: string;
+                    class?: "primary" | "lower" | "upper";
+                    platform?: "web" | "ios" | "android";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The counts and their rates */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandEngagement"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/engagement/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: the engagement figures as filtered, as a CSV with nobody in it
+         * @description Groups of fewer than five people read "<5". The export and its reason go in the audit log first.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    window?: "7d" | "30d" | "90d" | "term";
+                    role?: "student" | "teacher" | "parent" | "institution" | "admin";
+                    context?: "school" | "independent";
+                    /** @description One school, from its records alone */
+                    school?: number;
+                    /** @description A country, or ea, wa, za or eu for the countries a server region serves */
+                    region?: string;
+                    /** @description A curriculum code from choices */
+                    curriculum?: string;
+                    class?: "primary" | "lower" | "upper";
+                    platform?: "web" | "ios" | "android";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Why; it is kept in the audit log */
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say that Maple is open in front of the person, once a minute
+         * @description Counts the day as active and, when they are learning, a minute of that part of Maple. Two devices at once count one minute.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description "" is anywhere that is not learning
+                         * @enum {string}
+                         */
+                        area: "" | "reading" | "video" | "live" | "practice" | "squads";
+                        /** @enum {string} */
+                        platform: "web" | "ios" | "android";
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/signup-journeys/{journey}/": {
         parameters: {
             query?: never;
@@ -48221,6 +48387,115 @@ export interface components {
             }[];
             stops: components["schemas"]["CommandGrowthShare"][];
             channels: components["schemas"]["CommandGrowthShare"][];
+        };
+        CommandEngagement: {
+            /** @description The database holds the sample school */
+            sample: boolean;
+            days: number;
+            /**
+             * Format: date
+             * @description The last full day counted
+             */
+            through: string;
+            /** Format: int64 */
+            daily: number;
+            /**
+             * Format: int64
+             * @description Active in the 7 days up to through
+             */
+            weekly: number;
+            /**
+             * Format: int64
+             * @description Active in the 30 days up to through
+             */
+            monthly: number;
+            trend: {
+                /** Format: date */
+                day: string;
+                /** Format: int64 */
+                daily: number;
+                /** Format: int64 */
+                weekly: number;
+                /** Format: int64 */
+                monthly: number;
+            }[];
+            products: {
+                /** @enum {string} */
+                key: "reading" | "video" | "live" | "practice" | "squads";
+                /** Format: int64 */
+                users: number;
+                daily: number[];
+            }[];
+            /**
+             * Format: int64
+             * @description Live lessons held
+             */
+            lessons: number;
+            /**
+             * Format: int64
+             * @description Messages parents sent their children's teachers
+             */
+            replies: number;
+            rates: components["schemas"]["CommandEngagementRates"] | null;
+            choices: {
+                countries: string[];
+                schools: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                }[];
+                curricula: {
+                    code: string;
+                    name: string;
+                    country: string;
+                }[];
+                /** @description A school term is under way */
+                term: boolean;
+            };
+        };
+        CommandEngagementRates: {
+            stickiness: number | null;
+            /** @description The median over days with any learning */
+            study_minutes: number | null;
+            active_days: number | null;
+            live_attendance: number | null;
+            frequency: {
+                /** @enum {string} */
+                key: "0" | "1-2" | "3-4" | "5+";
+                pct: number | null;
+            }[];
+            products: {
+                /** @enum {string} */
+                key: "reading" | "video" | "live" | "practice" | "squads";
+                /** @description Of everyone active in the period */
+                usage_rate: number | null;
+                /** @description A visit */
+                minutes: number | null;
+                /** @description A person */
+                visits: number | null;
+                /** @description In people, percent from the window before */
+                change: number | null;
+            }[];
+            mastery: {
+                high_effort_minutes: number;
+                low_mastery: number;
+                /** @description Null when fewer than five */
+                learners: number | null;
+                flagged: number | null;
+                points: {
+                    minutes: number;
+                    mastery: number;
+                    flagged: boolean;
+                }[];
+            };
+            grading_hours: components["schemas"]["CommandRateFigure"];
+            lessons: components["schemas"]["CommandRateFigure"];
+            digest_opens: components["schemas"]["CommandRateFigure"];
+            replies: components["schemas"]["CommandRateFigure"];
+        };
+        CommandRateFigure: {
+            value: number | null;
+            change: number | null;
         };
         CommandRoleCount: {
             role: string;

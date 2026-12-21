@@ -14,6 +14,10 @@ FROM digest_links d
 JOIN accounts_user su ON su.id = d.student_id
 WHERE d.token_hash = $1 AND su.is_active;
 
+-- name: OpenDigest :exec
+-- The family opened the digest: the first time is kept, for how many digests are read.
+UPDATE digest_links SET opened_at = now() WHERE id = $1 AND opened_at IS NULL;
+
 -- name: AddDigestLink :one
 INSERT INTO digest_links (token_hash, parent_id, student_id, week_start, expires_at)
 VALUES ($1, $2, $3, $4, $5)

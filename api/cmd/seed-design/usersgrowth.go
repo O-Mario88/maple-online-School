@@ -114,29 +114,36 @@ type growthSeeder struct {
 	schools map[string]int64
 }
 
-// seedUsersGrowth returns how many accounts it made up and how many visits.
-func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time) (int, int, error) {
+// growthStored is how many accounts and visits the seeder made up, and how many days of use.
+type growthStored struct{ accounts, visits, days int }
+
+func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time) (growthStored, error) {
+	var stored growthStored
 	sample, err := growthFromExport(pages)
 	if err != nil {
-		return 0, 0, err
+		return stored, err
+	}
+	use, err := engagementFromExport(pages)
+	if err != nil {
+		return stored, err
 	}
 	shift, err := dayShift(sample.Today, now)
 	if err != nil {
-		return 0, 0, err
+		return stored, err
 	}
 	// Seeded before the hour the sample's day has reached, its day is yesterday.
 	if sample.Person.LastSignIn.AddDate(0, 0, shift).After(now) {
 		shift--
 	}
-	accounts, visits := 0, 0
 	err = pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
 		g := &growthSeeder{tx: tx, s: sample, now: now, shift: shift, schools: map[string]int64{}}
 		for _, step := range []func(context.Context) error{
 			g.storeSchools,
 			g.storePeople,
 			func(ctx context.Context) error { return g.openedPerson(ctx, appRoot) },
-			func(ctx context.Context) (err error) { accounts, err = g.storeBulk(ctx); return },
-			func(ctx context.Context) (err error) { visits, err = g.storeVisits(ctx); return },
+			func(ctx context.Context) (err error) { stored.accounts, err = g.storeBulk(ctx); return },
+			func(ctx context.Context) (err error) { stored.visits, err = g.storeVisits(ctx); return },
+			func(ctx context.Context) (err error) { stored.days, err = g.storeActivity(ctx, use); return },
 			g.storeFlags,
 			g.storeTrials,
 			g.markSample,
@@ -148,11 +155,11 @@ func seedUsersGrowth(s *seeder, pages pagesExport, appRoot string, now time.Time
 		return nil
 	})
 	if err != nil {
-		return 0, 0, err
+		return growthStored{}, err
 	}
 	// The directory's pages are chosen by index once the planner knows how many accounts there are.
-	_, err = s.pool.Exec(s.ctx, `ANALYZE accounts_user, institutions_institutionmembership, signup_journeys, account_flags`)
-	return accounts, visits, err
+	_, err = s.pool.Exec(s.ctx, `ANALYZE accounts_user, institutions_institutionmembership, signup_journeys, account_flags, user_activity_days, account_setups, growth_history`)
+	return stored, err
 }
 
 func (g *growthSeeder) day(iso string) (time.Time, error) {

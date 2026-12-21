@@ -147,6 +147,10 @@ func (h *Handler) digest(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "digest", err)
 		return
 	}
+	if err := h.q.OpenDigest(r.Context(), link.ID); err != nil {
+		serverError(w, "digest opened", err)
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 

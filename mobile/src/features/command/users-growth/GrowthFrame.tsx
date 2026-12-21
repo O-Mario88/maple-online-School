@@ -17,7 +17,7 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { HIDDEN } from '@/lib/hidden';
 
 import { PickMenu } from './PickMenu';
-import { type Days, WINDOWS } from './usersGrowth';
+import { type Period, periodLabel, WINDOWS } from './usersGrowth';
 
 /** The pages in tab order, by their menu entry; a page the menu doesn't offer yet can't be opened. */
 const PAGES = ['users-management', 'users-engagement', 'users-retention', 'users-regions'].map((id) => COMMAND_NAV_ITEMS.find((i) => i.id === id)!);
@@ -36,13 +36,15 @@ function DataPill({ sample }: { sample: boolean | null }) {
   );
 }
 
-export interface FrameProps {
+export interface FrameProps<D extends Period> {
   me: CmdMe;
   page: GrowthPage;
   /** The database holds the sample school; null until it is known. */
   sample: boolean | null;
-  days: Days;
-  onDays: (d: Days) => void;
+  days: D;
+  onDays: (d: D) => void;
+  /** The periods on offer, when they aren't the usual three. */
+  periods?: readonly { key: Period; label: string }[];
   /** Left out while there is nothing to export yet. */
   onExport?: () => void;
   /** The phone page's scroller, for a page that brings a part of itself into view. */
@@ -50,11 +52,9 @@ export interface FrameProps {
   children: ReactNode;
 }
 
-const windowPicks = WINDOWS.map(({ key, label }) => ({ key, label }));
-const windowLabel = (days: Days) => WINDOWS.find((w) => w.key === days)!.label;
 const open = (href: string) => router.push(href as Href);
 
-export function GrowthDesk({ me, page, sample, days, onDays, onExport, children }: FrameProps) {
+export function GrowthDesk<D extends Period>({ me, page, sample, days, onDays, periods = WINDOWS, onExport, children }: FrameProps<D>) {
   const top = (
     <View style={s.top}>
       <View style={s.crumbs}>
@@ -65,9 +65,9 @@ export function GrowthDesk({ me, page, sample, days, onDays, onExport, children 
         <Text style={s.crumb}>Users & Growth</Text>
         <View style={s.fill} />
         <DataPill sample={sample} />
-        <PickMenu label={`Period: ${windowLabel(days)}`} picks={windowPicks} chosen={days} onPick={(k) => onDays(k as Days)}>
+        <PickMenu label={`Period: ${periodLabel(days)}`} picks={periods} chosen={days} onPick={(k) => onDays(k as D)}>
           <View style={s.period}>
-            <Text style={s.periodText}>{windowLabel(days)}</Text>
+            <Text style={s.periodText}>{periodLabel(days)}</Text>
             <Icon name="chevronDown" size={16} color={Maple.navy} />
           </View>
         </PickMenu>
@@ -130,7 +130,7 @@ function NavyBar({ me, sample }: { me: CmdMe; sample: boolean | null }) {
   );
 }
 
-export function GrowthPhone({ me, page, sample, days, onDays, onExport, scroller, children }: FrameProps) {
+export function GrowthPhone<D extends Period>({ me, page, sample, days, onDays, periods = WINDOWS, onExport, scroller, children }: FrameProps<D>) {
   const { width } = useWindowDimensions();
   const phone = width < PHONE;
   return (
@@ -152,9 +152,9 @@ export function GrowthPhone({ me, page, sample, days, onDays, onExport, scroller
           <Text style={[s.title, s.fill, phone && s.titlePhone]} {...PAGE_TITLE}>
             {page}
           </Text>
-          <PickMenu label={`Period: ${windowLabel(days)}`} picks={windowPicks} chosen={days} onPick={(k) => onDays(k as Days)}>
+          <PickMenu label={`Period: ${periodLabel(days)}`} picks={periods} chosen={days} onPick={(k) => onDays(k as D)}>
             <View style={s.phonePeriod}>
-              <Text style={s.phonePeriodText}>{windowLabel(days)}</Text>
+              <Text style={s.phonePeriodText}>{periodLabel(days)}</Text>
               <Icon name="chevronDown" size={12} color={Maple.navy} />
             </View>
           </PickMenu>

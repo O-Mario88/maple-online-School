@@ -85,10 +85,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     href: '/command/engagement',
     parent: 'users-growth',
     icon: 'sparkle',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 2,
-    unavailableReason: 'Dedicated Engagement analytics view is scheduled for a future release.',
   },
   {
     id: 'users-retention',

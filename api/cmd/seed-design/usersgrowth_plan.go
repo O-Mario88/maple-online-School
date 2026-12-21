@@ -16,7 +16,13 @@ const (
 	growthWindow = 30
 	// growthSpan is how much of a window its people are spread over, so the figures hold for a day or so after seeding.
 	growthSpan   = 27 * 24 * time.Hour
-	oldestJoined = 730
+	oldestJoined = 1_100
+	// settledFrom is how many days ago the last account that never confirmed its address joined, after Engagement's
+	// plan begins to follow newcomers.
+	settledFrom = recentDays + 2
+	// monthsBefore are the 30-day months between the page's two windows and settledFrom, each smaller than the next.
+	monthsBefore = 4
+	joinsShrink  = 0.94
 )
 
 type roleCount struct {
@@ -111,9 +117,8 @@ func planAccounts(s usersGrowthSample, rec recordedAccounts, now time.Time) ([]b
 		for i := range before {
 			list = append(list, bulkAccount{country: c.Code, joined: now.AddDate(0, 0, -growthWindow-1).Add(-share(i, before, growthSpan))})
 		}
-		for i := range older {
-			days := 2*growthWindow + 2 + (oldestJoined-2*growthWindow)*math.Pow((float64(i)+0.5)/float64(older), 1.3)
-			list = append(list, bulkAccount{country: c.Code, joined: now.Add(-time.Duration(days * 24 * float64(time.Hour)))})
+		for _, joined := range olderJoins(older, c.Before, now) {
+			list = append(list, bulkAccount{country: c.Code, joined: joined})
 		}
 	}
 	sort.SliceStable(list, func(i, j int) bool { return list[i].joined.Before(list[j].joined) })
@@ -125,6 +130,24 @@ func planAccounts(s usersGrowthSample, rec recordedAccounts, now time.Time) ([]b
 		list[i].role, list[i].name = deal.next(), personName(list[i].country, i)
 	}
 	return list, verify(list, s, rec, total, old, now)
+}
+
+// olderJoins are when a country's accounts from before the page's windows joined: a little fewer each month back, and
+// the rest evenly over the years before.
+func olderJoins(older, before int, now time.Time) []time.Time {
+	list := make([]time.Time, 0, older)
+	from := now.AddDate(0, 0, -2*growthWindow-2)
+	for m := range monthsBefore {
+		n := min(scaled(before, math.Pow(joinsShrink, float64(m+1))), older-len(list))
+		for i := range n {
+			list = append(list, from.AddDate(0, 0, -m*growthWindow).Add(-share(i, n, growthWindow*24*time.Hour)))
+		}
+	}
+	rest, settled := older-len(list), now.AddDate(0, 0, -settledFrom)
+	for i := range rest {
+		list = append(list, settled.Add(-share(i, rest, (oldestJoined-settledFrom)*24*time.Hour)))
+	}
+	return list
 }
 
 func share(i, n int, span time.Duration) time.Duration {
@@ -150,25 +173,22 @@ func bulkRoles(s usersGrowthSample, rec recordedAccounts) ([]string, []int, erro
 }
 
 // verify gives the accounts their confirmed addresses, so the share confirmed now and before the window are the
-// sample's. Everyone who joined in the window confirmed theirs.
+// sample's. Everyone who joined since settledFrom confirmed theirs. list is in the order they joined.
 func verify(list []bulkAccount, s usersGrowthSample, rec recordedAccounts, total, old int, now time.Time) error {
-	from := now.AddDate(0, 0, -growthWindow)
-	oldBulk := 0
-	for _, a := range list {
-		if a.joined.Before(from) {
-			oldBulk++
-		}
+	joinedBefore := func(at time.Time) int {
+		return sort.Search(len(list), func(i int) bool { return !list[i].joined.Before(at) })
 	}
-	then := int(math.Round(s.Evidence.VerifiedBefore*float64(old))) - rec.verifiedOld
-	since := int(math.Round(s.Evidence.VerifiedNow*float64(total))) - rec.verified - then - (len(list) - oldBulk)
-	if min(then, since) < 0 || then+since > oldBulk {
-		return fmt.Errorf("%d confirmed before and %d since don't fit in %d accounts", then, since, oldBulk)
+	settled, oldBulk := joinedBefore(now.AddDate(0, 0, -settledFrom)), joinedBefore(now.AddDate(0, 0, -growthWindow))
+	then := int(math.Round(s.Evidence.VerifiedBefore*float64(old))) - rec.verifiedOld - (oldBulk - settled)
+	since := int(math.Round(s.Evidence.VerifiedNow*float64(total))) - rec.verified - then - (len(list) - settled)
+	if min(then, since) < 0 || then+since > settled {
+		return fmt.Errorf("%d confirmed before and %d since don't fit in %d accounts", then, since, settled)
 	}
 	late := 0
 	for i := range list {
 		a, at := &list[i], list[i].joined.Add(10*time.Minute)
 		switch {
-		case !a.joined.Before(from), evenly(i, then, oldBulk):
+		case i >= settled, evenly(i, then, settled):
 		case late < since:
 			at = now.Add(-time.Hour - share(late, since, growthSpan))
 			late++

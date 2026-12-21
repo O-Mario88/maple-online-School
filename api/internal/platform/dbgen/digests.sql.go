@@ -436,6 +436,16 @@ func (q *Queries) ListClassPhotos(ctx context.Context, classID int64) ([]ListCla
 	return items, nil
 }
 
+const openDigest = `-- name: OpenDigest :exec
+UPDATE digest_links SET opened_at = now() WHERE id = $1 AND opened_at IS NULL
+`
+
+// The family opened the digest: the first time is kept, for how many digests are read.
+func (q *Queries) OpenDigest(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, openDigest, id)
+	return err
+}
+
 const saveDigestVoiceNote = `-- name: SaveDigestVoiceNote :one
 INSERT INTO digest_voice_notes (teacher_id, learner_id, week_start, media_id, duration_ms, transcript)
 VALUES ($1, $2, $3, $4, $5, $6)

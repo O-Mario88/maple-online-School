@@ -19,6 +19,8 @@ export type Status = UserRow['status'];
 export type Plan = UserRow['plan'];
 export type SortKey = 'recent' | 'name' | 'role' | 'context' | 'status' | 'country' | 'plan' | 'joined';
 export type Days = '7d' | '30d' | '90d';
+/** A page's period; only Engagement offers the school term. */
+export type Period = Days | 'term';
 type Sample = MockData['commandCenter']['usersGrowth'];
 
 /** What the directory is narrowed to; an empty string is "all". */
@@ -46,6 +48,9 @@ export const WINDOWS: readonly { key: Days; label: string; words: string }[] = [
   { key: '30d', label: 'Last 30 days', words: '30 days' },
   { key: '90d', label: 'Last 90 days', words: '90 days' },
 ];
+
+export const TERM = { key: 'term', label: 'This term', words: 'this term' } as const;
+export const periodLabel = (p: Period) => (p === TERM.key ? TERM : WINDOWS.find((w) => w.key === p)!).label;
 
 export const ROLE_NAMES: Readonly<Record<Role, string>> = { student: 'Student', teacher: 'Teacher', parent: 'Guardian', institution: 'Admin', admin: 'Maple admin' };
 export const STATUS_NAMES: Readonly<Record<Status, string>> = { active: 'Active', pending: 'Pending', flagged: 'Flagged', suspended: 'Suspended', deactivated: 'Deactivated' };
@@ -88,7 +93,7 @@ export const pct = (n: number) => `${n}%`;
 /** "40.0%", as the reference writes the shares of the funnel; a whole 100 stays whole. */
 export const share = (n: number) => (n === 100 ? '100%' : `${n.toFixed(1)}%`);
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** Kampala is three hours ahead of UTC all year. */
 const EAT_MS = 3 * 3_600_000;
 const two = (n: number) => String(n).padStart(2, '0');

@@ -192,6 +192,7 @@ export const ICON_NAMES = [
   'sprout',
   'puzzle',
   'calendarDays',
+  'squareCheck',
   'watch',
   'squarePen',
   'uploadTray',

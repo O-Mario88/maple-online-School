@@ -42,21 +42,27 @@ type Mailer interface {
 type Handler struct {
 	pool        *pgxpool.Pool
 	mail        Mailer
+	analytics   *Analytics
 	requireUser func(http.Handler) http.Handler
 	now         func() time.Time
 }
 
 // NewHandler wires the routes.
-func NewHandler(pool *pgxpool.Pool, mail Mailer, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, mail: mail, requireUser: requireUser, now: time.Now}
+func NewHandler(pool *pgxpool.Pool, mail Mailer, analytics *Analytics, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{pool: pool, mail: mail, analytics: analytics, requireUser: requireUser, now: time.Now}
 }
 
 // Mount registers the routes. The app reports a visitor's way through sign-up without signing in, so that one is
 // open to anyone and rate limited.
 func (h *Handler) Mount(r chi.Router) {
 	r.With(httpx.RateLimit(journeyLimit, journeyWindow)).Put(journeysPath, h.reportJourney)
+	// No limit by address here: a school's people share one, and so do a phone company's customers. A person's second
+	// report inside a minute writes nothing.
+	r.With(h.requireUser).Put(activityPath, h.reportActivity)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore, adminsOnly)
+		r.Get(engagementPath, h.engagement)
+		r.Post(engagementPath+"export/", h.exportEngagement)
 		r.Get(usersPath, h.directory)
 		r.Get(usersPath+"summary/", h.summary)
 		r.Post(usersPath+"export/", h.export)
