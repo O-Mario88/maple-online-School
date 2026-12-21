@@ -1847,39 +1847,60 @@ type ExamAppointmentSlot struct {
 }
 
 type ExamCentreOffer struct {
-	SchoolID        int64
-	ExamCode        string
-	ExamYear        int16
-	Capacity        int32
-	CentreChargeUgx int64
-	RegisterBy      pgtype.Date
-	UpdatedBy       int64
-	UpdatedAt       pgtype.Timestamptz
+	SchoolID          int64
+	ExamCode          string
+	ExamYear          int16
+	Capacity          int32
+	CentreChargeUgx   int64
+	RegisterBy        pgtype.Date
+	UpdatedBy         int64
+	UpdatedAt         pgtype.Timestamptz
+	PracticalSubjects []string
 }
 
 type ExamRegistrationApplication struct {
-	ID                 int64
-	LearnerID          int64
-	SchoolID           int64
-	ExamCode           string
-	ExamYear           int16
-	RequirementID      int64
-	Status             string
-	DraftStep          string
-	Personal           []byte
-	Academic           []byte
-	Subjects           []string
-	Guardian           []byte
-	SchoolNote         string
-	SlotID             pgtype.Int8
-	SubmittedAt        pgtype.Timestamptz
-	EvidenceKind       pgtype.Text
-	EvidenceRef        pgtype.Text
-	EvidenceDocumentID pgtype.Int8
-	ConfirmedBy        pgtype.Int8
-	ConfirmedAt        pgtype.Timestamptz
-	CreatedAt          pgtype.Timestamptz
-	UpdatedAt          pgtype.Timestamptz
+	ID                         int64
+	LearnerID                  int64
+	SchoolID                   int64
+	ExamCode                   string
+	ExamYear                   int16
+	RequirementID              int64
+	Status                     string
+	DraftStep                  string
+	Personal                   []byte
+	Academic                   []byte
+	Subjects                   []string
+	Guardian                   []byte
+	SchoolNote                 string
+	SlotID                     pgtype.Int8
+	SubmittedAt                pgtype.Timestamptz
+	EvidenceKind               pgtype.Text
+	EvidenceRef                pgtype.Text
+	EvidenceDocumentID         pgtype.Int8
+	ConfirmedBy                pgtype.Int8
+	ConfirmedAt                pgtype.Timestamptz
+	CreatedAt                  pgtype.Timestamptz
+	UpdatedAt                  pgtype.Timestamptz
+	SittingCentreID            pgtype.Int8
+	GuardianConsentRequestedAt pgtype.Timestamptz
+	GuardianConsentDecision    pgtype.Text
+	GuardianConsentBy          pgtype.Int8
+	GuardianConsentAt          pgtype.Timestamptz
+}
+
+type ExamSittingCentre struct {
+	ID        int64
+	SchoolID  int64
+	Code      string
+	Name      string
+	Kind      string
+	Hall      string
+	Address   string
+	Capacity  int32
+	MapLat    pgtype.Numeric
+	MapLng    pgtype.Numeric
+	CreatedBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
 }
 
 type Exercise struct {
@@ -2801,6 +2822,36 @@ type LearnerAssignmentBrief struct {
 	VideoFrameAsset     string
 	VideoSeconds        int32
 	UpdatedAt           pgtype.Timestamptz
+	AssessmentID        pgtype.Int8
+	DiagramAsset        string
+	GraphAsset          string
+	CompetencyTag       string
+	StepsJson           []byte
+	ChecklistJson       []byte
+	FilesJson           []byte
+	FinalAnswer         string
+	WeightLabel         string
+	CodeDraft           string
+	RaceMaxPerCriterion int32
+	ScoreObtained       int32
+	ScoreMax            int32
+	CbcLevel            string
+	TeacherCountry      string
+	TeacherVerified     bool
+	VideoTitle          string
+	VideoSubtitle       string
+	NextStepsSummary    string
+	CodeLanguage        string
+	CodeFilename        string
+	ExpectedOutput      string
+	ExpectedOutputHint  string
+	ScenarioTasksJson   []byte
+	CompetencyTags      []string
+	ReceiptCode         string
+	SubmittedAtLabel    string
+	CorrectionFormula   string
+	RevisitSkill        string
+	PracticeResultJson  []byte
 }
 
 type LearnerAssignmentFeedbackItem struct {
@@ -2817,6 +2868,8 @@ type LearnerAssignmentFeedbackItem struct {
 	Options     []string
 	AnswerIndex int32
 	SortOrder   int32
+	Explanation string
+	SkillGroup  string
 }
 
 type LearnerAssignmentPage struct {
@@ -2837,6 +2890,19 @@ type LearnerAssignmentResource struct {
 	IconAsset   string
 	ActionLabel string
 	SortOrder   int32
+}
+
+type LearnerAssignmentUpload struct {
+	ID            int64
+	BriefID       int64
+	LearnerUserID int64
+	Kind          string
+	Filename      string
+	ContentType   string
+	SizeBytes     int64
+	DurationSecs  int32
+	Bytes         []byte
+	CreatedAt     pgtype.Timestamptz
 }
 
 type LearnerBadge struct {
@@ -3020,6 +3086,9 @@ type LearnerProject struct {
 	FeedbackText    string
 	SortOrder       int32
 	CreatedAt       pgtype.Timestamptz
+	TeamLabel       string
+	MilestonesDone  int32
+	MilestonesTotal int32
 }
 
 type LearnerProjectAttachment struct {
@@ -4672,32 +4741,36 @@ type NationalExamClass struct {
 }
 
 type NationalExamRequirement struct {
-	ID                int64
-	ExamCode          string
-	ExamYear          int16
-	CandidateCategory string
-	Version           int32
-	OpensOn           pgtype.Date
-	ClosesOn          pgtype.Date
-	LateClosesOn      pgtype.Date
-	LateSurchargePct  int16
-	BoardFeeUgx       int64
-	Eligibility       []string
-	Documents         []byte
-	GuardianRequired  bool
-	SourceUrl         string
-	VerifiedOn        pgtype.Date
-	VerifiedBy        int64
-	Active            bool
-	CreatedAt         pgtype.Timestamptz
+	ID                 int64
+	ExamCode           string
+	ExamYear           int16
+	CandidateCategory  string
+	Version            int32
+	OpensOn            pgtype.Date
+	ClosesOn           pgtype.Date
+	LateClosesOn       pgtype.Date
+	LateSurchargePct   int16
+	BoardFeeUgx        int64
+	Eligibility        []string
+	Documents          []byte
+	GuardianRequired   bool
+	SourceUrl          string
+	VerifiedOn         pgtype.Date
+	VerifiedBy         int64
+	Active             bool
+	CreatedAt          pgtype.Timestamptz
+	RegistrationFeeUgx int64
+	PracticalSubjects  []string
 }
 
 type NationalExamType struct {
-	Code  string
-	Board string
-	Name  string
-	Level string
-	Sort  int16
+	Code      string
+	Board     string
+	Name      string
+	Level     string
+	Sort      int16
+	Country   string
+	BoardName string
 }
 
 type NetAnswer struct {
@@ -4823,14 +4896,15 @@ type NetworkDistrictCentre struct {
 }
 
 type NetworkExamCentre struct {
-	SchoolID   int64
-	Boards     []string
-	Exams      []string
-	External   bool
-	RegisterBy pgtype.Date
-	FeeUgx     pgtype.Int8
-	VerifiedAt pgtype.Timestamptz
-	VerifiedBy pgtype.Int8
+	SchoolID     int64
+	Boards       []string
+	Exams        []string
+	External     bool
+	RegisterBy   pgtype.Date
+	FeeUgx       pgtype.Int8
+	VerifiedAt   pgtype.Timestamptz
+	VerifiedBy   pgtype.Int8
+	CentreNumber pgtype.Text
 }
 
 type NetworkPhotoSubmission struct {

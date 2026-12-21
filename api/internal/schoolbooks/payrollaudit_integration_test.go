@@ -58,6 +58,10 @@ func TestSchoolPayrollAuditFindsWhatBlocksPayday(t *testing.T) {
 	if code, got := s.Call(s.head, http.MethodPost, s.path("payroll/runs/"+strconv.FormatInt(testkit.ID(dec), 10)+"/approve/"), nil); code != http.StatusOK {
 		t.Fatalf("approve December: %d %v", code, got)
 	}
+	// The audit counts runs approved by its own day, so both are approved before it whenever the test runs.
+	if _, err := s.Pool.Exec(context.Background(), `UPDATE payroll_runs SET approved_at = '2026-12-14T09:00:00Z' WHERE school_id = $1`, s.id); err != nil {
+		t.Fatal(err)
+	}
 	if code, got := s.Call(s.bursar, http.MethodPost, novPath+"remittance/", map[string]any{"ura_prn": "2260000123456", "nssf_receipt": "NSSF-R-778"}); code != http.StatusOK {
 		t.Fatalf("remit November: %d %v", code, got)
 	}
