@@ -9,6 +9,7 @@ import type { Picture } from '@/components/picture';
 import type { ParentFeesData } from '@/features/portal/portalTypes';
 import type { IconName } from '@/lib/icons';
 
+import { photos } from './photos';
 import { planCards, planVersions } from './institution-plans';
 import { Maple } from '@/constants/maple';
 
@@ -95,10 +96,11 @@ const children: readonly PortalChild[] = [
   { id: 'daniel', name: 'Daniel', level: 'O-Level', school: 'Maple Online School', avatar: face.daniel },
   { id: 'grace', name: 'Grace', level: 'Primary 6', school: 'Green Valley School', avatar: face.grace },
   { id: 'samuel', name: 'Samuel', level: 'S.2', school: 'Sunrise Secondary', avatar: face.samuel },
+  { id: 'mary', name: 'Mary', level: 'Primary 6', school: 'Maple Online School', avatar: photos.learnerHome['pdash-mary-avatar'] },
 ];
 
 export const parent = {
-  me: { name: 'Mary N.', mode: 'Parent Mode', avatar: face.mary, notifications: 3, unreadMessages: 3 },
+  me: { name: 'Grace Namukasa', mode: 'Parent Mode', avatar: face.mary, notifications: 3, unreadMessages: 3 },
   children,
   // Fees & learning progress (Edwin's reference, 18 Dec 2026): Daniel's Term 3 invoice INV-2026-00492 and payments.
   fees: {
@@ -276,7 +278,7 @@ export const parent = {
     chat: [
       {
         from: 'teacher',
-        text: "Hello Mrs. Mary,\nDaniel did very well in this week's algebra test. He showed good understanding of fractions and solved the problems confidently.",
+        text: "Hello Mrs. Namukasa,\nDaniel did very well in this week's algebra test. He showed good understanding of fractions and solved the problems confidently.",
         time: '10:12 AM',
       },
       {
@@ -356,7 +358,7 @@ export const parent = {
     ] as readonly { title: string; body: string; icon: IconName }[],
     qrPhone: require('@/assets/images/mock/pp-qr-phone.png') as Photo,
     guardians: [
-      { name: 'Mary N. (You)', role: 'Parent (Primary)', access: 'Full Access', you: true, avatar: face.mary },
+      { name: 'Grace Namukasa (You)', role: 'Parent (Primary)', access: 'Full Access', you: true, avatar: face.mary },
       { name: 'John O.', role: 'Guardian (Father)', access: 'View Only', you: false, avatar: face.john },
       { name: 'Esther A.', role: 'Guardian (Aunt)', access: 'View Only', you: false, avatar: face.esther },
     ],
@@ -380,8 +382,8 @@ export const parent = {
       { key: 'messages', title: 'Teacher Messages', body: 'Notifications for new messages from teachers.', icon: 'chat' },
     ] as readonly { key: string; title: string; body: string; icon: IconName }[],
     account: [
-      { label: 'Name', value: 'Mary N.', icon: 'person' },
-      { label: 'Email', value: 'mary.n@example.com', icon: 'mail' },
+      { label: 'Name', value: 'Grace Namukasa', icon: 'person' },
+      { label: 'Email', value: 'grace.namukasa@example.com', icon: 'mail' },
       { label: 'Phone Number', value: '+256 772 345 678', icon: 'phone' },
       { label: 'Change Password', value: '', icon: 'lock' },
     ] as readonly { label: string; value: string; icon: IconName }[],

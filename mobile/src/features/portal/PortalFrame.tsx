@@ -188,28 +188,30 @@ function setCurrentChild(next: string): void {
   childListeners.forEach((cb) => cb());
 }
 
-/** The parent top bar's child switcher: one pill per child, then "Add Child". */
+/** The parent top bar's child switcher: one pill per child, then "Add Child". Pills the bar has no room for scroll sideways. */
 export function ChildPills({ list, compact = false }: { list: readonly PortalChild[]; compact?: boolean }) {
   const [current, setCurrent] = useCurrentChild();
   return (
-    <View style={styles.pills} accessibilityRole="radiogroup" accessibilityLabel="Your children">
-      {list.map((c) => {
-        const on = c.id === current;
-        return (
-          <Pressable
-            key={c.id}
-            style={[styles.pill, compact && styles.pillCompact, on && styles.pillOn]}
-            onPress={() => setCurrent(c.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}>
-            <FacePhoto source={c.avatar} name={c.name} size={40} />
-            <View>
-              <Text style={styles.pillName}>{c.name}</Text>
-              <Text style={styles.pillLevel}>{c.level}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
+    <View style={styles.pills}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillScroll} contentContainerStyle={styles.pillRow} accessibilityRole="radiogroup" accessibilityLabel="Your children">
+        {list.map((c) => {
+          const on = c.id === current;
+          return (
+            <Pressable
+              key={c.id}
+              style={[styles.pill, compact && styles.pillCompact, on && styles.pillOn]}
+              onPress={() => setCurrent(c.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}>
+              <FacePhoto source={c.avatar} name={c.name} size={40} />
+              <View>
+                <Text style={styles.pillName}>{c.name}</Text>
+                <Text style={styles.pillLevel}>{c.level}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
       {isServed('/claim-child') ? (
         <Pressable style={styles.addChild} onPress={() => router.push('/claim-child')} accessibilityRole="button" accessibilityLabel="Add Child">
           <Icon name="plus" size={20} color={BLUE} />
@@ -521,7 +523,8 @@ const styles = StyleSheet.create({
   jumpRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 9 },
   jumpLabel: { fontSize: 13.5, fontWeight: '600', color: NAVY },
   jumpEmpty: { paddingHorizontal: 14, paddingVertical: 10, fontSize: 12.5, color: MUTED },
-  topSearch: { width: 340 },
+  // A long name or a fourth child takes room from the search before the children.
+  topSearch: { width: 340, minWidth: 200, flexShrink: 20 },
   schoolSearch: { width: 600, marginLeft: 24 },
   topDivider: { width: 1, height: 40, backgroundColor: LINE },
   body: { flexDirection: 'row', flex: 1 },
@@ -534,12 +537,14 @@ const styles = StyleSheet.create({
   sideTextOn: { color: BLUE, fontWeight: '600' },
   main: { flex: 1, minWidth: 0, paddingHorizontal: 26, paddingTop: 22, paddingBottom: 36 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: Maple.blueSoft },
-  searchInput: { flex: 1, height: 48, paddingVertical: 0, fontSize: 15, color: NAVY },
+  searchInput: { flex: 1, minWidth: 0, height: 48, paddingVertical: 0, fontSize: 15, color: NAVY },
   me: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   meAvatar: { width: 52, height: 52, borderRadius: 26 },
   meName: { fontSize: 16, fontWeight: '700', color: NAVY },
   meRole: { fontSize: 14, color: BODY },
-  pills: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pills: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, minWidth: 0 },
+  pillScroll: { flexGrow: 0, flexShrink: 1 },
+  pillRow: { alignItems: 'center', gap: 12 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 11, width: 160, height: 58, paddingHorizontal: 10, borderRadius: 13, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   pillCompact: { width: 170 },
   pillOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },

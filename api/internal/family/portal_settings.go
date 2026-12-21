@@ -230,10 +230,6 @@ func (s *PostgresStore) loadPortalChildren(ctx context.Context, userID int64) ([
 		if seenStudent[*c.StudentUserID] {
 			continue
 		}
-		// Skip self-named placeholder student if seeded children already exist.
-		if len(children) > 0 && strings.EqualFold(strings.TrimSpace(c.Name), "Mary N.") {
-			continue
-		}
 		children = append(children, c)
 	}
 	return s.withOwnPhotos(ctx, children)
