@@ -79,21 +79,6 @@ async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function publicFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json' } });
-  if (!res.ok) {
-    let msg = `Request failed (${res.status})`;
-    try {
-      const err = (await res.json()) as { detail?: string };
-      if (err?.detail) msg = err.detail;
-    } catch {
-      // ignore non-json error body
-    }
-    throw new Error(msg);
-  }
-  return (await res.json()) as T;
-}
-
 export function resolveSharedAssets<T>(value: T, apiUrl: string): T {
   const base = apiUrl.replace(/\/+$/, '');
   const walk = (node: unknown): unknown => {
@@ -168,7 +153,7 @@ export function useSubmitSharedConcern() {
 export function useSharedClassroom(slug: string) {
   return useQuery<ApiSharedClassroomResponse>({
     queryKey: classroomKey(slug),
-    queryFn: () => publicFetch<ApiSharedClassroomResponse>(`/api/v1/shared/classroom/${encodeURIComponent(slug || 'fractions-live')}/`),
+    queryFn: () => authFetch<ApiSharedClassroomResponse>(`/api/v1/shared/classroom/${encodeURIComponent(slug || 'fractions-live')}/`),
   });
 }
 
