@@ -326,3 +326,28 @@ func TestALearnersExploreCarriesClassStageProgressAndAssignments(t *testing.T) {
 		t.Error("the public catalogue lists items for everyone and public ones, never those only for learners")
 	}
 }
+
+// D-14: the catalogue carries, for each kind, how many items Maple had before its records began, so Explore's totals
+// can add them to what it lists.
+func TestTheCatalogueCarriesWhatWasBroughtForward(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_brought_forward WHERE page = 'catalogue'`)
+	})
+	_, list := w.Call(0, http.MethodGet, "/api/v1/catalogue/", nil)
+	if bf, ok := list["brought_forward"].(map[string]any); !ok || len(bf) != 0 {
+		t.Errorf("nothing is brought forward until a figure is stored: %v", list["brought_forward"])
+	}
+	for kind, n := range map[string]int64{"course": 1220, "paper": 975} {
+		if _, err := w.Pool.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ('catalogue', $1, 'all', $2)
+			ON CONFLICT (page, measure, period) DO UPDATE SET amount = EXCLUDED.amount`, "kind:"+kind, n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, list = w.Call(0, http.MethodGet, "/api/v1/catalogue/", nil)
+	bf, _ := list["brought_forward"].(map[string]any)
+	if bf["course"] != float64(1220) || bf["paper"] != float64(975) || len(bf) != 2 {
+		t.Errorf("each kind's figure brought forward: %v", list["brought_forward"])
+	}
+}

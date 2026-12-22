@@ -784,6 +784,15 @@ func run() error {
 	}
 	fmt.Printf("Stored User Management's people, %d made-up accounts, %d sign-up visits, its flags and free months, and Engagement's %d days of use.\n",
 		growth.accounts, growth.visits, growth.days)
+	// Last, once every page's people and catalogue items are stored: what the site shows from before the records.
+	siteFigs, err := siteFiguresFromExport(exported.Pages["publicPages"])
+	if err != nil {
+		return err
+	}
+	if err := bringSiteForward(ctx, pool, siteFigs); err != nil {
+		return err
+	}
+	fmt.Println("Brought forward the homepage's, about page's and Explore's figures from before the records.")
 	if err := checkClassMembers(ctx, pool); err != nil {
 		return err
 	}

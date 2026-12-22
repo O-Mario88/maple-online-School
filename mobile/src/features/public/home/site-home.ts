@@ -23,6 +23,21 @@ export function figure(n: number): string {
   return `${Math.floor(n / MILLION)}M+`;
 }
 
+const HUNDRED = 100;
+
+/** n rounded down to two significant figures: 52,340 is 52,000 and 523 is 520. */
+export function twoFigures(n: number): number {
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
+  return Math.floor(n / unit) * unit;
+}
+
+/** A homepage figure as its design writes them: 35, then hundreds rounded down to two figures with a plus, then 10K+ and 1M+. */
+export function homeFigure(n: number): string {
+  if (n < HUNDRED) return String(n);
+  if (n < THOUSAND) return `${twoFigures(n)}+`;
+  return figure(n);
+}
+
 /** The API's homepage as the designed page's content (its live classes come separately). */
 export function landingFromSite(s: SiteHome, base: string = API_URL): Landing {
   const image = (url: string) => ({ uri: `${base}${url}` });
@@ -35,7 +50,7 @@ export function landingFromSite(s: SiteHome, base: string = API_URL): Landing {
     sub: s.sub,
     curricula: s.curricula.map((c) => ({ code: c.code, region: c.region, badge: image(c.badge_url) })),
     trust: s.trust.map((t) => ({ label: t.label, icon: t.icon as IconName, color: t.color })),
-    stats: s.stats.map((x) => ({ value: figure(x.value), label: x.label, icon: x.icon as IconName, color: x.color })),
+    stats: s.stats.map((x) => ({ value: homeFigure(x.value), label: x.label, icon: x.icon as IconName, color: x.color })),
     stickyNote: image(s.sticky_note_url),
     story: s.story_video_url != null,
     liveClasses: [],

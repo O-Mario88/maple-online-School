@@ -509,3 +509,36 @@ func (q *Queries) RelatedItems(ctx context.Context, arg RelatedItemsParams) ([]R
 	}
 	return items, nil
 }
+
+const catalogueBroughtForward = `-- name: CatalogueBroughtForward :many
+SELECT substr(measure, 6)::text AS kind, amount FROM maple_brought_forward
+WHERE page = 'catalogue' AND measure LIKE 'kind:%' AND period = 'all'
+ORDER BY measure
+`
+
+type CatalogueBroughtForwardRow struct {
+	Kind   string
+	Amount int64
+}
+
+// For each kind, how many items Maple had before its records began (maple_brought_forward, page 'catalogue',
+// measure 'kind:<kind>'), which Explore's totals add to what it lists (D-14).
+func (q *Queries) CatalogueBroughtForward(ctx context.Context) ([]CatalogueBroughtForwardRow, error) {
+	rows, err := q.db.Query(ctx, catalogueBroughtForward)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CatalogueBroughtForwardRow
+	for rows.Next() {
+		var i CatalogueBroughtForwardRow
+		if err := rows.Scan(&i.Kind, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

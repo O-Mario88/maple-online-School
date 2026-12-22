@@ -99,7 +99,7 @@ export default function ExploreScreen() {
   const [showFilters, setShowFilters] = useState(false);
   // One page for both builds (D17): the design's sample catalogue, or the API's (seeded from it locally).
   const fromApi = useCatalogue(!mock);
-  const items = mock ? mock.publicPages.catalogue : (fromApi ?? NO_ITEMS);
+  const items = mock ? mock.publicPages.catalogue : (fromApi?.items ?? NO_ITEMS);
   const results = useMemo(() => sortCatalogue(filterCatalogue(items, filters), sort), [items, filters, sort]);
 
   if (!mock && fromApi === undefined) {
@@ -112,7 +112,7 @@ export default function ExploreScreen() {
       </LightOnly>
     );
   }
-  const facets: Facets = mock ? mock.publicPages.catalogueFacets : facetsFor(items);
+  const facets: Facets = mock ? mock.publicPages.catalogueFacets : facetsFor(items, fromApi?.broughtForward);
   const groups = groupsFor(facets, items);
   // The design opens one sample course page from every card; real cards open their own.
   const coursePageFor = (i: CatalogueEntry) => (mock ? mock.publicPages.catalogueCoursePage : i.id);

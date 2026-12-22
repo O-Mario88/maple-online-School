@@ -16071,12 +16071,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [count, next, previous, results]
+                required: [count, next, previous, results, brought_forward]
                 properties:
                   count: { type: integer }
                   next: { type: string, nullable: true }
                   previous: { type: string, nullable: true }
                   results: { type: array, items: { $ref: "#/components/schemas/CatalogueItem" } }
+                  brought_forward:
+                    type: object
+                    description: For each kind, how many items Maple had before its records began; Explore's totals add them to what it lists. Empty when none is stored.
+                    additionalProperties: { type: integer, format: int64 }
   /api/v1/learner/catalogue/:
     get:
       summary: The signed-in learner's catalogue, tied to their curriculum

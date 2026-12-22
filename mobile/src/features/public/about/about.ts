@@ -8,7 +8,7 @@ import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 import { ICON_NAMES, type IconName } from '@/lib/icons';
 
-import { figure } from '../home/site-home';
+import { twoFigures } from '../home/site-home';
 
 type ApiAbout = components['schemas']['SiteAbout'];
 type ApiLink = components['schemas']['SiteLink'];
@@ -65,6 +65,13 @@ export interface AboutPage {
   join: { title: string; body: string; cta: AboutLink | null };
 }
 
+const HUNDRED = 100;
+
+/** An About figure as its design writes them: 12, then hundreds and up rounded down to two figures with a plus, 1,200+. */
+export function aboutFigure(n: number): string {
+  return n < HUNDRED ? String(n) : `${twoFigures(n).toLocaleString('en-US')}+`;
+}
+
 const isIcon = (name: string): name is IconName => (ICON_NAMES as readonly string[]).includes(name);
 const icon = (name: string, fallback: IconName): IconName => (isIcon(name) ? name : fallback);
 
@@ -80,7 +87,7 @@ export function aboutFromApi(api: ApiAbout, base: string, served: (href: string)
     photo: picture(api.photo_url),
     cta: link(api.cta),
     second: link(api.second),
-    stats: api.stats.map((s) => ({ metric: s.metric, value: figure(s.value), label: s.label, icon: icon(s.icon, 'globe') })),
+    stats: api.stats.map((s) => ({ metric: s.metric, value: aboutFigure(s.value), label: s.label, icon: icon(s.icon, 'globe') })),
     mission: api.mission,
     vision: api.vision,
     values: { title: api.values.title, items: api.values.items.map((v) => ({ label: v.label, icon: icon(v.icon, 'check') })) },

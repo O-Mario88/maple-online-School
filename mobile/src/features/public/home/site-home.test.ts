@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema';
 
-import { figure, landingFromSite } from './site-home';
+import { figure, homeFigure, landingFromSite } from './site-home';
 
 type SiteHome = components['schemas']['SiteHome'];
 
@@ -47,5 +47,9 @@ describe('the homepage from the API', () => {
 
   it('writes counts the way the design does', () => {
     expect([0, 35, 999, 1000, 12_400, 999_999, 1_000_000, 2_600_000].map(figure)).toEqual(['0', '35', '999', '1K+', '12K+', '999K+', '1M+', '2M+']);
+  });
+
+  it('writes the homepage figures as its design does: hundreds rounded down with a plus (D-14)', () => {
+    expect([35, 99, 150, 523, 999, 10_000, 1_000_000].map(homeFigure)).toEqual(['35', '99', '150+', '520+', '990+', '10K+', '1M+']);
   });
 });

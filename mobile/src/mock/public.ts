@@ -296,7 +296,7 @@ export const catalogueCoursePage = 'complete-mathematics-primary-7';
 
 /** The Explore sidebar as the reference shows it: labels and the whole catalogue's counts. */
 export const catalogueFacets = {
-  total: 3482,
+  total: 3480,
   perPage: 24,
   kinds: [
     { value: 'course', label: 'Subjects', count: 1230 },

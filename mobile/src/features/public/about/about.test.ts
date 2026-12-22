@@ -45,7 +45,7 @@ describe('aboutFromApi', () => {
   it('writes the counted figures the way the design writes them, with known icons', () => {
     const page = aboutFromApi(api, BASE, served);
     expect(page.stats).toEqual([
-      { metric: 'learners', value: '52K+', label: 'Learners', icon: 'cap' },
+      { metric: 'learners', value: '52,000+', label: 'Learners', icon: 'cap' },
       { metric: 'countries', value: '12', label: 'Countries', icon: 'globe' },
     ]);
   });

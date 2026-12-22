@@ -101,3 +101,10 @@ WHERE i.published AND i.id <> sqlc.arg(item) AND i.board = sqlc.arg(board) AND i
 GROUP BY i.id
 ORDER BY i.popularity DESC, i.id
 LIMIT 3;
+
+-- name: CatalogueBroughtForward :many
+-- For each kind, how many items Maple had before its records began (maple_brought_forward, page 'catalogue',
+-- measure 'kind:<kind>'), which Explore's totals add to what it lists (D-14).
+SELECT substr(measure, 6)::text AS kind, amount FROM maple_brought_forward
+WHERE page = 'catalogue' AND measure LIKE 'kind:%' AND period = 'all'
+ORDER BY measure;

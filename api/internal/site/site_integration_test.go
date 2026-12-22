@@ -165,3 +165,50 @@ func TestTheSignInPanelsFiguresAreCountedFromTheDatabase(t *testing.T) {
 		t.Errorf("a published past paper is a resource and an unpublished one isn't: %v then %v", before["resources"], after["resources"])
 	}
 }
+
+// D-14: what Maple counted before its records began is brought forward and added to what the records count, on the
+// homepage, the about page and the sign-in panel alike.
+func TestTheSitesFiguresAddWhatWasBroughtForward(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	for _, key := range []string{"test/hero.png", "test/badge.png"} {
+		if _, err := w.Pool.Exec(ctx, `INSERT INTO site_assets (key, content_type, bytes) VALUES ($1, 'image/png', $2) ON CONFLICT (key) DO NOTHING`, key, pixel); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO site_content (key, body) VALUES ('home', $1) ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body`, homeBody); err != nil {
+		t.Fatal(err)
+	}
+	counted := reach(t, w)
+	_, homeBefore := w.Call(0, http.MethodGet, "/api/v1/site/home/", nil)
+	forward := map[string]int64{"learners": 900_000, "schools": 400, "resources": 9_000, "teachers": 9_000, "countries": 140}
+	for measure, n := range forward {
+		if _, err := w.Pool.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ('site', $1, 'all', $2)
+			ON CONFLICT (page, measure, period) DO UPDATE SET amount = EXCLUDED.amount`, measure, n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_brought_forward WHERE page = 'site'`)
+	})
+
+	after := reach(t, w)
+	for _, key := range []string{"learners", "schools", "resources"} {
+		if want := counted[key].(float64) + float64(forward[key]); after[key] != want {
+			t.Errorf("the sign-in panel's %s add what was brought forward: got %v, want %v", key, after[key], want)
+		}
+	}
+	_, home := w.Call(0, http.MethodGet, "/api/v1/site/home/", nil)
+	was := map[string]float64{}
+	for _, s := range homeBefore["stats"].([]any) {
+		st := s.(map[string]any)
+		was[st["metric"].(string)] = st["value"].(float64)
+	}
+	for _, s := range home["stats"].([]any) {
+		st := s.(map[string]any)
+		metric := st["metric"].(string)
+		if want := was[metric] + float64(forward[metric]); st["value"] != want {
+			t.Errorf("the homepage's %s add what was brought forward: got %v, want %v", metric, st["value"], want)
+		}
+	}
+}

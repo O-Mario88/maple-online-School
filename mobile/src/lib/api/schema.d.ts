@@ -45115,6 +45115,10 @@ export interface paths {
                             next: string | null;
                             previous: string | null;
                             results: components["schemas"]["CatalogueItem"][];
+                            /** @description For each kind, how many items Maple had before its records began; Explore's totals add them to what it lists. Empty when none is stored. */
+                            brought_forward: {
+                                [key: string]: number;
+                            };
                         };
                     };
                 };
