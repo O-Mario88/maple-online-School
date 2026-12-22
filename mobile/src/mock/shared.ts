@@ -329,6 +329,7 @@ export const accounts = [
 export const concern = {
   kinds: ['Someone made me feel unsafe', 'Bullying or unkind messages', 'Wrong or harmful content', 'Payment problem', 'Something else'],
   promise: 'A trained person reads every report within 24 hours. Safety reports go to the front of the queue.',
+  helpline: 'Call the Uganda child helpline on 116 (free).',
 };
 
 export const checkout = {

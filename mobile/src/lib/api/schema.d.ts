@@ -58472,6 +58472,11 @@ export interface components {
             competencies: string[];
             /** @enum {string} */
             status: "valid" | "withdrawn";
+            /**
+             * @description Whether Maple's Ed25519 signature over the certificate still holds
+             * @enum {string}
+             */
+            signature: "Ed25519 · valid" | "Ed25519 · does not match" | "Not signed by Maple";
         };
         Universities: {
             directory_hero: string | null;
