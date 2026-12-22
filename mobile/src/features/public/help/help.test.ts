@@ -1,8 +1,8 @@
 import type { components } from '@/lib/api/schema';
 
-import { help as sampleHelp } from '@/mock/public';
+import { help as sampleHelp, status as sampleStatus, whatsappSupport } from '@/mock/public';
 
-import { helpFromApi, helpFromSample, searchHelp } from './help';
+import { helpFromApi, helpFromSample, searchHelp, statusFromApi, statusFromSample, whatsappNote } from './help';
 
 type SiteHelp = components['schemas']['SiteHelp'];
 
@@ -17,6 +17,8 @@ const page: SiteHelp = {
     },
     { topic: 'Safety', articles: [{ title: 'Privacy for parents', answer: 'We never sell personal data.', href: '/privacy' }] },
   ],
+  status: [],
+  whatsapp: null,
 };
 
 describe('the help centre from the API', () => {
@@ -52,5 +54,24 @@ describe('searching help', () => {
   it('shows everything for an empty search and nothing for no match', () => {
     expect(searchHelp(topics, ' ')).toEqual(topics);
     expect(searchHelp(topics, 'helicopter')).toEqual([]);
+  });
+});
+
+// D-38: the real help page draws the design's status panel and WhatsApp button from the API.
+describe('the service status and WhatsApp support', () => {
+  it('lists the services Maple posted, in order, each working or not', () => {
+    const posted: SiteHelp = { ...page, status: [{ service: 'App and API', state: 'Working', working: true }, { service: 'Mobile money', state: 'Airtel slow (provider)', working: false }] };
+    expect(statusFromApi(posted)).toEqual([
+      { service: 'App and API', state: 'Working', working: true },
+      { service: 'Mobile money', state: 'Airtel slow (provider)', working: false },
+    ]);
+  });
+
+  it('reads the sample the same way, so both builds draw one panel', () => {
+    expect(statusFromSample(sampleStatus).map((s) => s.working)).toEqual([true, true, false]);
+  });
+
+  it("tells the person when support will message them, in the design's words", () => {
+    expect(whatsappNote(whatsappSupport)).toBe('Support will message you on WhatsApp within an hour (8am to 8pm EAT).');
   });
 });

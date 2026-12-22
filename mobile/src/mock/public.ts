@@ -144,6 +144,9 @@ export const status = [
   { service: 'Mobile money', state: 'Airtel slow (provider)' },
 ];
 
+/** How support answers "Chat with support on WhatsApp" on the help page. */
+export const whatsappSupport = { reply: 'within an hour', hours: '8am to 8pm EAT' };
+
 export const getStarted = {
   roles: ['Learner', 'Parent', 'Teacher', 'School leader'],
   curricula: ['Uganda NCDC (UNEB)', 'Kenya CBC (KNEC)', 'Cambridge IGCSE', 'IB Diploma'],

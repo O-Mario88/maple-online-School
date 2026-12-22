@@ -4,8 +4,9 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Badge, Button, Card, EmptyState, Field, Grid, Loading, Row, Screen } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
-import { type HelpArticle, type HelpTopic, helpFromSample, searchHelp } from '@/features/public/help/help';
-import { useHelp } from '@/features/public/help/help-api';
+import { type HelpArticle, type HelpTopic, helpFromSample, searchHelp, type ServiceRow, statusFromSample, whatsappNote } from '@/features/public/help/help';
+import { useAskWhatsApp, useHelp } from '@/features/public/help/help-api';
+import { useAuth } from '@/lib/auth/auth-context';
 import { PreviewScreen, PublicFrame } from '@/features/preview/PreviewScreen';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
@@ -50,13 +51,41 @@ function HelpTopics({ topics }: { topics: readonly HelpTopic[] }) {
   );
 }
 
-/** A real build: the help Maple wrote, from the API. Service status and WhatsApp chat wait for real sources. */
+/** The service status panel, one row a service. */
+function ServiceStatus({ rows }: { rows: readonly ServiceRow[] }) {
+  return (
+    <Card title="Service status" icon="live">
+      {rows.map((s) => (
+        <Row key={s.service} icon={s.working ? 'check' : 'alert'} title={s.service} badge={<Badge label={s.state} tone={s.working ? 'good' : 'warning'} />} />
+      ))}
+    </Card>
+  );
+}
+
+function WhatsAppButton({ onPress, busy = false }: { onPress: () => void; busy?: boolean }) {
+  return <Button label="Chat with support on WhatsApp" icon="chat" variant="secondary" busy={busy} onPress={onPress} />;
+}
+
+/** A real build's WhatsApp button: asks support to message the account; a visitor signs in first. */
+function LiveWhatsApp({ support }: { support: { reply: string; hours: string } }) {
+  const { status } = useAuth();
+  const ask = useAskWhatsApp();
+  const press = () => {
+    if (status !== 'signedIn') return router.push('/sign-in');
+    ask.mutate(undefined, { onSuccess: () => toast(whatsappNote(support)), onError: (e) => toast(e.message) });
+  };
+  return <WhatsAppButton onPress={press} busy={ask.isPending} />;
+}
+
+/** A real build: the help, service status and WhatsApp support Maple posts, from the API. */
 function LiveHelp() {
   const help = useHelp();
   return (
     <PublicFrame>
       <Screen title={TITLE} subtitle={SUBTITLE} width="wide">
-        {help.data ? <HelpTopics topics={help.data} /> : null}
+        {help.data ? <HelpTopics topics={help.data.topics} /> : null}
+        {help.data && help.data.status.length > 0 ? <ServiceStatus rows={help.data.status} /> : null}
+        {help.data?.whatsapp ? <LiveWhatsApp support={help.data.whatsapp} /> : null}
         {help.isPending ? <Loading label="Loading help" /> : null}
         {help.isError ? (
           <EmptyState icon="alert" title="Help didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={() => void help.refetch()} />} />
@@ -75,12 +104,8 @@ export default function HelpScreen() {
       {(m) => (
         <>
           <HelpTopics topics={helpFromSample(m.publicPages.help)} />
-          <Card title="Service status" icon="live">
-            {m.publicPages.status.map((s) => (
-              <Row key={s.service} icon={s.state === 'Working' ? 'check' : 'alert'} title={s.service} badge={<Badge label={s.state} tone={s.state === 'Working' ? 'good' : 'warning'} />} />
-            ))}
-          </Card>
-          <Button label="Chat with support on WhatsApp" icon="chat" variant="secondary" onPress={() => toast('Support will message you on WhatsApp within an hour (8am to 8pm EAT).')} />
+          <ServiceStatus rows={statusFromSample(m.publicPages.status)} />
+          <WhatsAppButton onPress={() => toast(whatsappNote(m.publicPages.whatsappSupport))} />
         </>
       )}
     </PreviewScreen>

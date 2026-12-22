@@ -22198,8 +22198,26 @@ components:
               comments: { type: integer, format: int64 }
     SiteHelp:
       type: object
-      required: [topics]
+      required: [topics, status, whatsapp]
       properties:
+        status:
+          type: array
+          description: The service status panel as Maple posts it; empty until it does.
+          items:
+            type: object
+            required: [service, state, working]
+            properties:
+              service: { type: string }
+              state: { type: string, description: "As Maple words it, e.g. Working or Airtel slow (provider)" }
+              working: { type: boolean }
+        whatsapp:
+          type: object
+          nullable: true
+          description: How support answers a request to chat on WhatsApp; null while Maple offers none, and the page leaves its button out.
+          required: [reply, hours]
+          properties:
+            reply: { type: string, description: "How soon, e.g. within an hour" }
+            hours: { type: string, description: "When, e.g. 8am to 8pm EAT" }
         topics:
           type: array
           items:

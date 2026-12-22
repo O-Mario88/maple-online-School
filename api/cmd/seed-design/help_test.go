@@ -2,7 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const sampleHelp = `[
@@ -35,5 +38,20 @@ func TestTheSampleHelpMustHaveAnswers(t *testing.T) {
 		if _, err := helpFromExport(json.RawMessage(raw)); err == nil {
 			t.Errorf("%s: want an error", raw)
 		}
+	}
+}
+
+// D-38: the design's service status becomes the help centre's, a service working only when the design says so.
+func TestTheSampleServiceStatusBecomesTheHelpCentres(t *testing.T) {
+	got, err := statusFromExport(json.RawMessage(`[{"service": "App and API", "state": "Working"}, {"service": "Mobile money", "state": "Airtel slow (provider)"}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []site.ServiceStatus{{Service: "App and API", State: "Working", Working: true}, {Service: "Mobile money", State: "Airtel slow (provider)", Working: false}}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if _, err := statusFromExport(json.RawMessage(`[{"service": "", "state": "Working"}]`)); err == nil {
+		t.Error("a status names its service")
 	}
 }

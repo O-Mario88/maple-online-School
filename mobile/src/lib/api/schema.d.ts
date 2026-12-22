@@ -54039,6 +54039,20 @@ export interface components {
             }[];
         };
         SiteHelp: {
+            /** @description The service status panel as Maple posts it; empty until it does. */
+            status: {
+                service: string;
+                /** @description As Maple words it, e.g. Working or Airtel slow (provider) */
+                state: string;
+                working: boolean;
+            }[];
+            /** @description How support answers a request to chat on WhatsApp; null while Maple offers none, and the page leaves its button out. */
+            whatsapp: {
+                /** @description How soon, e.g. within an hour */
+                reply: string;
+                /** @description When, e.g. 8am to 8pm EAT */
+                hours: string;
+            } | null;
             topics: {
                 topic: string;
                 articles: {
