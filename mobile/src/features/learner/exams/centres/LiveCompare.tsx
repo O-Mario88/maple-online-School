@@ -51,7 +51,7 @@ function LoadedCompare({ sitting, ids }: { sitting: Sitting; ids: readonly numbe
   const live: CompareLive = {
     selecting: start.isPending ? start.variables : undefined,
     error: start.error?.message,
-    onHome: () => router.push('/learn'),
+    onHome: () => router.push('/'),
     onDiscover: () => discover(sitting),
     onSchool: (school) => router.push({ pathname: '/learn/exams/schools/[slug]', params: { slug: school.slug } }),
     onSelect: (school) => start.mutate(school.id, { onSuccess: (id) => openStep(id, 'centre') }),

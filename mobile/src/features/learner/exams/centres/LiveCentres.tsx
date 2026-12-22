@@ -58,7 +58,7 @@ function LoadedCentres({ choice }: { choice: Sitting }) {
     applying: start.isPending,
     saving: save.isPending ? save.variables.id : undefined,
     error: start.error?.message ?? save.error?.message ?? centres.error?.message,
-    onHome: () => router.push('/learn'),
+    onHome: () => router.push('/'),
     onExams: () => router.push('/learn/exams'),
     onCountry: () => router.push('/learn/exams/directory'),
     onNear: setNear,

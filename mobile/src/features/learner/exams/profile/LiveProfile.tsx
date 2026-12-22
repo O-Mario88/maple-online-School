@@ -64,7 +64,7 @@ function Loaded({ page }: { page: ProfilePage }) {
   const actions: Actions = {
     saving: save.isPending,
     error: save.error?.message,
-    onHome: () => router.push('/learn'),
+    onHome: () => router.push('/'),
     onDiscover: () => router.push('/learn/exams/centres'),
     onFile: (f) => void openPath(f.url, f.name).catch((e: Error) => toast(e.message)),
     onAdmission: () => router.push({ pathname: '/learn/apply', params: { school: String(page.id) } }),

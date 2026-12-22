@@ -11,7 +11,7 @@ import { adaptDirectory, type DirectoryInput } from './directory';
 import { DirectoryDesk, type DirectoryLive, DirectoryPhone } from './DirectoryViews';
 
 const LIVE: DirectoryLive = {
-  onHome: () => router.push('/learn'),
+  onHome: () => router.push('/'),
   onDiscover: () => router.push('/learn/exams/centres'),
   onDetails: (centre) => router.push({ pathname: '/learn/exams/schools/[slug]', params: { slug: centre.slug } }),
 };

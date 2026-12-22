@@ -152,6 +152,10 @@ func TestALearnerWhoAskedIsRemindedAtTheirStudyTimeOnceADay(t *testing.T) {
 	if n := notes(asked); n != 1 {
 		t.Errorf("the learner who asked is reminded once at their study time: %d", n)
 	}
+	// D-43: the reminder opens the learner's study plan, a page they have.
+	if n := scalar(t, w, `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'study_reminder' AND link = '/learn/plan'`, asked); n != 1 {
+		t.Errorf("the study reminder opens My Plan: %d", n)
+	}
 	if n := notes(didNot) + notes(evening); n != 0 {
 		t.Errorf("no reminder for a learner who didn't ask, or whose study time hasn't come: %d", n)
 	}
