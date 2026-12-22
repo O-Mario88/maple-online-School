@@ -17287,7 +17287,7 @@ components:
   schemas:
     CommandUserAction:
       type: string
-      enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, flag, review, make-admin, remove-admin, approve-role, decline-role]
+      enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, verify-founder, flag, review, make-admin, remove-admin, approve-role, decline-role]
     CommandUserRow:
       type: object
       required: [id, ref, name, email, role, school, status, country, plan, plan_name, joined]

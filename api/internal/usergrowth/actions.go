@@ -15,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/command"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 const (
@@ -24,6 +25,7 @@ const (
 	actSignOut     = "sign-out"
 	actResend      = "resend-verification"
 	actVerify      = "verify-email"
+	actFounder     = "verify-founder"
 	actFlag        = "flag"
 	actReview      = "review"
 	actMakeAdmin   = "make-admin"
@@ -62,6 +64,7 @@ var actions = map[string]action{
 	actResend: {audit: "Resent verification email", trail: "Verification email sent again", run: func(context.Context, pgx.Tx, change) error { return nil },
 		after: func(h *Handler, ctx context.Context, user int64) error { return h.mail.SendActivation(ctx, user) }},
 	actVerify:      {audit: "Verified email by hand", trail: "Email verified by Maple", run: verifyEmail},
+	actFounder:     {audit: "Verified a school founder", trail: "Verified as a school founder", run: verifyFounder},
 	actFlag:        {audit: "Flagged account", trail: "Flagged for review", run: flag},
 	actReview:      {audit: "Reviewed flagged account", trail: "Review finished", run: review},
 	actMakeAdmin:   {audit: "Asked to make an admin", trail: "Admin access asked for", run: askRole(true)},
@@ -214,6 +217,51 @@ func resetPassword(ctx context.Context, tx pgx.Tx, c change) error {
 
 func verifyEmail(ctx context.Context, tx pgx.Tx, c change) error {
 	return exec(ctx, tx, "verify email", `UPDATE accounts_user SET email_verified = true, email_verified_at = now() WHERE id = $1`, c.user)
+}
+
+// verifyFounder marks a school account checked by Maple, so they can create their school, and checks with them every
+// school they lead that Maple has not checked yet, so it can invite its staff. The founder is told in their inbox what
+// changed.
+func verifyFounder(ctx context.Context, tx pgx.Tx, c change) error {
+	var newly bool
+	if err := tx.QueryRow(ctx, `UPDATE accounts_user u SET verified_at = COALESCE(u.verified_at, now()),
+			verified_by = CASE WHEN u.verified_at IS NULL THEN $2 ELSE u.verified_by END
+		FROM (SELECT verified_at IS NULL AS was FROM accounts_user WHERE id = $1) old
+		WHERE u.id = $1 AND u.role = 'institution' RETURNING old.was`, c.user, c.by).Scan(&newly); err != nil {
+		return fmt.Errorf("verify founder: %w", err)
+	}
+	if newly {
+		if err := notify(ctx, tx, c.user, "account_verified", "Maple has verified your account",
+			"You can now set up your school.", "/admin/onboarding"); err != nil {
+			return err
+		}
+	}
+	rows, err := tx.Query(ctx, `UPDATE institutions_institution i SET verified_at = now(), verified_by = $2
+		WHERE i.verified_at IS NULL AND i.id IN (SELECT m.institution_id FROM institutions_institutionmembership m
+			WHERE m.user_id = $1 AND m.status = 'active' AND m.role = ANY($3))
+		RETURNING i.name`, c.user, c.by, roles.Leaders)
+	if err != nil {
+		return fmt.Errorf("verify founder's schools: %w", err)
+	}
+	schools, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("verify founder's schools: %w", err)
+	}
+	for _, name := range schools {
+		if err := notify(ctx, tx, c.user, "school_verified", "Maple has verified "+name,
+			"Your school can now invite its staff.", "/admin/settings"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func notify(ctx context.Context, tx pgx.Tx, user int64, kind, title, body, link string) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link) VALUES ($1, $2, $3, $4, $5)`,
+		user, kind, title, body, link); err != nil {
+		return fmt.Errorf("tell %d %s: %w", user, kind, err)
+	}
+	return nil
 }
 
 func flag(ctx context.Context, tx pgx.Tx, c change) error {

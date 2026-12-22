@@ -192,6 +192,7 @@ export const actionNames: Readonly<Record<Action, { label: string; does: string;
   'sign-out': { label: 'Sign out all devices', does: 'Every device they are signed in on is signed out. Their password stays.', done: 'Signed out everywhere.' },
   'resend-verification': { label: 'Resend verification email', does: 'Maple emails the link that confirms their address again.', done: 'Verification email sent.' },
   'verify-email': { label: 'Verify email by hand', does: 'Their address counts as confirmed. Do this only when you have checked it is theirs.', done: 'Email verified.' },
+  'verify-founder': { label: 'Verify as a school founder', does: 'They can create their school, and the schools they lead can invite staff. Do this only when you have checked the school is real.', done: 'Founder verified.' },
   flag: { label: 'Flag for review', does: 'The account joins the accounts to review. They can still sign in.', done: 'Flagged for review.' },
   review: { label: 'Finish review', does: 'The flag is cleared, with what you found.', done: 'Review finished.' },
   'make-admin': { label: 'Ask to make a Maple admin', does: 'Another Maple admin has to approve before it takes effect.', done: 'Asked. Another admin has to approve it.' },

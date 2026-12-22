@@ -293,6 +293,50 @@ func TestAnAdminRoleTakesTwoAdmins(t *testing.T) {
 	do(t, w, first, second, "suspend", "Not while they're an admin", http.StatusConflict)
 }
 
+func TestAMapleAdminVerifiesASchoolFounderAndTheSchoolsTheyLead(t *testing.T) {
+	w, _ := world(t)
+	admin, teacher, learner := w.Person("admin", "", 0), w.Person("teacher", "", 0), w.Person("student", "", 0)
+	founder := w.Person("institution", "", 0)
+	exec(t, w, `UPDATE accounts_user SET verified_at = NULL, verified_by = NULL WHERE id = $1`, founder)
+	for _, other := range []int64{teacher, learner} {
+		_, res := w.Call(admin, http.MethodGet, path(other, ""), nil)
+		if can(res, "verify-founder") {
+			t.Errorf("only school accounts are verified as founders: %v", res["actions"])
+		}
+	}
+	code, _ := w.Call(teacher, http.MethodPost, path(founder, "verify-founder/"), map[string]any{"reason": "Checked the school's licence"})
+	if code != http.StatusForbidden {
+		t.Errorf("a teacher can't verify a founder: %d", code)
+	}
+
+	res := do(t, w, admin, founder, "verify-founder", "Checked the school's licence", http.StatusOK)
+	if can(res, "verify-founder") {
+		t.Errorf("a verified founder with no unverified school has nothing left to verify: %v", res["actions"])
+	}
+	if one[bool](t, w, `SELECT verified_at IS NULL OR verified_by IS DISTINCT FROM $2 FROM accounts_user WHERE id = $1`, founder, admin) {
+		t.Error("the founder is verified by the admin who checked them")
+	}
+	if n := one[int64](t, w, `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'account_verified'`, founder); n != 1 {
+		t.Errorf("the founder is told once that they were verified: %d notices", n)
+	}
+
+	// The school they then create starts unverified, so it can't invite staff until Maple checks it too.
+	school := w.School("Founder's New School")
+	exec(t, w, `UPDATE institutions_institution SET verified_at = NULL, verified_by = NULL WHERE id = $1`, school)
+	exec(t, w, `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id) VALUES ('headteacher', 'active', now(), $1, $2)`, school, founder)
+	_, res = w.Call(admin, http.MethodGet, path(founder, ""), nil)
+	if !can(res, "verify-founder") {
+		t.Fatalf("a founder who leads an unverified school is offered the check again: %v", res["actions"])
+	}
+	do(t, w, admin, founder, "verify-founder", "Checked the new school's licence", http.StatusOK)
+	if one[bool](t, w, `SELECT verified_at IS NULL FROM institutions_institution WHERE id = $1`, school) {
+		t.Error("the school the founder leads is verified with them")
+	}
+	if n := one[int64](t, w, `SELECT count(*) FROM account_events WHERE user_id = $1 AND action = 'Verified as a school founder'`, founder); n != 2 {
+		t.Errorf("each check is in the founder's trail: %d", n)
+	}
+}
+
 func TestAFlagStaysUntilItIsReviewed(t *testing.T) {
 	w, _ := world(t)
 	admin, learner := w.Person("admin", "", 0), w.Person("student", "", 0)

@@ -48839,7 +48839,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        CommandUserAction: "suspend" | "reactivate" | "reset-password" | "sign-out" | "resend-verification" | "verify-email" | "flag" | "review" | "make-admin" | "remove-admin" | "approve-role" | "decline-role";
+        CommandUserAction: "suspend" | "reactivate" | "reset-password" | "sign-out" | "resend-verification" | "verify-email" | "verify-founder" | "flag" | "review" | "make-admin" | "remove-admin" | "approve-role" | "decline-role";
         CommandUserRow: {
             /** Format: int64 */
             id: number;

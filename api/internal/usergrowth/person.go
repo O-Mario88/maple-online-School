@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -28,6 +30,7 @@ type Person struct {
 	PhotoURL       *string      `json:"photo_url"`
 	EmailVerified  bool         `json:"email_verified"`
 	TeacherChecked bool         `json:"teacher_checked"`
+	FounderPending bool         `json:"-"` // a school account Maple has not checked, or that leads a school it hasn't
 	GuardianStatus string       `json:"guardian_status"`
 	MFA            bool         `json:"mfa"`
 	QRBadge        bool         `json:"qr_badge"`
@@ -150,9 +153,12 @@ func (h *Handler) load(ctx context.Context, id, viewer int64) (Person, error) {
 	if err := h.pool.QueryRow(ctx, `SELECT u.email, COALESCE(u.phone, ''), COALESCE(u.photo_key, ''), u.email_verified, u.guardian_status,
 			u.role = 'teacher' AND u.verified_at IS NOT NULL, u.mfa_enabled_at IS NOT NULL,
 			EXISTS (SELECT 1 FROM learner_badges b WHERE b.learner_id = u.id AND b.revoked_at IS NULL), u.last_login, u.suspend_reason,
-			COALESCE((SELECT f.reason FROM account_flags f WHERE f.user_id = u.id AND f.resolved_at IS NULL), '')
-		FROM accounts_user u WHERE u.id = $1`, id).Scan(&email, &p.Phone, &photo, &p.EmailVerified, &p.GuardianStatus,
-		&p.TeacherChecked, &p.MFA, &p.QRBadge, &p.LastSignIn, &p.SuspendReason, &p.FlagReason); err != nil {
+			COALESCE((SELECT f.reason FROM account_flags f WHERE f.user_id = u.id AND f.resolved_at IS NULL), ''),
+			u.role = 'institution' AND (u.verified_at IS NULL OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
+				JOIN institutions_institution i ON i.id = m.institution_id
+				WHERE m.user_id = u.id AND m.status = 'active' AND m.role = ANY($2) AND i.verified_at IS NULL))
+		FROM accounts_user u WHERE u.id = $1`, id, roles.Leaders).Scan(&email, &p.Phone, &photo, &p.EmailVerified, &p.GuardianStatus,
+		&p.TeacherChecked, &p.MFA, &p.QRBadge, &p.LastSignIn, &p.SuspendReason, &p.FlagReason, &p.FounderPending); err != nil {
 		return p, fmt.Errorf("account %d sign-in: %w", id, err)
 	}
 	p.Phone = maskPhone(p.Phone)
@@ -309,6 +315,7 @@ func actionsFor(p Person, self bool) []string {
 		{actSignOut, len(p.Devices) > 0},
 		{actResend, !closed && !p.EmailVerified},
 		{actVerify, !closed && !p.EmailVerified},
+		{actFounder, !closed && p.FounderPending},
 		{actFlag, !closed && p.FlagReason == ""},
 		{actReview, p.FlagReason != ""},
 		{actMakeAdmin, !closed && p.AdminRequest == nil && p.Role != adminRole && p.Role != "student"},
