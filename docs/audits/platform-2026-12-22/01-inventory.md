@@ -10,7 +10,7 @@ against the running server and the app's source). The full registers are CSV fil
 | --- | --- |
 | Route files under `mobile/src/app` | 200 (197 pages, 3 layouts) |
 | Menu items, all six registries | 162: Command 57, learner 33, school 32, teacher 19, independent learner's parent 12, school learner's parent 9 |
-| Menu items marked unavailable (drawn disabled with a reason) | 23: Command 18, school 5 |
+| Menu items marked unavailable (hidden from the sidebars and `/more`, because `showUnavailable` is false) | 23: Command 18, school 5 |
 
 ### Menu → page (`data/nav-item-routes.csv`)
 
