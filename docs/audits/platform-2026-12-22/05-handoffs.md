@@ -32,7 +32,7 @@ record was refused.
 | H15 | School invites a teacher → teacher sets a password → teacher joins the school | Staffing | MISSING | No screen accepts the invitation (D-17) |
 
 Of 15 handoffs, 10 pass end to end, 3 fail and 2 are missing a step. That gives 15 of 15 executed and 10 of 15
-verified. The real-build journeys in `00-baseline.md` cover school finance, admissions inside a school, attendance,
+verified. The real-build journeys (`npm run test:real`) cover school finance, admissions inside a school, attendance,
 roster import, Users & Growth inside a school, teacher onboarding, learner CBC journeys and the library. All 40
 passed.
 
