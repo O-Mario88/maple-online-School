@@ -30,13 +30,20 @@ only when its check passes and every refusal listed beside it still holds.
 | 1 | D-17, D-16, D-24 | Handoffs H15 and H10, run from the screens instead of the API. The invitee joins their school, and the founder is verified, told, and can create a school. |
 | 2 | D-15 | Handoff H9. An announcement to teachers reaches each teacher's inbox and no learner's, and the reach equals the number delivered. |
 | 3 | D-01 | The seed comparison of the bootcamp classroom and live room, run as the learner. Then bootcamp enrolment → classroom → live room, added to the handoffs. |
-| 4 | D-18, D-23 | Handoff H6 plus the single-card PATCH. The PATCH answers 409 before sign-off, and publishing notifies the parents. If Edwin chooses two people, a second sign-off by the same account answers 409. |
+| 4 | D-18, D-23 | Handoff H6 plus the single-card PATCH. The PATCH answers 409 before sign-off, and publishing notifies the parents. Edwin chose two people: the head teacher's approval by whoever confirmed the class teacher's step answers 409 `same_approver` (`TestTheTwoApprovalsAreByDifferentPeople`). |
 | 5 | D-19 | Handoff H8. Resolving the ticket changes the reporter's status and sends them one notice, with no staff notes in it. |
 | 6 | D-20 | The Command users search for "Kampala Hill" on the full seed answers in under 1 s, and `EXPLAIN ANALYZE` shows an index scan. |
 | 7 | D-21, D-22 | Handoffs H10 and H11. A curriculum that isn't ready is refused. An uploaded PDF opens for the school, and another school gets 403. |
 | 8 | D-03, D-14, D-13 | The seed comparison (`npm run test:real -- ../e2e/audit/seed-text.spec.ts` with `AUDIT_OUT`), run on two seeds made at different hours. Both show the same figures and the design's totals. |
 | 9 | Accessibility | The axe and keyboard sweeps in section 3. Each fixed page has no critical or serious findings, no keyboard trap, and visible focus. |
 | 10 | P3s | Each P3's evidence line in `07-defects.md`, rechecked by hand or with the same script. |
+
+Two notes from the fixes:
+
+- Run the Go suite on a fresh database. Two tests expect an empty one and fail on a test database other runs have
+  written to.
+- The design parity limits for the six school pages in D-36 move with the date. Hold them again on a fresh
+  `db:design` before using them as a gate.
 
 ## 3. Full rerun
 

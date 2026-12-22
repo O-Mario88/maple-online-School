@@ -54,6 +54,8 @@ Coverage: of the 15 rows above, 11 were executed (7 PASS, 4 FAIL) and 4 were NOT
 | D-41 | P2 | There is no skip link and no `main` landmark. Most pages have no navigation landmark, and 18 have no h1. | Every page has one `main` and a skip link that moves focus past the menu. Pages with a menu have a navigation landmark. Each page has one h1. |
 | D-39 | P2 | The School Network feed squeezes file titles into a one-letter column at tablet landscape (1024 px) and 320 px, and one question page scrolls sideways at 1024 px. | `audit-widths.spec.ts` with `AUDIT_EXTRA=1` reports no overflow and no collapsed text at 320, 360 and 1024 × 768. |
 
+D-39, D-40 and D-41 are fixed (`5be1a5bf`, `fcf8398e`): the keyboard sweep shows a title, one main landmark, a skip link and one h1 per page, and the width sweep shows no collapsed text at 320, 360 and 1024 × 768. The 320 px gate now allows none.
+
 ## Not counted
 
 - **Moderate and minor axe findings.** For example, the `region` rule, which would also report the missing landmarks.

@@ -13,7 +13,7 @@ Severity:
 **No P0 was found.** No account read another school's or another family's records (`03-permissions.md`). No write
 went past its permission check, apart from D-18, which stays inside the caller's own school.
 
-D-02 was the seeder's map-order bug. It was fixed before measurement (4f16f811) and is not listed below.
+Fix status for every item below is in `00-summary.md` (Fix status). D-02 was the seeder's map-order bug. It was fixed before measurement (4f16f811) and is not listed below.
 
 ## P1: fix first
 

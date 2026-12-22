@@ -133,8 +133,8 @@ Accessibility fails in three places (D-39 to D-41, P2):
 - the School Connect menu items for 5 finished pages
 - the school Lessons page's look
 - whether Meet and Zoom recordings get uploads
-- the seven routes drawn twice (D-13)
-- who signs off report cards (D-23)
+- the consent page and QR sign-in under D-13 (questions sent 23 Dec: the guardian's name box, the age line, which
+  switches work, and a real QR code with a phone Scan)
 
 **Not run:**
 
@@ -177,6 +177,61 @@ Edwin asked for the P1s to be fixed in order, each tested end to end. Each fix w
 | D-17 | Fixed | `a17a5127` | Edwin agreed that choosing a password from the invitation accepts it, with no new screen. On the copy: the invitation email was captured, the invitee set a password on `/reset-password` in the real build, the membership was active, `/institutions/` listed the school, and another teacher got 404 accepting the same invitation. Someone who already has an account now answers from **School invitations** (`/invitations`), which the invitation notice and email open: Accept or Decline, and a declined invitation can be sent again but never made active by the school. Checked on the copy: one teacher accepted from the notice on a phone and joined the school, another declined on a desktop and stayed out. |
 
 **F-008** is also settled: Edwin chose the full More page. On a phone, More in the bottom bar now opens `/more` for learners and teachers (`d29df72d`), checked on the real build at 390.
+
+### P2, P3 and accessibility fixes, 22 to 23 December 2026
+
+Edwin then asked for every other defect to be fixed in order. Each fix had a failing test first, then the change, and
+was checked on the scratch copies only. Four items waited for his choice. He answered on 22 December: two different
+people approve a school's report cards (D-23), the exam centre opens a document before accepting (D-33), the approved
+design serves each double-drawn route and the other page is retired (D-13), and each menu item gets its own address
+(D-08). Two of D-13's seven routes, the consent page and QR sign-in, wait on his answers to four questions sent on
+23 December.
+
+| Defect | Status | Commit | Note |
+|---|---|---|---|
+| D-08 | Fixed | `60d7ab8e` | Career Compass's Home opens `?tab=home`; on the independent learner's parent home, Live Classes and Live Tutoring open the live hub's Bootcamps and Tutors tabs and My Teachers the Teachers tab of Messages. A test holds every menu to one address per item. |
+| D-13 | Five of seven | `c93e07ef`, `14da90d6` | `/checkout`, `/report-concern`, `/verify`, `/event` and `/learn/apply` draw the approved design in both builds, on the API's data, and the hand-drawn live versions are gone. Certificates now carry Maple's Ed25519 signature (migration 00360), and `/event` shows the next live event from its live class page (the design now draws the sample live class, so both builds show the same event). Measured on the scratch copy at 1440, 1024 and 360: every one within 0.3% (before: `/event` 54.2%, `/verify` 29.8%). `/consent` and `/qr-sign-in` wait on Edwin. |
+| D-23 | Fixed | `92020f77` | On a school's report cards, the head teacher's approval from whoever confirmed the class teacher's step answers 409 `same_approver`; a second person's answers 200. Independent learners are not affected. |
+| D-33 | Fixed | `f9a6a13d` | The first time a centre opens each document is recorded (migration 00359); accepting with none opened answers 409. |
+| D-03 | Fixed | `239707a7` | The seed gives the samples' people the same join days at any hour. |
+| D-04 | Fixed | `bea03e23` | The design check opens the sample's own payment, digest and counselling links. |
+| D-05 | Fixed | `80071611` | The teacher's Students item no longer claims the public `/learners` page. |
+| D-06 | Fixed | `dac8db99` | The API description covers the 100 addresses the app called that it lacked (37 were counted at first). |
+| D-07 | Fixed | `5ffc4f23` | The onboarding wizard's Billing item opens Subscription & Billing. |
+| D-09 | Fixed | `137e8648` | `/learn/library/read` opens the learner's own library. |
+| D-10 | Fixed | `62bcb83e` | The timing test compares two parses instead of a clock. |
+| D-11 | Fixed | `3948e0e3` | One window-size hook keeps the server's markup on every public page, including parts whose code arrives late. No page error on 12 public pages at 1280 and 375. |
+| D-12 | Fixed | `29695c56` | Made-up accounts avoid the samples' names. |
+| D-14 | Fixed | `f500caa2` | The welcome page, About and Explore add Maple's brought-forward figures. |
+| D-18 | Fixed | `0048292d` | A single card publishes only after sign-off, with marks, and tells the parents. |
+| D-19 | Fixed | `5f079d06` | A safety report follows its ticket and the learner is told the resolution only. |
+| D-20 | Fixed | `21aa22b3` | Searching Users & Growth by school name answers in a fraction of a second. |
+| D-21 | Fixed | `82feb31b` | Onboarding refuses a curriculum Maple hasn't built. |
+| D-22 | Fixed | `632ef7c6`, `50982556` | Application documents carry the files; only the school opens them. |
+| D-24 | Fixed | `57067f22`, `08405204` | A verified founder gets an inbox notice and an email. |
+| D-25 | Fixed | `cdbf691f` | The teacher is told when work is handed in, once per attempt. |
+| D-26 | Fixed | `cbc0c077` | Learners are told of a new live class; nobody is told about a draft lesson's. |
+| D-27, D-28 | Fixed | `4ce5adf6` | A class question notifies its learners, feedback notifies the learner, and empty feedback is refused (400). |
+| D-29 | Not a defect | `763efe1b` (test) | A note leaves a ticket's status alone. The audit's ticket read Escalated because a bullying report opens its ticket escalated, for the four-hour promise. |
+| D-30 | Fixed | `71db932e` | A card from a subject class names the level (S3). |
+| D-31 | Kept by design | none | The approved consent page shows the learner's first name and age, and a test holds it; the email goes to an address nobody has verified yet, so a minor's full name is not sent there. The P3 about the API description was already fixed (the contract test checks it). |
+| D-32 | Fixed | `fae9f8ff` | Each member of staff is one contact, by their senior role. |
+| D-34 | Fixed | `5be1a5bf`, `a24ef51a` | The block was the parent's feed file title (D-39). The 320 px gate now allows no collapsed text. |
+| D-35 | Fixed | `1a5acd83` | Tax deadline notices open the Command tax page. |
+| D-36 | Not fixed in code | none | The design build always shows its sample school with "6 days left", whatever the date; the real school's plan and term come from the database. Fixing the clock does not close the gap (15.8% against 16.2% on Fees). Hold these six pages' limits again after the next fresh `db:design`. |
+| D-37 | Fixed | `515c1271` | The design check opens the seeded assignment by its id. The work page now measures 0% at desktop and 0.2% on a phone, and its limits are held there. |
+| D-38 | Fixed | `6484caf1` | The real Help page shows the service status and the WhatsApp button, from the API. |
+| D-39, D-40, D-41 | Fixed | `5be1a5bf`, `fcf8398e` | See `08-accessibility.md`. |
+| D-42 | Fixed | `10f57f3d` | See all and the Library's subject tiles open each role's own space. |
+| D-43 | Fixed | `a8c2d765` | Study reminders open My Plan. |
+| D-44 | Fixed | `73d4737a` | The Q&A frame's Settings and the teacher's name open their storefront, and a test checks every fixed address in both frames has a page. |
+
+Checks after the last fix (23 December, `60d7ab8e`): `npx tsc --noEmit` and `npx expo lint` are clean, and jest
+passes 513 suites (3,563 tests). `go vet` and `gofmt` are clean, and every Go package passes on a fresh database. Two Go
+tests (`TestSidebarNavigationAuthAndPersistence` and `TestBillingAuthorizationAndLifecycle`) expect an empty database,
+so they fail on a shared test database that other tests leave rows in. Still open from the audit, outside the defect list: the inbox shows
+the bell for the new `submission` and `live_class` notices (no icon was designed for them), and
+`/learn/assignments/173` has two h1s because the learner's own solution text contains one.
 
 ## Reports
 
