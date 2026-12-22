@@ -20,7 +20,8 @@ import { expect, type Page, test } from '@playwright/test';
 const LIVE = process.env.AUDIT_LIVE_URL;
 const SAMPLE = process.env.AUDIT_SAMPLE_URL ?? 'http://localhost:8195';
 const API = process.env.AUDIT_API_URL ?? 'http://localhost:8199';
-const OUT = path.join(__dirname, '..', '..', 'test-results', 'audit');
+// AUDIT_OUT keeps the texts outside test-results, which other Playwright runs empty.
+const OUT = process.env.AUDIT_OUT ?? path.join(__dirname, '..', '..', 'test-results', 'audit');
 const TEXTS = path.join(OUT, 'texts');
 const ACCOUNTS = process.env.DESIGN_ACCOUNTS_FILE ?? path.join(__dirname, '..', '..', '..', '.local', 'design-accounts.env');
 

@@ -34,16 +34,21 @@ database, `maple_5cl7fv_audit_design`, seeded by `api/cmd/seed-design` from a fr
 
 ### Why the other 89 pages fall short
 
+The first pass called 30 pages SEED GAP. Each was then read line by line against the database and the API, and
+none turned out to be a record the seeder could add without changing a sample or the product. They are sorted by
+their real cause below.
+
 | Cause | Pages | What it means | Who acts |
 | --- | --- | --- | --- |
-| SEED GAP | 29 | A sample record or total the page shows is not stored. Examples: the live-classes week's sample classes, catalogue and network totals (Explore, Command Institutions), the host console's lesson materials, library books and their view counts, the P7 bootcamp's pass rate | Seeder, additive, failing test first |
-| SAMPLE CLASH | 18 | Two approved samples give the same account different facts, so the seed can match only one. Kampala Hill has 19 classes from other pages' samples but the school dashboard's sample shows 4; the school's own Network space shows Riverside; the finance desk is signed in as Denis Okello while Command's account is Amina Kato; the P7 sample learner is Daniel Okello on one page and Moses Kiggundu in the seed; the school's role label is "School Administrator" in samples and Headteacher in the seeded membership | Edwin: align the samples (his 16 Dec rule), then seed |
-| MINOR | 18 | One to three labels or counts, such as the bell count (12) or a single sub-heading | Backlog |
-| MOVING | 10 | The sample is pinned to Term 1 or a fixed moment; the real page opens the current term or day | None: expected |
-| REAL DIFFERS | 10 | The real page behaves differently from the design on purpose or by an open decision: signed out, `/get-started` and `/guardian-consent` ask for an account first; `/pay` and `/digest` without a link ask for the link; a teacher opening `/learn/live` gets Teach live; Maple's admin home shows other measures than its design | Edwin, where it is a decision |
+| SAMPLE CLASH | 29 | Two approved samples give the same account or record different facts, so the seed can match only one. Kampala Hill has 19 classes from other pages' samples but the school dashboard's sample shows 4; CERT-7F3K-21 is Amina Nakato's in the public sample and Daniel's in the passport sample; Sarah's profile differs between the bootcamp and teacher samples; the school sample shows a trial banner and "School Administrator" on a school other samples make paid with a Headteacher; other samples' books sort ahead of the library sample's; the course sample's headline says 32 lessons but lists 28 | Edwin aligns the samples, then the seed follows |
+| MINOR | 20 | One to three labels or counts, such as the bell count (12) or a single sub-heading | Backlog |
+| MOVING | 16 | The sample is pinned to a fixed week or month (live classes 19-25 Oct 2026, the October payout batch); the real page opens the current one | None: expected |
+| REAL DIFFERS | 13 | The real page behaves differently on purpose or by an open decision: signed out, `/get-started` and `/guardian-consent` ask for an account first; `/pay` and `/digest` without a link ask for the link; a teacher opening `/learn/live` gets Teach live; Maple's admin home shows other measures than its design; Shorts signed out has no bookmarks or trending; Past Papers shows a learner only their own level's papers; My Plan's percentages are computed by the analytics service | Edwin decides where it is a choice |
+| DESIGN BUILD | 3 | The design build itself shows an empty state (`/counseling/session-s1`, the sample digest and pay links) or an older sample (`/sarah-kimani`), so there is nothing current to compare | Design build |
+| FIXTURE | 3 | `/universities` pages are listed as signed out but their samples draw a learner's frame; the host console needs a class in progress | Test list |
 | DEFECT | 2 | The P7 bootcamp classroom and live room never open for a signed-in learner (D-01) | Code fix |
-| FIXTURE | 2 | `/universities` pages are listed as signed out but their samples draw a learner's frame | Test list |
-| DESIGN BUILD | 2 | The design build itself shows an empty state for `/counseling/session-s1` and the sample digest link, so there is no sample to compare | Design build |
+| TWO PAGES | 2 | The real build draws a separate page, not the design: `/consent` (LiveConsent) and `/event` (opens the next live class). Five more routes are built the same way: `/qr-sign-in`, `/verify`, `/report-concern`, `/checkout`, `/learn/apply` (D-13) | Edwin: which look is approved |
+| MISSING | 2 | Totals the API cannot supply: the welcome page's 1M+ learners, 10K+ teachers, 500+ schools and Explore's 1,230 subjects and 3,482 results are counted from the records; there is no brought-forward figure for site or catalogue totals (D-14) | API extension |
 
 ### Repeatability
 
@@ -62,16 +67,17 @@ pages show when nothing names a child) could change.
 - Bulk accounts reuse the samples' names: 136 generated learners are called Daniel Okello. Searches for the design
   learner therefore find 139 people (D-12, P3).
 
-## Seeder gaps this audit fills
+## Seeder gaps
 
 The audit's rules allow additive seed coverage, with failing coverage tests first, but not seeding away a defect or
-changing a sample. So:
+changing a sample. After the page-by-page reading there is no pure seed gap left:
 
-- **SEED GAP** rows are filled one at a time, with a coverage test first. Each one is then compared again with
-  `AUDIT_ONLY=<urls>`.
+- The one count that first looked missing (8 submissions waiting to mark) is stored and shown; the first run read the
+  page before the count arrived.
 - **SAMPLE CLASH** rows are left as they are and listed for Edwin. Matching one sample there would break the other.
-- **DEFECT** and **REAL DIFFERS** rows are not seeded around.
+  Once he picks which sample wins, the seed follows in a test-first change.
+- **MISSING** rows need the API to carry brought-forward site and catalogue totals, as CLAUDE.md asks for figures the
+  records cannot reproduce. That is product work, reported here, not done in the audit.
+- **DEFECT**, **TWO PAGES** and **REAL DIFFERS** rows are not seeded around.
 - Empty-state fixtures (the onboarding school, the independent learner, a parent with no linked child) are kept
   unpopulated.
-
-Progress on the gaps is recorded in `data/seed-coverage.csv` (status column) and the retest plan.
