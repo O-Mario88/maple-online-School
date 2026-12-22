@@ -88,3 +88,31 @@ describe('the classes import’s answer', () => {
     expect(classesDetail({ detail: 'Created 1 class.', skipped: [] })).toBe('Created 1 class.');
   });
 });
+
+describe("the wizard's sidebar", () => {
+  /** The route file an address opens, or undefined when none does. */
+  function routeFile(href: string): string | undefined {
+    const { existsSync } = jest.requireActual<typeof import('fs')>('fs');
+    const path = jest.requireActual<typeof import('path')>('path');
+    const app = path.resolve(__dirname, '../../../app/(app)');
+    if (href === '/') return path.join(app, 'index.tsx');
+    const base = path.join(app, href);
+    return [`${base}.tsx`, path.join(base, 'index.tsx')].find((f) => existsSync(f));
+  }
+
+  test('opens a page for every item, never a redirect to somewhere else (audit D-07)', () => {
+    const { readFileSync } = jest.requireActual<typeof import('fs')>('fs');
+    for (const item of ONBOARDING_NAV) {
+      const file = routeFile(item.href);
+      expect({ item: item.label, file: file ? 'found' : 'missing' }).toEqual({ item: item.label, file: 'found' });
+      expect({ item: item.label, redirects: /<Redirect\b/.test(readFileSync(file as string, 'utf8')) }).toEqual({
+        item: item.label,
+        redirects: false,
+      });
+    }
+  });
+
+  test("puts Billing on the school's Subscription & Billing page", () => {
+    expect(ONBOARDING_NAV.find((i) => i.label === 'Billing')?.href).toBe('/admin/subscription');
+  });
+});
