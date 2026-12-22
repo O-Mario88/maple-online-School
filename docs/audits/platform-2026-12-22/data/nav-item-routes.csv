@@ -1,0 +1,196 @@
+item,portal,label,status,kind,href,route,under,verdict
+N-learner-home,learner,Home,available,href,/,/,,ROUTE
+N-learner-plan,learner,My Plan,available,href,/learn/plan,/learn/plan,,ROUTE
+N-learner-subjects,learner,Subjects,available,href,/learn/subjects,/learn/subjects,,ROUTE
+N-learner-subjects,learner,Subjects,available,owns,/learn/course,/learn/course,,ROUTE
+N-learner-video-lessons,learner,Video Lessons,available,href,/learn/lessons,/learn/lessons,,ROUTE
+N-learner-video-lessons,learner,Video Lessons,available,owns,/learn/lesson,/learn/lesson,,ROUTE
+N-learner-lessons,learner,Live Classes,available,href,/learn/live,/learn/live,,ROUTE
+N-learner-lessons,learner,Live Classes,available,href,/learn/live,/learn/live,,ROUTE
+N-learner-lessons,learner,Live Classes,available,owns,/learn/live-room,/learn/live-room,,ROUTE
+N-learner-assignments,learner,Assignments,available,href,/learn/assignments,/learn/assignments,,ROUTE
+N-learner-progress,learner,Progress,available,href,/learn/progress,/learn/progress,,ROUTE
+N-learner-library,learner,Library,available,href,/learn/library,/learn/library,,ROUTE
+N-learner-library,learner,Library,available,href,/learn/library,/learn/library,,ROUTE
+N-learner-library,learner,Library,available,owns,/learn/past-papers,/learn/past-papers,,ROUTE
+N-learner-library,learner,Library,available,owns,/learn/offline,/learn/offline,,ROUTE
+N-learner-schools,learner,School Network,available,href,/network,/network,,ROUTE
+N-learner-schools,learner,School Network,available,owns,/learn/schools,/learn/schools,,ROUTE
+N-learner-schools,learner,School Network,available,owns,/learn/apply,/learn/apply,,ROUTE
+N-learner-careers,learner,Career Compass,available,href,/learn/careers,/learn/careers,,ROUTE
+N-learner-careers,learner,Career Compass,available,owns,/universities,/universities,/universities/:slug,ROUTE
+N-learner-careers-home,learner,Home,available,href,/learn/careers,/learn/careers,,ROUTE
+N-learner-careers-interests,learner,Interests,available,href,/learn/careers?tab=interests,/learn/careers,,ROUTE
+N-learner-careers-explorer,learner,Career Explorer,available,href,/learn/careers?tab=explorer,/learn/careers,,ROUTE
+N-learner-careers-counselor,learner,Counselor,available,href,/learn/careers?tab=counselor,/learn/careers,,ROUTE
+N-learner-careers-programs,learner,Universities,available,href,/learn/careers?tab=programs,/learn/careers,,ROUTE
+N-learner-careers-scholarships,learner,Scholarships,available,href,/learn/careers?tab=scholarships,/learn/careers,,ROUTE
+N-learner-careers-applications,learner,Applications,available,href,/learn/careers?tab=applications,/learn/careers,,ROUTE
+N-learner-careers-events,learner,Career Events,available,href,/learn/careers?tab=events,/learn/careers,,ROUTE
+N-learner-careers-communities,learner,Communities,available,href,/learn/careers?tab=communities,/learn/careers,,ROUTE
+N-learner-exams-registration,learner,National Exam Registration,available,href,/learn/exams,/learn/exams,,ROUTE
+N-learner-exams-registration,learner,National Exam Registration,available,owns,/learn/exams/apply,/learn/exams/apply,,ROUTE
+N-learner-exams-registration,learner,National Exam Registration,available,owns,/learn/exams/visit,/learn/exams/visit,,ROUTE
+N-learner-exams-registration,learner,National Exam Registration,available,owns,/learn/exams/pass,/learn/exams/pass,,ROUTE
+N-learner-exams-registration,learner,National Exam Registration,available,owns,/learn/exams/confirmed,/learn/exams/confirmed,,ROUTE
+N-learner-discover-schools,learner,Discover Schools,available,href,/learn/exams/centres,/learn/exams/centres,,ROUTE
+N-learner-discover-schools,learner,Discover Schools,available,owns,/learn/exams/directory,/learn/exams/directory,,ROUTE
+N-learner-discover-schools,learner,Discover Schools,available,owns,/learn/exams/compare,/learn/exams/compare,,ROUTE
+N-learner-discover-schools,learner,Discover Schools,available,owns,/learn/exams/schools,,/learn/exams/schools/:slug,ROUTE
+N-learner-my-applications,learner,My Applications,available,href,/learn/applications,/learn/applications,,ROUTE
+N-learner-explore,learner,Explore,available,href,/learn/explore,/learn/explore,,ROUTE
+N-learner-shorts,learner,Shorts,available,href,/learn/shorts,/learn/shorts,,ROUTE
+N-learner-exam,learner,Exam Practice,available,href,/learn/paper,/learn/paper,,ROUTE
+N-learner-past-papers,learner,Past Papers,available,href,/learn/past-papers,/learn/past-papers,,ROUTE
+N-learner-passport,learner,Achievements,available,href,/learn/passport,/learn/passport,,ROUTE
+N-learner-squad,learner,Study Squads,available,href,/learn/squads,/learn/squads,,ROUTE
+N-learner-projects,learner,Projects,available,href,/learn/projects,/learn/projects,,ROUTE
+N-learner-account,learner,My Account,available,href,/learn/account,/learn/account,,ROUTE
+N-learner-billing,learner,Billing,available,href,/learn/billing,/learn/billing,,ROUTE
+N-learner-fees,learner,Fees,available,href,/fees,/fees,,ROUTE
+N-learner-curriculum,learner,Curriculum,available,href,/curriculum,/curriculum,,ROUTE
+N-teacher-home,teacher,Home,available,href,/,/,,ROUTE
+N-teacher-lessons,teacher,Classes,available,href,/teach/class-spaces,/teach/class-spaces,,ROUTE
+N-teacher-lessons,teacher,Classes,available,href,/teach/class-spaces,/teach/class-spaces,,ROUTE
+N-teacher-lessons,teacher,Classes,available,owns,/learn/live,/learn/live,,ROUTE
+N-teacher-lessons,teacher,Classes,available,owns,/learn/lessons,/learn/lessons,,ROUTE
+N-teacher-grading,teacher,Assignments,available,href,/teach/assignments,/teach/assignments,,ROUTE
+N-teacher-grading,teacher,Assignments,available,href,/teach/assignments,/teach/assignments,,ROUTE
+N-teacher-grading,teacher,Assignments,available,owns,/teach/assignments/new,/teach/assignments/new,,ROUTE
+N-teacher-grading,teacher,Assignments,available,owns,/teach/grading,/teach/grading,/teach/grading/:assignmentId,ROUTE
+N-teacher-grading,teacher,Assignments,available,owns,/new-assignment,/new-assignment,,ROUTE
+N-teacher-messages,teacher,Messages,available,href,/messages,/messages,,ROUTE
+N-teacher-library,teacher,Library,available,href,/teach/library,/teach/library,,ROUTE
+N-teacher-library,teacher,Library,available,href,/teach/library,/teach/library,,ROUTE
+N-teacher-library,teacher,Library,available,owns,/learn/library,/learn/library,/learn/library/:id; /learn/library/read,ROUTE
+N-teacher-library,teacher,Library,available,owns,/learn/past-papers,/learn/past-papers,,ROUTE
+N-teacher-calendar,teacher,Schedule,available,href,/teach/calendar,/teach/calendar,,ROUTE
+N-teacher-calendar,teacher,Schedule,available,href,/teach/calendar,/teach/calendar,,ROUTE
+N-teacher-calendar,teacher,Schedule,available,owns,/teach/new-session,/teach/new-session,,ROUTE
+N-teacher-learners-heatmap,teacher,Students,available,href,/teach/learners,/teach/learners,,ROUTE
+N-teacher-learners-heatmap,teacher,Students,available,owns,/learners,/:handle,/learners/:id; /learners/progress/:id,DYNAMIC ROUTE
+N-teacher-curriculum,teacher,Curriculum,available,href,/curriculum,/curriculum,,ROUTE
+N-teacher-storefront,teacher,Storefront,available,href,/teach/storefront,/teach/storefront,,ROUTE
+N-teacher-earnings,teacher,Earnings,available,href,/teach/earnings,/teach/earnings,,ROUTE
+N-teacher-verification,teacher,Verification,available,href,/teach/verification,/teach/verification,,ROUTE
+N-teacher-library-review,teacher,Library review,available,href,/library-review,/library-review,,ROUTE
+N-teacher-teach-live,teacher,Teach live,available,href,/teach-live,/teach-live,,ROUTE
+N-teacher-attendance-register,teacher,Attendance,available,href,/teach/attendance,/teach/attendance,,ROUTE
+N-teacher-course-editor,teacher,Subject builder,available,href,/teach/course-editor,/teach/course-editor,,ROUTE
+N-teacher-host,teacher,Live host,available,href,/teach/host,/teach/host,,ROUTE
+N-teacher-studio,teacher,AI studio,available,href,/teach/studio,/teach/studio,,ROUTE
+N-teacher-shorts-creator,teacher,Shorts creator,available,href,/teach/shorts,/teach/shorts,,ROUTE
+N-teacher-teacher-network,teacher,School Network,available,href,/network/teaching,/network/teaching,,ROUTE
+N-parent-home,parent,Home,available,href,/,/,,ROUTE
+N-parent-children,parent,Children,available,href,/family/settings?tab=children,/family/settings,,ROUTE
+N-parent-family-academics,parent,Academics,available,href,/family/academics,/family/academics,,ROUTE
+N-parent-messages,parent,Messages,available,href,/messages,/messages,,ROUTE
+N-parent-attendance,parent,Calendar,available,href,/family/attendance,/family/attendance,,ROUTE
+N-parent-approvals,parent,Approvals,available,href,/family/approvals,/family/approvals,,ROUTE
+N-parent-fees,parent,Fees,available,href,/fees,/fees,,ROUTE
+N-parent-library,parent,Library,available,href,/learn/library,/learn/library,,ROUTE
+N-parent-library,parent,Library,available,href,/learn/library,/learn/library,,ROUTE
+N-parent-library,parent,Library,available,owns,/learn/past-papers,/learn/past-papers,,ROUTE
+N-parent-library,parent,Library,available,owns,/learn/offline,/learn/offline,,ROUTE
+N-parent-family-settings,parent,Settings,available,href,/family/settings,/family/settings,,ROUTE
+N-parent-independent-home,parent-independent,Home,available,href,/,/,,ROUTE
+N-parent-independent-home-classes,parent-independent,Classes,available,href,/learn/live,/learn/live,,ROUTE
+N-parent-independent-home-assignments,parent-independent,Assignments,available,href,/family/academics?tab=assignments,/family/academics,,ROUTE
+N-parent-independent-home-tests,parent-independent,Tests & Quizzes,available,href,/family/academics?tab=grades,/family/academics,,ROUTE
+N-parent-independent-home-progress,parent-independent,Progress,available,href,/family/academics?tab=skill-tree,/family/academics,,ROUTE
+N-parent-independent-home-results,parent-independent,Results,available,href,/family/academics?tab=report-cards,/family/academics,,ROUTE
+N-parent-independent-home-library,parent-independent,Library,available,href,/learn/library,/learn/library,,ROUTE
+N-parent-independent-home-live-classes,parent-independent,Live Classes,available,href,/learn/live,/learn/live,,ROUTE
+N-parent-independent-home-live-tutoring,parent-independent,Live Tutoring,available,href,/learn/live,/learn/live,,ROUTE
+N-parent-independent-home-teachers,parent-independent,My Teachers,available,href,/messages,/messages,,ROUTE
+N-parent-independent-home-messages,parent-independent,Messages,available,href,/messages,/messages,,ROUTE
+N-parent-independent-home-settings,parent-independent,Settings,available,href,/family/settings,/family/settings,,ROUTE
+N-school-school-dashboard,school,Dashboard,available,href,/,/,,ROUTE
+N-school-school-admissions,school,Admissions,available,href,/admin/admissions,/admin/admissions,,ROUTE
+N-school-school-students-dir,school,Students,unavailable,href,/admin/students,,,NO ROUTE
+N-school-school-teachers-dir,school,Teachers,unavailable,href,/admin/teachers,,,NO ROUTE
+N-school-school-rosters,school,Rosters,available,href,/admin/rosters,/admin/rosters,,ROUTE
+N-school-school-academics,school,Academic Structure,available,href,/admin/academics,/admin/academics,,ROUTE
+N-school-school-classes,school,Classes & Streams,unavailable,href,/admin/classes,,,NO ROUTE
+N-school-school-timetable,school,Timetable,available,href,/admin/timetable,/admin/timetable,,ROUTE
+N-school-school-attendance,school,Attendance,available,href,/admin/attendance,/admin/attendance,,ROUTE
+N-school-school-scan,school,QR Scanner,available,href,/admin/scan,/admin/scan,,ROUTE
+N-school-school-report-cards,school,Report Cards,available,href,/admin/report-cards,/admin/report-cards,,ROUTE
+N-school-school-library,school,Library,available,href,/admin/library,/admin/library,,ROUTE
+N-school-school-curriculum,school,Curriculum,available,href,/curriculum,/curriculum,,ROUTE
+N-school-school-lessons,school,Lessons,available,href,/admin/lessons,/admin/lessons,,ROUTE
+N-school-school-counselling,school,Counselling,available,href,/admin/counselling,/admin/counselling,,ROUTE
+N-school-school-fees,school,Fees & Finance,available,href,/admin/finance/fees,/admin/finance/fees,,ROUTE
+N-school-school-ledger,school,Student Ledger,available,href,/admin/finance/ledger,/admin/finance/ledger,,ROUTE
+N-school-school-accounting-overview,school,Accounting Overview,available,href,/admin/finance/accounting,/admin/finance/accounting,,ROUTE
+N-school-school-chart-of-accounts,school,Chart of Accounts,available,href,/admin/finance/chart-of-accounts,/admin/finance/chart-of-accounts,,ROUTE
+N-school-school-journal-entries,school,Journal Entries,available,href,/admin/finance/journal-entries,/admin/finance/journal-entries,,ROUTE
+N-school-school-accounts-receivable,school,Accounts Receivable,unavailable,href,/admin/finance/receivables,,,NO ROUTE
+N-school-school-expenses,school,Expenses,available,href,/admin/finance/expenses,/admin/finance/expenses,,ROUTE
+N-school-school-vendors,school,Vendors,available,href,/admin/finance/vendors,/admin/finance/vendors,,ROUTE
+N-school-school-payroll,school,Payroll,available,href,/admin/finance/payroll,/admin/finance/payroll,,ROUTE
+N-school-school-profile,school,School Profile,available,href,/admin/school-profile,/admin/school-profile,,ROUTE
+N-school-school-growth,school,School Growth,available,href,/admin/growth,/admin/growth,,ROUTE
+N-school-school-reports,school,School Reports,unavailable,href,/admin/reports,,,NO ROUTE
+N-school-school-network,school,School Network,available,href,/network/school,/network/school,,ROUTE
+N-school-school-messages,school,Messages,available,href,/messages,/messages,,ROUTE
+N-school-school-onboarding,school,Onboarding,available,href,/admin/onboarding,/admin/onboarding,,ROUTE
+N-school-school-subscription,school,Subscription & Billing,available,href,/admin/subscription,/admin/subscription,,ROUTE
+N-school-school-settings,school,Settings,available,href,/admin/settings,/admin/settings,,ROUTE
+N-command-command-home,command,Home,available,href,/,/,,ROUTE
+N-command-executive-overview,command,Executive Overview,available,href,/command/overview,/command/overview,,ROUTE
+N-command-users-management,command,User Management,available,href,/command/growth,/command/growth,,ROUTE
+N-command-users-engagement,command,Engagement,available,href,/command/engagement,/command/engagement,,ROUTE
+N-command-users-retention,command,Retention,available,href,/command/retention,/command/retention,,ROUTE
+N-command-users-regions,command,Regions,available,href,/command/regions,/command/regions,,ROUTE
+N-command-institutions-onboarding,command,Institutional Onboarding,available,href,/command/institutions,/command/institutions,,ROUTE
+N-command-institutions-schools,command,Schools,unavailable,href,/command/schools,,,NO ROUTE
+N-command-learning-live-classes,command,Live Classes,unavailable,href,/command/classes/live,,,NO ROUTE
+N-command-learning-curricula,command,Curricula,available,href,/command/curricula,/command/curricula,,ROUTE
+N-command-learning-curriculum-review,command,Curriculum Review,available,href,/command/alignment,/command/alignment,,ROUTE
+N-command-learning-digital-library,command,Digital Library,available,href,/learn/library,/learn/library,,ROUTE
+N-command-commerce-marketplace,command,Marketplace & GMV,unavailable,href,/command/commerce,,,NO ROUTE
+N-command-finance-overview,command,Finance Overview,unavailable,href,/command/finance,,,NO ROUTE
+N-command-finance-revenue,command,Revenue & Escrow,available,href,/command/finance/revenue,/command/finance/revenue,,ROUTE
+N-command-finance-subscriptions,command,Subscriptions,available,href,/command/finance/subscriptions,/command/finance/subscriptions,,ROUTE
+N-command-finance-transactions,command,Transactions,available,href,/command/finance/transactions,/command/finance/transactions,,ROUTE
+N-command-finance-invoices,command,Invoices,available,href,/command/finance/invoices,/command/finance/invoices,,ROUTE
+N-command-finance-receivables,command,Receivables,available,href,/command/finance/receivables,/command/finance/receivables,,ROUTE
+N-command-finance-settlements,command,Settlements,available,href,/command/finance/settlements,/command/finance/settlements,,ROUTE
+N-command-finance-payouts,command,Payouts,available,href,/command/finance/payouts,/command/finance/payouts,,ROUTE
+N-command-finance-teacher-payables,command,Teacher Payables,available,href,/command/finance/teacher-payables,/command/finance/teacher-payables,,ROUTE
+N-command-finance-expenses,command,Expenses,available,href,/command/finance/expenses,/command/finance/expenses,,ROUTE
+N-command-finance-payroll,command,Payroll,available,href,/command/finance/payroll,/command/finance/payroll,,ROUTE
+N-command-finance-contracts,command,Contracts,available,href,/command/finance/contracts,/command/finance/contracts,,ROUTE
+N-command-finance-general-ledger,command,General Ledger,available,href,/command/finance/accounting,/command/finance/accounting,,ROUTE
+N-command-finance-auto-accountant,command,Auto Accountant,unavailable,href,/command/finance/automation,,,NO ROUTE
+N-command-finance-revenue-recognition,command,Revenue Recognition,available,href,/command/finance/revenue-recognition,/command/finance/revenue-recognition,,ROUTE
+N-command-finance-periods,command,Financial Close & Periods,unavailable,href,/command/finance/periods,,,NO ROUTE
+N-command-finance-tax,command,Tax & Compliance,available,href,/command/finance/tax,/command/finance/tax,,ROUTE
+N-command-finance-treasury,command,Treasury,available,href,/command/finance/treasury,/command/finance/treasury,,ROUTE
+N-command-finance-forecasting,command,Forecasting,available,href,/command/finance/forecast,/command/finance/forecast,,ROUTE
+N-command-finance-reports,command,Financial Reports,available,href,/command/finance/reports,/command/finance/reports,,ROUTE
+N-command-finance-profitability,command,Profitability,available,href,/command/finance/profitability,/command/finance/profitability,,ROUTE
+N-command-finance-integrations,command,Integrations,available,href,/command/finance/integrations,/command/finance/integrations,,ROUTE
+N-command-ops-system,command,System Operations,available,href,/command/ops,/command/ops,,ROUTE
+N-command-ops-livekit,command,LiveKit Health,unavailable,href,/command/ops/livekit,,,NO ROUTE
+N-command-ops-queues,command,Job Queues,unavailable,href,/command/ops/queues,,,NO ROUTE
+N-command-ops-infrastructure,command,Infrastructure,unavailable,href,/command/ops/infrastructure,,,NO ROUTE
+N-command-ops-incidents,command,Alerts & Incidents,unavailable,href,/command/ops/incidents,,,NO ROUTE
+N-command-security-dashboard,command,Security Dashboard,available,href,/command/security,/command/security,,ROUTE
+N-command-security-audit-logs,command,Audit Logs,available,href,/command/security/audit-logs,/command/security/audit-logs,,ROUTE
+N-command-security-data-requests,command,Data Requests,available,href,/command/security/data-requests,/command/security/data-requests,,ROUTE
+N-command-security-support,command,Support Escalations,available,href,/command/security/support,/command/security/support,,ROUTE
+N-command-trust-hub,command,Trust Hub,available,href,/command/trust,/command/trust,,ROUTE
+N-command-trust-verification-queue,command,Verification Queue,available,href,/command/trust-queue,/command/trust-queue,,ROUTE
+N-command-trust-flagged,command,Flagged Content,unavailable,href,/command/trust/flagged,,,NO ROUTE
+N-command-trust-safeguarding,command,Safeguarding Alerts,unavailable,href,/command/trust/safeguarding,,,NO ROUTE
+N-command-trust-appeals,command,Appeals,unavailable,href,/command/trust/appeals,,,NO ROUTE
+N-command-trust-policies,command,Policy Rules,unavailable,href,/command/trust/policies,,,NO ROUTE
+N-command-comms-messages,command,Messages,available,href,/command/communications,/command/communications,,ROUTE
+N-command-comms-announcements,command,Announcements,available,href,/command/communications/announcements,/command/communications/announcements,,ROUTE
+N-command-comms-broadcasts,command,Broadcasts,available,href,/command/communications/broadcasts,/command/communications/broadcasts,,ROUTE
+N-command-comms-templates,command,Templates,unavailable,href,/command/communications/templates,,,NO ROUTE
+N-command-comms-logs,command,Notification Logs,unavailable,href,/command/communications/logs,,,NO ROUTE
+N-command-platform-reports,command,Platform Reports,unavailable,href,/command/reports,,,NO ROUTE
+N-command-platform-settings,command,Platform Settings,unavailable,href,/command/settings,,,NO ROUTE

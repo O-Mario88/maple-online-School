@@ -1,0 +1,8105 @@
+[
+ {
+  "path": "/api/health/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/auth/me/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/assessments/assessment/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/assessments/assessment/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/assessments/submission/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/grading/records/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/classes/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/classes/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/classes/{id}/roster/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/attendance/daily/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/grading/subjects/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/grading/reports/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/grading/constructs/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/grading/reports/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/scheduling/terms/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/scheduling/rooms/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/scheduling/timetable/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/institutions/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/institution-memberships/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/family/links/",
+  "public": false,
+  "area": "family",
+  "owners": [
+   "PARENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "STUDENT",
+   "INDEPENDENT",
+   "TEACHER",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/family/report-cards/{id}.pdf",
+  "public": false,
+  "area": "family",
+  "owners": [
+   "PARENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/study-next/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/ops/risk/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/ops/recommendations/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/inbox/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/inbox/summary/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/career-requests/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/career-requests/all/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/insights/classes/{id}/learners/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/insights/interventions/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/messages/contacts/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/messages/threads/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/messages/threads/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/subscriptions/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/teacher-payouts/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/teacher-payables/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/institutions/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/curricula/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/trust-queue/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/users/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/users/summary/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/users/{id}/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/users/{id}/events/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/engagement/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/retention/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/regions/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/school-approvals/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/trust/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/ops/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/security/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/security/audit/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/security/audit/verify/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/security/support/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/security/requests/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/communications/messages/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/payouts/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/transactions/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/expenses/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/integrations/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/revenue/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/settlements/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/audit/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/earnings/tax-profile/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/command/tax-profiles/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/wht/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/wht/{month}/schedule.csv",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/corporate-tax/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/video-buyouts/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/expenses/{ref}/tax/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/fixed-assets/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/year-end/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/year-end/auditors/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/audit/{fy}/trial-balance/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/audit/{fy}/ledger.csv",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/year-end/pack.zip",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/audit/{fy}/pack.zip",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/tax-obligations/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/tax/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/tax/transactions/{reference}/documents/{kind}/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/tax/documents/{id}/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/compliance-roles/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/public-holidays/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/payroll/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/invoices/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/invoices/{number}/pdf/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/maple-pay/{token}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/maple-pay/{token}/payments/{payment}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/contracts/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/command/contracts/pdf/",
+  "public": false,
+  "area": "command",
+  "owners": [
+   "ADMIN"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/full-tree/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/programmes/{country}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/account/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/national-ids/{country}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "PARENT",
+   "TEACHER",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/schools/{school}/sba-records/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/assessments/knec-export",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 400,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 400,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/schools/{school}/senior-pathways/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/past-papers",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/past-papers/legacy-practice",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/careers/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/counselling/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/counselling/sessions/{id}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/universities/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/plan/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/study-recommendations/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/study-recommendations/{rec}/outcomes/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/study-recommendations/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/parent/children/{id}/study-support/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/discover/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/compare/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/prospectus/{slug}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/lessons/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/lessons/{session}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/recruitment/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/home/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/directory/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/centres/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/documents/{doc}/file/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/appointments/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/appointment-pass/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/timetable/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/confirmation/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/timeline/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/centre/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/applications/{app}/subjects/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/national-exams/guardian-consents/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/exam-centre/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/exam-visits/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/exam-applications/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/exam-applications/{app}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/exam-applications/{app}/documents/{doc}/file/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/exam-applications/{app}/visit/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/exam-applications/{app}/visit/slip/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/course/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/work/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/work/{id}/draft/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/assignments/{ref}/work/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/assignments/{ref}/feedback/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/assignments/{ref}/feedback/pages.pdf",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/assignments/{ref}/uploads/{upload}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/assignments/{ref}/files/{key}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/submissions/{id}/files/{key}",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/subjects/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/subjects/{key}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/subjects/{key}/topics/{topic}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/subjects/{key}/activities/{activity}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/projects/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/progress/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/progress/subjects/{key}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learners/{id}/progress/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learners/{id}/progress/subjects/{key}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/portfolio/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/parent/children/{id}/term-progress/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/parent/children/{id}/monthly-report/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/parent/progress/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/classes/{id}/support/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": [
+   "INSTITUTION"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/classes/{id}/photos/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/schools/{school}/delivery/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/schools/{school}/delivery/classes/{class}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/subjects/{key}/projects/{activity}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/subjects/{key}/exercises/{exercise}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/attempts/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/attempts/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/projects/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/projects/{team}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/{id}/groups/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/exercises/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/activities/exercises/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/video-lessons/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/lesson/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/practice-papers/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "PARENT",
+   "TEACHER",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/learner/practice-papers/{id}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/practice-record/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "PARENT",
+   "TEACHER",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/learner/home/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/home/day-goals/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/home/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/calendar/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/learners/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/navigation/sidebar/{scope}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/workspaces/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/parent/workspaces/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/workspaces/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/assignment-classes/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/learner/class-spaces/{code}/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/class-spaces/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/library/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/library/colleagues/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/grading/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/attendance/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "STUDENT",
+   "INDEPENDENT",
+   "PARENT",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/attendance/{session}/report/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "INSTITUTION"
+  ]
+ },
+ {
+  "path": "/api/v1/academic-context/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 409,
+   "PARENT": 409,
+   "TEACHER": 409,
+   "ACCOUNTANT": 409,
+   "INSTITUTION": 409,
+   "ONBOARDING": 409,
+   "EXAM_OFFICER": 409,
+   "ADMIN": 409
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/setup/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/schools/{school}/offerings/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/schools/{school}/accommodations/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/co-curricular/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/co-curricular/unrecorded/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/co-curricular/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "PARENT",
+   "TEACHER",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/counselling/guide/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/counselling/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/counselling/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/co-curricular/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "STUDENT",
+   "INDEPENDENT",
+   "PARENT",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/co-curricular/{activity}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/schemes/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/schemes/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/lesson-plans/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/coverage/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/coverage/classes/{class}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/coverage/classes/{class}/subjects/{subject}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/content-queue/classes/{class}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/content-tasks/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/book-plans/classes/{class}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/book-plans/classes/{class}/subjects/{subject}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/content-tasks/teachers/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/alignment/levels/{level}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/alignment/{kind}/{ref}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/countries/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/class-levels/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/subjects/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/subjects/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/topics/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/topics/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/curriculum/topic-competencies/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/lessons/lesson/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/lessons/lesson/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/lessons/lesson-note/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/lessons/lesson-recording/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/lessons/lesson-attendance/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/live-sessions/live-session/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/live-sessions/live-session/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/live-sessions/live-session/{id}/host/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/live-sessions/live-session/attendance-summary/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/live-sessions/recordings/{file}",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/live-sessions/session-reminder/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/live-sessions/missed-recovery/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/guardian-consent/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/guardian-consent/{token}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/auth/qr-sessions/{poll}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/roster-imports/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/admissions/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/profile/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/prospectus/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/prospectus/preview/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/onboarding/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/library/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/library/public/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/library/network/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/library/requests/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/report-cards/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/report-cards/marks.csv",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 404,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/report-cards/cards/{student}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 404,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/report-cards/cards/{student}.pdf",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 404,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/verify/report-cards/{id}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/timetable/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/timetable/lessons/{id}/substitutes/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 400,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/subscription/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/subscription/invoices/{number}/pdf/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/settings/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/settings/activity/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/settings/activity.csv",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/settings/people.csv",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/attendance/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/scanner/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/scanner/people/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/badges/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/accounts/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/accounts/{id}/trend/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/entries/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/entries/{id}/files/{file}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/entries/{id}/pdf/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/access/me/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/access/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/authorizations/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/audit/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/settings/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/tax-profile/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/preview/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/employees/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/runs/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/runs/{id}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/runs/{id}/disbursement.csv",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/runs/{id}/paye-return.csv",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/runs/{id}/nssf-schedule.csv",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/runs/{id}/payslips.pdf",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payroll/audit/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/tax/bridge/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/tax/year-pack.zip",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/periods/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/periods/{id}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/bank/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/budget/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/bills/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/suppliers/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/suppliers/{id}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/suppliers/{id}/statement/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/payables/aging/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/expenses/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/expenses/{id}/receipt/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/income/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/reports/{kind}/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/books/overview/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/schools/{school}/growth/",
+  "public": false,
+  "area": "school",
+  "owners": [
+   "INSTITUTION",
+   "ACCOUNTANT",
+   "TEACHER",
+   "EXAM_OFFICER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/{id}/progress/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/{id}/file/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/{id}/notes/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/{id}/bookmarks/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/{id}/related/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/items/{id}/highlights/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/offline/status/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/offline/devices/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/offline/devices/{id}/licenses/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/reviews/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/classes/{class}/reading-list/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/assigned/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/shelf/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/library/continue/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/fee-items/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/invoices/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/invoices/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/payments/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/payments/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/media/{id}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/access/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/installments/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/bursaries/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/students/{id}/statement/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/invoices/{id}/payments/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/invoices/{id}/pdf/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/invoices/{id}/receipts/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/payments/{id}/receipt/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/students/{id}/statement/pdf/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/students/{id}/ledger/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/students/{id}/ledger/export/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/summary/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/brought-forward/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/finance/export.csv",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/schools/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/schools/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/schools/{id}/insights/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/prefs/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/plans/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/saves/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/applications/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/tutoring/tutors/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/tutoring/bookings/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/tutoring/sessions/learners/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/tutoring/sessions/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/wallet/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/study-credits/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/payment-methods/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/purchases/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/bootcamps/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/certificates/{code}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/digests/{token}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/pay-links/{token}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/pay-links/{token}/payments/{payment}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/bootcamps/saved/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/bootcamps/next/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/bootcamps/{slug}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/bootcamps/sessions/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/open-classes/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 400,
+   "INDEPENDENT": 400,
+   "PARENT": 400,
+   "TEACHER": 400,
+   "ACCOUNTANT": 400,
+   "INSTITUTION": 400,
+   "ONBOARDING": 400,
+   "EXAM_OFFICER": 400,
+   "ADMIN": 400
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/catalogue/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/learner/catalogue/",
+  "public": false,
+  "area": "learner",
+  "owners": [
+   "STUDENT",
+   "INDEPENDENT"
+  ],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": [
+   "PARENT",
+   "TEACHER",
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER",
+   "ADMIN"
+  ]
+ },
+ {
+  "path": "/api/v1/storefronts/{handle}/follow/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/storefronts/{handle}/presence/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/storefronts/{handle}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/catalogue/{slug}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/home/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/about/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/teachers/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher-application/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher-application/documents/{id}/file/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher-applications/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher-applications/{user}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/reach/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/help/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/pricing/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/billing/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/schools/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/schools/pricing/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/shorts/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/shorts/{id}/comments/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/shorts/reactions/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/past-papers/{board}/{subject}/{year}/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/site/assets/{key}",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 404,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 404,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/open-classes/public/",
+  "public": true,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/reminders/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/people/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/trending/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/learning/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/feed/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 200,
+   "PARENT": 200,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/posts/{id}/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/posts/{id}/answers/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/posts/{id}/review/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/posts/{id}/comments/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 200,
+   "INDEPENDENT": 404,
+   "PARENT": 404,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 404
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/network/moderation/",
+  "public": false,
+  "area": "other",
+  "owners": [],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 200
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/courses/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/courses/studio/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 200,
+   "INSTITUTION": 200,
+   "ONBOARDING": 200,
+   "EXAM_OFFICER": 200,
+   "ADMIN": 403
+  },
+  "outsideOwner": [
+   "ACCOUNTANT",
+   "INSTITUTION",
+   "ONBOARDING",
+   "EXAM_OFFICER"
+  ]
+ },
+ {
+  "path": "/api/v1/teacher/courses/{id}/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/courses/{id}/files/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/courses/files/{id}/download/",
+  "public": true,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 403,
+   "ACCOUNTANT": 403,
+   "INSTITUTION": 403,
+   "ONBOARDING": 403,
+   "EXAM_OFFICER": 403,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ },
+ {
+  "path": "/api/v1/teacher/courses/lessons/{id}/",
+  "public": false,
+  "area": "teacher",
+  "owners": [
+   "TEACHER"
+  ],
+  "status": {
+   "STUDENT": 403,
+   "INDEPENDENT": 403,
+   "PARENT": 403,
+   "TEACHER": 200,
+   "ACCOUNTANT": 404,
+   "INSTITUTION": 404,
+   "ONBOARDING": 404,
+   "EXAM_OFFICER": 404,
+   "ADMIN": 403
+  },
+  "outsideOwner": []
+ }
+]
