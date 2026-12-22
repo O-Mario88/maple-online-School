@@ -408,6 +408,13 @@ describe('the teacher menu', () => {
     expect(tabBar(navFor('teacher', false)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
     expect(activeKey(sample, '/learners/14')).toBe('learners-heatmap');
   });
+
+  test("lights Students on a learner's own page but not on /learners, which is a public page (audit D-05)", () => {
+    const sample = navFor('teacher', true);
+    expect(activeKey(sample, '/learners/14')).toBe('learners-heatmap');
+    expect(activeKey(sample, '/learners/14/progress')).toBe('learners-heatmap');
+    expect(activeKey(sample, '/learners')).toBeUndefined();
+  });
 });
 
 describe('where the menu goes', () => {

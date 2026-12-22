@@ -39,7 +39,10 @@ export interface NavItem {
   icon: IconName;
   /** A design screen on mock data, hidden from deployment builds. */
   preview?: boolean;
-  /** Other paths that light this item, such as the live hub for Classes. */
+  /**
+   * Other paths that light this item, such as the live hub for Classes. One ending in "/" claims only the pages under
+   * it, for an address that is not a page of its own (/learners/ for a learner's pages; /learners itself is public).
+   */
   also?: readonly string[];
   /** Where the item opens on mock data, when a designed page stands in for the live one. */
   designHref?: string;
@@ -176,7 +179,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     tab(4, { ...messages, short: 'Messages' }),
     { ...item('library', 'Library', '/teach/library', 'library'), also: ['/teach/library', '/learn/library', '/learn/past-papers'] },
     { ...item('calendar', 'Schedule', '/teach/calendar', 'calendar'), also: ['/teach/calendar', '/teach/new-session'] },
-    { ...item('learners-heatmap', 'Students', '/teach/learners', 'people'), also: ['/learners'], needs: 'learners.read' },
+    { ...item('learners-heatmap', 'Students', '/teach/learners', 'people'), also: ['/learners/'], needs: 'learners.read' },
     ...inGroup('More', [
       curriculum,
       { ...item('storefront', 'Storefront', '/teach/storefront', 'person'), personalOnly: true },
@@ -326,6 +329,12 @@ export function fitPhoneTabs<T extends { href: unknown; label: string }>(designe
   return [...body, ...added.slice(0, room - body.length), more];
 }
 
+/** Whether a path is the address or a page under it; an address ending in "/" claims only the pages under it. */
+function isUnder(path: string, href: string): boolean {
+  if (href.endsWith('/')) return path.startsWith(href) && path.length > href.length;
+  return path === href || path.startsWith(`${href}/`);
+}
+
 /**
  * The menu item for the current path: Home only on "/", others by prefix, the first item in menu order that claims
  * it. Order is how a menu names a page's one owner: the learner design files Past Papers under Library's crumbs, so
@@ -333,7 +342,7 @@ export function fitPhoneTabs<T extends { href: unknown; label: string }>(designe
  */
 export function activeKey(items: readonly NavItem[], pathname: string): string | undefined {
   if (pathname === '/') return items.find((i) => i.href === '/')?.key;
-  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const under = (href: string) => isUnder(pathname, href);
   const claims = (i: NavItem) => (i.exact ? pathname === i.href : under(i.href)) || (i.also ?? []).some(under);
   return items.find((i) => i.href !== '/' && claims(i))?.key;
 }
@@ -416,7 +425,7 @@ const PERSONAL_ONLY_HREFS: ReadonlySet<string> = new Set(MENUS.teacher.filter((i
 function teacherNeedsFor(cleanDest: string): TeacherCapability | undefined {
   if (cleanDest === 'analytics') return 'learners.read';
   const match = MENUS.teacher.find((i) =>
-    [i.href, ...(i.also ?? [])].some((h) => cleanDest === h || (h !== '/' && cleanDest.startsWith(`${h}/`))),
+    [i.href, ...(i.also ?? [])].some((h) => h !== '/' && isUnder(cleanDest, h)),
   );
   return match?.needs;
 }
