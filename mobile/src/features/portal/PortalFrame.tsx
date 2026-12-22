@@ -79,7 +79,7 @@ export function SideNav({ heading, items, active }: { heading?: string; items: r
   // Only the pages this account's role may open (a class teacher sees no Finance, say).
   const may = useCanOpen();
   return (
-    <View style={styles.side} accessibilityRole="menu">
+    <View style={styles.side} role="navigation" accessibilityLabel="Main menu">
       {heading ? <Text style={styles.sideHeading}>{heading}</Text> : null}
       {items.filter((n) => may(n.href)).map((n) => {
         const on = n.label === active;

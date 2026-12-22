@@ -800,7 +800,9 @@ function TeacherSpeedGraderBoard({
                     <View style={styles.flexOne}>
                       <Type role="meta">Total Score</Type>
                       <View style={styles.scoreNumberRow}>
-                        <Type role="pageTitle">{totalScore}</Type>
+                        <Type role="pageTitle" heading={false}>
+                          {totalScore}
+                        </Type>
                         <Type role="meta">/ {maxScore}</Type>
                       </View>
                     </View>

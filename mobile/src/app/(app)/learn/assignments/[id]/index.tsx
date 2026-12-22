@@ -2,7 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, ErrorText, Loading } from '@/components/ui';
+import { MAIN_ID } from '@/components/shell/skip-target';
+import { Button, ErrorText, Loading, Type } from '@/components/ui';
 import { Maple, Space } from '@/constants/maple';
 import { useAssignmentWork, useWorkActions } from '@/features/learner/work/work-live';
 import { useSampleWork } from '@/features/learner/work/work-sample';
@@ -16,9 +17,12 @@ function LiveWorkspace({ id }: { id: string }) {
   const actions = useWorkActions(id);
   if (data) return <WorkspacePage key={id} work={data} actions={actions} />;
   return (
-    <View style={styles.state}>
+    <View style={styles.state} role="main" nativeID={MAIN_ID}>
       {error ? (
         <>
+          <Type role="sectionTitle" pageTitle>
+            This assignment can’t be opened
+          </Type>
           <ErrorText message={error.message} />
           <Button label="Try again" busy={isFetching} onPress={() => void refetch()} />
         </>

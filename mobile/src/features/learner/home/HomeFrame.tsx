@@ -59,7 +59,7 @@ export function HomeSidebar({
       <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} />
       </Pressable>
-      <View style={styles.nav}>
+      <View style={styles.nav} role="navigation" accessibilityLabel="Main menu">
         {h.nav.map((n) => {
           const on = n.label === active;
           return (

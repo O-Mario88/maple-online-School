@@ -15,6 +15,7 @@ import { MOCK_DATA } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 
 type Art = MockData['publicPages']['signUpArt'];
 type RegisterBody = components['schemas']['SignUpInput'];
@@ -127,7 +128,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     return (
       <View style={[styles.card, p && styles.cardP, styles.doneCard]}>
         <Icon name="mail" size={40} color={BLUE} />
-        <Text style={[styles.title, p && styles.titleP]}>Check your email</Text>
+        <Text style={[styles.title, p && styles.titleP]} {...PAGE_TITLE}>
+          Check your email
+        </Text>
         <Text style={[styles.sub, p && styles.subP]}>{`We sent an activation link to ${done.email}. Open it to finish, then sign in.`}</Text>
         {done.pendingVerification ? (
           <Text style={[styles.sub, p && styles.subP]}>Your account is pending Maple verification before you can post, create a school or invite members.</Text>
@@ -144,7 +147,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
 
   return (
     <View style={[styles.card, p && styles.cardP]}>
-      <Text style={[styles.title, p && styles.titleP]} accessibilityRole="header">
+      <Text style={[styles.title, p && styles.titleP]} {...PAGE_TITLE}>
         Create Your Account
       </Text>
       <Text style={[styles.sub, p && styles.subP]}>Start your learning journey on Maple today.</Text>

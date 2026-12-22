@@ -41,7 +41,7 @@ export function Sidebar() {
         <ModeButton onDark />
       </View>
 
-      <ScrollView style={styles.navScroll} contentContainerStyle={styles.nav} accessibilityRole="menu">
+      <ScrollView style={styles.navScroll} contentContainerStyle={styles.nav} role="navigation" accessibilityLabel="Main menu">
         {items.map((item) => {
           const selected = item.key === active;
           return (

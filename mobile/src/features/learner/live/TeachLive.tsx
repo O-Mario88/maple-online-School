@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Vi
 
 import { Icon } from '@/components/icon';
 import { useShell } from '@/components/ui';
+import { MAIN_ID } from '@/components/shell/skip-target';
 import { useMe } from '@/lib/auth/auth-context';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
@@ -127,7 +128,7 @@ export function TeachLive() {
   const nothing = !pending && !error && !bookings.isPending && tutoring.requests.length + tutoring.sessions.length + g.live.length + g.upcoming.length + planned.length + replays.length === 0;
 
   return (
-    <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
+    <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]} role="main" nativeID={MAIN_ID}>
       <View style={styles.hero}>
         <Text style={styles.h1} {...PAGE_TITLE}>
           Teach live

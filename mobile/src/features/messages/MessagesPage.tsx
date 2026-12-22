@@ -24,6 +24,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { useMe } from '@/lib/auth/auth-context';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { useMarks } from '@/lib/messages/marks';
 import {
@@ -126,7 +127,9 @@ export function MessagesPage() {
       {/* Compact Header Strip matching /teach/earnings typography */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Text style={[TypeScale.pageTitle, styles.pageTitleBold]}>Messages</Text>
+          <Text style={[TypeScale.pageTitle, styles.pageTitleBold]} {...PAGE_TITLE}>
+            Messages
+          </Text>
           <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
             {totalActive} active {totalActive === 1 ? 'conversation' : 'conversations'}
             {totalUnread > 0 ? ` · ${totalUnread} unread` : ' · All caught up'}

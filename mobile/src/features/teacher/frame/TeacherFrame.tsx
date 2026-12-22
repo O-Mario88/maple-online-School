@@ -164,17 +164,19 @@ export function TeacherTopBar({
   return (
     <View style={styles.bar}>
       <Logo />
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {tabs.map((t) => {
-          const on = t.label === active;
-          return (
-            <Pressable key={t.label} style={[styles.tab, on && styles.tabOn]} onPress={() => go(t.go)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
-              <Icon name={t.icon} size={20} color={on ? BLUE : INK} />
-              <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
-              {on ? <View style={styles.tabLine} /> : null}
-            </Pressable>
-          );
-        })}
+      <View role="navigation" accessibilityLabel="Main menu">
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {tabs.map((t) => {
+            const on = t.label === active;
+            return (
+              <Pressable key={t.label} style={[styles.tab, on && styles.tabOn]} onPress={() => go(t.go)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
+                <Icon name={t.icon} size={20} color={on ? BLUE : INK} />
+                <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
+                {on ? <View style={styles.tabLine} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
       <View style={styles.searchWrap}>
         <View style={styles.search}>
@@ -280,7 +282,7 @@ export function TeacherSideNav({ title, items: all, active, onItem, dense = fals
           {title}
         </Text>
       ) : null}
-      <View style={styles.sideList}>
+      <View style={styles.sideList} role="navigation" accessibilityLabel="Main menu">
         {items.map((n) => {
           const on = n.label === active;
           return (

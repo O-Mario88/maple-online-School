@@ -70,7 +70,7 @@ function ParentSidebar({ p }: { p: ParentHomeData }) {
       <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} />
       </Pressable>
-      <View style={styles.nav}>
+      <View style={styles.nav} role="navigation" accessibilityLabel="Main menu">
         {p.nav.map((n) => {
           const on = n.label === 'Home';
           return (

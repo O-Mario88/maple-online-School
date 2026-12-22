@@ -15,6 +15,8 @@ interface TypeProps {
   style?: StyleProp<Omit<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'color'>>;
   /** The page's h1 whatever its size, for a page whose title is drawn as a display title. */
   pageTitle?: boolean;
+  /** False for text drawn at a heading's size that is not a heading, such as a score: a page has one h1. */
+  heading?: boolean;
   children: ReactNode;
 }
 
@@ -22,11 +24,11 @@ interface TypeProps {
  * Maple's text. New screens write `<Type role="body">` instead of a font size, so type stays on one
  * scale. A page title is the page's h1; section and card titles are headings.
  */
-export function Type({ role, tone = 'default', lines, style, pageTitle = false, children }: TypeProps) {
+export function Type({ role, tone = 'default', lines, style, pageTitle = false, heading: isHeading = true, children }: TypeProps) {
   const { style: roleStyle, heading: own } = typeRole(role, tone);
   // Sizes follow the screen: a little smaller on a small phone, larger on a big one (lib/design-system/fluid-type).
   const base = fluidStyle(roleStyle, useFluidScale());
-  const heading = pageTitle ? 1 : own;
+  const heading = pageTitle ? 1 : isHeading ? own : null;
   const a11y = heading === 1 ? PAGE_TITLE : heading === 2 ? { accessibilityRole: 'header' as const } : null;
   return (
     <Text style={[base, style]} numberOfLines={lines} {...a11y}>

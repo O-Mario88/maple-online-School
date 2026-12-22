@@ -40,13 +40,18 @@ function focusedStop(page: Page): Promise<Stop | null> {
 
 /** Controls, landmarks (1.3.1, 2.4.1), a skip link (2.4.1) and h1s on the page. */
 function structure(page: Page): Promise<{ controls: number; main: number; nav: number; skipLink: boolean; h1: number }> {
-  return page.evaluate(() => ({
-    controls: document.querySelectorAll('a[href], button, [role=button], [role=link], input, select, textarea').length,
-    main: document.querySelectorAll('main, [role=main]').length,
-    nav: document.querySelectorAll('nav, [role=navigation]').length,
-    skipLink: [...document.querySelectorAll('a')].some((a) => /skip to/i.test(a.textContent ?? '')),
-    h1: document.querySelectorAll('h1, [role=heading][aria-level="1"]').length,
-  }));
+  return page.evaluate(() => {
+    // The page the visitor came from can stay in the document under display: none. Assistive technology
+    // never reaches it, so only rendered elements count.
+    const count = (selector: string) => [...document.querySelectorAll(selector)].filter((el) => el.checkVisibility()).length;
+    return {
+      controls: count('a[href], button, [role=button], [role=link], input, select, textarea'),
+      main: count('main, [role=main]'),
+      nav: count('nav, [role=navigation]'),
+      skipLink: [...document.querySelectorAll('a, [role=link]')].some((a) => /skip to/i.test(a.textContent ?? '')),
+      h1: count('h1, [role=heading][aria-level="1"]'),
+    };
+  });
 }
 
 test('audit: keyboard, focus and titles on served pages (desktop)', async ({ browser }) => {

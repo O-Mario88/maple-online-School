@@ -12,6 +12,7 @@ import { MOCK_DATA, mockApi } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 
 type Art = MockData['publicPages']['signInArt'];
 type Method = 'whatsapp' | 'email' | 'phonePin' | 'google' | 'apple' | 'passkey';
@@ -137,7 +138,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         </Pressable>
       </View>
 
-      <Text style={[styles.title, p && styles.titleP]} accessibilityRole="header">
+      <Text style={[styles.title, p && styles.titleP]} {...PAGE_TITLE}>
         Let’s get you in
       </Text>
       <Text style={[styles.sub, p && styles.subP]}>

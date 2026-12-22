@@ -223,11 +223,14 @@ export default function MoreScreen() {
   const rest = all.filter((i) => !tabs.includes(i));
   return (
     <Screen title="More" subtitle={`Everything in ${PORTAL_LABELS[portal]}`}>
-      <Card>
-        {rest.map((i) => (
-          <Row key={i.key} icon={i.icon} title={i.label} onPress={() => router.navigate(i.href as Href)} />
-        ))}
-      </Card>
+      {/* The rest of the portal's menu, so it is the page's navigation landmark (audit D-41). */}
+      <View role="navigation" accessibilityLabel="More">
+        <Card>
+          {rest.map((i) => (
+            <Row key={i.key} icon={i.icon} title={i.label} onPress={() => router.navigate(i.href as Href)} />
+          ))}
+        </Card>
+      </View>
       {DESIGN_DATA ? null : <SignInAComputer />}
     </Screen>
   );

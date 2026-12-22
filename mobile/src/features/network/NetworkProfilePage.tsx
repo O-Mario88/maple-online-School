@@ -10,6 +10,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
@@ -87,7 +88,7 @@ function Header({ sp, x, phone }: { sp: SchoolProfile; x: P; phone: boolean }) {
         <Image decorative source={sp.crest} style={s.crest} contentFit="contain" />
         <View style={s.flex}>
           <View style={s.nameRow}>
-            <Text style={s.name} accessibilityRole="header">
+            <Text style={s.name} {...PAGE_TITLE}>
               {sp.name}
             </Text>
             {sp.verified ? (

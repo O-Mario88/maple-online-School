@@ -19,13 +19,15 @@ export function FloatingTabBar({ canvas, navy = false, children }: { canvas: str
   const insets = useSafeAreaInsets();
   if (navy) {
     return (
-      <View style={[styles.navy, { paddingBottom: insets.bottom }]} accessibilityRole="tablist">
-        {children}
+      <View role="navigation" accessibilityLabel="Main menu">
+        <View style={[styles.navy, { paddingBottom: insets.bottom }]} accessibilityRole="tablist">
+          {children}
+        </View>
       </View>
     );
   }
   return (
-    <View style={[styles.dock, { backgroundColor: canvas, paddingBottom: Math.max(insets.bottom, EDGE) }]}>
+    <View style={[styles.dock, { backgroundColor: canvas, paddingBottom: Math.max(insets.bottom, EDGE) }]} role="navigation" accessibilityLabel="Main menu">
       <View style={styles.bar} accessibilityRole="tablist">
         {children}
       </View>

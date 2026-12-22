@@ -302,7 +302,7 @@ export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: 
   };
   return (
     <>
-      <ScrollView contentContainerStyle={s.nav} accessibilityRole="menu">
+      <ScrollView contentContainerStyle={s.nav} role="navigation" accessibilityLabel="Main menu">
         {main.map((i) => (
           <View key={i.key}>
             <Item item={i} active={i.key === active} rail={rail} onPress={() => go(i.href)} />
@@ -365,7 +365,7 @@ function TopTabs({ portal }: { portal: Portal }) {
   const [open, setOpen] = useState(false);
   const moreOn = more.some((i) => i.key === active);
   return (
-    <View style={s.topTabs}>
+    <View style={s.topTabs} role="navigation" accessibilityLabel="Main menu">
       {/* The tablist holds only the page tabs; More opens a menu, so it sits beside the list, not in it. */}
       <View style={s.topTabList} accessibilityRole="tablist">
         {tabs.map((i) => {

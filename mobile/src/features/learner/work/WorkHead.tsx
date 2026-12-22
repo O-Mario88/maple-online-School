@@ -1,4 +1,5 @@
 /** The top of the workspace: where it is, what it is, when it is due, how far along the learner is, and its tabs. */
+import Head from 'expo-router/head';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -49,6 +50,9 @@ export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab;
   const { work } = s;
   return (
     <View style={styles.head}>
+      <Head>
+        <title>{`${work.title} · Maple`}</title>
+      </Head>
       <Crumbs items={[{ label: 'Assignments', href: '/learn/assignments' }, { label: work.subject }]} />
       <Text style={[styles.title, phone && styles.titlePhone]} {...PAGE_TITLE}>
         {work.title}

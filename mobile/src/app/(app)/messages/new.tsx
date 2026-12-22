@@ -67,7 +67,9 @@ export default function NewConversationScreen() {
     <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Type role="sectionTitle">New Conversation</Type>
+          <Type role="sectionTitle" pageTitle>
+            New Conversation
+          </Type>
           <Type role="meta">
             {isParent
               ? 'Write to one of your child’s teachers or the school’s leaders.'

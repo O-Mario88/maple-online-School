@@ -35,7 +35,7 @@ function Language({ small = false }: { small?: boolean }) {
 /** Desktop: the white bar with the logo, language and Help, or `trailing` in Help's place (sizes are the references' pixels). */
 export function AuthTopBar({ width, trailing }: { width: number; trailing?: ReactNode }) {
   return (
-    <View style={[styles.bar, { width }]}>
+    <View style={[styles.bar, { width }]} role="navigation" accessibilityLabel="Site">
       <Logo />
       <View style={styles.actions}>
         <Language />
@@ -54,7 +54,7 @@ export function AuthTopBar({ width, trailing }: { width: number; trailing?: Reac
 /** Phones: the logo and the language picker. */
 export function AuthPhoneTop() {
   return (
-    <View style={styles.phoneTop}>
+    <View style={styles.phoneTop} role="navigation" accessibilityLabel="Site">
       <Logo small />
       <Language small />
     </View>

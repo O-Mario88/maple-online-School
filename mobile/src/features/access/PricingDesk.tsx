@@ -4,6 +4,7 @@ import { type Href, router, usePathname } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { MAIN_ID } from '@/components/shell/skip-target';
 import { RefScale } from '@/features/public/home/RefScale';
 import { openMenuPage } from '@/lib/menu-nav';
 
@@ -59,7 +60,7 @@ function TopBar({ p }: { p: Pricing }) {
 function SideMenu({ p }: { p: Pricing }) {
   const path = usePathname();
   return (
-    <View style={s.side}>
+    <View style={s.side} role="navigation" accessibilityLabel="Main menu">
       {p.nav.map((i) => {
         const on = i.href === path;
         return (
@@ -206,8 +207,11 @@ export function PricingDesk() {
         <View style={s.canvas}>
           <TopBar p={p} />
           <SideMenu p={p} />
-          <Hero p={p} />
-          <Plans p={p} />
+          {/* The page's main region (audit D-41): over the whole canvas, as the reference places its parts, letting presses through. */}
+          <View role="main" nativeID={MAIN_ID} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <Hero p={p} />
+            <Plans p={p} />
+          </View>
           <Footer p={p} />
         </View>
       </RefScale>

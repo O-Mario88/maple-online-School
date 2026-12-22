@@ -4,12 +4,14 @@
  * Answer insights, how many answers mention each of the teacher's key concepts.
  */
 import { LinearGradient } from 'expo-linear-gradient';
+import Head from 'expo-router/head';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Tap } from '@/components/ui';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { dueLine } from '@/lib/network/learner-home';
 import { percentAnswered, type QuestionReview, type ReviewProgress } from '@/lib/network/review';
 
@@ -82,7 +84,12 @@ export function Banner({ q, phone, onEdit, onMenu }: BannerProps) {
           <Icon name="more" size={20} color={Qa.ink} />
         </Tap>
       </View>
-      <Text style={[s.title, phone && s.titlePhone]}>{q.title}</Text>
+      <Head>
+        <title>{`${q.title} · Maple`}</title>
+      </Head>
+      <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+        {q.title}
+      </Text>
       {q.prompt ? <Text style={[s.prompt, phone && s.promptPhone]}>{phone ? q.prompt.replace(/^Write a short explanation/, 'Explain') : q.prompt}</Text> : null}
       <View style={[s.meta, phone && s.metaPhone]}>
         <Icon name="clock" size={phone ? 16 : 17} color={Qa.body} />

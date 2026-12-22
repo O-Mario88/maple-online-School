@@ -151,7 +151,7 @@ export function NetworkFrame({ person, account, sections, active, search, roles,
   const open = (item: NavItem) => (onNav ? onNav(item) : router.push(item.href as Href));
   return (
     <View style={s.root}>
-      <PageScroll style={s.rail} contentContainerStyle={s.railInner}>
+      <PageScroll style={s.rail} contentContainerStyle={s.railInner} landmark={false}>
         <Brand />
         <RoleSwitch person={person} roles={roles} />
         {sections.map((sec, i) => {

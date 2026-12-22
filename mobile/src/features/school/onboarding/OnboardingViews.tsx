@@ -8,6 +8,7 @@ import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { SchoolAdmin } from '@/mock/portal';
 
 import { firstOpen } from './onboarding-data';
@@ -92,7 +93,7 @@ function BackTitle({ title, onBack, size }: { title: string; onBack: () => void;
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}>
         <Icon name="arrowLeft" size={size * 0.8} color={NAVY} />
       </Pressable>
-      <Text style={[styles.title, { fontSize: size }]} accessibilityRole="header">
+      <Text style={[styles.title, { fontSize: size }]} {...PAGE_TITLE}>
         {title}
       </Text>
     </View>

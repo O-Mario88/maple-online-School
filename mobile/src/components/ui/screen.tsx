@@ -3,6 +3,7 @@
  * header (back link, eyebrow, title, subtitle and actions).
  */
 import { router } from 'expo-router';
+import Head from 'expo-router/head';
 import { type ReactNode, useContext } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
@@ -126,9 +127,15 @@ export function PageHeader({ title, subtitle, eyebrow, back, actions }: PageHead
         <View style={wide ? styles.titleBlock : styles.titleBlockStack}>
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
           {title ? (
-            <Text style={styles.title} {...PAGE_TITLE}>
-              {title}
-            </Text>
+            <>
+              {/* The page's heading names its browser tab too (audit D-40). */}
+              <Head>
+                <title>{`${title} · Maple`}</title>
+              </Head>
+              <Text style={styles.title} {...PAGE_TITLE}>
+                {title}
+              </Text>
+            </>
           ) : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>

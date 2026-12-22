@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { MAIN_ID } from '@/components/shell/skip-target';
 import { Button, EmptyState, useShell } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
 import { ConversationPane } from '@/features/messages/ConversationPane';
@@ -21,7 +22,7 @@ export default function ConversationScreen() {
     <SafeAreaView
       style={styles.safe}
       edges={inShell ? (wide ? ['top', 'right'] : ['top', 'left', 'right']) : ['top', 'left', 'right', 'bottom']}>
-      <View style={[styles.wrap, wide && styles.wrapWide]}>
+      <View style={[styles.wrap, wide && styles.wrapWide]} role="main" nativeID={MAIN_ID}>
         <View style={[styles.card, wide && styles.cardWide]}>
           {valid ? (
             <ConversationPane threadId={threadId} meId={me.data?.id} meName={me.data?.full_name ?? ''} onBack={back} />

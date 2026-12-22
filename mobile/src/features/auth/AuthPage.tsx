@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { MAIN_ID } from '@/components/shell/skip-target';
 import { LightOnly } from '@/hooks/use-theme';
 
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar } from './AuthChrome';
@@ -27,7 +28,7 @@ export function AuthPage({ title, sub, children }: { title: string; sub?: string
           <AuthPhoneTop />
         )}
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={[styles.scroll, wide && styles.scrollWide]} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={[styles.scroll, wide && styles.scrollWide]} keyboardShouldPersistTaps="handled" role="main" nativeID={MAIN_ID}>
             <View style={[styles.card, !wide && styles.cardPhone]}>
               <Text style={styles.title} {...PAGE_TITLE}>
                 {title}
