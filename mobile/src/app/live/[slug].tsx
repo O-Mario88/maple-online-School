@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Loading } from '@/components/ui';

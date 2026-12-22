@@ -1,7 +1,8 @@
 import { Image } from '@/components/picture';
 import { type Href, router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';

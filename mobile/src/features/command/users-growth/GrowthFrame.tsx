@@ -4,7 +4,8 @@
  */
 import { type Href, router } from 'expo-router';
 import { type ComponentRef, type ReactNode, type RefObject, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NavDrawer } from '@/components/shell/LearnerChrome';

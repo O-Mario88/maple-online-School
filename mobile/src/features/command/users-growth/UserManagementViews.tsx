@@ -1,6 +1,7 @@
 /** Maple Command › Users & Growth › User Management, on Edwin's three references of 21 Dec 2026. */
 import { type ComponentRef, useRef, useState } from 'react';
-import { type ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type ScrollView, StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Button, ErrorText } from '@/components/ui';
 import { Space } from '@/constants/maple';

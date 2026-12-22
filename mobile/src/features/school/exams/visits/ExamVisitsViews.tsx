@@ -3,7 +3,8 @@
  * the candidate being checked in with their originals, identity and signature, and the board's evidence of registration.
  */
 import { useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Button } from '@/components/ui';
 import { Space } from '@/constants/maple';

@@ -1,7 +1,8 @@
 /** The learner's Assignments page, from Edwin's reference (21 Dec 2026): what to do next, the list, projects and subjects. */
 import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import type { Picture } from '@/components/picture';

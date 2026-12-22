@@ -22,6 +22,8 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }),
 }));
+// Screens read the window through the app's hydration-safe hook (lib/window-size).
+jest.mock('@/lib/window-size', () => ({ useWindowDimensions: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock('@/lib/mock', () => ({ ...jest.requireActual('@/lib/mock'), MOCK_DATA: false, mockData: () => null, mockApi: () => null }));
 jest.mock('./shorts-api', () => ({ useSiteShorts: () => mockShorts }));
 jest.mock('@/lib/auth/auth-context', () => ({

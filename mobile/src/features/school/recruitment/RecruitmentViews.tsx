@@ -3,7 +3,8 @@
  * the school, apply, are offered a place and join it, and the ones to invite, decide or confirm now.
  */
 import { type ReactNode, useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Space } from '@/constants/maple';
 import { ExamFrame } from '@/features/school/exams/ExamFrame';

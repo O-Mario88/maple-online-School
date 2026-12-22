@@ -1,7 +1,8 @@
 /** A marked assignment, from Edwin's reference: the mark and why, the marked pages, the teacher's words, and what next. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';

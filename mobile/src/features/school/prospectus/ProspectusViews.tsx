@@ -4,7 +4,8 @@
  * on the profile. The real page passes its actions (LiveProspectusEditor).
  */
 import { type ReactNode, useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui';

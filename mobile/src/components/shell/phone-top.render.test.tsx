@@ -21,6 +21,8 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }),
 }));
+// Screens read the window through the app's hydration-safe hook (lib/window-size).
+jest.mock('@/lib/window-size', () => ({ useWindowDimensions: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }) }));
 jest.mock('@/lib/messages/unread', () => ({ useUnreadMessages: () => mockMessages }));
 jest.mock('@/lib/inbox/queries', () => ({ useUnreadCount: () => ({ data: mockNotifications }) }));
 jest.mock('@/lib/auth/auth-context', () => ({ ...jest.requireActual('@/lib/auth/auth-context'), useMe: () => ({ data: { full_name: 'Amina Akello' } }) }));

@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { SchoolHall } from '@/components/art/SchoolHall';
 import { MapleLogo } from '@/components/brand/MapleLogo';

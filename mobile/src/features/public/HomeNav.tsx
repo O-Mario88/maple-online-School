@@ -1,6 +1,7 @@
 import { type Href, router } from 'expo-router';
 import { lazy, Suspense, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Icon } from '@/components/icon';

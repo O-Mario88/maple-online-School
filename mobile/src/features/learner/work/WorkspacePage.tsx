@@ -1,7 +1,8 @@
 /** The Assignment Workspace, from Edwin's reference: the brief, the learner's work and what is left to do, side by side. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';

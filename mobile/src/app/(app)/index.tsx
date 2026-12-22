@@ -16,7 +16,8 @@ import {
 import { LiveDashboard, SampleDashboard } from '@/features/learner/home/LearnerHome';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
 import { LiveSchoolHomeAudit, LiveSchoolHomeClassMastery, LiveSchoolHomeStats } from '@/features/school/live/LiveSchoolHome';
 import { SchoolCurriculumCard } from '@/features/school/live/SchoolCurriculumCard';

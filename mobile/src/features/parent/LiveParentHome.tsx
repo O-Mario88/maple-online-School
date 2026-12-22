@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, EmptyState, ErrorText, Loading, useShell } from '@/components/ui';

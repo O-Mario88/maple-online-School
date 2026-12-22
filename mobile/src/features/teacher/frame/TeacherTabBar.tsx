@@ -1,6 +1,7 @@
 import { type Href, usePathname } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';

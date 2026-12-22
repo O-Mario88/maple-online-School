@@ -6,7 +6,8 @@
  * Manage choose colleagues; the ••• button favourites, trashes or restores the file.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';

@@ -4,7 +4,8 @@
  * reads it from the API (dashboardFromApi) and saves the term target the learner sets.
  */
 import { type ReactNode, useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Image } from '@/components/picture';

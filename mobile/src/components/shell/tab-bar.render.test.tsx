@@ -17,6 +17,8 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
 }));
+// Screens read the window through the app's hydration-safe hook (lib/window-size).
+jest.mock('@/lib/window-size', () => ({ useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }) }));
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), usePathname: () => '/home' }));
 jest.mock('@/lib/portal-context', () => ({ usePortal: () => ({ portal: 'learner' }) }));
 jest.mock('@/lib/menu-nav', () => ({ openMenuPage: (...a: unknown[]) => mockOpen(...a) }));

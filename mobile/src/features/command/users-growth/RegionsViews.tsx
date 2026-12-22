@@ -1,6 +1,7 @@
 /** Maple Command › Users & Growth › Regions, on Edwin's three references of 21 Dec 2026. */
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Button, ErrorText } from '@/components/ui';
 import { Maple, Space } from '@/constants/maple';

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { useCurrentChild } from '@/features/portal/PortalFrame';

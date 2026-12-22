@@ -5,7 +5,8 @@
  * (LiveProfile).
  */
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';

@@ -1,5 +1,6 @@
 /** National Results on a school's profile (mockup 04): each year's grades as bars, then the same figures in a table. */
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Categorical, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';

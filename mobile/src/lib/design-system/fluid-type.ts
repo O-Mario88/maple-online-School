@@ -1,4 +1,4 @@
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Breakpoints } from '@/constants/theme';
 

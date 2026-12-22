@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';

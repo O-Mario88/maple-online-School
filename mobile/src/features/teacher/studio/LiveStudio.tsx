@@ -5,7 +5,8 @@
  * come from the design module; every figure and word about the draft comes from the API.
  */
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { useShell } from '@/components/ui';

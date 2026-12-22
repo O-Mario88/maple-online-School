@@ -4,7 +4,8 @@
  * narrow to read, each fact lists the schools under it. The design build draws the sample; the real page passes its
  * actions (LiveCompare).
  */
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';

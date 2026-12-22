@@ -1,6 +1,7 @@
 import Head from 'expo-router/head';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SignedInPhoneTop } from '@/components/shell/PhoneTop';

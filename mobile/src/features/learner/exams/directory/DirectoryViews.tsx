@@ -3,7 +3,8 @@
  * every country Maple registers candidates in, each with its board's centre number, the school that registers and where
  * candidates sit. The design build draws the sample; the real page passes its actions (LiveDirectory).
  */
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';

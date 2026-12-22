@@ -7,7 +7,8 @@
  */
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, type RefObject, useMemo, useRef } from 'react';
-import { type ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PageScroll } from '@/components/shell/PageScroll';

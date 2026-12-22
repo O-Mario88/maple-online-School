@@ -1,7 +1,8 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { useMemo, useSyncExternalStore } from 'react';
-import { Pressable, type StyleProp, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
