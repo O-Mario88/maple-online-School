@@ -44,8 +44,10 @@ type Role = 'STUDENT' | 'LEARNER_P7' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'O
  * A time alone ("T09:00") is that time today, for a page whose sample records the seeder moves to this week.
  * `sampleClock` fixes the design build's clock the same way, for a sample dated by the calendar (a booking on a set
  * day) that the seeder moves to near today: both pages are then drawn at the same distance from it.
+ * `liveWork` is the title of the seeded work a learner's assignment page shows: the database numbers it, so the real
+ * page opens it by the id the learner's work list gives it, in place of the sample's number in `url` (audit D-37).
  */
-type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string; sampleClock?: string };
+type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string; sampleClock?: string; liveWork?: string };
 
 const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
 const LIMITS: Record<string, number> = JSON.parse(readFileSync(path.join(__dirname, 'design-parity-limits.json'), 'utf8'));
@@ -116,6 +118,24 @@ async function refreshToken(role: Role): Promise<string> {
     if (!res.ok) throw new Error(`The design API refused ${role}'s sign-in (${res.status}). Is it running on ${API}?`);
     return ((await res.json()) as { refresh: string }).refresh;
   }
+}
+
+/** The real address of a page whose seeded work is numbered by the database: the sample's number swapped for its id. */
+async function liveAddress(p: DesignPage, refresh: string): Promise<string> {
+  if (!p.liveWork) return p.live ?? p.url;
+  const token = await fetch(`${API}/api/v1/auth/token/refresh/`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refresh }),
+  });
+  if (!token.ok) throw new Error(`The design API refused to refresh the sign-in (${token.status}).`);
+  const { access } = (await token.json()) as { access: string };
+  const res = await fetch(`${API}/api/v1/learner/work/`, { headers: { authorization: `Bearer ${access}` } });
+  if (!res.ok) throw new Error(`The learner's work list answered ${res.status}.`);
+  const { results } = (await res.json()) as { results: { id: number; title: string }[] };
+  const work = results.find((w) => w.title === p.liveWork);
+  if (!work) throw new Error(`The seeded work "${p.liveWork}" is not in the learner's list: reseed the design database.`);
+  return p.url.replace(/\/\d+(?=\/|$)/, `/${work.id}`);
 }
 
 async function settle(page: Page): Promise<void> {
@@ -223,7 +243,7 @@ for (const size of SIZES)
           if (design !== sample) await design.context().close();
           // A page at the sample's moment gets a tab of its own, so the fixed clock stays off the other pages.
           const tab = p.clock ? await clockedTab(p.clock) : live;
-          await tab.goto(`${LIVE}${p.live ?? p.url}`);
+          await tab.goto(`${LIVE}${p.liveWork ? await liveAddress(p, await refreshToken(role)) : (p.live ?? p.url)}`);
           if (MEASURE_ONLY) {
             // An audit run measures every page: a real page that never fills is recorded as -1, not stopped on.
             const filled = await settle(tab).then(() => true, () => false);

@@ -331,17 +331,20 @@
  {
   "route": "/learn/assignments/[id]",
   "url": "/learn/assignments/1",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "liveWork": "Designing a school garden"
  },
  {
   "route": "/learn/assignments/[id]",
   "url": "/learn/assignments/2",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "liveWork": "Designing a school garden"
  },
  {
   "route": "/learn/assignments/[id]/feedback",
   "url": "/learn/assignments/1/feedback",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "liveWork": "Forces in motion"
  },
  {
   "route": "/learn/careers",
