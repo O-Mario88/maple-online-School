@@ -729,6 +729,12 @@ paths:
     post:
       summary: Accept your own pending invitation
       responses: { "200": { description: The membership }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/institution-memberships/{id}/decline/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Decline your own pending invitation
+      description: The membership becomes inactive. Only the invitee may decline, and only while it is pending.
+      responses: { "200": { description: The membership }, "404": { $ref: "#/components/responses/NotFound" } }
   /api/v1/family/links/:
     get:
       summary: Parent-child links you can see
@@ -24709,7 +24715,7 @@ components:
         institution: { type: integer, format: int64 }
         institution_name: { type: string }
         role: { type: string }
-        status: { type: string, enum: [pending, active, suspended] }
+        status: { type: string, enum: [pending, active, suspended, inactive], description: "inactive: the invitee declined, or left the school." }
         joined_at: { type: string, format: date-time }
     Slot:
       type: object

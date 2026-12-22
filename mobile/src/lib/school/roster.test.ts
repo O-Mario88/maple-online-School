@@ -36,6 +36,11 @@ describe('rosterGroups', () => {
     expect(rosterGroups(members, 1, 'AMANI.LEARNER@').learners.map((m) => m.id)).toEqual([3]);
     expect(rosterGroups(members, 1, 'nobody').staff).toEqual([]);
   });
+
+  it('leaves out someone who declined the invitation or left', () => {
+    const g = rosterGroups([member(9, 'Grace Achieng', 'class_teacher', 'inactive')], 1, '');
+    expect([...g.staff, ...g.learners, ...g.parents, ...g.pending]).toEqual([]);
+  });
 });
 
 describe('roleLabel', () => {

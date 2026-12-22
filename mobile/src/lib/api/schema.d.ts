@@ -1811,6 +1811,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/institution-memberships/{id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline your own pending invitation
+         * @description The membership becomes inactive. Only the invitee may decline, and only while it is pending.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The membership */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/family/links/": {
         parameters: {
             query?: never;
@@ -56321,8 +56363,11 @@ export interface components {
             institution: number;
             institution_name: string;
             role: string;
-            /** @enum {string} */
-            status: "pending" | "active" | "suspended";
+            /**
+             * @description inactive: the invitee declined, or left the school.
+             * @enum {string}
+             */
+            status: "pending" | "active" | "suspended" | "inactive";
             /** Format: date-time */
             joined_at: string;
         };

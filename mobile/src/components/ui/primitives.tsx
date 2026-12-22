@@ -174,6 +174,9 @@ interface ButtonProps {
   /** Stretch to the width of its container. */
   block?: boolean;
   accessibilityHint?: string;
+  /** The name a screen reader says when the label alone is ambiguous, such as one Accept per row. It must start with
+   * the label (WCAG 2.5.3). */
+  accessibilityLabel?: string;
 }
 
 export function Button({
@@ -188,6 +191,7 @@ export function Button({
   size,
   block = false,
   accessibilityHint,
+  accessibilityLabel,
 }: ButtonProps) {
   const { styles } = useStyles(makeStyles);
   const { press, running } = usePressOnce(onPress);
@@ -211,7 +215,7 @@ export function Button({
       onPress={press}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: working }}>
       {working ? <ActivityIndicator color={textColor} accessibilityLabel={`${label}, working`} /> : null}

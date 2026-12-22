@@ -152,7 +152,7 @@ func (s *PostgresStore) Invite(ctx context.Context, school int64, emails []strin
 				Kind:  "school_invite",
 				Title: "Invitation from " + name,
 				Body:  name + " invited you to join as " + roles.One(role) + ".",
-				Link:  "/",
+				Link:  "/invitations",
 			}); err != nil {
 				return err
 			}

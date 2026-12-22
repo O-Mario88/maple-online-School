@@ -273,8 +273,8 @@ func TestInvitationSetsAPasswordAndVerifiesTheEmail(t *testing.T) {
 
 	// Someone who already has an account is told to open Maple and accept.
 	inviter.SendInvite(context.Background(), Account{ID: id, Email: email, FullName: "Invited Teacher", Password: "x", IsActive: true}, "Invite School", "a class teacher", false)
-	if msgs := e.mail.to(email); len(msgs) != 2 || strings.Contains(msgs[1].Body, "token=") {
-		t.Errorf("existing accounts get an accept message, not a link: %v", msgs)
+	if msgs := e.mail.to(email); len(msgs) != 2 || strings.Contains(msgs[1].Body, "token=") || !strings.Contains(msgs[1].Body, "https://app.maple.test/invitations") {
+		t.Errorf("existing accounts are sent to their invitations page, with no sign-in link: %v", msgs)
 	}
 }
 

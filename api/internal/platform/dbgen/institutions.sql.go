@@ -14,7 +14,9 @@ import (
 const addMembership = `-- name: AddMembership :one
 INSERT INTO institutions_institutionmembership (user_id, institution_id, role, status, joined_at)
 VALUES ($1, $2, $3, $4, now())
-ON CONFLICT (user_id, institution_id, role) DO UPDATE SET status = institutions_institutionmembership.status
+ON CONFLICT (user_id, institution_id, role) DO UPDATE SET status = CASE
+    WHEN institutions_institutionmembership.status = 'inactive' AND EXCLUDED.status = 'pending' THEN 'pending'
+    ELSE institutions_institutionmembership.status END
 RETURNING id
 `
 

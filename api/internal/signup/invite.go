@@ -35,7 +35,7 @@ func (i Inviter) SendInvite(ctx context.Context, acct Account, school, role stri
 			"If you weren't expecting this, ignore this email.\n", school, role, link)
 	} else {
 		m.Body = fmt.Sprintf("Hi %s,\n\n%s has invited you to join as %s on Maple Online School. "+
-			"Sign in at %s and accept the invitation from your school page.\n\n"+
+			"Sign in and accept or decline it here:\n\n%s/invitations\n\n"+
 			"If you weren't expecting this, ignore this email.\n", acct.FullName, school, role, i.AppURL)
 	}
 	if err := i.Mail.Send(ctx, m); err != nil {

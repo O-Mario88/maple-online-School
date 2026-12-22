@@ -33,7 +33,8 @@ function matches(m: SchoolMember, query: string): boolean {
 /** One school's members, filtered by a search, grouped for the roster page and sorted by name. */
 export function rosterGroups(members: readonly SchoolMember[], school: number, query: string): RosterGroups {
   const shown = members.filter((m) => m.institution === school && matches(m, query)).sort((a, b) => a.full_name.localeCompare(b.full_name));
-  const joined = shown.filter((m) => m.status !== 'pending');
+  // Someone who declined the invitation, or left, is no longer one of the school's people.
+  const joined = shown.filter((m) => m.status !== 'pending' && m.status !== 'inactive');
   return {
     staff: joined.filter((m) => !LEARNER_ROLES.has(m.role) && !PARENT_ROLES.has(m.role)),
     learners: joined.filter((m) => LEARNER_ROLES.has(m.role)),
