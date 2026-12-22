@@ -34,6 +34,10 @@ const AVATAR = 48;
 const MEDIA_H = 300;
 const MEDIA_H_PHONE = 180;
 const FACE = 22;
+/** The narrowest a file card, concept map or picture beside it may be before they stack. */
+const PART_MIN = 220;
+/** The narrowest the author's name and school line may be before the buttons wrap under them. */
+const NAME_MIN = 140;
 
 export const TONES: Record<Tone, { bg: string; fg: string }> = {
   blue: { bg: Maple.blueSoft, fg: Maple.blueText },
@@ -48,7 +52,7 @@ function Author({ p, a }: { p: FeedPost; a: PostActions }) {
   return (
     <View style={s.author}>
       <Image decorative source={author.avatar} style={author.school ? s.crest : s.avatar} contentFit={author.school ? 'contain' : 'cover'} />
-      <View style={s.flex}>
+      <View style={s.authorText}>
         <View style={s.nameRow}>
           <Text style={s.name}>{author.name}</Text>
           {author.verified ? <Icon name="verified" size={16} color={Maple.blue} /> : null}
@@ -243,7 +247,9 @@ export function PostCard({ p, a, phone = false }: { p: FeedPost; a: PostActions;
 const s = StyleSheet.create({
   flex: { flex: 1 },
   card: { backgroundColor: Maple.surface, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, padding: Space.md, gap: Space.sm },
-  author: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  // On a narrow card the Follow and More buttons wrap under the name instead of squeezing it to a sliver (audit D-39).
+  author: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, flexWrap: 'wrap' },
+  authorText: { flex: 1, minWidth: NAME_MIN },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: Radii.pill },
   crest: { width: AVATAR, height: AVATAR, borderRadius: Radii.pill, backgroundColor: Maple.blueSoft },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, flexWrap: 'wrap' },
@@ -263,11 +269,13 @@ const s = StyleSheet.create({
   more: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: Maple.overlay, alignItems: 'center', justifyContent: 'center' },
   moreText: { ...TypeScale.sectionTitle, color: Maple.white },
   single: { width: '100%', borderRadius: Radii.control },
-  pair: { flexDirection: 'row', gap: Space.sm },
+  // Side by side while each part keeps a readable width, one under the other when the card is narrower (audit D-39).
+  pair: { flexDirection: 'row', gap: Space.sm, flexWrap: 'wrap' },
   pairP: { flexDirection: 'column' },
-  pairImage: { flex: 1, minHeight: 160, borderRadius: Radii.control },
+  pairImage: { flex: 1, minWidth: PART_MIN, minHeight: 160, borderRadius: Radii.control },
   resource: {
     flex: 1,
+    minWidth: PART_MIN,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Space.sm,
@@ -280,7 +288,7 @@ const s = StyleSheet.create({
   },
   resourceName: { ...TypeScale.label, color: Maple.navy, fontWeight: '600' },
   download: { width: 36, height: 36, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.blueLine, alignItems: 'center', justifyContent: 'center' },
-  concept: { flex: 1.4, gap: Space.sm, padding: Space.md, borderRadius: Radii.control, backgroundColor: Maple.goldTint, alignItems: 'center', justifyContent: 'center', minHeight: 160 },
+  concept: { flex: 1.4, minWidth: PART_MIN, gap: Space.sm, padding: Space.md, borderRadius: Radii.control, backgroundColor: Maple.goldTint, alignItems: 'center', justifyContent: 'center', minHeight: 160 },
   conceptRow: { flexDirection: 'row', gap: Space.sm, flexWrap: 'wrap', justifyContent: 'center' },
   node: { ...TypeScale.label, paddingHorizontal: Space.sm, paddingVertical: Space.xxs, borderRadius: Radii.pill, overflow: 'hidden' },
   centre: {
@@ -295,7 +303,7 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   question: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
-  responses: { flex: 1, gap: Space.sm, padding: Space.md, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.subtle, justifyContent: 'center' },
+  responses: { flex: 1, minWidth: PART_MIN, gap: Space.sm, padding: Space.md, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.subtle, justifyContent: 'center' },
   responsesHead: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   vacancy: { gap: Space.xxs, padding: Space.md, borderRadius: Radii.control, backgroundColor: Maple.goldTint, borderWidth: 1, borderColor: Maple.goldSoft },
   vacancyTag: { ...TypeScale.meta, color: Maple.warningText, fontWeight: '700' },

@@ -181,7 +181,8 @@ const s = StyleSheet.create({
   top: { height: TOP_BAR, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 22, paddingRight: 20, backgroundColor: Qa.white, borderBottomWidth: 1, borderBottomColor: Qa.line },
   topIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   dot: { position: 'absolute', top: 8, right: 10, width: 7, height: 7, borderRadius: 4, backgroundColor: Qa.red, borderWidth: 1, borderColor: Qa.white },
-  search: { width: 586, height: 38, marginLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 13, paddingRight: 6, borderRadius: 10, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.white },
+  // 586 wide as designed, giving way on a narrower window so the account button stays on screen (audit D-39).
+  search: { width: 586, flexShrink: 1, minWidth: 220, height: 38, marginLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 13, paddingRight: 6, borderRadius: 10, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.white },
   searchInput: { flex: 1, height: 36, color: Qa.ink, fontSize: 14 },
   kbd: { paddingHorizontal: 7, height: 24, borderRadius: 6, backgroundColor: Qa.chip, justifyContent: 'center' },
   kbdText: { color: Qa.body, fontSize: 12, fontWeight: '600' },
