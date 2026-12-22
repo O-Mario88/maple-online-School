@@ -30,10 +30,21 @@ describe('reading typed work (the same cases as api/internal/solutiontext)', () 
     expect(plainRuns(parseRuns('$x = \\frac{−b + 1}{2a}$ is 100 m^{2} of H_{2}O'))).toBe('x = (−b + 1)/2a is 100 m² of H₂O');
   });
 
-  test('long runs of unclosed marks read quickly', () => {
-    const start = Date.now();
-    for (const s of ['{red:', '**', '\\frac{', '[a](']) parseSolution(s.repeat(5000));
-    expect(Date.now() - start).toBeLessThan(5000);
+  // Compares the parse with one eight times as long rather than with a clock, so a busy machine slows both alike
+  // and cannot fail it (audit D-10): reading in one pass takes about 8 times as long, a quadratic reader 64.
+  test('long runs of unclosed marks read in one pass', () => {
+    const marks = ['{red:', '**', '\\frac{', '[a]('];
+    const SHORT = 1250;
+    const LONGER = 8;
+    const fastest = (repeat: number) => {
+      const runs = [0, 1, 2].map(() => {
+        const start = performance.now();
+        for (const s of marks) parseSolution(s.repeat(repeat));
+        return performance.now() - start;
+      });
+      return Math.max(Math.min(...runs), 1);
+    };
+    expect(fastest(SHORT * LONGER) / fastest(SHORT)).toBeLessThan(LONGER * 4);
   });
 });
 
