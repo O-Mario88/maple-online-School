@@ -23,8 +23,12 @@ var levelTitles = map[string]string{
 	ledger.LevelP1:        "P1, overdue or due today",
 }
 
+// taxPageLink is the page in Maple Command where the obligations are filed, which an alert opens.
+const taxPageLink = "/command/finance/tax"
+
 var obligationNames = map[string]string{
 	ledger.ObligationWHT:      "Withholding tax return and payment",
+	ledger.ObligationVAT:      "VAT return and payment",
 	ledger.ObligationCITM6:    "First provisional corporate tax (50%)",
 	ledger.ObligationCITM12:   "Second provisional corporate tax",
 	ledger.ObligationCITFinal: "Final corporate tax return",
@@ -66,7 +70,7 @@ func (h *Handler) RunTaxAlerts(ctx context.Context, now time.Time) (int, error) 
 		for _, a := range alerts {
 			for _, p := range a.Recipients {
 				if _, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link) VALUES ($1, 'tax_alert', $2, $3, $4)`,
-					p.UserID, alertTitle(a), alertBody(a), obligationsPath); err != nil {
+					p.UserID, alertTitle(a), alertBody(a), taxPageLink); err != nil {
 					return fmt.Errorf("put the tax alert in the inbox: %w", err)
 				}
 			}
@@ -81,7 +85,7 @@ func (h *Handler) RunTaxAlerts(ctx context.Context, now time.Time) (int, error) 
 			if h.mail == nil || p.Email == "" {
 				continue
 			}
-			msg := signup.Message{To: p.Email, Subject: "Maple tax alert. " + alertTitle(a), Body: alertBody(a) + "\n\n" + h.appURL + obligationsPath}
+			msg := signup.Message{To: p.Email, Subject: "Maple tax alert. " + alertTitle(a), Body: alertBody(a) + "\n\n" + h.appURL + taxPageLink}
 			if err := h.mail.Send(ctx, msg); err != nil {
 				slog.Error("books: tax alert email", "obligation", a.ObligationID, "to", p.UserID, "err", err)
 			}

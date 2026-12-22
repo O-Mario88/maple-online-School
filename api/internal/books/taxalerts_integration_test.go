@@ -95,6 +95,16 @@ func TestTaxAlertsEscalateDailyUntilTheObligationIsClosed(t *testing.T) {
 	if mailed == 0 {
 		t.Error("no email was sent")
 	}
+	// D-35: the notice and the email open the tax page, not the API's address.
+	var link string
+	if err := w.Pool.QueryRow(ctx, `SELECT link FROM inbox_notifications WHERE user_id = $1 AND kind = 'tax_alert' LIMIT 1`, accountant).Scan(&link); err != nil || link != "/command/finance/tax" {
+		t.Errorf("the tax notice opens the tax page: %q %v", link, err)
+	}
+	for _, m := range mail.sent {
+		if !strings.Contains(m.Body, "/command/finance/tax") || strings.Contains(m.Body, "/api/") {
+			t.Errorf("the tax email links the tax page: %q", m.Body)
+		}
+	}
 	if again, err := h.RunTaxAlerts(ctx, clock.Add(time.Hour)); err != nil || again != 0 || len(mail.sent) != mailed {
 		t.Errorf("a second morning run sent %d: %v", again, err)
 	}
