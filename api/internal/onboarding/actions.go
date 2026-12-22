@@ -212,13 +212,14 @@ func (h *Handler) chooseCurriculum(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return "", invalid("Choose one of the curriculum templates shown.")
 		}
+		if !c.Ready {
+			// D-21: a template Maple hasn't built would leave the school's classes on a curriculum nothing serves.
+			return "", invalid(fmt.Sprintf("The %s template isn't ready yet. Choose a ready template; Maple will tell you when %s is.", c.Name, c.Name))
+		}
 		if err := mark(ctx, tx, school, user, `curriculum = $3, curriculum_done_at = now()`, c.Key); err != nil {
 			return "", err
 		}
-		if c.Ready {
-			return fmt.Sprintf("Your school follows the %s template.", c.Name), nil
-		}
-		return fmt.Sprintf("Maple will set up the %s template with your school and tell you when it’s ready.", c.Name), nil
+		return fmt.Sprintf("Your school follows the %s template.", c.Name), nil
 	})
 }
 
