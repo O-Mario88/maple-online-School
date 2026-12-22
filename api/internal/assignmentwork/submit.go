@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/solutiontext"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 // handedIn is a hand-in as it is kept, and what the teacher's marking page reads (text and filename first).
@@ -146,7 +147,7 @@ func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64
 	if _, err := tx.Exec(ctx, `DELETE FROM learner_work_drafts WHERE assessment_id = $1 AND student_id = $2`, *b.assessment, b.learner); err != nil {
 		return fmt.Errorf("clear the draft: %w", err)
 	}
-	return nil
+	return worknotes.HandedIn(ctx, tx, *b.assessment, b.learner)
 }
 
 // missing is what the work still needs before it can be handed in.

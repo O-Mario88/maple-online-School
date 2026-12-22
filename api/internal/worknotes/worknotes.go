@@ -1,5 +1,5 @@
 // Package worknotes tells learners and their parents about school work: when a teacher sets it and when it is marked.
-// Each note opens the work. The callers add them inside the transaction that sets or marks the work.
+// It tells the teacher when work is handed in. Each note opens the work. The callers add them inside the transaction that sets or marks the work.
 package worknotes
 
 import (
@@ -17,7 +17,10 @@ import (
 )
 
 const (
-	markKind = "grade"
+	markKind     = "grade"
+	handedInKind = "submission"
+	// The teacher's marking page for one piece of work.
+	markingLink = "/teach/grading/"
 	// The learner's account follows: a parent of several children lands on the child the note is about.
 	parentWorkLink = "/family/academics?tab=assignments&learner="
 	parentMarkLink = "/family/academics?tab=grades&learner="
@@ -49,6 +52,25 @@ func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
 		return fmt.Errorf("worknotes: tell the learners: %w", err)
 	}
 	return nil
+}
+
+// HandedIn tells the teacher who set the work that a learner handed it in (audit D-25). The caller adds it in the
+// transaction that keeps the hand-in, and only for a hand-in that is new, so pressing Submit twice tells them once.
+func HandedIn(ctx context.Context, tx pgx.Tx, assessment, learner int64) error {
+	var teacher *int64
+	var work, name string
+	err := tx.QueryRow(ctx, `SELECT a.created_by_id, a.title, u.full_name FROM assessments_assessment a, accounts_user u
+		WHERE a.id = $1 AND u.id = $2`, assessment, learner).Scan(&teacher, &work, &name)
+	if err != nil {
+		return fmt.Errorf("worknotes: read the handed-in work: %w", err)
+	}
+	if teacher == nil {
+		return nil
+	}
+	return inbox.Notify(ctx, dbgen.New(tx), *teacher, inbox.Note{
+		Kind: handedInKind, Title: "Handed in: " + work, Body: name + " handed in this work.",
+		Link: markingLink + strconv.FormatInt(assessment, 10),
+	})
 }
 
 // MarkBefore is the mark a submission already has, nil when a teacher hasn't marked it. Read it before saving a mark.

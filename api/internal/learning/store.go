@@ -269,7 +269,8 @@ func (s *PostgresStore) Submit(ctx context.Context, a Assessment, studentID int6
 		if status == "graded" {
 			return worknotes.MarkedAtOnce(ctx, q, row.ID, fromNumeric(total))
 		}
-		return nil
+		// Work that waits for the teacher tells them it is in (audit D-25).
+		return worknotes.HandedIn(ctx, tx, a.ID, studentID)
 	})
 	return out, err
 }

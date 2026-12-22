@@ -73,6 +73,11 @@ func TestLearnersAndTheirParentsAreToldWhenWorkIsSetAndMarked(t *testing.T) {
 	if code != http.StatusCreated {
 		t.Fatalf("submit: %d %v", code, sub)
 	}
+	// The teacher who set it is told it is in (audit D-25).
+	marking := "/teach/grading/" + strconv.FormatInt(idOf(a), 10)
+	if n := w.notes(teacher); len(n) != 1 || n[0].title != "Handed in: Reach" || n[0].link != marking || !strings.HasSuffix(n[0].body, " handed in this work.") {
+		t.Errorf("the teacher's note about the hand-in: %v", n)
+	}
 	mark := func(score string) {
 		t.Helper()
 		if code, out := w.call(teacher, http.MethodPost, gradesURL, map[string]any{"submission": idOf(sub), "score": score, "teacher_feedback": "Good"}); code >= 300 {

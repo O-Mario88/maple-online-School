@@ -210,6 +210,14 @@ func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	if n := r.id(`SELECT count(*) FROM learner_work_drafts WHERE student_id = $1`, r.learner); n != 0 {
 		t.Error("the draft is still there")
 	}
+	// The teacher who set the work is told it is in, once however often Submit is pressed (audit D-25).
+	handedIn := func() int64 {
+		return r.id(`SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'submission'
+			AND title LIKE 'Handed in: %' AND link = '/teach/grading/' || $2::bigint`, r.teacher, r.assessment)
+	}
+	if n := handedIn(); n != 1 {
+		t.Errorf("the teacher has %d hand-in notices, want 1", n)
+	}
 	sub := r.id(`SELECT id FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 AND status = 'submitted' AND answers_data->>'text' LIKE 'Area is 100 m²%'`, r.assessment, r.learner)
 
 	w := r.work()
@@ -258,6 +266,9 @@ func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	// A second attempt, then no more.
 	if code, body := r.Call(r.learner, http.MethodPost, r.path+"/submit/", map[string]any{"solution": "Something else"}); code != http.StatusCreated || body["attempts_used"] != 2.0 {
 		t.Fatalf("second attempt = %d %v", code, body)
+	}
+	if n := handedIn(); n != 2 {
+		t.Errorf("after a second attempt the teacher has %d hand-in notices, want 2", n)
 	}
 	if n := r.id(`SELECT count(*) FROM assessments_submission WHERE assessment_id = $1`, r.assessment); n != 1 {
 		t.Errorf("%d papers for the teacher, want 1", n)
