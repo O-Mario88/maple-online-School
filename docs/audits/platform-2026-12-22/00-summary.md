@@ -166,6 +166,17 @@ hold.
 
 Then the P2 and P3 items in `07-defects.md`, each with its own check.
 
+## Fix status, 22 December 2026
+
+Edwin asked for the P1s to be fixed in order, each tested end to end. Each fix was checked on a copy of the audit database (`maple_5cl7fv_fix_design`) with a real build, never on `maple_design`.
+
+| P1 | Status | Commit | How it was checked |
+|---|---|---|---|
+| D-01 | Fixed | `06e2e7c0` | The classroom and live room now read the room with the learner's sign-in (the API only answers signed-in people). The seeded learner opened `/classroom/p7-maths-revision-bootcamp` at 1440 and `/learn/live-room?session=p7-maths-revision-bootcamp` at 390: the room filled, "This class isn't live" was gone, and no API call failed. A render test fails without the change. |
+| D-15 | Fixed | `699d5cbc` | Publishing an announcement or sending a broadcast now puts one inbox notice in the inbox of each active person in its audience, inside the same transaction. A second publish answers 409 and delivers nothing. Reach is the number delivered; the page's figure is ignored. On the copy, a teachers-only broadcast reached 14,590 teachers (every active teacher) and no learner; the teacher's inbox showed it, the learner's did not. "All Users" means learners, parents, teachers and school staff, not Maple's own admins. |
+| D-16 | Waiting for Edwin | | The API exists (`POST /api/v1/accounts/{id}/verify/`, `POST /api/v1/institutions/{id}/verify/`), but no approved design has a control for it. Users & Growth already lists these founders under "Pending verification", so the smallest change is one more action, "Verify as a school founder", in that page's person actions. That adds an item to an approved design, so it needs Edwin's approval. |
+| D-17 | Waiting for Edwin | | The API exists (`POST /api/v1/institution-memberships/{id}/accept/`), but no approved design shows an invitation to accept. Two ways forward: the invitee accepts by setting their password from the invitation, with no new screen (a change in behaviour), or a new acceptance screen is designed and approved first. |
+
 ## Reports
 
 | | |
