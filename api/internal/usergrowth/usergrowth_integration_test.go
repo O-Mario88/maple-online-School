@@ -135,6 +135,16 @@ func TestTheDirectoryIsSearchedFilteredAndMasked(t *testing.T) {
 	if got["school"] != name || got["status"] != "active" || got["plan"] != "school" || got["plan_name"] != "Directory Plan" {
 		t.Errorf("a teacher at a paying school: %v", got)
 	}
+	// D-20: the school's name also finds the parents of its learners, as the directory's school says, and nobody else.
+	learner, parent := w.Person("student", "student", school), w.Person("parent", "", 0)
+	w.LinkParent(parent, learner, "approved")
+	ids := []any{}
+	for _, r := range rows("q=" + strings.ReplaceAll(name, " ", "%20") + "&size=8") {
+		ids = append(ids, testkit.ID(r))
+	}
+	if len(ids) != 3 || !slices.Contains(ids, any(parent)) || !slices.Contains(ids, any(learner)) {
+		t.Errorf("a school's name finds its teacher, learner and the learner's parent: %v", ids)
+	}
 	if r := rows(fmt.Sprintf("q=U-%d&status=pending", alone)); len(r) != 1 || r[0]["plan"] != "free" || r[0]["school"] != "" {
 		t.Errorf("a learner on their own, still to confirm, past the free month: %v", r)
 	}

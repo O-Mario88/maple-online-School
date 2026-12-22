@@ -156,11 +156,25 @@ func (f userFilter) where(now time.Time) (string, []any) {
 	}
 	if f.search != "" {
 		add(`(d.full_name ILIKE ? OR d.email ILIKE ? OR (d.phone <> '' AND d.phone ILIKE ?)
-			OR d.school_id IN (SELECT i.id FROM institutions_institution i WHERE i.name ILIKE ?)`+idClause(f.search)+`)`,
+			OR d.id IN (`+schoolSearch+`)`+idClause(f.search)+`)`,
 			"%"+likeSafe(f.search)+"%")
 	}
 	return strings.Join(parts, " AND "), args
 }
+
+// schoolSearch finds the accounts whose school's name matches (D-20). The directory's school is worked out per
+// account, which took seconds over every account, so only the members of matching schools, and the parents of
+// their learners, are looked at, and the directory's own school then decides as before.
+const schoolSearch = `SELECT x.id FROM account_directory x WHERE x.id IN (
+		SELECT m.user_id FROM institutions_institutionmembership m JOIN institutions_institution i ON i.id = m.institution_id
+		WHERE i.name ILIKE ? AND m.status IN ('active', 'pending')
+		UNION
+		SELECT pp.user_id FROM accounts_parentprofile pp
+		JOIN parent_portal_parentstudentlink l ON l.parent_profile_id = pp.id AND l.consent_status = 'approved'
+		JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		JOIN institutions_institutionmembership m ON m.user_id = sp.user_id AND m.status = 'active'
+		JOIN institutions_institution i ON i.id = m.institution_id WHERE i.name ILIKE ?)
+	AND x.school_id IN (SELECT i.id FROM institutions_institution i WHERE i.name ILIKE ?)`
 
 // idClause also matches an account's id, typed as 784310 or U-784310. It holds digits only.
 func idClause(search string) string {
