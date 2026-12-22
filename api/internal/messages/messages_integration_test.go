@@ -208,3 +208,24 @@ func TestThreadCategoryStateAndTeacherRecipients(t *testing.T) {
 		t.Errorf("outsider patch state: want 404, got %d", code)
 	}
 }
+
+// Audit D-32: someone who holds two leader roles at the school (deputy and director of studies) is one contact,
+// named by the senior role.
+func TestAContactWithTwoRolesIsListedOnce(t *testing.T) {
+	s := newSchool(t)
+	deputy := s.w.Person("teacher", "deputy", s.id)
+	if _, err := s.w.Pool.Exec(context.Background(), `INSERT INTO institutions_institutionmembership (user_id, institution_id, role, status, joined_at)
+		VALUES ($1, $2, 'dos', 'active', now())`, deputy, s.id); err != nil {
+		t.Fatal(err)
+	}
+	_, body := s.w.Call(s.parent, http.MethodGet, "/api/v1/messages/contacts/?student="+strconv.FormatInt(s.student, 10), nil)
+	var roles []string
+	for _, c := range body["results"].([]any) {
+		if m := c.(map[string]any); int64(m["id"].(float64)) == deputy {
+			roles = append(roles, m["role"].(string))
+		}
+	}
+	if len(roles) != 1 || roles[0] != "deputy" {
+		t.Errorf("the deputy who is also DOS: %v, want listed once as deputy", roles)
+	}
+}

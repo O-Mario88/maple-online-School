@@ -335,16 +335,19 @@ func (q *Queries) MarkThreadRead(ctx context.Context, arg MarkThreadReadParams) 
 }
 
 const messageContacts = `-- name: MessageContacts :many
-SELECT DISTINCT u.id, u.full_name,
-       CASE WHEN c.teacher_id IS NOT NULL THEN 'teacher' ELSE m.role END::text AS role
-FROM accounts_user u
-LEFT JOIN classes_class c ON c.teacher_id = u.id AND EXISTS (
-    SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.student_id = $1::bigint AND e.status = 'active')
-LEFT JOIN institutions_institutionmembership m ON m.user_id = u.id AND m.status = 'active' AND m.role = ANY($2::text[])
-  AND m.institution_id IN (SELECT institution_id FROM institutions_institutionmembership
-                           WHERE user_id = $1::bigint AND role = 'student' AND status = 'active')
-WHERE (c.id IS NOT NULL OR m.id IS NOT NULL) AND u.is_active
-ORDER BY u.full_name
+SELECT id, full_name, role FROM (
+    SELECT DISTINCT ON (u.id) u.id, u.full_name,
+           CASE WHEN c.teacher_id IS NOT NULL THEN 'teacher' ELSE m.role END::text AS role
+    FROM accounts_user u
+    LEFT JOIN classes_class c ON c.teacher_id = u.id AND EXISTS (
+        SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.student_id = $1::bigint AND e.status = 'active')
+    LEFT JOIN institutions_institutionmembership m ON m.user_id = u.id AND m.status = 'active' AND m.role = ANY($2::text[])
+      AND m.institution_id IN (SELECT institution_id FROM institutions_institutionmembership
+                               WHERE user_id = $1::bigint AND role = 'student' AND status = 'active')
+    WHERE (c.id IS NOT NULL OR m.id IS NOT NULL) AND u.is_active
+    ORDER BY u.id, c.id IS NULL, array_position($2::text[], m.role)
+) contacts
+ORDER BY full_name, id
 `
 
 type MessageContactsParams struct {
