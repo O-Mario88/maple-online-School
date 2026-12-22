@@ -1,7 +1,7 @@
 import { Image } from '@/components/picture';
 import { pageContentWidth } from '@/lib/layout';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type Href, Redirect, router } from 'expo-router';
+import { type Href, Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -10,7 +10,7 @@ import { ErrorText, Tap, useContentWidth, useShell } from '@/components/ui';
 import { BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
 import { BookingSheet, EnrolSheet } from '@/features/learner/live/PaySheets';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
-import { type Hub, type HubOps, type HubState, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
+import { type Hub, type HubOps, type HubState, hubTabFrom, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
 import { useMe } from '@/lib/auth/auth-context';
 import { useLiveClassesHub } from '@/lib/classes-hub/live';
 import { RefScale } from '@/features/public/home/RefScale';
@@ -242,7 +242,8 @@ function HubStatus({ pending, error }: { pending: boolean; error: Error | null }
 }
 
 function HubView({ hub, avatar, ops }: { hub: Hub; avatar?: number; ops?: HubOps }) {
-  const s = useLiveHub(hub, ops);
+  // The parent home's Live Classes and Live Tutoring open their own tabs (/learn/live?tab=bootcamp, ?tab=tutor).
+  const s = useLiveHub(hub, ops, hubTabFrom(useLocalSearchParams<{ tab?: string }>().tab));
   const { wide } = useShell();
   const width = useContentWidth();
   const sheet = (

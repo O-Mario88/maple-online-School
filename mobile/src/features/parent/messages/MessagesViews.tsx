@@ -25,8 +25,8 @@ import {
 } from './MessagesParts';
 
 /** The conversation state both layouts share: the open thread, the tab, and what's been said in each. */
-function useInbox(m: ParentMessagesData, live?: ParentMessagesLive) {
-  const [tab, setTab] = useState<MessageTab>('All');
+function useInbox(m: ParentMessagesData, live?: ParentMessagesLive, startTab: MessageTab = 'All') {
+  const [tab, setTab] = useState<MessageTab>(startTab);
   const [openId, setOpenId] = useState(m.threads[0]?.id ?? '');
   const [sent, setSent] = useState<Readonly<Record<string, readonly ChatMessage[]>>>({});
   const open = m.threads.find((t) => t.id === openId) ?? m.threads[0];
@@ -66,9 +66,9 @@ function useInbox(m: ParentMessagesData, live?: ParentMessagesLive) {
 }
 
 /** Audited Parent–Teacher Messaging & Meeting Booker on the desktop reference. */
-export function MessagesDesk({ p, live }: { p: ParentMessagesPortalData; live?: ParentMessagesLive }) {
+export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; live?: ParentMessagesLive; tab?: MessageTab }) {
   const m = p.messages;
-  const inbox = useInbox(m, live);
+  const inbox = useInbox(m, live, tab);
   const [query, setQuery] = useState('');
   const [childFilter, setChildFilter] = useState<string>('All');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -184,9 +184,9 @@ export function MessagesDesk({ p, live }: { p: ParentMessagesPortalData; live?: 
 }
 
 /** The phone reference: tabs, Book a Meeting, the conversations and upcoming meetings; a thread or the booker opens full screen. */
-export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?: ParentMessagesLive }) {
+export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; live?: ParentMessagesLive; tab?: MessageTab }) {
   const m = p.messages;
-  const inbox = useInbox(m, live);
+  const inbox = useInbox(m, live, tab);
   const [view, setView] = useState<'list' | 'chat' | 'book'>('list');
   const [bookTeacher, setBookTeacher] = useState<string | undefined>(undefined);
   const [bookMode, setBookMode] = useState<string | undefined>(undefined);

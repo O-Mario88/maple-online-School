@@ -121,7 +121,10 @@ const pricing = p('pricing', 'Pricing', '/plans', 'wallet');
 
 const inGroup = (group: string, items: readonly NavItem[]): NavItem[] => items.map((i) => ({ ...i, group }));
 const tab = (n: number, i: NavItem): NavItem => ({ ...i, tab: n });
-const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) => item(`careers-${sec.key}`, sec.nav, compassHref(sec.key), sec.icon));
+// Home has its own address (?tab=home), apart from Career Compass itself (audit D-08, Edwin agreed 22 Dec 2026).
+const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) =>
+  item(`careers-${sec.key}`, sec.nav, sec.key === 'home' ? '/learn/careers?tab=home' : compassHref(sec.key), sec.icon),
+);
 
 const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   // The one learner menu: the sidebar on wide screens (in the references' order, the rest under More),
@@ -235,9 +238,10 @@ const PARENT_HOME_MENU: readonly NavItem[] = [
   academicsTab('home-progress', 'Progress', 'skill-tree', 'chart', '/learn/progress'),
   academicsTab('home-results', 'Results', 'report-cards', 'trophy', '/learn/passport'),
   item('home-library', 'Library', '/learn/library', 'book'),
-  item('home-live-classes', 'Live Classes', '/learn/live', 'calendar'),
-  item('home-live-tutoring', 'Live Tutoring', '/learn/live', 'mic'),
-  item('home-teachers', 'My Teachers', '/messages', 'people'),
+  // Each opens its own tab of the page it shares, so every item has its own address (audit D-08, Edwin agreed 22 Dec 2026).
+  item('home-live-classes', 'Live Classes', '/learn/live?tab=bootcamp', 'calendar'),
+  item('home-live-tutoring', 'Live Tutoring', '/learn/live?tab=tutor', 'mic'),
+  item('home-teachers', 'My Teachers', '/messages?tab=teachers', 'people'),
   tab(4, item('home-messages', 'Messages', '/messages', 'mail')),
   item('home-settings', 'Settings', '/family/settings', 'settings'),
 ];

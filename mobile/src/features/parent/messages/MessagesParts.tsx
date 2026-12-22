@@ -13,6 +13,12 @@ import { Overlay } from '@/constants/palette';
 export const MESSAGE_TABS = ['All', 'Teachers', 'Announcements'] as const;
 export type MessageTab = (typeof MESSAGE_TABS)[number];
 
+/** The tab an address opens (/messages?tab=teachers), or All. */
+export function messageTabFrom(param: unknown): MessageTab {
+  if (typeof param !== 'string') return 'All';
+  return MESSAGE_TABS.find((t) => t.toLowerCase() === param.toLowerCase()) ?? 'All';
+}
+
 /** The conversations a tab shows: teachers only, school notices only, or everything. */
 export function threadsFor(threads: readonly Thread[], tab: MessageTab): readonly Thread[] {
   if (tab === 'Teachers') return threads.filter((t) => t.kind === 'teacher');

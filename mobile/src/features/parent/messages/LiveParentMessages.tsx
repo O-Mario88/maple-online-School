@@ -15,9 +15,10 @@ import {
   useUpdateParentMeeting,
 } from './messages-api';
 import { adaptParentMessages, type ParentMessagesLive } from './messages-data';
+import type { MessageTab } from './MessagesParts';
 import { MessagesDesk, MessagesPhone } from './MessagesViews';
 
-export function LiveParentMessages() {
+export function LiveParentMessages({ tab }: { tab?: MessageTab }) {
   const { wide } = useShell();
   const query = useParentMessages();
   const sendMsg = useSendParentMessage();
@@ -80,7 +81,7 @@ export function LiveParentMessages() {
     },
   };
 
-  return wide ? <MessagesDesk p={viewData} live={live} /> : <MessagesPhone p={viewData} live={live} />;
+  return wide ? <MessagesDesk p={viewData} live={live} tab={tab} /> : <MessagesPhone p={viewData} live={live} tab={tab} />;
 }
 
 const styles = StyleSheet.create({

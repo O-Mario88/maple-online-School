@@ -18,6 +18,11 @@ export const TABS: readonly { key: TabKey; label: string; phone?: string }[] = [
   { key: 'recordings', label: 'Recordings' },
 ];
 
+/** The tab an address opens (/learn/live?tab=bootcamp), or My Schedule. */
+export function hubTabFrom(param: unknown): TabKey {
+  return TABS.find((t) => t.key === param)?.key ?? 'all';
+}
+
 /**
  * What the hub's buttons do. The sample build opens the design's room and lesson pages and books
  * on the page; real builds pass these to open meeting rooms and replays and book through the API.
@@ -58,8 +63,8 @@ function useSynced(from: Ids | undefined): [Ids, (f: (ids: Ids) => Ids) => void]
 const byStart = (a: Session, b: Session) => (a.day + a.start).localeCompare(b.day + b.start);
 
 /** The hub's state: the tab, the chosen day and view, reminders, sessions added from "this week" and booked tutors. */
-export function useLiveHub(hub: Hub, ops?: HubOps) {
-  const [tab, setTab] = useState<TabKey>('all');
+export function useLiveHub(hub: Hub, ops?: HubOps, startTab: TabKey = 'all') {
+  const [tab, setTab] = useState<TabKey>(startTab);
   const [day, setDay] = useState(hub.now.day);
   const [view, setView] = useState<View>('week');
   const [reminders, setReminders] = useSynced(hub.reminded);
