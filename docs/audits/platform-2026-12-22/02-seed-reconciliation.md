@@ -15,6 +15,8 @@ database, `maple_5cl7fv_audit_design`, seeded by `api/cmd/seed-design` from a fr
     in the sample page is then looked for on the real page.
   - Dates, weekdays, clock times and "x ago" phrases are removed first, because they follow the day.
   - Sample records the seeded database stores under another id are opened at that id (`e2e/audit/live-urls.json`).
+  - A page is read only once its text has held still for 1.5 seconds. The first run read some pages before a late
+    count arrived, and all 92 pages that fell short were then compared again this way.
 - **Repeatability**: two empty databases were seeded independently. Each table's rows were hashed without timestamps,
   generated ids and secrets.
 
@@ -23,22 +25,22 @@ database, `maple_5cl7fv_audit_design`, seeded by `api/cmd/seed-design` from a fr
 | Measure | Result |
 | --- | --- |
 | Sample API records found in the database | 32 of 34 (the 2 "missing" live sessions are stored under their lesson's title, so they are mapped, not missing) |
-| Approved pages compared | 130 of 133 (2 blocked by the design build itself, 1 not run) |
+| Approved pages compared | 131 of 133 (2 blocked by the design build itself) |
 | Pages showing every sample figure and name | 42 PASS |
-| Sample figures shown on the real pages | 2,407 of 2,767 (87.0%) |
-| Sample names shown on the real pages | 4,377 of 4,726 (92.6%) |
+| Sample figures shown on the real pages | 2,411 of 2,781 (86.7%) |
+| Sample names shown on the real pages | 4,341 of 4,688 (92.6%) |
 | Two seeds give the same tables and row counts | PASS, 685 tables, 4,689,922 rows |
 | Two seeds give the same contents | FAIL before the fix, PASS after it, except one table family (below) |
 
-### Why the other 88 pages fall short
+### Why the other 89 pages fall short
 
 | Cause | Pages | What it means | Who acts |
 | --- | --- | --- | --- |
-| SEED GAP | 30 | A sample record or total the page shows is not stored. Examples: 8 submissions waiting to mark (teacher), the live-classes week's sample classes, catalogue and network totals (Explore, Command Institutions), the host console's lesson materials, library books and their view counts, the P7 bootcamp's pass rate | Seeder, additive, failing test first |
+| SEED GAP | 29 | A sample record or total the page shows is not stored. Examples: the live-classes week's sample classes, catalogue and network totals (Explore, Command Institutions), the host console's lesson materials, library books and their view counts, the P7 bootcamp's pass rate | Seeder, additive, failing test first |
 | SAMPLE CLASH | 18 | Two approved samples give the same account different facts, so the seed can match only one. Kampala Hill has 19 classes from other pages' samples but the school dashboard's sample shows 4; the school's own Network space shows Riverside; the finance desk is signed in as Denis Okello while Command's account is Amina Kato; the P7 sample learner is Daniel Okello on one page and Moses Kiggundu in the seed; the school's role label is "School Administrator" in samples and Headteacher in the seeded membership | Edwin: align the samples (his 16 Dec rule), then seed |
-| MINOR | 17 | One to three labels or counts, such as the bell count (12) or a single sub-heading | Backlog |
+| MINOR | 18 | One to three labels or counts, such as the bell count (12) or a single sub-heading | Backlog |
 | MOVING | 10 | The sample is pinned to Term 1 or a fixed moment; the real page opens the current term or day | None: expected |
-| REAL DIFFERS | 9 | The real page behaves differently from the design on purpose or by an open decision: signed out, `/get-started` and `/guardian-consent` ask for an account first; `/pay` and `/digest` without a link ask for the link; a teacher opening `/learn/live` gets Teach live | Edwin, where it is a decision |
+| REAL DIFFERS | 10 | The real page behaves differently from the design on purpose or by an open decision: signed out, `/get-started` and `/guardian-consent` ask for an account first; `/pay` and `/digest` without a link ask for the link; a teacher opening `/learn/live` gets Teach live; Maple's admin home shows other measures than its design | Edwin, where it is a decision |
 | DEFECT | 2 | The P7 bootcamp classroom and live room never open for a signed-in learner (D-01) | Code fix |
 | FIXTURE | 2 | `/universities` pages are listed as signed out but their samples draw a learner's frame | Test list |
 | DESIGN BUILD | 2 | The design build itself shows an empty state for `/counseling/session-s1` and the sample digest link, so there is no sample to compare | Design build |

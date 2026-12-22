@@ -107,6 +107,16 @@ async function settle(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => document.body.innerText.length), { timeout: 120_000 }).toBeGreaterThan(150);
   await page.waitForLoadState('networkidle');
   await expect(page.getByText(/^(Bundling|Loading)/).filter({ visible: true })).toHaveCount(0);
+  // Queries that start after the first paint (a count beside a heading) land later: wait until the text holds still.
+  let last = '';
+  await expect
+    .poll(async () => {
+      const now = await page.evaluate(() => document.body.innerText);
+      const still = now === last;
+      last = now;
+      return still;
+    }, { timeout: 30_000, intervals: [1_500] })
+    .toBe(true);
 }
 
 /** All the text a page holds, scrolled panes included (innerText of hidden-overflow panes still counts). */
