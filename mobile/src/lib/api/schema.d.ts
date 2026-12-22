@@ -1093,6 +1093,15 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description Publishing needs the card's marks, and the class's moderation and both approvals for the term (marks_missing, not_signed_off). Publishing tells the learner's parents. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         trace?: never;

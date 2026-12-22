@@ -445,6 +445,11 @@ paths:
               schema: { $ref: "#/components/schemas/Report" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: >-
+            Publishing needs the card's marks, and the class's moderation and both approvals for the term
+            (marks_missing, not_signed_off). Publishing tells the learner's parents.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/scheduling/terms/:
     get:
       summary: Terms of the user's schools

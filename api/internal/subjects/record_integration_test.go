@@ -120,6 +120,10 @@ func TestALearnersConstructsGiveTheSubjectGradeWhereTheSchoolReadsIt(t *testing.
 	}
 	report := aw.scalar(`SELECT id FROM grading_reportcard WHERE student_id = $1 AND term_id = $2`, aw.learner, term)
 	reportPath := fmt.Sprintf("/api/v1/grading/reports/%d/", report)
+	// The class is signed off for the term before the card goes to the family (D-18).
+	for _, step := range []string{"moderation", "class_teacher", "head_teacher"} {
+		aw.scalar(`INSERT INTO school_report_signoffs (class_id, term_id, step, by_id) VALUES ($1, $2, $3, $4) RETURNING id`, aw.class, term, step, head)
+	}
 	if code, body := aw.w.Call(head, http.MethodPatch, reportPath, map[string]any{"is_published": true}); code != http.StatusOK {
 		t.Fatalf("publish = %d %v", code, body)
 	}

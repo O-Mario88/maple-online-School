@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"testing"
@@ -96,8 +97,26 @@ func TestTermReportFromMarksToParents(t *testing.T) {
 	if code, _ := w.Call(s.teacher, http.MethodPatch, fmt.Sprintf("%s%d/", reportsURL, report), map[string]any{"is_published": true}); code != http.StatusForbidden {
 		t.Fatalf("teacher publishing: want 403, got %d", code)
 	}
+	// D-18: the single card publishes only once the class is signed off, as the Report Cards page requires.
+	if code, body := w.Call(s.head, http.MethodPatch, fmt.Sprintf("%s%d/", reportsURL, report), map[string]any{"headteacher_remarks": "Well done.", "is_published": true}); code != http.StatusConflict {
+		t.Fatalf("publishing before moderation and both approvals: want 409, got %d %v", code, body)
+	}
+	if _, fam := w.Call(s.parent, http.MethodGet, reportsURL, nil); fam["count"] != float64(0) {
+		t.Fatalf("a refused publish leaves the card a draft, got %v", fam)
+	}
+	for _, step := range []string{"moderation", "class_teacher", "head_teacher"} {
+		if _, err := w.Pool.Exec(context.Background(), `INSERT INTO school_report_signoffs (class_id, term_id, step, by_id) VALUES ($1, $2, $3, $4)`, s.class, s.term, step, s.head); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if code, body := w.Call(s.head, http.MethodPatch, fmt.Sprintf("%s%d/", reportsURL, report), map[string]any{"headteacher_remarks": "Well done.", "is_published": true}); code != http.StatusOK || body["published_at"] == nil {
 		t.Fatalf("head publishing: %d %v", code, body)
+	}
+	if n := w.Notes(s.parent, "report_card"); n != 1 {
+		t.Errorf("publishing tells the parent once, got %d notices", n)
+	}
+	if code, _ := w.Call(s.head, http.MethodPatch, fmt.Sprintf("%s%d/", reportsURL, report), map[string]any{"is_published": true}); code != http.StatusOK || w.Notes(s.parent, "report_card") != 1 {
+		t.Errorf("publishing again sends no second notice: %d", code)
 	}
 
 	// Now the family sees the report, with its subjects, and only theirs.
