@@ -191,6 +191,15 @@ func (s *PostgresStore) MarkVerified(ctx context.Context, id int64) error {
 	return nil
 }
 
+// AcceptInvitations makes every school invitation waiting for the account an active membership.
+func (s *PostgresStore) AcceptInvitations(ctx context.Context, id int64) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE institutions_institutionmembership SET status = 'active'
+		WHERE user_id = $1 AND status = 'pending'`, id); err != nil {
+		return fmt.Errorf("accept invitations: %w", err)
+	}
+	return nil
+}
+
 func (s *PostgresStore) SetPassword(ctx context.Context, id int64, hash string) error {
 	if err := s.q.SetAccountPassword(ctx, dbgen.SetAccountPasswordParams{ID: id, Password: hash}); err != nil {
 		return fmt.Errorf("set password: %w", err)

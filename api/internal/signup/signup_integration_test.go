@@ -239,6 +239,14 @@ func TestInvitationSetsAPasswordAndVerifiesTheEmail(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = e.w.Pool.Exec(context.Background(), `DELETE FROM accounts_user WHERE id = $1`, id) })
+	school, other := e.w.School("Invite School"), e.w.School("Other Invite School")
+	if _, err := e.w.Pool.Exec(context.Background(), `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)
+		VALUES ('teacher', 'pending', now(), $1, $2), ('teacher', 'removed', now(), $3, $2)`, school, id, other); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = e.w.Pool.Exec(context.Background(), `DELETE FROM institutions_institutionmembership WHERE user_id = $1`, id)
+	})
 
 	inviter := Inviter{Links: Signer{Key: []byte(strings.Repeat("s", 32))}, Mail: e.mail, AppURL: "https://app.maple.test"}
 	inviter.SendInvite(context.Background(), Account{ID: id, Email: email, FullName: "Invited Teacher", Password: "!", IsActive: true}, "Invite School", "a class teacher", true)
@@ -254,6 +262,13 @@ func TestInvitationSetsAPasswordAndVerifiesTheEmail(t *testing.T) {
 	_ = e.w.Pool.QueryRow(context.Background(), `SELECT email_verified FROM accounts_user WHERE id = $1`, id).Scan(&verified)
 	if !verified {
 		t.Error("opening the invitation proves the email address")
+	}
+	// Choosing the password from the invitation is how the invitee accepts it: they join the school at once.
+	var status, untouched string
+	_ = e.w.Pool.QueryRow(context.Background(), `SELECT status FROM institutions_institutionmembership WHERE user_id = $1 AND institution_id = $2`, id, school).Scan(&status)
+	_ = e.w.Pool.QueryRow(context.Background(), `SELECT status FROM institutions_institutionmembership WHERE user_id = $1 AND institution_id = $2`, id, other).Scan(&untouched)
+	if status != "active" || untouched != "removed" {
+		t.Errorf("the invitation is accepted and nothing else changes: invited %q, removed %q", status, untouched)
 	}
 
 	// Someone who already has an account is told to open Maple and accept.

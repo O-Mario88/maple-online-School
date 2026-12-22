@@ -41,6 +41,7 @@ type Store interface {
 	AccountByEmail(ctx context.Context, email string) (Account, error)
 	MarkVerified(ctx context.Context, id int64) error
 	SetPassword(ctx context.Context, id int64, hash string) error
+	AcceptInvitations(ctx context.Context, id int64) error
 	AskGuardian(ctx context.Context, learner int64, email, note string, tokenHash []byte, expires time.Time) (time.Time, error)
 	LatestConsentRequest(ctx context.Context, learner int64) (ConsentRequest, error)
 	ConsentLink(ctx context.Context, tokenHash []byte) (ConsentLink, error)
@@ -332,6 +333,14 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 	if purpose == Invite && !acct.EmailVerified {
 		if err := h.store.MarkVerified(r.Context(), acct.ID); err != nil {
 			serverError(w, "verify email", err)
+			return
+		}
+	}
+	// Choosing a password from a school's invitation is how the invitee accepts it (Edwin, 22 Dec 2026): they join
+	// every school that is waiting for them.
+	if purpose == Invite {
+		if err := h.store.AcceptInvitations(r.Context(), acct.ID); err != nil {
+			serverError(w, "accept invitations", err)
 			return
 		}
 	}
