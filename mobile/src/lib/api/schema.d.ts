@@ -18352,7 +18352,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** A document sent with an application to the centre */
+        /** A document sent with an application to the centre; the first time the centre opens it is recorded */
         get: {
             parameters: {
                 query?: never;
@@ -18658,7 +18658,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The centre moves the application on. Accepting holds one of the sitting's places and is not official registration; it accepts the documents sent with the application, and waits while one has to be replaced. verified needs every check of the visit, and missed a candidate who was never checked in. confirm records official registration and needs the board's evidence, added and accepted, with its reference, its date and the centre numbers Maple holds. Nothing here enrols the learner at the school. request_info and return need a note. */
+        /** The centre moves the application on. Accepting holds one of the sitting's places and is not official registration; it accepts the documents sent with the application, waits while one has to be replaced, and needs the centre to have opened at least one of them first (409). verified needs every check of the visit, and missed a candidate who was never checked in. confirm records official registration and needs the board's evidence, added and accepted, with its reference, its date and the centre numbers Maple holds. Nothing here enrols the learner at the school. request_info and return need a note. */
         post: {
             parameters: {
                 query?: never;

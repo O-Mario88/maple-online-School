@@ -75,6 +75,7 @@ func TestTheConfirmationWaitsForTheBoardsEvidenceAndListsTheCandidatesPapers(t *
 	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK {
 		t.Fatalf("submit: %d %v", code, res)
 	}
+	s.openDocs(t, s.registrar, s.centre, app)
 	for _, step := range []string{"accept", "verified", "official_pending"} {
 		if code, _ := pdf(s.learner); code != http.StatusConflict {
 			t.Errorf("there is no confirmation before the board's evidence: %d", code)

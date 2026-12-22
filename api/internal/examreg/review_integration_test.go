@@ -61,6 +61,7 @@ func TestTheReviewQueueIsFilteredPagedAndInReferenceOrder(t *testing.T) {
 	if code, res := s.act(s.registrar, s.centre, second, "return", map[string]any{"note": "The slip is blurred."}); code != http.StatusOK {
 		t.Fatalf("return: %d %v", code, res)
 	}
+	s.openDocs(t, s.registrar, s.centre, third)
 	if code, res := s.act(s.registrar, s.centre, third, "accept", nil); code != http.StatusOK {
 		t.Fatalf("accept: %d %v", code, res)
 	}
@@ -130,6 +131,7 @@ func TestACorrectionNamesTheDocumentsToReplaceAndTheyMustBeReplacedFirst(t *test
 	if code, res := s.w.Call(learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK {
 		t.Fatalf("submit again: %d %v", code, res)
 	}
+	s.openDocs(t, s.registrar, s.centre, app)
 	code, res = s.act(s.registrar, s.centre, app, "accept", nil)
 	if doc := documentOf(res, "ple"); code != http.StatusOK || doc["status"] != "accepted" {
 		t.Errorf("inviting the candidate accepts what they sent: %d %v", code, res)

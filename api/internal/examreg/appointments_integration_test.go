@@ -40,6 +40,7 @@ func TestAnAcceptedLearnerSeesTheCentresTimesAndTheirPlaces(t *testing.T) {
 		if code, res := s.w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", appsURL, app), declared); code != http.StatusOK {
 			t.Fatalf("submit: %d %v", code, res)
 		}
+		s.openDocs(t, s.registrar, s.centre, app)
 		if code, res := s.act(s.registrar, s.centre, app, "accept", nil); code != http.StatusOK {
 			t.Fatalf("accept: %d %v", code, res)
 		}

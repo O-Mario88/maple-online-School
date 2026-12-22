@@ -201,6 +201,9 @@ func sendBack(ctx context.Context, tx pgx.Tx, app int64, in decision, by int64) 
 
 // acceptDocuments accepts the files still waiting with the application they came with, and refuses while one the
 // sitting asks for has to be replaced.
+// errUnopened refuses to accept a candidate whose documents the centre hasn't opened (audit D-33, Edwin 22 Dec 2026).
+var errUnopened = conflict("Open at least one of the candidate's documents before accepting them.")
+
 func acceptDocuments(ctx context.Context, tx pgx.Tx, app, by int64) error {
 	a, err := load(ctx, tx, "a.id = $1", app)
 	if err != nil {
@@ -208,6 +211,14 @@ func acceptDocuments(ctx context.Context, tx pgx.Tx, app, by int64) error {
 	}
 	if len(a.Missing) > 0 {
 		return conflict("Ask the candidate to replace these first: " + strings.Join(a.Missing, ", ") + ".")
+	}
+	var files, opened int
+	if err := tx.QueryRow(ctx, `SELECT count(*), count(opened_at) FROM exam_application_documents
+		WHERE application_id = $1 AND status <> 'replaced'`, app).Scan(&files, &opened); err != nil {
+		return fmt.Errorf("opened documents: %w", err)
+	}
+	if files > 0 && opened == 0 {
+		return errUnopened
 	}
 	if _, err := tx.Exec(ctx, `UPDATE exam_application_documents SET status = 'accepted', reviewed_by = $2
 		WHERE application_id = $1 AND status = 'pending'`, app, by); err != nil {

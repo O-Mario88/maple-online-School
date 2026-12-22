@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
@@ -139,34 +140,35 @@ func (h *Handler) keepDocument(ctx context.Context, tx pgx.Tx, app, by int64, ke
 	return id, nil
 }
 
-// serveDoc writes a document's file when where (with the document id as $1) finds it.
-func (h *Handler) serveDoc(w http.ResponseWriter, r *http.Request, where string, args ...any) {
-	h.serveFile(w, r, `SELECT d.blob_key, d.mime_type, d.file_name FROM exam_application_documents d
+// serveDoc writes a document's file when where (with the document id as $1) finds it, and says whether it did.
+func (h *Handler) serveDoc(w http.ResponseWriter, r *http.Request, where string, args ...any) bool {
+	return h.serveFile(w, r, `SELECT d.blob_key, d.mime_type, d.file_name FROM exam_application_documents d
 		JOIN exam_registration_applications a ON a.id = d.application_id WHERE d.id = $1 AND `+where,
 		append([]any{pathID(r, "doc")}, args...)...)
 }
 
-// serveFile writes the file whose key, type and name query finds.
-func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request, query string, args ...any) {
+// serveFile writes the file whose key, type and name query finds, and says whether it did.
+func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request, query string, args ...any) bool {
 	var blob, mime, name string
 	err := h.pool.QueryRow(r.Context(), query, args...).Scan(&blob, &mime, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		fail(w, r, errNotFound)
-		return
+		return false
 	}
 	if err != nil {
 		fail(w, r, err)
-		return
+		return false
 	}
 	data, err := h.blobs.Get(r.Context(), blob)
 	if err != nil {
 		fail(w, r, err)
-		return
+		return false
 	}
 	w.Header().Set("Content-Type", mime)
 	w.Header().Set("Content-Disposition", "attachment; filename="+strconv.Quote(name))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	_, _ = w.Write(data)
+	return true
 }
 
 func (h *Handler) learnerFile(w http.ResponseWriter, r *http.Request) {
@@ -176,10 +178,16 @@ func (h *Handler) learnerFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// schoolFile gives the centre a document sent to it, and records the first time the centre opens it: accepting a
+// candidate needs one opened (audit D-33).
 func (h *Handler) schoolFile(w http.ResponseWriter, r *http.Request) {
-	_, school, ok := h.staff(w, r)
-	if ok {
-		h.serveDoc(w, r, "a.id = $2 AND a.school_id = $3 AND a.status <> 'draft'", pathID(r, "app"), school)
+	u, school, ok := h.staff(w, r)
+	if !ok || !h.serveDoc(w, r, "a.id = $2 AND a.school_id = $3 AND a.status <> 'draft'", pathID(r, "app"), school) {
+		return
+	}
+	if _, err := h.pool.Exec(r.Context(), `UPDATE exam_application_documents SET opened_at = now(), opened_by = $2
+		WHERE id = $1 AND opened_at IS NULL`, pathID(r, "doc"), u.ID); err != nil {
+		slog.ErrorContext(r.Context(), "record an opened exam document", "err", err)
 	}
 }
 

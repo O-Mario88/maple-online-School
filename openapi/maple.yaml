@@ -6628,7 +6628,7 @@ paths:
       - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
       - { name: doc, in: path, required: true, schema: { type: integer, format: int64 } }
     get:
-      summary: A document sent with an application to the centre
+      summary: A document sent with an application to the centre; the first time the centre opens it is recorded
       responses:
         "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -6722,7 +6722,8 @@ paths:
     post:
       summary: >-
         The centre moves the application on. Accepting holds one of the sitting's places and is not official
-        registration; it accepts the documents sent with the application, and waits while one has to be replaced.
+        registration; it accepts the documents sent with the application, waits while one has to be replaced, and needs
+        the centre to have opened at least one of them first (409).
         verified needs every check of the visit, and missed a candidate who was never checked in. confirm records
         official registration and needs the board's evidence, added and accepted, with its reference, its date and the
         centre numbers Maple holds. Nothing here enrols the learner at the school. request_info and return need a note.

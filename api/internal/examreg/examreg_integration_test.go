@@ -252,6 +252,7 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK || res["status"] != "submitted" {
 		t.Fatalf("resubmit: %d %v", code, res)
 	}
+	s.openDocs(t, s.registrar, s.centre, appID)
 	if code, res := s.act(s.registrar, s.centre, appID, "accept", nil); code != http.StatusOK || res["status"] != "accepted" || res["official"] != false {
 		t.Fatalf("acceptance is not official registration: %d %v", code, res)
 	}
@@ -316,9 +317,11 @@ func TestAppointmentsAndCentreCapacityCannotBeOverbooked(t *testing.T) {
 		}
 		apps = append(apps, app)
 	}
+	s.openDocs(t, s.registrar, s.centre, apps[0])
 	if code, _ := s.act(s.registrar, s.centre, apps[0], "accept", nil); code != http.StatusOK {
 		t.Fatalf("first accept")
 	}
+	s.openDocs(t, s.registrar, s.centre, apps[1])
 	if code, res := s.act(s.registrar, s.centre, apps[1], "accept", nil); code != http.StatusConflict {
 		t.Errorf("the centre's places are full: %d %v", code, res)
 	}

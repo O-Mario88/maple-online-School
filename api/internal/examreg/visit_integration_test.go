@@ -75,6 +75,7 @@ func (s world) booked(t *testing.T, learner int64, at time.Time) int64 {
 	if code, res := s.w.Call(learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK {
 		t.Fatalf("submit: %d %v", code, res)
 	}
+	s.openDocs(t, s.registrar, s.centre, app)
 	if code, res := s.act(s.registrar, s.centre, app, "accept", nil); code != http.StatusOK {
 		t.Fatalf("accept: %d %v", code, res)
 	}

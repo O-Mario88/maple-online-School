@@ -32,6 +32,7 @@ func TestACentreWithOnlyItsNumberTakesCandidates(t *testing.T) {
 	if _, err := s.w.Pool.Exec(context.Background(), `UPDATE exam_registration_applications SET status = 'submitted' WHERE id = $1`, other); err != nil {
 		t.Fatal(err)
 	}
+	s.openDocs(t, s.registrar, s.centre, other)
 	if code, res := s.act(s.registrar, s.centre, other, "accept", nil); code != http.StatusOK {
 		t.Fatalf("accept with no limit set: %d %v", code, res)
 	}
