@@ -49040,6 +49040,5954 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/receivables/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple's receivables: invoices owed, ageing and the follow-up work (Maple admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksReceivablesPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/receivables/{number}/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a payment against an owed invoice */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                        method?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            receivable: components["schemas"]["BooksReceivableDTO"];
+                            page: components["schemas"]["BooksReceivablesPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Enter an amount above zero. (bad_request); Choose a valid payment method. (bad_request); Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Receivable not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/receivables/{number}/commitments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the customer's promise to pay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                        due?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            commitment: components["schemas"]["BooksCommitmentDTO"];
+                            page: components["schemas"]["BooksReceivablesPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Enter the amount promised. (bad_request); Enter a valid promised date (YYYY-MM-DD). (bad_request); The promised date must be in the future. (bad_request); Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Receivable not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/receivables/{number}/reminders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the customer a payment reminder */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        channel?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            page: components["schemas"]["BooksReceivablesPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Choose Email + SMS, Email, or SMS. (bad_request); Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Receivable not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/receivables/{number}/followups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a follow-up on an owed invoice */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            page: components["schemas"]["BooksReceivablesPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Receivable not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/revenue-recognition/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Revenue recognition: deferred revenue, the schedule and its rules (Maple admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksRecognitionPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/revenue-recognition/{code}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an item not yet delivered, releasing its deferred revenue */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["BooksRecognitionItemDTO"];
+                            /** Format: int64 */
+                            earned: number;
+                            /** Format: int64 */
+                            reversed: number;
+                            page: components["schemas"]["BooksRecognitionPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Give the reason for the cancellation; it goes on the audit trail. (bad_request); Cancellation reason must be 300 characters or fewer. (bad_request); Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Recognition schedule not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Refused (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/revenue-recognition/{code}/deliver/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an item delivered, recognising its revenue */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["BooksRecognitionItemDTO"];
+                            page: components["schemas"]["BooksRecognitionPage"];
+                        };
+                    };
+                };
+                /** @description Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Recognition schedule not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Refused (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/revenue-recognition/rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the recognition rules */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BooksRecognitionRulesDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            changed: number;
+                            rules: components["schemas"]["BooksRecognitionRulesDTO"];
+                            page: components["schemas"]["BooksRecognitionPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Choose a valid recognition rule for each revenue type. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/accounting/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple's general ledger: accounts, journals, periods and bank reconciliation (Maple admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksLedgerPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/accounting/journals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft a manual journal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        date?: string;
+                        narration?: string;
+                        debit_account?: string;
+                        credit_account?: string;
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                        post?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entry: components["schemas"]["BooksGLEntryDTO"];
+                            page: components["schemas"]["BooksLedgerPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Enter a valid date (YYYY-MM-DD). (bad_request); Enter an amount above zero. (bad_request); Debit and credit accounts must be different. (bad_request); Narration must be 300 characters or fewer. (bad_request); Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/accounting/journals/{no}/post/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a drafted journal (a second admin, not its preparer) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    no: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entry: components["schemas"]["BooksGLEntryDTO"];
+                            page: components["schemas"]["BooksLedgerPage"];
+                        };
+                    };
+                };
+                /** @description Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Journal not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Refused (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/accounting/journals/{no}/reverse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse a posted journal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    no: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                        date?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reversal: components["schemas"]["BooksGLEntryDTO"];
+                            page: components["schemas"]["BooksLedgerPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Give the reason for the reversal; it stays on the audit trail. (bad_request); Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Journal not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Refused (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/accounting/bank-reconciliation/book/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book the bank statement's unmatched items */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            booked_count: number;
+                            page: components["schemas"]["BooksLedgerPage"];
+                        };
+                    };
+                };
+                /** @description Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Refused (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/accounting/periods/{name}/request-close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to close an accounting period */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        acting_as?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            period: components["schemas"]["BooksGLPeriodDTO"];
+                            page: components["schemas"]["BooksLedgerPage"];
+                        };
+                    };
+                };
+                /** @description Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Financial period not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/accounting/periods/{name}/approve-close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a period's close (a second admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        acting_as?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            period: components["schemas"]["BooksGLPeriodDTO"];
+                            page: components["schemas"]["BooksLedgerPage"];
+                        };
+                    };
+                };
+                /** @description Refused (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Financial period not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Financial reports: the statements and the reports generated (Maple admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksReportsPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Generate a financial report */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        kind?: string;
+                        period?: string;
+                        format?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            report: components["schemas"]["BooksGeneratedReportDTO"];
+                            page: components["schemas"]["BooksReportsPage"];
+                        };
+                    };
+                };
+                /** @description Invalid request body. (bad_request); Choose a valid financial statement. (bad_request); Choose PDF (signed) or Excel (XLSX). (bad_request); Choose a valid reporting period. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/profitability/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profitability by business line, school and programme (Maple admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksProfitabilityPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/forecast/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The financial forecast: plan, cash, scenarios and past runs (Maple admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksForecastPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/forecast/custom-scenario/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the custom scenario's revenue and fixed-cost changes */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        rev_pct?: number;
+                        fixed_pct?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksForecastPage"];
+                    };
+                };
+                /** @description Invalid custom scenario payload. (bad_request); Use a revenue change between −50% and +100%. (invalid_rev_pct); Use a fixed-cost change between −50% and +50%. (invalid_fixed_pct) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Forecast settings have not been initialised. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/forecast/assumptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the cash assumptions (share collected in the month) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        collected_pct?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksForecastPage"];
+                    };
+                };
+                /** @description Invalid assumptions payload. (bad_request); Use a collection rate between 10% and 100%. (invalid_collected_pct) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Forecast settings have not been initialised. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/forecast/runs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the forecast on a scenario and keep the run */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        scenario_key?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            run: components["schemas"]["BooksForecastRunDTO"];
+                            page: components["schemas"]["BooksForecastPage"];
+                        };
+                    };
+                };
+                /** @description Invalid forecast run request. (bad_request); Scenario must be base, high, low or custom. (invalid_scenario) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/treasury/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple's treasury: bank and mobile-money balances, settlements and sweeps (Maple admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            controls: {
+                                name: string;
+                                passed: boolean;
+                                /** Format: int64 */
+                                variance: number;
+                                detail: string;
+                            }[];
+                            /**
+                             * Format: int64
+                             * @description The transfer the segregated wallet bank needs: positive into it, negative released out
+                             */
+                            sweep_ugx: number;
+                            /** @description The teacher pools' share of the month's net B2C revenue */
+                            margin: number;
+                            freeze_now: boolean;
+                            payouts_frozen: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/treasury/settlements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a provider settlement into a bank account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reference?: string;
+                        method?: string;
+                        account?: string;
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reference: string;
+                            /** Format: int64 */
+                            amount_ugx: number;
+                            /** @enum {string} */
+                            account: "wallet" | "operating";
+                        };
+                    };
+                };
+                /** @description Fill in the settlement's details. (invalid); Refused (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/treasury/sweeps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a sweep between Maple's accounts */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reference?: string;
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reference: string;
+                            /** Format: int64 */
+                            amount_ugx: number;
+                        };
+                    };
+                };
+                /** @description Fill in the transfer's details. (invalid); A reference is 3 to 40 letters, digits or dashes. (invalid); Enter the amount moved: positive into the wallet account, negative out of it. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command's executive overview: the headline figures across the business (platform admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandOverviewPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/comms/announcements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: platform announcements, their totals and audience sizes (platform admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommsAnnouncementsPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Draft an announcement */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            announcement: components["schemas"]["CommsAnnouncementDTO"];
+                            page: components["schemas"]["CommsAnnouncementsPage"];
+                        };
+                    };
+                };
+                /** @description Invalid announcement payload. (bad_request); Announcement title is required. (invalid_title) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/comms/announcements/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename an announcement */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            announcement: components["schemas"]["CommsAnnouncementDTO"];
+                            page: components["schemas"]["CommsAnnouncementsPage"];
+                        };
+                    };
+                };
+                /** @description Invalid title update. (bad_request); Announcement title is required. (invalid_title) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Announcement not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/command/comms/announcements/{id}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish an announcement to its audience, once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            announcement: components["schemas"]["CommsAnnouncementDTO"];
+                            page: components["schemas"]["CommsAnnouncementsPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Announcement not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description This announcement is already published. (already_published) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/comms/announcements/{id}/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule an announcement */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        date_label?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            announcement: components["schemas"]["CommsAnnouncementDTO"];
+                            page: components["schemas"]["CommsAnnouncementsPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Announcement not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/comms/announcements/{id}/archive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive an announcement */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            announcement: components["schemas"]["CommsAnnouncementDTO"];
+                            page: components["schemas"]["CommsAnnouncementsPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Announcement not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/comms/announcements/{id}/duplicate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy an announcement as a new draft */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            announcement: components["schemas"]["CommsAnnouncementDTO"];
+                            page: components["schemas"]["CommsAnnouncementsPage"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Announcement not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/comms/broadcasts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: broadcasts across email, SMS, WhatsApp and push, with templates (platform admins) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommsBroadcastsPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Send or schedule a broadcast */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        content?: string;
+                        audience?: string;
+                        channels?: string[];
+                        when?: string;
+                        when_label?: string;
+                        reach?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            broadcast: components["schemas"]["CommsBroadcastDTO"];
+                            page: components["schemas"]["CommsBroadcastsPage"];
+                        };
+                    };
+                };
+                /** @description Invalid broadcast payload. (bad_request); Add a message title. (invalid_title); Write the message content. (invalid_content); Choose at least one channel. (invalid_channels) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/frame/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The parent portal's frame: the parent, their children and the child chosen (parents) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentFrameResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/home/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The parent's home for the chosen child (parents) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentHomeResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/home/claim/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim a learner with a code from the parent home */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyHomeClaimInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentHomeChildProfile"];
+                    };
+                };
+                /** @description Please enter a valid claim code or login. (invalid_json); A QR token, 8-character claim code, or student login is required. (empty_token) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No matching child profile found for that code. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The parent's settings: account, notification preferences and the other guardians */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentSettingsResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/settings/preferences/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the parent's notification preferences */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyParentPreferences"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentPreferences"];
+                    };
+                };
+                /** @description Please provide valid preferences. (invalid_json) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/settings/account/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the parent's account details */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyAccountPatch"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyAccountInfo"];
+                    };
+                };
+                /** @description Please provide valid account fields. (invalid_json); Name cannot be blank. (invalid_name) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/family/settings/guardians/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add another guardian */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyGuardianInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyPortalGuardian"];
+                    };
+                };
+                /** @description Please provide valid guardian details. (invalid_json); Guardian name is required. (invalid_name) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/settings/guardians/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a guardian */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Guardian not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change a guardian's details */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyGuardianPatch"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyPortalGuardian"];
+                    };
+                };
+                /** @description Please provide valid guardian updates. (invalid_json); Access must be Full Access or View Only. (invalid_access) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Guardian not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/family/academics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chosen child's academics: results, report cards and teachers' comments (parents) */
+        get: {
+            parameters: {
+                query?: {
+                    child_id?: string;
+                    term?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentAcademicsResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/academics/report-cards/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download one of the child's report cards */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The report card as a text file (Content-Disposition attachment, its file name) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Report card not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The parent's conversations with the school and the meetings booked */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentMessagesResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/messages/threads/{threadKey}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write in a conversation */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threadKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilySendParentMessageInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentChatMessage"];
+                    };
+                };
+                /** @description Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Conversation not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/messages/threads/{threadKey}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a conversation read */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threadKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            read: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Conversation not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/messages/meetings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a meeting with a teacher */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyBookMeetingInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentMeeting"];
+                    };
+                };
+                /** @description Please provide meeting details. (invalid_json); Please pick a date and time slot. (invalid_when); Choose one of your child's teachers to meet. (no_teacher) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/messages/meetings/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a booked meeting */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Meeting not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Move a booked meeting */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyMeetingPatch"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentMeeting"];
+                    };
+                };
+                /** @description Please provide valid meeting updates. (invalid_json); Invalid meeting status. (invalid_status) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Meeting not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/family/portal/approvals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for the parent's approval, and the teachers' office hours */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentApprovalsResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/portal/approvals/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or decline a request */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        decision?: string;
+                        payment_method?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyPortalApprovalItem"];
+                    };
+                };
+                /** @description Invalid approval id. (invalid_id); Send a valid decision JSON body. (invalid_json); Decision must be approved or declined. (invalid_decision) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Approval request not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/portal/office-hours/{id}/book/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a teacher's office-hours slot */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyPortalOfficeHour"];
+                    };
+                };
+                /** @description Invalid office hour id. (invalid_id) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Office hour slot not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/portal/attendance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chosen child's attendance */
+        get: {
+            parameters: {
+                query?: {
+                    child?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyParentAttendanceResponse"];
+                    };
+                };
+                /** @description Child parameter must be a linked learner user id. (invalid_child) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description That child is not linked to your account. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/portal/attendance/excuse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Excuse one of the child's absences */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FamilyExcuseAbsenceInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyAbsenceExcuseRecord"];
+                    };
+                };
+                /** @description Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description That child is not linked to your account. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/passport/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learner's skills passport: verified skills, badges and evidence (learners) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountLearnerPassportResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/shorts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short lessons for the learner, with the ones they saved */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            shorts: components["schemas"]["AccountLearnerShortItem"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/shorts/{slug}/save/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save or unsave a short lesson */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            short_ref: string;
+                            saved: boolean;
+                        };
+                    };
+                };
+                /** @description Short id is required. (missing_short) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Short not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/project-board/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learner's own project board */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            learner_name: string;
+                            projects: components["schemas"]["AccountProjectDTO"][];
+                            subjects: string[];
+                            attachments: components["schemas"]["AccountProjectAttachmentDTO"][];
+                            discussion: components["schemas"]["AccountProjectDiscussionDTO"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** Start a project on the learner's board */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        subject?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            title: string;
+                            subject: string;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description Project title is required. (missing_title) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/project-board/{slug}/tasks/{taskId}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Tick or untick a task on one of the learner's projects */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        state?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            task_id: number;
+                            state: string;
+                            progress: number;
+                        };
+                    };
+                };
+                /** @description Invalid task id. (invalid_task); State must be todo, doing or done. (invalid_state) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Project task not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/learner/squads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learner's study squads, their messages and tasks */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            me: string;
+                            avatar: string;
+                            people: {
+                                [key: string]: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            squads: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write in a study squad */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            who: string;
+                            time: string;
+                            text: string;
+                        };
+                    };
+                };
+                /** @description Message body is required. (missing_body) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You are not a member of this study squad. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/tasks/{taskId}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Tick or untick a study squad's task */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        done?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            done: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid task id. (invalid_task); Send a valid task update. (invalid_json) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Task not found or you are not a squad member. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/shared/classroom/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A live classroom's page: the class, who is in it and its chat */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSharedClassroomResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description This live classroom is not available. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/classroom/{slug}/chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write in a live classroom's chat */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountClassroomChatRecord"];
+                    };
+                };
+                /** @description Message text is required. (invalid_body) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/checkout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's checkout: what they are buying and the ways to pay */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSharedCheckoutResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/checkout/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay at checkout (sandbox providers in development) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountCheckoutPayInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountCheckoutOrderRecord"];
+                    };
+                };
+                /** @description Send a valid checkout payment payload. (invalid_json); Enter your mobile money phone number. (missing_phone) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/concerns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The safety concerns the signed-in person has reported, and the kinds they may report */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSharedConcernsResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** Report a safety concern */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountConcernSubmitInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountConcernReportRecord"];
+                    };
+                };
+                /** @description Send a valid concern payload. (invalid_json); Pick what the concern is about. (missing_kind) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/whatsapp-support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask support to message this account on WhatsApp (a ticket in Command's Support & Escalations)
+         * @description Asking again while the ticket is open returns that ticket instead of opening another.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The account's open WhatsApp ticket, already asked for */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ticket_ref: string;
+                        };
+                    };
+                };
+                /** @description A new ticket in Support & Escalations */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ticket_ref: string;
+                        };
+                    };
+                };
+                /** @description Add your phone number on your account page so support can message you on WhatsApp. (no_phone) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/shorts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shorts teachers submitted, waiting for moderation (platform admins) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            shorts: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/shorts/{slug}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a teacher's short */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            slug: string;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description Short slug is required. (missing_slug) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Short not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/shorts/{slug}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a teacher's short */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            slug: string;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description Short slug is required. (missing_slug) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Short not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/host/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The live-class host's console for the teacher's class on now (teachers) */
+        get: {
+            parameters: {
+                query?: {
+                    session?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            me: components["schemas"]["TeacherRecordsTeacherMeDTO"];
+                            session: {
+                                sessionId: string;
+                                course: string;
+                                topic: string;
+                                elapsedSeconds: number;
+                                studentsCount: number;
+                                coTeachersCount: number;
+                                teacherVideo: string;
+                                materials: {
+                                    [key: string]: unknown;
+                                }[];
+                                pdf: {
+                                    filename: string;
+                                    page: number;
+                                    totalPages: number;
+                                    heading: string;
+                                    prompt: string;
+                                    equation: string;
+                                    steps: string[];
+                                };
+                                studentTiles: {
+                                    [key: string]: unknown;
+                                }[];
+                                drawStudentId: string;
+                                othersCount: number;
+                                pulseQuiz: {
+                                    durationSeconds: number;
+                                    question: string;
+                                    options: {
+                                        [key: string]: unknown;
+                                    }[];
+                                };
+                                comprehension: {
+                                    percent: number;
+                                    strong: number;
+                                    good: number;
+                                    help: number;
+                                    stuck: number;
+                                };
+                                breakoutRooms: {
+                                    [key: string]: unknown;
+                                }[];
+                                chat: {
+                                    [key: string]: unknown;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/host/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a host action in the live class (mute, spotlight, poll) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        session_title?: string;
+                        event_kind?: string;
+                        payload?: unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            event_kind: string;
+                        };
+                    };
+                };
+                /** @description Host event kind is required. (invalid_event) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/host/chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write in the live class's chat as its host */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        session_slug?: string;
+                        body?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            time: string;
+                            text: string;
+                        };
+                    };
+                };
+                /** @description Message body is required. (missing_body) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Live host session not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/studio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's subject studio and drafts (teachers) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            me: components["schemas"]["TeacherRecordsTeacherMeDTO"];
+                            course: {
+                                slug: string;
+                                sampleFile: string;
+                                title: string;
+                                status: string;
+                                description: string;
+                                lessons: number;
+                                board: string;
+                                subject: string;
+                                cover: string;
+                                objectives: string[];
+                                levels: {
+                                    [key: string]: unknown;
+                                }[];
+                                lesson: {
+                                    title: string;
+                                    length: string;
+                                    video: string;
+                                };
+                                quiz: {
+                                    kind: string;
+                                    marks: string;
+                                    question: string;
+                                    options: string[];
+                                    answer: number;
+                                };
+                                competencies: {
+                                    [key: string]: unknown;
+                                }[];
+                                resources: {
+                                    [key: string]: unknown;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/studio/drafts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a studio draft */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        subject?: string;
+                        board?: string;
+                        description?: string;
+                        status?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            slug: string;
+                            title: string;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description Course title is required. (missing_title) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/shorts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's shorts and their review status (teachers) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            clips: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Submit a short for review */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        clip_ref?: string;
+                        title?: string;
+                        subject_label?: string;
+                        source_label?: string;
+                        moment_label?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            clip_ref: string;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description Short title is required. (missing_title) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You can only update your own shorts. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/mastery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in learner's mastery across their subjects (Skill Tree), from the analytics service */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MasteryReport"];
+                    };
+                };
+                /** @description Sign in required. (unauthorized) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/mastery/subjects/{key}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in learner's mastery in one subject, topic by topic */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MasteryReport"];
+                    };
+                };
+                /** @description Sign in required. (unauthorized) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in learner's learning time per day for the last month, in their time zone */
+        get: {
+            parameters: {
+                query?: {
+                    tz?: string;
+                    days?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            time_zone: string;
+                            days: components["schemas"]["MasteryActivityDay"][];
+                        };
+                    };
+                };
+                /** @description Unknown time zone. (invalid_tz); Refused (invalid_days) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Sign in required. (unauthorized) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learners/{id}/mastery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A learner's mastery, for their class teacher or parent */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MasteryReport"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learners/{id}/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A learner's learning time per day, for their class teacher or parent */
+        get: {
+            parameters: {
+                query?: {
+                    tz?: string;
+                    days?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            time_zone: string;
+                            days: components["schemas"]["MasteryActivityDay"][];
+                        };
+                    };
+                };
+                /** @description Unknown time zone. (invalid_tz); Refused (invalid_days) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/mastery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mastery across the teacher's classes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            teacher_id: number;
+                            skills: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Teacher or school administrator access required. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mastery/policies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The mastery policies (thresholds and decay) in force */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            active: components["schemas"]["MasteryPolicyPayload"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        /** Change a mastery policy (platform admins) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MasteryPolicyPayload"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            active: components["schemas"]["MasteryPolicyPayload"];
+                        };
+                    };
+                };
+                /** @description Invalid policy JSON. (bad_request); Assignment, exercise, and past-paper weights must sum to 100%. (invalid_weights); Refused (invalid_policy) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Only authorized academic administrators may update mastery policies. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mastery/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue an evidence event for the mastery engine */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        event_id?: string;
+                        event_type?: string;
+                        assessment_id?: string;
+                        skill_id?: string;
+                        subject_key?: string;
+                        revision?: number;
+                        payload?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            event_id: string;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description event_id and event_type are required. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Only authorized staff or platform services may enqueue mastery events. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a learning event (time on a lesson, an attempt) for analytics */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        event_id?: string;
+                        event_type?: string;
+                        subject_key?: string;
+                        topic_id?: string;
+                        resource_id?: string;
+                        session_id?: string;
+                        source_app?: string;
+                        sync_status?: string;
+                        payload?: {
+                            [key: string]: unknown;
+                        };
+                        occurred_at?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            event_id: string;
+                            event_type: string;
+                            status: string;
+                            mastery_affected: boolean;
+                        };
+                    };
+                };
+                /** @description event_id and event_type are required. (bad_request); Invalid sync_status. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Sign in required. (unauthorized) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/learners/{id}/intelligence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the analytics service sees for one of the teacher's learners, with the interventions in hand */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid learner ID. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You are not authorized to view this learner's academic intelligence. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description That learner isn't in a class yet. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interventions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The interventions the signed-in teacher or school has opened */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Sign in required. (unauthorized) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Open an intervention for a learner */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        learner_id?: number;
+                        subject_key?: string;
+                        topic_id?: string;
+                        skill_code?: string;
+                        title?: string;
+                        objective?: string;
+                        support_activities?: string[];
+                        baseline_mastery_pct?: number | null;
+                        note_visibility?: string;
+                        teacher_note?: string;
+                        parent_summary?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            /** Format: int64 */
+                            learner_id: number;
+                            title: string;
+                            status: string;
+                        };
+                    };
+                };
+                /** @description learner_id and title are required. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Only authorized teachers or school administrators may create interventions. (forbidden); Not authorized to assign an intervention to this learner. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interventions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change an intervention's status or note */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        baseline_mastery_pct?: number;
+                        activities_completed?: number;
+                        activities_total?: number;
+                        reassessment_mastery_pct?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            status: string;
+                            outcome: {
+                                next_status: string;
+                                gap_resolved: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid intervention ID. (bad_request); Invalid update payload. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Only authorized teachers may update interventions. (forbidden); You are not authorized to update this intervention. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Intervention not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/intelligence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the analytics service sees for the parent's child, in plain words */
+        get: {
+            parameters: {
+                query?: {
+                    tz?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            child_id: number;
+                            weekly_report: {
+                                [key: string]: unknown;
+                            };
+                            restricted_answers_shown: boolean;
+                            private_notes_shown: boolean;
+                            peer_messages_shown: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid child ID. (bad_request); Unknown time zone. (invalid_tz) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Verified guardian relationship required to view this child's academic summary. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Your child isn't in a class yet. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{id}/encouragements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the child an encouragement */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        message?: string;
+                        category?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            child_id: number;
+                            sent: boolean;
+                            private: boolean;
+                        };
+                    };
+                };
+                /** @description Invalid child ID. (bad_request); Encouragement message is required. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Verified guardian relationship required. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/institution/intelligence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's learning intelligence: who needs help and where (school leaders) */
+        get: {
+            parameters: {
+                query?: {
+                    institution_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            institution_id: string;
+                            independent_learners_excluded: boolean;
+                            analytics_pending: boolean;
+                            class_subject_breakdown: unknown[];
+                        };
+                    };
+                };
+                /** @description Invalid institution_id. (bad_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Institution academic administrator access required. (forbidden); You are not authorized to view intelligence for this institution. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/earnings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's earnings: balance, pools, payouts and payout methods (teachers) */
+        get: {
+            parameters: {
+                query?: {
+                    range?: string;
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherEarningsDashboard"];
+                    };
+                };
+                /** @description Choose a month as YYYY-MM. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/earnings/statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's earnings and tax statement for a period */
+        get: {
+            parameters: {
+                query?: {
+                    year?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The year's tax statement as a PDF (Content-Disposition attachment) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Choose a year to download. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/earnings/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to withdraw the available balance to a payout method */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeacherEarningsWithdrawInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherEarningsPayoutRequest"];
+                    };
+                };
+                /** @description Send amount_minor and method_id. (invalid); Enter a positive withdrawal amount. (invalid); Choose one of your saved payout methods. (no_method) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/earnings/methods/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a payout method */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeacherEarningsAddMethodInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherEarningsPayoutMethod"];
+                    };
+                };
+                /** @description Send provider, label, and account_detail. (invalid); Provide a valid provider, label, and account number. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/earnings/methods/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a payout method */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Payout method not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/earnings/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the teacher's payout settings */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeacherEarningsSettingsInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherEarningsSettings"];
+                    };
+                };
+                /** @description Send the settings to change. (invalid); Enter a term goal above zero, or 0 to clear it. (invalid_target) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/storefront/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's own public page as they edit it (teachers) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorefrontStorefront"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Account not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /** Save the teacher's public page */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StorefrontEditorSaveInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorefrontStorefront"];
+                    };
+                };
+                /** @description Send valid JSON storefront fields. (invalid); Username must be 2–40 lowercase letters, numbers, or hyphens. (invalid); Role / title must be 120 characters or fewer. (invalid); Editor config must be a JSON object. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description That @username is already taken. Try another one. (handle_taken) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/recipients/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people the signed-in person may start a conversation with */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of everyone they may write to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            next?: string | null;
+                            previous?: string | null;
+                            results: {
+                                /** Format: int64 */
+                                id: number;
+                                name: string;
+                                class_name?: string;
+                                parent_name?: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads/{id}/state/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Archive, mute or star a conversation for the signed-in person */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MessagesThreadStateInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessagesThreadState"];
+                    };
+                };
+                /** @description Send starred, archived, or mark_read. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -58638,7 +64586,7 @@ export interface components {
             role: "student" | "teacher" | "institution";
             /**
              * Format: date
-             * @description YYYY-MM-DD. Required for a student; a student under 18 is refused (403 under_18_invite_required) and joins through their school or a parent. Teachers and schools start unverified until Maple verifies them.
+             * @description YYYY-MM-DD. Required for a student. A student under 18 is created with guardian_status pending and waits for a parent or guardian to agree (/api/v1/guardian-consent/). Teachers and schools start unverified until Maple verifies them.
              */
             date_of_birth?: string;
             /** @description The visit this account came from (PUT /api/v1/signup-journeys/{journey}/) */
@@ -63943,6 +69891,1491 @@ export interface components {
             url: string;
             /** Format: date-time */
             created_at: string;
+        };
+        BooksReceivablesPage: {
+            today: string;
+            receivables: components["schemas"]["BooksReceivableDTO"][];
+            commitments: components["schemas"]["BooksCommitmentDTO"][];
+            totals: components["schemas"]["BooksArTotalsDTO"];
+            trend: components["schemas"]["BooksArTrendDTO"];
+            activity: components["schemas"]["BooksArActivityDTO"][];
+        };
+        BooksReceivableDTO: {
+            id: string;
+            institution: string;
+            plan: string;
+            /** Format: int64 */
+            contract_value: number;
+            /** Format: int64 */
+            invoiced: number;
+            /** Format: int64 */
+            paid: number;
+            oldest_due: string;
+        };
+        BooksCommitmentDTO: {
+            id: string;
+            receivable: string;
+            /** Format: int64 */
+            amount: number;
+            due: string;
+            kept?: boolean;
+            broken_before?: boolean;
+        };
+        BooksRecognitionPage: {
+            today: string;
+            items: components["schemas"]["BooksRecognitionItemDTO"][];
+            rules: components["schemas"]["BooksRecognitionRulesDTO"];
+            totals: components["schemas"]["BooksRecognitionTotalsDTO"];
+            position: components["schemas"]["BooksRecognitionPositionDTO"];
+            trend: components["schemas"]["BooksRecognitionTrendDTO"];
+            upcoming: components["schemas"]["BooksRecognitionUpcomingDTO"][];
+            last_year: components["schemas"]["BooksRecognitionLastYearDTO"];
+        };
+        BooksRecognitionItemDTO: {
+            id: string;
+            customer: string;
+            ref: string;
+            type: string;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            cash: number;
+            method: string;
+            start: string;
+            periods: number;
+            delivered?: boolean;
+            cancelled?: string;
+            photo_url?: string;
+        };
+        BooksRecognitionRulesDTO: {
+            subscriptions: string;
+            courses: string;
+            commissions: string;
+        };
+        BooksLedgerPage: {
+            today: string;
+            ledger: string;
+            financial_year: string;
+            /** Format: int64 */
+            journal_count: number;
+            preparer: string;
+            approvers: string[];
+            accounts: components["schemas"]["BooksGLAccountDTO"][];
+            entries: components["schemas"]["BooksGLEntryDTO"][];
+            periods: components["schemas"]["BooksGLPeriodDTO"][];
+            bank: components["schemas"]["BooksGLBankDTO"];
+            bank_items: components["schemas"]["BooksGLBankItemDTO"][];
+            income_trend: components["schemas"]["BooksGLIncomeTrendDTO"];
+            last_year: components["schemas"]["BooksGLLastYearDTO"];
+        };
+        BooksGLEntryDTO: {
+            id: string;
+            date: string;
+            description: string;
+            source: string;
+            route?: string;
+            status: string;
+            created_by: string;
+            posted_by?: string;
+            posted_at?: string;
+            reversed_by?: string;
+            reverses?: string;
+            lines: components["schemas"]["BooksGLLineDTO"][];
+        };
+        BooksGLPeriodDTO: {
+            name: string;
+            start: string;
+            end: string;
+            status: string;
+            requested_by?: string;
+            closed_by?: string;
+        };
+        BooksReportsPage: {
+            ledger: components["schemas"]["BooksLedgerPage"];
+            prior_year: {
+                [key: string]: number;
+            };
+            cash_flow_ytd: components["schemas"]["BooksCashFlowYtdDTO"];
+            periods: string[];
+            generated: components["schemas"]["BooksGeneratedReportDTO"][];
+            checksum: string;
+            entries_count: number;
+        };
+        BooksGeneratedReportDTO: {
+            id: string;
+            kind: string;
+            period: string;
+            format: string;
+            by: string;
+            at: string;
+            entries: number;
+            checksum: string;
+            /** Format: int64 */
+            headline: number;
+        };
+        BooksProfitabilityPage: {
+            ledger: components["schemas"]["BooksLedgerPage"];
+            learners: components["schemas"]["BooksProfitLearnersDTO"];
+            dimensions: {
+                [key: string]: components["schemas"]["BooksProfitSegmentDTO"][];
+            };
+            cost_split: components["schemas"]["BooksProfitCostGroupDTO"][];
+            courses: components["schemas"]["BooksProfitCourseDTO"][];
+            profit_trend: components["schemas"]["BooksProfitTrendDTO"];
+            periods: string[];
+            summary: components["schemas"]["BooksProfitSummaryDTO"];
+        };
+        BooksForecastPage: {
+            ledger: components["schemas"]["BooksLedgerPage"];
+            months: string[];
+            plan: components["schemas"]["BooksForecastLineDTO"][];
+            treasury: components["schemas"]["BooksForecastTreasuryDTO"];
+            custom_scenario: components["schemas"]["BooksForecastCustomScenarioDTO"];
+            last_run?: components["schemas"]["BooksForecastRunDTO"] | null;
+            runs: components["schemas"]["BooksForecastRunDTO"][];
+            periods: string[];
+        };
+        BooksForecastRunDTO: {
+            id: string;
+            scenario_key: string;
+            scenario_name: string;
+            revenue_factor: number;
+            fixed_factor: number;
+            collected_in_month: number;
+            /** Format: int64 */
+            revenue: number;
+            /** Format: int64 */
+            expenses: number;
+            /** Format: int64 */
+            surplus: number;
+            /** Format: int64 */
+            closing_cash: number;
+            runway_months: number;
+            by: string;
+            at: string;
+        };
+        BooksArTotalsDTO: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            current: number;
+            /** Format: int64 */
+            days_31_60: number;
+            /** Format: int64 */
+            days_61_90: number;
+            /** Format: int64 */
+            over_90: number;
+            /** Format: int64 */
+            contracts: number;
+            /** Format: int64 */
+            active_value_ugx: number;
+        };
+        BooksArTrendDTO: {
+            labels: string[];
+            balance: number[];
+            collections: number[];
+        };
+        BooksArActivityDTO: {
+            text: string;
+            when: string;
+        };
+        BooksRecognitionTotalsDTO: {
+            /** Format: int64 */
+            cash: number;
+            /** Format: int64 */
+            earned: number;
+            /** Format: int64 */
+            deferred: number;
+            /** Format: int64 */
+            month: number;
+            /** Format: int64 */
+            adjustments: number;
+            /** Format: int64 */
+            records: number;
+        };
+        BooksRecognitionPositionDTO: {
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            prepayments: number;
+            /** Format: int64 */
+            recognized: number;
+            /** Format: int64 */
+            cancellations: number;
+        };
+        BooksRecognitionTrendDTO: {
+            labels: string[];
+            cash: number[];
+            earned: number[];
+            deferred: number[];
+        };
+        BooksRecognitionUpcomingDTO: {
+            date: string;
+            /** Format: int64 */
+            amount: number;
+        };
+        BooksRecognitionLastYearDTO: {
+            /** Format: int64 */
+            cash: number;
+            /** Format: int64 */
+            earned: number;
+        };
+        BooksGLAccountDTO: {
+            code: string;
+            name: string;
+            type: string;
+            sub: string;
+            status: string;
+        };
+        BooksGLBankDTO: {
+            account: string;
+            code: string;
+            /** Format: int64 */
+            statement: number;
+            income: string;
+            charges: string;
+        };
+        BooksGLBankItemDTO: {
+            id: string;
+            description: string;
+            /** Format: int64 */
+            amount: number;
+            booked: boolean;
+        };
+        BooksGLIncomeTrendDTO: {
+            labels: string[];
+            revenue: number[];
+            expenses: number[];
+        };
+        BooksGLLastYearDTO: {
+            /** Format: int64 */
+            assets: number;
+            /** Format: int64 */
+            revenue: number;
+            /** Format: int64 */
+            expenses: number;
+            /** Format: int64 */
+            surplus: number;
+        };
+        BooksGLLineDTO: {
+            account: string;
+            /** Format: int64 */
+            debit: number;
+            /** Format: int64 */
+            credit: number;
+        };
+        BooksCashFlowYtdDTO: {
+            /** Format: int64 */
+            operating: number;
+            /** Format: int64 */
+            investing: number;
+            /** Format: int64 */
+            financing: number;
+        };
+        BooksProfitLearnersDTO: {
+            /** Format: int64 */
+            paying: number;
+            /** Format: int64 */
+            new_ytd: number;
+            monthly_churn: number;
+            /** Format: int64 */
+            months: number;
+        };
+        BooksProfitSegmentDTO: {
+            name: string;
+            revenue: number;
+            direct: number;
+            learners: number;
+        };
+        BooksProfitCostGroupDTO: {
+            account: string;
+            parts: components["schemas"]["BooksProfitCostPartDTO"][];
+        };
+        BooksProfitCourseDTO: {
+            name: string;
+            learners: number;
+            /** Format: int64 */
+            revenue: number;
+            direct_ratio: number;
+        };
+        BooksProfitTrendDTO: {
+            labels: string[];
+            revenue: number[];
+            direct: number[];
+        };
+        BooksProfitSummaryDTO: {
+            /** Format: int64 */
+            revenue: number;
+            /** Format: int64 */
+            direct: number;
+            /** Format: int64 */
+            acquisition: number;
+            /** Format: int64 */
+            overhead: number;
+            /** Format: int64 */
+            gross_profit: number;
+            /** Format: int64 */
+            contribution: number;
+            /** Format: int64 */
+            operating_profit: number;
+            split_ties_to_ledger: boolean;
+        };
+        BooksForecastLineDTO: {
+            name: string;
+            kind: string;
+            values: number[];
+        };
+        BooksForecastTreasuryDTO: {
+            /** Format: int64 */
+            opening: number;
+            opening_label: string;
+            collected_in_month: number;
+            /** Format: int64 */
+            last_revenue: number;
+            capex: number[];
+            financing: number[];
+            runway_target: number;
+            reserve_months: number;
+            liquidity_target: number;
+            last_year: components["schemas"]["BooksForecastLastYearDTO"];
+        };
+        BooksForecastCustomScenarioDTO: {
+            name: string;
+            note: string;
+            revenue: number;
+            fixed: number;
+        };
+        BooksProfitCostPartDTO: {
+            name: string;
+            /** Format: int64 */
+            amount: number;
+            icon: string;
+        };
+        BooksForecastLastYearDTO: {
+            /** Format: int64 */
+            revenue: number;
+            /** Format: int64 */
+            expenses: number;
+        };
+        CommandOverviewPage: {
+            north_star: components["schemas"]["CommandOverviewNorthStarDTO"][];
+            signups: components["schemas"]["CommandOverviewSignupsDTO"];
+            cohorts: components["schemas"]["CommandOverviewCohortDTO"][];
+            cohort_windows: string[];
+            live: components["schemas"]["CommandOverviewLiveDTO"];
+            regions: components["schemas"]["CommandOverviewRegionDTO"][];
+            gmv: components["schemas"]["CommandOverviewGmvDTO"];
+            activity: components["schemas"]["CommandOverviewActivityDTO"][];
+            updated: string;
+            periods: string[];
+            ranges: string[];
+        };
+        CommandOverviewNorthStarDTO: {
+            label: string;
+            value: string;
+            delta: string;
+            from: string;
+            icon: string;
+            tone: string;
+        };
+        CommandOverviewSignupsDTO: {
+            /** Format: int64 */
+            visited: number;
+            /** Format: int64 */
+            started: number;
+            /** Format: int64 */
+            completed: number;
+            visitors: number[];
+            started_daily: number[];
+            completed_daily: number[];
+            conversion: number[];
+            windows: string[];
+        };
+        CommandOverviewCohortDTO: {
+            cohort: string;
+            size: number;
+            d1: number;
+            d7: number;
+            d30: number | null;
+        };
+        CommandOverviewLiveDTO: {
+            /** Format: int64 */
+            in_progress: number;
+            /** Format: int64 */
+            teaching: number;
+            /** Format: int64 */
+            upcoming: number;
+            /** Format: int64 */
+            ended: number;
+            classes: components["schemas"]["CommandOverviewLiveClassDTO"][];
+        };
+        CommandOverviewRegionDTO: {
+            country: string;
+            code: string;
+            users: number;
+            growth: string;
+        };
+        CommandOverviewGmvDTO: {
+            /** Format: int64 */
+            total: number;
+            delta: string;
+            months: string[];
+            tuition: number[];
+            resources: number[];
+            other: number[];
+            windows: string[];
+        };
+        CommandOverviewActivityDTO: {
+            title: string;
+            body: string;
+            when: string;
+            icon: string;
+            tone: string;
+        };
+        CommandOverviewLiveClassDTO: {
+            title: string;
+            teacher: string;
+            students: number;
+            progress: number;
+            photo: string;
+        };
+        CommsAnnouncementsPage: {
+            now: string;
+            announcements: components["schemas"]["CommsAnnouncementDTO"][];
+            totals: {
+                [key: string]: number;
+            };
+            audience_sizes: {
+                [key: string]: number;
+            };
+            ranges: string[];
+            figures: {
+                [key: string]: number;
+            };
+            changes: {
+                [key: string]: number;
+            };
+        };
+        CommsAnnouncementDTO: {
+            n: number;
+            id: string;
+            title: string;
+            preview: string;
+            body: string;
+            audience: string;
+            category: string;
+            category_icon: string;
+            status: string;
+            date: string;
+            published_at?: string;
+            reach: number | null;
+            engagement: number | null;
+            clicks: number | null;
+            priority: string;
+            thumb: string;
+            attachment?: components["schemas"]["CommsAnnouncementAttachmentDTO"] | null;
+        };
+        CommsBroadcastsPage: {
+            now: string;
+            broadcasts: components["schemas"]["CommsBroadcastDTO"][];
+            totals: {
+                [key: string]: number;
+            };
+            audience_sizes: {
+                [key: string]: number;
+            };
+            schools: string[];
+            templates: components["schemas"]["CommsBroadcastTemplateDTO"][];
+            ranges: string[];
+            figures: {
+                [key: string]: number;
+            };
+            changes: {
+                [key: string]: number;
+            };
+        };
+        CommsBroadcastDTO: {
+            n: number;
+            id: string;
+            title: string;
+            preview: string;
+            audience: string;
+            channels: string[];
+            status: string;
+            when: string;
+            reach: number | null;
+            open: number | null;
+            click: number | null;
+            thumb: string;
+        };
+        CommsAnnouncementAttachmentDTO: {
+            name: string;
+            size: string;
+        };
+        CommsBroadcastTemplateDTO: {
+            title: string;
+            content: string;
+        };
+        FamilyParentFrameResponse: {
+            me: components["schemas"]["FamilyPortalMe"];
+            children: components["schemas"]["FamilyPortalChild"][];
+        };
+        FamilyParentHomeResponse: {
+            week_range: string;
+            unread_notifications: number;
+            sidebar_books_art: string;
+            hero_books_art: string;
+            children_profiles: components["schemas"]["FamilyParentHomeChildProfile"][];
+            claimable_child?: components["schemas"]["FamilyParentHomeChildProfile"] | null;
+        };
+        FamilyHomeClaimInput: {
+            token: string;
+        };
+        FamilyParentHomeChildProfile: {
+            id: string;
+            tabName: string;
+            tabGrade: string;
+            firstName: string;
+            fullName: string;
+            grade: string;
+            school: string;
+            gradeAndSchool: string;
+            claimSource: string;
+            claimToken: string;
+            admissionNo: string;
+            avatar: string;
+            heroPhoto: string;
+            statusBadge: string;
+            weekSummaryTitle: string;
+            weekSummaryBody: string;
+            overallCompletion: number;
+            achievementsCount: number;
+            weeklyDelta: string;
+            subjects: components["schemas"]["FamilyHomeChildSubject"][];
+            teacherMessage: components["schemas"]["FamilyHomeTeacherMessage"];
+            upcomingActivities: components["schemas"]["FamilyHomeUpcomingActivity"][];
+            recentWork: components["schemas"]["FamilyHomeRecentWork"][];
+            achievements: components["schemas"]["FamilyHomeAchievement"][];
+            homeTips: components["schemas"]["FamilyHomeTips"];
+            continueReading: components["schemas"]["FamilyHomeContinueReading"];
+            completedReading: components["schemas"]["FamilyHomeCompletedReading"][];
+        };
+        FamilyParentSettingsResponse: {
+            me: components["schemas"]["FamilyPortalMe"];
+            children: components["schemas"]["FamilyPortalChild"][];
+            guardians: components["schemas"]["FamilyPortalGuardian"][];
+            preferences: components["schemas"]["FamilyParentPreferences"];
+            assets: components["schemas"]["FamilyPortalSettingsAssets"];
+        };
+        FamilyParentPreferences: {
+            photos: boolean;
+            names: boolean;
+            contact: boolean;
+            digest: boolean;
+            whatsapp_phone: string;
+            digest_note: string;
+            announcements: boolean;
+            reminders: boolean;
+            grades: boolean;
+            messages: boolean;
+        };
+        FamilyAccountPatch: {
+            name: string | null;
+            phone: string | null;
+        };
+        FamilyAccountInfo: {
+            name: string;
+            email: string;
+            phone: string;
+        };
+        FamilyGuardianInput: {
+            name: string;
+            role: string;
+            contact: string;
+            access: string;
+        };
+        FamilyPortalGuardian: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            role: string;
+            contact: string;
+            access: string;
+            you: boolean;
+            verified: boolean;
+            avatar: string;
+        };
+        FamilyGuardianPatch: {
+            role: string | null;
+            access: string | null;
+        };
+        FamilyParentAcademicsResponse: {
+            me: components["schemas"]["FamilyPortalMe"];
+            children: components["schemas"]["FamilyPortalChild"][];
+            selected_child_id: string;
+            term: string;
+            available_terms: string[];
+            subjects: components["schemas"]["FamilyAcademicSubjectScore"][];
+            homework: components["schemas"]["FamilyAcademicHomework"][];
+            grades: components["schemas"]["FamilyAcademicGrade"][];
+            teacher_notes: components["schemas"]["FamilyAcademicTeacherNote"][];
+            feedback: components["schemas"]["FamilyAcademicFeedback"];
+            report_card: components["schemas"]["FamilyAcademicReportCard"];
+            past_reports: components["schemas"]["FamilyAcademicPastReport"][];
+        };
+        FamilyParentMessagesResponse: {
+            me: components["schemas"]["FamilyPortalMe"];
+            children: components["schemas"]["FamilyPortalChild"][];
+            threads: components["schemas"]["FamilyParentMessageThread"][];
+            messages_by_thread: {
+                [key: string]: components["schemas"]["FamilyParentChatMessage"][];
+            };
+            booking: components["schemas"]["FamilyParentBookingConfig"];
+            meetings: components["schemas"]["FamilyParentMeeting"][];
+            announcements: components["schemas"]["FamilyParentAnnouncement"][];
+            teachers: components["schemas"]["FamilyParentTeacherSummary"][];
+            help_art: string;
+        };
+        FamilySendParentMessageInput: {
+            text: string;
+            file_name?: string;
+            file_size?: string;
+        };
+        FamilyParentChatMessage: {
+            /** Format: int64 */
+            id: number;
+            from: string;
+            text: string;
+            time: string;
+            voice?: string;
+            file?: components["schemas"]["FamilyMessageFile"] | null;
+            by?: string;
+        };
+        FamilyBookMeetingInput: {
+            teacher: string;
+            subject: string;
+            child: string;
+            meeting_type: string;
+            mode: string;
+            when: string;
+        };
+        FamilyParentMeeting: {
+            /** Format: int64 */
+            id: number;
+            teacher: string;
+            subject: string;
+            child: string;
+            meeting_type: string;
+            mode: string;
+            when: string;
+            status: string;
+            avatar: string;
+        };
+        FamilyMeetingPatch: {
+            when: string | null;
+            mode: string | null;
+            status: string | null;
+        };
+        FamilyParentApprovalsResponse: {
+            approvals: components["schemas"]["FamilyPortalApprovalItem"][];
+            office_hours: components["schemas"]["FamilyPortalOfficeHour"][];
+        };
+        FamilyPortalApprovalItem: {
+            /** Format: int64 */
+            id: number;
+            ref_key: string;
+            item: string;
+            /** Format: int64 */
+            child_user_id: number;
+            child: string;
+            requested: string;
+            teacher: string;
+            verified: boolean;
+            rating: string;
+            /** Format: int64 */
+            price_ugx: number;
+            status: string;
+            payment_method: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+        };
+        FamilyPortalOfficeHour: {
+            /** Format: int64 */
+            id: number;
+            slot: string;
+            teacher: string;
+            place: string;
+            booked: boolean;
+            /** Format: date-time */
+            booked_at?: string | null;
+        };
+        FamilyParentAttendanceResponse: {
+            children: components["schemas"]["FamilyAttendanceChildOption"][];
+            feed: components["schemas"]["FamilyAttendanceFeedDay"][];
+            excuses: components["schemas"]["FamilyAbsenceExcuseRecord"][];
+        };
+        FamilyExcuseAbsenceInput: {
+            /** Format: int64 */
+            child_user_id: number;
+            reason: string;
+            note: string;
+        };
+        FamilyAbsenceExcuseRecord: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            child_user_id: number;
+            child_name: string;
+            reason: string;
+            note: string;
+            excuse_date: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FamilyPortalMe: {
+            name: string;
+            email: string;
+            phone: string;
+            mode: string;
+            avatar: string;
+            notifications: number;
+            unread_messages: number;
+        };
+        FamilyPortalChild: {
+            id: string;
+            /** Format: int64 */
+            student_user_id?: number | null;
+            name: string;
+            level: string;
+            school: string;
+            avatar: string;
+            active_term: string;
+        };
+        FamilyHomeChildSubject: {
+            id: string;
+            subject: string;
+            score: string;
+            delta: string;
+            color: string;
+            bg: string;
+            icon: string;
+        };
+        FamilyHomeTeacherMessage: {
+            heading: string;
+            teacherName: string;
+            teacherRole: string;
+            avatar: string;
+            duration: string;
+            quote: string;
+        };
+        FamilyHomeUpcomingActivity: {
+            id: string;
+            dow: string;
+            date: string;
+            title: string;
+            time: string;
+            dotColor: string;
+            rightIcon: string;
+            rightColor: string;
+            rightBg: string;
+            href: string;
+        };
+        FamilyHomeRecentWork: {
+            id: string;
+            title: string;
+            subject: string;
+            status: string;
+            score: string;
+            iconColor: string;
+            iconBg: string;
+            href: string;
+        };
+        FamilyHomeAchievement: {
+            id: string;
+            title: string;
+            sub: string;
+            icon: string;
+            color: string;
+            bg: string;
+        };
+        FamilyHomeTips: {
+            subtitle: string;
+            items: string[];
+        };
+        FamilyHomeContinueReading: {
+            title: string;
+            meta: string;
+            progress: number;
+            percentLabel: string;
+            thumb: string;
+        };
+        FamilyHomeCompletedReading: {
+            id: string;
+            title: string;
+            meta: string;
+            thumb: string;
+        };
+        FamilyPortalSettingsAssets: {
+            qr_phone: string;
+            whatsapp: string;
+            flag: string;
+        };
+        FamilyAcademicSubjectScore: {
+            subject: string;
+            score: number;
+            delta: number | null;
+            tone: string;
+            icon: string;
+        };
+        FamilyAcademicHomework: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            topic: string;
+            subject: string;
+            due: string;
+            date: string;
+            status: string;
+            tone: string;
+            icon: string;
+            teacher: string;
+            instructions: string;
+        };
+        FamilyAcademicGrade: {
+            /** Format: int64 */
+            id: number;
+            assessment: string;
+            title: string;
+            topic: string;
+            subject: string;
+            score: number;
+            grade: string;
+            date: string;
+            tone: string;
+            icon: string;
+            teacher: string;
+            comment: string;
+            paper: string;
+            voice: string;
+            voice_seconds: number;
+        };
+        FamilyAcademicTeacherNote: {
+            /** Format: int64 */
+            id: number;
+            teacher: string;
+            role: string;
+            avatar: string;
+            duration: string;
+            text: string;
+            date: string;
+        };
+        FamilyAcademicFeedback: {
+            /** Format: int64 */
+            grade_id: number;
+            title: string;
+            topic: string;
+            status: string;
+            score: string;
+            date: string;
+            duration: string;
+            text: string;
+            paper: string;
+            voice: string;
+            voice_seconds: number;
+        };
+        FamilyAcademicReportCard: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            year: string;
+            status: string;
+            date: string;
+            size: string;
+            file: string;
+        };
+        FamilyAcademicPastReport: {
+            /** Format: int64 */
+            id: number;
+            term: string;
+            size: string;
+            file: string;
+        };
+        FamilyParentMessageThread: {
+            id: string;
+            kind: string;
+            name: string;
+            avatar?: string;
+            subject?: string;
+            child?: string;
+            preview: string;
+            preview_long: string;
+            time: string;
+            unread: number;
+            online: boolean;
+        };
+        FamilyParentBookingConfig: {
+            teacher: string;
+            types: string[];
+            range: string;
+            days: components["schemas"]["FamilyBookingDay"][];
+            weeks: components["schemas"]["FamilyBookingWeek"][];
+            modes: components["schemas"]["FamilyBookingMode"][];
+        };
+        FamilyParentAnnouncement: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            body: string;
+            date: string;
+            icon: string;
+            tone: string;
+        };
+        FamilyParentTeacherSummary: {
+            name: string;
+            detail: string;
+            avatar: string;
+        };
+        FamilyMessageFile: {
+            name: string;
+            size: string;
+        };
+        FamilyAttendanceChildOption: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        FamilyAttendanceFeedDay: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            child_user_id: number;
+            day: string;
+            detail: string;
+            status: string;
+        };
+        FamilyBookingDay: {
+            dow: string;
+            date: string;
+            year: number;
+            slots: string[];
+        };
+        FamilyBookingWeek: {
+            range: string;
+            days: components["schemas"]["FamilyBookingDay"][];
+        };
+        FamilyBookingMode: {
+            key: string;
+            label: string;
+            icon: string;
+        };
+        AccountLearnerPassportResponse: {
+            learner: string;
+            id: string;
+            records: components["schemas"]["AccountPassportSchoolRecord"][];
+            certificates: components["schemas"]["AccountPassportCertificate"][];
+            self_study: components["schemas"]["AccountPassportSelfStudy"][];
+        };
+        AccountLearnerShortItem: {
+            id: string;
+            title: string;
+            subject: string;
+            teacher: string;
+            seconds: number;
+            likes: number;
+            saved: boolean;
+        };
+        AccountProjectDTO: {
+            id: string;
+            title: string;
+            subject: string;
+            status: string;
+            date: string;
+            progress: number;
+            team?: string;
+            milestones_done: number;
+            milestones_total: number;
+            thumb: string;
+            hero: string;
+            card: string;
+            description: string;
+            objectives: {
+                [key: string]: string;
+            };
+            skills: string[];
+            tasks: components["schemas"]["AccountProjectTaskDTO"][];
+            instructions: string[];
+            race?: {
+                [key: string]: number;
+            };
+            competency?: {
+                [key: string]: number[];
+            };
+            feedback?: {
+                [key: string]: string;
+            };
+            attachments?: components["schemas"]["AccountProjectAttachmentDTO"][];
+            discussion?: components["schemas"]["AccountProjectDiscussionDTO"][];
+        };
+        AccountProjectAttachmentDTO: {
+            title: string;
+            meta: string;
+            icon: string;
+        };
+        AccountProjectDiscussionDTO: {
+            who: string;
+            text: string;
+            when: string;
+        };
+        AccountSharedClassroomResponse: {
+            slug: string;
+            room: unknown;
+            live_messages: components["schemas"]["AccountClassroomChatRecord"][];
+        };
+        AccountClassroomChatRecord: {
+            /** Format: int64 */
+            id: number;
+            sender_name: string;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AccountSharedCheckoutResponse: {
+            item: string;
+            seller: string;
+            /** Format: int64 */
+            price_ugx: number;
+            /** Format: int64 */
+            wallet_ugx: number;
+            methods: string[];
+            guarantee: string;
+            orders: components["schemas"]["AccountCheckoutOrderRecord"][];
+        };
+        AccountCheckoutPayInput: {
+            item: string;
+            seller: string;
+            /** Format: int64 */
+            price_ugx: number;
+            use_wallet: boolean;
+            payment_method: string;
+            phone_number: string;
+        };
+        AccountCheckoutOrderRecord: {
+            /** Format: int64 */
+            id: number;
+            receipt_ref: string;
+            item: string;
+            seller: string;
+            /** Format: int64 */
+            price_ugx: number;
+            /** Format: int64 */
+            wallet_applied_ugx: number;
+            /** Format: int64 */
+            due_ugx: number;
+            payment_method: string;
+            phone_number: string;
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AccountSharedConcernsResponse: {
+            kinds: string[];
+            promise: string;
+            helpline: string;
+            reports: components["schemas"]["AccountConcernReportRecord"][];
+        };
+        AccountConcernSubmitInput: {
+            kind: string;
+            description: string;
+            attach_screen: boolean;
+            screen_path: string;
+        };
+        AccountConcernReportRecord: {
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            description: string;
+            attach_screen: boolean;
+            screen_path: string;
+            status: string;
+            ticket_ref?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AccountPassportSchoolRecord: {
+            term: string;
+            school: string;
+            class: string;
+            average: number;
+            verified: boolean;
+        };
+        AccountPassportCertificate: {
+            title: string;
+            issuer: string;
+            date: string;
+            credential: string;
+        };
+        AccountPassportSelfStudy: {
+            title: string;
+            hours: number;
+            completed: boolean;
+        };
+        AccountProjectTaskDTO: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            state: string;
+        };
+        TeacherRecordsTeacherMeDTO: {
+            name: string;
+            avatar: string;
+            notifications: number;
+            mode: string;
+        };
+        /** @description The analytics service's mastery report. When the service is unavailable the last stored snapshot is served with analytics_engine cached-fallback and analytics_pending true. */
+        MasteryReport: {
+            /** Format: int64 */
+            learner_id?: number;
+            policy?: {
+                [key: string]: unknown;
+            };
+            /** @description python-live, or cached-fallback */
+            analytics_engine?: string;
+            analytics_pending?: boolean;
+            notice?: string;
+            skills: ({
+                skill_id?: string;
+                subject_key?: string;
+                weighted_mastery_score?: number;
+                status?: string;
+                evidence_sufficiency?: string;
+                calculation_explanation?: string;
+                recommended_next_action?: string;
+                /** Format: date-time */
+                calculated_at?: string;
+            } & {
+                [key: string]: unknown;
+            })[];
+            subject_matrix?: {
+                [key: string]: unknown;
+            }[];
+            topics?: {
+                [key: string]: unknown;
+            }[];
+            learning_gaps?: {
+                [key: string]: unknown;
+            }[];
+            recommendations?: {
+                [key: string]: unknown;
+            }[];
+            weekly_priorities?: {
+                [key: string]: unknown;
+            }[];
+            achievements?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        MasteryActivityDay: {
+            date: string;
+            video_minutes: number;
+            practice_minutes: number;
+            assignment_minutes: number;
+            live_minutes: number;
+            reading_minutes: number;
+        };
+        MasteryPolicyPayload: {
+            policy_id: string;
+            version: number;
+            assignment_weight: number;
+            exercise_weight: number;
+            past_paper_weight: number;
+            assignment_mastery_threshold: number;
+            past_paper_mastery_threshold: number;
+            overall_mastery_threshold: number;
+            require_full_exercise_pass: boolean;
+            min_assignment_mastery_pct: number;
+            min_past_paper_mastery_pct: number;
+            min_distinct_assignments: number;
+            min_distinct_exercises: number;
+            min_distinct_past_papers: number;
+        };
+        TeacherEarningsDashboard: {
+            range: string;
+            month?: string;
+            summary: components["schemas"]["TeacherEarningsSummary"];
+            monthly_bars: components["schemas"]["TeacherEarningsMonthlyBar"][];
+            transactions: components["schemas"]["TeacherEarningsTransaction"][];
+            payout_methods: components["schemas"]["TeacherEarningsPayoutMethod"][];
+            payouts: components["schemas"]["TeacherEarningsPayoutRequest"][];
+            impact: components["schemas"]["TeacherEarningsImpact"];
+            settings: components["schemas"]["TeacherEarningsSettings"];
+        };
+        TeacherEarningsWithdrawInput: {
+            /** Format: int64 */
+            amount_minor: number;
+            provider: string;
+            destination: string;
+            /** Format: int64 */
+            method_id: number | null;
+        };
+        TeacherEarningsPayoutRequest: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            method_id?: number | null;
+            provider: string;
+            destination: string;
+            /** Format: int64 */
+            amount_minor: number;
+            currency: string;
+            status: string;
+            reference: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TeacherEarningsAddMethodInput: {
+            provider: string;
+            label: string;
+            account_detail: string;
+            is_primary: boolean;
+        };
+        TeacherEarningsPayoutMethod: {
+            /** Format: int64 */
+            id: number;
+            provider: string;
+            label: string;
+            account_detail: string;
+            is_primary: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TeacherEarningsSettingsInput: {
+            /** Format: int64 */
+            term_target_minor: number | null;
+            auto_withdraw: boolean | null;
+            payout_alerts: boolean | null;
+            escrow_alerts: boolean | null;
+        };
+        TeacherEarningsSettings: {
+            /** Format: int64 */
+            term_target_minor: number | null;
+            auto_withdraw: boolean;
+            payout_alerts: boolean;
+            escrow_alerts: boolean;
+        };
+        TeacherEarningsSummary: {
+            currency: string;
+            period_label: string;
+            /** Format: int64 */
+            total_minor: number;
+            growth_pct: number;
+            /** Format: int64 */
+            byos_minor: number;
+            /** Format: int64 */
+            marketplace_minor: number;
+            /** Format: int64 */
+            resources_minor: number;
+            /** Format: int64 */
+            escrow_minor: number;
+            escrow_count: number;
+            /** Format: int64 */
+            unlocked_minor: number;
+            /** Format: int64 */
+            lifetime_minor: number;
+            resources_sold: number;
+            /** Format: int64 */
+            withdrawn_minor: number;
+            /** Format: int64 */
+            requested_minor: number;
+        };
+        TeacherEarningsMonthlyBar: {
+            month_key: string;
+            label: string;
+            /** Format: int64 */
+            byos_minor: number;
+            /** Format: int64 */
+            marketplace_minor: number;
+        };
+        TeacherEarningsTransaction: {
+            /** Format: int64 */
+            id: number;
+            source_type: string;
+            description: string;
+            student_count: number;
+            /** Format: int64 */
+            amount_minor: number;
+            currency: string;
+            status: string;
+            /** Format: date-time */
+            earned_at: string;
+        };
+        TeacherEarningsImpact: {
+            commitment_pct: number | null;
+            live_held: number;
+            live_scheduled: number;
+            live_pct: number | null;
+            engagement_pct: number | null;
+            graded: number;
+            graded_on_time: number;
+            on_time_pct: number | null;
+            classes_taught: number;
+            rank: number;
+            peers: number;
+            achievements: components["schemas"]["TeacherEarningsAchievement"][];
+            leaderboard: components["schemas"]["TeacherEarningsLeaderRow"][];
+        };
+        TeacherEarningsAchievement: {
+            id: string;
+            title: string;
+            detail: string;
+            icon: string;
+            earned: boolean;
+        };
+        TeacherEarningsLeaderRow: {
+            rank: number;
+            name: string;
+            subject: string;
+            commitment_pct: number | null;
+            classes_count: number;
+            is_me: boolean;
+        };
+        StorefrontStorefront: {
+            handle: string;
+            name: string;
+            title: string;
+            banner_url: string | null;
+            avatar_url: string | null;
+            intro_video_url: string | null;
+            quotes: string[];
+            tags: string[];
+            about: string[];
+            highlights: string[];
+            badges: components["schemas"]["StorefrontBadge"][];
+            credentials: components["schemas"]["StorefrontCredential"][];
+            tutoring: components["schemas"]["StorefrontTutoring"] | null;
+            figures: components["schemas"]["StorefrontFigures"];
+            reviews: components["schemas"]["StorefrontReview"][];
+            courses: components["schemas"]["StorefrontCourse"][];
+            upcoming: components["schemas"]["StorefrontUpcoming"][];
+            online: boolean;
+            published?: boolean | null;
+            editor_config?: unknown;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        StorefrontEditorSaveInput: {
+            handle: string;
+            title: string;
+            intro_video_url: string | null;
+            about: string[];
+            tags: string[];
+            highlights: string[];
+            published: boolean;
+            editor_config: unknown;
+            tutoring: components["schemas"]["StorefrontTutoring"] | null;
+        };
+        StorefrontBadge: {
+            label: string;
+            icon: string;
+        };
+        StorefrontCredential: {
+            title: string;
+            detail: string;
+            icon: string;
+        };
+        StorefrontTutoring: {
+            /** Format: int64 */
+            tutor_id: number;
+            subject: string;
+            /** Format: int64 */
+            price_minor: number;
+            currency: string;
+            minutes: number;
+            available: boolean;
+            group: {
+                /** Format: int64 */
+                price_minor: number;
+                minutes: number;
+                seats: number;
+            } | null;
+            days?: {
+                date: string;
+                day: string;
+                label: string;
+                times: {
+                    /** Format: date-time */
+                    starts_at: string;
+                    time: string;
+                    one: boolean;
+                    group_seats_left: number;
+                    session?: {
+                        title: string;
+                        /** Format: int64 */
+                        price_minor: number;
+                        minutes: number;
+                    };
+                }[];
+            }[];
+        };
+        StorefrontFigures: {
+            /** Format: int64 */
+            students: number;
+            rating: number;
+            /** Format: int64 */
+            reviews: number;
+            /** Format: int64 */
+            pass_rate: number | null;
+            /** Format: int64 */
+            countries: number;
+            /** Format: int64 */
+            courses: number;
+            /** Format: int64 */
+            shorts: number;
+        };
+        StorefrontReview: {
+            learner: string;
+            rating: number;
+            text: string;
+            /** Format: date-time */
+            at: string;
+        };
+        StorefrontCourse: {
+            slug: string;
+            kind: string;
+            title: string;
+            meta: string;
+            photo_url: string | null;
+            /** Format: int64 */
+            price_ugx: number;
+            /** Format: int64 */
+            was_ugx: number | null;
+            lessons: number;
+        };
+        StorefrontUpcoming: {
+            kind: string;
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            /** Format: int64 */
+            price_minor: number;
+            currency: string;
+        };
+        MessagesThreadStateInput: {
+            starred: boolean | null;
+            archived: boolean | null;
+            mark_read: boolean;
+        };
+        MessagesThreadState: {
+            /** Format: int64 */
+            thread_id: number;
+            starred: boolean;
+            archived: boolean;
+            /** Format: date-time */
+            last_read_at?: string | null;
         };
     };
     responses: {

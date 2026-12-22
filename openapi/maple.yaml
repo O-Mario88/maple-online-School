@@ -17245,6 +17245,1311 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/receivables/:
+    get:
+      summary: "Maple's receivables: invoices owed, ageing and the follow-up work (Maple admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksReceivablesPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/receivables/{number}/payments/:
+    post:
+      summary: "Record a payment against an owed invoice"
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { amount_ugx: { type: integer, format: int64 }, method: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [receivable, page], properties: { receivable: { $ref: "#/components/schemas/BooksReceivableDTO" }, page: { $ref: "#/components/schemas/BooksReceivablesPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Enter an amount above zero. (bad_request); Choose a valid payment method. (bad_request); Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Receivable not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/receivables/{number}/commitments/:
+    post:
+      summary: "Record the customer's promise to pay"
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { amount_ugx: { type: integer, format: int64 }, due: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [commitment, page], properties: { commitment: { $ref: "#/components/schemas/BooksCommitmentDTO" }, page: { $ref: "#/components/schemas/BooksReceivablesPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Enter the amount promised. (bad_request); Enter a valid promised date (YYYY-MM-DD). (bad_request); The promised date must be in the future. (bad_request); Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Receivable not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/receivables/{number}/reminders/:
+    post:
+      summary: "Send the customer a payment reminder"
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { channel: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [page], properties: { page: { $ref: "#/components/schemas/BooksReceivablesPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Choose Email + SMS, Email, or SMS. (bad_request); Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Receivable not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/receivables/{number}/followups/:
+    post:
+      summary: "Log a follow-up on an owed invoice"
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [page], properties: { page: { $ref: "#/components/schemas/BooksReceivablesPage" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Receivable not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/revenue-recognition/:
+    get:
+      summary: "Revenue recognition: deferred revenue, the schedule and its rules (Maple admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksRecognitionPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/revenue-recognition/{code}/cancel/:
+    post:
+      summary: "Cancel an item not yet delivered, releasing its deferred revenue"
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [item, earned, reversed, page], properties: { item: { $ref: "#/components/schemas/BooksRecognitionItemDTO" }, earned: { type: integer, format: int64 }, reversed: { type: integer, format: int64 }, page: { $ref: "#/components/schemas/BooksRecognitionPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Give the reason for the cancellation; it goes on the audit trail. (bad_request); Cancellation reason must be 300 characters or fewer. (bad_request); Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Recognition schedule not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Refused (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/revenue-recognition/{code}/deliver/:
+    post:
+      summary: "Mark an item delivered, recognising its revenue"
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [item, page], properties: { item: { $ref: "#/components/schemas/BooksRecognitionItemDTO" }, page: { $ref: "#/components/schemas/BooksRecognitionPage" } } } } }
+        "400": { description: "Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Recognition schedule not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Refused (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/revenue-recognition/rules/:
+    put:
+      summary: "Change the recognition rules"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BooksRecognitionRulesDTO" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [changed, rules, page], properties: { changed: { type: number }, rules: { $ref: "#/components/schemas/BooksRecognitionRulesDTO" }, page: { $ref: "#/components/schemas/BooksRecognitionPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Choose a valid recognition rule for each revenue type. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/accounting/:
+    get:
+      summary: "Maple's general ledger: accounts, journals, periods and bank reconciliation (Maple admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksLedgerPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/accounting/journals/:
+    post:
+      summary: "Draft a manual journal"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { date: { type: string }, narration: { type: string }, debit_account: { type: string }, credit_account: { type: string }, amount_ugx: { type: integer, format: int64 }, post: { type: boolean } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [entry, page], properties: { entry: { $ref: "#/components/schemas/BooksGLEntryDTO" }, page: { $ref: "#/components/schemas/BooksLedgerPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Enter a valid date (YYYY-MM-DD). (bad_request); Enter an amount above zero. (bad_request); Debit and credit accounts must be different. (bad_request); Narration must be 300 characters or fewer. (bad_request); Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/accounting/journals/{no}/post/:
+    post:
+      summary: "Post a drafted journal (a second admin, not its preparer)"
+      parameters:
+        - { name: no, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [entry, page], properties: { entry: { $ref: "#/components/schemas/BooksGLEntryDTO" }, page: { $ref: "#/components/schemas/BooksLedgerPage" } } } } }
+        "400": { description: "Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Journal not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Refused (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/accounting/journals/{no}/reverse/:
+    post:
+      summary: "Reverse a posted journal"
+      parameters:
+        - { name: no, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { reason: { type: string }, date: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [reversal, page], properties: { reversal: { $ref: "#/components/schemas/BooksGLEntryDTO" }, page: { $ref: "#/components/schemas/BooksLedgerPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Give the reason for the reversal; it stays on the audit trail. (bad_request); Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Journal not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Refused (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/accounting/bank-reconciliation/book/:
+    post:
+      summary: "Book the bank statement's unmatched items"
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [booked_count, page], properties: { booked_count: { type: integer }, page: { $ref: "#/components/schemas/BooksLedgerPage" } } } } }
+        "400": { description: "Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Refused (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/accounting/periods/{name}/request-close/:
+    post:
+      summary: "Ask to close an accounting period"
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { acting_as: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [period, page], properties: { period: { $ref: "#/components/schemas/BooksGLPeriodDTO" }, page: { $ref: "#/components/schemas/BooksLedgerPage" } } } } }
+        "400": { description: "Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Financial period not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/accounting/periods/{name}/approve-close/:
+    post:
+      summary: "Approve a period's close (a second admin)"
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { acting_as: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [period, page], properties: { period: { $ref: "#/components/schemas/BooksGLPeriodDTO" }, page: { $ref: "#/components/schemas/BooksLedgerPage" } } } } }
+        "400": { description: "Refused (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Financial period not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/reports/:
+    get:
+      summary: "Financial reports: the statements and the reports generated (Maple admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksReportsPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Generate a financial report"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { kind: { type: string }, period: { type: string }, format: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [report, page], properties: { report: { $ref: "#/components/schemas/BooksGeneratedReportDTO" }, page: { $ref: "#/components/schemas/BooksReportsPage" } } } } }
+        "400": { description: "Invalid request body. (bad_request); Choose a valid financial statement. (bad_request); Choose PDF (signed) or Excel (XLSX). (bad_request); Choose a valid reporting period. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/profitability/:
+    get:
+      summary: "Profitability by business line, school and programme (Maple admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksProfitabilityPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/forecast/:
+    get:
+      summary: "The financial forecast: plan, cash, scenarios and past runs (Maple admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksForecastPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/forecast/custom-scenario/:
+    put:
+      summary: "Change the custom scenario's revenue and fixed-cost changes"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { rev_pct: { type: number }, fixed_pct: { type: number } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksForecastPage" } } }
+        "400": { description: "Invalid custom scenario payload. (bad_request); Use a revenue change between −50% and +100%. (invalid_rev_pct); Use a fixed-cost change between −50% and +50%. (invalid_fixed_pct)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Forecast settings have not been initialised. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/forecast/assumptions/:
+    put:
+      summary: "Change the cash assumptions (share collected in the month)"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { collected_pct: { type: number } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksForecastPage" } } }
+        "400": { description: "Invalid assumptions payload. (bad_request); Use a collection rate between 10% and 100%. (invalid_collected_pct)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Forecast settings have not been initialised. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/forecast/runs/:
+    post:
+      summary: "Run the forecast on a scenario and keep the run"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { scenario_key: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [run, page], properties: { run: { $ref: "#/components/schemas/BooksForecastRunDTO" }, page: { $ref: "#/components/schemas/BooksForecastPage" } } } } }
+        "400": { description: "Invalid forecast run request. (bad_request); Scenario must be base, high, low or custom. (invalid_scenario)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/treasury/:
+    get:
+      summary: "Maple's treasury: bank and mobile-money balances, settlements and sweeps (Maple admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [controls, sweep_ugx, margin, freeze_now, payouts_frozen], properties: { controls: { type: array, items: { type: object, required: [name, passed, variance, detail], properties: { name: { type: string }, passed: { type: boolean }, variance: { type: integer, format: int64 }, detail: { type: string } } } }, sweep_ugx: { type: integer, format: int64, description: "The transfer the segregated wallet bank needs: positive into it, negative released out" }, margin: { type: number, description: "The teacher pools' share of the month's net B2C revenue" }, freeze_now: { type: boolean }, payouts_frozen: { type: boolean } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/treasury/settlements/:
+    post:
+      summary: "Record a provider settlement into a bank account"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { reference: { type: string }, method: { type: string }, account: { type: string }, amount_ugx: { type: integer, format: int64 } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [reference, amount_ugx, account], properties: { reference: { type: string }, amount_ugx: { type: integer, format: int64 }, account: { type: string, enum: [wallet, operating] } } } } }
+        "400": { description: "Fill in the settlement's details. (invalid); Refused (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/treasury/sweeps/:
+    post:
+      summary: "Record a sweep between Maple's accounts"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { reference: { type: string }, amount_ugx: { type: integer, format: int64 } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [reference, amount_ugx], properties: { reference: { type: string }, amount_ugx: { type: integer, format: int64 } } } } }
+        "400": { description: "Fill in the transfer's details. (invalid); A reference is 3 to 40 letters, digits or dashes. (invalid); Enter the amount moved: positive into the wallet account, negative out of it. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/overview/:
+    get:
+      summary: "Maple Command's executive overview: the headline figures across the business (platform admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/CommandOverviewPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/comms/announcements/:
+    get:
+      summary: "Maple Command: platform announcements, their totals and audience sizes (platform admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/CommsAnnouncementsPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Draft an announcement"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { title: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [announcement, page], properties: { announcement: { $ref: "#/components/schemas/CommsAnnouncementDTO" }, page: { $ref: "#/components/schemas/CommsAnnouncementsPage" } } } } }
+        "400": { description: "Invalid announcement payload. (bad_request); Announcement title is required. (invalid_title)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/comms/announcements/{id}/:
+    patch:
+      summary: "Rename an announcement"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { title: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [announcement, page], properties: { announcement: { $ref: "#/components/schemas/CommsAnnouncementDTO" }, page: { $ref: "#/components/schemas/CommsAnnouncementsPage" } } } } }
+        "400": { description: "Invalid title update. (bad_request); Announcement title is required. (invalid_title)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Announcement not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/comms/announcements/{id}/publish/:
+    post:
+      summary: "Publish an announcement to its audience, once"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [announcement, page], properties: { announcement: { $ref: "#/components/schemas/CommsAnnouncementDTO" }, page: { $ref: "#/components/schemas/CommsAnnouncementsPage" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Announcement not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "This announcement is already published. (already_published)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/comms/announcements/{id}/schedule/:
+    post:
+      summary: "Schedule an announcement"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { date_label: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [announcement, page], properties: { announcement: { $ref: "#/components/schemas/CommsAnnouncementDTO" }, page: { $ref: "#/components/schemas/CommsAnnouncementsPage" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Announcement not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/comms/announcements/{id}/archive/:
+    post:
+      summary: "Archive an announcement"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [announcement, page], properties: { announcement: { $ref: "#/components/schemas/CommsAnnouncementDTO" }, page: { $ref: "#/components/schemas/CommsAnnouncementsPage" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Announcement not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/comms/announcements/{id}/duplicate/:
+    post:
+      summary: "Copy an announcement as a new draft"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [announcement, page], properties: { announcement: { $ref: "#/components/schemas/CommsAnnouncementDTO" }, page: { $ref: "#/components/schemas/CommsAnnouncementsPage" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Announcement not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/comms/broadcasts/:
+    get:
+      summary: "Maple Command: broadcasts across email, SMS, WhatsApp and push, with templates (platform admins)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/CommsBroadcastsPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Send or schedule a broadcast"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { title: { type: string }, content: { type: string }, audience: { type: string }, channels: { type: array, items: { type: string } }, when: { type: string }, when_label: { type: string }, reach: { type: integer } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [broadcast, page], properties: { broadcast: { $ref: "#/components/schemas/CommsBroadcastDTO" }, page: { $ref: "#/components/schemas/CommsBroadcastsPage" } } } } }
+        "400": { description: "Invalid broadcast payload. (bad_request); Add a message title. (invalid_title); Write the message content. (invalid_content); Choose at least one channel. (invalid_channels)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/family/frame/:
+    get:
+      summary: "The parent portal's frame: the parent, their children and the child chosen (parents)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentFrameResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/home/:
+    get:
+      summary: "The parent's home for the chosen child (parents)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentHomeResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/home/claim/:
+    post:
+      summary: "Claim a learner with a code from the parent home"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyHomeClaimInput" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentHomeChildProfile" } } }
+        "400": { description: "Please enter a valid claim code or login. (invalid_json); A QR token, 8-character claim code, or student login is required. (empty_token)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No matching child profile found for that code. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/settings/:
+    get:
+      summary: "The parent's settings: account, notification preferences and the other guardians"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentSettingsResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/settings/preferences/:
+    put:
+      summary: "Save the parent's notification preferences"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentPreferences" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentPreferences" } } }
+        "400": { description: "Please provide valid preferences. (invalid_json)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/settings/account/:
+    patch:
+      summary: "Change the parent's account details"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyAccountPatch" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyAccountInfo" } } }
+        "400": { description: "Please provide valid account fields. (invalid_json); Name cannot be blank. (invalid_name)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/settings/guardians/:
+    post:
+      summary: "Add another guardian"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyGuardianInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyPortalGuardian" } } }
+        "400": { description: "Please provide valid guardian details. (invalid_json); Guardian name is required. (invalid_name)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/settings/guardians/{id}/:
+    patch:
+      summary: "Change a guardian's details"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyGuardianPatch" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyPortalGuardian" } } }
+        "400": { description: "Please provide valid guardian updates. (invalid_json); Access must be Full Access or View Only. (invalid_access)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Guardian not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      summary: "Remove a guardian"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Guardian not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/academics/:
+    get:
+      summary: "The chosen child's academics: results, report cards and teachers' comments (parents)"
+      parameters:
+        - { name: child_id, in: query, required: false, schema: { type: string } }
+        - { name: term, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentAcademicsResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/academics/report-cards/{id}/download/:
+    get:
+      summary: "Download one of the child's report cards"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The report card as a text file (Content-Disposition attachment, its file name)
+          content: { text/plain: { schema: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Report card not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/messages/:
+    get:
+      summary: "The parent's conversations with the school and the meetings booked"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentMessagesResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/messages/threads/{threadKey}/messages/:
+    post:
+      summary: "Write in a conversation"
+      parameters:
+        - { name: threadKey, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilySendParentMessageInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentChatMessage" } } }
+        "400": { description: "Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Conversation not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/messages/threads/{threadKey}/read/:
+    post:
+      summary: "Mark a conversation read"
+      parameters:
+        - { name: threadKey, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [read], properties: { read: { type: boolean } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Conversation not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/messages/meetings/:
+    post:
+      summary: "Book a meeting with a teacher"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyBookMeetingInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentMeeting" } } }
+        "400": { description: "Please provide meeting details. (invalid_json); Please pick a date and time slot. (invalid_when); Choose one of your child's teachers to meet. (no_teacher)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/messages/meetings/{id}/:
+    patch:
+      summary: "Move a booked meeting"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyMeetingPatch" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentMeeting" } } }
+        "400": { description: "Please provide valid meeting updates. (invalid_json); Invalid meeting status. (invalid_status)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Meeting not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      summary: "Cancel a booked meeting"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Meeting not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/portal/approvals/:
+    get:
+      summary: "What waits for the parent's approval, and the teachers' office hours"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentApprovalsResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/family/portal/approvals/{id}/decide/:
+    post:
+      summary: "Approve or decline a request"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { decision: { type: string }, payment_method: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyPortalApprovalItem" } } }
+        "400": { description: "Invalid approval id. (invalid_id); Send a valid decision JSON body. (invalid_json); Decision must be approved or declined. (invalid_decision)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Approval request not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/portal/office-hours/{id}/book/:
+    post:
+      summary: "Book a teacher's office-hours slot"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyPortalOfficeHour" } } }
+        "400": { description: "Invalid office hour id. (invalid_id)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Office hour slot not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/portal/attendance/:
+    get:
+      summary: "The chosen child's attendance"
+      parameters:
+        - { name: child, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentAttendanceResponse" } } }
+        "400": { description: "Child parameter must be a linked learner user id. (invalid_child)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "That child is not linked to your account. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/family/portal/attendance/excuse/:
+    post:
+      summary: "Excuse one of the child's absences"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FamilyExcuseAbsenceInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/FamilyAbsenceExcuseRecord" } } }
+        "400": { description: "Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "That child is not linked to your account. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/passport/:
+    get:
+      summary: "The learner's skills passport: verified skills, badges and evidence (learners)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccountLearnerPassportResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learner/shorts/:
+    get:
+      summary: "Short lessons for the learner, with the ones they saved"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [shorts], properties: { shorts: { type: array, items: { $ref: "#/components/schemas/AccountLearnerShortItem" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learner/shorts/{slug}/save/:
+    post:
+      summary: "Save or unsave a short lesson"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, short_ref, saved], properties: { id: { type: integer, format: int64 }, short_ref: { type: string }, saved: { type: boolean } } } } }
+        "400": { description: "Short id is required. (missing_short)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Short not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/project-board/:
+    get:
+      summary: "The learner's own project board"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [learner_name, projects, subjects, attachments, discussion], properties: { learner_name: { type: string }, projects: { type: array, items: { $ref: "#/components/schemas/AccountProjectDTO" } }, subjects: { type: array, items: { type: string } }, attachments: { type: array, items: { $ref: "#/components/schemas/AccountProjectAttachmentDTO" } }, discussion: { type: array, items: { $ref: "#/components/schemas/AccountProjectDiscussionDTO" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: "Start a project on the learner's board"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { title: { type: string }, subject: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, title, subject, status], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, status: { type: string } } } } }
+        "400": { description: "Project title is required. (missing_title)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learner/project-board/{slug}/tasks/{taskId}/:
+    patch:
+      summary: "Tick or untick a task on one of the learner's projects"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { state: { type: string } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [task_id, state, progress], properties: { task_id: { type: integer, format: int64 }, state: { type: string }, progress: { type: number } } } } }
+        "400": { description: "Invalid task id. (invalid_task); State must be todo, doing or done. (invalid_state)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Project task not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/:
+    get:
+      summary: "The learner's study squads, their messages and tasks"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [me, avatar, people, squads], properties: { me: { type: string }, avatar: { type: string }, people: { type: object, additionalProperties: { type: object, additionalProperties: {} } }, squads: { type: array, items: { type: object, additionalProperties: {} } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learner/squads/{slug}/messages/:
+    post:
+      summary: "Write in a study squad"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { body: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, who, time, text], properties: { id: { type: string }, who: { type: string }, time: { type: string }, text: { type: string } } } } }
+        "400": { description: "Message body is required. (missing_body)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You are not a member of this study squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/{slug}/tasks/{taskId}/:
+    patch:
+      summary: "Tick or untick a study squad's task"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: taskId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { done: { type: boolean } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [id, done], properties: { id: { type: integer, format: int64 }, done: { type: boolean } } } } }
+        "400": { description: "Invalid task id. (invalid_task); Send a valid task update. (invalid_json)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Task not found or you are not a squad member. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/shared/classroom/{slug}/:
+    get:
+      summary: "A live classroom's page: the class, who is in it and its chat"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccountSharedClassroomResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "This live classroom is not available. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/shared/classroom/{slug}/chat/:
+    post:
+      summary: "Write in a live classroom's chat"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { body: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccountClassroomChatRecord" } } }
+        "400": { description: "Message text is required. (invalid_body)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/shared/checkout/:
+    get:
+      summary: "The signed-in person's checkout: what they are buying and the ways to pay"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccountSharedCheckoutResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/shared/checkout/pay/:
+    post:
+      summary: "Pay at checkout (sandbox providers in development)"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AccountCheckoutPayInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccountCheckoutOrderRecord" } } }
+        "400": { description: "Send a valid checkout payment payload. (invalid_json); Enter your mobile money phone number. (missing_phone)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/shared/concerns/:
+    get:
+      summary: "The safety concerns the signed-in person has reported, and the kinds they may report"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccountSharedConcernsResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: "Report a safety concern"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AccountConcernSubmitInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccountConcernReportRecord" } } }
+        "400": { description: "Send a valid concern payload. (invalid_json); Pick what the concern is about. (missing_kind)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/shared/whatsapp-support/:
+    post:
+      summary: "Ask support to message this account on WhatsApp (a ticket in Command's Support & Escalations)"
+      description: Asking again while the ticket is open returns that ticket instead of opening another.
+      responses:
+        "200":
+          description: The account's open WhatsApp ticket, already asked for
+          content: { application/json: { schema: { type: object, required: [ticket_ref], properties: { ticket_ref: { type: string } } } } }
+        "201":
+          description: A new ticket in Support & Escalations
+          content: { application/json: { schema: { type: object, required: [ticket_ref], properties: { ticket_ref: { type: string } } } } }
+        "400": { description: "Add your phone number on your account page so support can message you on WhatsApp. (no_phone)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/command/shorts/:
+    get:
+      summary: "Shorts teachers submitted, waiting for moderation (platform admins)"
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [shorts], properties: { shorts: { type: array, items: { type: object, additionalProperties: {} } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/shorts/{slug}/publish/:
+    post:
+      summary: "Publish a teacher's short"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [id, slug, status], properties: { id: { type: integer, format: int64 }, slug: { type: string }, status: { type: string } } } } }
+        "400": { description: "Short slug is required. (missing_slug)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Short not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/shorts/{slug}/reject/:
+    post:
+      summary: "Reject a teacher's short"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [id, slug, status], properties: { id: { type: integer, format: int64 }, slug: { type: string }, status: { type: string } } } } }
+        "400": { description: "Short slug is required. (missing_slug)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Short not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/teacher/host/:
+    get:
+      summary: "The live-class host's console for the teacher's class on now (teachers)"
+      parameters:
+        - { name: session, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [me, session], properties: { me: { $ref: "#/components/schemas/TeacherRecordsTeacherMeDTO" }, session: { type: object, required: [sessionId, course, topic, elapsedSeconds, studentsCount, coTeachersCount, teacherVideo, materials, pdf, studentTiles, drawStudentId, othersCount, pulseQuiz, comprehension, breakoutRooms, chat], properties: { sessionId: { type: string }, course: { type: string }, topic: { type: string }, elapsedSeconds: { type: integer }, studentsCount: { type: integer }, coTeachersCount: { type: integer }, teacherVideo: { type: string }, materials: { type: array, items: { type: object, additionalProperties: {} } }, pdf: { type: object, required: [filename, page, totalPages, heading, prompt, equation, steps], properties: { filename: { type: string }, page: { type: integer }, totalPages: { type: integer }, heading: { type: string }, prompt: { type: string }, equation: { type: string }, steps: { type: array, items: { type: string } } } }, studentTiles: { type: array, items: { type: object, additionalProperties: {} } }, drawStudentId: { type: string }, othersCount: { type: integer }, pulseQuiz: { type: object, required: [durationSeconds, question, options], properties: { durationSeconds: { type: integer }, question: { type: string }, options: { type: array, items: { type: object, additionalProperties: {} } } } }, comprehension: { type: object, required: [percent, strong, good, help, stuck], properties: { percent: { type: integer }, strong: { type: integer }, good: { type: integer }, help: { type: integer }, stuck: { type: integer } } }, breakoutRooms: { type: array, items: { type: object, additionalProperties: {} } }, chat: { type: array, items: { type: object, additionalProperties: {} } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/host/events/:
+    post:
+      summary: "Record a host action in the live class (mute, spotlight, poll)"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { session_title: { type: string }, event_kind: { type: string }, payload: {} } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, event_kind], properties: { id: { type: integer, format: int64 }, event_kind: { type: string } } } } }
+        "400": { description: "Host event kind is required. (invalid_event)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/host/chat/:
+    post:
+      summary: "Write in the live class's chat as its host"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { session_slug: { type: string }, body: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, name, time, text], properties: { id: { type: string }, name: { type: string }, time: { type: string }, text: { type: string } } } } }
+        "400": { description: "Message body is required. (missing_body)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Live host session not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/teacher/studio/:
+    get:
+      summary: "The teacher's subject studio and drafts (teachers)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [me, course], properties: { me: { $ref: "#/components/schemas/TeacherRecordsTeacherMeDTO" }, course: { type: object, required: [slug, sampleFile, title, status, description, lessons, board, subject, cover, objectives, levels, lesson, quiz, competencies, resources], properties: { slug: { type: string }, sampleFile: { type: string }, title: { type: string }, status: { type: string }, description: { type: string }, lessons: { type: integer }, board: { type: string }, subject: { type: string }, cover: { type: string }, objectives: { type: array, items: { type: string } }, levels: { type: array, items: { type: object, additionalProperties: {} } }, lesson: { type: object, required: [title, length, video], properties: { title: { type: string }, length: { type: string }, video: { type: string } } }, quiz: { type: object, required: [kind, marks, question, options, answer], properties: { kind: { type: string }, marks: { type: string }, question: { type: string }, options: { type: array, items: { type: string } }, answer: { type: integer } } }, competencies: { type: array, items: { type: object, additionalProperties: {} } }, resources: { type: array, items: { type: object, additionalProperties: {} } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/studio/drafts/:
+    post:
+      summary: "Save a studio draft"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { title: { type: string }, subject: { type: string }, board: { type: string }, description: { type: string }, status: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, slug, title, status], properties: { id: { type: integer, format: int64 }, slug: { type: string }, title: { type: string }, status: { type: string } } } } }
+        "400": { description: "Course title is required. (missing_title)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/shorts/:
+    get:
+      summary: "The teacher's shorts and their review status (teachers)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [clips], properties: { clips: { type: array, items: { type: object, additionalProperties: {} } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Submit a short for review"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { clip_ref: { type: string }, title: { type: string }, subject_label: { type: string }, source_label: { type: string }, moment_label: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, clip_ref, status], properties: { id: { type: integer, format: int64 }, clip_ref: { type: string }, status: { type: string } } } } }
+        "400": { description: "Short title is required. (missing_title)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You can only update your own shorts. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/mastery/:
+    get:
+      summary: "The signed-in learner's mastery across their subjects (Skill Tree), from the analytics service"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/MasteryReport" } } }
+        "401": { description: "Sign in required. (unauthorized)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/mastery/subjects/{key}/:
+    get:
+      summary: "The signed-in learner's mastery in one subject, topic by topic"
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/MasteryReport" } } }
+        "401": { description: "Sign in required. (unauthorized)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/activity/:
+    get:
+      summary: "The signed-in learner's learning time per day for the last month, in their time zone"
+      parameters:
+        - { name: tz, in: query, required: false, schema: { type: string } }
+        - { name: days, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [time_zone, days], properties: { time_zone: { type: string }, days: { type: array, items: { $ref: "#/components/schemas/MasteryActivityDay" } } } } } }
+        "400": { description: "Unknown time zone. (invalid_tz); Refused (invalid_days)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: "Sign in required. (unauthorized)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learners/{id}/mastery/:
+    get:
+      summary: "A learner's mastery, for their class teacher or parent"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/MasteryReport" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learners/{id}/activity/:
+    get:
+      summary: "A learner's learning time per day, for their class teacher or parent"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: tz, in: query, required: false, schema: { type: string } }
+        - { name: days, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [time_zone, days], properties: { time_zone: { type: string }, days: { type: array, items: { $ref: "#/components/schemas/MasteryActivityDay" } } } } } }
+        "400": { description: "Unknown time zone. (invalid_tz); Refused (invalid_days)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/teacher/mastery/:
+    get:
+      summary: "Mastery across the teacher's classes"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [teacher_id, skills], properties: { teacher_id: { type: integer, format: int64 }, skills: { type: array, items: { type: object, additionalProperties: {} } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Teacher or school administrator access required. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/mastery/policies/:
+    get:
+      summary: "The mastery policies (thresholds and decay) in force"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [active], properties: { active: { $ref: "#/components/schemas/MasteryPolicyPayload" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      summary: "Change a mastery policy (platform admins)"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MasteryPolicyPayload" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [active], properties: { active: { $ref: "#/components/schemas/MasteryPolicyPayload" } } } } }
+        "400": { description: "Invalid policy JSON. (bad_request); Assignment, exercise, and past-paper weights must sum to 100%. (invalid_weights); Refused (invalid_policy)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Only authorized academic administrators may update mastery policies. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/mastery/events/:
+    post:
+      summary: "Queue an evidence event for the mastery engine"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { event_id: { type: string }, event_type: { type: string }, assessment_id: { type: string }, skill_id: { type: string }, subject_key: { type: string }, revision: { type: integer }, payload: { type: object, additionalProperties: {} } } } } }
+      responses:
+        "202":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [event_id, status], properties: { event_id: { type: string }, status: { type: string } } } } }
+        "400": { description: "event_id and event_type are required. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Only authorized staff or platform services may enqueue mastery events. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learning/events/:
+    post:
+      summary: "Record a learning event (time on a lesson, an attempt) for analytics"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { event_id: { type: string }, event_type: { type: string }, subject_key: { type: string }, topic_id: { type: string }, resource_id: { type: string }, session_id: { type: string }, source_app: { type: string }, sync_status: { type: string }, payload: { type: object, additionalProperties: {} }, occurred_at: { type: string } } } } }
+      responses:
+        "202":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [event_id, event_type, status, mastery_affected], properties: { event_id: { type: string }, event_type: { type: string }, status: { type: string }, mastery_affected: { type: boolean } } } } }
+        "400": { description: "event_id and event_type are required. (bad_request); Invalid sync_status. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: "Sign in required. (unauthorized)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/teacher/learners/{id}/intelligence/:
+    get:
+      summary: "What the analytics service sees for one of the teacher's learners, with the interventions in hand"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, additionalProperties: {} } } }
+        "400": { description: "Invalid learner ID. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You are not authorized to view this learner's academic intelligence. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "That learner isn't in a class yet. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/interventions/:
+    get:
+      summary: "The interventions the signed-in teacher or school has opened"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { type: object, additionalProperties: {} } } } } } }
+        "401": { description: "Sign in required. (unauthorized)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: "Open an intervention for a learner"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { learner_id: { type: integer, format: int64 }, subject_key: { type: string }, topic_id: { type: string }, skill_code: { type: string }, title: { type: string }, objective: { type: string }, support_activities: { type: array, items: { type: string } }, baseline_mastery_pct: { type: number, nullable: true }, note_visibility: { type: string }, teacher_note: { type: string }, parent_summary: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [id, learner_id, title, status], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64 }, title: { type: string }, status: { type: string } } } } }
+        "400": { description: "learner_id and title are required. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Only authorized teachers or school administrators may create interventions. (forbidden); Not authorized to assign an intervention to this learner. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/interventions/{id}/:
+    patch:
+      summary: "Change an intervention's status or note"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { baseline_mastery_pct: { type: number }, activities_completed: { type: integer }, activities_total: { type: integer }, reassessment_mastery_pct: { type: number, nullable: true } } } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [id, status, outcome], properties: { id: { type: integer, format: int64 }, status: { type: string }, outcome: { type: object, required: [next_status, gap_resolved], properties: { next_status: { type: string }, gap_resolved: { type: boolean } } } } } } }
+        "400": { description: "Invalid intervention ID. (bad_request); Invalid update payload. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Only authorized teachers may update interventions. (forbidden); You are not authorized to update this intervention. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "Intervention not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/parent/children/{id}/intelligence/:
+    get:
+      summary: "What the analytics service sees for the parent's child, in plain words"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: tz, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [child_id, weekly_report, restricted_answers_shown, private_notes_shown, peer_messages_shown], properties: { child_id: { type: integer, format: int64 }, weekly_report: { type: object, additionalProperties: {} }, restricted_answers_shown: { type: boolean }, private_notes_shown: { type: boolean }, peer_messages_shown: { type: boolean } } } } }
+        "400": { description: "Invalid child ID. (bad_request); Unknown time zone. (invalid_tz)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Verified guardian relationship required to view this child's academic summary. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "Your child isn't in a class yet. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/parent/children/{id}/encouragements/:
+    post:
+      summary: "Send the child an encouragement"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { message: { type: string }, category: { type: string } } } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, required: [child_id, sent, private], properties: { child_id: { type: integer, format: int64 }, sent: { type: boolean }, private: { type: boolean } } } } }
+        "400": { description: "Invalid child ID. (bad_request); Encouragement message is required. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Verified guardian relationship required. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/institution/intelligence/:
+    get:
+      summary: "The school's learning intelligence: who needs help and where (school leaders)"
+      parameters:
+        - { name: institution_id, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [institution_id, independent_learners_excluded, analytics_pending, class_subject_breakdown], properties: { institution_id: { type: string }, independent_learners_excluded: { type: boolean }, analytics_pending: { type: boolean }, class_subject_breakdown: { type: array, items: {} } } } } }
+        "400": { description: "Invalid institution_id. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Institution academic administrator access required. (forbidden); You are not authorized to view intelligence for this institution. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/teacher/earnings/:
+    get:
+      summary: "The teacher's earnings: balance, pools, payouts and payout methods (teachers)"
+      parameters:
+        - { name: range, in: query, required: false, schema: { type: string } }
+        - { name: month, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherEarningsDashboard" } } }
+        "400": { description: "Choose a month as YYYY-MM. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/teacher/earnings/statement/:
+    get:
+      summary: "The teacher's earnings and tax statement for a period"
+      parameters:
+        - { name: year, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: The year's tax statement as a PDF (Content-Disposition attachment)
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { description: "Choose a year to download. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/teacher/earnings/withdraw/:
+    post:
+      summary: "Ask to withdraw the available balance to a payout method"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TeacherEarningsWithdrawInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherEarningsPayoutRequest" } } }
+        "400": { description: "Send amount_minor and method_id. (invalid); Enter a positive withdrawal amount. (invalid); Choose one of your saved payout methods. (no_method)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/teacher/earnings/methods/:
+    post:
+      summary: "Add a payout method"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TeacherEarningsAddMethodInput" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherEarningsPayoutMethod" } } }
+        "400": { description: "Send provider, label, and account_detail. (invalid); Provide a valid provider, label, and account number. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/teacher/earnings/methods/{id}/:
+    delete:
+      summary: "Remove a payout method"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Payout method not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/teacher/earnings/settings/:
+    put:
+      summary: "Save the teacher's payout settings"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TeacherEarningsSettingsInput" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherEarningsSettings" } } }
+        "400": { description: "Send the settings to change. (invalid); Enter a term goal above zero, or 0 to clear it. (invalid_target)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/teacher/storefront/:
+    get:
+      summary: "The teacher's own public page as they edit it (teachers)"
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontStorefront" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Account not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    put:
+      summary: "Save the teacher's public page"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontEditorSaveInput" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontStorefront" } } }
+        "400": { description: "Send valid JSON storefront fields. (invalid); Username must be 2–40 lowercase letters, numbers, or hyphens. (invalid); Role / title must be 120 characters or fewer. (invalid); Editor config must be a JSON object. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { description: "That @username is already taken. Try another one. (handle_taken)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/messages/recipients/:
+    get:
+      summary: "The people the signed-in person may start a conversation with"
+      responses:
+        "200":
+          description: One page of everyone they may write to
+          content: { application/json: { schema: { type: object, required: [count, results], properties: { count: { type: integer }, next: { type: string, nullable: true }, previous: { type: string, nullable: true }, results: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string }, class_name: { type: string }, parent_name: { type: string } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/messages/threads/{id}/state/:
+    patch:
+      summary: "Archive, mute or star a conversation for the signed-in person"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MessagesThreadStateInput" } } }
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: "#/components/schemas/MessagesThreadState" } } }
+        "400": { description: "Send starred, archived, or mark_read. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   parameters:
     CurriculumSelection:
@@ -26797,7 +28102,7 @@ components:
         date_of_birth:
           type: string
           format: date
-          description: "YYYY-MM-DD. Required for a student; a student under 18 is refused (403 under_18_invite_required) and joins through their school or a parent. Teachers and schools start unverified until Maple verifies them."
+          description: "YYYY-MM-DD. Required for a student. A student under 18 is created with guardian_status pending and waits for a parent or guardian to agree (/api/v1/guardian-consent/). Teachers and schools start unverified until Maple verifies them."
         journey: { type: string, description: "The visit this account came from (PUT /api/v1/signup-journeys/{journey}/)" }
     SignUpResult:
       type: object
@@ -31615,3 +32920,323 @@ components:
         listed: { type: boolean, description: Shown under Resources & Downloads }
         url: { type: string, description: Signed download link }
         created_at: { type: string, format: date-time }
+    BooksReceivablesPage:
+      { type: object, required: [today, receivables, commitments, totals, trend, activity], properties: { today: { type: string }, receivables: { type: array, items: { $ref: "#/components/schemas/BooksReceivableDTO" } }, commitments: { type: array, items: { $ref: "#/components/schemas/BooksCommitmentDTO" } }, totals: { $ref: "#/components/schemas/BooksArTotalsDTO" }, trend: { $ref: "#/components/schemas/BooksArTrendDTO" }, activity: { type: array, items: { $ref: "#/components/schemas/BooksArActivityDTO" } } } }
+    BooksReceivableDTO:
+      { type: object, required: [id, institution, plan, contract_value, invoiced, paid, oldest_due], properties: { id: { type: string }, institution: { type: string }, plan: { type: string }, contract_value: { type: integer, format: int64 }, invoiced: { type: integer, format: int64 }, paid: { type: integer, format: int64 }, oldest_due: { type: string } } }
+    BooksCommitmentDTO:
+      { type: object, required: [id, receivable, amount, due], properties: { id: { type: string }, receivable: { type: string }, amount: { type: integer, format: int64 }, due: { type: string }, kept: { type: boolean }, broken_before: { type: boolean } } }
+    BooksRecognitionPage:
+      { type: object, required: [today, items, rules, totals, position, trend, upcoming, last_year], properties: { today: { type: string }, items: { type: array, items: { $ref: "#/components/schemas/BooksRecognitionItemDTO" } }, rules: { $ref: "#/components/schemas/BooksRecognitionRulesDTO" }, totals: { $ref: "#/components/schemas/BooksRecognitionTotalsDTO" }, position: { $ref: "#/components/schemas/BooksRecognitionPositionDTO" }, trend: { $ref: "#/components/schemas/BooksRecognitionTrendDTO" }, upcoming: { type: array, items: { $ref: "#/components/schemas/BooksRecognitionUpcomingDTO" } }, last_year: { $ref: "#/components/schemas/BooksRecognitionLastYearDTO" } } }
+    BooksRecognitionItemDTO:
+      { type: object, required: [id, customer, ref, type, total, cash, method, start, periods], properties: { id: { type: string }, customer: { type: string }, ref: { type: string }, type: { type: string }, total: { type: integer, format: int64 }, cash: { type: integer, format: int64 }, method: { type: string }, start: { type: string }, periods: { type: integer }, delivered: { type: boolean }, cancelled: { type: string }, photo_url: { type: string } } }
+    BooksRecognitionRulesDTO:
+      { type: object, required: [subscriptions, courses, commissions], properties: { subscriptions: { type: string }, courses: { type: string }, commissions: { type: string } } }
+    BooksLedgerPage:
+      { type: object, required: [today, ledger, financial_year, journal_count, preparer, approvers, accounts, entries, periods, bank, bank_items, income_trend, last_year], properties: { today: { type: string }, ledger: { type: string }, financial_year: { type: string }, journal_count: { type: integer, format: int64 }, preparer: { type: string }, approvers: { type: array, items: { type: string } }, accounts: { type: array, items: { $ref: "#/components/schemas/BooksGLAccountDTO" } }, entries: { type: array, items: { $ref: "#/components/schemas/BooksGLEntryDTO" } }, periods: { type: array, items: { $ref: "#/components/schemas/BooksGLPeriodDTO" } }, bank: { $ref: "#/components/schemas/BooksGLBankDTO" }, bank_items: { type: array, items: { $ref: "#/components/schemas/BooksGLBankItemDTO" } }, income_trend: { $ref: "#/components/schemas/BooksGLIncomeTrendDTO" }, last_year: { $ref: "#/components/schemas/BooksGLLastYearDTO" } } }
+    BooksGLEntryDTO:
+      { type: object, required: [id, date, description, source, status, created_by, lines], properties: { id: { type: string }, date: { type: string }, description: { type: string }, source: { type: string }, route: { type: string }, status: { type: string }, created_by: { type: string }, posted_by: { type: string }, posted_at: { type: string }, reversed_by: { type: string }, reverses: { type: string }, lines: { type: array, items: { $ref: "#/components/schemas/BooksGLLineDTO" } } } }
+    BooksGLPeriodDTO:
+      { type: object, required: [name, start, end, status], properties: { name: { type: string }, start: { type: string }, end: { type: string }, status: { type: string }, requested_by: { type: string }, closed_by: { type: string } } }
+    BooksReportsPage:
+      { type: object, required: [ledger, prior_year, cash_flow_ytd, periods, generated, checksum, entries_count], properties: { ledger: { $ref: "#/components/schemas/BooksLedgerPage" }, prior_year: { type: object, additionalProperties: { type: integer, format: int64 } }, cash_flow_ytd: { $ref: "#/components/schemas/BooksCashFlowYtdDTO" }, periods: { type: array, items: { type: string } }, generated: { type: array, items: { $ref: "#/components/schemas/BooksGeneratedReportDTO" } }, checksum: { type: string }, entries_count: { type: integer } } }
+    BooksGeneratedReportDTO:
+      { type: object, required: [id, kind, period, format, by, at, entries, checksum, headline], properties: { id: { type: string }, kind: { type: string }, period: { type: string }, format: { type: string }, by: { type: string }, at: { type: string }, entries: { type: integer }, checksum: { type: string }, headline: { type: integer, format: int64 } } }
+    BooksProfitabilityPage:
+      { type: object, required: [ledger, learners, dimensions, cost_split, courses, profit_trend, periods, summary], properties: { ledger: { $ref: "#/components/schemas/BooksLedgerPage" }, learners: { $ref: "#/components/schemas/BooksProfitLearnersDTO" }, dimensions: { type: object, additionalProperties: { type: array, items: { $ref: "#/components/schemas/BooksProfitSegmentDTO" } } }, cost_split: { type: array, items: { $ref: "#/components/schemas/BooksProfitCostGroupDTO" } }, courses: { type: array, items: { $ref: "#/components/schemas/BooksProfitCourseDTO" } }, profit_trend: { $ref: "#/components/schemas/BooksProfitTrendDTO" }, periods: { type: array, items: { type: string } }, summary: { $ref: "#/components/schemas/BooksProfitSummaryDTO" } } }
+    BooksForecastPage:
+      { type: object, required: [ledger, months, plan, treasury, custom_scenario, runs, periods], properties: { ledger: { $ref: "#/components/schemas/BooksLedgerPage" }, months: { type: array, items: { type: string } }, plan: { type: array, items: { $ref: "#/components/schemas/BooksForecastLineDTO" } }, treasury: { $ref: "#/components/schemas/BooksForecastTreasuryDTO" }, custom_scenario: { $ref: "#/components/schemas/BooksForecastCustomScenarioDTO" }, last_run: { allOf: [{ $ref: "#/components/schemas/BooksForecastRunDTO" }], nullable: true }, runs: { type: array, items: { $ref: "#/components/schemas/BooksForecastRunDTO" } }, periods: { type: array, items: { type: string } } } }
+    BooksForecastRunDTO:
+      { type: object, required: [id, scenario_key, scenario_name, revenue_factor, fixed_factor, collected_in_month, revenue, expenses, surplus, closing_cash, runway_months, by, at], properties: { id: { type: string }, scenario_key: { type: string }, scenario_name: { type: string }, revenue_factor: { type: number }, fixed_factor: { type: number }, collected_in_month: { type: number }, revenue: { type: integer, format: int64 }, expenses: { type: integer, format: int64 }, surplus: { type: integer, format: int64 }, closing_cash: { type: integer, format: int64 }, runway_months: { type: number }, by: { type: string }, at: { type: string } } }
+    BooksArTotalsDTO:
+      { type: object, required: [total, current, days_31_60, days_61_90, over_90, contracts, active_value_ugx], properties: { total: { type: integer, format: int64 }, current: { type: integer, format: int64 }, days_31_60: { type: integer, format: int64 }, days_61_90: { type: integer, format: int64 }, over_90: { type: integer, format: int64 }, contracts: { type: integer, format: int64 }, active_value_ugx: { type: integer, format: int64 } } }
+    BooksArTrendDTO:
+      { type: object, required: [labels, balance, collections], properties: { labels: { type: array, items: { type: string } }, balance: { type: array, items: { type: number } }, collections: { type: array, items: { type: number } } } }
+    BooksArActivityDTO:
+      { type: object, required: [text, when], properties: { text: { type: string }, when: { type: string } } }
+    BooksRecognitionTotalsDTO:
+      { type: object, required: [cash, earned, deferred, month, adjustments, records], properties: { cash: { type: integer, format: int64 }, earned: { type: integer, format: int64 }, deferred: { type: integer, format: int64 }, month: { type: integer, format: int64 }, adjustments: { type: integer, format: int64 }, records: { type: integer, format: int64 } } }
+    BooksRecognitionPositionDTO:
+      { type: object, required: [opening, prepayments, recognized, cancellations], properties: { opening: { type: integer, format: int64 }, prepayments: { type: integer, format: int64 }, recognized: { type: integer, format: int64 }, cancellations: { type: integer, format: int64 } } }
+    BooksRecognitionTrendDTO:
+      { type: object, required: [labels, cash, earned, deferred], properties: { labels: { type: array, items: { type: string } }, cash: { type: array, items: { type: number } }, earned: { type: array, items: { type: number } }, deferred: { type: array, items: { type: number } } } }
+    BooksRecognitionUpcomingDTO:
+      { type: object, required: [date, amount], properties: { date: { type: string }, amount: { type: integer, format: int64 } } }
+    BooksRecognitionLastYearDTO:
+      { type: object, required: [cash, earned], properties: { cash: { type: integer, format: int64 }, earned: { type: integer, format: int64 } } }
+    BooksGLAccountDTO:
+      { type: object, required: [code, name, type, sub, status], properties: { code: { type: string }, name: { type: string }, type: { type: string }, sub: { type: string }, status: { type: string } } }
+    BooksGLBankDTO:
+      { type: object, required: [account, code, statement, income, charges], properties: { account: { type: string }, code: { type: string }, statement: { type: integer, format: int64 }, income: { type: string }, charges: { type: string } } }
+    BooksGLBankItemDTO:
+      { type: object, required: [id, description, amount, booked], properties: { id: { type: string }, description: { type: string }, amount: { type: integer, format: int64 }, booked: { type: boolean } } }
+    BooksGLIncomeTrendDTO:
+      { type: object, required: [labels, revenue, expenses], properties: { labels: { type: array, items: { type: string } }, revenue: { type: array, items: { type: number } }, expenses: { type: array, items: { type: number } } } }
+    BooksGLLastYearDTO:
+      { type: object, required: [assets, revenue, expenses, surplus], properties: { assets: { type: integer, format: int64 }, revenue: { type: integer, format: int64 }, expenses: { type: integer, format: int64 }, surplus: { type: integer, format: int64 } } }
+    BooksGLLineDTO:
+      { type: object, required: [account, debit, credit], properties: { account: { type: string }, debit: { type: integer, format: int64 }, credit: { type: integer, format: int64 } } }
+    BooksCashFlowYtdDTO:
+      { type: object, required: [operating, investing, financing], properties: { operating: { type: integer, format: int64 }, investing: { type: integer, format: int64 }, financing: { type: integer, format: int64 } } }
+    BooksProfitLearnersDTO:
+      { type: object, required: [paying, new_ytd, monthly_churn, months], properties: { paying: { type: integer, format: int64 }, new_ytd: { type: integer, format: int64 }, monthly_churn: { type: number }, months: { type: integer, format: int64 } } }
+    BooksProfitSegmentDTO:
+      { type: object, required: [name, revenue, direct, learners], properties: { name: { type: string }, revenue: { type: number }, direct: { type: number }, learners: { type: number } } }
+    BooksProfitCostGroupDTO:
+      { type: object, required: [account, parts], properties: { account: { type: string }, parts: { type: array, items: { $ref: "#/components/schemas/BooksProfitCostPartDTO" } } } }
+    BooksProfitCourseDTO:
+      { type: object, required: [name, learners, revenue, direct_ratio], properties: { name: { type: string }, learners: { type: integer }, revenue: { type: integer, format: int64 }, direct_ratio: { type: number } } }
+    BooksProfitTrendDTO:
+      { type: object, required: [labels, revenue, direct], properties: { labels: { type: array, items: { type: string } }, revenue: { type: array, items: { type: number } }, direct: { type: array, items: { type: number } } } }
+    BooksProfitSummaryDTO:
+      { type: object, required: [revenue, direct, acquisition, overhead, gross_profit, contribution, operating_profit, split_ties_to_ledger], properties: { revenue: { type: integer, format: int64 }, direct: { type: integer, format: int64 }, acquisition: { type: integer, format: int64 }, overhead: { type: integer, format: int64 }, gross_profit: { type: integer, format: int64 }, contribution: { type: integer, format: int64 }, operating_profit: { type: integer, format: int64 }, split_ties_to_ledger: { type: boolean } } }
+    BooksForecastLineDTO:
+      { type: object, required: [name, kind, values], properties: { name: { type: string }, kind: { type: string }, values: { type: array, items: { type: integer, format: int64 } } } }
+    BooksForecastTreasuryDTO:
+      { type: object, required: [opening, opening_label, collected_in_month, last_revenue, capex, financing, runway_target, reserve_months, liquidity_target, last_year], properties: { opening: { type: integer, format: int64 }, opening_label: { type: string }, collected_in_month: { type: number }, last_revenue: { type: integer, format: int64 }, capex: { type: array, items: { type: integer, format: int64 } }, financing: { type: array, items: { type: integer, format: int64 } }, runway_target: { type: integer }, reserve_months: { type: integer }, liquidity_target: { type: number }, last_year: { $ref: "#/components/schemas/BooksForecastLastYearDTO" } } }
+    BooksForecastCustomScenarioDTO:
+      { type: object, required: [name, note, revenue, fixed], properties: { name: { type: string }, note: { type: string }, revenue: { type: number }, fixed: { type: number } } }
+    BooksProfitCostPartDTO:
+      { type: object, required: [name, amount, icon], properties: { name: { type: string }, amount: { type: integer, format: int64 }, icon: { type: string } } }
+    BooksForecastLastYearDTO:
+      { type: object, required: [revenue, expenses], properties: { revenue: { type: integer, format: int64 }, expenses: { type: integer, format: int64 } } }
+    CommandOverviewPage:
+      { type: object, required: [north_star, signups, cohorts, cohort_windows, live, regions, gmv, activity, updated, periods, ranges], properties: { north_star: { type: array, items: { $ref: "#/components/schemas/CommandOverviewNorthStarDTO" } }, signups: { $ref: "#/components/schemas/CommandOverviewSignupsDTO" }, cohorts: { type: array, items: { $ref: "#/components/schemas/CommandOverviewCohortDTO" } }, cohort_windows: { type: array, items: { type: string } }, live: { $ref: "#/components/schemas/CommandOverviewLiveDTO" }, regions: { type: array, items: { $ref: "#/components/schemas/CommandOverviewRegionDTO" } }, gmv: { $ref: "#/components/schemas/CommandOverviewGmvDTO" }, activity: { type: array, items: { $ref: "#/components/schemas/CommandOverviewActivityDTO" } }, updated: { type: string }, periods: { type: array, items: { type: string } }, ranges: { type: array, items: { type: string } } } }
+    CommandOverviewNorthStarDTO:
+      { type: object, required: [label, value, delta, from, icon, tone], properties: { label: { type: string }, value: { type: string }, delta: { type: string }, from: { type: string }, icon: { type: string }, tone: { type: string } } }
+    CommandOverviewSignupsDTO:
+      { type: object, required: [visited, started, completed, visitors, started_daily, completed_daily, conversion, windows], properties: { visited: { type: integer, format: int64 }, started: { type: integer, format: int64 }, completed: { type: integer, format: int64 }, visitors: { type: array, items: { type: integer } }, started_daily: { type: array, items: { type: integer } }, completed_daily: { type: array, items: { type: integer } }, conversion: { type: array, items: { type: number } }, windows: { type: array, items: { type: string } } } }
+    CommandOverviewCohortDTO:
+      { type: object, required: [cohort, size, d1, d7, d30], properties: { cohort: { type: string }, size: { type: integer }, d1: { type: integer }, d7: { type: integer }, d30: { type: integer, nullable: true } } }
+    CommandOverviewLiveDTO:
+      { type: object, required: [in_progress, teaching, upcoming, ended, classes], properties: { in_progress: { type: integer, format: int64 }, teaching: { type: integer, format: int64 }, upcoming: { type: integer, format: int64 }, ended: { type: integer, format: int64 }, classes: { type: array, items: { $ref: "#/components/schemas/CommandOverviewLiveClassDTO" } } } }
+    CommandOverviewRegionDTO:
+      { type: object, required: [country, code, users, growth], properties: { country: { type: string }, code: { type: string }, users: { type: integer }, growth: { type: string } } }
+    CommandOverviewGmvDTO:
+      { type: object, required: [total, delta, months, tuition, resources, other, windows], properties: { total: { type: integer, format: int64 }, delta: { type: string }, months: { type: array, items: { type: string } }, tuition: { type: array, items: { type: number } }, resources: { type: array, items: { type: number } }, other: { type: array, items: { type: number } }, windows: { type: array, items: { type: string } } } }
+    CommandOverviewActivityDTO:
+      { type: object, required: [title, body, when, icon, tone], properties: { title: { type: string }, body: { type: string }, when: { type: string }, icon: { type: string }, tone: { type: string } } }
+    CommandOverviewLiveClassDTO:
+      { type: object, required: [title, teacher, students, progress, photo], properties: { title: { type: string }, teacher: { type: string }, students: { type: integer }, progress: { type: number }, photo: { type: string } } }
+    CommsAnnouncementsPage:
+      { type: object, required: [now, announcements, totals, audience_sizes, ranges, figures, changes], properties: { now: { type: string }, announcements: { type: array, items: { $ref: "#/components/schemas/CommsAnnouncementDTO" } }, totals: { type: object, additionalProperties: { type: integer, format: int64 } }, audience_sizes: { type: object, additionalProperties: { type: integer, format: int64 } }, ranges: { type: array, items: { type: string } }, figures: { type: object, additionalProperties: { type: integer, format: int64 } }, changes: { type: object, additionalProperties: { type: integer, format: int64 } } } }
+    CommsAnnouncementDTO:
+      { type: object, required: [n, id, title, preview, body, audience, category, category_icon, status, date, reach, engagement, clicks, priority, thumb], properties: { n: { type: integer }, id: { type: string }, title: { type: string }, preview: { type: string }, body: { type: string }, audience: { type: string }, category: { type: string }, category_icon: { type: string }, status: { type: string }, date: { type: string }, published_at: { type: string }, reach: { type: integer, nullable: true }, engagement: { type: integer, nullable: true }, clicks: { type: integer, nullable: true }, priority: { type: string }, thumb: { type: string }, attachment: { allOf: [{ $ref: "#/components/schemas/CommsAnnouncementAttachmentDTO" }], nullable: true } } }
+    CommsBroadcastsPage:
+      { type: object, required: [now, broadcasts, totals, audience_sizes, schools, templates, ranges, figures, changes], properties: { now: { type: string }, broadcasts: { type: array, items: { $ref: "#/components/schemas/CommsBroadcastDTO" } }, totals: { type: object, additionalProperties: { type: integer, format: int64 } }, audience_sizes: { type: object, additionalProperties: { type: integer, format: int64 } }, schools: { type: array, items: { type: string } }, templates: { type: array, items: { $ref: "#/components/schemas/CommsBroadcastTemplateDTO" } }, ranges: { type: array, items: { type: string } }, figures: { type: object, additionalProperties: { type: integer, format: int64 } }, changes: { type: object, additionalProperties: { type: integer, format: int64 } } } }
+    CommsBroadcastDTO:
+      { type: object, required: [n, id, title, preview, audience, channels, status, when, reach, open, click, thumb], properties: { n: { type: integer }, id: { type: string }, title: { type: string }, preview: { type: string }, audience: { type: string }, channels: { type: array, items: { type: string } }, status: { type: string }, when: { type: string }, reach: { type: integer, nullable: true }, open: { type: integer, nullable: true }, click: { type: integer, nullable: true }, thumb: { type: string } } }
+    CommsAnnouncementAttachmentDTO:
+      { type: object, required: [name, size], properties: { name: { type: string }, size: { type: string } } }
+    CommsBroadcastTemplateDTO:
+      { type: object, required: [title, content], properties: { title: { type: string }, content: { type: string } } }
+    FamilyParentFrameResponse:
+      { type: object, required: [me, children], properties: { me: { $ref: "#/components/schemas/FamilyPortalMe" }, children: { type: array, items: { $ref: "#/components/schemas/FamilyPortalChild" } } } }
+    FamilyParentHomeResponse:
+      { type: object, required: [week_range, unread_notifications, sidebar_books_art, hero_books_art, children_profiles], properties: { week_range: { type: string }, unread_notifications: { type: integer }, sidebar_books_art: { type: string }, hero_books_art: { type: string }, children_profiles: { type: array, items: { $ref: "#/components/schemas/FamilyParentHomeChildProfile" } }, claimable_child: { allOf: [{ $ref: "#/components/schemas/FamilyParentHomeChildProfile" }], nullable: true } } }
+    FamilyHomeClaimInput:
+      { type: object, required: [token], properties: { token: { type: string } } }
+    FamilyParentHomeChildProfile:
+      { type: object, required: [id, tabName, tabGrade, firstName, fullName, grade, school, gradeAndSchool, claimSource, claimToken, admissionNo, avatar, heroPhoto, statusBadge, weekSummaryTitle, weekSummaryBody, overallCompletion, achievementsCount, weeklyDelta, subjects, teacherMessage, upcomingActivities, recentWork, achievements, homeTips, continueReading, completedReading], properties: { id: { type: string }, tabName: { type: string }, tabGrade: { type: string }, firstName: { type: string }, fullName: { type: string }, grade: { type: string }, school: { type: string }, gradeAndSchool: { type: string }, claimSource: { type: string }, claimToken: { type: string }, admissionNo: { type: string }, avatar: { type: string }, heroPhoto: { type: string }, statusBadge: { type: string }, weekSummaryTitle: { type: string }, weekSummaryBody: { type: string }, overallCompletion: { type: integer }, achievementsCount: { type: integer }, weeklyDelta: { type: string }, subjects: { type: array, items: { $ref: "#/components/schemas/FamilyHomeChildSubject" } }, teacherMessage: { $ref: "#/components/schemas/FamilyHomeTeacherMessage" }, upcomingActivities: { type: array, items: { $ref: "#/components/schemas/FamilyHomeUpcomingActivity" } }, recentWork: { type: array, items: { $ref: "#/components/schemas/FamilyHomeRecentWork" } }, achievements: { type: array, items: { $ref: "#/components/schemas/FamilyHomeAchievement" } }, homeTips: { $ref: "#/components/schemas/FamilyHomeTips" }, continueReading: { $ref: "#/components/schemas/FamilyHomeContinueReading" }, completedReading: { type: array, items: { $ref: "#/components/schemas/FamilyHomeCompletedReading" } } } }
+    FamilyParentSettingsResponse:
+      { type: object, required: [me, children, guardians, preferences, assets], properties: { me: { $ref: "#/components/schemas/FamilyPortalMe" }, children: { type: array, items: { $ref: "#/components/schemas/FamilyPortalChild" } }, guardians: { type: array, items: { $ref: "#/components/schemas/FamilyPortalGuardian" } }, preferences: { $ref: "#/components/schemas/FamilyParentPreferences" }, assets: { $ref: "#/components/schemas/FamilyPortalSettingsAssets" } } }
+    FamilyParentPreferences:
+      { type: object, required: [photos, names, contact, digest, whatsapp_phone, digest_note, announcements, reminders, grades, messages], properties: { photos: { type: boolean }, names: { type: boolean }, contact: { type: boolean }, digest: { type: boolean }, whatsapp_phone: { type: string }, digest_note: { type: string }, announcements: { type: boolean }, reminders: { type: boolean }, grades: { type: boolean }, messages: { type: boolean } } }
+    FamilyAccountPatch:
+      { type: object, required: [name, phone], properties: { name: { type: string, nullable: true }, phone: { type: string, nullable: true } } }
+    FamilyAccountInfo:
+      { type: object, required: [name, email, phone], properties: { name: { type: string }, email: { type: string }, phone: { type: string } } }
+    FamilyGuardianInput:
+      { type: object, required: [name, role, contact, access], properties: { name: { type: string }, role: { type: string }, contact: { type: string }, access: { type: string } } }
+    FamilyPortalGuardian:
+      { type: object, required: [id, name, role, contact, access, you, verified, avatar], properties: { id: { type: integer, format: int64 }, name: { type: string }, role: { type: string }, contact: { type: string }, access: { type: string }, you: { type: boolean }, verified: { type: boolean }, avatar: { type: string } } }
+    FamilyGuardianPatch:
+      { type: object, required: [role, access], properties: { role: { type: string, nullable: true }, access: { type: string, nullable: true } } }
+    FamilyParentAcademicsResponse:
+      { type: object, required: [me, children, selected_child_id, term, available_terms, subjects, homework, grades, teacher_notes, feedback, report_card, past_reports], properties: { me: { $ref: "#/components/schemas/FamilyPortalMe" }, children: { type: array, items: { $ref: "#/components/schemas/FamilyPortalChild" } }, selected_child_id: { type: string }, term: { type: string }, available_terms: { type: array, items: { type: string } }, subjects: { type: array, items: { $ref: "#/components/schemas/FamilyAcademicSubjectScore" } }, homework: { type: array, items: { $ref: "#/components/schemas/FamilyAcademicHomework" } }, grades: { type: array, items: { $ref: "#/components/schemas/FamilyAcademicGrade" } }, teacher_notes: { type: array, items: { $ref: "#/components/schemas/FamilyAcademicTeacherNote" } }, feedback: { $ref: "#/components/schemas/FamilyAcademicFeedback" }, report_card: { $ref: "#/components/schemas/FamilyAcademicReportCard" }, past_reports: { type: array, items: { $ref: "#/components/schemas/FamilyAcademicPastReport" } } } }
+    FamilyParentMessagesResponse:
+      { type: object, required: [me, children, threads, messages_by_thread, booking, meetings, announcements, teachers, help_art], properties: { me: { $ref: "#/components/schemas/FamilyPortalMe" }, children: { type: array, items: { $ref: "#/components/schemas/FamilyPortalChild" } }, threads: { type: array, items: { $ref: "#/components/schemas/FamilyParentMessageThread" } }, messages_by_thread: { type: object, additionalProperties: { type: array, items: { $ref: "#/components/schemas/FamilyParentChatMessage" } } }, booking: { $ref: "#/components/schemas/FamilyParentBookingConfig" }, meetings: { type: array, items: { $ref: "#/components/schemas/FamilyParentMeeting" } }, announcements: { type: array, items: { $ref: "#/components/schemas/FamilyParentAnnouncement" } }, teachers: { type: array, items: { $ref: "#/components/schemas/FamilyParentTeacherSummary" } }, help_art: { type: string } } }
+    FamilySendParentMessageInput:
+      { type: object, required: [text], properties: { text: { type: string }, file_name: { type: string }, file_size: { type: string } } }
+    FamilyParentChatMessage:
+      { type: object, required: [id, from, text, time], properties: { id: { type: integer, format: int64 }, from: { type: string }, text: { type: string }, time: { type: string }, voice: { type: string }, file: { allOf: [{ $ref: "#/components/schemas/FamilyMessageFile" }], nullable: true }, by: { type: string } } }
+    FamilyBookMeetingInput:
+      { type: object, required: [teacher, subject, child, meeting_type, mode, when], properties: { teacher: { type: string }, subject: { type: string }, child: { type: string }, meeting_type: { type: string }, mode: { type: string }, when: { type: string } } }
+    FamilyParentMeeting:
+      { type: object, required: [id, teacher, subject, child, meeting_type, mode, when, status, avatar], properties: { id: { type: integer, format: int64 }, teacher: { type: string }, subject: { type: string }, child: { type: string }, meeting_type: { type: string }, mode: { type: string }, when: { type: string }, status: { type: string }, avatar: { type: string } } }
+    FamilyMeetingPatch:
+      { type: object, required: [when, mode, status], properties: { when: { type: string, nullable: true }, mode: { type: string, nullable: true }, status: { type: string, nullable: true } } }
+    FamilyParentApprovalsResponse:
+      { type: object, required: [approvals, office_hours], properties: { approvals: { type: array, items: { $ref: "#/components/schemas/FamilyPortalApprovalItem" } }, office_hours: { type: array, items: { $ref: "#/components/schemas/FamilyPortalOfficeHour" } } } }
+    FamilyPortalApprovalItem:
+      { type: object, required: [id, ref_key, item, child_user_id, child, requested, teacher, verified, rating, price_ugx, status, payment_method], properties: { id: { type: integer, format: int64 }, ref_key: { type: string }, item: { type: string }, child_user_id: { type: integer, format: int64 }, child: { type: string }, requested: { type: string }, teacher: { type: string }, verified: { type: boolean }, rating: { type: string }, price_ugx: { type: integer, format: int64 }, status: { type: string }, payment_method: { type: string }, decided_at: { type: string, format: date-time, nullable: true } } }
+    FamilyPortalOfficeHour:
+      { type: object, required: [id, slot, teacher, place, booked], properties: { id: { type: integer, format: int64 }, slot: { type: string }, teacher: { type: string }, place: { type: string }, booked: { type: boolean }, booked_at: { type: string, format: date-time, nullable: true } } }
+    FamilyParentAttendanceResponse:
+      { type: object, required: [children, feed, excuses], properties: { children: { type: array, items: { $ref: "#/components/schemas/FamilyAttendanceChildOption" } }, feed: { type: array, items: { $ref: "#/components/schemas/FamilyAttendanceFeedDay" } }, excuses: { type: array, items: { $ref: "#/components/schemas/FamilyAbsenceExcuseRecord" } } } }
+    FamilyExcuseAbsenceInput:
+      { type: object, required: [child_user_id, reason, note], properties: { child_user_id: { type: integer, format: int64 }, reason: { type: string }, note: { type: string } } }
+    FamilyAbsenceExcuseRecord:
+      { type: object, required: [id, child_user_id, child_name, reason, note, excuse_date, created_at], properties: { id: { type: integer, format: int64 }, child_user_id: { type: integer, format: int64 }, child_name: { type: string }, reason: { type: string }, note: { type: string }, excuse_date: { type: string }, created_at: { type: string, format: date-time } } }
+    FamilyPortalMe:
+      { type: object, required: [name, email, phone, mode, avatar, notifications, unread_messages], properties: { name: { type: string }, email: { type: string }, phone: { type: string }, mode: { type: string }, avatar: { type: string }, notifications: { type: integer }, unread_messages: { type: integer } } }
+    FamilyPortalChild:
+      { type: object, required: [id, name, level, school, avatar, active_term], properties: { id: { type: string }, student_user_id: { type: integer, format: int64, nullable: true }, name: { type: string }, level: { type: string }, school: { type: string }, avatar: { type: string }, active_term: { type: string } } }
+    FamilyHomeChildSubject:
+      { type: object, required: [id, subject, score, delta, color, bg, icon], properties: { id: { type: string }, subject: { type: string }, score: { type: string }, delta: { type: string }, color: { type: string }, bg: { type: string }, icon: { type: string } } }
+    FamilyHomeTeacherMessage:
+      { type: object, required: [heading, teacherName, teacherRole, avatar, duration, quote], properties: { heading: { type: string }, teacherName: { type: string }, teacherRole: { type: string }, avatar: { type: string }, duration: { type: string }, quote: { type: string } } }
+    FamilyHomeUpcomingActivity:
+      { type: object, required: [id, dow, date, title, time, dotColor, rightIcon, rightColor, rightBg, href], properties: { id: { type: string }, dow: { type: string }, date: { type: string }, title: { type: string }, time: { type: string }, dotColor: { type: string }, rightIcon: { type: string }, rightColor: { type: string }, rightBg: { type: string }, href: { type: string } } }
+    FamilyHomeRecentWork:
+      { type: object, required: [id, title, subject, status, score, iconColor, iconBg, href], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, status: { type: string }, score: { type: string }, iconColor: { type: string }, iconBg: { type: string }, href: { type: string } } }
+    FamilyHomeAchievement:
+      { type: object, required: [id, title, sub, icon, color, bg], properties: { id: { type: string }, title: { type: string }, sub: { type: string }, icon: { type: string }, color: { type: string }, bg: { type: string } } }
+    FamilyHomeTips:
+      { type: object, required: [subtitle, items], properties: { subtitle: { type: string }, items: { type: array, items: { type: string } } } }
+    FamilyHomeContinueReading:
+      { type: object, required: [title, meta, progress, percentLabel, thumb], properties: { title: { type: string }, meta: { type: string }, progress: { type: number }, percentLabel: { type: string }, thumb: { type: string } } }
+    FamilyHomeCompletedReading:
+      { type: object, required: [id, title, meta, thumb], properties: { id: { type: string }, title: { type: string }, meta: { type: string }, thumb: { type: string } } }
+    FamilyPortalSettingsAssets:
+      { type: object, required: [qr_phone, whatsapp, flag], properties: { qr_phone: { type: string }, whatsapp: { type: string }, flag: { type: string } } }
+    FamilyAcademicSubjectScore:
+      { type: object, required: [subject, score, delta, tone, icon], properties: { subject: { type: string }, score: { type: integer }, delta: { type: integer, nullable: true }, tone: { type: string }, icon: { type: string } } }
+    FamilyAcademicHomework:
+      { type: object, required: [id, title, topic, subject, due, date, status, tone, icon, teacher, instructions], properties: { id: { type: integer, format: int64 }, title: { type: string }, topic: { type: string }, subject: { type: string }, due: { type: string }, date: { type: string }, status: { type: string }, tone: { type: string }, icon: { type: string }, teacher: { type: string }, instructions: { type: string } } }
+    FamilyAcademicGrade:
+      { type: object, required: [id, assessment, title, topic, subject, score, grade, date, tone, icon, teacher, comment, paper, voice, voice_seconds], properties: { id: { type: integer, format: int64 }, assessment: { type: string }, title: { type: string }, topic: { type: string }, subject: { type: string }, score: { type: integer }, grade: { type: string }, date: { type: string }, tone: { type: string }, icon: { type: string }, teacher: { type: string }, comment: { type: string }, paper: { type: string }, voice: { type: string }, voice_seconds: { type: integer } } }
+    FamilyAcademicTeacherNote:
+      { type: object, required: [id, teacher, role, avatar, duration, text, date], properties: { id: { type: integer, format: int64 }, teacher: { type: string }, role: { type: string }, avatar: { type: string }, duration: { type: string }, text: { type: string }, date: { type: string } } }
+    FamilyAcademicFeedback:
+      { type: object, required: [grade_id, title, topic, status, score, date, duration, text, paper, voice, voice_seconds], properties: { grade_id: { type: integer, format: int64 }, title: { type: string }, topic: { type: string }, status: { type: string }, score: { type: string }, date: { type: string }, duration: { type: string }, text: { type: string }, paper: { type: string }, voice: { type: string }, voice_seconds: { type: integer } } }
+    FamilyAcademicReportCard:
+      { type: object, required: [id, title, year, status, date, size, file], properties: { id: { type: integer, format: int64 }, title: { type: string }, year: { type: string }, status: { type: string }, date: { type: string }, size: { type: string }, file: { type: string } } }
+    FamilyAcademicPastReport:
+      { type: object, required: [id, term, size, file], properties: { id: { type: integer, format: int64 }, term: { type: string }, size: { type: string }, file: { type: string } } }
+    FamilyParentMessageThread:
+      { type: object, required: [id, kind, name, preview, preview_long, time, unread, online], properties: { id: { type: string }, kind: { type: string }, name: { type: string }, avatar: { type: string }, subject: { type: string }, child: { type: string }, preview: { type: string }, preview_long: { type: string }, time: { type: string }, unread: { type: integer }, online: { type: boolean } } }
+    FamilyParentBookingConfig:
+      { type: object, required: [teacher, types, range, days, weeks, modes], properties: { teacher: { type: string }, types: { type: array, items: { type: string } }, range: { type: string }, days: { type: array, items: { $ref: "#/components/schemas/FamilyBookingDay" } }, weeks: { type: array, items: { $ref: "#/components/schemas/FamilyBookingWeek" } }, modes: { type: array, items: { $ref: "#/components/schemas/FamilyBookingMode" } } } }
+    FamilyParentAnnouncement:
+      { type: object, required: [id, title, body, date, icon, tone], properties: { id: { type: integer, format: int64 }, title: { type: string }, body: { type: string }, date: { type: string }, icon: { type: string }, tone: { type: string } } }
+    FamilyParentTeacherSummary:
+      { type: object, required: [name, detail, avatar], properties: { name: { type: string }, detail: { type: string }, avatar: { type: string } } }
+    FamilyMessageFile:
+      { type: object, required: [name, size], properties: { name: { type: string }, size: { type: string } } }
+    FamilyAttendanceChildOption:
+      { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } }
+    FamilyAttendanceFeedDay:
+      { type: object, required: [id, child_user_id, day, detail, status], properties: { id: { type: integer, format: int64 }, child_user_id: { type: integer, format: int64 }, day: { type: string }, detail: { type: string }, status: { type: string } } }
+    FamilyBookingDay:
+      { type: object, required: [dow, date, year, slots], properties: { dow: { type: string }, date: { type: string }, year: { type: integer }, slots: { type: array, items: { type: string } } } }
+    FamilyBookingWeek:
+      { type: object, required: [range, days], properties: { range: { type: string }, days: { type: array, items: { $ref: "#/components/schemas/FamilyBookingDay" } } } }
+    FamilyBookingMode:
+      { type: object, required: [key, label, icon], properties: { key: { type: string }, label: { type: string }, icon: { type: string } } }
+    AccountLearnerPassportResponse:
+      { type: object, required: [learner, id, records, certificates, self_study], properties: { learner: { type: string }, id: { type: string }, records: { type: array, items: { $ref: "#/components/schemas/AccountPassportSchoolRecord" } }, certificates: { type: array, items: { $ref: "#/components/schemas/AccountPassportCertificate" } }, self_study: { type: array, items: { $ref: "#/components/schemas/AccountPassportSelfStudy" } } } }
+    AccountLearnerShortItem:
+      { type: object, required: [id, title, subject, teacher, seconds, likes, saved], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, teacher: { type: string }, seconds: { type: integer }, likes: { type: integer }, saved: { type: boolean } } }
+    AccountProjectDTO:
+      { type: object, required: [id, title, subject, status, date, progress, milestones_done, milestones_total, thumb, hero, card, description, objectives, skills, tasks, instructions], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, status: { type: string }, date: { type: string }, progress: { type: number }, team: { type: string }, milestones_done: { type: integer }, milestones_total: { type: integer }, thumb: { type: string }, hero: { type: string }, card: { type: string }, description: { type: string }, objectives: { type: object, additionalProperties: { type: string } }, skills: { type: array, items: { type: string } }, tasks: { type: array, items: { $ref: "#/components/schemas/AccountProjectTaskDTO" } }, instructions: { type: array, items: { type: string } }, race: { type: object, additionalProperties: { type: integer } }, competency: { type: object, additionalProperties: { type: array, items: { type: integer } } }, feedback: { type: object, additionalProperties: { type: string } }, attachments: { type: array, items: { $ref: "#/components/schemas/AccountProjectAttachmentDTO" } }, discussion: { type: array, items: { $ref: "#/components/schemas/AccountProjectDiscussionDTO" } } } }
+    AccountProjectAttachmentDTO:
+      { type: object, required: [title, meta, icon], properties: { title: { type: string }, meta: { type: string }, icon: { type: string } } }
+    AccountProjectDiscussionDTO:
+      { type: object, required: [who, text, when], properties: { who: { type: string }, text: { type: string }, when: { type: string } } }
+    AccountSharedClassroomResponse:
+      { type: object, required: [slug, room, live_messages], properties: { slug: { type: string }, room: {}, live_messages: { type: array, items: { $ref: "#/components/schemas/AccountClassroomChatRecord" } } } }
+    AccountClassroomChatRecord:
+      { type: object, required: [id, sender_name, body, created_at], properties: { id: { type: integer, format: int64 }, sender_name: { type: string }, body: { type: string }, created_at: { type: string, format: date-time } } }
+    AccountSharedCheckoutResponse:
+      { type: object, required: [item, seller, price_ugx, wallet_ugx, methods, guarantee, orders], properties: { item: { type: string }, seller: { type: string }, price_ugx: { type: integer, format: int64 }, wallet_ugx: { type: integer, format: int64 }, methods: { type: array, items: { type: string } }, guarantee: { type: string }, orders: { type: array, items: { $ref: "#/components/schemas/AccountCheckoutOrderRecord" } } } }
+    AccountCheckoutPayInput:
+      { type: object, required: [item, seller, price_ugx, use_wallet, payment_method, phone_number], properties: { item: { type: string }, seller: { type: string }, price_ugx: { type: integer, format: int64 }, use_wallet: { type: boolean }, payment_method: { type: string }, phone_number: { type: string } } }
+    AccountCheckoutOrderRecord:
+      { type: object, required: [id, receipt_ref, item, seller, price_ugx, wallet_applied_ugx, due_ugx, payment_method, phone_number, status, created_at], properties: { id: { type: integer, format: int64 }, receipt_ref: { type: string }, item: { type: string }, seller: { type: string }, price_ugx: { type: integer, format: int64 }, wallet_applied_ugx: { type: integer, format: int64 }, due_ugx: { type: integer, format: int64 }, payment_method: { type: string }, phone_number: { type: string }, status: { type: string }, created_at: { type: string, format: date-time } } }
+    AccountSharedConcernsResponse:
+      { type: object, required: [kinds, promise, helpline, reports], properties: { kinds: { type: array, items: { type: string } }, promise: { type: string }, helpline: { type: string }, reports: { type: array, items: { $ref: "#/components/schemas/AccountConcernReportRecord" } } } }
+    AccountConcernSubmitInput:
+      { type: object, required: [kind, description, attach_screen, screen_path], properties: { kind: { type: string }, description: { type: string }, attach_screen: { type: boolean }, screen_path: { type: string } } }
+    AccountConcernReportRecord:
+      { type: object, required: [id, kind, description, attach_screen, screen_path, status, created_at], properties: { id: { type: integer, format: int64 }, kind: { type: string }, description: { type: string }, attach_screen: { type: boolean }, screen_path: { type: string }, status: { type: string }, ticket_ref: { type: string }, created_at: { type: string, format: date-time } } }
+    AccountPassportSchoolRecord:
+      { type: object, required: [term, school, class, average, verified], properties: { term: { type: string }, school: { type: string }, class: { type: string }, average: { type: integer }, verified: { type: boolean } } }
+    AccountPassportCertificate:
+      { type: object, required: [title, issuer, date, credential], properties: { title: { type: string }, issuer: { type: string }, date: { type: string }, credential: { type: string } } }
+    AccountPassportSelfStudy:
+      { type: object, required: [title, hours, completed], properties: { title: { type: string }, hours: { type: integer }, completed: { type: boolean } } }
+    AccountProjectTaskDTO:
+      { type: object, required: [id, title, state], properties: { id: { type: integer, format: int64 }, title: { type: string }, state: { type: string } } }
+    TeacherRecordsTeacherMeDTO:
+      { type: object, required: [name, avatar, notifications, mode], properties: { name: { type: string }, avatar: { type: string }, notifications: { type: integer }, mode: { type: string } } }
+    MasteryReport:
+      description: The analytics service's mastery report. When the service is unavailable the last stored snapshot is served with analytics_engine cached-fallback and analytics_pending true.
+      type: object
+      additionalProperties: true
+      required: [skills]
+      properties:
+        learner_id: { type: integer, format: int64 }
+        policy: { type: object, additionalProperties: true }
+        analytics_engine: { type: string, description: "python-live, or cached-fallback" }
+        analytics_pending: { type: boolean }
+        notice: { type: string }
+        skills: { type: array, items: { type: object, additionalProperties: true, properties: { skill_id: { type: string }, subject_key: { type: string }, weighted_mastery_score: { type: number }, status: { type: string }, evidence_sufficiency: { type: string }, calculation_explanation: { type: string }, recommended_next_action: { type: string }, calculated_at: { type: string, format: date-time } } } }
+        subject_matrix: { type: array, items: { type: object, additionalProperties: true } }
+        topics: { type: array, items: { type: object, additionalProperties: true } }
+        learning_gaps: { type: array, items: { type: object, additionalProperties: true } }
+        recommendations: { type: array, items: { type: object, additionalProperties: true } }
+        weekly_priorities: { type: array, items: { type: object, additionalProperties: true } }
+        achievements: { type: array, items: { type: object, additionalProperties: true } }
+    MasteryActivityDay:
+      { type: object, required: [date, video_minutes, practice_minutes, assignment_minutes, live_minutes, reading_minutes], properties: { date: { type: string }, video_minutes: { type: number }, practice_minutes: { type: number }, assignment_minutes: { type: number }, live_minutes: { type: number }, reading_minutes: { type: number } } }
+    MasteryPolicyPayload:
+      { type: object, required: [policy_id, version, assignment_weight, exercise_weight, past_paper_weight, assignment_mastery_threshold, past_paper_mastery_threshold, overall_mastery_threshold, require_full_exercise_pass, min_assignment_mastery_pct, min_past_paper_mastery_pct, min_distinct_assignments, min_distinct_exercises, min_distinct_past_papers], properties: { policy_id: { type: string }, version: { type: integer }, assignment_weight: { type: number }, exercise_weight: { type: number }, past_paper_weight: { type: number }, assignment_mastery_threshold: { type: number }, past_paper_mastery_threshold: { type: number }, overall_mastery_threshold: { type: number }, require_full_exercise_pass: { type: boolean }, min_assignment_mastery_pct: { type: number }, min_past_paper_mastery_pct: { type: number }, min_distinct_assignments: { type: integer }, min_distinct_exercises: { type: integer }, min_distinct_past_papers: { type: integer } } }
+    TeacherEarningsDashboard:
+      { type: object, required: [range, summary, monthly_bars, transactions, payout_methods, payouts, impact, settings], properties: { range: { type: string }, month: { type: string }, summary: { $ref: "#/components/schemas/TeacherEarningsSummary" }, monthly_bars: { type: array, items: { $ref: "#/components/schemas/TeacherEarningsMonthlyBar" } }, transactions: { type: array, items: { $ref: "#/components/schemas/TeacherEarningsTransaction" } }, payout_methods: { type: array, items: { $ref: "#/components/schemas/TeacherEarningsPayoutMethod" } }, payouts: { type: array, items: { $ref: "#/components/schemas/TeacherEarningsPayoutRequest" } }, impact: { $ref: "#/components/schemas/TeacherEarningsImpact" }, settings: { $ref: "#/components/schemas/TeacherEarningsSettings" } } }
+    TeacherEarningsWithdrawInput:
+      { type: object, required: [amount_minor, provider, destination, method_id], properties: { amount_minor: { type: integer, format: int64 }, provider: { type: string }, destination: { type: string }, method_id: { type: integer, format: int64, nullable: true } } }
+    TeacherEarningsPayoutRequest:
+      { type: object, required: [id, provider, destination, amount_minor, currency, status, reference, created_at], properties: { id: { type: integer, format: int64 }, method_id: { type: integer, format: int64, nullable: true }, provider: { type: string }, destination: { type: string }, amount_minor: { type: integer, format: int64 }, currency: { type: string }, status: { type: string }, reference: { type: string }, created_at: { type: string, format: date-time } } }
+    TeacherEarningsAddMethodInput:
+      { type: object, required: [provider, label, account_detail, is_primary], properties: { provider: { type: string }, label: { type: string }, account_detail: { type: string }, is_primary: { type: boolean } } }
+    TeacherEarningsPayoutMethod:
+      { type: object, required: [id, provider, label, account_detail, is_primary, created_at], properties: { id: { type: integer, format: int64 }, provider: { type: string }, label: { type: string }, account_detail: { type: string }, is_primary: { type: boolean }, created_at: { type: string, format: date-time } } }
+    TeacherEarningsSettingsInput:
+      { type: object, required: [term_target_minor, auto_withdraw, payout_alerts, escrow_alerts], properties: { term_target_minor: { type: integer, format: int64, nullable: true }, auto_withdraw: { type: boolean, nullable: true }, payout_alerts: { type: boolean, nullable: true }, escrow_alerts: { type: boolean, nullable: true } } }
+    TeacherEarningsSettings:
+      { type: object, required: [term_target_minor, auto_withdraw, payout_alerts, escrow_alerts], properties: { term_target_minor: { type: integer, format: int64, nullable: true }, auto_withdraw: { type: boolean }, payout_alerts: { type: boolean }, escrow_alerts: { type: boolean } } }
+    TeacherEarningsSummary:
+      { type: object, required: [currency, period_label, total_minor, growth_pct, byos_minor, marketplace_minor, resources_minor, escrow_minor, escrow_count, unlocked_minor, lifetime_minor, resources_sold, withdrawn_minor, requested_minor], properties: { currency: { type: string }, period_label: { type: string }, total_minor: { type: integer, format: int64 }, growth_pct: { type: integer }, byos_minor: { type: integer, format: int64 }, marketplace_minor: { type: integer, format: int64 }, resources_minor: { type: integer, format: int64 }, escrow_minor: { type: integer, format: int64 }, escrow_count: { type: integer }, unlocked_minor: { type: integer, format: int64 }, lifetime_minor: { type: integer, format: int64 }, resources_sold: { type: integer }, withdrawn_minor: { type: integer, format: int64 }, requested_minor: { type: integer, format: int64 } } }
+    TeacherEarningsMonthlyBar:
+      { type: object, required: [month_key, label, byos_minor, marketplace_minor], properties: { month_key: { type: string }, label: { type: string }, byos_minor: { type: integer, format: int64 }, marketplace_minor: { type: integer, format: int64 } } }
+    TeacherEarningsTransaction:
+      { type: object, required: [id, source_type, description, student_count, amount_minor, currency, status, earned_at], properties: { id: { type: integer, format: int64 }, source_type: { type: string }, description: { type: string }, student_count: { type: integer }, amount_minor: { type: integer, format: int64 }, currency: { type: string }, status: { type: string }, earned_at: { type: string, format: date-time } } }
+    TeacherEarningsImpact:
+      { type: object, required: [commitment_pct, live_held, live_scheduled, live_pct, engagement_pct, graded, graded_on_time, on_time_pct, classes_taught, rank, peers, achievements, leaderboard], properties: { commitment_pct: { type: integer, nullable: true }, live_held: { type: integer }, live_scheduled: { type: integer }, live_pct: { type: integer, nullable: true }, engagement_pct: { type: integer, nullable: true }, graded: { type: integer }, graded_on_time: { type: integer }, on_time_pct: { type: integer, nullable: true }, classes_taught: { type: integer }, rank: { type: integer }, peers: { type: integer }, achievements: { type: array, items: { $ref: "#/components/schemas/TeacherEarningsAchievement" } }, leaderboard: { type: array, items: { $ref: "#/components/schemas/TeacherEarningsLeaderRow" } } } }
+    TeacherEarningsAchievement:
+      { type: object, required: [id, title, detail, icon, earned], properties: { id: { type: string }, title: { type: string }, detail: { type: string }, icon: { type: string }, earned: { type: boolean } } }
+    TeacherEarningsLeaderRow:
+      { type: object, required: [rank, name, subject, commitment_pct, classes_count, is_me], properties: { rank: { type: integer }, name: { type: string }, subject: { type: string }, commitment_pct: { type: integer, nullable: true }, classes_count: { type: integer }, is_me: { type: boolean } } }
+    StorefrontStorefront:
+      { type: object, required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses, upcoming, online], properties: { handle: { type: string }, name: { type: string }, title: { type: string }, banner_url: { type: string, nullable: true }, avatar_url: { type: string, nullable: true }, intro_video_url: { type: string, nullable: true }, quotes: { type: array, items: { type: string } }, tags: { type: array, items: { type: string } }, about: { type: array, items: { type: string } }, highlights: { type: array, items: { type: string } }, badges: { type: array, items: { $ref: "#/components/schemas/StorefrontBadge" } }, credentials: { type: array, items: { $ref: "#/components/schemas/StorefrontCredential" } }, tutoring: { allOf: [{ $ref: "#/components/schemas/StorefrontTutoring" }], nullable: true }, figures: { $ref: "#/components/schemas/StorefrontFigures" }, reviews: { type: array, items: { $ref: "#/components/schemas/StorefrontReview" } }, courses: { type: array, items: { $ref: "#/components/schemas/StorefrontCourse" } }, upcoming: { type: array, items: { $ref: "#/components/schemas/StorefrontUpcoming" } }, online: { type: boolean }, published: { type: boolean, nullable: true }, editor_config: {}, updated_at: { type: string, format: date-time, nullable: true } } }
+    StorefrontEditorSaveInput:
+      { type: object, required: [handle, title, intro_video_url, about, tags, highlights, published, editor_config, tutoring], properties: { handle: { type: string }, title: { type: string }, intro_video_url: { type: string, nullable: true }, about: { type: array, items: { type: string } }, tags: { type: array, items: { type: string } }, highlights: { type: array, items: { type: string } }, published: { type: boolean }, editor_config: {}, tutoring: { allOf: [{ $ref: "#/components/schemas/StorefrontTutoring" }], nullable: true } } }
+    StorefrontBadge:
+      { type: object, required: [label, icon], properties: { label: { type: string }, icon: { type: string } } }
+    StorefrontCredential:
+      { type: object, required: [title, detail, icon], properties: { title: { type: string }, detail: { type: string }, icon: { type: string } } }
+    StorefrontTutoring:
+      { type: object, required: [tutor_id, subject, price_minor, currency, minutes, available, group], properties: { tutor_id: { type: integer, format: int64 }, subject: { type: string }, price_minor: { type: integer, format: int64 }, currency: { type: string }, minutes: { type: integer }, available: { type: boolean }, group: { type: object, nullable: true, required: [price_minor, minutes, seats], properties: { price_minor: { type: integer, format: int64 }, minutes: { type: integer }, seats: { type: integer } } }, days: { type: array, items: { type: object, required: [date, day, label, times], properties: { date: { type: string }, day: { type: string }, label: { type: string }, times: { type: array, items: { type: object, required: [starts_at, time, one, group_seats_left], properties: { starts_at: { type: string, format: date-time }, time: { type: string }, one: { type: boolean }, group_seats_left: { type: integer }, session: { type: object, required: [title, price_minor, minutes], properties: { title: { type: string }, price_minor: { type: integer, format: int64 }, minutes: { type: integer } } } } } } } } } } }
+    StorefrontFigures:
+      { type: object, required: [students, rating, reviews, pass_rate, countries, courses, shorts], properties: { students: { type: integer, format: int64 }, rating: { type: number }, reviews: { type: integer, format: int64 }, pass_rate: { type: integer, format: int64, nullable: true }, countries: { type: integer, format: int64 }, courses: { type: integer, format: int64 }, shorts: { type: integer, format: int64 } } }
+    StorefrontReview:
+      { type: object, required: [learner, rating, text, at], properties: { learner: { type: string }, rating: { type: integer }, text: { type: string }, at: { type: string, format: date-time } } }
+    StorefrontCourse:
+      { type: object, required: [slug, kind, title, meta, photo_url, price_ugx, was_ugx, lessons], properties: { slug: { type: string }, kind: { type: string }, title: { type: string }, meta: { type: string }, photo_url: { type: string, nullable: true }, price_ugx: { type: integer, format: int64 }, was_ugx: { type: integer, format: int64, nullable: true }, lessons: { type: integer } } }
+    StorefrontUpcoming:
+      { type: object, required: [kind, id, title, starts_at, minutes, price_minor, currency], properties: { kind: { type: string }, id: { type: integer, format: int64 }, title: { type: string }, starts_at: { type: string, format: date-time }, minutes: { type: integer }, price_minor: { type: integer, format: int64 }, currency: { type: string } } }
+    MessagesThreadStateInput:
+      { type: object, required: [starred, archived, mark_read], properties: { starred: { type: boolean, nullable: true }, archived: { type: boolean, nullable: true }, mark_read: { type: boolean } } }
+    MessagesThreadState:
+      { type: object, required: [thread_id, starred, archived], properties: { thread_id: { type: integer, format: int64 }, starred: { type: boolean }, archived: { type: boolean }, last_read_at: { type: string, format: date-time, nullable: true } } }
