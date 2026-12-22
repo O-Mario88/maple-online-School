@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { ContentStats } from '@/features/shared/ContentStats';
+import { useMe } from '@/lib/auth/auth-context';
 import type { IconName } from '@/lib/icons';
 import type { Art } from '@/lib/library/hub';
 
@@ -116,16 +117,30 @@ export function Hero({ hub, s }: { hub: Hub; s: ShelfState }) {
   );
 }
 
+/**
+ * What a subject tile and View All do. The subject pages are a learner's own, so a learner opens them; anyone else
+ * (a teacher, parent, school or Maple) sees that subject's resources here, and View All shows every subject's again.
+ */
+function useSubjectLinks(s: ShelfState) {
+  const me = useMe().data;
+  const learner = me == null || me.role === 'student';
+  return {
+    open: (name: string) => (learner ? router.push(subjectHrefFor(name)) : s.subject !== name && s.setSubject(name)),
+    all: () => (learner ? router.push('/learn/subjects') : s.subject != null && s.setSubject(undefined)),
+  };
+}
+
 /** Subject tiles the row has room for; View All opens the rest. */
 const SUBJECT_TILES = 10;
 
 export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
+  const links = useSubjectLinks(s);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subjects}>
       {hub.subjects.slice(0, SUBJECT_TILES).map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
+          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => links.open(x.name)} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
             <ArtBox art={x.icon} style={styles.subjectIcon} />
             <Text style={styles.subjectName} numberOfLines={1}>
               {x.name}
@@ -136,7 +151,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
           </Pressable>
         );
       })}
-      <Pressable style={styles.subject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link">
+      <Pressable style={styles.subject} onPress={links.all} accessibilityRole="link">
         <Icon name="chevronRight" size={22} color={BLUE} />
         <Text style={styles.subjectName} numberOfLines={1}>
           View All
@@ -326,12 +341,13 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
   const order = ['Mathematics', 'English', 'Integrated Science', 'Science', 'Biology', 'Physics', 'Chemistry', 'Social Studies', 'Geography', 'History', 'ICT', 'Religious Education'];
   const list = order.map((n) => hub.subjects.find((x) => x.name === n)).filter((x): x is Hub['subjects'][number] => x != null);
   const shown = phone ? list.slice(0, 5) : list.slice(0, 8);
+  const links = useSubjectLinks(s);
   return (
     <View style={phone ? styles.mySubjectsP : styles.mySubjects}>
       {shown.map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
+          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => links.open(x.name)} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
             <ArtBox art={x.icon} style={phone ? styles.mySubjectIconP : styles.mySubjectIcon} />
             <Text style={styles.mySubjectName} numberOfLines={2}>
               {phone ? (x.name === 'Social Studies' ? 'Social\nStudies' : SHORT[x.name] ?? x.name) : x.name === 'Religious Education' ? 'R.E.' : x.name}
@@ -341,7 +357,7 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
         );
       })}
       {phone ? null : (
-        <Pressable style={styles.mySubject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link">
+        <Pressable style={styles.mySubject} onPress={links.all} accessibilityRole="link">
           <Icon name="chevronRight" size={22} color={BLUE} />
           <Text style={[styles.mySubjectName, styles.blue]}>View All</Text>
           <Text style={styles.mySubjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>

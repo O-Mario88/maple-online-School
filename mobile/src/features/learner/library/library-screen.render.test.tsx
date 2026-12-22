@@ -156,4 +156,15 @@ describe('the Library for a teacher', () => {
     expect(screen.getByText(/nothing in progress yet/i)).toBeTruthy();
     expect(screen.queryByText('For Teachers')).toBeNull();
   });
+
+  // D-42: the subject pages are a learner's own, so for anyone else a subject tile shows that subject's resources here.
+  it("shows a subject's resources on the page instead of opening a learner's subject page", async () => {
+    mockRole = 'teacher';
+    mockPush.mockClear();
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    await fireEvent.press(screen.getAllByRole('link', { name: /^Social Studies(, |$)/ })[0]);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.getByText(/^Results \(1\)$/)).toBeTruthy();
+  });
 });

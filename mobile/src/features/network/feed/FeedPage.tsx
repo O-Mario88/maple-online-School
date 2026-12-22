@@ -13,6 +13,7 @@ import { Button, Tap } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { type FeedHome, type FeedPost, postsFor, type TabKey } from '@/lib/network/feed';
+import { seeAllHref } from '@/lib/network/frames';
 import { reviewHref } from '@/lib/network/review';
 
 import { NetworkFrame } from '../NetworkFrame';
@@ -153,7 +154,7 @@ function useFeed(home: FeedHome, ops?: FeedOps) {
     connect: (n) => (ops ? router.push('/learn/squads' as Href) : setConnected((c) => flip(c, n))),
     isRemembered: (t) => remembered.includes(t),
     remember: (t) => setRemembered((r) => flip(r, t)),
-    seeAll: () => router.push('/learn/schools' as Href),
+    seeAll: () => router.push(seeAllHref(home.role) as Href),
     open: go,
   };
   const posts = [...mine, ...postsFor(home.posts, tab)].filter((p) => !hidden.includes(p.id));
