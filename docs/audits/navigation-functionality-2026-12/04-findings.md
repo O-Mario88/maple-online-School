@@ -157,6 +157,7 @@ Status is "open" for every finding: this audit changes no application code.
 - **Observed:** tapping More in the bottom bar opens the side drawer over the current page. The address stays the same and Home stays highlighted. The drawer has its own "More ›" group. A separate `/more` page lists the same items.
 - **Assessment:** this works. Two places list the same pages, though: the drawer and `/more`.
 - **Recommendation:** none until Edwin confirms which is the approved behaviour. The phone tab bar design shows More, but not whether it opens a page or a drawer.
+- **Fixed (22 Dec 2026):** Edwin chose the full More page. More in the bottom bar now opens `/more` for learners and teachers (`d29df72d`); the menu button still opens the drawer. Checked on a real build at 390.
 
 ## F-009 · P0 · A newly registered parent's home page fails
 

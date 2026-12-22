@@ -130,7 +130,6 @@ Accessibility fails in three places (D-39 to D-41, P2):
 
 **Waiting on Edwin:**
 
-- F-008 (what More opens on a phone)
 - the School Connect menu items for 5 finished pages
 - the school Lessons page's look
 - whether Meet and Zoom recordings get uploads
@@ -174,8 +173,10 @@ Edwin asked for the P1s to be fixed in order, each tested end to end. Each fix w
 |---|---|---|---|
 | D-01 | Fixed | `06e2e7c0` | The classroom and live room now read the room with the learner's sign-in (the API only answers signed-in people). The seeded learner opened `/classroom/p7-maths-revision-bootcamp` at 1440 and `/learn/live-room?session=p7-maths-revision-bootcamp` at 390: the room filled, "This class isn't live" was gone, and no API call failed. A render test fails without the change. |
 | D-15 | Fixed | `699d5cbc` | Publishing an announcement or sending a broadcast now puts one inbox notice in the inbox of each active person in its audience, inside the same transaction. A second publish answers 409 and delivers nothing. Reach is the number delivered; the page's figure is ignored. On the copy, a teachers-only broadcast reached 14,590 teachers (every active teacher) and no learner; the teacher's inbox showed it, the learner's did not. "All Users" means learners, parents, teachers and school staff, not Maple's own admins. |
-| D-16 | Waiting for Edwin | | The API exists (`POST /api/v1/accounts/{id}/verify/`, `POST /api/v1/institutions/{id}/verify/`), but no approved design has a control for it. Users & Growth already lists these founders under "Pending verification", so the smallest change is one more action, "Verify as a school founder", in that page's person actions. That adds an item to an approved design, so it needs Edwin's approval. |
-| D-17 | Waiting for Edwin | | The API exists (`POST /api/v1/institution-memberships/{id}/accept/`), but no approved design shows an invitation to accept. Two ways forward: the invitee accepts by setting their password from the invitation, with no new screen (a change in behaviour), or a new acceptance screen is designed and approved first. |
+| D-16 | Fixed | `57067f22` | Edwin approved one more action in Users & Growth. "Verify as a school founder" is offered for a school account that Maple hasn't checked, or that leads a school Maple hasn't checked. It verifies the founder and every school they lead, records the reason in their trail and the audit log, and tells the founder in their inbox (half of D-24; no email yet). On the copy, from the real build: a new founder got 403 creating a school, the admin verified them from the access sheet, the school was created (201), invitations were refused (403) until the admin verified again, then answered 200. |
+| D-17 | Fixed | `a17a5127` | Edwin agreed that choosing a password from the invitation accepts it, with no new screen. On the copy: the invitation email was captured, the invitee set a password on `/reset-password` in the real build, the membership was active, `/institutions/` listed the school, and another teacher got 404 accepting the same invitation. Someone who already has an account still has no screen to accept from (their email says "accept the invitation from your school page"). |
+
+**F-008** is also settled: Edwin chose the full More page. On a phone, More in the bottom bar now opens `/more` for learners and teachers (`d29df72d`), checked on the real build at 390.
 
 ## Reports
 
