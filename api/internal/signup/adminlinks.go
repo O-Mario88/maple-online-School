@@ -44,6 +44,18 @@ func (a AdminLinks) SendActivation(ctx context.Context, user int64) error {
 	return a.Mail.Send(ctx, activation(acct, a.AppURL, a.Links, a.now()))
 }
 
+// SendFounderVerified tells a school founder that Maple has checked them and the schools they lead, so they can set up
+// their school and invite its staff.
+func (a AdminLinks) SendFounderVerified(ctx context.Context, user int64) error {
+	acct, err := a.Store.Account(ctx, user)
+	if err != nil {
+		return fmt.Errorf("account %d: %w", user, err)
+	}
+	return a.Mail.Send(ctx, Message{To: acct.Email, Subject: "Maple has verified your school account", Body: fmt.Sprintf(
+		"Hi %s,\n\nMaple has checked your school account. You can now set up your school, and a school you lead can "+
+			"invite its staff:\n\n%s/admin/onboarding\n", acct.FullName, a.AppURL)})
+}
+
 // activation is the email that confirms a new account's address.
 func activation(acct Account, appURL string, links Signer, now time.Time) Message {
 	link := fmt.Sprintf("%s/activate?token=%s", appURL, links.Make(Activate, acct, now))

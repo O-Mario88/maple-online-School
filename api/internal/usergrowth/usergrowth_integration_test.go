@@ -22,7 +22,7 @@ import (
 const usersPath = "/api/v1/command/users/"
 
 // post records who was sent which link.
-type post struct{ resets, activations []int64 }
+type post struct{ resets, activations, founders []int64 }
 
 func (p *post) SendReset(_ context.Context, user int64) error {
 	p.resets = append(p.resets, user)
@@ -31,6 +31,11 @@ func (p *post) SendReset(_ context.Context, user int64) error {
 
 func (p *post) SendActivation(_ context.Context, user int64) error {
 	p.activations = append(p.activations, user)
+	return nil
+}
+
+func (p *post) SendFounderVerified(_ context.Context, user int64) error {
+	p.founders = append(p.founders, user)
 	return nil
 }
 
@@ -304,7 +309,7 @@ func TestAnAdminRoleTakesTwoAdmins(t *testing.T) {
 }
 
 func TestAMapleAdminVerifiesASchoolFounderAndTheSchoolsTheyLead(t *testing.T) {
-	w, _ := world(t)
+	w, sent := world(t)
 	admin, teacher, learner := w.Person("admin", "", 0), w.Person("teacher", "", 0), w.Person("student", "", 0)
 	founder := w.Person("institution", "", 0)
 	exec(t, w, `UPDATE accounts_user SET verified_at = NULL, verified_by = NULL WHERE id = $1`, founder)
@@ -329,6 +334,9 @@ func TestAMapleAdminVerifiesASchoolFounderAndTheSchoolsTheyLead(t *testing.T) {
 	if n := one[int64](t, w, `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'account_verified'`, founder); n != 1 {
 		t.Errorf("the founder is told once that they were verified: %d notices", n)
 	}
+	if !slices.Equal(sent.founders, []int64{founder}) {
+		t.Errorf("the founder is emailed that they were verified (D-24): %v", sent.founders)
+	}
 
 	// The school they then create starts unverified, so it can't invite staff until Maple checks it too.
 	school := w.School("Founder's New School")
@@ -341,6 +349,9 @@ func TestAMapleAdminVerifiesASchoolFounderAndTheSchoolsTheyLead(t *testing.T) {
 	do(t, w, admin, founder, "verify-founder", "Checked the new school's licence", http.StatusOK)
 	if one[bool](t, w, `SELECT verified_at IS NULL FROM institutions_institution WHERE id = $1`, school) {
 		t.Error("the school the founder leads is verified with them")
+	}
+	if !slices.Equal(sent.founders, []int64{founder, founder}) {
+		t.Errorf("the founder is emailed when their school is verified too: %v", sent.founders)
 	}
 	if n := one[int64](t, w, `SELECT count(*) FROM account_events WHERE user_id = $1 AND action = 'Verified as a school founder'`, founder); n != 2 {
 		t.Errorf("each check is in the founder's trail: %d", n)

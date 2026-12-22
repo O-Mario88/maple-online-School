@@ -63,8 +63,9 @@ var actions = map[string]action{
 	actSignOut: {audit: "Signed out all devices", trail: "Signed out everywhere", run: signOutAll},
 	actResend: {audit: "Resent verification email", trail: "Verification email sent again", run: func(context.Context, pgx.Tx, change) error { return nil },
 		after: func(h *Handler, ctx context.Context, user int64) error { return h.mail.SendActivation(ctx, user) }},
-	actVerify:      {audit: "Verified email by hand", trail: "Email verified by Maple", run: verifyEmail},
-	actFounder:     {audit: "Verified a school founder", trail: "Verified as a school founder", run: verifyFounder},
+	actVerify: {audit: "Verified email by hand", trail: "Email verified by Maple", run: verifyEmail},
+	actFounder: {audit: "Verified a school founder", trail: "Verified as a school founder", run: verifyFounder,
+		after: func(h *Handler, ctx context.Context, user int64) error { return h.mail.SendFounderVerified(ctx, user) }},
 	actFlag:        {audit: "Flagged account", trail: "Flagged for review", run: flag},
 	actReview:      {audit: "Reviewed flagged account", trail: "Review finished", run: review},
 	actMakeAdmin:   {audit: "Asked to make an admin", trail: "Admin access asked for", run: askRole(true)},
@@ -221,7 +222,7 @@ func verifyEmail(ctx context.Context, tx pgx.Tx, c change) error {
 
 // verifyFounder marks a school account checked by Maple, so they can create their school, and checks with them every
 // school they lead that Maple has not checked yet, so it can invite its staff. The founder is told in their inbox what
-// changed.
+// changed, and by email once it is saved.
 func verifyFounder(ctx context.Context, tx pgx.Tx, c change) error {
 	var newly bool
 	if err := tx.QueryRow(ctx, `UPDATE accounts_user u SET verified_at = COALESCE(u.verified_at, now()),

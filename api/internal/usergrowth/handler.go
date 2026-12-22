@@ -36,6 +36,8 @@ var eat = time.FixedZone("EAT", 3*60*60)
 type Mailer interface {
 	SendReset(ctx context.Context, user int64) error
 	SendActivation(ctx context.Context, user int64) error
+	// SendFounderVerified tells a school founder Maple has checked them and the schools they lead.
+	SendFounderVerified(ctx context.Context, user int64) error
 }
 
 // Handler serves the pages.
