@@ -68,7 +68,7 @@ export function QaPhoneFrame({ person, title, tabs, sections, active, children }
           <View style={s.dot} />
         </Tap>
         <View style={s.headRule} />
-        <Tap onPress={() => router.push('/profile' as Href)} label={`${person.name}, ${person.role}`} style={s.me}>
+        <Tap onPress={() => router.push('/teach/storefront' as Href)} label={`${person.name}, ${person.role}`} style={s.me}>
           <Image decorative source={person.avatar} style={s.avatar} contentFit="cover" />
           <Text style={s.meName}>{person.name}</Text>
         </Tap>

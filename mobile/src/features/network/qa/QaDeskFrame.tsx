@@ -83,7 +83,7 @@ function Rail({ sections, active, trialDays }: Pick<QaDeskFrameProps, 'sections'
           </Tap>
         </View>
       ) : null}
-      <Tap onPress={() => router.push('/settings' as Href)} label="Settings" style={s.settings} hoverStyle={s.itemHover}>
+      <Tap onPress={() => router.push('/teach/storefront?section=settings' as Href)} label="Settings" style={s.settings} hoverStyle={s.itemHover}>
         <Icon name="settings" size={18} color={Qa.onNavy} />
         <Text style={s.itemLabel}>Settings</Text>
       </Tap>
@@ -127,7 +127,7 @@ function TopBar({ person }: { person: QaPerson }) {
         <Icon name="chat" size={22} color={Qa.ink} />
       </Tap>
       <View style={s.topRule} />
-      <Tap onPress={() => router.push('/profile' as Href)} label={`${person.name}, ${person.role}`} style={s.account}>
+      <Tap onPress={() => router.push('/teach/storefront' as Href)} label={`${person.name}, ${person.role}`} style={s.account}>
         <Image decorative source={person.avatar} style={s.avatar} contentFit="cover" />
         <View>
           <Text style={s.accountName}>{person.name}</Text>
