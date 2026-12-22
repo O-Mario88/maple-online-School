@@ -276,6 +276,23 @@ func personName(country string, i int) string {
 	return n[0][i%len(n[0])] + " " + n[1][(i/len(n[0])+i)%len(n[1])]
 }
 
+// maxNameTries bounds the search for a free name: more than any country's first names times its surnames.
+const maxNameTries = 1000
+
+// avoidNames gives each made-up account whose name a stored person already has the country's next free name, so a
+// search for a sample person finds them and not their namesakes (audit D-12). The plan it is given is unchanged.
+func avoidNames(list []bulkAccount, taken map[string]bool) []bulkAccount {
+	out := make([]bulkAccount, len(list))
+	for i, a := range list {
+		// Every first name with every surname is tried once at most.
+		for k := 1; taken[a.name] && k <= maxNameTries; k++ {
+			a.name = personName(a.country, i+k)
+		}
+		out[i] = a
+	}
+	return out
+}
+
 type visit struct {
 	id                                       [16]byte
 	source, role, step                       string

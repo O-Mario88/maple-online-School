@@ -149,3 +149,40 @@ func TestTheSamplesPeopleJoinOnTheSameDaysAtAnyHour(t *testing.T) {
 		t.Errorf("they are spread over %d days: the last joined %s", joinsSpread, oldest)
 	}
 }
+
+// The made-up accounts never take a sample person's name, so a search for the design learner finds him and not
+// 136 namesakes (audit D-12).
+func TestTheMadeUpAccountsLeaveTheSamplesNamesAlone(t *testing.T) {
+	list := make([]bulkAccount, 2000)
+	for i := range list {
+		list[i] = bulkAccount{country: "UG", name: personName("UG", i)}
+	}
+	taken := map[string]bool{"Daniel Okello": true, "Peter Okello": true}
+	if n := countNamed(list, "Daniel Okello"); n == 0 {
+		t.Fatal("the test needs the plan to name someone Daniel Okello")
+	}
+	named := avoidNames(list, taken)
+	for _, who := range []string{"Daniel Okello", "Peter Okello"} {
+		if n := countNamed(named, who); n != 0 {
+			t.Errorf("%d made-up accounts are called %s", n, who)
+		}
+	}
+	for i, a := range named {
+		if a.country != list[i].country || a.name == "" {
+			t.Fatalf("account %d changed more than its name: %+v", i, a)
+		}
+	}
+	if list[0].name != personName("UG", 0) {
+		t.Error("avoidNames changed the plan it was given")
+	}
+}
+
+func countNamed(list []bulkAccount, name string) int {
+	n := 0
+	for _, a := range list {
+		if a.name == name {
+			n++
+		}
+	}
+	return n
+}

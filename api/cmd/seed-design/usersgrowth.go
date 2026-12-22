@@ -412,6 +412,11 @@ func (g *growthSeeder) storeBulk(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	taken, err := g.storedNames(ctx)
+	if err != nil {
+		return 0, err
+	}
+	list = avoidNames(list, taken)
 	var first int64
 	if err := g.tx.QueryRow(ctx, `SELECT max(id) + 1 FROM accounts_user WHERE id < $1`, g.s.Person.ID).Scan(&first); err != nil {
 		return 0, fmt.Errorf("the next account: %w", err)
@@ -433,6 +438,24 @@ func (g *growthSeeder) storeBulk(ctx context.Context) (int, error) {
 		return 0, fmt.Errorf("move the account numbers on: %w", err)
 	}
 	return int(n), g.enrol(ctx, first, list)
+}
+
+// storedNames is every name the samples' people already have, which the made-up accounts must not take.
+func (g *growthSeeder) storedNames(ctx context.Context) (map[string]bool, error) {
+	rows, err := g.tx.Query(ctx, `SELECT DISTINCT full_name FROM accounts_user WHERE email NOT LIKE '%' || $1`, growthPeopleEmail)
+	if err != nil {
+		return nil, fmt.Errorf("the stored names: %w", err)
+	}
+	defer rows.Close()
+	taken := map[string]bool{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, fmt.Errorf("a stored name: %w", err)
+		}
+		taken[name] = true
+	}
+	return taken, rows.Err()
 }
 
 func bulkEmail(name string, id int64) string {
