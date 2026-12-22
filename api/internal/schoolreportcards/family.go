@@ -47,7 +47,7 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 	var average *float64
 	var position, size, class *int64
 	err := tx.QueryRow(ctx, `
-		SELECT r.student_id, u.full_name, COALESCE(sp.student_id_number, ''), i.name, COALESCE(c.title, ''), t.name,
+		SELECT r.student_id, u.full_name, COALESCE(sp.student_id_number, ''), i.name, COALESCE(`+cardClass+`, ''), t.name,
 		       c.id, t.id, i.id, extract(year FROM t.start_date)::int, r.overall_score::float8, COALESCE(r.overall_grade_letter, ''),
 		       r.position, r.class_size
 		FROM grading_reportcard r
@@ -57,6 +57,7 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 		JOIN scheduling_academicterm t ON t.id = r.term_id
 		LEFT JOIN classes_class c ON c.id = COALESCE(r.class_id, (SELECT g.assigned_class_id FROM grading_subjectgrade g
 		       WHERE g.student_id = r.student_id AND g.term_id = r.term_id ORDER BY g.id DESC LIMIT 1))
+		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		WHERE r.id = $1 AND r.is_published AND (r.student_id = $2 OR EXISTS (
 		       SELECT 1 FROM parent_portal_parentstudentlink l
 		       JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id

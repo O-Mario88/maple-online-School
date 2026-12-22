@@ -49,6 +49,24 @@ func TestTheCardPreviewsTheTermBeforeItIsPublished(t *testing.T) {
 	s.card(t, s.head, stranger, http.StatusNotFound)
 }
 
+// Audit D-30: a card made for a secondary subject class (titled "English") names the learner's class, S3, not the subject.
+func TestACardFromASubjectClassNamesTheLevel(t *testing.T) {
+	s := setup(t)
+	level := s.ClassLevelNamed("S3")
+	subject := scalar[int64](t, s.World, `INSERT INTO institutions_institutionsubject (institution_id, subject_id, is_offered) VALUES ($1, $2, true) RETURNING id`, s.school, s.eng)
+	t.Cleanup(func() {
+		_, _ = s.Pool.Exec(context.Background(), `UPDATE classes_class SET institution_subject_id = NULL WHERE id = $1`, s.class)
+		_, _ = s.Pool.Exec(context.Background(), `DELETE FROM institutions_institutionsubject WHERE id = $1`, subject)
+	})
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE classes_class SET title = 'English', class_level_id = $2, institution_subject_id = $3 WHERE id = $1`, s.class, level, subject); err != nil {
+		t.Fatal(err)
+	}
+	s.mark(t, s.eng, s.amy, 84)
+	if c := s.card(t, s.head, s.amy, http.StatusOK); c["class"] != "S3" {
+		t.Errorf("the card's class: %v, want S3", c["class"])
+	}
+}
+
 func TestAPublishedCardIsSignedAndAnyoneCanCheckIt(t *testing.T) {
 	s := setup(t)
 	s.call(t, s.classTeacher, http.MethodPut, "stamps/", map[string]any{"kind": "signature", "media": s.image(t, s.classTeacher)}, http.StatusOK)
