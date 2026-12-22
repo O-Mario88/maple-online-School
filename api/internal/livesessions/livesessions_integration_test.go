@@ -379,3 +379,31 @@ func TestASessionNamesTheLessonPeriodItStartsOn(t *testing.T) {
 		t.Errorf("a session at 15:05 starts on no period: got %v (listed %v)", got, ok)
 	}
 }
+
+// Audit D-26: the class's learners are told when a live class is scheduled for a lesson they can see.
+func TestLearnersAreToldOfANewLiveClass(t *testing.T) {
+	w := newWorld(t)
+	notes := func(user int64) int64 {
+		var n int64
+		if err := w.w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'live_class'
+			AND title = 'New live class: Cells' AND link = '/learn/live' AND body LIKE '%scheduled%'`, user).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	w.session(t, w.lesson)
+	for name, user := range map[string]int64{"the learner": w.student, "a classmate": w.classmate} {
+		if n := notes(user); n != 1 {
+			t.Errorf("%s has %d notices of the new class, want 1", name, n)
+		}
+	}
+	for name, user := range map[string]int64{"the teacher": w.teacher, "a teacher at another school": w.outsider, "a parent": w.parent} {
+		if n := notes(user); n != 0 {
+			t.Errorf("%s was told of the class: %d", name, n)
+		}
+	}
+	w.session(t, w.draftLesson)
+	if n := notes(w.student); n != 1 {
+		t.Errorf("a class on a draft lesson, which learners can't see, told them: %d notices", n)
+	}
+}
