@@ -20,7 +20,8 @@ export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ACCOUNTAN
 
 export const API = process.env.REAL_API_URL ?? 'http://localhost:8088';
 const ROOT = join(__dirname, '..', '..', '..');
-export const OUT = join(__dirname, '..', '..', 'test-results', 'real');
+/** Where the measurements are kept; REAL_OUT lets parts of a sweep run side by side without sharing a folder. */
+export const OUT = process.env.REAL_OUT ?? join(__dirname, '..', '..', 'test-results', 'real');
 const LIMITS_FILE = join(__dirname, 'limits.json');
 const SIGN_IN_WAIT_MS = 61_000;
 const SIGN_IN_TRIES = 4;
@@ -151,7 +152,22 @@ export function layout(page: Page): Promise<Layout> {
 /** The served pages grouped by the account that opens them, for the specs that visit each once. */
 export function byRole<T extends { role: string }>(items: readonly T[]): [Role, T[]][] {
   const roles: Role[] = ['NONE', 'STUDENT', 'TEACHER', 'PARENT', 'INSTITUTION', 'ADMIN'];
-  return roles.map((role) => [role, items.filter((i) => i.role === role)] as [Role, T[]]).filter(([, list]) => list.length > 0);
+  const all = roles.map((role) => [role, items.filter((i) => i.role === role)] as [Role, T[]]);
+  return onlyPart(all).filter(([, list]) => list.length > 0);
+}
+
+/**
+ * REAL_PART narrows a sweep to one account's pages, optionally a slice of them ("INSTITUTION:0-12"), so a long sweep
+ * can be run in parts and resumed. Unset, every page is visited, as the gated runs do.
+ */
+function onlyPart<T>(groups: [Role, T[]][]): [Role, T[]][] {
+  const part = process.env.REAL_PART;
+  if (!part) return groups;
+  const [role, range] = part.split(':');
+  const [from, to] = (range ?? '').split('-').map(Number);
+  return groups
+    .filter(([r]) => r === role)
+    .map(([r, list]) => [r, range ? list.slice(from, to) : list] as [Role, T[]]);
 }
 
 /**

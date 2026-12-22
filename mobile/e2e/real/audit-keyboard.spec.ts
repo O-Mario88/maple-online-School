@@ -5,7 +5,8 @@
  *  - 2.4.7 Focus Visible: a stop whose outline, box shadow, border and background all look the same focused as
  *    unfocused;
  *  - 2.1.1 Keyboard: a page where Tab reaches nothing although it has buttons or links;
- *  - 2.4.2 Page Titled: an empty document title, and titles shared by several pages.
+ *  - 2.4.2 Page Titled: an empty document title, and titles shared by several pages;
+ *  - 1.3.1 / 2.4.1: main and navigation landmarks, a skip link, and the number of h1 headings.
  * It only measures and keeps the results per page; it runs only when AUDIT_EXTRA is set.
  */
 import { type Page, test } from '@playwright/test';
@@ -37,8 +38,15 @@ function focusedStop(page: Page): Promise<Stop | null> {
   });
 }
 
-function controlCount(page: Page): Promise<number> {
-  return page.evaluate(() => document.querySelectorAll('a[href], button, [role=button], [role=link], input, select, textarea').length);
+/** Controls, landmarks (1.3.1, 2.4.1), a skip link (2.4.1) and h1s on the page. */
+function structure(page: Page): Promise<{ controls: number; main: number; nav: number; skipLink: boolean; h1: number }> {
+  return page.evaluate(() => ({
+    controls: document.querySelectorAll('a[href], button, [role=button], [role=link], input, select, textarea').length,
+    main: document.querySelectorAll('main, [role=main]').length,
+    nav: document.querySelectorAll('nav, [role=navigation]').length,
+    skipLink: [...document.querySelectorAll('a')].some((a) => /skip to/i.test(a.textContent ?? '')),
+    h1: document.querySelectorAll('h1, [role=heading][aria-level="1"]').length,
+  }));
 }
 
 test('audit: keyboard, focus and titles on served pages (desktop)', async ({ browser }) => {
@@ -74,8 +82,7 @@ test('audit: keyboard, focus and titles on served pages (desktop)', async ({ bro
           break;
         }
       }
-      const controls = await controlCount(page);
-      where[key] = { title, reached, controls, trap, invisibleFocus: invisible };
+      where[key] = { title, reached, ...(await structure(page)), trap, invisibleFocus: invisible };
     }
     await context.close();
   }
