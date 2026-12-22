@@ -197,3 +197,23 @@ func TestClosingASafetyTicketTellsTheLearnerWhoReportedIt(t *testing.T) {
 		t.Errorf("notice %q / %q / %q: want the resolution only, opening their reports", title, body, link)
 	}
 }
+
+// Audit D-29: a note leaves a ticket's status as it was. (A safety report's ticket is opened already escalated, for
+// the 4-hour promise, which is what the audit saw after its note.)
+func TestANoteLeavesATicketsStatus(t *testing.T) {
+	w := commandWorld(t)
+	admin := w.Person("admin", "", 0)
+	agent, _ := supportTeam(t, w)
+	ref, id := supportTicket(t, w, "Technical Issue", "Open", agent, securityDay, 3)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM command_support_tickets WHERE id = $1`, id)
+	})
+	code, got := w.Call(admin, http.MethodPost, fmt.Sprintf("%stickets/%s/note/", supportPath, ref), map[string]string{"note": "Asked for a screenshot."})
+	if code != http.StatusOK || got["status"] != "Open" {
+		t.Errorf("note on a new ticket: %d %v; want it still Open", code, got["status"])
+	}
+	var status string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT status FROM command_support_tickets WHERE id = $1`, id).Scan(&status); err != nil || status != "Open" {
+		t.Errorf("stored status %q (%v); want Open", status, err)
+	}
+}
