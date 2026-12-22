@@ -230,12 +230,31 @@ var memberRoles = map[string]string{"student": "student", "teacher": "class_teac
 // last three weeks, so no day has hundreds. The first of them, whom the samples sign in as, stay the newest: their
 // free month has the longest to run.
 func (g *growthSeeder) spreadJoins(ctx context.Context) error {
-	if _, err := g.tx.Exec(ctx, `UPDATE accounts_user u SET date_joined = u.date_joined - (x.n - 1) * $2::int * interval '1 day' / x.of
-		FROM (SELECT id, row_number() OVER (ORDER BY id) AS n, count(*) OVER () AS of FROM accounts_user WHERE date_joined > $1) x WHERE x.id = u.id`,
-		g.now.AddDate(0, 0, -1), joinsSpread); err != nil {
+	rows, err := g.tx.Query(ctx, `SELECT id FROM accounts_user WHERE date_joined > $1 ORDER BY id`, g.now.AddDate(0, 0, -1))
+	if err != nil {
+		return fmt.Errorf("who joined today: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return fmt.Errorf("who joined today: %w", err)
+	}
+	joined := make([]time.Time, len(ids))
+	for n := range ids {
+		joined[n] = spreadJoin(g.now, n, len(ids))
+	}
+	if _, err := g.tx.Exec(ctx, `UPDATE accounts_user u SET date_joined = x.joined
+		FROM unnest($1::bigint[], $2::timestamptz[]) AS x(id, joined) WHERE x.id = u.id`, ids, joined); err != nil {
 		return fmt.Errorf("spread who joined today: %w", err)
 	}
 	return nil
+}
+
+// spreadJoin is when the nth of the of people the samples stored joined: counted back from the start of the seeder's
+// day in East Africa, not from the hour it runs, so every seed of the day gives everyone the same day (D-03).
+func spreadJoin(now time.Time, n, of int) time.Time {
+	y, m, d := now.In(eat).Date()
+	began := time.Date(y, m, d, 0, 0, 0, 0, eat)
+	return began.Add(-time.Duration(n) * joinsSpread * 24 * time.Hour / time.Duration(of))
 }
 
 // storePeople adds the sample's people, whoever is listed first having signed in last.

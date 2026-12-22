@@ -126,3 +126,26 @@ func TestTheVisitsMakeTheFunnel(t *testing.T) {
 		}
 	}
 }
+
+// D-03: the people the other samples stored join on the same days whatever hour the seeder runs, so two seeds of the
+// same day give the same Users & Growth figures.
+func TestTheSamplesPeopleJoinOnTheSameDaysAtAnyHour(t *testing.T) {
+	early := time.Date(2026, 12, 21, 21, 30, 0, 0, time.UTC) // 00:30 in Kampala on the 22nd
+	late := time.Date(2026, 12, 22, 20, 30, 0, 0, time.UTC)  // 23:30 the same day
+	const people = 57
+	for n := range people {
+		a, b := spreadJoin(early, n, people), spreadJoin(late, n, people)
+		if !a.Equal(b) {
+			t.Fatalf("person %d joins at %s seeding early and %s seeding late", n, a, b)
+		}
+		if a.After(early) {
+			t.Fatalf("person %d joins at %s, after the seeder ran at %s", n, a, early)
+		}
+	}
+	if day := spreadJoin(early, 0, people).In(eat).Format(time.DateOnly); day != "2026-12-22" {
+		t.Errorf("the first of them, whom the samples sign in as, joined today: %s", day)
+	}
+	if oldest := spreadJoin(early, people-1, people); early.Sub(oldest) > joinsSpread*24*time.Hour {
+		t.Errorf("they are spread over %d days: the last joined %s", joinsSpread, oldest)
+	}
+}
