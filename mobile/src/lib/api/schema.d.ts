@@ -32448,7 +32448,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, cards already published, or the head teacher's approval from whoever gave the class teacher's (same_approver) */
                 409: {
                     headers: {
                         [name: string]: unknown;

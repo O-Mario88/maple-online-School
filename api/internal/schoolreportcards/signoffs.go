@@ -29,6 +29,7 @@ var (
 	errNotApprover   = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the head teacher or deputy gives the final approval."}
 	errSigned        = refusal{status: http.StatusConflict, code: "signed_off", detail: "That step is already signed off."}
 	errStepFirst     = refusal{status: http.StatusConflict, code: "out_of_order", detail: "Sign off the step before this one first."}
+	errSameApprover  = refusal{status: http.StatusConflict, code: "same_approver", detail: "The head teacher's approval must come from someone other than whoever confirmed the class teacher's step."}
 	errMarksMissing  = refusal{status: http.StatusConflict, code: "marks_missing", detail: "Every learner needs a mark in every subject before moderation is signed off."}
 	errMarksToReview = refusal{status: http.StatusConflict, code: "needs_review", detail: "Moderate the marks below the pass mark before signing off."}
 	errNoMark        = refusal{status: http.StatusNotFound, code: "not_found", detail: "That learner has no mark in this subject yet."}
@@ -167,6 +168,11 @@ func (v viewer) signOffIn(ctx context.Context, tx pgx.Tx, in signOffIn) error {
 	if at > 0 && done[steps[at-1]] == nil {
 		return errStepFirst
 	}
+	if in.Step == stepHeadTeacher {
+		if err := secondApprover(ctx, tx, in, v.id); err != nil {
+			return err
+		}
+	}
 	if in.Step == stepModeration {
 		if err := marksReady(ctx, tx, in.Class, in.Term); err != nil {
 			return err
@@ -199,6 +205,20 @@ func (v viewer) maySign(ctx context.Context, tx pgx.Tx, in signOffIn) error {
 		if !v.is(approvers) {
 			return errNotApprover
 		}
+	}
+	return nil
+}
+
+// secondApprover refuses the head teacher's approval from whoever gave the class teacher's (audit D-23, Edwin
+// 22 Dec 2026): a school's cards need two people to approve them.
+func secondApprover(ctx context.Context, tx pgx.Tx, in signOffIn, by int64) error {
+	var same bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_report_signoffs WHERE class_id = $1 AND term_id = $2 AND step = $3 AND by_id = $4)`,
+		in.Class, in.Term, stepClassTeacher, by).Scan(&same); err != nil {
+		return fmt.Errorf("the class teacher's approval: %w", err)
+	}
+	if same {
+		return errSameApprover
 	}
 	return nil
 }

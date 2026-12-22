@@ -158,3 +158,21 @@ func TestALearnerWithACardPublishedBeforeDoesNotHoldUpModeration(t *testing.T) {
 	s.mark(t, s.eng, s.ben, 70)
 	s.signOff(t, s.head, "moderation", http.StatusOK) // Amy's marks are locked with her card; only Ben's are needed
 }
+
+// Audit D-23 (Edwin, 22 Dec): the class teacher's approval and the head teacher's are two different people, so one
+// account can't confirm a class's cards on its own.
+func TestTheTwoApprovalsAreByDifferentPeople(t *testing.T) {
+	s := setup(t)
+	s.mark(t, s.maths, s.amy, 92)
+	s.mark(t, s.maths, s.ben, 60)
+	s.mark(t, s.eng, s.amy, 84)
+	s.mark(t, s.eng, s.ben, 70)
+	s.signOff(t, s.head, "moderation", http.StatusOK)
+	s.signOff(t, s.head, "class_teacher", http.StatusOK) // a leader may confirm the class's marks
+	got := s.call(t, s.head, http.MethodPost, "signoffs/", map[string]any{"term": s.term, "class": s.class, "step": "head_teacher"}, http.StatusConflict)
+	if got["code"] != "same_approver" {
+		t.Errorf("the head approving twice: %v, want same_approver", got)
+	}
+	deputy := s.Person("teacher", "deputy", s.school)
+	s.signOff(t, deputy, "head_teacher", http.StatusOK)
+}

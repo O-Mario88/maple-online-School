@@ -11701,7 +11701,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published" }
+        "409": { description: "Refused for the term's state: a step out of order or already signed, marks still to come, cards already published, or the head teacher's approval from whoever gave the class teacher's (same_approver)" }
   /api/v1/schools/{school}/report-cards/publish/:
     post:
       summary: Publish the class's report cards
