@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -73,5 +74,15 @@ func TestWhatTheRecordsHoldIsNotBroughtForwardTwice(t *testing.T) {
 	}
 	if _, err := total.without(recruitment.Counts{Applied: 9}, 0); err == nil {
 		t.Error("records beyond the design's total should be refused")
+	}
+}
+
+// D-22: each document a sample applicant sent is a real file of the kind its name says, so the school can open it.
+func TestASampleApplicantsDocumentsAreFilesOfTheirKind(t *testing.T) {
+	for name, want := range map[string]string{"report-2026.pdf": "application/pdf", "passport-photo.jpg": "image/jpeg", "scan.png": "image/png"} {
+		data, mime := sampleApplicationFile("Hope Nansamba", "Latest report", name)
+		if mime != want || http.DetectContentType(data) != want {
+			t.Errorf("%s: stored as %s, reads as %s; want %s", name, mime, http.DetectContentType(data), want)
+		}
 	}
 }

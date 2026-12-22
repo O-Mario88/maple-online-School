@@ -1,6 +1,3 @@
-/** The native apps can't open files yet (no document picker), so attaching is web-only for now. */
-export const pickFile: (() => Promise<string | null>) | undefined = undefined;
-
 /** A chosen file's bytes and name. */
 export interface PickedFile {
   blob: Blob;

@@ -22,8 +22,8 @@ export interface ApplyActions {
   setSaved: (schoolId: string, on: boolean) => Promise<void>;
   /** Keeps the half-filled form on Maple for the learner, so it is there on any device. Never sent to the school. */
   saveDraft?: (schoolId: string, form: ApplicationForm, step: StepKey) => Promise<void>;
-  /** Lets the learner choose a file: its name, or null if they cancelled. Undefined where the app can't open files. */
-  pickFile?: () => Promise<string | null>;
+  /** Lets the learner choose a file for one of the school's documents and sends it: its name, or null if they cancelled. */
+  attachFile?: (schoolId: string, docKey: string) => Promise<string | null>;
 }
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
@@ -108,7 +108,7 @@ export function useApply(network: Net, school: SchoolCard, actions?: ApplyAction
     progress,
     errors: showErrors ? stepErrors(form, step, docs, today) : {},
     feeNote: feeNote(net.apply.feeUGX, school.name, !!actions),
-    docsNote: actions ? `Only the file names go with the application for now; bring the documents when ${school.name} asks for them.` : 'In this preview, Attach adds a sample file.',
+    docsNote: actions ? `Your files go to ${school.name} with the application. Only ${school.name} can open them.` : 'In this preview, Attach adds a sample file.',
     /** Years a learner aged 5 to 25 could be born in, newest first. */
     birthYears: Array.from({ length: OLDEST - YOUNGEST + 1 }, (_, i) => thisYear - YOUNGEST - i),
     set,
@@ -119,8 +119,8 @@ export function useApply(network: Net, school: SchoolCard, actions?: ApplyAction
       setForm((f) => ({ ...f, academic: { ...f.academic, subjects: f.academic.subjects.includes(v) ? f.academic.subjects.filter((x) => x !== v) : [...f.academic.subjects, v] } })),
     attach: (id: string) => {
       if (!actions) return setDocument(id, sampleFile(id));
-      if (!actions.pickFile) return toast('Attach documents from Maple on the web for now. This app can’t open files yet.');
-      actions.pickFile().then(
+      if (!actions.attachFile) return toast('This app can’t open files yet.');
+      actions.attachFile(school.id, id).then(
         (file) => file && setDocument(id, file),
         (e: unknown) => toast(message(e)),
       );

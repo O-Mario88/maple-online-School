@@ -12,7 +12,7 @@ import type { AdminMe } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
-import { adaptRecruitment, type RecruitmentInput } from './recruitment';
+import { adaptRecruitment, type AttachedFile, type RecruitmentInput } from './recruitment';
 import { FunnelCard, KpiCard, type Room, TransitionCard, TrendCard } from './RecruitmentCards';
 import { ApplicationSheet, EnrolmentSheet, EnrolmentsSheet, InviteSheet } from './RecruitmentSheets';
 import { AdmittedCard, ProspectsCard } from './RecruitmentTables';
@@ -29,6 +29,8 @@ export interface RecruitmentLive {
   /** Turns down an application, or takes an offer back, with the reason the family is given. */
   decline: (application: number, reason: string) => Saved;
   enrol: (applications: readonly number[]) => Saved;
+  /** Opens a file an applicant attached to an application. */
+  openFile?: (application: number, file: AttachedFile) => void;
 }
 
 const SAVED: Saved = Promise.resolve('');
@@ -97,13 +99,13 @@ function Forms({ open, page, live, onClose }: { open: Open | null; page: ReturnT
   if (open.form === 'application') {
     const p = page.prospects.find((x) => x.learner === open.learner);
     const id = p?.application;
-    return p && id ? <ApplicationSheet p={p} onYes={() => live.offer(id)} onNo={(reason) => live.decline(id, reason)} onClose={onClose} /> : null;
+    return p && id ? <ApplicationSheet p={p} onYes={() => live.offer(id)} onNo={(reason) => live.decline(id, reason)} onClose={onClose} onOpen={live.openFile && ((f) => live.openFile?.(id, f))} /> : null;
   }
   const people = page.admitted.filter((x) => open.ids.includes(x.id));
   if (people.length === 0) return null;
   if (people.length > 1) return <EnrolmentsSheet people={people} school={page.school} onSave={() => live.enrol(open.ids)} onClose={onClose} />;
   const [one] = people;
-  return <EnrolmentSheet a={one} school={page.school} onYes={() => live.enrol([one.id])} onNo={(reason) => live.decline(one.id, reason)} onClose={onClose} />;
+  return <EnrolmentSheet a={one} school={page.school} onYes={() => live.enrol([one.id])} onNo={(reason) => live.decline(one.id, reason)} onClose={onClose} onOpen={live.openFile && ((f) => live.openFile?.(one.id, f))} />;
 }
 
 type Admin = { me: AdminMe; recruitment: Pick<MockData['schoolAdmin']['recruitment'], 'page'> };

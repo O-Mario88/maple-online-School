@@ -42,6 +42,14 @@ export interface FunnelRow {
 export interface Detail {
   label: string;
   value: string;
+  /** The files behind the value, which the school can open (the attached documents). */
+  files?: readonly AttachedFile[];
+}
+
+/** A file an applicant attached, by the document it is for. */
+export interface AttachedFile {
+  key: string;
+  name: string;
 }
 
 export interface ProspectRow {
@@ -135,7 +143,7 @@ const STAGE: Record<Prospect['stage'], ProspectRow['status']> = {
 function sharedDetails(shared: Shared | null): Detail[] {
   if (!shared) return [];
   const { applicant: a, guardian: g, current: c, academic: ac } = shared;
-  return [
+  const rows: Detail[] = [
     { label: 'Applying for', value: shared.applying_for },
     { label: 'Date of birth', value: on(`${a.dob}T00:00:00`) },
     { label: 'Gender and nationality', value: `${a.gender}, ${a.nationality}` },
@@ -147,8 +155,9 @@ function sharedDetails(shared: Shared | null): Detail[] {
     { label: 'Parent or guardian', value: `${g.name}, ${g.relationship.toLowerCase()}` },
     { label: 'Phone', value: g.phone },
     { label: 'Email', value: g.email ?? '' },
-    { label: 'Documents', value: shared.documents.map((d) => d.file).join(', ') },
-  ].filter((d) => d.value);
+  ];
+  const files = shared.documents.map((d) => ({ key: d.id, name: d.file }));
+  return [...rows, { label: 'Documents', value: files.map((f) => f.name).join(', '), files }].filter((d) => d.value);
 }
 
 function prospectRow(p: Prospect, asOf: string): ProspectRow {

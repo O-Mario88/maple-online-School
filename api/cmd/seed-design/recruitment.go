@@ -6,14 +6,24 @@ package main
 // days before the day the seeder runs as in the design. Run again, it puts everyone back at their step.
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/network"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
 	"github.com/O-Mario88/maple-online-School/api/internal/recruitment"
 )
 
@@ -147,7 +157,7 @@ func seedRecruitment(s *seeder, pages pagesExport, now time.Time) error {
 			return fmt.Errorf("the independent learner's save: %w", err)
 		}
 		for i, p := range x.People {
-			if err := storeProspect(s.ctx, tx, school, learners[i], officer, p, now); err != nil {
+			if err := storeProspect(s.ctx, tx, mediaBlobs(), school, learners[i], officer, p, now); err != nil {
 				return fmt.Errorf("%s: %w", p.Name, err)
 			}
 		}
@@ -159,7 +169,7 @@ func seedRecruitment(s *seeder, pages pagesExport, now time.Time) error {
 }
 
 // storeProspect puts a learner at their step towards the school, and out of it if they had joined.
-func storeProspect(ctx context.Context, tx pgx.Tx, school, learner, officer int64, p sampleProspect, now time.Time) error {
+func storeProspect(ctx context.Context, tx pgx.Tx, blobs media.Blobs, school, learner, officer int64, p sampleProspect, now time.Time) error {
 	for _, q := range []string{
 		`DELETE FROM learner_transitions WHERE learner_id = $1 AND school_id = $2`,
 		`DELETE FROM institutions_institutionmembership WHERE user_id = $1 AND institution_id = $2`,
@@ -185,10 +195,10 @@ func storeProspect(ctx context.Context, tx pgx.Tx, school, learner, officer int6
 		}
 		return nil
 	}
-	return storeProspectApplication(ctx, tx, school, learner, officer, status, p, at)
+	return storeProspectApplication(ctx, tx, blobs, school, learner, officer, status, p, at)
 }
 
-func storeProspectApplication(ctx context.Context, tx pgx.Tx, school, learner, officer int64, status string, p sampleProspect, at time.Time) error {
+func storeProspectApplication(ctx context.Context, tx pgx.Tx, blobs media.Blobs, school, learner, officer int64, status string, p sampleProspect, at time.Time) error {
 	var shared, consent, submitted, decided, by any
 	if p.hasShared() {
 		shared, consent, submitted = p.Shared, sharedConsent, at
@@ -196,13 +206,77 @@ func storeProspectApplication(ctx context.Context, tx pgx.Tx, school, learner, o
 	if status == "admitted" {
 		submitted, decided, by = at.AddDate(0, 0, -2), at, officer
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO network_applications (school_id, user_id, status, shared, consent_text, consented_at,
+	var app int64
+	if err := tx.QueryRow(ctx, `INSERT INTO network_applications (school_id, user_id, status, shared, consent_text, consented_at,
 			started_at, submitted_at, decided_at, decided_by)
-		VALUES ($1, $2, $3, $4, $5, $6, COALESCE($6, $9::timestamptz), $6, $7, $8)`,
-		school, learner, status, shared, consent, submitted, decided, by, at); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, COALESCE($6, $9::timestamptz), $6, $7, $8) RETURNING id`,
+		school, learner, status, shared, consent, submitted, decided, by, at).Scan(&app); err != nil {
 		return fmt.Errorf("their application: %w", err)
 	}
+	if !p.hasShared() {
+		return nil
+	}
+	return storeApplicationFiles(ctx, tx, blobs, app, fmt.Sprintf("%d-%d", school, learner), p)
+}
+
+// storeApplicationFiles keeps a sample file for each document the applicant sent (D-22), so the school opens a file
+// as it does for a real applicant. Each is stored under the same key on every run.
+func storeApplicationFiles(ctx context.Context, tx pgx.Tx, blobs media.Blobs, app int64, who string, p sampleProspect) error {
+	var sent struct {
+		Documents []network.AttachedDocument `json:"documents"`
+	}
+	if err := json.Unmarshal(p.Shared, &sent); err != nil {
+		return fmt.Errorf("the documents sent: %w", err)
+	}
+	for _, d := range sent.Documents {
+		data, mime := sampleApplicationFile(p.Name, d.ID, d.File)
+		blob := fmt.Sprintf("%s/design/%s-%s", network.FileFolder, who, d.ID)
+		if err := blobs.Put(ctx, blob, data); err != nil {
+			return fmt.Errorf("the %s file: %w", d.ID, err)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO network_application_files (application_id, doc_key, file_name, mime_type, size_bytes, blob_key)
+			VALUES ($1, $2, $3, $4, $5, $6)`, app, d.ID, d.File, mime, len(data), blob); err != nil {
+			return fmt.Errorf("the %s file: %w", d.ID, err)
+		}
+	}
 	return nil
+}
+
+// sampleFileSide is the size of a sample photograph, in pixels.
+const sampleFileSide = 240
+
+// sampleApplicationFile is a sample document named file: a photograph for a picture's name, otherwise a one-page PDF
+// that says it is a sample.
+func sampleApplicationFile(learner, document, file string) ([]byte, string) {
+	lower := strings.ToLower(file)
+	if strings.HasSuffix(lower, ".jpg") || strings.HasSuffix(lower, ".jpeg") || strings.HasSuffix(lower, ".png") {
+		img := image.NewRGBA(image.Rect(0, 0, sampleFileSide, sampleFileSide))
+		for x := range sampleFileSide {
+			for y := range sampleFileSide {
+				img.Set(x, y, color.RGBA{R: 0xE8, G: 0xEE, B: 0xF5, A: 0xFF})
+			}
+		}
+		var buf bytes.Buffer
+		if strings.HasSuffix(lower, ".png") {
+			_ = png.Encode(&buf, img)
+		} else {
+			_ = jpeg.Encode(&buf, img, nil)
+		}
+		return buf.Bytes(), http.DetectContentType(buf.Bytes())
+	}
+	doc := pdfdoc.New()
+	doc.Text(pdfdoc.MarginX, file, true, 18)
+	doc.Next(24)
+	doc.Rule()
+	doc.Next(16)
+	for _, line := range []string{
+		fmt.Sprintf("%s: %s", learner, document),
+		"Sample document of Maple's design database, not issued by any school or authority.",
+	} {
+		doc.Text(pdfdoc.MarginX, line, false, 11)
+		doc.Next(18)
+	}
+	return doc.Bytes(), "application/pdf"
 }
 
 // storeProspectClass gives the learner their class in Uganda's curriculum, and a school they have left if they had one.

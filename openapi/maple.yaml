@@ -6170,6 +6170,21 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: The school's public profile isn't published }
+  /api/v1/schools/{school}/recruitment/applications/{app}/documents/{key}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: app, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    get:
+      summary: A file an applicant attached to the application they sent the school (its leaders and registrar)
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/recruitment/applications/{app}/{action}/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -15488,6 +15503,43 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Already submitted }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/network/applications/{id}/documents/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Attach the file for one of the documents the school asks for; a new one replaces it until you send the application
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [doc_key, file]
+              properties:
+                doc_key: { type: string, description: The document's id on the school's form }
+                file: { type: string, format: binary, description: A PDF, JPEG or PNG of at most 10 MB }
+      responses:
+        "201":
+          description: Kept
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkAttachedDocument" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already sent; its files can't change }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/network/applications/{id}/documents/{key}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    get:
+      summary: A file you attached to your application
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/tutoring/tutors/:
     get:
       summary: Tutors taking Homework Rescue sessions now, most reviewed first

@@ -8,8 +8,8 @@ import { ErrorText } from '@/components/ui';
 import { L } from '@/features/learner/frame/LightFrame';
 import type { ApplyActions } from '@/features/learner/schools/useApply';
 import type { NetActions } from '@/features/learner/schools/useSchoolNetwork';
+import { pickFiles, postFile } from '@/features/learner/exams/apply/documentFiles';
 import { API_URL } from '@/lib/api/client';
-import { pickFile } from '@/lib/pick-file';
 import { todayISO } from '@/lib/today';
 
 import {
@@ -25,7 +25,7 @@ import {
   useSubmitApplication,
   useViewSchool,
 } from './queries';
-import { networkData, prefsBody, toApplicationBody } from './school-network';
+import { attachDocument, networkData, prefsBody, toApplicationBody } from './school-network';
 
 const HERO = require('@/assets/images/school-network-hero.png') as number;
 
@@ -68,7 +68,16 @@ export function useLiveNetwork() {
       const app = await start.mutateAsync(Number(id));
       await draft.mutateAsync({ id: app.id, body: { step, form: { ...form } } });
     },
-    pickFile,
+    attachFile: (schoolId, docKey) =>
+      attachDocument(
+        {
+          pick: async () => (await pickFiles(false))[0] ?? null,
+          start: (id) => start.mutateAsync(id),
+          send: async (app, key, file) => (await postFile(`/api/v1/network/applications/${app}/documents/`, { doc_key: key }, file)) as { file: string },
+        },
+        schoolId,
+        docKey,
+      ),
   };
   const net =
     schools.data && saves.data && applications.data && prefs.data && plans.data

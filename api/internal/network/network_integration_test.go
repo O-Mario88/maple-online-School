@@ -1,11 +1,13 @@
 package network
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -27,9 +30,36 @@ const (
 func newWorld(t *testing.T) *testkit.World {
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
+	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser).WithFiles(Files{Pool: w.Pool, Blobs: media.DiskBlobs{Dir: t.TempDir()}}).Mount(r)
 	w.Router = r
 	return w
+}
+
+// pdf is a file's bytes as a PDF, so the API takes it.
+func pdf(text string) []byte { return []byte("%PDF-1.4 " + text) }
+
+// attach sends a file for one of an application's documents, as the form's Attach button does.
+func attach(w *testkit.World, learner, app int64, key, name string, data []byte) (int, string) {
+	w.T.Helper()
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("doc_key", key)
+	part, _ := mw.CreateFormFile("file", name)
+	_, _ = part.Write(data)
+	_ = mw.Close()
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("%s%d/documents/", applicationsURL, app), &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	return w.Raw(learner, req)
+}
+
+// attachAll sends the two files submission() names.
+func attachAll(w *testkit.World, learner, app int64) {
+	w.T.Helper()
+	for key, name := range map[string]string{"report": "P7-report-2025.pdf", "birth": "birth-certificate.pdf"} {
+		if code, body := attach(w, learner, app, key, name, pdf(name)); code != http.StatusCreated {
+			w.T.Fatalf("attach %s: %d %s", key, code, body)
+		}
+	}
 }
 
 func token() string {
@@ -345,7 +375,32 @@ func TestApplicationsShareOnlyWhatTheUserSubmitsWithConsent(t *testing.T) {
 		t.Errorf("submitting someone else's application: want 404, got %d", code)
 	}
 
-	code, done := w.Call(learner, http.MethodPost, submit, submission(map[string]any{"academic.needs": "Needs a ground-floor classroom."}))
+	// D-22: the files themselves go with the application, not only their names.
+	if code, _ := w.Call(learner, http.MethodPost, submit, submission(nil)); code != http.StatusBadRequest {
+		t.Errorf("sending before the files are attached: want 400, got %d", code)
+	}
+	if code, _ := attach(w, learner, id, "report", "notes.txt", []byte("plain text")); code != http.StatusBadRequest {
+		t.Errorf("a file that isn't a PDF or picture: want 400, got %d", code)
+	}
+	if code, _ := attach(w, learner, id, "cv", "cv.pdf", pdf("cv")); code != http.StatusBadRequest {
+		t.Errorf("a document the school doesn't ask for: want 400, got %d", code)
+	}
+	if code, _ := attach(w, someone, id, "report", "r.pdf", pdf("r")); code != http.StatusNotFound {
+		t.Errorf("attaching to someone else's application: want 404, got %d", code)
+	}
+	if code, _ := attach(w, learner, id, "report", "old-report.pdf", pdf("an older report")); code != http.StatusCreated {
+		t.Errorf("attach: %d", code)
+	}
+	attachAll(w, learner, id)
+	if code, body := w.Raw(learner, httptest.NewRequest(http.MethodGet, fmt.Sprintf("%s%d/documents/report/", applicationsURL, id), nil)); code != http.StatusOK || body != string(pdf("P7-report-2025.pdf")) {
+		t.Errorf("the learner opens the file they attached last: %d %q", code, body)
+	}
+	if code, _ := w.Raw(someone, httptest.NewRequest(http.MethodGet, fmt.Sprintf("%s%d/documents/report/", applicationsURL, id), nil)); code != http.StatusNotFound {
+		t.Errorf("someone else opening the file: want 404, got %d", code)
+	}
+
+	code, done := w.Call(learner, http.MethodPost, submit, submission(map[string]any{"academic.needs": "Needs a ground-floor classroom.",
+		"documents": []map[string]any{{"id": "report", "file": "typed-name.pdf"}, {"id": "birth", "file": "birth-certificate.pdf"}}}))
 	if code != http.StatusOK || done["status"] != "submitted" {
 		t.Fatalf("submit: %d %v", code, done)
 	}
@@ -355,7 +410,8 @@ func TestApplicationsShareOnlyWhatTheUserSubmitsWithConsent(t *testing.T) {
 	academic, _ := shared["academic"].(map[string]any)
 	docs, _ := shared["documents"].([]any)
 	if applicant["first"] != "Amara" || applicant["dob"] != "2010-03-14" || guardian["phone"] != "+256772345678" ||
-		academic["ple_aggregate"] != float64(8) || academic["needs"] != "Needs a ground-floor classroom." || len(docs) != 2 {
+		academic["ple_aggregate"] != float64(8) || academic["needs"] != "Needs a ground-floor classroom." || len(docs) != 2 ||
+		docs[0].(map[string]any)["file"] != "P7-report-2025.pdf" {
 		t.Errorf("the application keeps what was filled in, with the phone number in one form: %v", shared)
 	}
 	// Fields left empty aren't stored, and nothing comes from the account.
@@ -375,6 +431,9 @@ func TestApplicationsShareOnlyWhatTheUserSubmitsWithConsent(t *testing.T) {
 	}
 	if code, _ := w.Call(learner, http.MethodPost, submit, submission(nil)); code != http.StatusConflict {
 		t.Errorf("submitting twice: want 409, got %d", code)
+	}
+	if code, _ := attach(w, learner, id, "report", "late.pdf", pdf("late")); code != http.StatusConflict {
+		t.Errorf("changing a file once the application is sent: want 409, got %d", code)
 	}
 	if _, mine := w.Call(learner, http.MethodGet, applicationsURL, nil); len(results(mine)) != 1 {
 		t.Errorf("learner sees their application: %v", mine)
@@ -407,6 +466,7 @@ func TestInsightsAreSuppressedTotalsForTheSchoolsOwnLeaders(t *testing.T) {
 		w.Call(l, http.MethodGet, schoolPath(school, ""), nil)
 		w.Call(l, http.MethodPut, schoolPath(school, "save/"), nil)
 		_, app := w.Call(l, http.MethodPost, schoolPath(school, "applications/"), nil)
+		attachAll(w, l, testkit.ID(app))
 		w.Call(l, http.MethodPost, fmt.Sprintf("%s%d/submit/", applicationsURL, testkit.ID(app)), submission(nil))
 	}
 	for range MinCohort - 1 {
@@ -481,6 +541,7 @@ func TestSchoolAdminCannotLearnWhoLookedSavedOrApplied(t *testing.T) {
 	w.Call(learner, http.MethodPut, schoolPath(school, "save/"), nil)
 	_, app := w.Call(learner, http.MethodPost, schoolPath(school, "applications/"), nil)
 	appID := testkit.ID(app)
+	attachAll(w, learner, appID)
 	w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", applicationsURL, appID), submission(map[string]any{"applicant.first": typedName, "guardian.name": typedGuardian, "guardian.phone": "701 234 567"}))
 
 	secrets := []string{email, name, typedName, typedGuardian, "701234567"}
@@ -584,6 +645,7 @@ func TestAnApplicationDraftIsKeptForTheLearnerUntilItIsSent(t *testing.T) {
 		t.Errorf("the learner gets their draft back: %v", mine)
 	}
 
+	attachAll(w, learner, id)
 	if code, done := w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", applicationsURL, id), submission(nil)); code != http.StatusOK || done["draft"] != nil {
 		t.Fatalf("submit: %d %v", code, done)
 	}

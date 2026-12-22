@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
+import { openPath } from '@/features/learner/exams/apply/documentFiles';
 import { AdmissionsSchool, attempt, FAILED, useAdminPerson } from '@/features/school/exams/live';
 import { api } from '@/lib/api/client';
 import type { SchoolRef } from '@/lib/roles';
@@ -50,6 +51,11 @@ function useActions(school: number): RecruitmentLive {
           joined += 1;
         }
         return settle('', joined === 1 ? 'Enrolment confirmed.' : `${joined} enrolments confirmed.`);
+      },
+      openFile: (app, file) => {
+        openPath(`/api/v1/schools/${school}/recruitment/applications/${app}/documents/${encodeURIComponent(file.key)}/`, file.name).catch((e: unknown) =>
+          toast(e instanceof Error ? e.message : FAILED),
+        );
       },
     };
   }, [client, school]);

@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema';
 
 import type { ApplicationForm } from '@/features/learner/schools/applicationForm';
 
-import { draftForm, formatDay, networkData, toApplicationBody, toCard } from './school-network';
+import { attachDocument, draftForm, formatDay, networkData, toApplicationBody, toCard } from './school-network';
 
 type ApiSchool = components['schemas']['NetworkSchool'];
 
@@ -238,5 +238,24 @@ describe('School Network from the API', () => {
     expect(f.academic.stream).toBe('');
     expect(f.documents).toEqual({ report: 'r.pdf' });
     expect(f.consent).toBe(false);
+  });
+});
+
+describe('attaching a document (D-22)', () => {
+  const file = { uri: 'blob:report', name: 'report.pdf', type: 'application/pdf' };
+
+  it('sends the chosen file to the application, starting it if need be, and keeps the name Maple stored', async () => {
+    const start = jest.fn(async () => ({ id: 41 }));
+    const send = jest.fn(async () => ({ id: 'report', file: 'report.pdf' }));
+    const name = await attachDocument({ pick: async () => file, start, send }, '7', 'report');
+    expect(start).toHaveBeenCalledWith(7);
+    expect(send).toHaveBeenCalledWith(41, 'report', file);
+    expect(name).toBe('report.pdf');
+  });
+
+  it('does nothing when the learner closes the chooser', async () => {
+    const send = jest.fn();
+    expect(await attachDocument({ pick: async () => null, start: async () => ({ id: 41 }), send }, '7', 'report')).toBeNull();
+    expect(send).not.toHaveBeenCalled();
   });
 });

@@ -18,6 +18,8 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/network"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -36,6 +38,13 @@ var (
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	blobs       media.Blobs
+}
+
+// WithBlobs lets the school open the files applicants attached, from where network keeps them.
+func (h *Handler) WithBlobs(b media.Blobs) *Handler {
+	h.blobs = b
+	return h
 }
 
 // NewHandler serves recruitment from pool.
@@ -52,6 +61,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(basePath+"applications/{app}/admit/", h.admit)
 		r.Post(basePath+"applications/{app}/decline/", h.decline)
 		r.Post(basePath+"applications/{app}/enrol/", h.enrol)
+		if h.blobs != nil {
+			r.Get(basePath+"applications/{app}/documents/{key}/", h.document)
+		}
 	})
 }
 
@@ -123,4 +135,17 @@ func note(w http.ResponseWriter, r *http.Request) (string, bool) {
 		return "", false
 	}
 	return in.Note, true
+}
+
+// document opens a file an applicant attached to the application they sent this school (audit D-22). Another
+// school's application, or one not yet sent, reads as not found.
+func (h *Handler) document(w http.ResponseWriter, r *http.Request) {
+	school, ok := h.school(w, r)
+	if !ok {
+		return
+	}
+	network.ServeFile(w, r, h.pool, h.blobs, `SELECT f.blob_key, f.mime_type, f.file_name FROM network_application_files f
+		JOIN network_applications a ON a.id = f.application_id
+		WHERE f.application_id = $1 AND f.doc_key = $2 AND a.school_id = $3 AND a.status <> 'started'`,
+		appID(r), chi.URLParam(r, "key"), school)
 }

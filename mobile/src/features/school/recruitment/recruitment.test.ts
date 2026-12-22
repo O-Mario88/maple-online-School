@@ -67,6 +67,12 @@ describe('recruitment and transitions', () => {
     expect(rows[0].details).toEqual([]);
   });
 
+  it('lets the school open each file the applicant attached (D-22)', () => {
+    const docs = page().prospects[2].details.find((d) => d.label === 'Documents');
+    const shared = sample.prospective[2].shared;
+    expect(docs?.files).toEqual(shared?.documents.map((d) => ({ key: d.id, name: d.file })));
+  });
+
   it('lists the offers waiting for the school, and the year’s transitions', () => {
     const { admitted, transition } = page();
     expect(admitted.map((a) => [a.name, a.group, a.offered])).toEqual([['Hope Nansamba', 'Senior Five (S.5)', '17 Dec 2026']]);

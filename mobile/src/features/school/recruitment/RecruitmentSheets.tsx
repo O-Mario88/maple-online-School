@@ -1,23 +1,38 @@
 /** Recruitment & transitions' forms: the invitation, an application to decide, and an enrolment to confirm. */
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import { type Saved, useSave } from '@/features/school/exams/form';
 import { FormMessage, OutlineButton, PrimaryButton, TextArea } from '@/features/shared/DesignForm';
 import { FormSheet } from '@/features/shared/FormSheet';
 
-import { type AdmittedRow, type Detail, enrolmentNote, inviteNote, type ProspectRow } from './recruitment';
+import { type AdmittedRow, type AttachedFile, type Detail, enrolmentNote, inviteNote, type ProspectRow } from './recruitment';
 
 const NOTE_LIMIT = 1000;
 
-function Details({ rows }: { rows: Detail[] }) {
+/** Opens a file the applicant attached; where the page can't, the files show as names only. */
+export type OpenFile = (file: AttachedFile) => void;
+
+function Files({ files, onOpen }: { files: readonly AttachedFile[]; onOpen: OpenFile }) {
+  return (
+    <View style={s.files}>
+      {files.map((f) => (
+        <Pressable key={f.key} accessibilityRole="link" accessibilityLabel={`Open ${f.name}`} onPress={() => onOpen(f)} hitSlop={Space.xs}>
+          <Text style={[s.value, s.file]}>{f.name}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Details({ rows, onOpen }: { rows: Detail[]; onOpen?: OpenFile }) {
   return (
     <View style={s.details}>
       {rows.map((d) => (
         <View key={d.label} style={s.detail}>
           <Text style={s.label}>{d.label}</Text>
-          <Text style={s.value}>{d.value}</Text>
+          {d.files && onOpen ? <Files files={d.files} onOpen={onOpen} /> : <Text style={s.value}>{d.value}</Text>}
         </View>
       ))}
     </View>
@@ -48,10 +63,11 @@ interface DecisionProps {
   onYes: () => Saved;
   onNo: (reason: string) => Saved;
   onClose: () => void;
+  onOpen?: OpenFile;
 }
 
 /** An application the school accepts or turns down; turning it down asks for the reason the family is given. */
-function DecisionSheet({ title, name, details, yes, line, no, onYes, onNo, onClose }: DecisionProps) {
+function DecisionSheet({ title, name, details, yes, line, no, onYes, onNo, onClose, onOpen }: DecisionProps) {
   const accept = useSave<null>({ onSave: onYes, onClose });
   const refuse = useSave<string[]>({ onSave: ([reason]) => onNo(reason), onClose });
   const [refusing, setRefusing] = useState(false);
@@ -70,7 +86,7 @@ function DecisionSheet({ title, name, details, yes, line, no, onYes, onNo, onClo
   }
   return (
     <FormSheet visible title={title} onClose={onClose}>
-      <Details rows={details} />
+      <Details rows={details} onOpen={onOpen} />
       <Text style={s.label}>{line}</Text>
       <FormMessage text={accept.problem} />
       <PrimaryButton label={yes} onPress={() => accept.save(null)} />
@@ -79,7 +95,7 @@ function DecisionSheet({ title, name, details, yes, line, no, onYes, onNo, onClo
   );
 }
 
-type Decide = Pick<DecisionProps, 'onYes' | 'onNo' | 'onClose'>;
+type Decide = Pick<DecisionProps, 'onYes' | 'onNo' | 'onClose' | 'onOpen'>;
 
 export function ApplicationSheet({ p, ...on }: Decide & { p: ProspectRow }) {
   return (
@@ -117,4 +133,6 @@ const s = StyleSheet.create({
   detail: { gap: Space.xxs },
   label: { ...TypeScale.bodySecondary, color: Maple.body },
   value: { ...TypeScale.button, color: Maple.navy },
+  files: { gap: Space.xxs },
+  file: { color: Maple.blue, textDecorationLine: 'underline' },
 });
