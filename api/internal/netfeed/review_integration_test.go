@@ -252,3 +252,57 @@ func TestFeedbackCarriesAVoiceNoteAndFilesOnlyTheLearnerAndTeacherSee(t *testing
 		t.Errorf("the feedback keeps only what was sent last: %v", files)
 	}
 }
+
+// noticesOf counts a person's notices of one kind and title that open their learning space.
+func (x *world) noticesOf(user int64, kind, title string) int64 {
+	var n int64
+	if err := x.Pool.QueryRow(context.Background(), `SELECT count(*) FROM inbox_notifications
+		WHERE user_id = $1 AND kind = $2 AND title = $3 AND link = '/network/learning'`, user, kind, title).Scan(&n); err != nil {
+		x.t.Fatal(err)
+	}
+	return n
+}
+
+// Audit D-27: the class is told of a new question, and a learner of the feedback on their answer.
+func TestTheClassIsToldOfAQuestionAndALearnerOfFeedback(t *testing.T) {
+	x := newWorld(t)
+	q, second, third := x.classQuestion()
+	asked := "New question: Why do plants need sunlight to grow?"
+	for name, id := range map[string]int64{"the learner": x.learner, "the second learner": second, "the third learner": third} {
+		if n := x.noticesOf(id, "network_question", asked); n != 1 {
+			t.Errorf("%s has %d notices of the question, want 1", name, n)
+		}
+	}
+	if n := x.noticesOf(x.teacher, "network_question", asked); n != 0 {
+		t.Errorf("the asking teacher was told of their own question: %d", n)
+	}
+
+	a := x.answerAs(x.learner, q, "Plants make food with light.")
+	if code, _ := x.Call(x.teacher, http.MethodPost, fmt.Sprintf("/api/v1/network/answers/%d/feedback/", a), map[string]any{"feedback": "Name the gas too."}); code != http.StatusOK {
+		t.Fatalf("feedback: %d", code)
+	}
+	fed := "Feedback on your answer: Why do plants need sunlight to grow?"
+	if n := x.noticesOf(x.learner, "network_feedback", fed); n != 1 {
+		t.Errorf("the learner has %d notices of the feedback, want 1", n)
+	}
+	if n := x.noticesOf(second, "network_feedback", fed); n != 0 {
+		t.Errorf("another learner was told of someone else's feedback: %d", n)
+	}
+}
+
+// Audit D-28: feedback with no words, voice note or file says nothing, so it is refused and the answer still waits.
+func TestEmptyFeedbackIsRefused(t *testing.T) {
+	x := newWorld(t)
+	q, _, _ := x.classQuestion()
+	a := x.answerAs(x.learner, q, "Plants make food with light.")
+	url := fmt.Sprintf("/api/v1/network/answers/%d/feedback/", a)
+	for _, body := range []map[string]any{{"feedback": ""}, {"feedback": "   ", "helpful": true}} {
+		if code, out := x.Call(x.teacher, http.MethodPost, url, body); code != http.StatusBadRequest {
+			t.Errorf("feedback %v = %d %v, want 400", body, code, out)
+		}
+	}
+	_, r := x.review(x.teacher, q)
+	if p := r["progress"].(map[string]any); num(p, "reviewed") != 0 || num(p, "needs_feedback") != 1 {
+		t.Errorf("the answer still needs feedback: %v", p)
+	}
+}
