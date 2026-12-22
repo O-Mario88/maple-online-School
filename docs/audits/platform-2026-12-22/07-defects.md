@@ -38,6 +38,10 @@ D-02 was the seeder's map-order bug. It was fixed before measurement (4f16f811) 
 | D-14 | Data | Totals from before the records began (welcome page, Explore) have no stored brought-forward figure, so the real pages show smaller counts than the design. | `02-seed-reconciliation.md`, `06-missing.md` D | The API reads the figure brought forward, and the seed comparison shows the design's totals on the real pages. |
 | D-13 | Design (decision) | Seven routes are drawn twice: a live page and a design page (`/consent`, `/event`, `/qr-sign-in`, `/verify`, `/report-concern`, `/checkout`, `/learn/apply`). | `02-seed-reconciliation.md` | After Edwin chooses, one component serves each route, and the visual comparison passes at every width. |
 | D-23 | Academic records (decision) | One account signed moderation, the class teacher's approval and the head's approval. "Both approvals" can be one person. | H6 | If Edwin wants two people, a second sign-off by the same account answers 409. |
+| D-35 | Maple finance | Tax deadline notices link to the API address `/api/v1/command/tax-obligations/` instead of the page `/command/finance/tax`. Pressing one in the inbox opens "Page not found" (4 notices), and the email's link opens raw JSON. Source: `api/internal/books/taxalerts.go:69,84`. | Controls sweep, ADMIN `/inbox` | Each tax notice opens the tax page in the inbox and from the email, and the controls sweep finds no not-found from `/inbox`. |
+| D-42 | Library / Network | The shared Library page's subject cards and "View All Subjects" send teachers, school staff and Maple admins to a learner-only page, which answers "isn't part of your account" (60 links). The School Network's "See all" links do the same for teachers and schools (3 links). | Controls sweep, `roleNotice` | Each link opens a page the account may use, or isn't shown to that account. The controls sweep finds no role notice. |
+| D-43 | Learning | Study reminder notices ("Time to study…") link to `/learn`, which has no page, so pressing one opens "Page not found". Source: `api/internal/reminders/study.go`. | Controls sweep, STUDENT `/inbox`; `inbox_notifications.link` | The reminder opens the learner's home or My Plan, and the controls sweep finds no not-found from `/inbox`. |
+| D-38 | Design | The real Help page leaves out the design's Service status panel and its "Chat with support on WhatsApp" button (37.1% of the page differs). It is one example of the 61 desktop pages that differ from their design by more than 2.5% (`09-visual.md`). | Design parity, `/help` signed out | The real Help page shows both from the API, and parity for `/help` is within 2.5%. |
 
 ## P3
 
@@ -62,7 +66,11 @@ D-02 was the seeder's map-order bug. It was fixed before measurement (4f16f811) 
 | D-32 | Messages | The parent's contacts list Peter Okello twice, once as deputy and once as DOS. | H3 |
 | D-33 | Exams (decision) | The centre can accept an external candidate before reviewing any uploaded document. | H7 |
 | D-34 | Layout | One text block collapses to one letter per line at 320 px. The count is within the CI allowance. | responsive sweep, `responsive.320.json` |
+| D-36 | Tests | The design parity baseline drifts with the calendar. From 22 December the design build's school pages show a "Free trial: 6 days left" banner (the sample trial ends 28 December), and the real pages show the current term. Six school pages now exceed their held limits, for example Fees 16.2% against 0.4%. | `09-visual.md` |
+| D-37 | Tests | Design parity for the learner's three assignment pages compares the design with a refusal page. `design-pages.json` gives no live address, so the real build opens sample ids 1 and 2 instead of the seeded assignment 173. | Design parity, STUDENT `/learn/assignments/1` |
+| D-44 | Community | On the class Q&A page, the frame's Settings button and the author's name go to `/settings`, which has no page. | Controls sweep, TEACHER `/network/questions/1`; `QaDeskFrame.tsx:85` |
 
-## Accessibility
+## Accessibility (P2)
 
-See `08-accessibility.md`. Its defects are listed there with their pages.
+These are D-39 (School Network layout at 1024 and 320 px), D-40 (one title for every page) and D-41 (no skip link,
+landmarks or h1 on many pages). The evidence and the checks that prove them fixed are in `08-accessibility.md`.
