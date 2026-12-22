@@ -8,14 +8,14 @@ import { Button, EmptyState, Loading } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { HomeNav } from '@/features/public/HomeNav';
 import { useLiveClass } from '@/features/public/live/live-api';
-import { register } from '@/features/public/live/LiveBooking';
 import { LIVE_REF_WIDTH, LiveDesk } from '@/features/public/live/LiveDesk';
 import { LivePhone } from '@/features/public/live/LivePhone';
 import type { LivePage } from '@/features/public/live/types';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth/auth-context';
-import { useEnrolBootcamp, useSaveBootcamp, useSavedBootcamps } from '@/lib/bootcamps/queries';
+import { useSaveBootcamp, useSavedBootcamps } from '@/lib/bootcamps/queries';
+import { useRegister } from '@/features/public/live/live-register';
 import { LiveSaveContext, type LiveSave } from '@/features/public/live/live-save';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
@@ -38,31 +38,6 @@ function Message({ wide, title, body, action }: { wide: boolean; title: string; 
       </SafeAreaView>
     </LightOnly>
   );
-}
-
-/**
- * Registering: sample builds go to the sample checkout; real pages send visitors to sign in, and enrol a
- * signed-in learner in the bootcamp (paid from their wallet), then open their live classes.
- */
-function useRegister(page: LivePage | null): () => void {
-  const { status } = useAuth();
-  const enrol = useEnrolBootcamp();
-  const id = page?.bootcampId;
-  if (id === undefined) return register;
-  return () => {
-    if (status !== 'signedIn') {
-      router.push('/sign-in');
-      return;
-    }
-    if (enrol.isPending) return;
-    enrol.mutate(id, {
-      onSuccess: () => {
-        toast(`You're booked for ${page?.title.lead ?? ''} ${page?.title.accent ?? ''}`.trim());
-        router.push('/learn/live');
-      },
-      onError: (e) => toast(e.message),
-    });
-  };
 }
 
 /**

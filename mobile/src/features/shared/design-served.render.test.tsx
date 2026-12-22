@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import CheckoutScreen from '@/app/(app)/checkout';
 import ReportConcernScreen from '@/app/(app)/report-concern';
+import EventScreen from '@/app/event';
 import VerifyScreen from '@/app/verify';
 import { mock as sample } from '@/mock';
 
@@ -53,6 +54,14 @@ jest.mock('@/features/public/verify/verify-api', () => ({
   useCertificate: (code: string | null) => (code ? mockCertificate : { status: 'idle' }),
 }));
 
+const live = sample.publicPages.liveSession;
+const mockEvent = { status: 'ready', event: jest.requireActual('@/features/public/live/event').eventFromLive(live), page: live };
+jest.mock('@/features/public/live/event', () => ({
+  ...jest.requireActual('@/features/public/live/event'),
+  useNextEventPage: () => mockEvent,
+}));
+jest.mock('@/features/public/live/live-register', () => ({ useRegister: () => () => undefined }));
+
 const frame = { frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 
 async function drawn(page: () => ReactElement, design: boolean) {
@@ -66,6 +75,7 @@ async function drawn(page: () => ReactElement, design: boolean) {
 describe.each([
   ['/checkout', {}, c.guarantee, () => <CheckoutScreen />],
   ['/report-concern', {}, k.kinds[0], () => <ReportConcernScreen />],
+  ['/event', {}, live.syllabus[0].title, () => <EventScreen />],
   ['/verify?id=CERT-7F3K-21', { id: 'CERT-7F3K-21' }, `Signature check: ${cred.signature}`, () => <VerifyScreen />],
 ])('%s', (_route, params, designText, page) => {
   it('draws the approved design from the API', async () => {

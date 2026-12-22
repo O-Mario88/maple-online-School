@@ -73,16 +73,6 @@ export const landing = {
   },
 };
 
-export const liveEvent = {
-  title: 'UCE Biology revision bootcamp',
-  teacher: 'Ms. Grace Atim',
-  when: 'Saturday 7 Nov · 10:00–13:00 EAT',
-  seatsLeft: 38,
-  seats: 150,
-  priceUGX: 35000,
-  syllabus: ['Genetics in 40 minutes', 'Ecology essay questions', 'Paper 2 practicals', 'Live past-paper walkthrough'],
-};
-
 export const digest = {
   child: 'Amina Nakato',
   week: '26 Oct – 30 Oct',

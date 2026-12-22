@@ -1,24 +1,35 @@
 /**
- * A real build of /event opens the next live event Maple has published on its own live class page,
- * says plainly when none is open, and offers to try again when it can't tell.
+ * A real build of /event draws the approved event page for the next live event Maple has published, books a seat
+ * the way its live class page does, says plainly when none is open, and offers to try again when it can't tell.
  */
-import { render, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import EventScreen from '@/app/event';
 
-import type { NextEventState } from './live-api';
+import type { NextEventPageState } from './event';
 
-let mockState: NextEventState = { status: 'loading' };
+let mockState: NextEventPageState = { status: 'loading' };
+const mockBook = jest.fn();
 
-jest.mock('./live-api', () => ({ ...jest.requireActual('./live-api'), useNextLiveEvent: () => mockState }));
+jest.mock('./event', () => ({ ...jest.requireActual('./event'), useNextEventPage: () => mockState }));
+jest.mock('./live-register', () => ({ useRegister: () => mockBook }));
 jest.mock('@/lib/mock', () => ({ ...jest.requireActual('@/lib/mock'), mockData: () => null }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   usePathname: () => '/event',
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
 }));
+
+const event = {
+  title: 'UCE Biology revision bootcamp',
+  teacher: 'Ms. Grace Atim',
+  when: 'Saturday 7 Nov · 10:00–13:00 EAT',
+  seats: 150,
+  seatsLeft: 38,
+  priceUGX: 35000,
+  syllabus: ['Genetics in 40 minutes'],
+};
 
 const draw = () =>
   render(
@@ -30,17 +41,20 @@ const draw = () =>
 describe('the live event page on a real build', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('opens the next live event on its live class page', async () => {
-    mockState = { status: 'ready', slug: 'uce-biology-revision' };
+  it('shows the next live event as the approved page draws it, and books a seat', async () => {
+    mockState = { status: 'ready', event, page: {} as never };
     await draw();
-    expect(router.replace).toHaveBeenCalledWith('/live/uce-biology-revision');
+    expect(screen.getByText('UCE Biology revision bootcamp')).toBeTruthy();
+    expect(screen.getByText('Ms. Grace Atim · Saturday 7 Nov · 10:00–13:00 EAT')).toBeTruthy();
+    expect(screen.getByText('112 of 150 booked')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Book for/ }));
+    expect(mockBook).toHaveBeenCalled();
   });
 
   it('says so when no live event is open', async () => {
     mockState = { status: 'none' };
     await draw();
     expect(screen.getByText('No live event is open right now')).toBeTruthy();
-    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('offers to try again when the next event doesn’t load', async () => {
