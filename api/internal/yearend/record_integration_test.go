@@ -159,3 +159,22 @@ func TestALevelWithoutItsRuleShowsNoResult(t *testing.T) {
 		t.Errorf("S5 has no published year-end rule yet: %+v complete %v", s.Result, r.Complete)
 	}
 }
+
+// Edwin, 23 Dec 2026: Primary's year follows secondary CBC's rule, as Maple's own until NCDC publishes one.
+func TestAPrimaryYearFollowsTheSecondaryRule(t *testing.T) {
+	y := newYearWorld(t)
+	ctx := context.Background()
+	y.level = y.w.ClassLevelNamed("P6")
+	y.exec(`UPDATE curriculum_topic SET class_level_id = $1 WHERE id = $2`, y.level, y.topic)
+	y.marked("quiz", 12, "2026-03-10")
+	y.marked("assignment", 10, "2026-05-10")
+	y.activity("demonstrating", "2026-04-02")
+	y.marked("quiz", 16, "2026-07-01")
+	r, err := Year(ctx, y.w.Pool, y.learner, y.level, 2026, "2026-12-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := y.subjectIn(r); s.Result == nil || *s.Result != (Result{Formative: 15, Summative: 56, Total: 71, Grade: "B", Descriptor: "Very Good"}) {
+		t.Errorf("P6's result: %+v", s.Result)
+	}
+}
