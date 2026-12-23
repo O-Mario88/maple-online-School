@@ -161,7 +161,7 @@ hold.
 | 5 | D-19 safety report outcome | Handoff H8: resolving the ticket notifies the reporter once, with no staff notes. |
 | 6 | D-35, D-43, D-42, D-44 dead and wrong links | The controls sweep reports no not-found and no wrong-role notice. |
 | 7 | D-40, D-41, D-39 accessibility | The keyboard sweep shows a distinct title, one main landmark, a skip link and one h1 per page. The width sweep shows no collapsed text at 320, 360 and 1024 × 768. |
-| 8 | Visual parity | Each page within 2.5% at desktop, tablet and phone, starting with the pages in `09-visual.md`. D-36 (calendar drift in the design build) must be fixed first, so the measurement stops moving with the date. |
+| 8 | Visual parity | Each page within 2.5% at desktop, tablet and phone, starting with the pages in `09-visual.md`. D-36 is fixed, so the measurement no longer moves with the date. |
 
 Then the P2 and P3 items in `07-defects.md`, each with its own check.
 
@@ -218,7 +218,7 @@ design serves each double-drawn route and the other page is retired (D-13), and 
 | D-32 | Fixed | `fae9f8ff` | Each member of staff is one contact, by their senior role. |
 | D-34 | Fixed | `5be1a5bf`, `a24ef51a` | The block was the parent's feed file title (D-39). The 320 px gate now allows no collapsed text. |
 | D-35 | Fixed | `1a5acd83` | Tax deadline notices open the Command tax page. |
-| D-36 | Not fixed in code | none | The design build always shows its sample school with "6 days left", whatever the date; the real school's plan and term come from the database. Fixing the clock does not close the gap (15.8% against 16.2% on Fees). Hold these six pages' limits again after the next fresh `db:design`. |
+| D-36 | Fixed | `de0da0f3` | Two samples disagreed: the design build put its sample school 24 days into a free trial (a "Free trial: 6 days left" strip on every school page) while its own Subscription & Billing sample, and the real school, are on a paid plan. The sample school now stands paid, so neither build draws the strip; only the new school in School Onboarding is in its free month, and the seed starts that school's month where the sample has it. Measured on 23 Dec: Fees 0.3% (desktop) and 0.2% (phone), Admissions 0.1%, Rosters 0.1%, School Profile 0.3%, Settings 2.9%, against 14.7–17.9% before. The term was not a cause: the real Fees page matches at 0.3%. 34 school-page limits came down with it, most to the 2.5% default. Three pages stay over for reasons of the copy database, not the product: Onboarding's pictures are not in its file store (6.0%), and Messages and School Network on a phone carry conversations and posts added while testing (4.7% and 10.2%). |
 | D-37 | Fixed | `515c1271` | The design check opens the seeded assignment by its id. The work page now measures 0% at desktop and 0.2% on a phone, and its limits are held there. |
 | D-38 | Fixed | `6484caf1` | The real Help page shows the service status and the WhatsApp button, from the API. |
 | D-39, D-40, D-41 | Fixed | `5be1a5bf`, `fcf8398e` | See `08-accessibility.md`. |

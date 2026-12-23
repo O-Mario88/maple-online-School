@@ -42,8 +42,8 @@ Two notes from the fixes:
 
 - Run the Go suite on a fresh database. Two tests expect an empty one and fail on a test database other runs have
   written to.
-- The design parity limits for the six school pages in D-36 move with the date. Hold them again on a fresh
-  `db:design` before using them as a gate.
+- The design parity limits for the school pages no longer move with the date (D-36, fixed 23 Dec): the sample
+  school stands paid in both builds, and the onboarding school's free month is seeded where the sample has it.
 
 ## 3. Full rerun
 

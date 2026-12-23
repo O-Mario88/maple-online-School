@@ -66,7 +66,7 @@ Fix status for every item below is in `00-summary.md` (Fix status). D-02 was the
 | D-32 | Messages | The parent's contacts list Peter Okello twice, once as deputy and once as DOS. | H3 |
 | D-33 | Exams (decision) | The centre can accept an external candidate before reviewing any uploaded document. | H7 |
 | D-34 | Layout | One text block collapses to one letter per line at 320 px. The count is within the CI allowance. | responsive sweep, `responsive.320.json` |
-| D-36 | Tests | The design parity baseline drifts with the calendar. From 22 December the design build's school pages show a "Free trial: 6 days left" banner (the sample trial ends 28 December), and the real pages show the current term. Six school pages now exceed their held limits, for example Fees 16.2% against 0.4%. | `09-visual.md` |
+| D-36 | Tests | The design parity baseline drifts with the calendar. From 22 December the design build's school pages show a "Free trial: 6 days left" banner (the sample trial ends 28 December), and the real pages show the current term. Six school pages now exceed their held limits, for example Fees 16.2% against 0.4%. | `09-visual.md` Fixed 23 Dec (`de0da0f3`): the two samples disagreed about the school's plan; see the summary. |
 | D-37 | Tests | Design parity for the learner's three assignment pages compares the design with a refusal page. `design-pages.json` gives no live address, so the real build opens sample ids 1 and 2 instead of the seeded assignment 173. | Design parity, STUDENT `/learn/assignments/1` |
 | D-44 | Community | On the class Q&A page, the frame's Settings button and the author's name go to `/settings`, which has no page. | Controls sweep, TEACHER `/network/questions/1`; `QaDeskFrame.tsx:85` |
 

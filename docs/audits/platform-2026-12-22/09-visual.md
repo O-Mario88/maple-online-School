@@ -51,12 +51,12 @@ Over their held limits:
 
 | Page | Role | Width | Measured | Limit | Cause found |
 |---|---|---|---|---|---|
-| `/admin/finance/fees` | school | desktop | 16.2% | 0.4% | Date drift: design trial banner and current term (D-36) |
-| `/admin/finance/fees` | school | phone | 1.5% | 0.3% | Date drift (D-36) |
-| `/admin/admissions` | school | desktop | 14.7% | 2.5% | Date drift (D-36) |
-| `/admin/rosters` | school | desktop | 15.4% | 2.5% | Date drift (D-36) |
-| `/admin/school-profile` | school | desktop | 17.9% | 15% | Date drift (D-36) |
-| `/admin/settings` | school | desktop | 14.7% | 13.2% | Date drift (D-36) |
+| `/admin/finance/fees` | school | desktop | 16.2% | 0.4% | Date drift: design trial banner and current term (D-36, fixed: 0.3%) |
+| `/admin/finance/fees` | school | phone | 1.5% | 0.3% | Date drift (D-36, fixed) |
+| `/admin/admissions` | school | desktop | 14.7% | 2.5% | Date drift (D-36, fixed) |
+| `/admin/rosters` | school | desktop | 15.4% | 2.5% | Date drift (D-36, fixed) |
+| `/admin/school-profile` | school | desktop | 17.9% | 15% | Date drift (D-36, fixed) |
+| `/admin/settings` | school | desktop | 14.7% | 13.2% | Date drift (D-36, fixed) |
 | `/network/school` | school | desktop | 37.6% | 23.8% | Not investigated; the same page squeezes text at 1024 (D-39) |
 | `/learn/live` | school | desktop | 31.2% | 29.9% | Not investigated |
 | `/messages` | school | phone | 5.8% | 4.4% | Not investigated |

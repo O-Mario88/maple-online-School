@@ -27,7 +27,8 @@ export interface PayPlan {
 }
 
 /**
- * Days of the free month already used, so the samples stay in their trial whatever today is.
+ * Days of the free month already used, so the samples stay in their trial whatever today is. The school's is the new
+ * school's in School Onboarding: the sample school itself has paid (sampleStanding in lib/access/trial.ts).
  * Open a page with ?trial=ended, ?trial=paid or ?trial=active to see the other states.
  */
 export const trialDaysUsed = { learner: 18, teacher: 9, school: 24 } as const;
