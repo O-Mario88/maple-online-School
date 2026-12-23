@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { pageContentWidth } from '@/lib/layout';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ErrorText, useContentWidth, useShell } from '@/components/ui';
+import { ErrorText, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { AccountSide, CurrentPlan, PaymentMethods, PhoneOverview, Plans, Purchases, Wallet } from '@/features/learner/billing/BillingCards';
 import { BillingDialogs } from '@/features/learner/billing/BillingDialogs';
 import { type BillingOps, type BillingState, type Hub, type PhoneTab, useBilling } from '@/features/learner/billing/useBilling';
@@ -23,13 +23,14 @@ const NAVY = Maple.navy;
 const BODY = Maple.body;
 
 function Desktop({ s }: { s: BillingState }) {
+  const titleType = usePageTitle();
   return (
     <View style={styles.canvas}>
       <View style={styles.left}>
         <AccountSide s={s} />
       </View>
       <View style={styles.main}>
-        <Text style={styles.title} {...PAGE_TITLE}>
+        <Text style={[styles.title, titleType]} {...PAGE_TITLE}>
           Billing & Subscriptions
         </Text>
         <Text style={styles.sub}>Manage your study passes, Study Credits, payment methods and purchase history.</Text>
@@ -62,10 +63,11 @@ const TABS: readonly { key: PhoneTab; label: string }[] = [
 ];
 
 function Phone({ s }: { s: BillingState }) {
+  const titleType = usePageTitle();
   return (
     <View style={styles.phoneRoot}>
       <PageScroll contentContainerStyle={styles.phone}>
-        <Text style={styles.titleP} {...PAGE_TITLE}>
+        <Text style={[styles.titleP, titleType]} {...PAGE_TITLE}>
           Billing & Subscriptions
         </Text>
         <View style={styles.tabs} accessibilityRole="tablist">
@@ -145,19 +147,19 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   status: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.lg },
   gap: { gap: 12 },
-  deskBg: { backgroundColor: Maple.blueSoft },
+  deskBg: { backgroundColor: Maple.canvas },
   deskWrap: { alignItems: 'center', paddingVertical: 16 },
-  canvas: { width: BILLING_REF_WIDTH, flexDirection: 'row', borderRadius: 12, backgroundColor: Maple.blueSoft, overflow: 'hidden' },
+  canvas: { width: BILLING_REF_WIDTH, flexDirection: 'row', borderRadius: 12, backgroundColor: Maple.canvas, overflow: 'hidden' },
   left: { width: 206, backgroundColor: Maple.blueSoft },
   main: { flex: 1, gap: 14, padding: 14, paddingLeft: 14 },
   title: { marginTop: 10, fontSize: 29, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
   sub: { marginTop: -8, fontSize: 14, color: BODY },
   row: { flexDirection: 'row', gap: 10 },
   colA: { width: 566 },
-  phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
+  phoneRoot: { flex: 1, backgroundColor: Maple.canvas },
   phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   titleP: { fontSize: 22, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.border },
   tab: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: Maple.blue },
   tabText: { fontSize: 13, color: NAVY },

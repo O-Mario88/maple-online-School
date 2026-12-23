@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { ErrorText, Tap, useContentWidth, useShell } from '@/components/ui';
+import { ErrorText, Tap, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
 import { BookingSheet, EnrolSheet } from '@/features/learner/live/PaySheets';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
@@ -47,11 +47,12 @@ function Schedule({ hub, s, phone = false }: { hub: Hub; s: HubState; phone?: bo
 }
 
 function Hero({ hub, s }: { hub: Hub; s: HubState }) {
+  const titleType = usePageTitle();
   return (
     <View style={styles.hero}>
       <LinearGradient colors={[Maple.blueSoft, Maple.blueSelected]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <Image source={hub.hero} style={styles.heroPhoto} contentFit="fill" accessibilityLabel="A smiling learner with headphones beside the words Learn, Ask, Practice, Grow" />
-      <Text style={styles.title} {...PAGE_TITLE}>
+      <Text style={[styles.title, titleType]} {...PAGE_TITLE}>
         {hub.title}
       </Text>
       <Text style={styles.sub}>{hub.sub}</Text>
@@ -151,10 +152,11 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
 }
 
 function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
+  const titleType = usePageTitle();
   return (
     <View style={styles.phoneRoot}>
       <PageScroll contentContainerStyle={styles.phone}>
-        <Text style={styles.titleP} {...PAGE_TITLE}>
+        <Text style={[styles.titleP, titleType]} {...PAGE_TITLE}>
           {hub.title}
         </Text>
         <Text style={styles.subP}>{hub.phoneSub}</Text>
@@ -273,9 +275,9 @@ const styles = StyleSheet.create({
   status: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: Maple.surface },
   flex: { flex: 1 },
   white: { color: Maple.surface },
-  deskBg: { backgroundColor: Maple.blueSoft },
+  deskBg: { backgroundColor: Maple.canvas },
   deskWrap: { alignItems: 'center', paddingVertical: 16 },
-  canvas: { width: HUB_REF_WIDTH, paddingBottom: 16, borderRadius: 12, backgroundColor: Maple.blueSoft, overflow: 'hidden' },
+  canvas: { width: HUB_REF_WIDTH, paddingBottom: 16, borderRadius: 12, backgroundColor: Maple.canvas, overflow: 'hidden' },
   hero: { height: 178, overflow: 'hidden' },
   heroPhoto: { position: 'absolute', left: 574, top: 0, width: 574, height: 175 },
   title: { position: 'absolute', left: 28, top: 28, maxWidth: 530, fontSize: 37, fontWeight: '800', color: INK, letterSpacing: -1 },
@@ -292,7 +294,7 @@ const styles = StyleSheet.create({
   cols: { flexDirection: 'row', gap: 16, marginTop: 6, paddingHorizontal: 16 },
   left: { width: 656, gap: 14 },
   right: { width: 449 },
-  card: { borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected },
+  card: { borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },
   calendar: { padding: 16, minHeight: 422, zIndex: 2 },
   strip: { marginTop: 12 },
   dayTitle: { marginTop: 22, marginBottom: 6, fontSize: 17, fontWeight: '700', color: INK, letterSpacing: -0.2 },
@@ -303,7 +305,7 @@ const styles = StyleSheet.create({
   classes: { flexDirection: 'row', gap: 12, marginTop: 16 },
   panel: { paddingVertical: 14, paddingHorizontal: 10 },
   tutors: { flexDirection: 'row', gap: 7, marginTop: 16 },
-  carouselBtn: { position: 'absolute', top: 108, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected },
+  carouselBtn: { position: 'absolute', top: 108, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },
   carouselNext: { right: -6 },
   carouselPrev: { left: -10 },
   camps: { marginTop: 5 },
@@ -314,7 +316,7 @@ const styles = StyleSheet.create({
   phone: { gap: 12, padding: 16, paddingBottom: 110 },
   titleP: { fontSize: 20, fontWeight: '800', color: INK, letterSpacing: -0.4 },
   subP: { marginTop: -6, fontSize: 12.5, color: BODY },
-  tabsP: { flexDirection: 'row', marginTop: 4, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected, overflow: 'hidden' },
+  tabsP: { flexDirection: 'row', marginTop: 4, borderRadius: 6, borderWidth: 1, borderColor: Maple.border, overflow: 'hidden' },
   tabP: { flex: 1, height: 34, alignItems: 'center', justifyContent: 'center' },
   tabTextP: { fontSize: 12, color: INK },
   gapP: { marginTop: 8 },

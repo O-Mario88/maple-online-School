@@ -686,7 +686,7 @@ const st = StyleSheet.create({
   },
   heatMastered: { backgroundColor: Maple.successSoft, borderColor: Palette.green200 },
   heatProficient: { backgroundColor: Maple.blueSoft, borderColor: Maple.blueLine },
-  heatDeveloping: { backgroundColor: Palette.blue100, borderColor: Maple.blueSelected },
+  heatDeveloping: { backgroundColor: Palette.blue100, borderColor: Maple.border },
   heatWarning: { backgroundColor: Maple.warningSoft, borderColor: Palette.amber200 },
   heatNeutral: { backgroundColor: Maple.surface, borderColor: Maple.border },
   recCard: {

@@ -10,7 +10,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Tap } from '@/components/ui';
+import { Tap, usePageTitle } from '@/components/ui';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { dueLine } from '@/lib/network/learner-home';
 import { percentAnswered, type QuestionReview, type ReviewProgress } from '@/lib/network/review';
@@ -55,6 +55,7 @@ interface BannerProps {
 
 /** The question as the learners saw it, with its picture fading in from the right. */
 export function Banner({ q, phone, onEdit, onMenu }: BannerProps) {
+  const titleType = usePageTitle();
   const due = q.open ? (dueLine(q.due) ?? 'Open until you close it') : 'Closed';
   return (
     <View style={[s.banner, phone && s.bannerPhone]}>
@@ -87,7 +88,7 @@ export function Banner({ q, phone, onEdit, onMenu }: BannerProps) {
       <Head>
         <title>{`${q.title} · Maple`}</title>
       </Head>
-      <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+      <Text style={[s.title, titleType, phone && s.titlePhone]} {...PAGE_TITLE}>
         {q.title}
       </Text>
       {q.prompt ? <Text style={[s.prompt, phone && s.promptPhone]}>{phone ? q.prompt.replace(/^Write a short explanation/, 'Explain') : q.prompt}</Text> : null}
@@ -235,6 +236,7 @@ const s = StyleSheet.create({
   editText: { color: Qa.ink, fontSize: 13.5, fontWeight: '500' },
   more: { width: 32, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   title: { marginTop: 15, color: Qa.ink, fontSize: 27.5, lineHeight: 32, fontWeight: '800', letterSpacing: -0.3 },
+  // On a phone the question sits beside its picture (128 wide), so it keeps the size that fits the column.
   titlePhone: { marginTop: 13, marginRight: 128, fontSize: 21, lineHeight: 24, letterSpacing: -0.3 },
   prompt: { marginTop: 6, color: Qa.body, fontSize: 17, lineHeight: 22 },
   promptPhone: { marginTop: 3, marginRight: 128, fontSize: 13, lineHeight: 18 },
@@ -244,7 +246,7 @@ const s = StyleSheet.create({
   metaTextPhone: { fontSize: 12.5 },
   metaRule: { width: 1, height: 22, backgroundColor: Qa.line, marginHorizontal: 15 },
   metaRulePhone: { height: 15, marginHorizontal: 8 },
-  side: { borderRadius: 12, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.card },
+  side: { borderRadius: 16, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.card },
   progress: { paddingTop: 11, paddingHorizontal: 12, paddingBottom: 13 },
   sideTitle: { color: Qa.ink, fontSize: 18.5, lineHeight: 24, fontWeight: '800', letterSpacing: -0.2, paddingLeft: 8 },
   ringRow: { flexDirection: 'row', alignItems: 'center', marginTop: 9, paddingLeft: 21 },

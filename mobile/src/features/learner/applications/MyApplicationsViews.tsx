@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, ErrorText, Tap } from '@/components/ui';
+import { Button, ErrorText, Tap, usePageTitle } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
@@ -585,6 +585,7 @@ function Body({ page, thumbs, opened = null, live, phone }: Props & { phone?: bo
 }
 
 function Head({ live, phone }: { live?: MyApplicationsLive; phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View>
       <View style={s.crumbs}>
@@ -599,7 +600,7 @@ function Head({ live, phone }: { live?: MyApplicationsLive; phone?: boolean }) {
         <Icon name="chevronRight" size={16} color={L.muted} />
         <Text style={s.crumb}>My applications</Text>
       </View>
-      <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+      <Text style={[s.title, phone && s.titlePhone, titleType]} {...PAGE_TITLE}>
         My applications
       </Text>
       <Text style={s.lead}>Track and manage your exam registration and admission applications.</Text>

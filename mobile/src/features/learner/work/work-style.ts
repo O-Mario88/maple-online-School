@@ -4,7 +4,7 @@ import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple
 
 /** What the workspace's cards share. */
 export const card = StyleSheet.create({
-  card: { padding: Space.sm, gap: Space.xs, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  card: { padding: Space.sm, gap: Space.xs, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   title: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy },
   name: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
   text: { ...TypeScale.meta, color: Maple.body },

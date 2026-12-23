@@ -7,7 +7,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 import { Icon } from '@/components/icon';
 import type { Picture } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { EmptyState } from '@/components/ui';
+import { EmptyState, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -91,6 +91,7 @@ function Tabs({ state, all, onChange }: { state: WorkFilter['state']; all: numbe
 }
 
 export function AssignmentsHub({ rows, projects, subjects, art, notice, ready = true }: AssignmentsHubProps) {
+  const titleType = usePageTitle();
   const { width } = useWindowDimensions();
   const desktop = width >= DESKTOP;
   const phone = width < PHONE;
@@ -115,7 +116,7 @@ export function AssignmentsHub({ rows, projects, subjects, art, notice, ready = 
         <Text style={styles.crumbHere}>Assignments</Text>
       </View>
       <View style={[styles.top, phone && styles.topPhone]}>
-        <Text style={[styles.title, phone && styles.titlePhone]} {...PAGE_TITLE}>
+        <Text style={[styles.title, phone && styles.titlePhone, titleType]} {...PAGE_TITLE}>
           Assignments
         </Text>
         <View style={[styles.controls, phone && styles.controlsPhone]}>

@@ -8,7 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image, type Picture } from '@/components/picture';
-import { Button, ErrorText, Tap } from '@/components/ui';
+import { Button, ErrorText, Tap, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -106,6 +106,7 @@ function Head({ page, live }: Props) {
 }
 
 function Banner({ page, phone }: Props & { phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View style={[s.banner, phone && s.stackStart]}>
       <View style={s.bannerText}>
@@ -113,7 +114,7 @@ function Banner({ page, phone }: Props & { phone?: boolean }) {
           <Icon name="tick" size={28} color={Maple.white} />
         </View>
         <View style={s.flex}>
-          <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+          <Text style={[s.title, phone && s.titlePhone, titleType]} {...PAGE_TITLE}>
             Registration Confirmed
           </Text>
           <Text style={s.td}>Your {page.exam} registration has been successfully submitted, verified, and confirmed.</Text>

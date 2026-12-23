@@ -15,7 +15,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Badge, Button, ErrorText, Loading, Screen, Tap, Type, useShell } from '@/components/ui';
+import { Badge, Button, ErrorText, Loading, Screen, Tap, Type, usePageTitle, useShell } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
@@ -205,6 +205,7 @@ export function PersonalizedPlanScreen({ startTab }: { startTab?: string }) {
 }
 
 function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?: string }) {
+  const titleType = usePageTitle();
   const { wide } = useShell();
   const { plan, lessons, firstName, careerTitle } = resolved;
   const mastery = useLearnerMastery();
@@ -254,10 +255,10 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <View style={st.titleLockup}>
                   <View style={st.goldRule} />
                   <View style={st.grow}>
-                    <Type role={wide ? 'displayTitle' : 'pageTitle'} tone="onDark" pageTitle>
+                    <Type role="pageTitle" tone="onDark" pageTitle>
                       My Personalized
                     </Type>
-                    <Text style={[wide ? TypeScale.displayTitle : TypeScale.pageTitle, st.goldTitle]}>
+                    <Text style={[titleType, st.goldTitle]}>
                       Learning Plan
                     </Text>
                   </View>
@@ -1035,7 +1036,7 @@ const st = StyleSheet.create({
     paddingBottom: Space.sm,
     backgroundColor: Maple.blueSoft,
     borderWidth: 1,
-    borderColor: Maple.blueSelected,
+    borderColor: Maple.border,
   },
   dashedLine: {
     position: 'absolute',
@@ -1172,7 +1173,7 @@ const st = StyleSheet.create({
     borderRadius: Radii.panel,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: Maple.blueSelected,
+    borderColor: Maple.border,
   },
   keepGoingInner: {
     flexDirection: 'row',
@@ -1200,7 +1201,7 @@ const st = StyleSheet.create({
     borderRadius: Radii.card,
     backgroundColor: Maple.blueSoft,
     borderWidth: 1,
-    borderColor: Maple.blueSelected,
+    borderColor: Maple.border,
   },
   careerIconCircle: {
     width: Space.xxl,

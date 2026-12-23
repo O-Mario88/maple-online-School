@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   thText: { fontSize: 12, color: INK },
   thMax: { width: 44, textAlign: 'center' },
   thScore: { width: 44, textAlign: 'center' },
-  tr: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  tr: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: Maple.border },
   trP: { paddingVertical: 10 },
   letter: { width: 22, height: 22, borderRadius: 11, backgroundColor: Maple.blueSelected, fontSize: 12, lineHeight: 22, fontWeight: '800', color: Maple.blue, textAlign: 'center', overflow: 'hidden' },
   crit: { fontSize: 12, fontWeight: '600', color: INK },

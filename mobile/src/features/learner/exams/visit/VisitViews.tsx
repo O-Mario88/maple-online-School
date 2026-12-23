@@ -7,10 +7,9 @@ import { type ReactNode, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, ErrorText, Tap } from '@/components/ui';
+import { Button, ErrorText, PageTitle, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 
 import { VenueMap } from '../apply/VenueMap';
@@ -226,9 +225,9 @@ function VisitPage({ page, live, phone }: Props & { phone?: boolean }) {
         <View style={s.head}>
           <Icon name="calendar" size={phone ? 36 : 56} color={L.ink} />
           <View style={s.flex}>
-            <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+            <PageTitle style={[s.title, phone && s.titlePhone]}>
               Schedule In-Person Verification
-            </Text>
+            </PageTitle>
             <Text style={s.lead}>Book an appointment to complete in-person verification for your National Exam Registration {page.year}.</Text>
           </View>
         </View>
@@ -322,7 +321,7 @@ const s = StyleSheet.create({
   grid: { borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.control },
   dayCell: { height: 48, padding: 3, alignItems: 'stretch', justifyContent: 'center' },
   dayTap: { flex: 1, borderRadius: Radii.control, alignItems: 'center', justifyContent: 'center' },
-  dayOpen: { backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: Maple.blueSelected },
+  dayOpen: { backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: Maple.border },
   dayOn: { backgroundColor: L.navy, borderColor: L.navy },
   dayHover: { backgroundColor: Maple.blueSelected },
   day: { ...TypeScale.body, color: L.navy, textAlign: 'center' },

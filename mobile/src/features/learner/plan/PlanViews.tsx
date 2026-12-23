@@ -37,6 +37,7 @@ import { Maple } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
+import { PageTitle, usePageTitle } from '@/components/ui';
 
 type Plan = MockData['learner']['learnerPlan'];
 type Tab = PlanTab;
@@ -593,9 +594,9 @@ export function PlanDesk({ plan, lessons, avatar, tab }: PlanProps) {
           <Icon name="sparkle" size={28} color={Maple.blue} />
         </View>
         <View>
-          <Text style={s.title} {...PAGE_TITLE}>
+          <PageTitle style={s.title}>
             My Personalized Learning Plan
-          </Text>
+          </PageTitle>
           <Text style={s.sub}>A learning plan tailored to your goals, current level and learning style.</Text>
         </View>
       </View>
@@ -611,6 +612,7 @@ export function PlanDesk({ plan, lessons, avatar, tab }: PlanProps) {
 
 /** My Plan on phones: the same plan, stacked. */
 export function PlanPhone({ plan, lessons, avatar, tab }: PlanProps) {
+  const titleType = usePageTitle();
   const p = usePlan(plan, lessons, tab);
   return (
     <View style={s.phoneRoot}>
@@ -620,7 +622,7 @@ export function PlanPhone({ plan, lessons, avatar, tab }: PlanProps) {
             <Icon name="sparkle" size={22} color={Maple.blue} />
           </View>
           <View style={s.flex}>
-            <Text style={s.titleP} {...PAGE_TITLE}>
+            <Text style={[s.titleP, titleType]} {...PAGE_TITLE}>
               My Learning Plan
             </Text>
             <Text style={s.subP}>Tailored to your goals, level and learning style.</Text>
@@ -771,8 +773,8 @@ const s = StyleSheet.create({
     borderColor: L.line,
   },
   styleText: { fontSize: 14, fontWeight: '600', color: L.ink },
-  tr: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
-  trP: { gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  tr: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  trP: { gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.border },
   th: { paddingVertical: 8, paddingHorizontal: 8, borderRadius: 8, borderBottomWidth: 0, backgroundColor: Maple.blueSoft },
   thText: { fontSize: 13.5, fontWeight: '600', color: L.ink },
   colSubject: { width: 176 },

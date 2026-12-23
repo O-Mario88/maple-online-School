@@ -9,7 +9,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button, ErrorText, Tap } from '@/components/ui';
+import { Button, ErrorText, Tap, usePageTitle } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';
@@ -393,12 +393,13 @@ function Chip({ icon, label }: { icon: IconName; label: string }) {
 }
 
 function Head({ page, live, phone }: Props & { phone?: boolean }) {
+  const titleType = usePageTitle();
   const { choice, sitting } = page;
   return (
     <>
       <View>
         <Crumbs live={live} here="Discover" />
-        <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+        <Text style={[s.title, phone && s.titlePhone, titleType]} {...PAGE_TITLE}>
           Discover Exam Centres
         </Text>
         <Text style={s.body}>

@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Tap } from '@/components/ui';
+import { Tap, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -108,10 +108,11 @@ function Stepper({ step, reached = step, onStep, details, phone }: Pick<FramePro
 }
 
 function Head({ phone, ...props }: Omit<FrameProps, 'children'> & { phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <>
       <Crumbs onExams={props.onExams} here={props.title ? STEP_LABEL[props.step] : TITLE} />
-      <Text style={[s.title, phone && s.titlePhone, !!props.lead && s.titleTight]} {...PAGE_TITLE}>
+      <Text style={[s.title, phone && s.titlePhone, !!props.lead && s.titleTight, titleType]} {...PAGE_TITLE}>
         {props.title ?? TITLE}
       </Text>
       {props.lead ? <Text style={s.lead}>{props.lead}</Text> : null}

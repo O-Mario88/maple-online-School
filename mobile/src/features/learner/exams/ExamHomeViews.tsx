@@ -10,7 +10,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button } from '@/components/ui';
+import { Button, usePageTitle } from '@/components/ui';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
@@ -201,6 +201,7 @@ function Hero({ phone }: { phone?: boolean }) {
 }
 
 function Head({ phone }: { phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <>
       <View style={s.crumbs}>
@@ -210,7 +211,7 @@ function Head({ phone }: { phone?: boolean }) {
       </View>
       <View style={s.head}>
         <Icon name="clipboard" size={phone ? 28 : 36} color={L.ink} />
-        <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+        <Text style={[s.title, phone && s.titlePhone, titleType]} {...PAGE_TITLE}>
           National exam registration
         </Text>
       </View>
@@ -268,8 +269,9 @@ const s = StyleSheet.create({
   heroPhotoPhone: { top: 110, width: '100%' },
   heroText: { paddingHorizontal: Space.huge, maxWidth: 680 },
   heroTextPhone: { padding: Space.lg, maxWidth: undefined },
-  heroTitle: { ...TypeScale.displayTitle, color: L.navy },
-  heroTitlePhone: { ...TypeScale.pageTitle },
+  // The banner sits under the page's title, so its headline is a step smaller than the title.
+  heroTitle: { ...TypeScale.kpi, fontWeight: '800', color: L.navy },
+  heroTitlePhone: { ...TypeScale.sectionTitle, fontWeight: '800' },
   heroSub: { ...TypeScale.lead, color: L.body, marginTop: Space.xxs },
   heroSubPhone: { ...TypeScale.body },
   finder: { flexDirection: 'row', alignItems: 'flex-end', gap: Space.xl, paddingHorizontal: Space.xl, paddingTop: Space.md, paddingBottom: Space.lg },

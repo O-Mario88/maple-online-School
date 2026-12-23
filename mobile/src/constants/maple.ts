@@ -193,7 +193,8 @@ export const Space = {
 export const Radii = {
   control: 8,
   controlLarge: 10,
-  card: 12,
+  /** A card, as on the Accounting page (the design standard for every page). */
+  card: 16,
   /** A tinted figure tile, as on the Accounting page. */
   tile: 14,
   panel: 16,

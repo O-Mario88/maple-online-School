@@ -150,7 +150,7 @@ export function BreakdownCard({ work, phone }: { work: MarkedPageData; phone: bo
 }
 
 const styles = StyleSheet.create({
-  card: { padding: Space.sm, gap: Space.sm, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  card: { padding: Space.sm, gap: Space.sm, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs, minHeight: 28, paddingHorizontal: Space.xs },
   title: { ...TypeScale.lead, fontWeight: '700', color: Maple.navy },
   legend: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, marginLeft: 'auto' },

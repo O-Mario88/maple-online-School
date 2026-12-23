@@ -64,5 +64,5 @@ const s = StyleSheet.create({
   btnText: { fontSize: 14, fontWeight: '700', color: L.white },
   disabled: { opacity: 0.45 },
   label: { marginTop: 6, fontSize: 13.5, fontWeight: '700', color: L.navy },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.border },
 });

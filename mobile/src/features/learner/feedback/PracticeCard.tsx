@@ -131,7 +131,7 @@ export function PracticeCard({ practice, practise }: { practice: Practice | null
 }
 
 const styles = StyleSheet.create({
-  card: { width: '100%', maxWidth: 860, alignSelf: 'center', gap: Space.md, padding: Space.lg, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  card: { width: '100%', maxWidth: 860, alignSelf: 'center', gap: Space.md, padding: Space.lg, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   title: { ...TypeScale.sectionTitle, color: Maple.navy },
   steps: { flexDirection: 'row', gap: Space.xs },
   step: { flex: 1, height: 6, borderRadius: Radii.pill, backgroundColor: Maple.blueSelected },

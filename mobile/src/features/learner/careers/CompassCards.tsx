@@ -12,6 +12,7 @@ import { BRAND_SOFT, BRAND_BLUE } from './CareerParts';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
+import { usePageTitle } from '@/components/ui';
 
 export { BRAND_BLUE };
 /** The main study route into a career, e.g. "Degree · 4 years". */
@@ -22,13 +23,14 @@ export const routeLabel = (c: Career) => {
 
 /** A section's heading: icon tile, title and one line on what it's for (the references' page heads). */
 export function SectionHead({ icon, title, sub, phone = false }: { icon: IconName; title: string; sub: string; phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View style={s.head}>
       <LinearGradient colors={[Maple.blue, Maple.blue]} style={[s.headIcon, phone && s.headIconP]}>
         <Icon name={icon} size={phone ? 20 : 26} color={L.white} />
       </LinearGradient>
       <View style={s.flex}>
-        <Text style={[s.headTitle, phone && s.headTitleP]} {...PAGE_TITLE}>
+        <Text style={[s.headTitle, phone && s.headTitleP, titleType]} {...PAGE_TITLE}>
           {title}
         </Text>
         <Text style={s.headSub}>{sub}</Text>
@@ -237,7 +239,7 @@ const s = StyleSheet.create({
     padding: 18,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: Maple.blueSelected,
+    borderColor: Maple.border,
     backgroundColor: Maple.blueSoft,
   },
   bannerP: { flexWrap: 'wrap' },
