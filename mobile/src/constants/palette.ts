@@ -164,6 +164,19 @@ export const Palette = {
 } as const;
 
 /**
+ * Maple Editions: the deep grounds, line-art accents and title ink of the library's generated book covers
+ * (features/learner/library/cover). Deep and academic, never purple; every accent shows on every ground (3:1)
+ * and the title reads on all of them (4.5:1).
+ */
+export const CoverPalette = {
+  grounds: ['#1F3B33', '#4A2030', '#1C2C4C', '#16404A', '#4A2D1E', '#2A3446'],
+  accents: ['#E8C170', '#F2937F', '#9AD8C2', '#86C5E6', '#F5B38A', '#E9D9B0'],
+  ink: '#F6F1E7',
+  /** The small capitals at the top and foot of a cover. */
+  label: '#D9D2C3',
+} as const;
+
+/**
  * See-through colours (scrims over photos, glass on dark heroes, fades) that pages used to write as
  * rgba(). Moved here unchanged (Nov 2026 audit). Names are the colour (white, black, or its hex as
  * "tint0A1432") and its opacity in percent ("A45" is 45%).

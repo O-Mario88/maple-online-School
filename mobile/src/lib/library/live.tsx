@@ -1,6 +1,6 @@
 /**
  * The designed Digital Library on the API, for learners: the items they can see, their unfinished
- * reading, what their teachers set and their shelf, with the design's hero photo.
+ * reading, what their teachers set and their shelf.
  */
 import { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -13,10 +13,6 @@ import type { LibraryHub } from './hub';
 import { libraryHubFrom } from './hub-from-api';
 import { useAssignedReading, useContinue, useLibrary, useLibraryShelf } from './queries';
 
-const HERO = require('@/assets/images/library-hero.jpg') as number;
-
-const withArt = (hub: LibraryHub): LibraryHub => ({ ...hub, hero: HERO });
-
 export function useLiveLibraryHub(): { pending: boolean; error: Error | null; hub: LibraryHub | null } {
   const items = useLibrary('');
   const unfinished = useContinue(true);
@@ -26,7 +22,7 @@ export function useLiveLibraryHub(): { pending: boolean; error: Error | null; hu
   const hub = useMemo(
     () =>
       items.data && unfinished.data && assigned.data && shelf.data
-        ? withArt(libraryHubFrom({ items: items.data, continueReading: unfinished.data, assigned: assigned.data, shelf: shelf.data, apiBase: API_URL }))
+        ? libraryHubFrom({ items: items.data, continueReading: unfinished.data, assigned: assigned.data, shelf: shelf.data, apiBase: API_URL })
         : null,
     [items.data, unfinished.data, assigned.data, shelf.data],
   );

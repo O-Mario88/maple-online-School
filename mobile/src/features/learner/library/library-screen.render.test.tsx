@@ -1,8 +1,7 @@
 /**
- * The learner's Library on a phone, rendered as a new learner sees it: nothing read yet, nothing
- * assigned. Audit defect RT-001 (crash on every phone) is recorded as a known failure until it is fixed;
- * when the fix lands this test starts passing, Jest reports the `failing` test as an error, and it is
- * turned into a normal test. A book on the shelf opens in Maple's reader, never as a bare file.
+ * The learner's Library, rebuilt to Edwin's audit (23 Dec 2026): Continue reading first, one toolbar of selects,
+ * cards that read the same way every time, and class choices kept to the learner's part of school. A book on the
+ * shelf opens in Maple's reader, never as a bare file.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
@@ -16,6 +15,7 @@ const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: 
 let mockHub = mockEmptyHub;
 let mockRole = 'student';
 const mockPush = jest.fn();
+const mockSave = jest.fn();
 let mockParams: Record<string, string> = {};
 
 const BOOK: LibraryItem = {
@@ -60,7 +60,38 @@ jest.mock('@/lib/auth/auth-context', () => ({
 }));
 jest.mock('@/lib/library/live', () => ({
   ...jest.requireActual('@/lib/library/live'),
-  useLiveLibraryHub: () => ({ pending: false, error: null, hub: { ...mockHub, hero: 1 } }),
+  useLiveLibraryHub: () => ({ pending: false, error: null, hub: mockHub }),
+}));
+// Jest lays nothing out, so the shared anchored menu is stood in for by one that lists its picks once pressed.
+jest.mock('@/features/command/users-growth/PickMenu', () => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  const { Pressable, Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    PickMenu: ({ label, picks, onPick, children }: { label: string; picks: { key: string; label: string }[]; onPick: (k: string) => void; children: React.ReactNode }) => {
+      const [open, setOpen] = useState(false);
+      return (
+        <View>
+          <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)}>
+            {children}
+          </Pressable>
+          {open
+            ? picks.map((p) => (
+                <Pressable key={p.key} accessibilityRole="button" accessibilityLabel={p.label} onPress={() => (setOpen(false), onPick(p.key))}>
+                  <Text>{p.label}</Text>
+                </Pressable>
+              ))
+            : null}
+        </View>
+      );
+    },
+  };
+});
+jest.mock('@/lib/classes-hub/queries', () => ({
+  useMyCurriculum: () => ({ data: { name: 'Uganda CBC', grade: 'S3' } }),
+}));
+jest.mock('@/lib/library/queries', () => ({
+  ...jest.requireActual('@/lib/library/queries'),
+  useSaveBook: () => ({ mutate: (...a: unknown[]) => mockSave(...a) }),
 }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -97,25 +128,33 @@ describe('a book on the Library shelf', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("reads a subject link by its name and count, as the tile shows them", async () => {
+  it('reads as one link naming the book, its subject and class', async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
-    expect(screen.getAllByRole('link', { name: /^Social Studies(, |$)/ }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', { name: /subject resources/ })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /^Our Environment, Social Studies, Senior 2/ }).length).toBeGreaterThan(0);
+  });
+
+  it('saves the book to My Books from its card', async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    mockSave.mockClear();
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Our Environment to My Books' }));
+    expect(mockSave).toHaveBeenCalledWith({ id: 'b1', saved: true });
   });
 });
 
 describe('an academically approved book', () => {
-  it('reads Academically Approved on its card', async () => {
+  it('carries a small Approved mark that explains itself to a screen reader', async () => {
     mockHub = libraryHubFrom({ items: [{ ...BOOK, approved: true }], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
-    expect(screen.getAllByText('Academically Approved').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Approved').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/^Academically approved/).length).toBeGreaterThan(0);
   });
 
   it('is not claimed for a book nobody reviewed', async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
-    expect(screen.queryByText('Academically Approved')).toBeNull();
+    expect(screen.queryByText('Approved')).toBeNull();
   });
 });
 
@@ -157,14 +196,49 @@ describe('the Library for a teacher', () => {
     expect(screen.queryByText('For Teachers')).toBeNull();
   });
 
-  // D-42: the subject pages are a learner's own, so for anyone else a subject tile shows that subject's resources here.
-  it("shows a subject's resources on the page instead of opening a learner's subject page", async () => {
+  // D-42: the subject pages are a learner's own, so choosing a subject here shows its resources on this page.
+  it("narrows Explore books to a subject chosen in the toolbar, without leaving the page", async () => {
     mockRole = 'teacher';
     mockPush.mockClear();
-    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    const maths: LibraryItem = { ...BOOK, id: 'm1', title: 'Basic Algebra', subject_name: 'Mathematics', class_level_name: '' };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }, maths], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
-    await fireEvent.press(screen.getAllByRole('link', { name: /^Social Studies(, |$)/ })[0]);
+    expect(screen.getByText('1–2 of 2 books')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subject: All subjects' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Social Studies' }));
     expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getByText(/^Results \(1\)$/)).toBeTruthy();
+    expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Basic Algebra/ })).toBeNull();
+  });
+});
+
+describe('the Library for a Senior 3 learner', () => {
+  const s3Shelf: LibraryShelf = { ...mockShelf, levels: ['S3'] };
+
+  it('greets them, names their curriculum and class, and offers only lower secondary classes', async () => {
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: 'S3' }], continueReading: [], assigned: [], shelf: s3Shelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getByText('Find your next read, Test.')).toBeTruthy();
+    expect(screen.getByText('DIGITAL LIBRARY  /  UGANDA CBC  /  SENIOR 3')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Class: Senior 3' }));
+    expect(screen.getByRole('button', { name: 'Senior 4' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Primary 7' })).toBeNull();
+  });
+
+  it('puts what they started first, with the page they left it on', async () => {
+    const started = { item: 'b1', title: 'Our Environment', content_type: 'textbook', external_url: '', file_url: null, completion_percentage: '65.00', last_position: 65 };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: 'S3' }], continueReading: [started], assigned: [], shelf: s3Shelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getByRole('link', { name: 'Continue Our Environment, Page 65 · 65% read' })).toBeTruthy();
+  });
+
+  it('clears a search with its chip and shows every book again', async () => {
+    const other: LibraryItem = { ...BOOK, id: 'b2', title: 'Map Reading', subject_name: 'Geography', class_level_name: 'S3' };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: 'S3' }, other], continueReading: [], assigned: [], shelf: s3Shelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    await fireEvent.changeText(screen.getByLabelText('Search the library'), 'map');
+    expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove the filter “map”' }));
+    expect(screen.getByText('1–2 of 2 books')).toBeTruthy();
   });
 });

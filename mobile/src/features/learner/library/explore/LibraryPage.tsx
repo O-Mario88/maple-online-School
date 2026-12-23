@@ -1,0 +1,189 @@
+/**
+ * The learner's Digital Library (Edwin's audit, 23 Dec 2026): a compact hero with the search, the reader's tools,
+ * Continue reading first, what their teachers set, then Explore books. It lays out on the width it has, with no fixed
+ * reference canvas, so nothing overlaps or breaks at any width; cards keep a minimum width and the grid drops a
+ * column instead of squeezing them.
+ */
+import { router } from 'expo-router';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
+import { PageScroll } from '@/components/shell/PageScroll';
+import { useContentWidth, useShell } from '@/components/ui';
+import { Maple, TypeScale } from '@/constants/maple';
+import { PickMenu } from '@/features/command/users-growth/PickMenu';
+import { paginate, sortBooks, type SortKey } from '@/lib/library/explore';
+import type { ShelfBook } from '@/lib/library/hub';
+import { prefersReducedMotion } from '@/lib/motion';
+
+import { type Hub, useShelf } from '../useShelf';
+import { ContinueReading, SectionHead } from './ContinueReading';
+import { ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks';
+import { FilterSheet } from './FilterSheet';
+import { LibraryHero } from './LibraryHero';
+import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
+
+/** The widest the page grows on a very large screen. */
+const MAX_PAGE = 1440;
+const PAD_WIDE = 32;
+const PAD_PHONE = 16;
+
+export const openBook = (id: string) => router.push({ pathname: '/learn/library/[id]', params: { id } });
+const openShelfBook = (b: ShelfBook) => openBook(b.id);
+
+export interface LibraryStart {
+  subject?: string;
+  query?: string;
+  publisher?: string;
+  type?: string;
+}
+
+interface LibraryPageProps {
+  hub: Hub;
+  start: LibraryStart;
+  crumbs: readonly string[];
+  firstName?: string;
+  /** Adds a book to My Books or takes it out. */
+  onSave?: (b: ShelfBook) => void;
+}
+
+/** The reader's own shelf, in one menu: My Books narrows Explore books; the rest open where they live. */
+function ReadingTools({ hub, onMyBooks }: { hub: Hub; onMyBooks: () => void }) {
+  const current = hub.continue[0]?.id;
+  const meta = (title: string) => hub.myLibrary.find((m) => m.title === title)?.meta;
+  const picks = [
+    { key: 'saved', label: `My Books${meta('My Books') ? ` · ${meta('My Books')}` : ''}`, icon: 'library' as const },
+    { key: 'bookmarks', label: `Bookmarks${meta('Bookmarks') ? ` · ${meta('Bookmarks')}` : ''}`, icon: 'bookmark' as const },
+    { key: 'notes', label: `Notes & highlights${meta('Notes & Highlights') ? ` · ${meta('Notes & Highlights')}` : ''}`, icon: 'notes' as const },
+    { key: 'downloads', label: 'Downloads', icon: 'download' as const },
+    { key: 'papers', label: 'Past papers', icon: 'clipboard' as const },
+  ];
+  const onPick = (key: string) => {
+    if (key === 'saved') onMyBooks();
+    else if (key === 'downloads') router.push('/learn/offline');
+    else if (key === 'papers') router.push('/learn/past-papers');
+    // Bookmarks and notes live in the book being read.
+    else if (current) openBook(current);
+  };
+  return (
+    <View style={styles.tools}>
+      <PickMenu label="My reading tools" picks={picks} onPick={onPick}>
+        <View style={styles.toolsButton}>
+          <Text style={styles.toolsText}>My reading tools</Text>
+          <Icon name="chevronDown" size={14} color={Maple.navy} />
+        </View>
+      </PickMenu>
+    </View>
+  );
+}
+
+function TeacherPicks({ books, onSave }: { books: readonly ShelfBook[]; onSave?: (b: ShelfBook) => void }) {
+  if (books.length === 0) return null;
+  return (
+    <View style={styles.section}>
+      <SectionHead title="Set by your teachers">
+        <Text style={styles.note}>Reading your teachers chose for your classes</Text>
+      </SectionHead>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pickRow}>
+        {books.map((b) => (
+          <ResourceCard key={b.id} b={b} width={CARD_MIN_WIDTH + 24} onOpen={openShelfBook} onSave={onSave} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPageProps) {
+  const s = useShelf(hub, start);
+  const { wide } = useShell();
+  const window = useContentWidth();
+  const pad = wide ? PAD_WIDE : PAD_PHONE;
+  const inner = Math.max(CARD_MIN_WIDTH, Math.min(window, MAX_PAGE) - pad * 2);
+  const [sort, setSort] = useState<SortKey>('recommended');
+  const [page, setPage] = useState(1);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [filters, setFilters] = useState(false);
+  const scroll = useRef<ComponentRef<typeof PageScroll>>(null);
+  const exploreY = useRef(0);
+
+  const progress = useMemo(() => new Map(hub.continue.map((c) => [c.id, c.progress])), [hub.continue]);
+  const shown = useMemo(() => sortBooks(savedOnly ? s.results.filter((b) => b.saved) : s.results, sort, hub.recommended), [s.results, savedOnly, sort, hub.recommended]);
+  const paged = paginate(shown, page, pageSizeFor(inner));
+  const toExplore = () => scroll.current?.scrollTo({ y: exploreY.current, animated: !prefersReducedMotion() });
+  const turn = (p: number) => {
+    setPage(p);
+    toExplore();
+  };
+  // Any change of filter starts the results from their first page.
+  const first = <T,>(fn: (v: T) => void) => (v: T) => {
+    setPage(1);
+    fn(v);
+  };
+  const shelf = { ...s, setLevel: first(s.setLevel), chooseSubject: first(s.chooseSubject), chooseTopic: first(s.chooseTopic), chooseType: first(s.chooseType), setQuery: first(s.setQuery) };
+  const clear = () => {
+    setPage(1);
+    setSavedOnly(false);
+    s.reset();
+  };
+
+  return (
+    <PageScroll ref={scroll} style={styles.bg} keyboardShouldPersistTaps="handled">
+      <View style={[styles.page, { paddingHorizontal: pad, paddingTop: wide ? 24 : 16 }]}>
+        <LibraryHero crumbs={crumbs} firstName={firstName} query={s.query} onQuery={shelf.setQuery} onSearch={toExplore} wide={wide} />
+        <ContinueReading
+          started={hub.continue}
+          byId={s.byId}
+          width={inner}
+          wide={wide && inner >= CARD_MIN_WIDTH * 3 + GRID_GAP * 2}
+          onOpen={openShelfBook}
+          tools={
+            <ReadingTools
+              hub={hub}
+              onMyBooks={() => {
+                setPage(1);
+                setSavedOnly(true);
+                toExplore();
+              }}
+            />
+          }
+        />
+        <TeacherPicks books={s.pick(hub.teacherPicks)} onSave={onSave} />
+        <View
+          onLayout={(e) => {
+            exploreY.current = e.nativeEvent.layout.y;
+          }}>
+          <ExploreBooks
+            hub={hub}
+            s={shelf}
+            paged={paged}
+            sort={sort}
+            onSort={first(setSort)}
+            onPage={turn}
+            savedOnly={savedOnly}
+            onSavedOnly={first(setSavedOnly)}
+            onClear={clear}
+            onMoreFilters={() => setFilters(true)}
+            width={inner}
+            wide={wide}
+            progressOf={(id) => progress.get(id)}
+            onOpen={openShelfBook}
+            onSave={onSave}
+          />
+        </View>
+      </View>
+      <FilterSheet hub={hub} s={s} open={filters} onClose={() => setFilters(false)} wide={wide} showing={shown.length} />
+    </PageScroll>
+  );
+}
+
+const styles = StyleSheet.create({
+  bg: { backgroundColor: Maple.canvas },
+  page: { width: '100%', maxWidth: MAX_PAGE, alignSelf: 'center', gap: 28, paddingBottom: 110 },
+  section: { gap: 14 },
+  note: { ...TypeScale.meta, color: Maple.secondary },
+  tools: { flexDirection: 'row' },
+  toolsButton: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
+  toolsText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
+  pickRow: { gap: GRID_GAP },
+});
