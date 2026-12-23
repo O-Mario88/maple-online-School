@@ -10,6 +10,7 @@ import { saveCsv } from '@/lib/files/save-csv';
 import { leaderSchools, type SchoolRef } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
+import { useLiveLeadership } from './LiveLeadership';
 import { importedLine, type Structure, type StructureLive, type Writes } from './structure';
 import { STRUCTURE_TITLE, StructureBody, StructureFrame, structureSubtitle } from './StructureViews';
 
@@ -89,7 +90,8 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     await client.invalidateQueries({ queryKey: ['school', school.id, 'academic-structure'] });
     return importedLine(data);
   }, [school.id, client]);
-  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, importTemplate, roster: loadRoster, ...exported }} phone={!wide} />;
+  const below = useLiveLeadership(school.id);
+  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, importTemplate, roster: loadRoster, ...exported }} phone={!wide} {...below} />;
   return (
     <StructureFrame me={me} phone={!wide} place={school.name} subtitle={structureSubtitle('')}>
       {page.isError ? (

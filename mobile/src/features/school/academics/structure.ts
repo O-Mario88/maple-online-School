@@ -405,4 +405,6 @@ export interface StructureLive {
   importTemplate: () => Promise<string>;
   /** The learners of a grade stream by name, for the leaders who may read its class list. It rejects with why not. */
   roster: (stream: number) => Promise<readonly string[]>;
+  /** Opens a grade stream's curriculum delivery. The page supplies it where the person may read delivery. */
+  inspectDelivery?: (stream: number) => void;
 }

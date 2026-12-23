@@ -215,6 +215,29 @@ class TestEffortInterventionParentInstitution(unittest.TestCase):
         self.assertEqual(agg["privacy_boundary"]["independent_learners_excluded"], 1)
         self.assertEqual(agg["privacy_boundary"]["other_institution_learners_excluded"], 1)
 
+    def test_s100_a_class_and_subject_shows_no_average_over_fewer_than_the_minimum(self) -> None:
+        def learner(n: int, cls: str, mastery: float | None) -> CohortLearnerRecord:
+            return CohortLearnerRecord(f"l{n}", "school-kampala", cls, "Physics", mastery, mastery is not None, None, 0, False)
+
+        recs = (
+            [learner(n, "Senior 1", 60.0 + n) for n in range(4)]  # a cohort of four
+            + [learner(10 + n, "Senior 2", 70.0 if n < 3 else None) for n in range(8)]  # eight, three assessed
+            + [learner(20 + n, "Senior 3", 80.0 if n < 5 else None) for n in range(6)]  # six, five assessed
+            + [learner(30 + n, "Senior 4", None) for n in range(6)]  # six, none assessed
+        )
+        rows = {b["class_name"]: b for b in aggregate_institution_intelligence("school-kampala", recs, min_cohort_size=5)["class_subject_breakdown"]}
+        # Fewer than five learners, or fewer than five of them assessed: no average, and the row says why.
+        for cls in ("Senior 1", "Senior 2"):
+            self.assertIsNone(rows[cls]["average_mastery_pct"])
+            self.assertTrue(rows[cls]["cohort_suppressed"])
+        self.assertEqual(rows["Senior 2"]["assessed_count"], 3)
+        # Five assessed is enough.
+        self.assertAlmostEqual(rows["Senior 3"]["average_mastery_pct"], 80.0)
+        self.assertFalse(rows["Senior 3"]["cohort_suppressed"])
+        # Nobody assessed is missing evidence, not a hidden average and never zero.
+        self.assertIsNone(rows["Senior 4"]["average_mastery_pct"])
+        self.assertFalse(rows["Senior 4"]["cohort_suppressed"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,6 +14,9 @@ const TILE_TONES: Readonly<Record<TileKey, Tone>> = { campuses: 'blue', years: '
 /** A scale's bands from the top one down: green, teal, blue, amber, then red. */
 const BAND_COLOURS = [Maple.success, Categorical.teal, Maple.blue, Maple.warning, Maple.error, Categorical.slate, Categorical.navy] as const;
 const TABLE_MIN = 640;
+/** What a tile gives up of its share of the row for the gaps between tiles: more on a phone, where a gap is a bigger part of the row. */
+const TILE_GAP_SHARE = 2;
+const TILE_GAP_SHARE_NARROW = 5;
 
 /** The seven counts over the page; each opens its tab, and the open tab's tiles are marked. */
 export function Tiles({ tiles, tab, onOpen, columns }: { tiles: readonly Tile[]; tab: TabKey; onOpen: (t: Tile) => void; columns: number }) {
@@ -23,7 +26,7 @@ export function Tiles({ tiles, tab, onOpen, columns }: { tiles: readonly Tile[];
       {tiles.map((t) => {
         const on = t.key === picked?.key;
         return (
-          <Tap key={t.key} label={`${t.label}: ${t.count}. ${t.caption}`} selected={on} onPress={() => onOpen(t)} style={[s.tile, { flexBasis: `${Math.floor(100 / columns) - 2}%` }, on && s.tileOn]} hoverStyle={s.tileHover}>
+          <Tap key={t.key} label={`${t.label}: ${t.count}. ${t.caption}`} selected={on} onPress={() => onOpen(t)} style={[s.tile, { flexBasis: `${Math.floor(100 / columns) - (columns <= 2 ? TILE_GAP_SHARE_NARROW : TILE_GAP_SHARE)}%` }, on && s.tileOn]} hoverStyle={s.tileHover}>
             <Icon name={t.icon} size={28} color={TONES[TILE_TONES[t.key]].solid} />
             <Text style={[s.tileLabel, on && s.blueText]} numberOfLines={2}>
               {t.label}

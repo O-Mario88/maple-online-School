@@ -10,6 +10,8 @@ import { CellPill, Grid, type GridColumn, LevelChips, StandingPill } from './Str
 
 const CLASS_COLUMN = 80;
 const LEVEL_COLUMN = 148;
+/** The least room the subject and department columns need together. */
+const NAME_COLUMNS = 230;
 
 interface MatrixProps {
   s: Structure;
@@ -40,6 +42,8 @@ export function StructureMatrix({ s, level, onLevel, onMap, onSubject, phone }: 
     { title: 'Periods/Wk', width: 104 },
     { title: `${s.school.country === 'KE' ? 'CBE' : 'CBC'} Status`, width: 128 },
   ];
+  // The class, periods and status columns keep their widths, so a narrow card scrolls the table sideways.
+  const fixed = columns.reduce((sum, c) => sum + (c.width ?? 0), 0);
   return (
     <View style={st.tab}>
       <View style={[st.bar, phone && st.barPhone]}>
@@ -51,7 +55,7 @@ export function StructureMatrix({ s, level, onLevel, onMap, onSubject, phone }: 
       </View>
       <Grid
         columns={columns}
-        minWidth={phone ? 760 : 0}
+        minWidth={fixed + NAME_COLUMNS}
         empty={query ? 'No subject matches your search.' : 'No subjects are mapped to these classes yet. Use Map Subject to add one.'}
         rows={m.rows.map((r) => ({
           key: String(r.id),
@@ -68,7 +72,7 @@ export function StructureMatrix({ s, level, onLevel, onMap, onSubject, phone }: 
 const st = StyleSheet.create({
   tab: { gap: Space.md },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm, flexWrap: 'wrap' },
-  barPhone: { flexDirection: 'column', alignItems: 'stretch' },
+  barPhone: { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' },
   tools: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   toolsPhone: { justifyContent: 'space-between' },
   search: { width: 180 },

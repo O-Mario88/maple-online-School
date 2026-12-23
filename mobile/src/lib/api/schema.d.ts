@@ -55342,7 +55342,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The school's learning intelligence: who needs help and where (school leaders) */
+        /** The school's Academic Intelligence Centre, for its leaders. Python sums one record for each learner of the school in each subject they are taught there. Learners outside the school are never read. A learner without sufficient evidence is counted as not yet assessed and never as zero, and a class and subject with fewer than five learners has no average. While Python cannot be reached, analytics_pending is true and no figure is given. */
         get: {
             parameters: {
                 query?: {
@@ -55360,12 +55360,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            institution_id: string;
-                            independent_learners_excluded: boolean;
-                            analytics_pending: boolean;
-                            class_subject_breakdown: unknown[];
-                        };
+                        "application/json": components["schemas"]["InstitutionIntelligence"];
                     };
                 };
                 /** @description Invalid institution_id. (bad_request) */
@@ -55378,7 +55373,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description Institution academic administrator access required. (forbidden); You are not authorized to view intelligence for this institution. (forbidden) */
+                /** @description Institution academic administrator access required. (forbidden); Only the school's leaders read its Academic Intelligence Centre. (forbidden) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -60286,6 +60281,36 @@ export interface components {
                 name: string;
                 description?: string;
             }[];
+        };
+        InstitutionIntelligence: {
+            institution_id: string;
+            /** @description True while Python cannot be reached; no figure is given then */
+            analytics_pending: boolean;
+            enrolled_learners: number;
+            learners_with_sufficient_evidence?: number;
+            evidence_coverage_pct?: number;
+            /** @description Null when no learner has sufficient evidence */
+            average_mastery_pct?: number | null;
+            /** @description Null when no register was taken */
+            average_attendance_pct?: number | null;
+            active_interventions?: number;
+            interventions_showing_improvement?: number;
+            class_subject_breakdown: {
+                class_name: string;
+                subject_name: string;
+                enrolled_count: number;
+                assessed_count: number;
+                evidence_coverage_pct: number;
+                average_mastery_pct: number | null;
+                /** @description The cohort is under the minimum size */
+                cohort_suppressed: boolean;
+                active_interventions: number;
+            }[];
+            privacy_boundary: {
+                independent_learners_excluded?: number;
+                other_institution_learners_excluded?: number;
+                min_cohort_size: number;
+            };
         };
         AcademicStructure: {
             school: {

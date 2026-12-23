@@ -14,10 +14,12 @@ import { toast } from '@/lib/toast';
 import { useWindowDimensions } from '@/lib/window-size';
 import type { MockData } from '@/mock';
 
+import type { Leadership, LeadershipActions } from './leadership';
 import { useSampleStructure } from './sample';
 import { type LevelChoice, startLevel, type Structure, type StructureLive, type TabKey, TABS, TEMPLATE_ROW, tiles as tilesOf, type Unit, UNITS } from './structure';
 import { CampusForm, StreamForm, TermForm, YearForm } from './StructureForms';
 import { FrameworkForm, ScaleForm } from './StructureGradingForms';
+import { ClassSheet, StructureLeadership } from './StructureLeadership';
 import { StructureMatrix } from './StructureMatrix';
 import { Tiles, TabRow } from './StructureParts';
 import { CalendarCard, GradingCard } from './StructureRail';
@@ -47,11 +49,12 @@ interface FrameProps {
 }
 
 export function StructureFrame({ me, phone, place, subtitle, right, children }: FrameProps) {
+  const { width } = useWindowDimensions();
   if (phone)
     return (
       <AdminPhone me={me}>
         <PageHead title={STRUCTURE_TITLE} subtitle={subtitle} phone />
-        {right ? <View style={st.under}>{right}</View> : null}
+        {right ? <View style={width < NARROW ? st.under : st.underRow}>{right}</View> : null}
         {children}
       </AdminPhone>
     );
@@ -74,12 +77,15 @@ interface BodyProps {
   live: StructureLive;
   phone?: boolean;
   /** The leadership parts under the structure: curriculum delivery, the intelligence centre and the programmes. */
-  below?: ReactNode;
+  leadership?: Leadership;
+  actions?: LeadershipActions;
+  /** The sheets a part's controls open in a build that has its own. */
+  sheets?: ReactNode;
 }
 
 type Open = { unit: Unit; id: number } | { subject: number } | 'menu' | null;
 
-export function StructureBody({ me, s, live, phone, below }: BodyProps) {
+export function StructureBody({ me, s, live, phone, leadership, actions, sheets }: BodyProps) {
   const { width } = useWindowDimensions();
   const room = width < NARROW ? 'phone' : !phone && width >= WIDE ? 'wide' : 'narrow';
   const today = useMemo(() => new Date(), []);
@@ -87,7 +93,20 @@ export function StructureBody({ me, s, live, phone, below }: BodyProps) {
   const [tab, setTab] = useState<TabKey>('matrix');
   const [level, setLevel] = useState<LevelChoice>(() => startLevel(s));
   const [open, setOpen] = useState<Open>(null);
+  const [inspecting, setInspecting] = useState(0);
   const close = () => setOpen(null);
+  // A class's delivery opens in the build's own sheet where it has one, and in the page's read-only one otherwise.
+  const openClass = actions?.openClass ?? setInspecting;
+  const delivery = leadership?.delivery;
+  const forms: StructureLive = delivery
+    ? {
+        ...live,
+        inspectDelivery: (stream) => {
+          setOpen(null);
+          openClass(stream);
+        },
+      }
+    : live;
   const openUnit = (unit: Unit, id: number) => setOpen({ unit, id });
   const importTemplate = () => {
     close();
@@ -128,7 +147,9 @@ export function StructureBody({ me, s, live, phone, below }: BodyProps) {
           <GradingCard s={s} level={level} />
         </View>
       </View>
-      {below}
+      {leadership ? <StructureLeadership data={leadership} actions={{ ...actions, openClass }} wide={room === 'wide'} /> : null}
+      {delivery ? <ClassSheet d={delivery} id={inspecting} onClose={() => setInspecting(0)} /> : null}
+      {sheets}
       <FormSheet visible={open === 'menu'} title="Add Academic Unit" onClose={close}>
         {UNITS.map((u) => (
           <MenuRow key={u.key} icon={u.icon} tone="blue" title={u.label} body={u.body} onPress={() => openUnit(u.key, 0)} />
@@ -136,7 +157,7 @@ export function StructureBody({ me, s, live, phone, below }: BodyProps) {
         <MenuRow icon="download" tone="green" title={TEMPLATE_ROW.label} body={TEMPLATE_ROW.body} onPress={importTemplate} />
       </FormSheet>
       <FormSheet visible={unit !== null} title={unit ? `${unit.id ? 'Edit' : 'Add'} ${named}` : ''} onClose={close}>
-        {unit && Form ? <Form key={`${unit.unit}-${unit.id}`} s={s} id={unit.id} live={live} onClose={close} /> : null}
+        {unit && Form ? <Form key={`${unit.unit}-${unit.id}`} s={s} id={unit.id} live={forms} onClose={close} /> : null}
       </FormSheet>
       <FormSheet visible={subject !== null} title={subject ? 'Subject' : 'Map Subject'} onClose={close}>
         {subject !== null ? <SubjectForm key={subject} s={s} level={level} id={subject} live={live} onClose={close} /> : null}
@@ -145,11 +166,11 @@ export function StructureBody({ me, s, live, phone, below }: BodyProps) {
   );
 }
 
-type Admin = { me: AdminMe; structure: MockData['schoolAdmin']['structure']; structureRosters: MockData['schoolAdmin']['structureRosters'] };
+type Admin = Pick<MockData['schoolAdmin'], 'structure' | 'structureRosters' | 'structureLeadership'> & { me: AdminMe };
 
 function Sample({ a, phone }: { a: Admin; phone?: boolean }) {
   const { s, live } = useSampleStructure(a.structure, a.structureRosters);
-  return <StructureBody me={a.me} s={s} live={live} phone={phone} />;
+  return <StructureBody me={a.me} s={s} live={live} phone={phone} leadership={a.structureLeadership} />;
 }
 
 export function StructureDesk({ a }: { a: Admin }) {
@@ -163,6 +184,7 @@ export function StructurePhone({ a }: { a: Admin }) {
 const st = StyleSheet.create({
   page: { gap: Space.md },
   under: { gap: Space.sm },
+  underRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.sm },
   crumbs: { ...TypeScale.bodySecondary, color: Maple.secondary },
   slash: { color: Maple.faint },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md },

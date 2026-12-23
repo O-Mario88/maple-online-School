@@ -18749,16 +18749,20 @@ paths:
         "403": { description: "Verified guardian relationship required. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/institution/intelligence/:
     get:
-      summary: "The school's learning intelligence: who needs help and where (school leaders)"
+      summary: >-
+        The school's Academic Intelligence Centre, for its leaders. Python sums one record for each learner of the
+        school in each subject they are taught there. Learners outside the school are never read. A learner without
+        sufficient evidence is counted as not yet assessed and never as zero, and a class and subject with fewer than
+        five learners has no average. While Python cannot be reached, analytics_pending is true and no figure is given.
       parameters:
         - { name: institution_id, in: query, required: false, schema: { type: string } }
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: object, required: [institution_id, independent_learners_excluded, analytics_pending, class_subject_breakdown], properties: { institution_id: { type: string }, independent_learners_excluded: { type: boolean }, analytics_pending: { type: boolean }, class_subject_breakdown: { type: array, items: {} } } } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/InstitutionIntelligence" } } }
         "400": { description: "Invalid institution_id. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { description: "Institution academic administrator access required. (forbidden); You are not authorized to view intelligence for this institution. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Institution academic administrator access required. (forbidden); Only the school's leaders read its Academic Intelligence Centre. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/earnings/:
     get:
       summary: "The teacher's earnings: balance, pools, payouts and payout methods (teachers)"
@@ -23288,6 +23292,40 @@ components:
             properties:
               name: { type: string, maxLength: 60 }
               description: { type: string, maxLength: 300 }
+    InstitutionIntelligence:
+      type: object
+      required: [institution_id, analytics_pending, enrolled_learners, class_subject_breakdown, privacy_boundary]
+      properties:
+        institution_id: { type: string }
+        analytics_pending: { type: boolean, description: True while Python cannot be reached; no figure is given then }
+        enrolled_learners: { type: integer }
+        learners_with_sufficient_evidence: { type: integer }
+        evidence_coverage_pct: { type: number }
+        average_mastery_pct: { type: number, nullable: true, description: Null when no learner has sufficient evidence }
+        average_attendance_pct: { type: number, nullable: true, description: Null when no register was taken }
+        active_interventions: { type: integer }
+        interventions_showing_improvement: { type: integer }
+        class_subject_breakdown:
+          type: array
+          items:
+            type: object
+            required: [class_name, subject_name, enrolled_count, assessed_count, evidence_coverage_pct, average_mastery_pct, cohort_suppressed, active_interventions]
+            properties:
+              class_name: { type: string }
+              subject_name: { type: string }
+              enrolled_count: { type: integer }
+              assessed_count: { type: integer }
+              evidence_coverage_pct: { type: number }
+              average_mastery_pct: { type: number, nullable: true }
+              cohort_suppressed: { type: boolean, description: The cohort is under the minimum size, so its average is withheld }
+              active_interventions: { type: integer }
+        privacy_boundary:
+          type: object
+          required: [min_cohort_size]
+          properties:
+            independent_learners_excluded: { type: integer }
+            other_institution_learners_excluded: { type: integer }
+            min_cohort_size: { type: integer }
     AcademicStructure:
       type: object
       required: [school, year, years, campuses, terms, levels, streams, subjects, scales, mastery_threshold, frameworks, teachers]

@@ -1,12 +1,16 @@
 /** Map Subject and a subject's own form: its code and department, and how each class takes it, with its weekly periods. */
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Maple, Space, TypeScale } from '@/constants/maple';
-import { Choice, Choices, FormLabel, FormMessage, FormRow, Input, PrimaryButton } from '@/features/shared/DesignForm';
+import { Choice, Choices, FormLabel, FormMessage, FormRow, Input, OutlineButton, PrimaryButton } from '@/features/shared/DesignForm';
 
 import { DEPARTMENTS, type LevelChoice, matrix, type Structure, type StructureLive, type StructureSubject } from './structure';
 import { useSend } from './StructureForms';
+
+/** Where a subject's topics, outcomes and schemes of work are. */
+const CURRICULUM_PATH = '/curriculum';
 
 type Cell = StructureSubject['cells'][number];
 type Status = Cell['status'];
@@ -28,6 +32,11 @@ const OPTIONS: readonly { key: Status; label: string }[] = [
 ];
 
 function Fields({ s, level, subject, live, onClose }: Omit<SubjectFormProps, 'id'> & { subject: StructureSubject }) {
+  const router = useRouter();
+  const openCurriculum = () => {
+    onClose();
+    router.push(CURRICULUM_PATH);
+  };
   const inView = useMemo(() => subject.cells.filter((c) => level === 'all' || c.level_id === level), [subject, level]);
   const [name, setName] = useState(subject.name === subject.curriculum_name ? '' : subject.name);
   const [code, setCode] = useState(subject.code);
@@ -80,6 +89,7 @@ function Fields({ s, level, subject, live, onClose }: Omit<SubjectFormProps, 'id
       ))}
       <FormMessage text={problem} />
       <PrimaryButton label="Save Subject" busy={busy} onPress={save} />
+      <OutlineButton label="Open the curriculum" accessibilityLabel={`Open the curriculum, where ${subject.name}’s topics and schemes of work are`} onPress={openCurriculum} />
     </>
   );
 }

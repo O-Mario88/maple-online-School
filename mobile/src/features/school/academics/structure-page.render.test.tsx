@@ -5,6 +5,7 @@ import * as schoolAdmin from '@/mock/school-admin';
 import { applySample, withTemplate } from './sample';
 import { StructureDesk } from './StructureViews';
 
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/lib/auth/auth-context', () => ({
   ...jest.requireActual('@/lib/auth/auth-context'),
   useAuth: () => ({ state: { status: 'signedOut' }, signOut: jest.fn() }),

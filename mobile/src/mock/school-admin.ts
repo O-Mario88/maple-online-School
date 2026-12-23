@@ -772,4 +772,4 @@ export { examVisits } from './exam-visits';
 export { prospectusEditor } from './prospectus-editor';
 export { recruitment } from './recruitment';
 export { lessonsPage as lessons } from './school-lessons';
-export { academicRosters as structureRosters, academicStructure as structure } from './school-academics';
+export { academicLeadership as structureLeadership, academicRosters as structureRosters, academicStructure as structure } from './school-academics';

@@ -254,6 +254,7 @@ export function StreamForm({ s, id, live, onClose }: FormProps) {
       <FormMessage text={problem} />
       <PrimaryButton label={was ? 'Save Stream' : 'Add Stream'} busy={busy} onPress={save} />
       {was ? <StreamRoster stream={was.id} live={live} /> : null}
+      {was && live.inspectDelivery ? <OutlineButton label="Inspect curriculum delivery" onPress={() => live.inspectDelivery?.(was.id)} /> : null}
     </>
   );
 }
