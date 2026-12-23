@@ -14,8 +14,6 @@ export interface PayPlan {
   short?: string;
   /** The phone design's wording, when it differs. */
   phoneBlurb?: string;
-  /** The desktop design breaks this blurb by hand. */
-  deskBlurb?: string;
   /** UGX a month; for a school, per learner. */
   monthly: number;
   blurb: string;
@@ -42,7 +40,6 @@ export const plans: Readonly<Record<'learner' | 'teacher' | 'school', readonly P
       monthly: 60000,
       blurb: 'Recorded lessons, past papers and digital library.',
       phoneBlurb: 'Recorded lessons, past papers\nand digital library.',
-      deskBlurb: 'Recorded lessons, past\npapers and digital library.',
       icon: 'layers',
       tint: Maple.blue,
       features: ['Recorded lessons (all subjects)', 'Past papers & mark schemes', 'Digital library & study resources', 'Track your learning progress', 'No ads'],
@@ -54,7 +51,6 @@ export const plans: Readonly<Record<'learner' | 'teacher' | 'school', readonly P
       monthly: 90000,
       blurb: 'Live classes, assignments and step-by-step past paper solutions.',
       phoneBlurb: 'Live classes, assignments and\nstep-by-step past paper\nsolutions (no video).',
-      deskBlurb: 'Live classes, assignments and\nstep-by-step past paper solutions.',
       icon: 'cap',
       tint: Maple.warning,
       popular: true,
@@ -68,7 +64,6 @@ export const plans: Readonly<Record<'learner' | 'teacher' | 'school', readonly P
       monthly: 150000,
       blurb: 'Everything in Pro, plus a private tutor and video explainers.',
       phoneBlurb: 'Everything in Pro, plus\na private tutor and\nvideo explainers.',
-      deskBlurb: 'Everything in Pro, plus\na private tutor and video explainers.',
       icon: 'diamond',
       tint: Maple.blue,
       features: ['Everything in Pro Study Pass', 'Your own private tutor', 'Question interpretation videos', 'Projects and study squads', 'Personalized learning plan'],
@@ -163,17 +158,6 @@ export const accepts: readonly { name: string; logo: number; width: number }[] =
   { name: 'Apple Pay', logo: photos.pricingAccepts.applePay, width: 67 },
 ];
 
-/** The learner menu on the Pricing design: a short list, with everything else under More. */
-export const deskNav: readonly { key: string; label: string; icon: IconName; href: string }[] = [
-  { key: 'home', label: 'Home', icon: 'home', href: '/' },
-  { key: 'explore', label: 'Explore', icon: 'search', href: '/learn/explore' },
-  { key: 'courses', label: 'Subjects', icon: 'book', href: '/learn/course' },
-  { key: 'videos', label: 'Video Lessons', icon: 'play', href: '/learn/lessons' },
-  { key: 'live', label: 'Live Classes', icon: 'live', href: '/learn/live' },
-  { key: 'assignments', label: 'Assignments', icon: 'clipboard', href: '/learn/assignments' },
-  { key: 'library', label: 'Library', icon: 'library', href: '/learn/library' },
-  { key: 'more', label: 'More', icon: 'grid', href: '/more' },
-];
 /** How the sample pays: the first saved method. */
 export const payWith = 'MTN Mobile Money · +256 772 123 456';
 

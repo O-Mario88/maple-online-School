@@ -117,13 +117,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
     [design, phase, lockFor, pricingSeen, portal],
   );
-  // The Pricing page draws its own frame (its design) on wide screens.
   // A page the role can't open shows its notice in the account's own frame, not the refused page's.
   const refused = forbidden && !locked;
   const noticeFrame = refused ? refusedFrame(portal) : null;
-  const pageOwnsFrame = ((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage;
+  const pageOwnsFrame = ((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars;
   const ownFrame = wide && (refused ? noticeFrame !== null : pageOwnsFrame);
-  // The unified white top bar / collapsible sidebar for learners and teachers (except full-screen rooms and Pricing).
+  // The unified white top bar / collapsible sidebar for learners and teachers (except full-screen rooms).
   const learnerChrome = wide && (portal === 'learner' || portal === 'teacher') && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.
   const sideWidth = learnerChrome && mode === 'sidebar' ? learnerSideWidth(width) : 0;

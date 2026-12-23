@@ -1,58 +1,41 @@
-import { Image } from '@/components/picture';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useWindowDimensions } from '@/lib/window-size';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { RefScale } from '@/features/public/home/RefScale';
-
-import { C, LOGO, Pill, PlanIcon, Popular, per, type Pricing, STUDENT, ugx, usePricing } from './pricing-parts';
-import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Image } from '@/components/picture';
+import { PageScroll } from '@/components/shell/PageScroll';
 import { PageTitle } from '@/components/ui';
+import { Maple, Radii } from '@/constants/maple';
+import { Palette } from '@/constants/palette';
+import { PAGE_GUTTER_PHONE } from '@/lib/layout';
 
-/** The phone reference is 863px wide; the page is laid out in its pixels (from just under its status bar) and scaled to the phone. */
-const REF_WIDTH = 863;
+import { C, Pill, PlanIcon, Popular, per, type Pricing, STUDENT, ugx, usePricing } from './pricing-parts';
 
 function Header({ p }: { p: Pricing }) {
   return (
     <View style={s.header}>
       <View style={s.blob} />
-      <Image source={STUDENT} style={s.photo} contentFit="contain" accessibilityLabel="A smiling Maple learner" />
-      <View style={s.brand}>
-        <Image decorative source={LOGO} style={s.leaf} contentFit="contain" />
-        <View>
-          <Text style={s.brandName}>Maple</Text>
-          <Text style={s.brandSub}>Global Online School</Text>
-        </View>
-      </View>
-      <View style={s.heroText}>
-        <Pill p={p} size={18} height={40} />
-        <PageTitle style={s.title}>
-          {p.copy.title}
-        </PageTitle>
+      <View style={s.headerText}>
+        <Pill p={p} size={12} height={26} />
+        <PageTitle style={s.title}>{p.copy.title}</PageTitle>
         <Text style={s.sub}>{p.copy.phone ?? p.copy.subtitle}</Text>
       </View>
-      <View style={s.brings}>
-        {p.brings.map((b, i) => (
-          <View key={b.label} style={s.bring}>
-            <View style={s.bringIcon}>
-              <Icon name={b.icon} size={30} color={C.blue} />
-            </View>
-            <Text style={s.bringText}>{b.label}</Text>
-            {i < p.brings.length - 1 ? <View style={s.bringLine} /> : null}
+      <Image source={STUDENT} style={s.photo} contentFit="contain" accessibilityLabel="A smiling Maple learner" />
+    </View>
+  );
+}
+
+function Brings({ p }: { p: Pricing }) {
+  if (p.brings.length === 0) return null;
+  return (
+    <View style={[s.card, s.brings]}>
+      {p.brings.map((b, i) => (
+        <View key={b.label} style={[s.bring, i > 0 && s.bringLine]}>
+          <View style={s.bringIcon}>
+            <Icon name={b.icon} size={16} color={C.blue} />
           </View>
-        ))}
-      </View>
-      <Pressable style={s.mode} onPress={p.browseFree} accessibilityRole="button">
-        <Icon name="people" size={40} color={C.blue} />
-        <View style={s.modeText}>
-          <Text style={s.modeTitle}>{p.modeLabel}</Text>
-          <Text style={s.modeBody}>{p.currentId && p.currentId !== 'free' ? 'Carry on with everything in your plan.' : 'Free plan: 5 lessons and 10 papers a month, 2 live classes a week.'}</Text>
+          <Text style={s.bringText}>{b.label}</Text>
         </View>
-        <Icon name="arrowRight" size={28} color={C.ink} />
-      </Pressable>
+      ))}
     </View>
   );
 }
@@ -65,20 +48,20 @@ function PlanRows({ p }: { p: Pricing }) {
         return (
           <Pressable
             key={x.id}
-            style={[s.row, x.popular && s.rowPopular]}
+            style={[s.card, s.row, x.popular && s.rowPopular]}
             onPress={() => p.setChosen(x.id)}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${x.name}, ${ugx(x.monthly)} ${per(p.school)}`}>
             {x.popular ? (
               <View style={s.popularAt}>
-                <Popular size={18.3} height={41} />
+                <Popular size={11} height={22} />
               </View>
             ) : null}
-            <PlanIcon plan={x} size={76} />
+            <PlanIcon plan={x} size={40} />
             <View style={s.rowText}>
               <Text style={s.rowName}>{x.name}</Text>
-              <Text style={s.rowBlurb}>{x.phoneBlurb ?? x.blurb}</Text>
+              <Text style={s.rowBlurb}>{(x.phoneBlurb ?? x.blurb).replace(/\n/g, ' ')}</Text>
             </View>
             <View style={s.rowLine} />
             <View style={s.rowPrice}>
@@ -93,98 +76,106 @@ function PlanRows({ p }: { p: Pricing }) {
   );
 }
 
-/** Pricing on phones: the phone reference, scaled to the screen. */
+/**
+ * Plans on a phone, under the app's own top bar: the heading, what payment keeps, the plans to choose from and the
+ * button that pays. Written at the Accounting page's phone sizes on its ground, in its cards.
+ */
 export function PricingPhone() {
   const p = usePricing();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const plan = p.phonePlans.find((x) => x.id === p.chosen);
   return (
-    <ScrollView style={s.root} contentContainerStyle={{ paddingTop: insets.top }}>
-      <RefScale width={width} refWidth={REF_WIDTH}>
-        <View style={s.canvas}>
-          <Header p={p} />
-              <Text style={s.planHead}>Choose Your Plan</Text>
-          <Text style={s.planSub}>Get back to full learning and reach your goals faster.</Text>
-          <PlanRows p={p} />
-          {plan && plan.id === p.currentId ? (
-            <View style={[s.pay, s.payCurrent]} accessibilityLabel={`${plan.name} is your current plan`}>
-              <Icon name="check" size={32} color={C.green} />
-              <Text style={[s.payText, s.payCurrentText]}>Your current plan</Text>
-            </View>
-          ) : (
-            <Pressable style={s.pay} onPress={() => (plan?.monthly ? p.pay(plan.id) : p.browseFree())} accessibilityRole="button">
-              <LinearGradient colors={[Maple.blue, Maple.blueHover]} style={StyleSheet.absoluteFill} />
-              <Icon name={plan?.monthly ? 'lock' : 'gift'} size={32} color={C.white} />
-              <Text style={s.payText}>{!plan?.monthly ? 'Continue free' : p.currentId ? `Switch to ${plan.short ?? plan.name}` : 'Pay to Continue'}</Text>
-              <Icon name="arrowRight" size={32} color={C.white} />
-            </Pressable>
-          )}
-          <View style={s.promises}>
-            {p.promisesPhone.map((m, i) => (
-              <View key={m.title} style={[s.promise, i > 0 && s.promiseLine]}>
-                <Icon name={m.icon} size={27} color={C.blue} />
-                <Text style={s.promiseText}>{m.title}</Text>
-              </View>
-            ))}
+    <PageScroll style={s.root} contentContainerStyle={s.box}>
+      <View style={s.page}>
+        <Header p={p} />
+        <Brings p={p} />
+        <Pressable style={[s.card, s.mode]} onPress={p.browseFree} accessibilityRole="button">
+          <Icon name="people" size={24} color={C.blue} />
+          <View style={s.flex}>
+            <Text style={s.cardTitle}>{p.modeLabel}</Text>
+            <Text style={s.cardBody}>{p.currentId && p.currentId !== 'free' ? 'Carry on with everything in your plan.' : p.learner ? 'Free plan: 5 lessons and 10 papers a month, 2 live classes a week.' : p.modeBody}</Text>
           </View>
+          <Icon name="arrowRight" size={20} color={C.muted} />
+        </Pressable>
+        <View>
+          <Text style={s.planHead}>Choose Your Plan</Text>
+          <Text style={s.planSub}>Get back to full learning and reach your goals faster.</Text>
         </View>
-      </RefScale>
-    </ScrollView>
+        <PlanRows p={p} />
+        {plan && plan.id === p.currentId ? (
+          <View style={[s.pay, s.payCurrent]} accessibilityLabel={`${plan.name} is your current plan`}>
+            <Icon name="check" size={20} color={C.green} />
+            <Text style={[s.payText, s.payCurrentText]}>Your current plan</Text>
+          </View>
+        ) : (
+          <Pressable style={s.pay} onPress={() => (plan?.monthly ? p.pay(plan.id) : p.browseFree())} accessibilityRole="button">
+            <Icon name={plan?.monthly ? 'lock' : 'gift'} size={20} color={C.white} />
+            <Text style={s.payText}>{!plan?.monthly ? 'Continue free' : p.currentId ? `Switch to ${plan.short ?? plan.name}` : 'Pay to Continue'}</Text>
+            <Icon name="arrowRight" size={20} color={C.white} />
+          </Pressable>
+        )}
+        <View style={s.promises}>
+          {p.promisesPhone.map((m, i) => (
+            <View key={m.title} style={[s.promise, i > 0 && s.promiseLine]}>
+              <Icon name={m.icon} size={15} color={C.blue} />
+              <Text style={s.promiseText}>{m.title}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </PageScroll>
   );
 }
 
 const s = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
   root: { flex: 1, backgroundColor: C.canvas },
-  canvas: { width: REF_WIDTH, paddingBottom: 56, backgroundColor: C.canvas },
+  box: { paddingHorizontal: PAGE_GUTTER_PHONE, paddingTop: 14, paddingBottom: 28 },
+  /** A tablet held upright keeps the phone's column rather than stretching each row across it. */
+  page: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: 12 },
 
-  header: { height: 622 },
-  blob: { position: 'absolute', left: 512, top: 92, width: 330, height: 330, borderTopLeftRadius: 150, borderTopRightRadius: 90, borderBottomLeftRadius: 40, backgroundColor: Maple.blueSelected },
-  photo: { position: 'absolute', left: 526, top: 81, width: 339, height: 393 },
-  brand: { position: 'absolute', left: 57, top: 19, flexDirection: 'row', alignItems: 'center', gap: 13 },
-  leaf: { width: 51, height: 52 },
-  brandName: { fontSize: 32.6, lineHeight: 36, fontWeight: '700', color: C.navy },
-  brandSub: { fontSize: 15.5, lineHeight: 19, fontWeight: '600', color: C.navy },
-  heroText: { position: 'absolute', left: 58, top: 118, width: 450 },
-  title: { marginTop: 7, fontSize: 52, lineHeight: 57, fontWeight: '800', letterSpacing: -0.8, color: C.navy },
-  sub: { marginTop: 19, width: 445, fontSize: 20, lineHeight: 30, color: C.body },
+  card: { padding: 14, borderRadius: Radii.card, borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
+  cardTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.ink },
+  cardBody: { marginTop: 1, fontSize: 12.5, lineHeight: 18, color: C.muted },
 
-  brings: { position: 'absolute', left: 45, top: 408, width: 775, height: 92, flexDirection: 'row', borderRadius: 20, backgroundColor: C.white, shadowColor: Maple.blueHover, shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
-  bring: { width: 261, flexDirection: 'row', alignItems: 'center', gap: 20, paddingLeft: 40 },
-  bringLine: { position: 'absolute', right: 6, top: 20, bottom: 20, width: 1.5, backgroundColor: Maple.blueSelected },
-  bringIcon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: Maple.blueSoft },
-  bringText: { width: 110, fontSize: 20, lineHeight: 28, color: C.ink },
+  header: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  headerText: { flex: 1, minWidth: 0, paddingBottom: 8 },
+  blob: { position: 'absolute', right: 0, bottom: 0, width: 132, height: 132, borderTopLeftRadius: 64, borderTopRightRadius: 40, borderBottomLeftRadius: 18, backgroundColor: C.soft },
+  photo: { width: 132, height: 153 },
+  title: { marginTop: 10, color: C.ink },
+  sub: { marginTop: 6, fontSize: 14, lineHeight: 21, color: C.muted },
 
-  mode: { position: 'absolute', left: 45, top: 522, width: 775, height: 100, flexDirection: 'row', alignItems: 'center', paddingLeft: 37, paddingRight: 32, borderRadius: 22, borderWidth: 1.5, borderColor: Maple.blueSelected, backgroundColor: Maple.blueSoft },
-  modeText: { flex: 1, marginLeft: 29 },
-  modeTitle: { fontSize: 25, lineHeight: 31, fontWeight: '700', color: C.navy },
-  modeBody: { marginTop: 4, fontSize: 20, lineHeight: 26, color: C.body },
+  brings: { flexDirection: 'row', paddingHorizontal: 6 },
+  bring: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  bringLine: { borderLeftWidth: 1, borderLeftColor: C.line },
+  bringIcon: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.control, backgroundColor: C.soft },
+  bringText: { flex: 1, fontSize: 12, lineHeight: 16, color: C.ink },
 
+  mode: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 
-  planHead: { marginTop: 38, marginLeft: 50, fontSize: 38.5, lineHeight: 46, fontWeight: '700', color: C.navy },
-  planSub: { marginTop: 7, marginLeft: 50, fontSize: 23.2, lineHeight: 30, color: C.body },
+  planHead: { marginTop: 6, fontSize: 18, lineHeight: 24, fontWeight: '700', color: C.ink },
+  planSub: { marginTop: 2, fontSize: 13, lineHeight: 19, color: C.muted },
 
-  row: { marginTop: 25, marginLeft: 40, width: 782, flexDirection: 'row', alignItems: 'center', paddingLeft: 28, paddingVertical: 22, borderRadius: 22, borderWidth: 1.5, borderColor: Maple.blueSelected, backgroundColor: C.white, shadowColor: Maple.blueHover, shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
-  rowPopular: { marginTop: 30, paddingTop: 34, paddingBottom: 26, borderWidth: 2, borderColor: C.goldLine, backgroundColor: Maple.warningSoft },
-  popularAt: { position: 'absolute', top: -14, right: 49 },
-  rowText: { marginLeft: 31, width: 320 },
-  rowName: { fontSize: 27.4, lineHeight: 34, fontWeight: '700', color: C.navy },
-  rowBlurb: { marginTop: 6, fontSize: 20, lineHeight: 29.5, color: C.body },
-  rowLine: { marginLeft: 15, width: 1.5, height: 75, backgroundColor: Maple.blueSelected },
-  rowPrice: { flex: 1, marginLeft: 38 },
-  rowAmount: { fontSize: 28.5, lineHeight: 34, fontWeight: '700', color: C.navy },
-  rowPer: { marginTop: 9, fontSize: 22, lineHeight: 28, color: C.body },
-  radio: { width: 36, height: 36, marginRight: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 18, borderWidth: 2.5, borderColor: Maple.faint },
-  radioOn: { borderWidth: 3.5, borderColor: C.blue },
-  radioDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: C.blue },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowPopular: { marginTop: 6, paddingTop: 18, borderColor: C.goldLine, backgroundColor: C.goldSoft },
+  popularAt: { position: 'absolute', top: -11, right: 22 },
+  rowText: { flex: 1, minWidth: 0 },
+  rowName: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.ink },
+  rowBlurb: { marginTop: 2, fontSize: 12, lineHeight: 17, color: C.muted },
+  rowLine: { width: 1, alignSelf: 'stretch', backgroundColor: C.line },
+  rowPrice: { width: 92 },
+  rowAmount: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.ink },
+  rowPer: { marginTop: 2, fontSize: 12, lineHeight: 16, color: C.muted },
+  radio: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 11, borderWidth: 1.5, borderColor: Maple.faint },
+  radioOn: { borderWidth: 2, borderColor: C.blue },
+  radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.blue },
 
-  pay: { marginTop: 48, marginLeft: 40, width: 783, height: 84, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 26, overflow: 'hidden', borderRadius: 17, backgroundColor: Maple.blue },
-  payText: { fontSize: 29.5, fontWeight: '700', color: C.white },
-  payCurrent: { borderWidth: 2, borderColor: Palette.green300e, backgroundColor: Maple.successSoft },
+  pay: { marginTop: 6, height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: Radii.controlLarge, backgroundColor: C.blue },
+  payText: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: C.white },
+  payCurrent: { borderWidth: 1.5, borderColor: Palette.green300e, backgroundColor: Maple.successSoft },
   payCurrentText: { color: C.green },
 
-  promises: { marginTop: 36, marginLeft: 20, width: 823, height: 40, flexDirection: 'row', alignItems: 'center' },
-  promise: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11 },
-  promiseLine: { borderLeftWidth: 1.5, borderLeftColor: Maple.border },
-  promiseText: { fontSize: 19.5, color: C.ink },
+  promises: { marginTop: 4, flexDirection: 'row', alignItems: 'center' },
+  promise: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  promiseLine: { borderLeftWidth: 1, borderLeftColor: C.line },
+  promiseText: { fontSize: 12, lineHeight: 16, color: C.ink },
 });

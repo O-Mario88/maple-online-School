@@ -64,12 +64,16 @@ describe('layoutFrame', () => {
     expect(layoutFrame('teacher', '/learn/library')).toBeNull();
   });
 
-  it('leaves full-screen rooms, the reader and Pricing alone', () => {
+  it('leaves full-screen rooms and the reader alone', () => {
     expect(layoutFrame('teacher', '/teach/host')).toBeNull();
     expect(layoutFrame('teacher', '/teach/live-host/42')).toBeNull();
     expect(layoutFrame('parent', '/learn/live-room')).toBeNull();
     expect(layoutFrame('parent', '/learn/library/7')).toBeNull();
-    expect(layoutFrame('school', '/plans')).toBeNull();
+  });
+
+  it("draws the Plans page inside the role's own frame, as any other page", () => {
+    expect(layoutFrame('school', '/plans')).toBe('school');
+    expect(layoutFrame('parent', '/plans')).toBe('parent');
   });
 
   it('draws nothing for the learner and the teacher, whose one header and menu come from the shell on every page', () => {
