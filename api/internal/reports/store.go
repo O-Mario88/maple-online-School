@@ -171,6 +171,10 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 		if err != nil {
 			return fmt.Errorf("load roster: %w", err)
 		}
+		grade, err := grader(ctx, tx, c.ID)
+		if err != nil {
+			return err
+		}
 		enrolled := make(map[int64]bool, len(roster))
 		for _, id := range roster {
 			enrolled[id] = true
@@ -186,7 +190,7 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 			if published {
 				return ErrReportPublished
 			}
-			result := Band(e.Formative + e.Summative)
+			result := grade(e.Formative + e.Summative)
 			params := dbgen.UpsertSubjectGradeParams{
 				StudentID: e.Student, AssignedClassID: c.ID, TermID: term,
 				FormativeScore: numeric(e.Formative), SummativeScore: numeric(e.Summative), TotalScore: numeric(result.Total),
@@ -211,6 +215,10 @@ func (s *PostgresStore) Generate(ctx context.Context, c ClassInfo, term int64) (
 		if err != nil {
 			return fmt.Errorf("load roster: %w", err)
 		}
+		grade, err := grader(ctx, tx, c.ID)
+		if err != nil {
+			return err
+		}
 		for _, student := range roster {
 			avg, err := q.StudentTermAverage(ctx, dbgen.StudentTermAverageParams{StudentID: student, TermID: term, InstitutionID: c.Institution})
 			if err != nil {
@@ -218,7 +226,7 @@ func (s *PostgresStore) Generate(ctx context.Context, c ClassInfo, term int64) (
 			}
 			params := dbgen.UpsertDraftReportParams{InstitutionID: c.Institution, StudentID: student, TermID: term}
 			if avg.Subjects > 0 {
-				result := Band(avg.Average)
+				result := grade(avg.Average)
 				params.OverallScore, params.OverallGradeLetter = numeric(result.Total), text(&result.Grade)
 			}
 			n, err := q.UpsertDraftReport(ctx, params)

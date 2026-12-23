@@ -210,3 +210,54 @@ func TestTermReportCarriesTheCoCurricularRecord(t *testing.T) {
 		}
 	}
 }
+
+func TestMarksEnteredByATeacherAreGradedOnTheSchoolsOwnScale(t *testing.T) {
+	w, s := newWorld(t)
+	ctx := t.Context()
+	level := w.ClassLevelNamed("S3")
+	if _, err := w.Pool.Exec(ctx, `UPDATE classes_class SET class_level_id = $2 WHERE id = $1`, s.class, level); err != nil {
+		t.Fatal(err)
+	}
+	var scale int64
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO school_grading_scales (institution_id, education_level_id, name, kind, pass_mark, is_active)
+		SELECT $1, cl.level_id, 'Our O-Level Scale', 'letters', 50, true FROM curriculum_classlevel cl WHERE cl.id = $2 RETURNING id`,
+		s.school, level).Scan(&scale); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO school_grading_bands (scale_id, position, label, min_score, max_score, descriptor) VALUES
+		($1, 1, 'A+', 91, 100, 'Exceptional'), ($1, 2, 'A', 80, 90, 'Exceeding'), ($1, 3, 'B', 65, 79, 'Satisfactory'),
+		($1, 4, 'C', 50, 64, 'Elementary'), ($1, 5, 'D', 0, 49, 'Developing')`, scale); err != nil {
+		t.Fatal(err)
+	}
+
+	// 17 + 51 is 68: a C on Uganda's NCDC scale, a B on this school's. 20 + 72 is 92: A* on NCDC, A+ here.
+	if code, body := enterMarks(w, s.teacher, s,
+		map[string]any{"student": s.student, "formative_score": "17", "summative_score": "51"},
+		map[string]any{"student": s.classmate, "formative_score": "20", "summative_score": "72"},
+	); code != http.StatusOK {
+		t.Fatalf("enter marks: %d %v", code, body)
+	}
+	grade := func(student int64) (letter, descriptor string) {
+		if err := w.Pool.QueryRow(ctx, `SELECT grade_letter, descriptor FROM grading_subjectgrade WHERE student_id = $1 AND assigned_class_id = $2`,
+			student, s.class).Scan(&letter, &descriptor); err != nil {
+			t.Fatal(err)
+		}
+		return letter, descriptor
+	}
+	if letter, descriptor := grade(s.student); letter != "B" || descriptor != "Satisfactory" {
+		t.Fatalf("68 on the school's scale: %s %s", letter, descriptor)
+	}
+	if letter, _ := grade(s.classmate); letter != "A+" {
+		t.Fatalf("92 on the school's scale: %s", letter)
+	}
+
+	if code, gen := w.Call(s.teacher, http.MethodPost, generateURL, map[string]any{"class": s.class, "term": s.term}); code != http.StatusOK {
+		t.Fatalf("generate: %d %v", code, gen)
+	}
+	_, drafts := w.Call(s.head, http.MethodGet, reportsURL, nil)
+	for _, r := range drafts["results"].([]any) {
+		if row := r.(map[string]any); row["student"] == float64(s.student) && row["overall_grade_letter"] != "B" {
+			t.Fatalf("the draft card's overall grade is the school's too: %v", row)
+		}
+	}
+}

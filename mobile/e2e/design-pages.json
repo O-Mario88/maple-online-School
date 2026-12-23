@@ -31,6 +31,11 @@
   "role": "NONE"
  },
  {
+  "route": "/admin/academics",
+  "url": "/admin/academics",
+  "role": "INSTITUTION"
+ },
+ {
   "route": "/admin/admissions",
   "url": "/admin/admissions",
   "role": "INSTITUTION"

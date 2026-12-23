@@ -32,6 +32,8 @@ export interface HostStudentTile {
   name: string;
   photo: Picture;
   muted?: boolean;
+  /** The learner's parent or guardian asked for their video to stay off in live classes. */
+  videoOff?: boolean;
 }
 
 export interface HostQuizOption {

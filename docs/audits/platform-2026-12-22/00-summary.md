@@ -133,8 +133,6 @@ Accessibility fails in three places (D-39 to D-41, P2):
 - the School Connect menu items for 5 finished pages
 - the school Lessons page's look
 - whether Meet and Zoom recordings get uploads
-- the consent page and QR sign-in under D-13 (questions sent 23 Dec: the guardian's name box, the age line, which
-  switches work, and a real QR code with a phone Scan)
 
 **Not run:**
 
@@ -184,13 +182,13 @@ Edwin then asked for every other defect to be fixed in order. Each fix had a fai
 was checked on the scratch copies only. Four items waited for his choice. He answered on 22 December: two different
 people approve a school's report cards (D-23), the exam centre opens a document before accepting (D-33), the approved
 design serves each double-drawn route and the other page is retired (D-13), and each menu item gets its own address
-(D-08). Two of D-13's seven routes, the consent page and QR sign-in, wait on his answers to four questions sent on
-23 December.
+(D-08). For D-13's last two routes, the consent page and QR sign-in, he answered four questions on 23 December: drop
+the guardian's name box, state no age, keep all three switches, and show a real QR code with a Scan in the phone app.
 
 | Defect | Status | Commit | Note |
 |---|---|---|---|
 | D-08 | Fixed | `60d7ab8e` | Career Compass's Home opens `?tab=home`; on the independent learner's parent home, Live Classes and Live Tutoring open the live hub's Bootcamps and Tutors tabs and My Teachers the Teachers tab of Messages. A test holds every menu to one address per item. |
-| D-13 | Five of seven | `c93e07ef`, `14da90d6` | `/checkout`, `/report-concern`, `/verify`, `/event` and `/learn/apply` draw the approved design in both builds, on the API's data, and the hand-drawn live versions are gone. Certificates now carry Maple's Ed25519 signature (migration 00360), and `/event` shows the next live event from its live class page (the design now draws the sample live class, so both builds show the same event). Measured on the scratch copy at 1440, 1024 and 360: every one within 0.3% (before: `/event` 54.2%, `/verify` 29.8%). `/consent` and `/qr-sign-in` wait on Edwin. |
+| D-13 | Yes | `c93e07ef`, `14da90d6`, `f15c95f6`, `c4027e6d` | `/checkout`, `/report-concern`, `/verify`, `/event` and `/learn/apply` draw the approved design in both builds, on the API's data, and the hand-drawn live versions are gone. Certificates now carry Maple's Ed25519 signature (migration 00360), and `/event` shows the next live event from its live class page (the design now draws the sample live class, so both builds show the same event). Measured on the scratch copy at 1440, 1024 and 360: every one within 0.3% (before: `/event` 54.2%, `/verify` 29.8%). `/consent` and `/qr-sign-in` followed on Edwin's answers of 23 December. The consent page asks no name and states no age; its three switches are kept against the address the link went to (migration 00363) and are enforced: messaging off refuses the learner's messages to teachers, leaderboards off leaves them off the class list, and the video choice shows as a badge on the teacher's live class tile. A parent's approved link or claim opens a waiting learner's account. QR sign-in shows a real QR code of the one-time code in the design's box, and the phone app's "Sign in on a computer" card has a Scan that fills the code in and still waits for a tap to confirm; the code never travels in a link. Checked end to end on the scratch copy (a signed-in phone scanned the code through a test camera and the computer signed in; "Not now" stored a no, agreeing stored the three choices). Measured: `/consent` 0% at desktop and phone, `/qr-sign-in` 0.2% and 2.1% (the code itself). |
 | D-23 | Fixed | `92020f77` | On a school's report cards, the head teacher's approval from whoever confirmed the class teacher's step answers 409 `same_approver`; a second person's answers 200. Independent learners are not affected. |
 | D-33 | Fixed | `f9a6a13d` | The first time a centre opens each document is recorded (migration 00359); accepting with none opened answers 409. |
 | D-03 | Fixed | `239707a7` | The seed gives the samples' people the same join days at any hour. |

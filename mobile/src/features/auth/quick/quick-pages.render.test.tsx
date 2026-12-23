@@ -1,10 +1,11 @@
 /**
  * A real build of quick sign-in, on the API:
- * - /qr-sign-in: a shared computer shows a code from the API, to type on a signed-in phone (no stand-in QR pattern);
- * - More: a signed-in phone types that code to sign the computer in;
+ * - /qr-sign-in: a shared computer shows the approved design on a code from the API: a QR code a phone can scan,
+ *   the code itself and how long it lasts (Edwin, 23 Dec 2026: a real code in the design's box);
+ * - More: a signed-in phone scans that code, or types it, and confirms to sign the computer in;
  * - /qr-login: a learner types the code printed on their school badge and its 4-digit PIN (no camera, no class code).
  */
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MoreScreen from '@/app/(app)/more';
@@ -18,12 +19,20 @@ const mockRenew = jest.fn();
 const mockApprove = jest.fn();
 const mockBadge = jest.fn();
 const mockReplace = jest.fn();
+let mockScanned: ((read: { data: string }) => void) | undefined;
 
 jest.mock('./quick-api', () => ({
   ...jest.requireActual('./quick-api'),
   useQrSignIn: () => ({ state: mockQr, renew: mockRenew }),
   useApproveCode: () => ({ submit: mockApprove, busy: false, error: null }),
   useBadgeSignIn: () => ({ submit: mockBadge, busy: false, error: null }),
+}));
+jest.mock('expo-camera', () => ({
+  useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()],
+  CameraView: (props: { onBarcodeScanned?: (read: { data: string }) => void }) => {
+    mockScanned = props.onBarcodeScanned;
+    return null;
+  },
 }));
 jest.mock('@/lib/mock', () => ({ ...jest.requireActual('@/lib/mock'), mockData: () => null, DESIGN_DATA: false }));
 jest.mock('@/lib/portal-context', () => ({ usePortal: () => ({ portal: 'learner' }) }));
@@ -42,16 +51,18 @@ beforeEach(() => {
   mockApprove.mockReset().mockResolvedValue({ status: 'done', value: undefined });
   mockBadge.mockReset().mockResolvedValue({ status: 'done', value: undefined });
   mockReplace.mockReset();
+  mockScanned = undefined;
 });
 
 describe('a shared computer signs in with a phone', () => {
-  it('shows the code from the API and how to approve it, with no stand-in QR pattern', async () => {
-    mockQr = { status: 'showing', code: 'MPL-4K7Q', expiresAt: Date.now() + 90_000 };
+  it('shows the approved design on the API’s code: a QR code to scan, the code and how long it lasts', async () => {
+    mockQr = { status: 'showing', code: 'MPL-4K7Q', device: 'Chrome on a Mac', expiresAt: Date.now() + 90_000 };
     await draw(<QrSignInScreen />);
+    expect(screen.getByText('Chrome on a Mac')).toBeTruthy();
     expect(screen.getByText('MPL-4K7Q')).toBeTruthy();
-    expect(screen.getByText(/go to More, choose “Sign in on a computer”/)).toBeTruthy();
-    expect(screen.queryByText(/Classroom laptop/)).toBeNull();
-    expect(screen.queryByText(/tap Scan/)).toBeNull();
+    expect(screen.getByLabelText('Sign-in code MPL-4K7Q')).toBeTruthy();
+    expect(screen.getByText(/Open Maple on your phone, tap Scan, and point it here\. The code changes in \d+ seconds\./)).toBeTruthy();
+    expect(screen.getByText('Signing in on a phone?')).toBeTruthy();
   });
 
   it('offers a new code once one runs out', async () => {
@@ -73,6 +84,24 @@ describe('a shared computer signs in with a phone', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Sign the computer in' }));
     expect(mockApprove).toHaveBeenCalledWith('MPL-4K7Q');
     expect(await screen.findByText(/The computer is signing in as you/)).toBeTruthy();
+  });
+
+  it('fills in the code a phone scanned, and signs the computer in only once they confirm', async () => {
+    await draw(<MoreScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Scan' }));
+    await act(async () => mockScanned?.({ data: 'MPL-4K7Q' }));
+    expect(screen.getByLabelText('Code on the computer').props.value).toBe('MPL-4K7Q');
+    expect(mockApprove).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign the computer in' }));
+    expect(mockApprove).toHaveBeenCalledWith('MPL-4K7Q');
+  });
+
+  it('says when a scanned QR code is not a Maple sign-in code', async () => {
+    await draw(<MoreScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Scan' }));
+    await act(async () => mockScanned?.({ data: 'https://example.org/win-a-prize' }));
+    expect(screen.getByText(/isn’t a Maple sign-in code/)).toBeTruthy();
+    expect(screen.getByLabelText('Code on the computer').props.value).toBe('');
   });
 
   it('says when a typed code is not one, without sending it', async () => {

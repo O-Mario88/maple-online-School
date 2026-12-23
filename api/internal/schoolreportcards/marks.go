@@ -83,7 +83,7 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
 	if !role.marks(in.Subject) {
 		return errNotYours
 	}
-	primary, err := isPrimary(ctx, tx, in.Class)
+	graded, err := scaleFor(ctx, tx, in.Class)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
 		if published {
 			return errPublished
 		}
-		g := gradeOf(*m.Mark, primary)
+		g := graded.grade(*m.Mark)
 		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id,
 			  formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
 			VALUES ($1, $2, $3, $4, 0, $5, $5, $6, $7, nullif($8, ''), $9, now())
@@ -166,7 +166,8 @@ func (h *Handler) importMarks(w http.ResponseWriter, r *http.Request) {
 		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
 			return err
 		}
-		roster, err := learners(r.Context(), tx, in.Class, in.Term, in.Subject, false)
+		// Only the roster's names and admission numbers are read here; the marks are graded when they are saved.
+		roster, err := learners(r.Context(), tx, in.Class, in.Term, in.Subject, mapleScale(false))
 		if err != nil {
 			return err
 		}

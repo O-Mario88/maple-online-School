@@ -33,6 +33,13 @@ func TestHostConsole(t *testing.T) {
 		w.w.Pool.Exec(context.Background(), `DELETE FROM resources_contentitem WHERE lesson_id = $1`, w.lesson)
 	})
 
+	// A parent or guardian chose "video off by default" for Amina on /consent, and video on for Grace (Edwin, 23 Dec
+	// 2026). Classes run on Teams, so Maple tells the teacher rather than switching a camera.
+	if _, err := w.w.Pool.Exec(t.Context(), `INSERT INTO guardian_permissions (learner_id, video_off, message_teachers, leaderboards)
+		VALUES ($1, true, true, false), ($2, false, true, false)`, w.classmate, w.student); err != nil {
+		t.Fatalf("guardian permissions: %v", err)
+	}
+
 	for _, who := range []int64{w.student, w.colleague, w.outsider, w.parent} {
 		if code, _ := w.w.Call(who, http.MethodGet, url, nil); code != http.StatusForbidden && code != http.StatusNotFound {
 			t.Errorf("user %d opened the host console: %d", who, code)
@@ -52,6 +59,9 @@ func TestHostConsole(t *testing.T) {
 	first := learners[0].(map[string]any)
 	if first["name"] != "Amina Kato" || first["joined"] != false || learners[1].(map[string]any)["joined"] != true {
 		t.Errorf("learners = %v", learners)
+	}
+	if first["video_off"] != true || learners[1].(map[string]any)["video_off"] != false {
+		t.Errorf("the teacher sees whose family asked for video off: %v", learners)
 	}
 	materials := body["materials"].([]any)
 	if len(materials) != 1 || materials[0].(map[string]any)["title"] != "Lesson Slides.pdf" || materials[0].(map[string]any)["kind"] != "pdf" {

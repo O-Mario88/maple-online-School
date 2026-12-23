@@ -1,8 +1,7 @@
-/** A school's subject matrix from the API (GET/PUT /api/v1/curriculum/schools/{school}/offerings/), phase 6a. */
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+/** A school's subject matrix from the API (GET /api/v1/curriculum/schools/{school}/offerings/), phase 6a. */
+import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
-import { useSubmit } from '@/lib/api/use-submit';
 
 import type { SchoolOfferings } from './offerings';
 
@@ -18,20 +17,4 @@ export function useSchoolOfferings(school: number) {
       return data;
     },
   });
-}
-
-/** Saves the electives the school offers in one class, then shows the matrix the server returns. */
-export function useSaveOffering(school: number) {
-  const client = useQueryClient();
-  return useSubmit(
-    async ({ cls, subjectIds }: { cls: number; subjectIds: readonly number[] }): Promise<SchoolOfferings> => {
-      const { data, error } = await api.PUT('/api/v1/curriculum/schools/{school}/offerings/{class}/', {
-        params: { path: { school, class: cls } },
-        body: { subject_ids: [...subjectIds] },
-      });
-      if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'Could not save the subjects. Please try again.');
-      return data;
-    },
-    (data) => client.setQueryData(key(school), data),
-  );
 }

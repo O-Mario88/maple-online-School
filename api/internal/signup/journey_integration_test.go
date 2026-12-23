@@ -67,7 +67,7 @@ func TestAnUnder18LearnersVisitWaitsForTheGuardian(t *testing.T) {
 		t.Errorf("the visit waits for the guardian: %q %v", step, completed)
 	}
 	token := e.ask(t, int64(made["id"].(float64)), e.email(t, "guardian"))
-	if code, res := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": true, "guardian_name": "Grace Nakato"}); code != http.StatusOK {
+	if code, res := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": true}); code != http.StatusOK {
 		t.Fatalf("agree: %d %v", code, res)
 	}
 	if step, _, completed := e.journey(t, visit); step != "" || !completed {

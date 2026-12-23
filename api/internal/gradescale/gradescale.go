@@ -1,0 +1,85 @@
+// Package gradescale grades a mark out of 100 on a grading scale, and finds the scale a class's school has in use
+// for the class's level. A scale's pass mark is the ordinary pass mark; it is never Maple's mastery threshold.
+package gradescale
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Grade is a band's name and what it means.
+type Grade struct{ Letter, Descriptor string }
+
+// Band is the grade of every mark at or above Min, until a higher band begins.
+type Band struct {
+	Min   float64
+	Grade Grade
+}
+
+// Scale is a pass mark and its bands, highest first.
+type Scale struct {
+	PassMark float64
+	Bands    []Band
+}
+
+// Round is a mark to one decimal, as marks are graded.
+func Round(mark float64) float64 { return math.Round(mark*10) / 10 }
+
+// Of grades a mark: the highest band it reaches, or the lowest band when it reaches none.
+func (s Scale) Of(mark float64) Grade {
+	if len(s.Bands) == 0 {
+		return Grade{}
+	}
+	rounded := Round(mark)
+	for _, b := range s.Bands {
+		if rounded >= b.Min {
+			return b.Grade
+		}
+	}
+	return s.Bands[len(s.Bands)-1].Grade
+}
+
+// Querier is a pool or a transaction.
+type Querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// ForClass is the scale the class's school has in use for the class's level. It answers false when the class has no
+// school or level, or the school has no scale in use for that level; the caller then grades on its usual scale.
+func ForClass(ctx context.Context, db Querier, class int64) (Scale, bool, error) {
+	var (
+		id   int64
+		pass int
+	)
+	err := db.QueryRow(ctx, `SELECT s.id, s.pass_mark FROM classes_class c
+		JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+		JOIN school_grading_scales s ON s.institution_id = c.institution_id AND s.education_level_id = cl.level_id AND s.is_active
+		WHERE c.id = $1`, class).Scan(&id, &pass)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Scale{}, false, nil
+	}
+	if err != nil {
+		return Scale{}, false, fmt.Errorf("the school's grading scale: %w", err)
+	}
+	rows, err := db.Query(ctx, `SELECT min_score, label, descriptor FROM school_grading_bands WHERE scale_id = $1 ORDER BY min_score DESC`, id)
+	if err != nil {
+		return Scale{}, false, fmt.Errorf("the scale's bands: %w", err)
+	}
+	bands, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Band, error) {
+		var b Band
+		err := row.Scan(&b.Min, &b.Grade.Letter, &b.Grade.Descriptor)
+		return b, err
+	})
+	if err != nil {
+		return Scale{}, false, fmt.Errorf("the scale's bands: %w", err)
+	}
+	if len(bands) == 0 {
+		return Scale{}, false, nil // a scale without bands grades nothing
+	}
+	return Scale{PassMark: float64(pass), Bands: bands}, true, nil
+}

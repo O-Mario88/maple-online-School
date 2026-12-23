@@ -784,6 +784,13 @@ func run() error {
 	}
 	fmt.Printf("Stored User Management's people, %d made-up accounts, %d sign-up visits, its flags and free months, and Engagement's %d days of use.\n",
 		growth.accounts, growth.visits, growth.days)
+	// After every class, learner and teacher the other pages store: the school's streams take them.
+	structure, err := s.seedAcademicStructure()
+	if err != nil {
+		return fmt.Errorf("academic structure: %w", err)
+	}
+	fmt.Printf("Stored Kampala Hill School's Academic Structure (%d campuses, %d academic years, %d grade streams, %d subjects with their periods, %d grading scales and %d competency frameworks).\n",
+		structure.campuses, structure.years, structure.streams, structure.subjects, structure.scales, structure.frameworks)
 	// Last, once every page's people and catalogue items are stored: what the site shows from before the records.
 	siteFigs, err := siteFiguresFromExport(exported.Pages["publicPages"])
 	if err != nil {

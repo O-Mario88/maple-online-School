@@ -79,11 +79,6 @@ export function deliverySubjectRows(d: SchoolDelivery): string[][] {
   ]);
 }
 
-/** The class a row's menu names, by its name as the table shows it. */
-export function deliveryClassNamed(d: SchoolDelivery | undefined, name: string): number | undefined {
-  return d?.classes.find((c) => c.class.name === name)?.class.id;
-}
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const handInLine = (c: Count) => (c.of > 0 ? `${c.done} of ${c.of} hand-ins` : 'None set');

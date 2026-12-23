@@ -1,7 +1,6 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
-import { useSubmit } from '@/lib/api/use-submit';
 
 import type { Term } from './types';
 
@@ -18,24 +17,4 @@ export function useTerms() {
       return data.results;
     },
   });
-}
-
-export interface NewTerm {
-  institution: number;
-  name: string;
-  start_date: string;
-  end_date: string;
-  is_active: boolean;
-}
-
-export function useAddTerm() {
-  const client = useQueryClient();
-  return useSubmit(
-    async (body: NewTerm, key): Promise<Term> => {
-      const { data, error } = await api.POST('/api/v1/scheduling/terms/', { params: { header: { 'Idempotency-Key': key } }, body });
-      if (error || !data) fail(error as { detail?: string } | undefined, 'Could not add the term.');
-      return data;
-    },
-    () => client.invalidateQueries({ queryKey: ['terms'] }),
-  );
 }

@@ -214,6 +214,8 @@ func (h *Handler) write(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "held_back", held.Reason)
 	case errors.Is(err, messages.ErrNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "This teacher is no longer on Maple.")
+	case errors.Is(err, messages.ErrMessagingOff):
+		httpx.WriteError(w, http.StatusForbidden, "messaging_off", "Your parent or guardian has switched off messaging teachers. Ask them to switch it on.")
 	case err != nil:
 		serverError(w, "write to the teacher", err)
 	default:

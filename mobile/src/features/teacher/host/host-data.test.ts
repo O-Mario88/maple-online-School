@@ -29,7 +29,7 @@ const session = (over: Partial<Session> = {}): Session =>
     ...over,
   }) as Session;
 
-const learner = (id: number, joined = false, avatar: string | null = null) => ({ id, name: `Learner ${id}`, avatar, joined });
+const learner = (id: number, joined = false, avatar: string | null = null) => ({ id, name: `Learner ${id}`, avatar, joined, video_off: false });
 
 const console_ = (over: Partial<Console> = {}): Console => ({
   session: session(),
@@ -73,6 +73,11 @@ describe('hostFromApi', () => {
       ['Example.mp4', 'video', 'https://cdn.example.org/v.mp4'],
       ['Worksheet.docx', 'pro', 'http://api.test/lessons/w.docx'],
     ]);
+  });
+
+  it('marks the learners whose family asked for their video to stay off', () => {
+    const h = hostFromApi(console_({ learners: [{ ...learner(1), video_off: true }, learner(2)] }), NOW, BASE);
+    expect(h.studentTiles.map((t) => Boolean(t.videoOff))).toEqual([true, false]);
   });
 
   it('puts eight learners on tiles and counts the rest', () => {

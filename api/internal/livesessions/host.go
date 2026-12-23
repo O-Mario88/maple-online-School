@@ -11,12 +11,14 @@ import (
 )
 
 // HostLearner is one learner of the session's class, as the host console shows them. Avatar is the picture's
-// path on the API, where one is stored.
+// path on the API, where one is stored. VideoOff is a parent or guardian's choice on /consent that the learner
+// joins with video off by default: classes run on Teams, so the teacher is told rather than a camera switched.
 type HostLearner struct {
-	ID     int64   `json:"id"`
-	Name   string  `json:"name"`
-	Avatar *string `json:"avatar"`
-	Joined bool    `json:"joined"`
+	ID       int64   `json:"id"`
+	Name     string  `json:"name"`
+	Avatar   *string `json:"avatar"`
+	Joined   bool    `json:"joined"`
+	VideoOff bool    `json:"video_off"`
 }
 
 // HostMaterial is one of the lesson's files the host can present.
@@ -79,7 +81,8 @@ func (s *PostgresStore) HostConsole(ctx context.Context, sess Session) (HostCons
 func (s *PostgresStore) hostLearners(ctx context.Context, sess Session) ([]HostLearner, error) {
 	rows, err := s.pool.Query(ctx, `SELECT u.id, u.full_name,
 		  (SELECT cs.avatar_key FROM teacher_cohort_students cs WHERE cs.student_id = u.id AND cs.avatar_key <> '' LIMIT 1),
-		  EXISTS (SELECT 1 FROM lessons_lessonattendance a WHERE a.lesson_id = $2 AND a.student_id = u.id AND a.status <> 'absent')
+		  EXISTS (SELECT 1 FROM lessons_lessonattendance a WHERE a.lesson_id = $2 AND a.student_id = u.id AND a.status <> 'absent'),
+		  COALESCE((SELECT gp.video_off FROM guardian_permissions gp WHERE gp.learner_id = u.id), false)
 		FROM classes_classenrollment e JOIN accounts_user u ON u.id = e.student_id
 		WHERE e.enrolled_class_id = $1 AND e.status = 'active'
 		ORDER BY u.full_name, u.id`, sess.class, sess.Lesson)
@@ -91,7 +94,7 @@ func (s *PostgresStore) hostLearners(ctx context.Context, sess Session) ([]HostL
 	for rows.Next() {
 		var l HostLearner
 		var avatar *string
-		if err := rows.Scan(&l.ID, &l.Name, &avatar, &l.Joined); err != nil {
+		if err := rows.Scan(&l.ID, &l.Name, &avatar, &l.Joined, &l.VideoOff); err != nil {
 			return nil, fmt.Errorf("scan learner: %w", err)
 		}
 		if avatar != nil {

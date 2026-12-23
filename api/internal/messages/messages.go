@@ -45,6 +45,8 @@ var (
 	ErrNotFound  = errors.New("not found")
 	ErrReadOnly  = errors.New("read only")
 	ErrBadTarget = errors.New("staff member can't be messaged about this learner")
+	// ErrMessagingOff is a learner whose parent or guardian switched "Message teachers" off on /consent.
+	ErrMessagingOff = errors.New("messaging teachers is off")
 )
 
 var validCategories = map[string]bool{
@@ -225,7 +227,19 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 }
 
 // post adds a message and tells the other side.
+// messagingOff answers a learner whose parent or guardian doesn't allow them to write to teachers.
+func messagingOff(w http.ResponseWriter) {
+	httpx.WriteError(w, http.StatusForbidden, "messaging_off", "Your parent or guardian has switched off messaging teachers. Ask them to switch it on.")
+}
+
 func post(ctx context.Context, q *dbgen.Queries, threadID, author int64, authorName, body string) error {
+	off, err := q.MessagingOff(ctx, author)
+	if err != nil {
+		return fmt.Errorf("guardian permission: %w", err)
+	}
+	if off {
+		return ErrMessagingOff
+	}
 	if _, err := q.AddMessage(ctx, dbgen.AddMessageParams{ThreadID: threadID, AuthorID: author, Body: body}); err != nil {
 		return fmt.Errorf("add message: %w", err)
 	}
@@ -610,6 +624,8 @@ func (h *Handler) start(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 	case errors.Is(err, ErrBadTarget):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose one of your child's teachers or the school's leaders.")
+	case errors.Is(err, ErrMessagingOff):
+		messagingOff(w)
 	case err != nil:
 		serverError(w, "start", err)
 	default:
@@ -661,6 +677,8 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 	case errors.Is(err, ErrReadOnly):
 		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "School leaders can read conversations but only the teacher and family write in them.")
+	case errors.Is(err, ErrMessagingOff):
+		messagingOff(w)
 	case err != nil:
 		serverError(w, "reply", err)
 	default:

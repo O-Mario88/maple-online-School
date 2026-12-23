@@ -42,7 +42,7 @@ export interface UnifiedSchoolSidebarProps {
   fallbackActive?: string;
   /** Fallback sub-item label (e.g. Chart of Accounts / Journal Entries). */
   fallbackSub?: string;
-  /** Optional header slot when rendered full-height (e.g. AcademicsFrame shows logo inside sidebar). */
+  /** Optional header slot when rendered full-height (the logo inside the sidebar). */
   showBrandHeader?: boolean;
   /** Optional contextual footer module (e.g. Academic Setup progress card). */
   footer?: ReactNode;

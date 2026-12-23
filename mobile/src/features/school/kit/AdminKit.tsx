@@ -35,10 +35,10 @@ export function useAdminMe(me: AdminMe): AdminMe {
 }
 
 /** A school-admin desktop page: the shared top bar and sidebar around the page. */
-export function AdminDesk({ me, search, active, sub, children }: { me: AdminMe; search: string; active: string; sub?: string; children: ReactNode }) {
+export function AdminDesk({ me, search, active, sub, place, children }: { me: AdminMe; search: string; active: string; sub?: string; place?: string; children: ReactNode }) {
   const shown = useAdminMe(me);
   return (
-    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active} sub={sub}>
+    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active} sub={sub} place={place}>
       {children}
     </SchoolDesk>
   );

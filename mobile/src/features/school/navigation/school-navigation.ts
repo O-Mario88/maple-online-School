@@ -498,7 +498,7 @@ export function searchSchoolNav(
   return out.slice(0, 8);
 }
 
-/** Flat `PortalNavItem[]` projection for `ADMIN_NAV` and `ACADEMICS_NAV` consumers. */
+/** Flat `PortalNavItem[]` projection for `ADMIN_NAV` consumers. */
 export function toSchoolFlatNav(): readonly PortalNavItem[] {
   const tree = buildVisibleSchoolNav({ showUnavailable: false });
   return [

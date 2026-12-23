@@ -60,6 +60,10 @@ func (h *Handler) Mount(r chi.Router) {
 	})
 }
 
+// AssignmentMasteryPercent is Maple's mastery threshold for assignment work: mastery starts here. It is a separate
+// rule from a school's pass mark, and pages that show both keep them apart.
+const AssignmentMasteryPercent = 80.0
+
 func (h *Handler) activePolicy(ctx context.Context) PolicyPayload {
 	def := PolicyPayload{
 		PolicyID:                   "maple-uganda-ncdc-default",
@@ -67,7 +71,7 @@ func (h *Handler) activePolicy(ctx context.Context) PolicyPayload {
 		AssignmentWeight:           0.40,
 		ExerciseWeight:             0.30,
 		PastPaperWeight:            0.30,
-		AssignmentMasteryThreshold: 80.0,
+		AssignmentMasteryThreshold: AssignmentMasteryPercent,
 		PastPaperMasteryThreshold:  70.0,
 		OverallMasteryThreshold:    85.0,
 		RequireFullExercisePass:    true,

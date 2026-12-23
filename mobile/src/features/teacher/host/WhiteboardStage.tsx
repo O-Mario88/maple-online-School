@@ -493,6 +493,11 @@ function StudentVideoTile({
         <View style={[s.micBadgeSmall, muted ? s.micBadgeRed : s.micBadgeGreen]}>
           <Icon name={muted ? 'micOff' : 'mic'} size={8} color={Maple.surface} />
         </View>
+        {tile.videoOff ? (
+          <View style={[s.micBadgeSmall, s.micBadgeRed]} accessibilityRole="image" accessibilityLabel={`${tile.name}: video off, as their family asked`} accessible>
+            <Icon name="videoOff" size={8} color={Maple.surface} />
+          </View>
+        ) : null}
         <Text style={s.studentTileName} numberOfLines={1}>
           {tile.name}
         </Text>

@@ -1,7 +1,7 @@
 /**
  * Alternatives a school arranges for its learners (docs/curriculum-cbc.md phase 6b): General Science in place of
  * Biology, Chemistry and Physics, Sign Language in place of English. Only the school's headteacher, deputy and
- * director of studies see who they are arranged for; they arrange them from Academics › Subjects & Matrix.
+ * director of studies see who they are arranged for; they arrange them from the subject's form on Academic Structure › Subject Matrix.
  */
 import type { components } from '@/lib/api/schema';
 

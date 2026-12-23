@@ -10,7 +10,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Spacing, type Theme, Type } from '@/constants/theme';
+import { Breakpoints, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import { createAppContext } from '@/lib/dev-context';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
@@ -108,7 +108,11 @@ export function ModeButton({ onDark = false }: { onDark?: boolean }) {
 
 export function PageHeader({ title, subtitle, eyebrow, back, actions }: PageHeaderProps) {
   const { theme, styles } = useStyles(makeStyles);
-  const { wide } = useShell();
+  const { wide, inShell } = useShell();
+  const { width } = useWindowDimensions();
+  // The standard's title: 32 on a laptop, 27 on a phone. A page outside the app shell has no sidebar to tell it
+  // which, so it follows the window.
+  const largeTitle = inShell ? wide : width >= Breakpoints.wide;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={styles.header}>
@@ -133,7 +137,7 @@ export function PageHeader({ title, subtitle, eyebrow, back, actions }: PageHead
               <Head>
                 <title>{`${title} · Maple`}</title>
               </Head>
-              <Text style={styles.title} {...PAGE_TITLE}>
+              <Text style={largeTitle ? styles.title : styles.titlePhone} {...PAGE_TITLE}>
                 {title}
               </Text>
             </>
@@ -180,6 +184,7 @@ function makeStyles(t: Theme) {
     titleBlock: { flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: Spacing.one },
     eyebrow: { ...Type.overline, color: t.accentText },
     title: { ...Type.display, color: t.text },
+    titlePhone: { ...Type.displayPhone, color: t.text },
     subtitle: { ...Type.body, color: t.textSecondary },
     actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
     mode: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, maxWidth: 240, minHeight: 36, paddingHorizontal: Spacing.three, borderRadius: 999, borderWidth: 1, borderColor: t.border, backgroundColor: t.backgroundElement },

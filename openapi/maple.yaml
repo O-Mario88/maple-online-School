@@ -6093,6 +6093,318 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/academic-structure/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: >-
+        A school's Academic Structure for its leaders: campuses, academic years, the terms of the year shown, the
+        levels and classes it teaches, grade streams, the subject matrix, grading scales and competency frameworks
+      description: >-
+        Only the school's leaders (headteacher, deputy, director of studies, exam officer, ICT admin). It carries
+        counts of learners, never a learner's name. mastery_threshold is Maple's own rule and is not a scale's pass
+        mark.
+      parameters:
+        - { name: year, in: query, description: "The academic year to show; the current year when left out.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicStructure" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/academic-structure/export/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The school's academic structure as a CSV sheet, with counts only and no learner's name
+      parameters:
+        - { name: year, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The sheet, content: { text/csv: { schema: { type: string } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/academic-structure/template/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Import from Template. Each level the school teaches that has no grading scale in use gets Maple's starting
+        scale, and each level with no competency framework gets Maple's starting rubric, both marked as Maple's own.
+        A level that has its own is left alone, so it can be run again.
+      responses:
+        "200":
+          description: What it added
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scales, frameworks]
+                properties:
+                  scales: { type: integer }
+                  frameworks: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/academic-structure/campuses/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Add a campus. Making it the main campus takes that from the one that was.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicCampusInput" }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/campuses/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    patch:
+      summary: >-
+        Change a campus, or take it out of use.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicCampusInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/years/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Add an academic year. Making it current closes the one that was, and changes none of its terms, report cards or ledger periods.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearInput" }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/years/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    patch:
+      summary: >-
+        Change an academic year. Its dates must still cover its terms.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/terms/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Add a term inside one of the school's academic years, with its holiday breaks. Making it current stops the term that was running.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicTermInput" }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/terms/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    patch:
+      summary: >-
+        Change a term, replace its breaks, or make it the running term.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicTermInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/streams/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Add a grade stream: a form of a class the school teaches, with a class teacher from its staff, seats and a campus.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicStreamInput" }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/streams/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    patch:
+      summary: >-
+        Change a stream. Seats cannot go below the learners already in it; 0 for capacity or campus_id clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicStreamInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/subjects/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: >-
+        Set a subject's name, code and department for the school, and its place in each class: core, elective or none, with periods a week. The curriculum's rules hold: a compulsory subject stays core, and a class takes only its own curriculum's subjects.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicSubjectInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/scales/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Add a grading scale. Its bands must cover 0 to 100 once each; it takes over from the level's scale in use.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicScaleInput" }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/scales/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    patch:
+      summary: >-
+        Change a scale, or put it in use for its level.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicScaleInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/frameworks/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Add a competency framework, saying whose it is: the curriculum's (ncdc), Maple's adaptation (maple) or the school's own.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicFrameworkInput" }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/frameworks/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    patch:
+      summary: >-
+        Change a competency framework, or take it out of use.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicFrameworkInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another one of the school's already has that name (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/schools/{school}/lessons/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -10640,7 +10952,7 @@ paths:
   /api/v1/guardian-consent/{token}/:
     parameters: [{ name: token, in: path, required: true, description: The token in the emailed link, schema: { type: string } }]
     get:
-      summary: "What a guardian's link asks (no sign-in): whose account, their age and school"
+      summary: "What a guardian's link asks (no sign-in): whose account, their age and school, and the three things the guardian allows"
       security: []
       responses:
         "200":
@@ -10656,7 +10968,8 @@ paths:
   /api/v1/guardian-consent/{token}/decision/:
     parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
     post:
-      summary: "The guardian agrees or declines (no sign-in); agreeing opens the learner's account"
+      summary: "The guardian agrees or declines (no sign-in); agreeing opens the learner's account and keeps what they allow"
+      description: "No name is asked: the answer is kept against the address the link went to. permissions carries the switches the guardian moved; a switch left out keeps its default. When message_teachers is off the learner's messages to teachers are refused with 403 messaging_off; when leaderboards is off their points are left off leaderboards; video_off is shown to the learner's teachers on the live class."
       security: []
       requestBody:
         required: true
@@ -10664,10 +10977,17 @@ paths:
           application/json:
             schema:
               type: object
-              required: [agree, guardian_name]
+              required: [agree]
+              additionalProperties: false
               properties:
                 agree: { type: boolean }
-                guardian_name: { type: string, maxLength: 120 }
+                permissions:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    video_off: { type: boolean }
+                    message_teachers: { type: boolean }
+                    leaderboards: { type: boolean }
       responses:
         "200":
           description: Recorded
@@ -18429,16 +18749,20 @@ paths:
         "403": { description: "Verified guardian relationship required. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/institution/intelligence/:
     get:
-      summary: "The school's learning intelligence: who needs help and where (school leaders)"
+      summary: >-
+        The school's Academic Intelligence Centre, for its leaders. Python sums one record for each learner of the
+        school in each subject they are taught there. Learners outside the school are never read. A learner without
+        sufficient evidence is counted as not yet assessed and never as zero, and a class and subject with fewer than
+        five learners has no average. While Python cannot be reached, analytics_pending is true and no figure is given.
       parameters:
         - { name: institution_id, in: query, required: false, schema: { type: string } }
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: object, required: [institution_id, independent_learners_excluded, analytics_pending, class_subject_breakdown], properties: { institution_id: { type: string }, independent_learners_excluded: { type: boolean }, analytics_pending: { type: boolean }, class_subject_breakdown: { type: array, items: {} } } } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/InstitutionIntelligence" } } }
         "400": { description: "Invalid institution_id. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { description: "Institution academic administrator access required. (forbidden); You are not authorized to view intelligence for this institution. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Institution academic administrator access required. (forbidden); Only the school's leaders read its Academic Intelligence Centre. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/earnings/:
     get:
       summary: "The teacher's earnings: balance, pools, payouts and payout methods (teachers)"
@@ -22833,6 +23157,343 @@ components:
           properties:
             photo_url: { type: string }
             classes: { type: array, items: { $ref: "#/components/schemas/LessonRef" } }
+    AcademicSaved:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, format: int64 }
+    AcademicCampusInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 80 }
+        district: { type: string, maxLength: 80 }
+        school_type: { type: string, enum: [primary, secondary, combined] }
+        boarding: { type: string, enum: [day, boarding, day_boarding] }
+        is_main: { type: boolean }
+        is_active: { type: boolean }
+    AcademicYearInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 40 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        is_current: { type: boolean }
+    AcademicBreakInput:
+      type: object
+      additionalProperties: false
+      required: [name, start_date, end_date]
+      properties:
+        name: { type: string, maxLength: 80 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+    AcademicTermInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 100 }
+        year_id: { type: integer, format: int64 }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        is_current: { type: boolean }
+        breaks: { type: array, maxItems: 6, items: { $ref: "#/components/schemas/AcademicBreakInput" } }
+    AcademicStreamInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 100 }
+        class_level_id: { type: integer, format: int64 }
+        teacher_id: { type: integer, format: int64 }
+        capacity: { type: integer, minimum: 0, maximum: 1000 }
+        campus_id: { type: integer, format: int64 }
+        pathway: { type: string, maxLength: 60 }
+        is_active: { type: boolean }
+    AcademicSubjectInput:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name: { type: string, maxLength: 80 }
+        code: { type: string, maxLength: 16 }
+        department: { $ref: "#/components/schemas/AcademicDepartment" }
+        classes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [class_level_id, status]
+            properties:
+              class_level_id: { type: integer, format: int64 }
+              status: { $ref: "#/components/schemas/AcademicCellStatus" }
+              periods: { type: integer, minimum: 0, maximum: 40 }
+    AcademicDepartment:
+      type: string
+      description: Empty until the school or Maple files the subject.
+      enum: ["", sciences, languages, humanities, technology, applied]
+    AcademicCellStatus:
+      type: string
+      description: >-
+        core: every learner of the class takes it. elective: offered as a choice. none: not offered. arranged: for a
+        learner who needs it, never a whole class.
+      enum: [core, elective, none, arranged]
+    AcademicBand:
+      type: object
+      additionalProperties: false
+      required: [label, min, max, descriptor]
+      properties:
+        label: { type: string, maxLength: 12 }
+        min: { type: integer, minimum: 0, maximum: 100 }
+        max: { type: integer, minimum: 0, maximum: 100 }
+        descriptor: { type: string, maxLength: 60 }
+    AcademicScaleKind:
+      type: string
+      enum: [percentage, divisions, letters, descriptors]
+    AcademicScaleInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 80 }
+        kind: { $ref: "#/components/schemas/AcademicScaleKind" }
+        level_id: { type: integer, format: int64 }
+        pass_mark: { type: integer, minimum: 0, maximum: 100 }
+        is_active: { type: boolean }
+        bands: { type: array, maxItems: 12, items: { $ref: "#/components/schemas/AcademicBand" } }
+    AcademicArea:
+      type: object
+      additionalProperties: false
+      required: [name, description]
+      properties:
+        name: { type: string, maxLength: 60 }
+        description: { type: string, maxLength: 300 }
+    AcademicFrameworkSource:
+      type: string
+      description: Whose the framework is. Maple's adaptation is never shown as the curriculum publisher's.
+      enum: [ncdc, maple, school]
+    AcademicFrameworkUse:
+      type: string
+      enum: [activity_of_integration, practical, project, exercise]
+    AcademicFrameworkInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 80 }
+        source: { $ref: "#/components/schemas/AcademicFrameworkSource" }
+        level_id: { type: integer, format: int64 }
+        levels: { type: array, maxItems: 8, items: { type: string, maxLength: 40 } }
+        used_for: { type: array, items: { $ref: "#/components/schemas/AcademicFrameworkUse" } }
+        is_active: { type: boolean }
+        areas:
+          type: array
+          maxItems: 12
+          items:
+            type: object
+            additionalProperties: false
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 60 }
+              description: { type: string, maxLength: 300 }
+    InstitutionIntelligence:
+      type: object
+      required: [institution_id, analytics_pending, enrolled_learners, class_subject_breakdown, privacy_boundary]
+      properties:
+        institution_id: { type: string }
+        analytics_pending: { type: boolean, description: True while Python cannot be reached; no figure is given then }
+        enrolled_learners: { type: integer }
+        learners_with_sufficient_evidence: { type: integer }
+        evidence_coverage_pct: { type: number }
+        average_mastery_pct: { type: number, nullable: true, description: Null when no learner has sufficient evidence }
+        average_attendance_pct: { type: number, nullable: true, description: Null when no register was taken }
+        active_interventions: { type: integer }
+        interventions_showing_improvement: { type: integer }
+        class_subject_breakdown:
+          type: array
+          items:
+            type: object
+            required: [class_name, subject_name, enrolled_count, assessed_count, evidence_coverage_pct, average_mastery_pct, cohort_suppressed, active_interventions]
+            properties:
+              class_name: { type: string }
+              subject_name: { type: string }
+              enrolled_count: { type: integer }
+              assessed_count: { type: integer }
+              evidence_coverage_pct: { type: number }
+              average_mastery_pct: { type: number, nullable: true }
+              cohort_suppressed: { type: boolean, description: The cohort is under the minimum size, so its average is withheld }
+              active_interventions: { type: integer }
+        privacy_boundary:
+          type: object
+          required: [min_cohort_size]
+          properties:
+            independent_learners_excluded: { type: integer }
+            other_institution_learners_excluded: { type: integer }
+            min_cohort_size: { type: integer }
+    AcademicStructure:
+      type: object
+      required: [school, year, years, campuses, terms, levels, streams, subjects, scales, mastery_threshold, frameworks, teachers]
+      properties:
+        school:
+          type: object
+          required: [id, name, country, authority]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            country: { type: string }
+            authority: { type: string, description: "The curriculum's publisher, such as NCDC or KICD." }
+        year: { type: integer, format: int64, description: The academic year shown; 0 when the school has none. }
+        years:
+          type: array
+          items:
+            type: object
+            required: [id, name, start_date, end_date, status, terms]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              start_date: { type: string, format: date }
+              end_date: { type: string, format: date }
+              status: { type: string, enum: [current, upcoming, closed] }
+              terms: { type: integer }
+        campuses:
+          type: array
+          items:
+            type: object
+            required: [id, name, district, school_type, boarding, is_main, is_active, enrolled]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              district: { type: string }
+              school_type: { type: string, enum: [primary, secondary, combined] }
+              boarding: { type: string, enum: [day, boarding, day_boarding] }
+              is_main: { type: boolean }
+              is_active: { type: boolean }
+              enrolled: { type: integer, description: Learners in the campus's streams. }
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, year_id, name, start_date, end_date, status, progress, breaks]
+            properties:
+              id: { type: integer, format: int64 }
+              year_id: { type: integer, format: int64 }
+              name: { type: string }
+              start_date: { type: string, format: date }
+              end_date: { type: string, format: date }
+              status: { type: string, enum: [active, completed, upcoming] }
+              progress: { type: integer, description: How far through the term today is, in percent. }
+              breaks:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, start_date, end_date]
+                  properties:
+                    id: { type: integer, format: int64 }
+                    name: { type: string }
+                    start_date: { type: string, format: date }
+                    end_date: { type: string, format: date }
+        levels:
+          type: array
+          description: The education levels the school teaches.
+          items:
+            type: object
+            required: [id, name, label, range, classes]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              label: { type: string, description: "The name schools use, such as O-Level for Lower Secondary." }
+              range: { type: string, description: "Its classes, such as S1–S4." }
+              classes:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: integer, format: int64 }
+                    name: { type: string }
+        streams:
+          type: array
+          items:
+            type: object
+            required: [id, name, class_level_id, class_level, level_id, teacher_id, teacher, capacity, enrolled, campus_id, campus, pathway, is_active]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              class_level_id: { type: integer, format: int64 }
+              class_level: { type: string }
+              level_id: { type: integer, format: int64 }
+              teacher_id: { type: integer, format: int64 }
+              teacher: { type: string }
+              capacity: { type: [integer, "null"] }
+              enrolled: { type: integer }
+              campus_id: { type: [integer, "null"], format: int64 }
+              campus: { type: string }
+              pathway: { type: string }
+              is_active: { type: boolean }
+        subjects:
+          type: array
+          items:
+            type: object
+            required: [id, name, curriculum_name, code, department, verification, cells]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string, description: The school's name for the subject, else the curriculum's. }
+              curriculum_name: { type: string }
+              code: { type: string }
+              department: { $ref: "#/components/schemas/AcademicDepartment" }
+              verification:
+                type: object
+                description: >-
+                  By education level id: verified when Maple holds the publisher's syllabus and has verified it,
+                  adapted when Maple teaches it from its own material, awaiting otherwise.
+                additionalProperties: { type: string, enum: [verified, adapted, awaiting] }
+              cells:
+                type: array
+                items:
+                  type: object
+                  required: [class_level_id, class_level, level_id, status, locked, periods]
+                  properties:
+                    class_level_id: { type: integer, format: int64 }
+                    class_level: { type: string }
+                    level_id: { type: integer, format: int64 }
+                    status: { $ref: "#/components/schemas/AcademicCellStatus" }
+                    locked: { type: boolean, description: The curriculum decides this cell; a school cannot change it. }
+                    periods: { type: integer }
+        scales:
+          type: array
+          items:
+            type: object
+            required: [id, name, kind, level_id, level, pass_mark, is_active, bands]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              kind: { $ref: "#/components/schemas/AcademicScaleKind" }
+              level_id: { type: [integer, "null"], format: int64 }
+              level: { type: string }
+              pass_mark: { type: integer }
+              is_active: { type: boolean }
+              bands: { type: array, items: { $ref: "#/components/schemas/AcademicBand" } }
+        mastery_threshold: { type: integer, description: "Maple's mastery threshold in percent; not a pass mark." }
+        frameworks:
+          type: array
+          items:
+            type: object
+            required: [id, name, source, level_id, level, levels, used_for, is_active, areas]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              source: { $ref: "#/components/schemas/AcademicFrameworkSource" }
+              level_id: { type: [integer, "null"], format: int64 }
+              level: { type: string }
+              levels: { type: array, items: { type: string } }
+              used_for: { type: array, items: { $ref: "#/components/schemas/AcademicFrameworkUse" } }
+              is_active: { type: boolean }
+              areas: { type: array, items: { $ref: "#/components/schemas/AcademicArea" } }
+        teachers:
+          type: array
+          description: The school's staff who can be a class teacher.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
     SchoolLessons:
       type: object
       required: [school, period, back, start, end, term, totals, trend, teachers, classes, lessons, count, page, page_size]
@@ -27988,12 +28649,13 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, avatar, joined]
+            required: [id, name, avatar, joined, video_off]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
               avatar: { type: string, nullable: true, description: "The path of the learner's picture on the API (/api/v1/site/images/…), where one is stored" }
               joined: { type: boolean, description: "On the lesson's register" }
+              video_off: { type: boolean, description: "A parent or guardian chose on /consent that the learner joins with video off by default. Classes run on Teams, so the teacher is told; Maple doesn't switch a camera." }
         materials:
           type: array
           items:
@@ -28134,13 +28796,23 @@ components:
         expires_at: { type: string, format: date-time }
     GuardianConsentLink:
       type: object
-      required: [learner, school, status, expires_at]
+      required: [learner, school, status, expires_at, asks]
       properties:
         learner: { type: string, description: The learner's first name }
         age: { type: integer, description: Their age today, from their date of birth }
         school: { type: string, description: Their school, or empty }
         status: { type: string, enum: [pending] }
         expires_at: { type: string, format: date-time }
+        asks:
+          type: array
+          description: "The three things the guardian allows, in the page's order, each as it stands until they move it"
+          items:
+            type: object
+            required: [key, label, on]
+            properties:
+              key: { type: string, enum: [video_off, message_teachers, leaderboards] }
+              label: { type: string }
+              "on": { type: boolean }
     OnboardStudentInput:
       type: object
       required: [student, parent]

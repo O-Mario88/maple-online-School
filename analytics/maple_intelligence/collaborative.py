@@ -312,7 +312,9 @@ def aggregate_institution_intelligence(
     breakdowns: list[dict[str, Any]] = []
     for (cls_name, sub_name), grp in sorted(by_class_subject.items()):
         assessed = [x for x in grp if x.has_sufficient_evidence and x.mastery_pct is not None]
-        cohort_suppressed = len(grp) < min_cohort_size
+        # An average is withheld over a cohort under the minimum, and over fewer assessed learners than the minimum:
+        # either way it would describe a handful of learners. Nobody assessed is missing evidence, not a withheld figure.
+        cohort_suppressed = len(grp) < min_cohort_size or 0 < len(assessed) < min_cohort_size
         breakdowns.append(
             {
                 "class_name": cls_name,
