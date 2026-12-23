@@ -270,7 +270,8 @@ export function CountBadge({ count, size = 20, style }: { count: number; size?: 
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, borderRadius: 16, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
+  // The Accounting page's card (the design standard): 16 corners, a 1px line, 16 of padding, no shadow.
+  card: { padding: 16, borderRadius: 16, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headText: { flex: 1, minWidth: 0, gap: 3 },
   headTitle: { fontWeight: '800', color: NAVY, letterSpacing: -0.2 },

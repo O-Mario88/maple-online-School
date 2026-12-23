@@ -111,7 +111,7 @@ export function OnboardingDesk({ o, plan, live }: { o: Onboarding; plan?: string
     <SchoolDesk search="Search for anything..." me={o.me} help nav={o.nav} active="Onboarding">
       <View style={styles.headRow}>
         <View style={styles.flex}>
-          <BackTitle title="School Onboarding" onBack={leave} size={34} />
+          <BackTitle title="School Onboarding" onBack={leave} size={32} />
           <Text style={styles.subtitle}>Set up your school in a few simple steps and start learning with Maple.</Text>
         </View>
         <View style={styles.est}>

@@ -400,7 +400,6 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
   return (
     <>
       <HubHeader
-        icon="building"
         title="School Profile Management"
         subtitle="Create and manage your school’s public profile on the Maple School Network."
         phone={phone}

@@ -6,7 +6,7 @@ import { Icon } from '@/components/icon';
 import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Bar, Card, CardHead, IconTile, Pill } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
-import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, SOFT, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, SOFT, type Tone, TONES, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
 import { useMe } from '@/lib/auth/auth-context';
 import { frameIdentity } from '@/lib/frame-identity';
@@ -506,8 +506,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginBottom: 18 },
   headPhone: { marginBottom: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontSize: 32, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
-  titlePhone: { fontSize: 27 },
+  title: PAGE_TITLE_TYPE,
+  titlePhone: PAGE_TITLE_TYPE_PHONE,
   subtitle: { marginTop: 4, fontSize: 15.5, color: BODY },
   subtitlePhone: { fontSize: 15, lineHeight: 21 },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },

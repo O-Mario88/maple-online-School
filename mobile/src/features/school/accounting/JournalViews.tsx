@@ -388,7 +388,6 @@ export function JournalDesk({ a, live }: { a: JournalData; live?: JournalLive })
       <BooksHead
         a={a}
         period={live?.period}
-        icon="doc"
         title="Journal Entries"
         subtitle="Record, review, and manage all financial transactions for your school. Ensure accurate and compliant accounting."
         actions={

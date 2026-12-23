@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
 import type { ChatMessage, ParentMessagesData, ParentMessagesPortalData, Thread } from '@/features/portal/portalTypes';
-import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, SELECT, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET, SELECT, WHITE } from '@/features/portal/tokens';
 import { Overlay } from '@/constants/palette';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -269,7 +269,7 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  title: { fontSize: 34, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
+  title: PAGE_TITLE_TYPE,
   subtitle: { marginTop: 6, fontSize: 16, color: BODY },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginTop: 20 },
   colInbox: { flex: 1.8 },
@@ -292,15 +292,15 @@ const styles = StyleSheet.create({
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneChat: { flex: 1, backgroundColor: WHITE },
   phoneScroll: { paddingBottom: 32 },
-  phoneTitle: { marginTop: 6, paddingHorizontal: 20, fontSize: 28, fontWeight: '800', color: NAVY, letterSpacing: -0.5 },
-  phoneTabs: { marginTop: 10, marginHorizontal: 20, paddingHorizontal: 14 },
-  phoneBody: { gap: 18, paddingHorizontal: 20, paddingTop: 18 },
+  phoneTitle: { ...PAGE_TITLE_TYPE_PHONE, marginTop: 6, paddingHorizontal: PHONE_INSET },
+  phoneTabs: { marginTop: 10, marginHorizontal: PHONE_INSET, paddingHorizontal: 14 },
+  phoneBody: { gap: 18, paddingHorizontal: PHONE_INSET, paddingTop: 18 },
   bookRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 14, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   bookTile: { width: 50, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: BLUE },
   bookRowTitle: { fontSize: 17, fontWeight: '700', color: NAVY },
   bookRowSub: { marginTop: 2, fontSize: 14, color: BODY },
   threads: { marginTop: -6 },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 10 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: PHONE_INSET, paddingTop: 10 },
   backText: { fontSize: 17, fontWeight: '600', color: NAVY },
   modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, backgroundColor: WHITE, padding: 20, gap: 10, borderWidth: 1, borderColor: LINE },

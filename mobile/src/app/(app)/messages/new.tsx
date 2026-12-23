@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, EmptyState, ErrorText, Field, Loading, Tap, Type } from '@/components/ui';
+import { Button, EmptyState, ErrorText, Field, Loading, Tap, Type, useStandardPage } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { useMe } from '@/lib/auth/auth-context';
-import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PAGE_MAX_WIDTH } from '@/lib/layout';
 import {
   type MessageCategory,
   useContacts,
@@ -28,6 +29,7 @@ function humanize(value: string): string {
 export default function NewConversationScreen() {
   const params = useLocalSearchParams<{ student?: string; name?: string }>();
   const me = useMe();
+  const page = useStandardPage();
   const children = me.data?.children ?? [];
   const isStaff = me.data?.memberships.some((m) => m.status === 'active' && m.role !== 'student') ?? false;
   const isParent = !isStaff && children.length > 0 && !params.student;
@@ -64,12 +66,12 @@ export default function NewConversationScreen() {
   }
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Type role="sectionTitle" pageTitle>
+          <Text style={[page.title, styles.title]} {...PAGE_TITLE}>
             New Conversation
-          </Type>
+          </Text>
           <Type role="meta">
             {isParent
               ? 'Write to one of your child’s teachers or the school’s leaders.'
@@ -203,15 +205,16 @@ export default function NewConversationScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
+  // The insets come from the standard's page box (useStandardPage).
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
     alignSelf: 'center',
-    paddingHorizontal: PAGE_GUTTER,
-    paddingVertical: Space.lg,
+    paddingBottom: Space.lg,
     gap: Space.md,
   },
+  title: { color: Maple.navy },
   headerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

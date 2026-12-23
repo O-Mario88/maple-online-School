@@ -399,7 +399,6 @@ function SchoolVendorsView({ school, person }: { school: SchoolChoice; person: B
     <BooksDesk a={frameData} sub={TITLE} search="Search vendors, expenses, or accounts...">
       <BooksHead
         a={frameData}
-        icon="building"
         title={TITLE}
         subtitle={SUBTITLE}
         period={period}

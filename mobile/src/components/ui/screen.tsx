@@ -5,7 +5,7 @@
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useContext } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -149,13 +149,37 @@ export function ModeButton({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
-export function PageHeader({ title, subtitle, eyebrow, back, actions }: PageHeaderProps) {
-  const { theme, styles } = useStyles(makeStyles);
+/**
+ * Whether a page draws the standard's laptop sizes. A page outside the app shell has no sidebar to tell it which,
+ * so it follows the window.
+ */
+function useLaptopPage(): boolean {
   const { wide, inShell } = useShell();
   const { width } = useWindowDimensions();
-  // The standard's title: 32 on a laptop, 27 on a phone. A page outside the app shell has no sidebar to tell it
-  // which, so it follows the window.
-  const largeTitle = inShell ? wide : width >= Breakpoints.wide;
+  return inShell ? wide : width >= Breakpoints.wide;
+}
+
+/**
+ * The Accounting page's title and page box, for a page that draws its own header and scroll instead of `Screen`:
+ * a 32 title on a laptop and 27 on a phone, in a box 26 in and 22 down beside a menu and 18 in on a phone.
+ * The title has no colour of its own; the page gives it one.
+ */
+export function useStandardPage(): { laptop: boolean; title: TextStyle; box: ViewStyle } {
+  const laptop = useLaptopPage();
+  return { laptop, title: laptop ? standardPage.titleLaptop : standardPage.titlePhone, box: laptop ? standardPage.boxLaptop : standardPage.boxPhone };
+}
+
+const standardPage = StyleSheet.create({
+  titleLaptop: Type.display,
+  titlePhone: Type.displayPhone,
+  boxLaptop: { paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP },
+  boxPhone: { paddingHorizontal: PAGE_GUTTER_PHONE, paddingTop: Spacing.three },
+});
+
+export function PageHeader({ title, subtitle, eyebrow, back, actions }: PageHeaderProps) {
+  const { theme, styles } = useStyles(makeStyles);
+  const { wide } = useShell();
+  const largeTitle = useLaptopPage();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={styles.header}>

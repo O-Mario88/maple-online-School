@@ -43,7 +43,7 @@ export default function ConversationScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Maple.blueSoft },
+  safe: { flex: 1, backgroundColor: Maple.canvas },
   wrap: { flex: 1, width: '100%' },
   wrapWide: {
     maxWidth: PAGE_MAX_WIDTH,

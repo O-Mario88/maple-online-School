@@ -502,7 +502,6 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
     <BooksDesk a={frameData} sub={TITLE} search="Search expenses, vendors, accounts, or payroll...">
       <BooksHead
         a={frameData}
-        icon="receipt"
         title={TITLE}
         subtitle={SUBTITLE}
         period={period}

@@ -1,11 +1,10 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CmdHead, type NavGroup } from '@/features/command/kit/CommandFrame';
+import type { NavGroup } from '@/features/command/kit/CommandFrame';
 import { SchoolDesk } from '@/features/portal/PortalFrame';
-import { ADMIN_NAV, SelectBox, useAdminMe, useChoice } from '@/features/school/kit/AdminKit';
+import { ADMIN_NAV, PageHead, SelectBox, useAdminMe, useChoice } from '@/features/school/kit/AdminKit';
 import { toSchoolNavGroups } from '@/features/school/navigation/school-navigation';
-import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 
 type Admin = MockData['schoolAdmin'];
@@ -41,8 +40,11 @@ export function BooksDesk({ a, sub, search, children }: { a: BooksFrameData; sub
   );
 }
 
-/** The page head: icon, "Accounting & Finance › Page", the year, term and campus pickers and the page's buttons. */
-export function BooksHead({ a, icon, title, subtitle, actions, period }: { a: BooksFrameData; icon: IconName; title: string; subtitle: string; actions: ReactNode; period?: BooksPeriod }) {
+/**
+ * The page head: the Accounting page's title and line (the design standard), with the year, term and campus
+ * pickers and the page's buttons on the right.
+ */
+export function BooksHead({ a, title, subtitle, actions, period }: { a: BooksFrameData; title: string; subtitle: string; actions: ReactNode; period?: BooksPeriod }) {
   const b = a.books;
   const [sampleYear, setSampleYear, sampleYears] = useChoice(b.years);
   const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(b.terms.map((t) => t.replace(', 2026', '')));
@@ -50,10 +52,7 @@ export function BooksHead({ a, icon, title, subtitle, actions, period }: { a: Bo
   const [year, setYear, years] = period ? [period.year, period.setYear, period.years] : [sampleYear, setSampleYear, sampleYears];
   const [term, setTerm, terms] = period ? [period.term, period.setTerm, period.terms] : [sampleTerm, setSampleTerm, sampleTerms];
   return (
-    <CmdHead
-      icon={icon}
-      root="Accounting & Finance"
-      section={title}
+    <PageHead
       title={title}
       subtitle={subtitle}
       right={
