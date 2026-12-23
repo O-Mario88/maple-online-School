@@ -11,6 +11,7 @@ import CheckoutScreen from '@/app/(app)/checkout';
 import ConsentScreen from '@/app/consent';
 import ReportConcernScreen from '@/app/(app)/report-concern';
 import EventScreen from '@/app/event';
+import QrSignInScreen from '@/app/qr-sign-in';
 import VerifyScreen from '@/app/verify';
 import { mock as sample } from '@/mock';
 
@@ -71,6 +72,13 @@ jest.mock('@/features/auth/consent/consent-api', () => ({
   useDecideConsent: () => ({ submit: jest.fn(), busy: false, error: null }),
 }));
 
+const qr = sample.publicPages.qrSignIn;
+const mockQr = { state: { status: 'showing', code: qr.code, device: qr.device, expiresAt: Date.now() + qr.expiresInSeconds * 1000 }, renew: jest.fn() };
+jest.mock('@/features/auth/quick/quick-api', () => ({
+  ...jest.requireActual('@/features/auth/quick/quick-api'),
+  useQrSignIn: () => mockQr,
+}));
+
 const frame = { frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 
 async function drawn(page: () => ReactElement, design: boolean) {
@@ -86,6 +94,7 @@ describe.each([
   ['/report-concern', {}, k.kinds[0], () => <ReportConcernScreen />],
   ['/event', {}, live.syllabus[0].title, () => <EventScreen />],
   ['/consent?token=…', { token: 'MCA5NtU2Yyga7KUe8L2vSoywPcevS9LaV7ZmYyU_F68' }, ask.asks[0].label, () => <ConsentScreen />],
+  ['/qr-sign-in', {}, qr.device, () => <QrSignInScreen />],
   ['/verify?id=CERT-7F3K-21', { id: 'CERT-7F3K-21' }, `Signature check: ${cred.signature}`, () => <VerifyScreen />],
 ])('%s', (_route, params, designText, page) => {
   it('draws the approved design from the API', async () => {

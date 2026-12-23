@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,10 +32,12 @@ func consentEmail(child string) string { return emailFor("consent " + child) }
 // consentLife is how long the design link opens: seven days, like a real one.
 const consentLife = 7 * 24 * time.Hour
 
-// consentSample is the sample's child, the learner's note to their guardian and the pages' pictures.
+// consentSample is the sample's child (their whole name: the page shows the first, as a real link does), the school
+// they are joining through, the learner's note to their guardian and the pages' pictures.
 type consentSample struct {
 	Child    string
 	Age      int
+	School   string
 	Message  string
 	Pictures map[string]string // site key → app file
 }
@@ -42,8 +45,10 @@ type consentSample struct {
 func sampleConsent(pages pagesExport) (consentSample, error) {
 	var public struct {
 		Consent *struct {
-			Child string `json:"child"`
-			Age   int    `json:"age"`
+			Child      string `json:"child"`
+			FamilyName string `json:"familyName"`
+			Age        int    `json:"age"`
+			School     string `json:"school"`
 		} `json:"consent"`
 		GuardianConsent *struct {
 			DefaultMessage string              `json:"defaultMessage"`
@@ -59,7 +64,8 @@ func sampleConsent(pages pagesExport) (consentSample, error) {
 	if public.GuardianConsent == nil {
 		return consentSample{}, errors.New("the sample has no guardian consent page (publicPages.guardianConsent)")
 	}
-	out := consentSample{Child: public.Consent.Child, Age: public.Consent.Age, Message: public.GuardianConsent.DefaultMessage, Pictures: map[string]string{}}
+	child := strings.TrimSpace(public.Consent.Child + " " + public.Consent.FamilyName)
+	out := consentSample{Child: child, Age: public.Consent.Age, School: public.Consent.School, Message: public.GuardianConsent.DefaultMessage, Pictures: map[string]string{}}
 	for name, key := range consentPictureKeys {
 		pic := public.GuardianConsent.Art[name]
 		if pic.Path == "" {
@@ -74,6 +80,31 @@ func sampleConsent(pages pagesExport) (consentSample, error) {
 func birthdayFor(age int, now time.Time) time.Time {
 	d := now.UTC().AddDate(-age, -1, 0)
 	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// joinConsentSchool has the sample child asking to join the sample's school, so the link reads "Through <school>" as
+// the design does. Where Maple doesn't have the school it is stored as one not yet live (is_active false), which
+// keeps it off Command's tenant list and the site's counts; the child's membership waits, as their account does.
+func joinConsentSchool(ctx context.Context, tx pgx.Tx, learner int64, school string, now time.Time) error {
+	if school == "" {
+		return nil
+	}
+	var id int64
+	err := tx.QueryRow(ctx, `SELECT id FROM institutions_institution WHERE name = $1 ORDER BY id LIMIT 1`, school).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = tx.QueryRow(ctx, `INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
+			  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
+			VALUES ($1, '#2D4A6E', '#FFFFFF', 'UG', 'uganda', 'trial', false, $2, '[]', 'primary', false) RETURNING id`, school, now).Scan(&id)
+	}
+	if err != nil {
+		return fmt.Errorf("the sample child's school %s: %w", school, err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)
+		SELECT 'student', 'pending', $3, $1, $2
+		WHERE NOT EXISTS (SELECT 1 FROM institutions_institutionmembership WHERE institution_id = $1 AND user_id = $2)`, id, learner, now); err != nil {
+		return fmt.Errorf("the sample child joins %s: %w", school, err)
+	}
+	return nil
 }
 
 // seedConsent stores the consent pages' pictures, the sample child waiting for a guardian and the design link.
@@ -99,6 +130,9 @@ func seedConsent(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, app
 		}
 		if _, err := tx.Exec(ctx, `UPDATE accounts_user SET date_of_birth = $2, guardian_status = 'pending' WHERE id = $1`, learner, birthdayFor(c.Age, now)); err != nil {
 			return fmt.Errorf("the sample child waits for a guardian: %w", err)
+		}
+		if err := joinConsentSchool(ctx, tx, learner, c.School, now); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE guardian_consent_requests SET replaced_at = now()
 			WHERE learner_id = $1 AND token_hash <> $2 AND decided_at IS NULL AND replaced_at IS NULL`, learner, signup.HashConsentToken(designConsentToken)); err != nil {

@@ -41,6 +41,7 @@ export function hostFromApi(c: Console, now: Date, base: string): HostPage {
       id: String(l.id),
       name: l.name,
       photo: l.avatar ? { uri: absolute(l.avatar, base) } : iconArt('person', 'blue'),
+      videoOff: l.video_off,
     })),
     othersCount: Math.max(0, c.learners.length - TILES),
     pulseQuiz: null,

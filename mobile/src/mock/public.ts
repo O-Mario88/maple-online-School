@@ -146,13 +146,16 @@ export const getStarted = {
 };
 
 export const qrSignIn = {
-  device: 'Classroom laptop · Kampala Hill School',
+  // A computer that isn't signed in has no name or school to show, so the card names its browser, as a real one does.
+  device: 'Chrome on a Mac',
   code: 'MPL-4K7Q',
   expiresInSeconds: 90,
 };
 
 export const consent = {
-  child: 'Joseph Nakato',
+  // A consent link names the child by first name only, in case it reaches the wrong address; the account keeps both.
+  child: 'Joseph',
+  familyName: 'Nakato',
   age: 11,
   school: 'Mengo Primary School',
   asks: [

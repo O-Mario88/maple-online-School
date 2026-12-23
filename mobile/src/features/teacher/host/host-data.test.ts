@@ -75,6 +75,11 @@ describe('hostFromApi', () => {
     ]);
   });
 
+  it('marks the learners whose family asked for their video to stay off', () => {
+    const h = hostFromApi(console_({ learners: [{ ...learner(1), video_off: true }, learner(2)] }), NOW, BASE);
+    expect(h.studentTiles.map((t) => Boolean(t.videoOff))).toEqual([true, false]);
+  });
+
   it('puts eight learners on tiles and counts the rest', () => {
     const many = Array.from({ length: 11 }, (_, i) => learner(i + 1));
     const h = hostFromApi(console_({ learners: many }), NOW, BASE);

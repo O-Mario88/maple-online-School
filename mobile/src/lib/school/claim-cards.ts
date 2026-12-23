@@ -1,11 +1,7 @@
-import { toQR } from 'toqr';
-
 import { Maple } from '@/constants/maple';
 import { monthDayYear } from '@/lib/format/dates';
+import { qrPath } from '@/lib/qr';
 import type { ClaimCard } from '@/lib/school/roster-import-queries';
-
-/** The blank modules a QR code needs around it to be read. */
-const QUIET = 4;
 
 /** What a card's QR code opens: the claim page with the code filled in, or the bare code where Maple has no site address. */
 export function claimLink(code: string, origin: string): string {
@@ -15,22 +11,8 @@ export function claimLink(code: string, origin: string): string {
 
 /** A QR code for the text, as an SVG: one path of dark modules, a module to a unit, on a white quiet zone. */
 export function qrSvg(text: string): string {
-  const modules = toQR(text);
-  const side = Math.sqrt(modules.length);
-  const runs: string[] = [];
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; ) {
-      if (!modules[y * side + x]) {
-        x++;
-        continue;
-      }
-      const start = x;
-      while (x < side && modules[y * side + x]) x++;
-      runs.push(`M${start + QUIET} ${y + QUIET}h${x - start}v1h-${x - start}z`);
-    }
-  }
-  const size = side + QUIET * 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="${Maple.white}"/><path fill="${Maple.navyDeep}" d="${runs.join('')}"/></svg>`;
+  const { size, d } = qrPath(text);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="${Maple.white}"/><path fill="${Maple.navyDeep}" d="${d}"/></svg>`;
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
