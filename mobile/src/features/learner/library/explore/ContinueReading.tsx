@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Maple, TypeScale } from '@/constants/maple';
+import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { cardTitle, progressLine } from '@/lib/library/explore';
 import type { LibraryHub, ShelfBook } from '@/lib/library/hub';
 
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   headSide: { flexDirection: 'row', alignItems: 'center', gap: 16, marginLeft: 'auto' },
   note: { ...TypeScale.meta, color: Maple.secondary },
   row: { flexDirection: 'row', gap: GAP },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   cardHover: { borderColor: Maple.blueLine },
   thumb: { borderRadius: 6 },
   cardText: { flex: 1, minWidth: 0, gap: 8 },
@@ -109,6 +109,6 @@ const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2, backgroundColor: Maple.blue },
   cardLine: { ...TypeScale.meta, color: Maple.secondary },
-  empty: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: Radii.panel, borderWidth: 1, borderStyle: 'dashed', borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
   emptyText: { ...TypeScale.bodySecondary, flex: 1, color: Maple.secondary },
 });

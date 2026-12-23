@@ -5,7 +5,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { ControlHeight, Maple, TypeScale } from '@/constants/maple';
+import { ControlHeight, Maple, Radii, TypeScale } from '@/constants/maple';
 import { classChoices, gridColumns, pageNumbers, type Paged, SORTS, type SortKey } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
 
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   chipText: { ...TypeScale.meta, flexShrink: 1, fontWeight: '600', color: Maple.navy },
   clear: { ...TypeScale.meta, fontWeight: '600', color: Maple.blue, textDecorationLine: 'underline' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
-  empty: { alignItems: 'center', gap: 6, paddingVertical: 40, borderRadius: 12, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  empty: { alignItems: 'center', gap: 6, paddingVertical: 40, borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   emptyTitle: { ...TypeScale.cardTitle, color: Maple.navy },
   emptyText: { ...TypeScale.bodySecondary, color: Maple.secondary, textAlign: 'center' },
   pages: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6 },

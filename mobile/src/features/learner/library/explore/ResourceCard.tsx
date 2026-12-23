@@ -7,7 +7,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Maple, TypeScale } from '@/constants/maple';
+import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { formatCount, ratingLabel, statsSpoken } from '@/lib/engagement';
 import { cardTitle, formatLine, shortLevel } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
@@ -122,8 +122,8 @@ export function ResourceCard({ b, width, progress, onOpen, onSave }: ResourceCar
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 12, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, overflow: 'hidden' },
-  body: { flexDirection: 'row', gap: 12, padding: 14, paddingBottom: 10 },
+  card: { borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, overflow: 'hidden' },
+  body: { flexDirection: 'row', gap: 12, padding: 16, paddingBottom: 10 },
   bodyHover: { backgroundColor: Maple.subtle },
   text: { flex: 1, minWidth: 0 },
   subjectRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -133,10 +133,10 @@ const styles = StyleSheet.create({
   meta: { ...TypeScale.meta, marginTop: 6, color: Maple.secondary },
   author: { ...TypeScale.meta, marginTop: 4, fontWeight: '500', color: Maple.body },
   format: { ...TypeScale.meta, marginTop: 4, fontSize: 12, color: Maple.secondary },
-  stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: Maple.border },
+  stats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: Maple.border },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statText: { ...TypeScale.meta, fontSize: 12.5, color: Maple.secondary, fontVariant: ['tabular-nums'] },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: 12 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 16 },
   approved: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
   approvedText: { ...TypeScale.meta, fontWeight: '600', color: Maple.successText },
   details: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 4 },
