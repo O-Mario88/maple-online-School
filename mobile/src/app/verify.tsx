@@ -19,6 +19,8 @@ interface Shown {
   issuer: string;
   issued: string;
   competencies: readonly string[];
+  /** A year-end certificate of completion lists the year's subjects and grades; any other, the skills it shows. */
+  year?: boolean;
 }
 
 /** The signature check when Maple's signature holds. */
@@ -45,7 +47,7 @@ function CertificateView({ c, verdict }: { c: Shown; verdict: Verdict }) {
         />
       </Card>
       {c.competencies.length ? (
-        <Card title="Skills shown" icon="check">
+        <Card title={c.year ? 'Subjects and grades' : 'Skills shown'} icon="check">
           <ChipRow>
             {c.competencies.map((s) => (
               <Chip key={s} label={s} selected />
@@ -112,7 +114,7 @@ function CertificateResult({ code }: { code: string | null }) {
   let verdict: Verdict = { tone: 'good', title: 'This certificate is genuine', body: signature };
   if (c.status === 'withdrawn') verdict = { tone: 'danger', title: 'This certificate was withdrawn', body: 'Maple awarded it, then withdrew it. It no longer shows these skills.' };
   else if (c.signature !== SIGNED) verdict = { tone: 'danger', title: 'This certificate can’t be confirmed', body: signature };
-  return <CertificateView c={{ id: c.code, holder: c.holder, title: c.title, issuer: c.issuer, issued: printed(c.issued_on), competencies: c.competencies }} verdict={verdict} />;
+  return <CertificateView c={{ id: c.code, holder: c.holder, title: c.title, issuer: c.issuer, issued: printed(c.issued_on), competencies: c.competencies, year: c.kind === 'year' }} verdict={verdict} />;
 }
 
 /**

@@ -27,6 +27,8 @@ const (
 	dateLayout      = "2006-01-02"
 	statusValid     = "valid"
 	statusWithdrawn = "withdrawn"
+	kindSkills      = "skills"
+	kindYear        = "year"
 )
 
 // A certificate ID as Maple prints it (the table holds the same shape).
@@ -46,6 +48,9 @@ type Certificate struct {
 	Status string `json:"status"`
 	// Signature is Maple's signature check: "Ed25519 · valid", "Ed25519 · does not match" or "Not signed by Maple".
 	Signature string `json:"signature"`
+	// Kind is skills, or year for an independent learner's year-end certificate of completion, whose lines are its
+	// subjects and grades.
+	Kind string `json:"kind"`
 
 	holderID  int64
 	signature string
@@ -63,9 +68,10 @@ func (s *PostgresStore) ByCode(ctx context.Context, code string) (Certificate, e
 	var c Certificate
 	var issued time.Time
 	var withdrawn *time.Time
+	var year bool
 	err := s.pool.QueryRow(ctx, `SELECT c.code, u.full_name, c.title, c.issuer, c.issued_on, c.competencies, c.withdrawn_at,
-		c.holder_id, c.signature FROM certificates c JOIN accounts_user u ON u.id = c.holder_id WHERE c.code = $1`, code).Scan(
-		&c.Code, &c.Holder, &c.Title, &c.Issuer, &issued, &c.Competencies, &withdrawn, &c.holderID, &c.signature)
+		c.holder_id, c.signature, c.year IS NOT NULL FROM certificates c JOIN accounts_user u ON u.id = c.holder_id WHERE c.code = $1`, code).Scan(
+		&c.Code, &c.Holder, &c.Title, &c.Issuer, &issued, &c.Competencies, &withdrawn, &c.holderID, &c.signature, &year)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Certificate{}, errNotFound
 	}
@@ -73,7 +79,10 @@ func (s *PostgresStore) ByCode(ctx context.Context, code string) (Certificate, e
 		return Certificate{}, fmt.Errorf("certificate %s: %w", code, err)
 	}
 	c.IssuedOn = issued.Format(dateLayout)
-	c.Status = statusValid
+	c.Status, c.Kind = statusValid, kindSkills
+	if year {
+		c.Kind = kindYear
+	}
 	if withdrawn != nil {
 		c.Status = statusWithdrawn
 	}

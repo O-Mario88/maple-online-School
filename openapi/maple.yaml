@@ -22022,7 +22022,7 @@ components:
         taken_on: { type: string, format: date }
     Certificate:
       type: object
-      required: [code, holder, title, issuer, issued_on, competencies, status, signature]
+      required: [code, holder, title, issuer, issued_on, competencies, status, signature, kind]
       properties:
         code: { type: string }
         holder: { type: string, description: The holder's name on their Maple account }
@@ -22032,6 +22032,7 @@ components:
         competencies: { type: array, items: { type: string } }
         status: { type: string, enum: [valid, withdrawn] }
         signature: { type: string, enum: ["Ed25519 · valid", "Ed25519 · does not match", "Not signed by Maple"], description: "Whether Maple's Ed25519 signature over the certificate still holds" }
+        kind: { type: string, enum: [skills, year], description: "year for an independent learner's year-end certificate of completion, whose competencies are its subjects and grades" }
     Universities:
       type: object
       required: [directory_hero, universities, programs, scholarships, events]

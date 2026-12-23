@@ -58477,6 +58477,11 @@ export interface components {
              * @enum {string}
              */
             signature: "Ed25519 · valid" | "Ed25519 · does not match" | "Not signed by Maple";
+            /**
+             * @description year for an independent learner's year-end certificate of completion, whose competencies are its subjects and grades
+             * @enum {string}
+             */
+            kind: "skills" | "year";
         };
         Universities: {
             directory_hero: string | null;
