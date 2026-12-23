@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useGlobalSearchParams } from 'expo-router';
+import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 import { api } from '@/lib/api/client';
@@ -13,7 +13,7 @@ import { type Payer, payerFor, resourceFor } from './areas';
 import { freeAllows, type FreeUse, noFreeUse, recordFree } from './free';
 import { accessFromApi } from './from-api';
 import { guestLock } from './guest';
-import { type Access, accessOn, dayLabel, type Feature, featureOpen, type LockReason, lockReason, localToday, planOverride, type Resource, samplePlan, type Tier, trialEnd, trialOverride } from './trial';
+import { type Access, accessOn, dayLabel, type Feature, featureOpen, type LockReason, lockReason, localToday, planOverride, type Resource, samplePlan, sampleStanding, type Tier, trialEnd, trialOverride } from './trial';
 
 /** A locked page, why, and the plan that would open it when it needs a higher one. */
 export interface Lock {
@@ -70,6 +70,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const [pricingSeen, setPricingSeen] = useState(false);
   const markPricingSeen = useCallback(() => setPricingSeen(true), []);
   const today = localToday();
+  const pathname = usePathname();
   const payer = guest ? null : payerFor(portal);
   const sample = mock?.shared.access;
   const live = useLiveAccess(!mock && !guest ? payer : null);
@@ -78,11 +79,13 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     // A real account stands where the API says: its free month, plan and tier.
     if (!sample) return live.data?.access ?? null;
     if (!payer) return null;
-    // Signing up after browsing free starts the free month today.
-    const plan = samplePlan(sample.trialDaysUsed[payer], today, preview ?? (joinedFromGuest ? 'active' : null), previewTier ?? 'pro');
+    // Signing up after browsing free starts the free month today. Otherwise the sample stands as the samples agree:
+    // the sample school has paid for Maple Growth (premium), the new school being set up is in its free month.
+    const standing = sampleStanding(payer, pathname);
+    const plan = samplePlan(sample.trialDaysUsed[payer], today, preview ?? (joinedFromGuest ? 'active' : standing), previewTier ?? (standing === 'paid' ? 'premium' : 'pro'));
     const bought = paid[payer];
     return accessOn(bought ? { ...plan, paidUntil: bought.until, tier: bought.tier } : plan, today);
-  }, [payer, sample, today, preview, previewTier, paid, joinedFromGuest, live.data]);
+  }, [payer, pathname, sample, today, preview, previewTier, paid, joinedFromGuest, live.data]);
 
   const pay = useCallback(
     (planId: string) => {

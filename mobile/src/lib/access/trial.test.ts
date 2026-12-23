@@ -1,4 +1,4 @@
-import { accessOn, addDays, bestAccess, canOpen, dayLabel, featureOpen, lockReason, planOverride, samplePlan, trialEnd, trialOverride } from './trial';
+import { accessOn, addDays, bestAccess, canOpen, dayLabel, featureOpen, lockReason, planOverride, samplePlan, sampleStanding, trialEnd, trialOverride } from './trial';
 
 describe('the free month', () => {
   test('lasts one calendar month, ending on the last day of a shorter month', () => {
@@ -120,6 +120,20 @@ describe('the samples', () => {
   test('a sample plan starts the days it has used before today', () => {
     expect(addDays('2026-11-03', -18)).toBe('2026-10-16');
     expect(accessOn(samplePlan(18, '2026-11-03', null), '2026-11-03')).toEqual({ phase: 'trial', trialEnds: '2026-11-16', daysLeft: 13 });
+  });
+
+  test('the sample school has paid for its plan, so its pages show no free month (audit D-36)', () => {
+    // Subscription & Billing shows the sample school on Maple Growth, Active, with its invoices paid.
+    for (const page of ['/admin/finance/fees', '/admin/subscription', '/admin/rosters', '/admin']) {
+      expect(sampleStanding('school', page)).toBe('paid');
+    }
+    expect(accessOn(samplePlan(24, '2026-12-23', sampleStanding('school', '/admin/settings'), 'premium'), '2026-12-23').phase).toBe('paid');
+  });
+
+  test('only the new school being set up, and learners and teachers, are in their free month', () => {
+    expect(sampleStanding('school', '/admin/onboarding')).toBeNull();
+    expect(sampleStanding('learner', '/admin/finance/fees')).toBeNull();
+    expect(sampleStanding('teacher', '/teach')).toBeNull();
   });
 
   test('previewing ended or paid gives that state today', () => {

@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/onboarding"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -125,6 +127,12 @@ func (s *seeder) seedOnboarding(pages pagesExport, appRoot string) (string, erro
 		}
 		if err := storeCentreNumber(s.ctx, tx, school, sampleCentre{number: o.centreNumber, address: o.school.Address, boards: []string{"UNEB"}, exams: []string{"PLE"}}); err != nil {
 			return fmt.Errorf("%s's exam centre number: %w", o.school.Name, err)
+		}
+		// The new school is as far into its free month as the sample's school is, so its free-trial strip reads as the
+		// design's does whatever day the seed runs (audit D-36).
+		start := pgtype.Date{Time: trialStartFor(time.Now(), s.data.Access.TrialDaysUsed["school"]), Valid: true}
+		if err := dbgen.New(tx).UpsertSchoolSubscription(s.ctx, dbgen.UpsertSchoolSubscriptionParams{SchoolID: pgtype.Int8{Int64: school, Valid: true}, TrialStart: start}); err != nil {
+			return fmt.Errorf("%s's free month: %w", o.school.Name, err)
 		}
 		return storeOnboardingPlans(s, tx, o.plans)
 	})
