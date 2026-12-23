@@ -14,6 +14,7 @@ import { useContentWidth, useShell } from '@/components/ui';
 import { Maple, TypeScale } from '@/constants/maple';
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
 import { PageHead } from '@/features/school/kit/AdminKit';
+import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
 import { paginate, sortBooks, type SortKey } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -24,10 +25,8 @@ import { ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks';
 import { FilterSheet } from './FilterSheet';
 import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
 
-/** The widest the page grows on a very large screen. */
-const MAX_PAGE = 1440;
-const PAD_WIDE = 32;
-const PAD_PHONE = 16;
+/** A phone page's space above its title; wider screens use the Accounting page's PAGE_TOP. */
+const TOP_PHONE = 16;
 
 export const openBook = (id: string) => router.push({ pathname: '/learn/library/[id]', params: { id } });
 const openShelfBook = (b: ShelfBook) => openBook(b.id);
@@ -105,8 +104,8 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
   const s = useShelf(hub, start);
   const { wide } = useShell();
   const window = useContentWidth();
-  const pad = wide ? PAD_WIDE : PAD_PHONE;
-  const inner = Math.max(CARD_MIN_WIDTH, Math.min(window, MAX_PAGE) - pad * 2);
+  const pad = wide ? PAGE_GUTTER : PAGE_GUTTER_PHONE;
+  const inner = Math.max(CARD_MIN_WIDTH, Math.min(window, PAGE_MAX_WIDTH) - pad * 2);
   const [sort, setSort] = useState<SortKey>('recommended');
   const [page, setPage] = useState(1);
   const [savedOnly, setSavedOnly] = useState(false);
@@ -136,7 +135,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
 
   return (
     <PageScroll ref={scroll} style={styles.bg} keyboardShouldPersistTaps="handled">
-      <View style={[styles.page, { paddingHorizontal: pad, paddingTop: wide ? 28 : 16 }]}>
+      <View style={[styles.page, { paddingHorizontal: pad, paddingTop: wide ? PAGE_TOP : TOP_PHONE }]}>
         <PageHead title={crumbs[0] ?? 'Digital Library'} subtitle={headingLine(crumbs, firstName)} phone={!wide} />
         <ContinueReading
           started={hub.continue}
@@ -186,7 +185,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
 
 const styles = StyleSheet.create({
   bg: { backgroundColor: Maple.canvas },
-  page: { width: '100%', maxWidth: MAX_PAGE, alignSelf: 'center', gap: 28, paddingBottom: 110 },
+  page: { width: '100%', maxWidth: PAGE_MAX_WIDTH, alignSelf: 'center', gap: 28, paddingBottom: 110 },
   section: { gap: 14 },
   note: { ...TypeScale.meta, color: Maple.secondary },
   tools: { flexDirection: 'row' },
