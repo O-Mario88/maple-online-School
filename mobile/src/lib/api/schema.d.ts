@@ -16521,6 +16521,853 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/academic-structure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A school's Academic Structure for its leaders: campuses, academic years, the terms of the year shown, the levels and classes it teaches, grade streams, the subject matrix, grading scales and competency frameworks
+         * @description Only the school's leaders (headteacher, deputy, director of studies, exam officer, ICT admin). It carries counts of learners, never a learner's name. mastery_threshold is Maple's own rule and is not a scale's pass mark.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The academic year to show; the current year when left out. */
+                    year?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicStructure"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** The school's academic structure as a CSV sheet, with counts only and no learner's name */
+        get: {
+            parameters: {
+                query?: {
+                    year?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The sheet */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/campuses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a campus. Making it the main campus takes that from the one that was. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicCampusInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/campuses/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a campus, or take it out of use. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicCampusInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/years/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an academic year. Making it current closes the one that was, and changes none of its terms, report cards or ledger periods. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicYearInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/years/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change an academic year. Its dates must still cover its terms. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicYearInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/terms/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a term inside one of the school's academic years, with its holiday breaks. Making it current stops the term that was running. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicTermInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/terms/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a term, replace its breaks, or make it the running term. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicTermInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/streams/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a grade stream: a form of a class the school teaches, with a class teacher from its staff, seats and a campus. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicStreamInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/streams/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a stream. Seats cannot go below the learners already in it; 0 for capacity or campus_id clears it. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicStreamInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/subjects/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a subject's name, code and department for the school, and its place in each class: core, elective or none, with periods a week. The curriculum's rules hold: a compulsory subject stays core, and a class takes only its own curriculum's subjects. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicSubjectInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/scales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a grading scale. Its bands must cover 0 to 100 once each; it takes over from the level's scale in use. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicScaleInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/scales/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a scale, or put it in use for its level. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicScaleInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/frameworks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a competency framework, saying whose it is: the curriculum's (ncdc), Maple's adaptation (maple) or the school's own. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicFrameworkInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/frameworks/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a competency framework, or take it out of use. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicFrameworkInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Another one of the school's already has that name (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/schools/{school}/lessons/": {
         parameters: {
             query?: never;
@@ -59279,6 +60126,277 @@ export interface components {
         SchoolLessonTeacher: components["schemas"]["LessonRef"] & components["schemas"]["LessonFigures"] & {
             photo_url: string;
             classes: components["schemas"]["LessonRef"][];
+        };
+        AcademicSaved: {
+            /** Format: int64 */
+            id: number;
+        };
+        AcademicCampusInput: {
+            name?: string;
+            district?: string;
+            /** @enum {string} */
+            school_type?: "primary" | "secondary" | "combined";
+            /** @enum {string} */
+            boarding?: "day" | "boarding" | "day_boarding";
+            is_main?: boolean;
+            is_active?: boolean;
+        };
+        AcademicYearInput: {
+            name?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string;
+            is_current?: boolean;
+        };
+        AcademicBreakInput: {
+            name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+        };
+        AcademicTermInput: {
+            name?: string;
+            /** Format: int64 */
+            year_id?: number;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string;
+            is_current?: boolean;
+            breaks?: components["schemas"]["AcademicBreakInput"][];
+        };
+        AcademicStreamInput: {
+            name?: string;
+            /** Format: int64 */
+            class_level_id?: number;
+            /** Format: int64 */
+            teacher_id?: number;
+            capacity?: number;
+            /** Format: int64 */
+            campus_id?: number;
+            pathway?: string;
+            is_active?: boolean;
+        };
+        AcademicSubjectInput: {
+            display_name?: string;
+            code?: string;
+            department?: components["schemas"]["AcademicDepartment"];
+            classes?: {
+                /** Format: int64 */
+                class_level_id: number;
+                status: components["schemas"]["AcademicCellStatus"];
+                periods?: number;
+            }[];
+        };
+        /**
+         * @description Empty until the school or Maple files the subject.
+         * @enum {string}
+         */
+        AcademicDepartment: "" | "sciences" | "languages" | "humanities" | "technology" | "applied";
+        /**
+         * @description core: every learner of the class takes it. elective: offered as a choice. none: not offered. arranged: for a learner who needs it, never a whole class.
+         * @enum {string}
+         */
+        AcademicCellStatus: "core" | "elective" | "none" | "arranged";
+        AcademicBand: {
+            label: string;
+            min: number;
+            max: number;
+            descriptor: string;
+        };
+        /** @enum {string} */
+        AcademicScaleKind: "percentage" | "divisions" | "letters" | "descriptors";
+        AcademicScaleInput: {
+            name?: string;
+            kind?: components["schemas"]["AcademicScaleKind"];
+            /** Format: int64 */
+            level_id?: number;
+            pass_mark?: number;
+            is_active?: boolean;
+            bands?: components["schemas"]["AcademicBand"][];
+        };
+        AcademicArea: {
+            name: string;
+            description: string;
+        };
+        /**
+         * @description Whose the framework is. Maple's adaptation is never shown as the curriculum publisher's.
+         * @enum {string}
+         */
+        AcademicFrameworkSource: "ncdc" | "maple" | "school";
+        /** @enum {string} */
+        AcademicFrameworkUse: "activity_of_integration" | "practical" | "project" | "exercise";
+        AcademicFrameworkInput: {
+            name?: string;
+            source?: components["schemas"]["AcademicFrameworkSource"];
+            /** Format: int64 */
+            level_id?: number;
+            levels?: string[];
+            used_for?: components["schemas"]["AcademicFrameworkUse"][];
+            is_active?: boolean;
+            areas?: {
+                name: string;
+                description?: string;
+            }[];
+        };
+        AcademicStructure: {
+            school: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                country: string;
+                /** @description The curriculum's publisher, such as NCDC or KICD. */
+                authority: string;
+            };
+            /**
+             * Format: int64
+             * @description The academic year shown; 0 when the school has none.
+             */
+            year: number;
+            years: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+                /** @enum {string} */
+                status: "current" | "upcoming" | "closed";
+                terms: number;
+            }[];
+            campuses: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                district: string;
+                /** @enum {string} */
+                school_type: "primary" | "secondary" | "combined";
+                /** @enum {string} */
+                boarding: "day" | "boarding" | "day_boarding";
+                is_main: boolean;
+                is_active: boolean;
+                /** @description Learners in the campus's streams. */
+                enrolled: number;
+            }[];
+            terms: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                year_id: number;
+                name: string;
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+                /** @enum {string} */
+                status: "active" | "completed" | "upcoming";
+                /** @description How far through the term today is */
+                progress: number;
+                breaks: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                    /** Format: date */
+                    start_date: string;
+                    /** Format: date */
+                    end_date: string;
+                }[];
+            }[];
+            /** @description The education levels the school teaches. */
+            levels: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description The name schools use, such as O-Level for Lower Secondary. */
+                label: string;
+                /** @description Its classes, such as S1–S4. */
+                range: string;
+                classes: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                }[];
+            }[];
+            streams: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: int64 */
+                class_level_id: number;
+                class_level: string;
+                /** Format: int64 */
+                level_id: number;
+                /** Format: int64 */
+                teacher_id: number;
+                teacher: string;
+                capacity: number | null;
+                enrolled: number;
+                /** Format: int64 */
+                campus_id: number | null;
+                campus: string;
+                pathway: string;
+                is_active: boolean;
+            }[];
+            subjects: {
+                /** Format: int64 */
+                id: number;
+                /** @description The school's name for the subject */
+                name: string;
+                curriculum_name: string;
+                code: string;
+                department: components["schemas"]["AcademicDepartment"];
+                /** @description By education level id: verified when Maple holds the publisher's syllabus and has verified it, adapted when Maple teaches it from its own material, awaiting otherwise. */
+                verification: {
+                    [key: string]: "verified" | "adapted" | "awaiting";
+                };
+                cells: {
+                    /** Format: int64 */
+                    class_level_id: number;
+                    class_level: string;
+                    /** Format: int64 */
+                    level_id: number;
+                    status: components["schemas"]["AcademicCellStatus"];
+                    /** @description The curriculum decides this cell; a school cannot change it. */
+                    locked: boolean;
+                    periods: number;
+                }[];
+            }[];
+            scales: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                kind: components["schemas"]["AcademicScaleKind"];
+                /** Format: int64 */
+                level_id: number | null;
+                level: string;
+                pass_mark: number;
+                is_active: boolean;
+                bands: components["schemas"]["AcademicBand"][];
+            }[];
+            /** @description Maple's mastery threshold in percent; not a pass mark. */
+            mastery_threshold: number;
+            frameworks: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                source: components["schemas"]["AcademicFrameworkSource"];
+                /** Format: int64 */
+                level_id: number | null;
+                level: string;
+                levels: string[];
+                used_for: components["schemas"]["AcademicFrameworkUse"][];
+                is_active: boolean;
+                areas: components["schemas"]["AcademicArea"][];
+            }[];
+            /** @description The school's staff who can be a class teacher. */
+            teachers: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
         };
         SchoolLessons: {
             school: string;
