@@ -177,3 +177,48 @@ func TestAParentsAcademicsShowWhatTeachersSentBack(t *testing.T) {
 		t.Errorf("another parent sees none of it: %v", other)
 	}
 }
+
+// A school that keeps its own grading scale for the child's level grades the child's work on it; a scale the school
+// has not put in use and another school's scale change nothing, and a class the child joins at another school later
+// does not take their own school's scale away.
+func TestAParentSeesGradesOnTheSchoolsOwnScale(t *testing.T) {
+	f := newFamilies(t)
+	parent := f.w.Person("parent", "", 0)
+	f.w.LinkParent(parent, f.student, "approved")
+	class := f.w.Class(f.school, f.teacher)
+	f.w.Enrol(class, f.student)
+	f.w.Term(f.school)
+	f.mark(t, f.work(t, class, "Algebra test", "Mathematics", -time.Hour), 18, 0, "")  // 90%
+	f.mark(t, f.work(t, class, "Fractions test", "Mathematics", -time.Hour), 9, 1, "") // 45%
+
+	level := f.id(t, `SELECT cl.level_id FROM classes_class c JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = $1`, class)
+	scale := func(school int64, inUse bool, top, middle string) {
+		id := f.id(t, `INSERT INTO school_grading_scales (institution_id, education_level_id, name, kind, pass_mark, is_active)
+			VALUES ($1, $2, $3, 'descriptors', 40, $4) RETURNING id`, school, level, fmt.Sprintf("Scale %d %t", school, inUse), inUse)
+		f.exec(t, `INSERT INTO school_grading_bands (scale_id, position, label, min_score, max_score) VALUES
+			($1, 1, $2, 85, 100), ($1, 2, $3, 45, 84), ($1, 3, 'Working', 0, 44)`, id, top, middle)
+	}
+	grades := func() string {
+		g := rowsOf(f.academicsOf(t, parent, ""), "grades")
+		if len(g) != 2 {
+			t.Fatalf("two marks this term: %v", g)
+		}
+		return fmt.Sprint(g[0]["grade"], " ", g[1]["grade"])
+	}
+
+	onMaples := grades()
+	scale(f.school, false, "Draft", "Draft")
+	scale(f.other, true, "Gold", "Silver")
+	if got := grades(); got != onMaples {
+		t.Fatalf("a scale not in use, and another school's, change nothing: %s, was %s", got, onMaples)
+	}
+	scale(f.school, true, "Distinction", "Credit")
+	if got := grades(); got != "Distinction Credit" {
+		t.Fatalf("90%% and 45%% on the school's own scale: %s", got)
+	}
+
+	f.w.Enrol(f.w.Class(f.other, f.otherHead), f.student)
+	if got := grades(); got != "Distinction Credit" {
+		t.Fatalf("their own school's scale still grades once the child joins a class elsewhere: %s", got)
+	}
+}

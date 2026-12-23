@@ -2,6 +2,7 @@ package family
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/gradescale"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolreportcards"
 )
@@ -147,16 +149,40 @@ func (s *PostgresStore) notesOn(ctx context.Context, learner int64, work []learn
 	return out, rows.Err()
 }
 
-func (s *PostgresStore) inPrimary(ctx context.Context, learner int64) (bool, error) {
-	var primary bool
-	err := s.pool.QueryRow(ctx, `SELECT COALESCE((SELECT el.name ILIKE 'primary%' FROM classes_classenrollment e
-		JOIN classes_class c ON c.id = e.enrolled_class_id JOIN curriculum_classlevel l ON l.id = c.class_level_id
-		JOIN curriculum_educationlevel el ON el.id = l.level_id
-		WHERE e.student_id = $1 AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), false)`, learner).Scan(&primary)
-	if err != nil {
-		return false, fmt.Errorf("the child's level: %w", err)
+// gradeOf is how a mark out of 100 reads for the child: on the grading scale their school has in use for their
+// class's level, else on Maple's own scale for the level. The child's class is one at the school they are a learner
+// of where they have one, so a class they join elsewhere later does not take their school's scale away.
+func (s *PostgresStore) gradeOf(ctx context.Context, learner int64) (func(pct float64) string, error) {
+	var (
+		class   *int64
+		primary bool
+	)
+	err := s.pool.QueryRow(ctx, `SELECT c.id, COALESCE(el.name ILIKE 'primary%', false) FROM classes_classenrollment e
+		JOIN classes_class c ON c.id = e.enrolled_class_id
+		LEFT JOIN curriculum_classlevel l ON l.id = c.class_level_id
+		LEFT JOIN curriculum_educationlevel el ON el.id = l.level_id
+		WHERE e.student_id = $1 AND e.status = 'active'
+		ORDER BY EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = e.student_id
+			AND m.institution_id = c.institution_id AND m.status = 'active' AND m.role = 'student') DESC, e.id DESC
+		LIMIT 1`, learner).Scan(&class, &primary)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("the child's class: %w", err)
 	}
-	return primary, nil
+	maples := func(pct float64) string {
+		letter, _ := schoolreportcards.Grade(pct, primary)
+		return letter
+	}
+	if class == nil {
+		return maples, nil
+	}
+	own, found, err := gradescale.ForClass(ctx, s.pool, *class)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return maples, nil
+	}
+	return func(pct float64) string { return own.Of(pct).Letter }, nil
 }
 
 func (s *PostgresStore) fileLink(id *string) string {
@@ -196,7 +222,7 @@ func (s *PostgresStore) academicsFromRecords(ctx context.Context, parent int64, 
 	if err != nil {
 		return resp, err
 	}
-	primary, err := s.inPrimary(ctx, learner)
+	grade, err := s.gradeOf(ctx, learner)
 	if err != nil {
 		return resp, err
 	}
@@ -205,7 +231,7 @@ func (s *PostgresStore) academicsFromRecords(ctx context.Context, parent int64, 
 	if open {
 		resp.Homework = homeworkFrom(work, notes, now)
 	}
-	resp.Grades = s.gradesFrom(marked, notes, primary)
+	resp.Grades = s.gradesFrom(marked, notes, grade)
 	if len(resp.Grades) > 0 {
 		resp.Feedback = feedbackOn(latestWithWords(resp.Grades))
 	}
@@ -338,12 +364,11 @@ func topicOf(w learnerwork.Work) string {
 	return w.Subject
 }
 
-func (s *PostgresStore) gradesFrom(marked []learnerwork.Work, notes map[int64]workNotes, primary bool) []AcademicGrade {
+func (s *PostgresStore) gradesFrom(marked []learnerwork.Work, notes map[int64]workNotes, grade func(pct float64) string) []AcademicGrade {
 	out := []AcademicGrade{}
 	for _, w := range marked {
 		n := notes[w.ID]
-		pct := *w.Score * 100 / w.MaxScore
-		letter, _ := schoolreportcards.Grade(pct, primary)
+		letter := grade(*w.Score * 100 / w.MaxScore)
 		g := AcademicGrade{ID: w.ID, Assessment: w.Title, Title: w.Title, Topic: topicOf(w), Subject: w.Subject,
 			Score: percentOf(*w.Score, w.MaxScore), Grade: letter, Date: w.MarkedAt.In(kampala).Format("2 Jan"),
 			Teacher: n.teacher, Comment: n.comment, Paper: s.fileLink(n.paper), Voice: s.fileLink(n.voice)}
