@@ -29,6 +29,8 @@ import { CalendarTab, CompetenciesTab, OverviewTab, ScalesTab, StreamsTab } from
 export const STRUCTURE_TITLE = 'Academic Structure';
 const SEARCH = 'Search campuses, streams, subjects, grading scales…';
 const WIDE = 1280;
+/** The right-hand cards grow no wider than this, so the matrix beside them keeps its last column on a laptop. */
+const RAIL_MAX = 360;
 const NARROW = 700;
 const YEAR = 'Academic Year: ';
 const FORMS = { campus: CampusForm, year: YearForm, term: TermForm, stream: StreamForm, scale: ScaleForm, framework: FrameworkForm } as const;
@@ -190,7 +192,7 @@ const st = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md },
   stack: { gap: Space.md },
   main: { flex: 68, minWidth: 0 },
-  side: { flex: 32, minWidth: 0 },
+  side: { flex: 32, minWidth: 0, maxWidth: RAIL_MAX },
   rail: { gap: Space.md },
   card: { padding: Space.lg, gap: Space.md },
   cardTitle: { ...TypeScale.sectionTitle, fontSize: 18, lineHeight: 26, color: Maple.navy },

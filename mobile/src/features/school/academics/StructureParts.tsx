@@ -145,8 +145,13 @@ export interface GridRow {
 }
 
 /** A plain table: a grey heading row and a line under each row. A narrow window scrolls it sideways. */
-export function Grid({ columns, rows, empty, minWidth = TABLE_MIN }: { columns: readonly GridColumn[]; rows: readonly GridRow[]; empty: string; minWidth?: number }) {
-  const size = (c: GridColumn) => (c.width ? { width: c.width } : { flex: c.flex ?? 1, minWidth: 0 });
+/**
+ * `fit` keeps the table to its card whenever `minWidth` allows: its flexible columns then share what the fixed ones
+ * leave and wrap their text, where otherwise their longest text widens the table past the card and its last column
+ * is cut off.
+ */
+export function Grid({ columns, rows, empty, minWidth = TABLE_MIN, fit = false }: { columns: readonly GridColumn[]; rows: readonly GridRow[]; empty: string; minWidth?: number; fit?: boolean }) {
+  const size = (c: GridColumn) => (c.width ? { width: c.width } : fit ? { flexGrow: c.flex ?? 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: c.flex ?? 1, minWidth: 0 });
   const cells = (r: GridRow) =>
     r.cells.map((cell, i) => (
       <View key={columns[i].title} style={[s.cell, size(columns[i])]}>
