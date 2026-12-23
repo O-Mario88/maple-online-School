@@ -25,6 +25,13 @@ func (y yearWorld) scalar(q string, args ...any) int64 {
 	return id
 }
 
+func (y yearWorld) exec(q string, args ...any) {
+	y.w.T.Helper()
+	if _, err := y.w.Pool.Exec(context.Background(), q, args...); err != nil {
+		y.w.T.Fatalf("fixture: %v", err)
+	}
+}
+
 func newYearWorld(t *testing.T) yearWorld {
 	t.Helper()
 	w := testkit.New(t)

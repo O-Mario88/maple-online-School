@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/ed25519"
 	"errors"
 	"github.com/O-Mario88/maple-online-School/api/internal/archive"
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentfeedback"
@@ -111,6 +112,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 	"github.com/O-Mario88/maple-online-School/api/internal/usergrowth"
 	"github.com/O-Mario88/maple-online-School/api/internal/videolessons"
+	"github.com/O-Mario88/maple-online-School/api/internal/yearend"
 )
 
 const shutdownGrace = 15 * time.Second
@@ -282,6 +284,7 @@ func run() error {
 	schoolBooks := schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).WithMailer(mailer(cfg.SMTP), cfg.AppURL)
 	modules = append(modules, schoolBooks.Mount)
 	go runSchoolTaxAlerts(ctx, schoolBooks, ledgerPass)
+	go runYearCertificates(ctx, pool, cfg.PassportKey, ledgerPass)
 	// Learner Billing & Subscriptions (/learn/billing), with sandbox checkout.
 	modules = append(modules, learnerbilling.NewHandler(pool, signedIn, cfg.Finance.Sandbox).Mount)
 	// Python-powered Academic Intelligence, Skill Tree & Evidence-Based Mastery Engine.
@@ -401,6 +404,26 @@ func runSchoolTaxAlerts(ctx context.Context, schoolBooks *schoolbooks.Handler, e
 				slog.Error("school books: tax alerts", "err", err)
 			} else if sent > 0 {
 				slog.Info("school books: tax alerts sent", "alerts", sent)
+			}
+		}
+	}
+}
+
+// runYearCertificates issues independent learners' year-end certificates of completion (Edwin, 23 Dec 2026) once
+// their year has ended and is complete, each once, however often this runs.
+func runYearCertificates(ctx context.Context, pool *pgxpool.Pool, key ed25519.PrivateKey, every time.Duration) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			issued, err := yearend.IssueDue(ctx, pool, key, yearend.Today(time.Now()))
+			if err != nil {
+				slog.Error("year-end certificates", "err", err)
+			} else if issued > 0 {
+				slog.Info("year-end certificates issued", "certificates", issued)
 			}
 		}
 	}

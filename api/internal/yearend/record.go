@@ -28,33 +28,34 @@ type Record struct {
 	Complete bool          `json:"complete"`
 }
 
-// yearWork is the learner's assessed work between the year's first and last day, with the day it was marked: marked
-// tests and assignments (by their topic's subject) and the latest assessment of each Activity of Integration,
-// project or practical (Maple's three levels read as 1, 2 and 3 out of 3).
+// yearWork is the learner's assessed work handed in between the year's first and last day, with the day it was handed
+// in, so work marked after its term still counts in it: marked tests and assignments (by their topic's subject) and
+// the latest assessment of each Activity of Integration, project or practical (Maple's three levels read as 1, 2 and
+// 3 out of 3).
 const yearWork = `
 	SELECT s.id, s.name, CASE WHEN a.type = 'assignment' THEN 'assignment' ELSE 'test' END,
-	       least(1, greatest(0, g.score::float8 / a.max_score::float8)), to_char(g.graded_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
+	       least(1, greatest(0, g.score::float8 / a.max_score::float8)), to_char(sub.submitted_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
 	FROM assessments_submission sub
 	JOIN assessments_assessment a ON a.id = sub.assessment_id AND a.max_score > 0
 	JOIN grading_graderecord g ON g.submission_id = sub.id
 	JOIN curriculum_topic t ON t.id = a.topic_id AND t.class_level_id = $2
 	JOIN curriculum_subject s ON s.id = t.subject_id
-	WHERE sub.student_id = $1 AND (g.graded_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
+	WHERE sub.student_id = $1 AND (sub.submitted_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
 	UNION ALL
 	SELECT s.id, s.name, CASE la.kind WHEN 'project' THEN 'project' ELSE 'activity' END,
 	       avg(CASE c.level WHEN 'further_practice' THEN 1 WHEN 'developing' THEN 2 ELSE 3 END) / 3.0,
-	       to_char(x.assessed_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
+	       to_char(at.submitted_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
 	FROM activity_attempts at
 	JOIN learning_activities la ON la.id = at.activity_id AND la.class_level_id = $2
 	JOIN curriculum_subject s ON s.id = la.subject_id
 	JOIN LATERAL (SELECT id, outcome, assessed_at FROM activity_assessments WHERE attempt_id = at.id
 	              ORDER BY assessed_at DESC, id DESC LIMIT 1) x ON x.outcome = 'assessed'
 	JOIN activity_assessment_criteria c ON c.assessment_id = x.id
-	WHERE at.learner_id = $1 AND (x.assessed_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
-	GROUP BY s.id, s.name, la.kind, x.id, x.assessed_at`
+	WHERE at.learner_id = $1 AND (at.submitted_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
+	GROUP BY s.id, s.name, la.kind, x.id, at.submitted_at`
 
-// Year is learner's record of year at classLevel as it stands on today (an ISO day). Work marked in the holiday after
-// a term is that term's; work outside the year's terms isn't the year's.
+// Year is learner's record of year at classLevel as it stands on today (an ISO day). Work handed in during the holiday
+// after a term is that term's; work outside the year's terms isn't the year's.
 func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, year int, today string) (Record, error) {
 	var (
 		level     int64
