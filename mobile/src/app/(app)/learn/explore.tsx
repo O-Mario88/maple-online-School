@@ -50,4 +50,4 @@ export default function ExploreScreen() {
   return <Explore d={mock.learner.explore} name={mock.learner.learnerHome.name.split(' ')[0]} />;
 }
 
-const styles = StyleSheet.create({ deskBg: { backgroundColor: Maple.blueSoft } });
+const styles = StyleSheet.create({ deskBg: { backgroundColor: Maple.canvas } });

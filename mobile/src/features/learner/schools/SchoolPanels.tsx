@@ -217,7 +217,7 @@ const s = StyleSheet.create({
   journeyTitle: { marginTop: 2, fontSize: 14.5, fontWeight: '700', color: L.navy },
   link: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 16, borderWidth: 1 },
   linkGreen: { borderColor: Palette.green200d, backgroundColor: Maple.successSoft },
-  linkPurple: { borderColor: Maple.blueSelected, backgroundColor: Maple.blueSoft },
+  linkPurple: { borderColor: Maple.border, backgroundColor: Maple.blueSoft },
   linkTitle: { fontSize: 16.5, fontWeight: '700' },
   arrow: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
   priceHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },

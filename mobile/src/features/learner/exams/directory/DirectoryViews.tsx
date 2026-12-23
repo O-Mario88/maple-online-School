@@ -8,7 +8,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button } from '@/components/ui';
+import { Button, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -89,11 +89,12 @@ function CentrePanel({ centre, live, phone }: { centre: DirectoryCentre; live?: 
 }
 
 function Directory({ page, live, phone }: Props & { phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <Frame phone={phone}>
       <View>
         <Crumbs live={live} here="International directory" />
-        <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+        <Text style={[s.title, phone && s.titlePhone, titleType]} {...PAGE_TITLE}>
           {page.title}
         </Text>
         <Text style={s.subtitle}>International Exam Centre Directory</Text>

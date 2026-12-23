@@ -10,7 +10,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button, ErrorText, Tap } from '@/components/ui';
+import { Button, ErrorText, Tap, usePageTitle } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';
@@ -73,11 +73,12 @@ function Actions({ page, live }: Props) {
 }
 
 function Head({ page, live, phone }: Props & { phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View>
       <Crumbs live={live} here={page.name} />
       <View style={phone ? s.headPhone : s.head}>
-        <Text style={[s.title, phone && s.titlePhone, s.shrink]} {...PAGE_TITLE}>
+        <Text style={[s.title, phone && s.titlePhone, s.shrink, titleType]} {...PAGE_TITLE}>
           {page.title}
         </Text>
         <Actions page={page} live={live} />

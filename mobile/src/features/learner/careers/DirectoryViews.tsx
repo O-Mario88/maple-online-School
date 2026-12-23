@@ -16,6 +16,7 @@ import type { CC } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
+import { usePageTitle } from '@/components/ui';
 
 const CHECKS = ['Verified Institutions', 'Accredited Programs', 'Entry Requirements', 'Scholarships', 'Open Days & Events'];
 const LEVEL_INFO: Readonly<Record<string, { sub: string; icon: 'people' | 'building' | 'doc' | 'award'; tint: string }>> = {
@@ -35,6 +36,7 @@ const million = (n: number) => `${n / 1_000_000}M`;
 const profileHref = (id: string, programs = false) => (programs ? `/universities/${id}?view=programs` : `/universities/${id}`) as Href;
 
 function Hero({ phone, photo }: { phone: boolean; photo: Picture }) {
+  const titleType = usePageTitle();
   return (
     <View style={[s.hero, phone && s.heroP]}>
       <LinearGradient colors={[Maple.blueSoft, Maple.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -49,7 +51,7 @@ function Hero({ phone, photo }: { phone: boolean; photo: Picture }) {
           <Icon name="building" size={phone ? 22 : 30} color={L.white} />
         </LinearGradient>
         <View style={s.flex}>
-          <Text style={[s.heroTitle, phone && s.heroTitleP]} {...PAGE_TITLE}>
+          <Text style={[s.heroTitle, phone && s.heroTitleP, titleType]} {...PAGE_TITLE}>
             Universities & Programs Directory
           </Text>
           <Text style={[s.heroSub, phone && s.heroSubP]}>Explore verified universities, colleges and vocational institutions, and discover programs that match your interests and goals.</Text>
@@ -412,7 +414,7 @@ const s = StyleSheet.create({
   stackSm: { gap: 6 },
   cols: { flexDirection: 'row', gap: 22, alignItems: 'flex-start' },
   side: { width: 340 },
-  hero: { overflow: 'hidden', gap: 14, padding: 22, borderRadius: 18, borderWidth: 1, borderColor: Maple.blueSelected },
+  hero: { overflow: 'hidden', gap: 14, padding: 22, borderRadius: 18, borderWidth: 1, borderColor: Maple.border },
   heroP: { padding: 16 },
   heroPhoto: { position: 'absolute', top: 0, right: 0, bottom: 0, width: 380 },
   heroHead: { flexDirection: 'row', alignItems: 'center', gap: 16 },
@@ -478,15 +480,15 @@ const s = StyleSheet.create({
   sideCard: { gap: 10, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   sideHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sideTitle: { fontSize: 17, fontWeight: '800', color: L.navy },
-  level: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: Maple.blueSelected },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: Maple.border },
   levelOn: { borderColor: BRAND_BLUE, backgroundColor: Maple.blueSoft },
   levelIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   levelTitle: { fontSize: 13.5, fontWeight: '700', color: L.navy },
-  unsure: { overflow: 'hidden', gap: 14, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.blueSelected },
+  unsure: { overflow: 'hidden', gap: 14, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.border },
   compass: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: BRAND_BLUE },
   unsureBtn: { alignSelf: 'flex-start', height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, borderRadius: Radii.control, backgroundColor: L.white },
   unsureText: { fontSize: 14, fontWeight: '700', color: BRAND_BLUE },
-  event: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  event: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Maple.border },
   date: { width: 52, height: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: BRAND_SOFT },
   dateMonth: { fontSize: 12, fontWeight: '600', color: L.navy },
   dateDay: { fontSize: 20, fontWeight: '800', color: L.navy },

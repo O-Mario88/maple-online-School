@@ -12,6 +12,7 @@ import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
+import { usePageTitle } from '@/components/ui';
 
 const ART = require('@/assets/images/past-papers-hero.png') as number;
 /** The art's width over its height (712 × 392). */
@@ -27,6 +28,7 @@ const FEATURES: readonly { icon: IconName; lines: [string, string]; phone: strin
 ];
 
 export function PastPapersHero({ wide }: { wide: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View style={[styles.hero, wide ? styles.heroWide : styles.heroPhone]}>
       <LinearGradient colors={[Maple.navyDeep, Maple.navyDeep, Maple.blue]} locations={wide ? [0, 0.5, 1] : [0, 0.92, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -38,7 +40,7 @@ export function PastPapersHero({ wide }: { wide: boolean }) {
       <Text style={styles.eyebrow}>
         <Text style={styles.gold}>EXAM</Text> RESOURCES
       </Text>
-      <Text style={wide ? styles.title : styles.titlePhone} {...PAGE_TITLE}>
+      <Text style={[wide ? styles.title : styles.titlePhone, titleType]} {...PAGE_TITLE}>
         Past Papers
       </Text>
       <Text style={wide ? styles.lead : styles.leadPhone}>Real exam papers, marked as you go.</Text>

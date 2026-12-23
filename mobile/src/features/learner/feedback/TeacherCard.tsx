@@ -83,7 +83,7 @@ export function TeacherCard({ work, phone }: { work: MarkedPageData; phone: bool
 }
 
 const styles = StyleSheet.create({
-  card: { flexGrow: 1, flexDirection: 'row', gap: Space.md, padding: Space.sm, paddingLeft: Space.md, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  card: { flexGrow: 1, flexDirection: 'row', gap: Space.md, padding: Space.sm, paddingLeft: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   cardPhone: { flexDirection: 'column', paddingLeft: Space.sm },
   top: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   photo: { width: 160, minHeight: 200, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.controlLarge, overflow: 'hidden', backgroundColor: Maple.blueSelected },

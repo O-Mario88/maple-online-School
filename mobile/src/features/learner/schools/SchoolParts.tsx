@@ -272,7 +272,7 @@ export function PrefsSheet({ prefs, onChange, onClear, onClose }: { prefs: Schoo
 }
 
 const s = StyleSheet.create({
-  card: { width: 296, overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
+  card: { width: 296, overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   cardP: { width: '100%' },
   photo: { width: '100%', height: 100 },
   photoP: { height: 140 },

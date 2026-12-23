@@ -266,7 +266,7 @@ const s = StyleSheet.create({
   dayOn: { borderColor: BRAND_BLUE, backgroundColor: BRAND_BLUE },
   dayName: { fontSize: 11.5, color: L.body },
   dayNum: { fontSize: 18, fontWeight: '800', color: L.navy },
-  slot: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: Maple.blueSelected },
+  slot: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: Maple.border },
   slotTime: { width: 64, fontSize: 12.5, fontWeight: '600', color: L.navy },
   rec: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   recIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: LAV },

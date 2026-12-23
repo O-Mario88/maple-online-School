@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell } from '@/components/ui';
+import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
 import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/learner/exam/ExamNav';
 import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
@@ -115,6 +115,7 @@ function OtherSection({ exam, s }: { exam: Exam; s: ExamState }) {
 }
 
 function Desktop({ exam, s, onExpand, keepFailed }: { exam: Exam; s: ExamState; onExpand: () => void; keepFailed: boolean }) {
+  const titleType = usePageTitle();
   const [video, setVideo] = useState(true);
   const flagged = s.sheet.flagged.includes(s.q.n);
   // The walkthrough shows the working, so it waits for the answer to be checked too.
@@ -124,7 +125,7 @@ function Desktop({ exam, s, onExpand, keepFailed }: { exam: Exam; s: ExamState; 
       <View style={styles.crumbsPos}>
         <Crumbs items={exam.crumbs} />
       </View>
-      <Text style={styles.title} {...PAGE_TITLE}>
+      <Text style={[styles.title, titleType]} {...PAGE_TITLE}>
         {exam.title}
       </Text>
       <Text style={styles.sub}>{exam.sub}</Text>
@@ -372,9 +373,9 @@ function ExamView({ exam, keep, markAnswer }: { exam: Exam; keep?: Keep; markAns
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   flip: { transform: [{ scaleX: -1 }] },
-  deskBg: { backgroundColor: Maple.blueSoft },
+  deskBg: { backgroundColor: Maple.canvas },
   deskWrap: { alignItems: 'center', paddingVertical: 16 },
-  canvas: { width: EXAM_REF_WIDTH, height: EXAM_REF_HEIGHT, borderRadius: 12, backgroundColor: Maple.blueSoft },
+  canvas: { width: EXAM_REF_WIDTH, height: EXAM_REF_HEIGHT, borderRadius: 12, backgroundColor: Maple.canvas },
   crumbsPos: { position: 'absolute', left: 22, top: 20 },
   title: { position: 'absolute', left: 22, top: 46, fontSize: 29, fontWeight: '800', color: INK, letterSpacing: -0.6 },
   sub: { position: 'absolute', left: 22, top: 87, fontSize: 15, color: BODY },
@@ -382,12 +383,12 @@ const styles = StyleSheet.create({
   exitText: { fontSize: 14, color: RED },
   timerPos: { position: 'absolute', left: 828, top: 20, width: 306 },
   sectionsPos: { position: 'absolute', left: 22, top: 123 },
-  panel: { position: 'absolute', top: 198, height: 714, borderRadius: 8, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected },
+  panel: { position: 'absolute', top: 198, height: 714, borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },
   leftPanel: { left: 16, width: 416, padding: 15 },
   navPos: { position: 'absolute', left: 17, top: 621, width: 385 },
   checkPos: { position: 'absolute', left: 17, top: 566, width: 385 },
   solutionP: { marginTop: 4, marginBottom: 12 },
-  flag: { position: 'absolute', left: 16, top: 672, height: 34, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  flag: { position: 'absolute', left: 16, top: 672, height: 34, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   flagOn: { borderColor: Palette.amber300c, backgroundColor: Maple.warningSoft },
   flagText: { fontSize: 13, color: INK },
   flagTextOn: { color: ORANGE },
@@ -402,7 +403,7 @@ const styles = StyleSheet.create({
   otherTitle: { fontSize: 18, fontWeight: '700', color: INK },
   otherBody: { maxWidth: 460, fontSize: 14, lineHeight: 21, color: BODY, textAlign: 'center' },
   otherBtn: { height: 42, paddingHorizontal: 22, justifyContent: 'center', borderRadius: 6, backgroundColor: Maple.blue },
-  side: { position: 'absolute', left: 871, top: 122, width: 263, height: 790, paddingTop: 22, paddingHorizontal: 14, borderRadius: 8, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected },
+  side: { position: 'absolute', left: 871, top: 122, width: 263, height: 790, paddingTop: 22, paddingHorizontal: 14, borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },
   sideTitle: { fontSize: 14.5, fontWeight: '700', color: INK },
   sideGap: { height: 22 },
   submitPos: { position: 'absolute', left: 7, right: 7, bottom: 26 },

@@ -12,7 +12,7 @@ import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, Tap } from '@/components/ui';
+import { Button, Tap, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { FeedHome, FeedPost } from '@/lib/network/feed';
 import { PROFILE_TABS, type ProfileTab, type SchoolProfile } from '@/lib/network/profile';
@@ -81,6 +81,7 @@ function useProfile(sp: SchoolProfile, ops?: ProfileOps) {
 type P = ReturnType<typeof useProfile>;
 
 function Header({ sp, x, phone }: { sp: SchoolProfile; x: P; phone: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View style={s.card}>
       <Image source={sp.banner} style={{ width: '100%', height: phone ? BANNER_H_PHONE : BANNER_H }} contentFit="cover" accessibilityLabel={`${sp.name} campus`} />
@@ -88,7 +89,7 @@ function Header({ sp, x, phone }: { sp: SchoolProfile; x: P; phone: boolean }) {
         <Image decorative source={sp.crest} style={s.crest} contentFit="contain" />
         <View style={s.flex}>
           <View style={s.nameRow}>
-            <Text style={s.name} {...PAGE_TITLE}>
+            <Text style={[s.name, titleType]} {...PAGE_TITLE}>
               {sp.name}
             </Text>
             {sp.verified ? (

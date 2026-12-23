@@ -16,7 +16,7 @@ import { toast } from '@/lib/toast';
 import { openMenuPage } from '@/lib/menu-nav';
 import { DESIGN_DATA } from '@/lib/mock';
 
-import { PageScale, useTitleType } from '@/lib/page-scale';
+import { useTitleType } from '@/lib/page-scale';
 
 import { commandFit } from './command-fit';
 import { SIDEBAR, SIDEBAR_ACTIVE, SIDEBAR_TEXT } from './tokens';
@@ -302,15 +302,13 @@ export function CommandPage({ children }: { children: ReactNode }) {
   const page = <View style={styles.page}>{children}</View>;
   return (
     <View style={styles.main} onLayout={(e) => setRoom(Math.max(0, e.nativeEvent.layout.width - 2 * PAGE_GUTTER))}>
-      <PageScale.Provider value={fit.scale}>
-        {room > 0 ? (
-          <RefScale width={room} refWidth={fit.layout}>
-            {page}
-          </RefScale>
-        ) : (
-          page
-        )}
-      </PageScale.Provider>
+      {room > 0 ? (
+        <RefScale width={room} refWidth={fit.layout}>
+          {page}
+        </RefScale>
+      ) : (
+        page
+      )}
     </View>
   );
 }

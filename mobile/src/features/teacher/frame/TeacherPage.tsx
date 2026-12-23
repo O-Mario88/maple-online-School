@@ -6,7 +6,6 @@ import { useContentWidth } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { RefScale } from '@/features/public/home/RefScale';
 import { PAGE_GUTTER, PAGE_TOP } from '@/lib/layout';
-import { PageScale } from '@/lib/page-scale';
 
 /** The room a teacher's designed page has under the shell's header, and the scale it is drawn at to fill it. */
 export function teacherPageFit(contentWidth: number, refWidth: number): { room: number; scale: number } {
@@ -24,15 +23,13 @@ export function TeacherPage({ refWidth, children }: { refWidth: number; children
   const fit = teacherPageFit(useContentWidth(), refWidth);
   return (
     <PageScroll style={styles.ground} contentContainerStyle={styles.box}>
-      <PageScale.Provider value={fit.scale}>
-        {fit.room > 0 ? (
-          <RefScale width={fit.room} refWidth={refWidth}>
-            {children}
-          </RefScale>
-        ) : (
-          children
-        )}
-      </PageScale.Provider>
+      {fit.room > 0 ? (
+        <RefScale width={fit.room} refWidth={refWidth}>
+          {children}
+        </RefScale>
+      ) : (
+        children
+      )}
     </PageScroll>
   );
 }

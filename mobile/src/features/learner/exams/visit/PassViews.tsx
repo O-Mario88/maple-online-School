@@ -9,7 +9,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Icon } from '@/components/icon';
-import { Button, ErrorText, Tap } from '@/components/ui';
+import { Button, ErrorText, Tap, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L } from '@/features/learner/frame/LightFrame';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -129,13 +129,14 @@ function Tick({ children }: { children: ReactNode }) {
 }
 
 function Banner({ phone }: { phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View style={s.banner}>
       <View style={[s.tick, s.tickBig]}>
         <Icon name="tick" size={28} color={Maple.white} />
       </View>
       <View style={s.flex}>
-        <Text style={[s.title, phone && s.titlePhone]} {...PAGE_TITLE}>
+        <Text style={[s.title, phone && s.titlePhone, titleType]} {...PAGE_TITLE}>
           Exam Verification Appointment Confirmed
         </Text>
         <Text style={s.lead}>Your appointment for national exam verification has been confirmed. Download and print your appointment pass.</Text>

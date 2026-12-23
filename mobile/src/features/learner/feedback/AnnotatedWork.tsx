@@ -171,7 +171,7 @@ export function AnnotatedWork({ pages, title, phone, download, onHandIn }: Annot
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  card: { borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   head: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 48, paddingHorizontal: Space.md, borderBottomWidth: 1, borderBottomColor: Maple.border },
   title: { ...TypeScale.lead, flex: 1, fontWeight: '700', color: Maple.navy },
   problem: { ...TypeScale.meta, paddingHorizontal: Space.md, paddingTop: Space.xs, color: Maple.errorText },

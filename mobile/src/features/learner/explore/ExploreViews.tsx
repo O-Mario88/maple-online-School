@@ -18,6 +18,7 @@ import type { ExploreActions, ExploreCategory, ExploreCourse, ExploreLive, Explo
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
+import { usePageTitle } from '@/components/ui';
 
 type Course = ExploreCourse;
 type Live = ExploreLive;
@@ -27,7 +28,7 @@ export const EXPLORE_REF_WIDTH = 1276;
 /** The body's own side margins (beside the frame's sidebar strip); trimmed so it lines up with the top bar. */
 export const EXPLORE_TRIM = { left: 11, right: 11 } as const;
 const NAVY = Maple.blueHover;
-const LINE = Maple.blueSelected;
+const LINE = Maple.border;
 const POPULAR = 4;
 /** Cards a row shows before View more: a desktop line, or a phone's swipe. */
 const ROW_DESK = 4;
@@ -172,11 +173,12 @@ function Curricula({ u }: { u: U }) {
 }
 
 function Hero({ u, name }: { u: U; name: string }) {
+  const titleType = usePageTitle();
   const { guest } = useAccess();
   return (
     <View style={styles.hero}>
       <Text style={styles.heroHi}>{guestGreeting(name, guest)}</Text>
-      <Text style={styles.heroTitle} {...PAGE_TITLE}>
+      <Text style={[styles.heroTitle, titleType]} {...PAGE_TITLE}>
         Explore & Learn
       </Text>
       <Text style={styles.heroSub}>Subjects, past papers, live classes and practice for your curriculum.</Text>
@@ -536,14 +538,14 @@ export function ExplorePhone({ d, name, act }: { d: ExplorePage; name: string; a
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  canvas: { width: EXPLORE_REF_WIDTH, minHeight: 1024, backgroundColor: Maple.blueSoft },
+  canvas: { width: EXPLORE_REF_WIDTH, minHeight: 1024, backgroundColor: Maple.canvas },
   body: { flexDirection: 'row', gap: 15, ...frameBody({ top: 2, ...EXPLORE_TRIM, bottom: 20 }) },
   main: { width: 827, gap: 10, paddingTop: 10 },
   sideCol: { flex: 1, gap: 10, paddingTop: 10 },
   twoCol: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  card: { gap: 10, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.surface },
+  card: { gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.surface },
   phoneBlock: { gap: 10 },
-  side: { gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.surface },
+  side: { gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.surface },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   headTitle: { flexShrink: 1, fontSize: 14, fontWeight: '800', color: NAVY },
   headLink: { fontSize: 11.5, fontWeight: '700', color: BLUE },
@@ -569,7 +571,7 @@ const styles = StyleSheet.create({
   catCount: { fontSize: 10.5, fontWeight: '700' },
   rowGap: { flexDirection: 'row', gap: 9 },
   lines: { gap: 9 },
-  course: { flex: 1, minWidth: 0, borderRadius: 9, borderWidth: 1, borderColor: LINE, overflow: 'hidden', backgroundColor: Maple.surface },
+  course: { flex: 1, minWidth: 0, borderRadius: 11, borderWidth: 1, borderColor: LINE, overflow: 'hidden', backgroundColor: Maple.surface },
   courseWide: { flexGrow: 0, flexShrink: 0, flexBasis: 230, width: 230 },
   coursePhoto: { width: '100%', height: 104 },
   courseLock: { position: 'absolute', top: 8, right: 8 },

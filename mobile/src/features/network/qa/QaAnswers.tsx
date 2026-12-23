@@ -264,7 +264,7 @@ const s = StyleSheet.create({
   underline: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 2.5, borderRadius: 2, backgroundColor: Qa.blue },
   menuRow: { paddingVertical: 12, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: Qa.lineSoft },
   menuText: { color: Qa.ink, fontSize: 15 },
-  card: { marginTop: 14, paddingTop: 13, paddingBottom: 12, paddingLeft: 20, paddingRight: 15, borderRadius: 10, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.card },
+  card: { marginTop: 14, paddingTop: 13, paddingBottom: 12, paddingLeft: 20, paddingRight: 15, borderRadius: 16, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.card },
   cardPhone: { marginTop: 10, paddingTop: 12, paddingHorizontal: 13, borderRadius: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   who: { flex: 1, gap: 1 },

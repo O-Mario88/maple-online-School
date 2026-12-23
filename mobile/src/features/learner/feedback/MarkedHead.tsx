@@ -12,6 +12,7 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 
 import { dayText, type MarkedPageData, type MarkedTab } from './marked';
+import { usePageTitle } from '@/components/ui';
 
 const TABS: readonly { key: MarkedTab; label: string; icon: IconName }[] = [
   { key: 'overview', label: 'Overview', icon: 'doc' },
@@ -124,11 +125,12 @@ function Tabs({ tab, onTab, wide }: { tab: MarkedTab; onTab: (tab: MarkedTab) =>
 }
 
 export function MarkedHead({ work, tab, onTab, wide, phone }: { work: MarkedPageData; tab: MarkedTab; onTab: (tab: MarkedTab) => void; wide: boolean; phone: boolean }) {
+  const titleType = usePageTitle();
   return (
     <>
       <Crumbs items={[{ label: 'Assignments', href: '/learn/assignments' }, { label: work.subject }, { label: 'Feedback', here: true }]} />
       <View style={[styles.titleRow, phone && styles.titleRowPhone]}>
-        <Text style={[styles.title, phone && styles.titlePhone]} {...PAGE_TITLE}>
+        <Text style={[styles.title, phone && styles.titlePhone, titleType]} {...PAGE_TITLE}>
           {work.title}
         </Text>
         <View style={styles.graded}>

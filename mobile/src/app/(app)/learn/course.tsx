@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { DomainChip, SkillChip } from '@/features/learner/cbc/CbcParts';
-import { Button, EmptyState, Loading, Screen, useContentWidth, useShell } from '@/components/ui';
+import { Button, EmptyState, Loading, Screen, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
@@ -63,6 +63,7 @@ function useCourseState(c: Course) {
 type State = ReturnType<typeof useCourseState>;
 
 function Heading({ c, phone = false }: { c: Course; phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <>
       <Pressable style={styles.back} onPress={back} accessibilityRole="link">
@@ -76,7 +77,7 @@ function Heading({ c, phone = false }: { c: Course; phone?: boolean }) {
         </Pressable>
         <Text style={styles.level}>{c.level}</Text>
       </View>
-      <Text style={[styles.title, phone && styles.titleP]} {...PAGE_TITLE}>
+      <Text style={[styles.title, phone && styles.titleP, titleType]} {...PAGE_TITLE}>
         {c.title}
       </Text>
     </>
@@ -328,10 +329,10 @@ function CourseView({ c, live }: { c: Course; live?: Live }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  deskBg: { backgroundColor: Maple.blueSoft },
+  deskBg: { backgroundColor: Maple.canvas },
   deskWrap: { alignItems: 'center', paddingVertical: 16 },
   canvas: { width: COURSE_REF_WIDTH, height: 1320 },
-  careers: { padding: 16, borderRadius: 14, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  careers: { padding: 16, borderRadius: 13, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   hero: { position: 'absolute', left: 0, top: 0, width: COURSE_REF_WIDTH, height: 292, overflow: 'hidden', borderTopLeftRadius: 14, borderTopRightRadius: 14, backgroundColor: Maple.blueSoft },
   heroPhoto: { position: 'absolute', left: 598, top: 0, width: 546, height: 292 },
   heroCopy: { position: 'absolute', left: 36, top: 24, width: 560 },
@@ -361,7 +362,7 @@ const styles = StyleSheet.create({
   contDesk: { flex: 1 },
   continueText: { fontSize: 15, fontWeight: '500', color: Maple.surface },
   contP: { marginTop: 4 },
-  tabsRow: { position: 'absolute', left: 0, top: 292, width: COURSE_REF_WIDTH, height: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  tabsRow: { position: 'absolute', left: 0, top: 292, width: COURSE_REF_WIDTH, height: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: Maple.border, backgroundColor: Maple.surface },
   tabs: { gap: 26, paddingHorizontal: 16 },
   tabsP: { gap: 18, paddingHorizontal: 0 },
   tab: { paddingVertical: 14 },
@@ -388,7 +389,7 @@ const styles = StyleSheet.create({
   lessons: { gap: 8, marginTop: 14 },
   noLessons: { fontSize: 12, color: BODY },
   colSide: { position: 'absolute', left: 873, top: 367, width: 255, gap: 16 },
-  phoneBg: { flex: 1, backgroundColor: Maple.blueSoft },
+  phoneBg: { flex: 1, backgroundColor: Maple.canvas },
   phone: { gap: 12, padding: 16, paddingBottom: 110 },
   heroP: { width: '100%', aspectRatio: 462 / 202, borderRadius: 10 },
 });

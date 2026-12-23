@@ -15,6 +15,7 @@ import { type Apply, type ApplyActions, message, useApply } from './useApply';
 import type { Net } from './useSchoolNetwork';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PageTitle, usePageTitle } from '@/components/ui';
 
 /** The school being applied to: campus photo, save heart, crest, name, place and chips. */
 function SchoolMini({ c, saved, onSave }: { c: SchoolCard; saved: boolean; onSave: () => void }) {
@@ -219,7 +220,7 @@ export function ApplyDesk({ net, school, avatar, actions }: Props) {
               <Icon name="edit" size={30} color={L.white} />
             </View>
             <View style={s.flex}>
-              <Text style={s.title} {...PAGE_TITLE}>{`Apply to ${school.name}`}</Text>
+              <PageTitle style={s.title}>{`Apply to ${school.name}`}</PageTitle>
               <Text style={s.sub}>Complete the admission application and submit your documents.</Text>
             </View>
           </View>
@@ -243,6 +244,7 @@ export function ApplyDesk({ net, school, avatar, actions }: Props) {
 
 /** Apply to a school on phones: the same form, one column, with the summary under it. */
 export function ApplyPhone({ net, school, avatar, actions }: Props) {
+  const titleType = usePageTitle();
   const a = useApply(net, school, actions);
   const fav = useSaved(net, school.id, actions);
   return (
@@ -252,7 +254,7 @@ export function ApplyPhone({ net, school, avatar, actions }: Props) {
           <Icon name="arrowLeft" size={18} color={BRAND_BLUE} />
           <Text style={s.backText}>Back to School Profile</Text>
         </Pressable>
-        <Text style={s.titleP} {...PAGE_TITLE}>{`Apply to ${school.name}`}</Text>
+        <Text style={[s.titleP, titleType]} {...PAGE_TITLE}>{`Apply to ${school.name}`}</Text>
         {a.submitted ? (
           <Submitted a={a} />
         ) : (
@@ -294,7 +296,7 @@ const s = StyleSheet.create({
   card: { gap: 12, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardTitle: { fontSize: 19, fontWeight: '700', color: L.navy },
-  sumRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  sumRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: Maple.border },
   sumKey: { fontSize: 14.5, color: L.ink },
   sumValue: { fontSize: 14.5, fontWeight: '500', color: L.navy },
   fee: { fontSize: 17, fontWeight: '800', color: BRAND_BLUE },

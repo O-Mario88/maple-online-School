@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   kid: { width: 164, height: 172 },
   keep: { marginTop: 6, fontSize: 16, fontWeight: '700', color: Maple.surface },
   keepQuote: { marginTop: 14, fontSize: 14.5, lineHeight: 21, color: Maple.surface, textAlign: 'center' },
-  header: { position: 'absolute', left: 187, top: 0, right: 0, height: 54, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 20, gap: 14, backgroundColor: Maple.surface, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  header: { position: 'absolute', left: 187, top: 0, right: 0, height: 54, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 20, gap: 14, backgroundColor: Maple.surface, borderBottomWidth: 1, borderBottomColor: Maple.border },
   helpIcon: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: Maple.blueSoft },
   search: { width: 580, height: 34, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, borderRadius: 8, backgroundColor: Maple.blueSoft },
   searchInput: { flex: 1, height: 32, paddingVertical: 0, fontSize: 12, color: INK },

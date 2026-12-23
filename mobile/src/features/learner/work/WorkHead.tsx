@@ -10,6 +10,7 @@ import type { IconName } from '@/lib/icons';
 import { Crumbs } from './Crumbs';
 import type { Workspace } from './useWorkspace';
 import { dueText, type PageTab, whenText } from './workspace';
+import { usePageTitle } from '@/components/ui';
 
 const TABS: readonly { key: PageTab; label: string; icon: IconName }[] = [
   { key: 'instructions', label: 'Instructions', icon: 'doc' },
@@ -47,6 +48,7 @@ function Progress({ s, phone }: { s: Workspace; phone: boolean }) {
 }
 
 export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab; onTab: (tab: PageTab) => void; phone: boolean }) {
+  const titleType = usePageTitle();
   const { work } = s;
   return (
     <View style={styles.head}>
@@ -54,7 +56,7 @@ export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab;
         <title>{`${work.title} · Maple`}</title>
       </Head>
       <Crumbs items={[{ label: 'Assignments', href: '/learn/assignments' }, { label: work.subject }]} />
-      <Text style={[styles.title, phone && styles.titlePhone]} {...PAGE_TITLE}>
+      <Text style={[styles.title, phone && styles.titlePhone, titleType]} {...PAGE_TITLE}>
         {work.title}
       </Text>
       <View style={styles.facts}>

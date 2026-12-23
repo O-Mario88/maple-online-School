@@ -11,7 +11,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, type TabItem, Tabs, Tap } from '@/components/ui';
+import { Button, type TabItem, Tabs, Tap, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -63,12 +63,13 @@ function tabs(home: LearnerNetworkHome): readonly TabItem<FeedTab>[] {
 }
 
 function Hero({ x, phone }: { x: LearnerNetwork; phone: boolean }) {
+  const titleType = usePageTitle();
   return (
     <View style={[s.hero, phone && s.heroP]}>
       <Image source={x.home.hero} style={[s.heroPhoto, phone && s.heroPhotoP]} contentFit="cover" accessibilityLabel={`A smiling ${x.home.learner.level} learner raising a pencil beside a laptop`} />
       <LinearGradient colors={[Maple.navy, Maple.navy, 'transparent']} locations={[0, 0.4, 0.72]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
       <View style={[s.heroText, phone && s.heroTextP]}>
-        <Text style={phone ? s.heroTitleP : s.heroTitle} {...PAGE_TITLE}>
+        <Text style={phone ? s.heroTitleP : [s.heroTitle, titleType]} {...PAGE_TITLE}>
           {'Learn · Ask · Answer ·\n'}
           <Text style={s.gold}>Explore Together</Text>
         </Text>
@@ -268,6 +269,7 @@ const s = StyleSheet.create({
   heroText: { paddingHorizontal: Space.xxl, maxWidth: 560 },
   heroTextP: { paddingHorizontal: Space.lg, maxWidth: 260 },
   heroTitle: { ...TypeScale.displayTitle, color: Maple.white },
+  // On a phone the headline shares the banner with a photograph, so it keeps the size that fits its 260 column.
   heroTitleP: { ...TypeScale.displayCard, color: Maple.white },
   gold: { color: Maple.goldSoft, fontStyle: 'italic' },
   heroSub: { ...TypeScale.body, color: Maple.onBlueMuted, marginTop: Space.sm, maxWidth: 420 },

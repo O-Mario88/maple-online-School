@@ -15,6 +15,7 @@ import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
+import { usePageTitle } from '@/components/ui';
 
 const STATUS = { done: 'Completed', current: 'In progress', next: 'Next', later: 'Coming up' } as const;
 const OPPORTUNITIES: readonly { key: CompassSection; title: string; sub: string; icon: IconName }[] = [
@@ -25,6 +26,7 @@ const OPPORTUNITIES: readonly { key: CompassSection; title: string; sub: string;
 ];
 
 function Hero({ x, phone }: { x: Compass; phone: boolean }) {
+  const titleType = usePageTitle();
   const p = x.cc.photos;
   return (
     <View style={[s.hero, phone && s.heroP]}>
@@ -40,7 +42,7 @@ function Hero({ x, phone }: { x: Compass; phone: boolean }) {
             <Text style={s.kickerText}>Career Compass</Text>
           </View>
         ) : null}
-        <Text style={[s.heroTitle, phone && s.heroTitleP]} {...(phone ? { accessibilityRole: 'header' as const } : PAGE_TITLE)}>{phone ? 'Find a Future\nThat Fits You' : 'Discover Your Path. Build Your Future.'}</Text>
+        <Text style={[s.heroTitle, phone ? s.heroTitleP : titleType]} {...(phone ? { accessibilityRole: 'header' as const } : PAGE_TITLE)}>{phone ? 'Find a Future\nThat Fits You' : 'Discover Your Path. Build Your Future.'}</Text>
         <Text style={[s.heroSub, phone && s.heroSubP]}>
           {phone ? 'Explore careers, match your interests, get guidance and discover education opportunities.' : 'Explore careers, match your interests and strengths, get expert guidance and turn your studies into real opportunities.'}
         </Text>
@@ -527,10 +529,10 @@ const s = StyleSheet.create({
   white: { color: L.white },
   tile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 18, paddingHorizontal: 8, borderRadius: 14 },
   tileTitle: { fontSize: 14.5, fontWeight: '700', color: L.navy, textAlign: 'center' },
-  glanceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  glanceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.border },
   glanceIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   glanceTitle: { fontSize: 13.5, fontWeight: '700', color: L.navy },
-  pathRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: Maple.blueSelected },
+  pathRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: Maple.border },
   match: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, fontSize: 12, fontWeight: '700', color: Maple.successText, backgroundColor: Maple.successSoft },
   headLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   strip: { flexDirection: 'row', alignItems: 'center' },
@@ -616,7 +618,7 @@ const s = StyleSheet.create({
   matchPct: { fontSize: 13, fontWeight: '700', color: L.navy },
   link: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   linkText: { fontSize: 13, fontWeight: '600', color: BRAND_BLUE },
-  path: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  path: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.border },
   pathIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: BRAND_SOFT },
   pathTitle: { fontSize: 15, fontWeight: '700', color: L.navy },
   bar: { height: 7, overflow: 'hidden', borderRadius: 4, backgroundColor: Maple.blueSelected },

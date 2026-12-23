@@ -110,7 +110,7 @@ export function VideoPlayer({ video, playNow, wide }: { video: Video; playNow: b
 }
 
 const styles = StyleSheet.create({
-  card: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: Space.lg, padding: Space.xs, paddingLeft: Space.sm, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  card: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: Space.lg, padding: Space.xs, paddingLeft: Space.sm, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   cardPhone: { flexDirection: 'column', alignItems: 'stretch', gap: Space.sm, padding: Space.sm },
   frame: { width: 200, aspectRatio: FRAME_RATIO, borderRadius: Radii.controlLarge, overflow: 'hidden', backgroundColor: Maple.navy },
   framePhone: { width: '100%' },

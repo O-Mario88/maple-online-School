@@ -185,7 +185,7 @@ export function SquadDialogs({ room, s, dialog, onClose }: { room: Room; s: Squa
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   side: { gap: 10 },
-  panel: { gap: 4, padding: 12, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected },
+  panel: { gap: 4, padding: 12, borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   brandIcon: { width: 40, height: 40 },
   brandText: { fontSize: 18, fontWeight: '700', color: NAVY },
@@ -217,5 +217,5 @@ const styles = StyleSheet.create({
   primary: { height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: Maple.blue },
   primaryText: { fontSize: 13.5, fontWeight: '600', color: Maple.surface },
   disabled: { opacity: 0.45 },
-  discover: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected },
+  discover: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: Maple.border },
 });

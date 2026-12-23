@@ -12,6 +12,7 @@ import { type Room, type SquadState, type SquadTab, TABS } from './useSquad';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { usePageTitle } from '@/components/ui';
 
 const INK = Maple.navy;
 const NAVY = Maple.blueHover;
@@ -36,6 +37,7 @@ export function CardHead({ icon, title, right }: { icon?: Picture; title: string
 }
 
 export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; phone?: boolean }) {
+  const titleType = usePageTitle();
   const [menu, setMenu] = useState(false);
   return (
     <View style={[styles.hero, phone && styles.heroP]}>
@@ -45,7 +47,7 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
           <Icon name="people" size={phone ? 22 : 30} color={Maple.surface} />
         </View>
         <View style={styles.flex}>
-          <Text style={[styles.heroTitle, phone && styles.heroTitleP]} {...PAGE_TITLE}>
+          <Text style={[styles.heroTitle, phone && styles.heroTitleP, titleType]} {...PAGE_TITLE}>
             {s.squad.name}
           </Text>
           <Text style={[styles.heroMeta, phone && styles.heroMetaP]}>{`${s.squad.members.length} members  •  ${s.squad.level}  •  ${s.squad.subject}`}</Text>
@@ -427,7 +429,7 @@ const styles = StyleSheet.create({
   inviteBtn: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 6, backgroundColor: Maple.surface },
   inviteText: { fontSize: 12.5, fontWeight: '600', color: BLUE },
   moreBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: Maple.surface },
-  menu: { position: 'absolute', top: 38, right: 0, width: 170, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface, zIndex: 5 },
+  menu: { position: 'absolute', top: 38, right: 0, width: 170, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, zIndex: 5 },
   menuItem: { height: 30, justifyContent: 'center', paddingHorizontal: 12 },
   menuText: { fontSize: 12, color: INK },
   heroFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -439,7 +441,7 @@ const styles = StyleSheet.create({
   faceOverlapS: { marginLeft: -6 },
   morePeople: { marginLeft: -6, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: Maple.surface, backgroundColor: Maple.blueSelected, fontSize: 11, fontWeight: '600', lineHeight: 26, color: NAVY, textAlign: 'center', overflow: 'hidden' },
   moreSmall: { marginLeft: -6, width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Maple.surface, backgroundColor: Maple.blueSelected, fontSize: 10, fontWeight: '600', lineHeight: 22, color: NAVY, textAlign: 'center', overflow: 'hidden' },
-  tabsBar: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  tabsBar: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: Maple.border, backgroundColor: Maple.surface },
   tabs: { gap: 4, paddingHorizontal: 14 },
   tabsP: { paddingHorizontal: 0 },
   tab: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, borderBottomWidth: 2, borderBottomColor: 'transparent' },
@@ -448,7 +450,7 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 12.5, color: BODY },
   tabTextP: { fontSize: 11.5 },
   tabTextOn: { fontWeight: '600', color: BLUE },
-  card: { borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  card: { borderRadius: 13, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   pad: { padding: 14, gap: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 3 },
   cardIcon: { width: 18, height: 18 },
@@ -484,7 +486,7 @@ const styles = StyleSheet.create({
   board: { padding: 14, gap: 10 },
   period: { height: 26, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: Maple.blueLine },
   periodText: { fontSize: 11, color: INK },
-  periodMenu: { position: 'absolute', top: 30, right: 0, width: 120, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  periodMenu: { position: 'absolute', top: 30, right: 0, width: 120, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   rows: { gap: 4 },
   rankRow: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, borderRadius: 6 },
   rankMe: { backgroundColor: Maple.blueSoft },
@@ -496,7 +498,7 @@ const styles = StyleSheet.create({
   rankNameMe: { fontWeight: '600', color: BLUE },
   rankScore: { fontSize: 12.5, fontWeight: '600', color: INK },
   session: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  divider: { paddingTop: 12, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
+  divider: { paddingTop: 12, borderTopWidth: 1, borderTopColor: Maple.border },
   sessionIcon: { width: 28, height: 28, alignSelf: 'flex-start' },
   when: { fontSize: 10.5, color: BODY },
   sessionTitle: { marginTop: 3, fontSize: 12, fontWeight: '600', color: INK },
@@ -512,7 +514,7 @@ const styles = StyleSheet.create({
   resIcon: { width: 34, height: 34 },
   resTitle: { fontSize: 10.5, fontWeight: '600', color: INK, letterSpacing: -0.2 },
   resMeta: { marginTop: 1, fontSize: 10, color: BODY },
-  dl: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected },
+  dl: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: Maple.border },
   dlOn: { borderColor: Palette.green300e, backgroundColor: Maple.successSoft },
   task: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   box: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderRadius: 5, borderWidth: 1.5, borderColor: Maple.faint },
@@ -520,7 +522,7 @@ const styles = StyleSheet.create({
   taskTitle: { fontSize: 12.5, fontWeight: '500', color: INK },
   taskDone: { color: BODY, textDecorationLine: 'line-through' },
   memberGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  member: { width: 150, alignItems: 'center', gap: 4, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected },
+  member: { width: 150, alignItems: 'center', gap: 4, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.border },
   memberName: { marginTop: 4, fontSize: 12, fontWeight: '600', color: INK },
   setting: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   switch: { width: 38, height: 22, justifyContent: 'center', paddingHorizontal: 2, borderRadius: 11, backgroundColor: Maple.blueLine },
