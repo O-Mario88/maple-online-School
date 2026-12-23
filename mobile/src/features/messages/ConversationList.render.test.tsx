@@ -4,6 +4,7 @@
  * read, so voice control finds a folder by its name and count and a conversation by its subject.
  */
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import type { ThreadSummary } from '@/lib/messages/queries';
 import { NO_MARKS } from '@/lib/messages/view';
@@ -51,5 +52,20 @@ describe('messages label in name', () => {
     const row = screen.getByRole('button', { name: /Mary's weekly progress.*We are practising mental maths daily/s });
     // No separate label that could drift from the words on the row.
     expect(row.props.accessibilityLabel).toBeUndefined();
+  });
+});
+
+describe('the folder bar on a phone', () => {
+  // A sideways scroll view grows to share its column's height unless told not to: on a phone the folder bar took half
+  // the card and pushed the conversations under it, leaving a blank panel above the folders.
+  it('is only as tall as its folders, so the conversations follow straight under it', async () => {
+    await render(
+      <FolderRail threads={[thread()]} folder="all" onFolder={jest.fn()} marks={NO_MARKS} me="someone-else" horizontal />,
+    );
+    // The scroll view is the root of what is drawn.
+    const root = screen.toJSON() as unknown as { props: { accessibilityRole: string; style: never } };
+    expect(root.props.accessibilityRole).toBe('tablist');
+    const bar = StyleSheet.flatten(root.props.style) as Record<string, unknown>;
+    expect(bar.flexGrow).toBe(0);
   });
 });
