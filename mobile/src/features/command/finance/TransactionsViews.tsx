@@ -387,7 +387,6 @@ export function TransactionsDesk({ c, live }: { c: TxnsData; live?: Transactions
   return (
     <FinDesk c={c} sub="Transactions" search={TRANSACTIONS_SEARCH} promo={TRANSACTIONS_PROMO}>
       <FinHead
-        icon="database"
         title="Payment Transactions Centre"
         subtitle="All payment events across Stripe, Flutterwave, Paystack, Mobile Money, Pesapal, banks and more."
         right={
@@ -456,7 +455,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stack: { gap: 12 },
-  side: { width: 384, gap: 12 },
+  // Accounting's rail of right-hand cards is 360 wide.
+  side: { width: 360, gap: 12 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   box: { padding: 12, borderRadius: 14, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   filters: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },

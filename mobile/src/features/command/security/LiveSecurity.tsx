@@ -68,8 +68,6 @@ export function LiveSecurity(_: { title?: string }) {
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Security" sub="Security Dashboard">
       <CmdHead
-        icon="shield"
-        section="Security"
         title="Security Incidents, RLS Tenant Audit & Escalations"
         subtitle="Privileged admin actions, cross-tenant security alerts, data-retention and erasure requests, and escalated AI Copilot tickets."
       />

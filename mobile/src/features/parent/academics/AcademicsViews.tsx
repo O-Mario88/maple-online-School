@@ -6,7 +6,7 @@ import { ViewedSkillTree } from '@/features/learner/progress/ViewedProgressScree
 import { ChildCards, DeskHost, ParentDesk, ParentTopBar } from '@/features/portal/PortalFrame';
 import { Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
 import type { ParentAcademicsPortalData } from '@/features/portal/portalTypes';
-import { BLUE, BODY, CANVAS, NAVY } from '@/features/portal/tokens';
+import { BLUE, BODY, CANVAS, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET } from '@/features/portal/tokens';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
 import { ACADEMICS_TABS, type AcademicsTab, academicsStartTab, type ParentAcademicsLive } from './academics-data';
@@ -56,7 +56,7 @@ function Heading({ p, wide, live }: { p: ParentAcademicsPortalData; wide: boolea
   return (
     <View style={styles.headRow}>
       <View style={[styles.headText, wide && styles.headTextWide]}>
-        <Text style={[styles.title, wide && styles.titleWide]} {...PAGE_TITLE}>
+        <Text style={styles.title} {...PAGE_TITLE}>
           Academics
         </Text>
         <Text style={styles.subtitle}>{wide ? 'Track assignments, view grades, and download report cards.' : 'Track assignments, view grades, access feedback, and download report cards.'}</Text>
@@ -268,8 +268,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   headText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 18, flexWrap: 'wrap' },
   headTextWide: { gap: 32 },
-  title: { fontSize: 32, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
-  titleWide: { fontSize: 40 },
+  title: PAGE_TITLE_TYPE,
   subtitle: { fontSize: 16, color: BODY },
   tabs: { marginTop: 6, marginBottom: 22 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginBottom: 20 },
@@ -289,11 +288,11 @@ const styles = StyleSheet.create({
   tCol3: { flex: 1.05 },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { paddingBottom: 40 },
-  phoneTitle: { marginTop: 6, marginBottom: 12, paddingHorizontal: 20, fontSize: 28, fontWeight: '800', color: NAVY, letterSpacing: -0.5 },
+  phoneTitle: { ...PAGE_TITLE_TYPE_PHONE, marginTop: 6, marginBottom: 12, paddingHorizontal: PHONE_INSET },
   phoneTabsScroll: { marginTop: 14, flexGrow: 0 },
-  phoneTabsRow: { flexGrow: 1, paddingHorizontal: 20 },
+  phoneTabsRow: { flexGrow: 1, paddingHorizontal: PHONE_INSET },
   phoneTabs: { flexGrow: 1, gap: 16 },
-  phoneBody: { gap: 22, paddingHorizontal: 20, paddingTop: 22 },
+  phoneBody: { gap: 22, paddingHorizontal: PHONE_INSET, paddingTop: 22 },
   phoneSectionWrap: { gap: 14 },
   phoneHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   phoneSection: { fontSize: 21, fontWeight: '800', color: NAVY, letterSpacing: -0.3 },

@@ -79,7 +79,6 @@ export function LiveCurricula(_: { title?: string }) {
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Curricula">
       <CmdHead
-        icon="library"
         title="Global Curriculum & Living Past-Paper Master Taxonomies"
         subtitle="Manage shared national curriculum templates, subject taxonomies, and living past-paper banks for schools and teachers to clone from."
       />

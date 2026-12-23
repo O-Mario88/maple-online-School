@@ -200,7 +200,6 @@ export function LiveTreasury() {
   ) : (
     <View style={styles.content}>
       <FinHead
-        icon="wallet"
         title="Treasury & Clearing Controls"
         subtitle="Segregated wallet reconciliation, clearing rail settlements, and daily sweep journals."
         right={

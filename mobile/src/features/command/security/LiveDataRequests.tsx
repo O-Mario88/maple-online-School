@@ -76,8 +76,6 @@ export function LiveDataRequests(_: { title?: string }) {
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Security" sub="Data Requests">
       <CmdHead
-        icon="doc"
-        section="Security"
         title="Data Requests"
         subtitle="Manage user data access, export, deletion, and other privacy requests (GDPR, local data protection, and platform policies)."
       />

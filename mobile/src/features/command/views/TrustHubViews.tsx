@@ -546,8 +546,6 @@ export function TrustHubDesk({ c, live }: { c: TrustHubData; live?: TrustHubLive
   return (
     <CommandDesk me={c.me} search="Search teachers, schools, students, incidents, or reference IDs..." active="Trust & Safety">
       <CmdHead
-        icon="verified"
-        section="Security"
         title="Trust & Safety"
         subtitle="Ensure a safe, high-quality learning environment through AI-assisted review and human oversight."
         right={

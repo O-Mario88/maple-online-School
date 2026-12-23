@@ -11,6 +11,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Maple } from '@/constants/maple';
 import { OutlineBtn, PrimaryBtn } from '@/features/command/kit/CmdParts';
+import { useTitleType } from '@/features/command/kit/CommandFrame';
 import { BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
 
@@ -55,14 +56,16 @@ export function SettlementsPage({ data, month, onMonth, actions, wide }: { data:
     { label: 'Net variance', value: compact(o.netVariance), color: o.netVariance < 0 ? Maple.warningText : undefined },
   ];
   const months = data.months.length ? data.months : [month];
+  // Accounting's title and line: 32 and 15.5 on screen whatever scale the page is drawn at.
+  const type = useTitleType();
   return (
     <View style={styles.page}>
       <View style={[styles.head, !wide && styles.headPhone]}>
         <View style={styles.flex}>
-          <Text style={[styles.title, !wide && styles.titlePhone]} accessibilityRole="header">
+          <Text style={[styles.title, wide ? type.title : styles.titlePhone]} accessibilityRole="header">
             Settlements
           </Text>
-          <Text style={styles.sub}>Reconcile provider payments with bank deposits.</Text>
+          <Text style={[styles.sub, wide && type.line]}>Reconcile provider payments with bank deposits.</Text>
         </View>
         <View style={[styles.actions, !wide && styles.actionsPhone]}>
           <MonthPicker month={month} months={months} onMonth={onMonth} />
@@ -178,9 +181,9 @@ const styles = StyleSheet.create({
   page: { gap: 22 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 16, zIndex: 2 },
   headPhone: { flexDirection: 'column', alignItems: 'stretch' },
-  title: { fontSize: 36, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
-  titlePhone: { fontSize: 28 },
-  sub: { marginTop: 4, fontSize: 17, color: BODY },
+  title: { fontWeight: '800', color: NAVY },
+  titlePhone: { fontSize: 27, letterSpacing: -0.5 },
+  sub: { marginTop: 2, fontSize: 15, color: BODY },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   actionsPhone: { flexWrap: 'wrap' },
   monthWrap: { position: 'relative', zIndex: 3 },

@@ -361,7 +361,6 @@ export function ExpensesDesk({ c, live }: { c: ExpensesData; live?: ExpensesLive
   return (
     <FinDesk c={c} sub="Expenses" search={EXPENSES_SEARCH} promo={EXPENSES_PROMO}>
       <FinHead
-        icon="wallet"
         title="Corporate Expenses & Accounts Payable"
         subtitle="Maple's own operating expenses, vendor bills, subscriptions, salaries and admin costs."
         right={
@@ -442,7 +441,8 @@ export function ExpensesPhone({ c, live }: { c: ExpensesData; live?: ExpensesLiv
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  side: { width: 384, gap: 12 },
+  // Accounting's rail of right-hand cards is 360 wide.
+  side: { width: 360, gap: 12 },
   trend: { flex: 0.9 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   search: { width: 230 },

@@ -8,24 +8,24 @@ import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, View, type Vie
 
 import { Icon } from '@/components/icon';
 import { type Kpi, KpiGrid } from '@/features/command/kit/CmdParts';
-import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { useTitleType } from '@/features/command/kit/CommandFrame';
+import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, WHITE, type Tone } from '@/features/portal/tokens';
 import { Donut, DonutLabel } from '@/features/school/kit/Charts';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
-/** The page head: the blue tile, the title and its line, and the page's buttons. */
-export function FinHead({ icon, title, subtitle, right }: { icon: IconName; title: string; subtitle: string; right?: ReactNode }) {
+/** The page head, as on the Accounting page: the title and its line, and the page's buttons. The title is 32 on screen. */
+export function FinHead({ title, subtitle, right }: { title: string; subtitle: string; right?: ReactNode }) {
+  const type = useTitleType();
   return (
     <View style={styles.head}>
-      <View style={styles.headIcon}>
-        <Icon name={icon} size={30} color={WHITE} />
-      </View>
       <View style={styles.flex}>
-        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+        <Text style={[styles.title, type.title]} {...PAGE_TITLE} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={styles.subtitle} numberOfLines={2}>
+        <Text style={[styles.subtitle, type.line]} numberOfLines={2}>
           {subtitle}
         </Text>
       </View>
@@ -270,10 +270,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hover: { opacity: 0.85 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 4 },
-  headIcon: { width: 58, height: 58, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: BLUE },
-  title: { fontSize: 27, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
-  subtitle: { marginTop: 2, fontSize: 15, color: NAVY },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  // The sizes come from `useTitleType`: 32 and 15.5 on screen.
+  title: { fontWeight: '800', color: NAVY },
+  subtitle: { marginTop: 2, color: MUTED },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tabs: { flexDirection: 'row', alignSelf: 'flex-start', gap: 2, padding: 4, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   tabsPhone: { alignSelf: 'auto' },

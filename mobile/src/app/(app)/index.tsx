@@ -151,7 +151,7 @@ export default function HomeScreen() {
     }
     return (
       <CommandDesk me={cmdMe} search="Search schools, users, invoices, audit logs, or pages..." active="Home">
-        <CmdHead icon="home" section="Home" title={title} subtitle={home.subtitle} />
+        <CmdHead title={title} subtitle={home.subtitle} />
         {body}
       </CommandDesk>
     );

@@ -383,7 +383,6 @@ export function ChartDesk({ a, live }: { a: ChartData; live?: ChartLive }) {
     <BooksDesk a={a} sub="Chart of Accounts" search="Search accounts, transactions, vendors, or reports...">
       <BooksHead
         a={a}
-        icon="clipboard"
         title="Chart of Accounts"
         subtitle="Manage your school's chart of accounts for accurate financial reporting and compliance."
         period={live?.period}

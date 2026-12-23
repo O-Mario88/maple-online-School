@@ -353,7 +353,6 @@ export function ForecastDesk({ c, live }: { c: CommandData | ForecastData; live?
   return (
     <FinDesk c={c} sub="Forecasting" search={FORECAST_SEARCH} promo={FORECAST_PROMO}>
       <FinHead
-        icon="chart"
         title="Financial Forecasting & Treasury Planning"
         subtitle={`Revenue, costs, teacher payouts, liquidity and cash runway.${u.ranAt ? ` Last run ${u.ranAt}.` : ''}`}
         right={
@@ -440,7 +439,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stack: { gap: 12 },
-  side: { width: 410, gap: 12 },
+  // Accounting's rail of right-hand cards is 360 wide.
+  side: { width: 360, gap: 12 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   cell: { fontSize: 10.5, color: BODY },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, rowGap: 4 },

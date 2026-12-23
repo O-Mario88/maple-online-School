@@ -378,7 +378,6 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
   return (
     <>
       <HubHeader
-        icon="people"
         title="Admissions & Leads"
         subtitle="Manage inquiries, applications, enrolments and admissions campaigns with privacy-first, consent-based leads."
         phone={phone}

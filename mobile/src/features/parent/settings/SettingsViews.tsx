@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Card, UnderTabs } from '@/features/portal/PortalParts';
 import type { ParentSettingsPortalData } from '@/features/portal/portalTypes';
-import { BODY, CANVAS, NAVY } from '@/features/portal/tokens';
+import { BODY, CANVAS, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -81,7 +81,7 @@ export function SettingsPhone({ p, live }: { p: ParentSettingsPortalData; live?:
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 34, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
+  title: PAGE_TITLE_TYPE,
   subtitle: { marginTop: 6, fontSize: 16, color: BODY },
   tabCard: { marginTop: 20, paddingVertical: 0, paddingHorizontal: 12 },
   tabs: { borderBottomWidth: 0 },
@@ -92,8 +92,8 @@ const styles = StyleSheet.create({
   single: { marginTop: 20, maxWidth: 820, gap: 20 },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { paddingBottom: 32 },
-  phoneTitle: { marginTop: 6, paddingHorizontal: 20, fontSize: 28, fontWeight: '800', color: NAVY, letterSpacing: -0.5 },
-  phoneSub: { marginTop: 4, paddingHorizontal: 20, fontSize: 15.5, color: BODY },
-  phoneTabs: { marginTop: 14, marginHorizontal: 20 },
-  phoneBody: { gap: 20, paddingHorizontal: 20, paddingTop: 20 },
+  phoneTitle: { ...PAGE_TITLE_TYPE_PHONE, marginTop: 6, paddingHorizontal: PHONE_INSET },
+  phoneSub: { marginTop: 4, paddingHorizontal: PHONE_INSET, fontSize: 15.5, color: BODY },
+  phoneTabs: { marginTop: 14, marginHorizontal: PHONE_INSET },
+  phoneBody: { gap: 20, paddingHorizontal: PHONE_INSET, paddingTop: 20 },
 });

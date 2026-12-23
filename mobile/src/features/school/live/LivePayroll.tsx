@@ -735,7 +735,6 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
     <BooksDesk a={frameData} sub={TITLE} search="Search payroll, staff, expenses, or vendors...">
       <BooksHead
         a={frameData}
-        icon="people"
         title={TITLE}
         subtitle={SUBTITLE}
         period={period}

@@ -85,7 +85,7 @@ export function LiveAudit(_: { title?: string }) {
   );
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Security" sub="Audit Logs">
-      <CmdHead icon="verified" section="Security" title="Audit Logs" subtitle="Complete, immutable record of all privileged actions, data access, and system events across the platform." />
+      <CmdHead title="Audit Logs" subtitle="Complete, immutable record of all privileged actions, data access, and system events across the platform." />
       {body}
     </CommandDesk>
   ) : (

@@ -455,8 +455,6 @@ export function InvoicesDesk({ c, live }: { c: InvoicesData; live?: InvoicesLive
   return (
     <CommandDesk me={c.me} search="Search invoices, institutions, students, or reference numbers..." active="Finance" sub="Invoices">
       <CmdHead
-        icon="receipt"
-        section="Finance"
         title="Invoices"
         subtitle="Create, manage and track invoices for institutions (schools) and independent students. Supports one-time payments, subscriptions and bulk invoicing."
         right={

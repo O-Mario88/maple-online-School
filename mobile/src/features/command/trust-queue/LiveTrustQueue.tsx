@@ -85,7 +85,7 @@ export function LiveTrustQueue(_: { title?: string }) {
   );
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Trust & Safety" sub="Verification Queue">
-      <CmdHead icon="verified" title="Trust, Safety & Teacher Verification Queue" subtitle="Review AI pre-screened teacher applications, subject quality, copyright checks and safeguarding alerts." />
+      <CmdHead title="Trust, Safety & Teacher Verification Queue" subtitle="Review AI pre-screened teacher applications, subject quality, copyright checks and safeguarding alerts." />
       {body}
     </CommandDesk>
   ) : (

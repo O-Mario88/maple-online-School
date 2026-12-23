@@ -2,29 +2,19 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Btn, Card, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
+import { Btn, Card, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 
 import { AdminDesk, AdminPhone } from '../kit/AdminKit';
+import { HubHeader } from '../kit/HubKit';
 import { BillingSummary, Capacity, CapacityBanner, ChangeSheet, CurrentPlan, Head, Invoices, Usage } from './SubscriptionParts';
 import { type Admin, longDate, type SubState, type SubscriptionLive, TAB_ICONS, TABS, type Tab, ugx, useSubscription } from './useSubscription';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 const BRAND_BLUE = Maple.blue;
 
 function PageTitle({ phone = false }: { phone?: boolean }) {
-  return (
-    <View style={s.title}>
-      <IconTile icon="receipt" tone="purple" size={phone ? 42 : 48} radius={12} />
-      <View style={s.flex}>
-        <Text style={[s.h1, phone && s.h1P]} {...PAGE_TITLE}>
-          Subscription & Billing
-        </Text>
-        <Text style={s.sub}>Manage your plan, learner capacity, usage, invoices and payments.</Text>
-      </View>
-    </View>
-  );
+  return <HubHeader title="Subscription & Billing" subtitle="Manage your plan, learner capacity, usage, invoices and payments." phone={phone} />;
 }
 
 function Plans({ x, phone }: { x: SubState; phone: boolean }) {
@@ -242,10 +232,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   small: { fontSize: 12.5, lineHeight: 17, color: BODY },
   body: { fontSize: 13.5, color: NAVY },
-  title: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 },
-  h1: { fontSize: 26, fontWeight: '800', color: NAVY },
-  h1P: { fontSize: 22 },
-  sub: { marginTop: 2, fontSize: 14, color: BODY },
   tabCard: { alignSelf: 'flex-start', marginBottom: 16, paddingHorizontal: 8, paddingVertical: 0 },
   cols: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   col: { flex: 1, minWidth: 0, gap: 16 },

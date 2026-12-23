@@ -299,7 +299,6 @@ export function ReportsDesk({ c, live }: { c: CommandData | ReportsData; live?: 
   return (
     <FinDesk c={c} sub="Reports" search={REPORTS_SEARCH} promo={REPORTS_PROMO}>
       <FinHead
-        icon="chart"
         title="Platform Financial Reports"
         subtitle="Auditable financial statements, general ledger and management reports for Maple's business."
         right={
@@ -389,8 +388,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stack: { gap: 12 },
-  side: { width: 380, gap: 12 },
-  mid: { width: 420 },
+  // Accounting's rail of right-hand cards is 360 wide.
+  side: { width: 360, gap: 12 },
+  mid: { width: 380 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   cell: { fontSize: 10.5, color: BODY },
   td: { fontSize: 12, color: NAVY },
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   tHead: { borderBottomWidth: 1, borderBottomColor: LINE },
   th: { fontWeight: '700', color: BODY },
   tName: { flex: 1, minWidth: 0, fontSize: 10.5, color: NAVY },
-  tNum: { width: 96, textAlign: 'right', fontSize: 10.5, color: NAVY },
+  tNum: { width: 88, textAlign: 'right', fontSize: 10.5, color: NAVY },
   tPct: { width: 62, textAlign: 'right', fontSize: 10.5, color: NAVY },
   tWide: { textAlign: 'right', fontSize: 10.5, fontWeight: '700', color: NAVY },
   group: { marginTop: 4, paddingHorizontal: 6, fontSize: 11, fontWeight: '800', color: NAVY },

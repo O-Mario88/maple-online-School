@@ -405,7 +405,6 @@ export function OverviewDesk({ c, live }: { c: CommandData | OverviewData; live?
   return (
     <CommandDesk me={c.me} search={OVERVIEW_SEARCH} active="Overview">
       <CmdHead
-        icon="home"
         title="Executive Overview"
         subtitle="Real-time performance, user engagement, and growth across the Maple Global Online School platform."
         right={
