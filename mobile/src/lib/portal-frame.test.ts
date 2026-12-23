@@ -1,4 +1,4 @@
-import { activeLabel, buildLayoutFrame, drawsPortalTabs, hidesAppBars, layoutFrame, ownFrame, refusedFrame, routePath } from './portal-frame';
+import { activeLabel, buildLayoutFrame, drawsPortalTabs, frameSideWidth, hidesAppBars, layoutFrame, ownFrame, refusedFrame, routePath } from './portal-frame';
 
 describe('routePath', () => {
   it('turns a screen name into the path it serves', () => {
@@ -165,5 +165,17 @@ describe('refusedFrame', () => {
     expect(refusedFrame('school')).toBe('school');
     expect(refusedFrame('parent')).toBe('parent');
     for (const drawnByShell of ['learner', 'teacher', 'command']) expect(refusedFrame(drawnByShell)).toBeNull();
+  });
+});
+
+describe('frameSideWidth', () => {
+  it("gives the school frame its sidebar's full 232, so the menu is not cut at the right", () => {
+    expect(frameSideWidth('school')).toBe(232);
+  });
+
+  it('keeps the parent sidebar at 214 and gives a frame with no sidebar none', () => {
+    expect(frameSideWidth('parent')).toBe(214);
+    expect(frameSideWidth('teacher')).toBe(0);
+    expect(frameSideWidth(null)).toBe(0);
   });
 });

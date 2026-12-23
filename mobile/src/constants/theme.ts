@@ -94,8 +94,9 @@ export const Type = {
   displayPhone: { fontSize: 27, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4 },
   title: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
   heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  // 15, the largest body text on the Accounting page (the design standard), and the size of TypeScale.body.
+  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
+  bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
   small: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   overline: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },

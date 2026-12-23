@@ -36,7 +36,7 @@ function LiveCheckout() {
     );
   };
   return (
-    <Screen back title={TITLE} width="narrow">
+    <Screen back title={TITLE} width="wide">
       {query.isPending && !c ? <Loading label="Loading checkout" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       {c ? (
@@ -59,7 +59,7 @@ export default function CheckoutScreen() {
   if (!mock && Number(booked.booking) > 0) return <InvitedCheckout booking={Number(booked.booking)} />;
   if (!mock) return <LiveCheckout />;
   return (
-    <PreviewScreen back title={TITLE} width="narrow">
+    <PreviewScreen back title={TITLE} width="wide">
       {(m) => <CheckoutView c={m.shared.checkout} onPay={() => router.push(SAMPLE_CHECKOUT)} />}
     </PreviewScreen>
   );
