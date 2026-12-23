@@ -1,7 +1,7 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, type TextStyle, TextInput, View } from 'react-native';
+import { type ReactNode, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bell, DeskHost } from '@/features/portal/PortalFrame';
@@ -16,7 +16,9 @@ import { toast } from '@/lib/toast';
 import { openMenuPage } from '@/lib/menu-nav';
 import { DESIGN_DATA } from '@/lib/mock';
 
-import { commandFit, titleType } from './command-fit';
+import { PageScale, useTitleType } from '@/lib/page-scale';
+
+import { commandFit } from './command-fit';
 import { SIDEBAR, SIDEBAR_ACTIVE, SIDEBAR_TEXT } from './tokens';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -24,6 +26,8 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
 import { UnifiedCommandSidebar } from '@/features/command/navigation/CommandSidebar';
 import { searchCommandNav, toCommandNavGroups } from '@/features/command/navigation/command-navigation';
+
+export { useTitleType };
 
 
 export interface CmdMe {
@@ -309,18 +313,6 @@ export function CommandPage({ children }: { children: ReactNode }) {
       </PageScale.Provider>
     </View>
   );
-}
-
-/** The scale the page around a component is drawn at. */
-const PageScale = createContext(1);
-
-/**
- * The written sizes of a page's title and its line, so they are Accounting's 32 and 15.5 on screen whatever scale the
- * page is drawn at.
- */
-export function useTitleType(): { title: TextStyle; line: TextStyle } {
-  const t = titleType(useContext(PageScale));
-  return { title: { fontSize: t.fontSize, letterSpacing: t.letterSpacing }, line: { fontSize: t.lineSize } };
 }
 
 /**

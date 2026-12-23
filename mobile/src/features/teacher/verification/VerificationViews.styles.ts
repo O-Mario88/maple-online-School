@@ -5,14 +5,12 @@ import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
 /** Styles for VerificationViews (kept apart so the view file stays readable). */
-export const VERIFICATION_REF_WIDTH = 1220;
+export const VERIFICATION_REF_WIDTH = 1052;
 
 export const s = StyleSheet.create({
   page: {
     width: VERIFICATION_REF_WIDTH,
-    padding: 12,
-    gap: 10,
-    backgroundColor: Maple.blueSelected,
+    gap: 12,
   },
   body: {
     flexDirection: 'row',
@@ -32,7 +30,8 @@ export const s = StyleSheet.create({
   },
   pageSub: {
     fontSize: 11,
-    color: BODY,
+    color: MUTED,
+    marginTop: 2,
   },
 
   /* Stepper Card */

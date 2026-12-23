@@ -968,7 +968,7 @@ function TeacherSpeedGraderBoard({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,

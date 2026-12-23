@@ -21,10 +21,12 @@ import {
   Tap,
   Type,
   useShell,
+  useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { StorefrontEditor } from '@/mock/teacher-storefront';
@@ -125,6 +127,7 @@ interface BoardProps {
 }
 
 function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
+  const page = useStandardPage();
   const { wide } = useShell();
 
   const [displayName, setDisplayName] = useState(initial.displayName);
@@ -286,12 +289,14 @@ function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
   };
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       {/* Compact Header Strip */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <View style={styles.titleLine}>
-            <Type role="sectionTitle">Teacher Storefront</Type>
+            <Text style={[page.title, styles.pageTitle]} {...PAGE_TITLE}>
+              Teacher Storefront
+            </Text>
             <Badge label={published ? 'Published' : 'Hidden'} tone={published ? 'good' : 'neutral'} />
           </View>
           <Type role="meta">
@@ -1061,7 +1066,7 @@ function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
@@ -1082,6 +1087,7 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   headerLeft: { flex: 1, minWidth: 220, gap: 2 },
+  pageTitle: { color: Maple.navy, fontWeight: '800' },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   urlPill: {

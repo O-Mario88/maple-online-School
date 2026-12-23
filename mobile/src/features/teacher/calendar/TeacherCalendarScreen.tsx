@@ -3,16 +3,17 @@
  * to match the learner side's smaller typography, compact card density and unified navigation.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, Chip, ChipRow, ErrorText, Field, Loading, Tap, Type, useShell } from '@/components/ui';
+import { Button, Chip, ChipRow, ErrorText, Field, Loading, Tap, Type, useShell, useStandardPage } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { IconDisc, Panel, Tinted } from '@/features/learner/home/DashboardKit';
 import { CardHead, StatusPill } from '@/features/teacher/home/HomeCards';
-import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PAGE_CONTENT_MAX_WIDTH, PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_TOP } from '@/lib/layout';
 import { liveSessionOf, recordRoomOpened } from '@/lib/lessons/room';
 import {
   type CalendarCategory,
@@ -121,6 +122,7 @@ interface ViewProps {
 }
 
 function CalendarView({ data, initialAdding = false, actions, problem, onRetry }: ViewProps) {
+  const page = useStandardPage();
   const { wide } = useShell();
   const [section, setSection] = useState<TabSection>('Schedule');
   const [mode, setMode] = useState<ViewMode>(wide ? 'Week' : 'Day');
@@ -168,7 +170,9 @@ function CalendarView({ data, initialAdding = false, actions, problem, onRetry }
         {/* Page header matching Learner / Teacher Home typography */}
         <View style={wide ? s.headerWide : s.headerPhone}>
           <View style={s.fill}>
-            <Type role={wide ? 'pageTitle' : 'sectionTitle'}>My Calendar</Type>
+            <Text style={[page.title, s.pageTitle]} {...PAGE_TITLE}>
+              My Calendar
+            </Text>
             <Type role="bodySecondary" style={s.sub}>
               Manage your classes, 1-on-1 tutoring, and Instant Help availability with zero time collisions.
             </Type>
@@ -1098,9 +1102,9 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
 }
 
 const s = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: Maple.blueSoft },
-  deskWrap: { alignItems: 'center', padding: Space.xl },
-  phoneWrap: { padding: Space.md, paddingBottom: 110 },
+  bg: { flex: 1, backgroundColor: Maple.canvas },
+  deskWrap: { alignItems: 'center', paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP, paddingBottom: Space.xl },
+  phoneWrap: { paddingHorizontal: PAGE_GUTTER_PHONE, paddingTop: Space.md, paddingBottom: 110 },
   loadingWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: Space.sm, padding: Space.xl },
   desk: { width: '100%', maxWidth: PAGE_CONTENT_MAX_WIDTH, gap: Space.md },
   phone: { width: '100%', gap: Space.sm },
@@ -1109,6 +1113,7 @@ const s = StyleSheet.create({
   problemRow: { gap: Space.xs },
   headerWide: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md },
   headerPhone: { gap: Space.sm },
+  pageTitle: { color: Maple.navy, fontWeight: '800' },
   sub: { marginTop: Space.xxs },
   headerActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
   weekStepper: {

@@ -11,7 +11,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { Maple, Space } from '@/constants/maple';
 import { API_URL } from '@/lib/api/client';
-import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_CONTENT_MAX_WIDTH, PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_TOP } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 
 import {
@@ -143,9 +143,9 @@ export function LiveTeacherHome({ firstName }: { firstName: string }) {
 }
 
 const s = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: Maple.blueSoft },
-  deskWrap: { alignItems: 'center', padding: Space.xl },
-  phoneWrap: { padding: Space.md, paddingBottom: 110 },
+  bg: { flex: 1, backgroundColor: Maple.canvas },
+  deskWrap: { alignItems: 'center', paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP, paddingBottom: Space.xl },
+  phoneWrap: { paddingHorizontal: PAGE_GUTTER_PHONE, paddingTop: Space.md, paddingBottom: 110 },
   loadingWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: Space.sm, padding: Space.xl },
   problem: { gap: Space.xs, marginBottom: Space.sm },
   problemWide: { width: '100%', maxWidth: PAGE_CONTENT_MAX_WIDTH, gap: Space.xs, marginBottom: Space.md },

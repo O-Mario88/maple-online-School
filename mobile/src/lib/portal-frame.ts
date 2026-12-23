@@ -6,21 +6,24 @@
 import { PRICING } from '@/lib/access/route';
 import { isLiveDesign } from '@/lib/live-designs';
 
-export type FramePortal = 'school' | 'parent' | 'teacher';
-export type PageFrame = FramePortal | 'learner';
+export type FramePortal = 'school' | 'parent';
+export type PageFrame = FramePortal | 'learner' | 'teacher';
 
 /**
  * How wide the sidebar is that the layout draws beside a page, before scaling: the width of each portal's own
- * designed sidebar (the grouped school sidebar is 232, the parent's 214). The teacher frame has a top bar only.
+ * designed sidebar (the grouped school sidebar is 232, the parent's 214).
  */
-const FRAME_SIDE_WIDTHS: Readonly<Record<FramePortal, number>> = { school: 232, parent: 214, teacher: 0 };
+const FRAME_SIDE_WIDTHS: Readonly<Record<FramePortal, number>> = { school: 232, parent: 214 };
 
 export function frameSideWidth(frame: FramePortal | null): number {
   return frame ? FRAME_SIDE_WIDTHS[frame] : 0;
 }
 
-/** Portals whose pages all share one designed frame. The learner's comes from the shell itself. */
-const FRAMED_PORTALS: readonly string[] = ['school', 'parent', 'teacher'];
+/**
+ * Portals whose pages all share one designed frame. The learner's and the teacher's one header and menu come from the
+ * shell itself, on every page.
+ */
+const FRAMED_PORTALS: readonly string[] = ['school', 'parent'];
 
 /** The parent pages that draw the parent frame themselves. */
 export const PARENT_REF_PATHS: readonly string[] = ['/family/academics', '/family/settings', '/messages', '/fees'];
@@ -41,14 +44,9 @@ const LEARNER_REF_PATHS: readonly string[] = [
   '/network/learning',
 ];
 
-/** Teacher pages that draw the teacher frame in any mode (a link can open one from another mode). */
-const TEACHER_REF_PATHS: readonly string[] = ['/teach/studio', '/teach/course-editor', '/teach/host'];
-const TEACHER_REF_PREFIXES: readonly string[] = [
-  '/teach/live-host',
-  '/teach/attendance',
-  '/teach/verification',
-  '/teach/library',
-];
+/** The live host console: a room of its own with its own bar. Every other teacher page sits under the shell's header. */
+const TEACHER_REF_PATHS: readonly string[] = ['/teach/host'];
+const TEACHER_REF_PREFIXES: readonly string[] = ['/teach/live-host'];
 
 /** Full-screen pages: live rooms, the book reader and Pricing show no portal frame. */
 const FULL_SCREEN_PATHS: readonly string[] = ['/teach/host', '/learn/live-room', PRICING];
@@ -124,29 +122,6 @@ export function ownFrame(portal: string, path: string): PageFrame | null {
 /** The portal frame the layout draws around this page, or null when the page needs none from it. */
 export function layoutFrame(portal: string, path: string): FramePortal | null {
   if (!FRAMED_PORTALS.includes(portal)) return null;
-  if (
-    portal === 'teacher' &&
-    (path === '/' ||
-      path === '/teach/calendar' ||
-      path === '/teach/new-session' ||
-      path === '/teach/learners' ||
-      path === '/teach/class-spaces' ||
-      path === '/teach/grading' ||
-      path.startsWith('/teach/grading/') ||
-      path === '/teach/assignments' ||
-      path.startsWith('/teach/assignments/') ||
-      path === '/teach/storefront' ||
-      path.startsWith('/teach/storefront/') ||
-      path === '/teach/earnings' ||
-      path.startsWith('/teach/earnings/') ||
-      path === '/messages' ||
-      path.startsWith('/messages/') ||
-      path === '/inbox' ||
-      path === '/learn/library' ||
-      path === '/learn/past-papers')
-  ) {
-    return null;
-  }
   if (FULL_SCREEN_PATHS.includes(path) || FULL_SCREEN_PREFIXES.some((p) => path.startsWith(p))) return null;
   if (ownFrame(portal, path) !== null) return null;
   return portal as FramePortal;
@@ -161,13 +136,12 @@ export function refusedFrame(portal: string): FramePortal | null {
 }
 
 /**
- * The frame the layout draws in this build. Every build frames the school, parent and teacher portals;
- * a real build's frames name the signed-in person (and a parent's children) from the API.
+ * The frame the layout draws in this build. Every build frames the school and parent portals; a real build's frames
+ * name the signed-in person (and a parent's children) from the API.
  */
 export function buildLayoutFrame(portal: string, path: string, design: boolean): FramePortal | null {
-  const frame = layoutFrame(portal, path);
-  if (design) return frame;
-  return frame;
+  void design;
+  return layoutFrame(portal, path);
 }
 
 /**

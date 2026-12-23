@@ -9,13 +9,6 @@ import {
   tabBar,
 } from '@/lib/navigation';
 
-import {
-  DEFAULT_GROW_NAV,
-  TEACHER_CALENDAR_TABS,
-  TEACHER_LIVE_TABS,
-  TEACHER_MAIN_NAV,
-  TEACHER_TOP_TABS,
-} from './TeacherFrame';
 import { TEACHER_PHONE_TABS } from './TeacherTabBar';
 
 const APP_DIR = path.resolve(__dirname, '../../../app/(app)');
@@ -58,19 +51,14 @@ function discoverStaticTeachRoutes(dir: string, prefix = '/teach'): string[] {
   return out.sort();
 }
 
-describe('Teacher sidebar, top bar, phone tab, and capability navigation consistency', () => {
-  it('links every MENUS.teacher, TeacherFrame, and TeacherTabBar item to a real route', () => {
+describe('Teacher menu, phone tab, and capability navigation consistency', () => {
+  it('links every MENUS.teacher and TeacherTabBar item to a real route', () => {
     const liveItems = navFor('teacher', false);
     const mockItems = navFor('teacher', true);
 
     for (const [source, list] of [
       ['MENUS.teacher (live)', liveItems.map((i) => ({ label: i.label, href: i.href }))],
       ['MENUS.teacher (mock)', mockItems.map((i) => ({ label: i.label, href: i.href }))],
-      ['TEACHER_TOP_TABS', TEACHER_TOP_TABS.map((i) => ({ label: i.label, href: String(i.go) }))],
-      ['TEACHER_CALENDAR_TABS', TEACHER_CALENDAR_TABS.map((i) => ({ label: i.label, href: String(i.go) }))],
-      ['TEACHER_LIVE_TABS', TEACHER_LIVE_TABS.map((i) => ({ label: i.label, href: String(i.go) }))],
-      ['TEACHER_MAIN_NAV', TEACHER_MAIN_NAV.map((i) => ({ label: i.label, href: String(i.go) }))],
-      ['DEFAULT_GROW_NAV', DEFAULT_GROW_NAV.map((i) => ({ label: i.label, href: String(i.go) }))],
       ['TEACHER_PHONE_TABS', TEACHER_PHONE_TABS.map((i) => ({ label: i.label, href: String(i.href) }))],
     ] as const) {
       const broken = list.filter((i) => !routeFileExists(i.href)).map((i) => `${source}: ${i.label} -> ${i.href}`);
@@ -108,11 +96,11 @@ describe('Teacher sidebar, top bar, phone tab, and capability navigation consist
     expect(bar.more).toBe(true);
   });
 
-  it('aligns TeacherFrame hiddenInWorkspace with forWorkspace across personal, school, and restricted-capability roles', () => {
+  it('aligns hiddenInWorkspace with forWorkspace across personal, school, and restricted-capability roles', () => {
     // Personal / unchosen workspace keeps personal commercial tools and teaching tools visible.
-    for (const item of [...TEACHER_TOP_TABS, ...TEACHER_MAIN_NAV, ...DEFAULT_GROW_NAV]) {
-      expect(hiddenInWorkspace(String(item.go), null, null)).toBe(false);
-      expect(hiddenInWorkspace(String(item.go), 'personal', null)).toBe(false);
+    for (const item of navFor('teacher', false)) {
+      expect(hiddenInWorkspace(item.href, null, null)).toBe(false);
+      expect(hiddenInWorkspace(item.href, 'personal', null)).toBe(false);
     }
 
     // In a school workspace (even before capabilities load), personal commercial tools are hidden.
