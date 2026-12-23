@@ -230,3 +230,25 @@ func TestAnAdvancedSecondaryYearIsGradedOnItsConstructs(t *testing.T) {
 		t.Errorf("the certificate's line: %q", line)
 	}
 }
+
+// Kenya's year follows its own calendar and KNEC's levels: Grade 7 in 2026 runs 5 Jan to 23 Oct.
+func TestAKenyanYearFollowsItsCalendarAndKNECsLevels(t *testing.T) {
+	y := newYearWorld(t)
+	ctx := context.Background()
+	y.level = y.w.ClassLevelNamed("Grade 7")
+	y.exec(`UPDATE curriculum_topic SET class_level_id = $1 WHERE id = $2`, y.level, y.topic)
+	y.marked("quiz", 12, "2026-02-10")        // Term 1, 60
+	y.activity("demonstrating", "2026-06-01") // Term 2, 100
+	y.marked("assignment", 14, "2026-09-15")  // Term 3, 70
+	r, err := Year(ctx, y.w.Pool, y.learner, y.level, 2026, "2026-10-24")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := y.subjectIn(r)
+	if s.Result == nil || *s.Result != (Result{Total: 76.7, Grade: "EE2", Descriptor: "Exceeding Expectation"}) || !r.Complete {
+		t.Errorf("Grade 7's year: %+v complete %v", s.Result, r.Complete)
+	}
+	if line := s.Result.Line("Mathematics"); line != "Mathematics: EE2, Exceeding Expectation (76.7 of 100)" {
+		t.Errorf("the certificate's line: %q", line)
+	}
+}

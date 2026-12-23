@@ -125,7 +125,7 @@ func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, ye
 		} else if rule := rules[levelName]; rule != nil {
 			if r, err := rule(marks); err == nil {
 				s.Result = &r
-			} else if !errors.Is(err, ErrNoSummative) && !errors.Is(err, ErrNoFormative) {
+			} else if !errors.Is(err, ErrNoSummative) && !errors.Is(err, ErrNoFormative) && !errors.Is(err, ErrNoWork) {
 				return Record{}, err
 			}
 		}
@@ -138,10 +138,14 @@ func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, ye
 }
 
 // rules are the year-end rules by education level. Primary follows Lower Secondary's, as Maple's own until NCDC
-// publishes one (Edwin, 23 Dec 2026). A level without one shows its work and no result.
+// publishes one, and Kenya's levels average the year on KNEC's levels (Edwin, 23 Dec 2026). Advanced Secondary is
+// graded on its constructs (constructYear). A level without a rule shows its work and no result.
 var rules = map[string]func([]Mark) (Result, error){
 	"Lower Secondary": LowerSecondaryYear,
 	"Primary":         LowerSecondaryYear,
+	"Upper Primary":   KenyaYear,
+	"Junior School":   KenyaYear,
+	"Senior School":   KenyaYear,
 }
 
 // termOf is the number of the term day falls in, or in whose following holiday it falls; day is within the year.

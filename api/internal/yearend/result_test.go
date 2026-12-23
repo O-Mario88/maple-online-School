@@ -55,3 +55,20 @@ func TestFormativeLevelsBecomeScores(t *testing.T) {
 		t.Error("an unknown level was read")
 	}
 }
+
+// A Kenyan subject's year is the average of the year's assessed work out of 100, on KNEC's eight performance levels.
+func TestAKenyanYearIsBandedOnKNECsLevels(t *testing.T) {
+	r, err := KenyaYear([]Mark{{KindTest, 0.5}, {KindActivity, 2.0 / 3}})
+	if err != nil || r != (Result{Total: 58.3, Grade: "ME1", Descriptor: "Meeting Expectation"}) {
+		t.Errorf("(50 + 66.7) / 2 = 58.3, ME1: %+v %v", r, err)
+	}
+	if r, _ = KenyaYear([]Mark{{KindAssignment, 1}}); r.Grade != "EE1" || r.Descriptor != "Exceeding Expectation" {
+		t.Errorf("full marks: %+v", r)
+	}
+	if r, _ = KenyaYear([]Mark{{KindTest, 0.05}}); r.Grade != "BE2" || r.Descriptor != "Below Expectation" {
+		t.Errorf("5 of 100: %+v", r)
+	}
+	if _, err = KenyaYear(nil); err == nil {
+		t.Error("a year with no assessed work has no result")
+	}
+}

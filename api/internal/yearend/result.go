@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/knec"
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
 
@@ -102,3 +103,30 @@ func mean(xs []float64) float64 {
 }
 
 func tenth(x float64) float64 { return math.Round(x*10) / 10 }
+
+// ErrNoWork says a subject has no assessed work this year, so it has no result yet.
+var ErrNoWork = errors.New("no assessed work this year")
+
+// knecLevels are what KNEC's four performance levels say.
+var knecLevels = map[string]string{
+	"EE": "Exceeding Expectation", "ME": "Meeting Expectation", "AE": "Approaching Expectation", "BE": "Below Expectation",
+}
+
+// KenyaYear is a Kenyan subject's year (Edwin, 23 Dec 2026): KNEC publishes no year-end rule for school-based
+// assessment, so the year's tests, assignments, activities and projects are averaged out of 100 and read on KNEC's
+// eight performance levels (KJSEA Regulations 13.1, Table 2). It is Maple's year-end record, never a KNEC result.
+func KenyaYear(marks []Mark) (Result, error) {
+	if len(marks) == 0 {
+		return Result{}, ErrNoWork
+	}
+	sum := 0.0
+	for _, m := range marks {
+		sum += math.Max(0, math.Min(1, m.Fraction))
+	}
+	percent := 100 * sum / float64(len(marks))
+	band, err := knec.KJSEABand(int(math.Round(percent)))
+	if err != nil {
+		return Result{}, fmt.Errorf("the year's band: %w", err)
+	}
+	return Result{Total: tenth(percent), Grade: band.Code, Descriptor: knecLevels[band.Level]}, nil
+}
