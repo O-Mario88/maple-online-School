@@ -616,6 +616,9 @@ takes. Until now Maple knew the first and the last; a school could not say it te
      electives it offers."). A learner at no school, or in a class their school has not set up, is held to the
      curriculum alone. A set-up saved earlier is kept; the check applies when it is next saved.
 3. **The apps.**
+   - Since 23 Dec 2026 the school chooses on *Academic Structure › Subject Matrix* (`features/school/academics`,
+     `PUT /api/v1/schools/{school}/academic-structure/subjects/{id}/`), which keeps these rules; the page and sheet
+     described next are retired.
    - *Academics › Subjects & Matrix* (`LiveAcademics.tsx`, `academics-live.ts`): each subject reads *Offered* with
      the classes the school offers it in, or *Not offered*; General Science and Sign Language read *Alternative*,
      *By arrangement*. *Manage Matrix* opens the subject matrix (`OfferingsSheet.tsx`, `lib/school/offerings.ts`):
@@ -666,6 +669,9 @@ learner could take either. Who a school arranges them for is sensitive, so it is
      place of what it replaces. Without an arrangement it is refused as before. When an arrangement is withdrawn the
      learner's saved subjects stay until they next save them.
 4. **The apps.**
+   - Since 23 Dec 2026 *Learner Arrangements* opens from a General Science or Sign Language row's form on *Academic
+     Structure › Subject Matrix* (*Arrange for a Learner*, `LiveLeadership.tsx`), for the same three roles; the
+     sheet itself is unchanged and the older page named next is retired.
    - *Academics › Subjects & Matrix* (`LiveAcademics.tsx`, `ArrangementsSheet.tsx`, `lib/school/accommodations.ts`):
      for the headteacher, deputy and director of studies only (the app asks for nothing otherwise), a General
      Science or Sign Language row's options on a desk, and *Learner Arrangements* at the foot of the subject matrix

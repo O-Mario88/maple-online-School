@@ -10,6 +10,8 @@ import { DEPARTMENTS, type LevelChoice, matrix, type Structure, type StructureLi
 import { useSend } from './StructureForms';
 
 /** Where a subject's topics, outcomes and schemes of work are. */
+/** Above the subjects a school arranges for a learner with special educational needs. */
+const ARRANGED_NOTE = 'Arranged for one learner at a time, never offered to a whole class.';
 const CURRICULUM_PATH = '/curriculum';
 
 type Cell = StructureSubject['cells'][number];
@@ -36,6 +38,11 @@ function Fields({ s, level, subject, live, onClose }: Omit<SubjectFormProps, 'id
   const openCurriculum = () => {
     onClose();
     router.push(CURRICULUM_PATH);
+  };
+  const arrange = live.arrange?.(subject.curriculum_name);
+  const openArrangements = () => {
+    onClose();
+    arrange?.();
   };
   const inView = useMemo(() => subject.cells.filter((c) => level === 'all' || c.level_id === level), [subject, level]);
   const [name, setName] = useState(subject.name === subject.curriculum_name ? '' : subject.name);
@@ -89,6 +96,7 @@ function Fields({ s, level, subject, live, onClose }: Omit<SubjectFormProps, 'id
       ))}
       <FormMessage text={problem} />
       <PrimaryButton label="Save Subject" busy={busy} onPress={save} />
+      {arrange ? <OutlineButton label="Arrange for a Learner" accessibilityLabel={`Arrange ${subject.name} for a learner who needs it`} onPress={openArrangements} /> : null}
       <OutlineButton label="Open the curriculum" accessibilityLabel={`Open the curriculum, where ${subject.name}’s topics and schemes of work are`} onPress={openCurriculum} />
     </>
   );
@@ -96,18 +104,32 @@ function Fields({ s, level, subject, live, onClose }: Omit<SubjectFormProps, 'id
 
 export function SubjectForm({ s, level, id, live, onClose }: SubjectFormProps) {
   const [picked, setPicked] = useState(id);
-  const unmapped = useMemo(() => matrix(s, { level, query: '', page: 1 }).unmapped, [s, level]);
+  const { unmapped, arranged } = useMemo(() => matrix(s, { level, query: '', page: 1 }), [s, level]);
   const subject = s.subjects.find((x) => x.id === picked);
   if (subject) return <Fields key={subject.id} s={s} level={level} subject={subject} live={live} onClose={onClose} />;
-  if (unmapped.length === 0) return <Text style={st.note}>Every subject the curriculum allows these classes is already in the matrix. Open a subject’s row to change it.</Text>;
+  const pick = (subjects: readonly StructureSubject[]) => (
+    <Choices>
+      {subjects.map((u) => (
+        <Choice key={u.id} label={u.name} on={false} onPress={() => setPicked(u.id)} />
+      ))}
+    </Choices>
+  );
   return (
     <>
-      <Text style={st.note}>{`Subjects of ${s.school.authority} these classes don’t take yet. Choose one to set the classes that take it.`}</Text>
-      <Choices>
-        {unmapped.map((u) => (
-          <Choice key={u.id} label={u.name} on={false} onPress={() => setPicked(u.id)} />
-        ))}
-      </Choices>
+      {unmapped.length === 0 ? (
+        <Text style={st.note}>Every subject the curriculum allows these classes is already in the matrix. Open a subject’s row to change it.</Text>
+      ) : (
+        <>
+          <Text style={st.note}>{`Subjects of ${s.school.authority} these classes don’t take yet. Choose one to set the classes that take it.`}</Text>
+          {pick(unmapped)}
+        </>
+      )}
+      {arranged.length > 0 ? (
+        <>
+          <Text style={st.note}>{ARRANGED_NOTE}</Text>
+          {pick(arranged)}
+        </>
+      ) : null}
     </>
   );
 }

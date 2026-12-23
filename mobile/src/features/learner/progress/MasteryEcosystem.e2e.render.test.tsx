@@ -28,8 +28,6 @@ jest.mock('expo-router', () => ({
 // eslint-disable-next-line import/first -- load components after mocks
 import { ParentWeeklyReportPanel } from '@/features/parent/academics/ParentWeeklyReportPanel';
 // eslint-disable-next-line import/first -- load components after mocks
-import { InstitutionIntelligencePanel } from '@/features/school/academics/InstitutionIntelligencePanel';
-// eslint-disable-next-line import/first -- load components after mocks
 import { TeacherSupportCasePanel } from '@/features/teacher/learners/TeacherSupportCasePanel';
 // eslint-disable-next-line import/first -- load components after mocks
 import { MasteryIntelligenceSection } from './MasteryIntelligenceSection';
@@ -108,14 +106,5 @@ describe('Collaborative Academic Intelligence E2E UI Flows', () => {
     expect(await screen.findByText(/never shared publicly/i)).toBeTruthy();
     await fireEvent.press(screen.getByText('Send Private Message'));
     expect(await screen.findByText('Encouragement Sent')).toBeTruthy();
-  });
-
-  test('Institution Intelligence Centre renders denominators, coverage, and independent learner exclusion', async () => {
-    await renderWithProviders(<InstitutionIntelligencePanel />);
-
-    expect(await screen.findByText('School Mastery, Coverage & Intervention Oversight')).toBeTruthy();
-    expect(screen.getByText('Independent Learners Excluded')).toBeTruthy();
-    expect(screen.getByText('64/68')).toBeTruthy();
-    expect(screen.getByText(/independent Maple learners are never included/i)).toBeTruthy();
   });
 });

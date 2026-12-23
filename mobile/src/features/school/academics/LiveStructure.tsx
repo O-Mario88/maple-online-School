@@ -90,8 +90,8 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     await client.invalidateQueries({ queryKey: ['school', school.id, 'academic-structure'] });
     return importedLine(data);
   }, [school.id, client]);
-  const below = useLiveLeadership(school.id);
-  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, importTemplate, roster: loadRoster, ...exported }} phone={!wide} {...below} />;
+  const { arrange, ...below } = useLiveLeadership(school.id);
+  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, importTemplate, roster: loadRoster, arrange, ...exported }} phone={!wide} {...below} />;
   return (
     <StructureFrame me={me} phone={!wide} place={school.name} subtitle={structureSubtitle('')}>
       {page.isError ? (

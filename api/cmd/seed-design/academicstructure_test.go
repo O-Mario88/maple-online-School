@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolreportcards"
 )
 
 // The Academic Structure sample is the one Edwin's mockup of 23 Dec 2026 draws: 2 campuses, 3 years, 14 streams,
@@ -79,6 +81,35 @@ func TestEachSampleScaleCoversEveryMarkOnce(t *testing.T) {
 		}
 		if next != -1 {
 			t.Errorf("%s stops at %d", s.name, next+1)
+		}
+	}
+}
+
+// The Report Cards design grades Primary 4A's marks on Maple's primary scale. Report cards now read the school's own
+// scale, so the sample school's primary scale must grade every mark as that design does.
+func TestTheSamplePrimaryScaleGradesAsTheReportCardsDesignDoes(t *testing.T) {
+	var primary academicScale
+	for _, sc := range academicScales {
+		if sc.level == levelPrimary {
+			primary = sc
+		}
+	}
+	if primary.pass != schoolreportcards.PassMark {
+		t.Fatalf("the sample's primary pass mark is %d, the design's %d", primary.pass, schoolreportcards.PassMark)
+	}
+	for mark := 0; mark <= 100; mark++ {
+		want, meaning := schoolreportcards.Grade(float64(mark), true)
+		got := ""
+		for _, b := range primary.bands {
+			if mark >= b.min && mark <= b.max {
+				got = b.label
+				if b.descriptor != meaning {
+					t.Fatalf("%d: the sample says %q, the design %q", mark, b.descriptor, meaning)
+				}
+			}
+		}
+		if got != want {
+			t.Fatalf("%d: the sample's scale gives %q, the Report Cards design %q", mark, got, want)
 		}
 	}
 }

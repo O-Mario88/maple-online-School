@@ -98,11 +98,11 @@ func (v viewer) moderateIn(ctx context.Context, tx pgx.Tx, in moderationIn) erro
 	if published {
 		return errPublished
 	}
-	primary, err := isPrimary(ctx, tx, in.Class)
+	graded, err := scaleFor(ctx, tx, in.Class)
 	if err != nil {
 		return err
 	}
-	g := gradeOf(*in.Mark, primary)
+	g := graded.grade(*in.Mark)
 	if _, err := tx.Exec(ctx, `UPDATE grading_subjectgrade SET summative_score = $2, total_score = $2, formative_score = 0,
 		grade_letter = $3, descriptor = $4 WHERE id = $1`, mark, *in.Mark, g.letter, g.descriptor); err != nil {
 		return fmt.Errorf("change the mark: %w", err)
@@ -250,10 +250,14 @@ func signedSteps(ctx context.Context, tx pgx.Tx, class, term int64) (map[string]
 	return out, nil
 }
 
-// marksReady refuses while a learner lacks a mark in a subject the class is taught, or a mark below the pass mark
+// marksReady refuses while a learner lacks a mark in a subject the class is taught, or a mark below the scale's pass mark
 // hasn't been moderated. A learner whose card is already published this term is left out: their marks are locked.
 func marksReady(ctx context.Context, tx pgx.Tx, class, term int64) error {
 	taught, err := subjects(ctx, tx, class, term)
+	if err != nil {
+		return err
+	}
+	graded, err := scaleFor(ctx, tx, class)
 	if err != nil {
 		return err
 	}
@@ -272,7 +276,7 @@ func marksReady(ctx context.Context, tx pgx.Tx, class, term int64) error {
 		      AND e.enrolled_class_id = $1 AND e.status = 'active'
 		    WHERE g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = ANY($3) AND g.total_score < $4
 		      AND NOT EXISTS (SELECT 1 FROM school_report_moderations m WHERE m.mark_id = g.id))`,
-		class, term, ids, PassMark).Scan(&missing, &toReview); err != nil {
+		class, term, ids, graded.pass).Scan(&missing, &toReview); err != nil {
 		return fmt.Errorf("the marks still to come: %w", err)
 	}
 	switch {

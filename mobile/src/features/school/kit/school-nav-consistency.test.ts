@@ -3,7 +3,6 @@ import path from 'node:path';
 
 import type { NavGroup } from '@/features/command/kit/CommandFrame';
 import { portalTabsFor, offeredTabs } from '@/features/portal/PortalFrame';
-import { ACADEMICS_NAV } from '@/features/school/academics/academicsShape';
 import { BOOKS_NAV } from '@/features/school/accounting/BooksFrame';
 import { ADMIN_NAV } from '@/features/school/kit/AdminKit';
 import { resolveActiveSchoolItem } from '@/features/school/navigation/school-navigation';
@@ -107,10 +106,9 @@ function discoverAdminRoutes(dir: string, prefix = '/admin'): string[] {
 }
 
 describe('School Admin sidebar navigation consistency', () => {
-  it('gives every item in ADMIN_NAV, BOOKS_NAV, ACADEMICS_NAV, and onboarding.nav a valid route href', () => {
+  it('gives every item in ADMIN_NAV, BOOKS_NAV and onboarding.nav a valid route href', () => {
     for (const [name, nav] of [
       ['ADMIN_NAV', ADMIN_NAV],
-      ['ACADEMICS_NAV', ACADEMICS_NAV],
       ['school.onboarding.nav', school.onboarding.nav],
     ] as const) {
       const missing = nav.filter((n) => !n.href).map((n) => `${name}: ${n.label}`);
@@ -124,20 +122,18 @@ describe('School Admin sidebar navigation consistency', () => {
     expect(booksLinks.filter((l) => l.href && !routeFileExists(l.href))).toEqual([]);
   });
 
-  it('reaches every School Admin route from ADMIN_NAV, BOOKS_NAV, ACADEMICS_NAV, and live AppShell school nav', () => {
+  it('reaches every School Admin route from ADMIN_NAV, BOOKS_NAV and live AppShell school nav', () => {
     const discoveredAdmin = discoverAdminRoutes(ADMIN_APP_DIR);
     const expectedAdmin = ALL_SCHOOL_PAGES.filter((p) => p.startsWith('/admin/')).sort();
     expect(discoveredAdmin.filter((p) => !AWAITING_MENU_APPROVAL.has(p))).toEqual(expectedAdmin);
 
     const adminHrefs = new Set(ADMIN_NAV.map((i) => stripQuery(i.href)));
     const booksHrefs = new Set(collectGroupLinks(BOOKS_NAV).map((l) => (l.href ? stripQuery(l.href) : undefined)));
-    const academicsHrefs = new Set(ACADEMICS_NAV.map((i) => stripQuery(i.href)));
     const shellHrefs = new Set(navFor('school', false).map((i) => stripQuery(i.href)));
 
     for (const page of ALL_SCHOOL_PAGES) {
       expect(adminHrefs.has(page)).toBe(true);
       expect(booksHrefs.has(page)).toBe(true);
-      expect(academicsHrefs.has(page)).toBe(true);
       expect(shellHrefs.has(page)).toBe(true);
     }
 
@@ -199,7 +195,6 @@ describe('School Admin sidebar navigation consistency', () => {
     const booksLinks = collectGroupLinks(BOOKS_NAV).map((l) => ({ label: l.label.split(' › ').pop() ?? l.label, href: l.href ?? '' }));
     for (const [name, links] of [
       ['ADMIN_NAV', ADMIN_NAV.map((i) => ({ label: i.label, href: i.href }))],
-      ['ACADEMICS_NAV', ACADEMICS_NAV.map((i) => ({ label: i.label, href: i.href }))],
       ['BOOKS_NAV', booksLinks],
     ] as const) {
       const hrefs = links.map((l) => stripQuery(l.href));

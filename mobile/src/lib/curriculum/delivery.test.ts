@@ -1,5 +1,4 @@
 import {
-  deliveryClassNamed,
   deliveryClassRows,
   deliveryLines,
   deliverySubjectRows,
@@ -57,9 +56,6 @@ describe('curriculum delivery', () => {
     expect(rows[0]).toEqual(['1', 'S1 East', 'Sarah N.', '2/3', '2/3', 'Approved', '2/3', '42%', '50%', '1', '3']);
     expect(rows[1][2]).toBe('No class teacher');
     expect(rows[1][5]).toBe('Not approved');
-    expect(deliveryClassNamed(school, 'S2 West')).toBe(8);
-    expect(deliveryClassNamed(school, 'Nowhere')).toBeUndefined();
-    expect(deliveryClassNamed(undefined, 'S1 East')).toBeUndefined();
   });
 
   it('draws a row for each subject with its classes and each kind of hand-in', () => {

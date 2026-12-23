@@ -93,6 +93,15 @@ describe('the Academic Structure page’s figures', () => {
     expect(m.unmapped.map((s) => s.name)).not.toContain('General Science');
   });
 
+  it('keeps apart the subjects a school arranges for one learner at a time', () => {
+    const m = matrix(sample, { level: oLevel.id, query: '', page: 1 });
+    expect(m.arranged.map((s) => s.name).sort()).toEqual(['General Science', 'Sign Language']);
+    expect(m.total).toBe(15); // they are no row of the matrix, which lists what classes take
+    const primary = sample.levels.find((l) => l.label.startsWith('Primary'))!;
+    expect(matrix(sample, { level: primary.id, query: '', page: 1 }).arranged).toEqual([]);
+    expect(matrix(sample, { level: 'all', query: '', page: 1 }).arranged).toHaveLength(2);
+  });
+
   it('works a term’s progress out as the API does', () => {
     expect(termProgress('2026-10-24', '2027-01-22', TODAY)).toBe(67);
     expect(termProgress('2026-02-02', '2026-05-01', TODAY)).toBe(100);

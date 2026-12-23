@@ -47,19 +47,6 @@ export function useClassLevels() {
   });
 }
 
-/** Create a class (school leaders only); it starts published so learners can be added straight away. */
-export function useCreateClass() {
-  const client = useQueryClient();
-  return useSubmit(
-    async (body: { title: string; institution: number; class_level: number; teacher: number }, key): Promise<Class> => {
-      const { data, error } = await api.POST('/api/v1/classes/', { params: { header: { 'Idempotency-Key': key } }, body: { ...body, is_published: true } });
-      if (error || !data) fail(error, 'Could not create the class.');
-      return data;
-    },
-    () => client.invalidateQueries({ queryKey: ['classes'] }),
-  );
-}
-
 export function useRoster(classId: number) {
   return useQuery({
     queryKey: ['roster', classId],

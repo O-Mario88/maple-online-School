@@ -145,10 +145,12 @@ var academicSubjects = []academicSubject{
 }
 
 // The school's own scales, one in use per level. The O-Level bands are the design's, with a lowest band so every
-// mark has a grade.
+// mark has a grade. The primary bands are those the Report Cards design grades Primary 4A's marks on, since report
+// cards read the school's own scale.
 var academicScales = []academicScale{
-	{"Primary Achievement Scale", "descriptors", levelPrimary, 50, []academicBand{
-		{"4", 80, 100, "Exceeding"}, {"3", 65, 79, "Meeting"}, {"2", 50, 64, "Approaching"}, {"1", 0, 49, "Beginning"}}},
+	{"Primary Achievement Scale", "letters", levelPrimary, 50, []academicBand{
+		{"A+", 91, 100, "Outstanding"}, {"A", 80, 90, "Excellent"}, {"B", 70, 79, "Very good"}, {"C", 50, 69, "Good"},
+		{"D", 40, 49, "Below the pass mark"}, {"E", 0, 39, "Needs support"}}},
 	{"O-Level CBC & RACE Scale", "letters", levelOLevel, 50, []academicBand{
 		{"A+", 91, 100, "Exceptional"}, {"A", 80, 90, "Exceeding"}, {"B", 65, 79, "Satisfactory"},
 		{"C", 50, 64, "Elementary"}, {"D", 0, 49, "Developing"}}},

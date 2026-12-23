@@ -176,7 +176,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	}
 	base.ClassID, base.TermID, base.SchoolID = class, term, school
 	base.termNumber = termNumber(base.Term, term)
-	primary, err := isPrimary(ctx, tx, class)
+	graded, err := scaleFor(ctx, tx, class)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +186,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	}
 	var cards []card
 	for _, s := range taught {
-		roster, err := learners(ctx, tx, class, term, s.ID, primary)
+		roster, err := learners(ctx, tx, class, term, s.ID, graded)
 		if err != nil {
 			return nil, err
 		}
@@ -214,7 +214,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 			total += s.Mark
 		}
 		c.Average = math.Round(total/float64(len(c.Subjects))*100) / 100
-		c.Grade = gradeOf(c.Average, primary).letter
+		c.Grade = graded.grade(c.Average).letter
 	}
 	rank(cards)
 	return cards, nil

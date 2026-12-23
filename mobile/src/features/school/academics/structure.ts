@@ -168,6 +168,8 @@ export interface Matrix {
   footer: string;
   /** Subjects of these classes' curriculum the school doesn't offer in any of them yet. */
   unmapped: StructureSubject[];
+  /** Subjects the curriculum lets a school arrange for a learner who needs it. No class takes one, so none is a row. */
+  arranged: StructureSubject[];
 }
 
 function sumUp(cells: StructureSubject['cells']): CellStatus {
@@ -228,6 +230,7 @@ export function matrix(s: Structure, choice: { level: LevelChoice; query: string
     pages,
     footer: matching.length === 0 ? 'No subjects match' : `Showing ${rows.length} of ${matching.length} subjects · 100% mapped to the ${curriculum} curriculum`,
     unmapped: s.subjects.filter((sub) => inView(sub).length > 0 && inView(sub).every((c) => c.status === 'none')),
+    arranged: s.subjects.filter((sub) => inView(sub).some((c) => c.status === 'arranged') && !inView(sub).some((c) => isOffered(c.status))),
   };
 }
 
@@ -407,4 +410,9 @@ export interface StructureLive {
   roster: (stream: number) => Promise<readonly string[]>;
   /** Opens a grade stream's curriculum delivery. The page supplies it where the person may read delivery. */
   inspectDelivery?: (stream: number) => void;
+  /**
+   * How to open the arrangements of a subject the curriculum lets a school arrange for a learner who needs it, by the
+   * curriculum's name for it; nothing for any other subject, or for a person who may not arrange.
+   */
+  arrange?: (curriculumName: string) => (() => void) | undefined;
 }
