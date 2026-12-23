@@ -2,6 +2,7 @@ package yearend
 
 import (
 	"errors"
+	"fmt"
 	"math"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
@@ -24,14 +25,24 @@ type Mark struct {
 	Fraction float64
 }
 
-// Result is a subject's year: the formative score out of 20, the summative out of 80 and their total out of 100,
-// graded on NCDC's 8-level scale.
+// Result is a subject's year. Below Advanced Secondary: the formative score out of 20, the summative out of 80 and
+// their total out of 100, graded on NCDC's 8-level scale. In Advanced Secondary: the letter grade of its constructs'
+// average grade weight, out of 5.
 type Result struct {
-	Formative  float64 `json:"formative"`
-	Summative  float64 `json:"summative"`
-	Total      float64 `json:"total"`
-	Grade      string  `json:"grade"`
-	Descriptor string  `json:"descriptor"`
+	Formative     float64  `json:"formative"`
+	Summative     float64  `json:"summative"`
+	Total         float64  `json:"total"`
+	Grade         string   `json:"grade"`
+	Descriptor    string   `json:"descriptor"`
+	AverageWeight *float64 `json:"average_weight,omitempty"`
+}
+
+// Line is the subject's result as the certificate lists it.
+func (r Result) Line(subject string) string {
+	if r.AverageWeight != nil {
+		return fmt.Sprintf("%s: %s (average %.1f of 5)", subject, r.Grade, *r.AverageWeight)
+	}
+	return fmt.Sprintf("%s: %s, %s (%.1f of 100)", subject, r.Grade, r.Descriptor, r.Total)
 }
 
 // ErrNoSummative and ErrNoFormative say a subject's year lacks one of its two parts, so it has no result yet.

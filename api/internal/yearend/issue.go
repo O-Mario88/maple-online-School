@@ -98,7 +98,7 @@ func IssueDue(ctx context.Context, pool *pgxpool.Pool, key ed25519.PrivateKey, t
 func issue(ctx context.Context, pool *pgxpool.Pool, d dueYear, rec Record, today string) (bool, error) {
 	lines := make([]string, 0, len(rec.Subjects))
 	for _, s := range rec.Subjects {
-		lines = append(lines, fmt.Sprintf("%s: %s, %s (%.1f of 100)", s.Name, s.Result.Grade, s.Result.Descriptor, s.Result.Total))
+		lines = append(lines, s.Result.Line(s.Name))
 	}
 	title := fmt.Sprintf("%s %d: certificate of completion", d.className, d.year)
 	written := false

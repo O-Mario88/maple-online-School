@@ -140,9 +140,8 @@ func TestAYearWithoutACalendarIsNeverComplete(t *testing.T) {
 	}
 }
 
-// Only Lower Secondary's year-end rule is published so far; other levels show their work and no result until theirs is
-// (plan: Advanced Secondary's constructs, Kenya's KNEC bands, and Primary awaiting Edwin).
-func TestALevelWithoutItsRuleShowsNoResult(t *testing.T) {
+// An Advanced Secondary subject whose constructs Maple hasn't loaded shows its work and no result.
+func TestAnAdvancedSubjectWithoutConstructsShowsNoResult(t *testing.T) {
 	y := newYearWorld(t)
 	ctx := context.Background()
 	y.level = y.w.ClassLevelNamed("S5")
@@ -156,7 +155,7 @@ func TestALevelWithoutItsRuleShowsNoResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	if s := y.subjectIn(r); s.Result != nil || r.Complete {
-		t.Errorf("S5 has no published year-end rule yet: %+v complete %v", s.Result, r.Complete)
+		t.Errorf("an S5 subject without constructs: %+v complete %v", s.Result, r.Complete)
 	}
 }
 
@@ -176,5 +175,58 @@ func TestAPrimaryYearFollowsTheSecondaryRule(t *testing.T) {
 	}
 	if s := y.subjectIn(r); s.Result == nil || *s.Result != (Result{Formative: 15, Summative: 56, Total: 71, Grade: "B", Descriptor: "Very Good"}) {
 		t.Errorf("P6's result: %+v", s.Result)
+	}
+}
+
+// integration records an Activity of Integration on a construct, scored on its bases, handed in on day.
+func (y yearWorld) integration(construct int64, day string, bases ...int) {
+	a := y.scalar(`INSERT INTO learning_activities (kind, title, curriculum_version_id, class_level_id, subject_id, rubric_id, origin, status,
+		published_at, construct_id) VALUES ('integration', 'Year test construct activity', $1, $2, $3, $4, 'maple', 'published', $5::date, $6)
+		RETURNING id`, y.version, y.level, y.subject, y.rubric, day, construct)
+	at := y.scalar(`INSERT INTO activity_attempts (activity_id, learner_id, status, submitted_at, submissions) VALUES ($1, $2, 'assessed', $3::date, 1) RETURNING id`, a, y.learner, day)
+	as := y.scalar(`INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, assessed_at, basis_scores)
+		VALUES ($1, $2, 'assessed', $3::date + interval '2 hours', $4::smallint[]) RETURNING id`, at, y.teacher, day, bases)
+	y.scalar(`INSERT INTO activity_assessment_criteria (assessment_id, criterion_id, level) VALUES ($1, $2, 'demonstrating') RETURNING assessment_id`, as, y.criterion)
+}
+
+// An Advanced Secondary subject's year follows the new curriculum's Assessment Framework: the year's Activities of
+// Integration on each construct give it a performance level and grade weight (Table 5), and once every construct has
+// one their average gives the letter grade (Table 6). Tests still count towards completing a term.
+func TestAnAdvancedSecondaryYearIsGradedOnItsConstructs(t *testing.T) {
+	y := newYearWorld(t)
+	ctx := context.Background()
+	y.level = y.w.ClassLevelNamed("S5")
+	y.exec(`UPDATE curriculum_topic SET class_level_id = $1 WHERE id = $2`, y.level, y.topic)
+	construct := func(n int) int64 {
+		return y.scalar(`INSERT INTO curriculum_assessment_constructs (version_id, subject_id, number, name, description, objective, pages)
+			VALUES ($1, $2, $3, $4, 'd', 'o', '1') RETURNING id`, y.version, y.subject, n, fmt.Sprintf("Construct %d", n))
+	}
+	y.w.T.Cleanup(func() {
+		_, _ = y.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_assessment_constructs WHERE subject_id = $1`, y.subject)
+	})
+	first, second := construct(1), construct(2)
+	y.integration(first, "2026-03-12", 4, 4, 3)  // 11 on 3 bases: exceptional, weight 5
+	y.integration(second, "2025-11-02", 4, 4, 4) // last year's, so not this year's
+	y.marked("quiz", 10, "2026-07-01")
+	y.marked("quiz", 14, "2026-10-01")
+
+	r, err := Year(ctx, y.w.Pool, y.learner, y.level, 2026, "2026-12-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := y.subjectIn(r); s.Result != nil || r.Complete {
+		t.Errorf("a construct without this year's activity leaves no grade: %+v complete %v", s.Result, r.Complete)
+	}
+
+	y.integration(second, "2026-06-10", 2, 2, 2) // 6 on 3 bases: basic, weight 2
+	if r, err = Year(ctx, y.w.Pool, y.learner, y.level, 2026, "2026-12-05"); err != nil {
+		t.Fatal(err)
+	}
+	s := y.subjectIn(r)
+	if s.Result == nil || s.Result.Grade != "C" || s.Result.AverageWeight == nil || *s.Result.AverageWeight != 3.5 || !r.Complete {
+		t.Errorf("weights 5 and 2 average 3.5, a C: %+v complete %v", s.Result, r.Complete)
+	}
+	if line := s.Result.Line(s.Name); line != s.Name+": C (average 3.5 of 5)" {
+		t.Errorf("the certificate's line: %q", line)
 	}
 }

@@ -7,6 +7,8 @@ import (
 	"sort"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 )
 
 // SubjectYear is one subject's year: the terms with assessed work in it and, once both parts have some, its result.
@@ -116,7 +118,11 @@ func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, ye
 			}
 		}
 		sort.Ints(s.Terms)
-		if rule := rules[levelName]; rule != nil {
+		if levelName == advancedSecondary {
+			if s.Result, err = constructYear(ctx, pool, learner, classLevel, id, terms[0].Starts, last.Ends); err != nil {
+				return Record{}, err
+			}
+		} else if rule := rules[levelName]; rule != nil {
 			if r, err := rule(marks); err == nil {
 				s.Result = &r
 			} else if !errors.Is(err, ErrNoSummative) && !errors.Is(err, ErrNoFormative) {
@@ -147,4 +153,77 @@ func termOf(terms []Term, day string) int {
 		}
 	}
 	return n
+}
+
+const advancedSecondary = "Advanced Secondary"
+
+// constructWork is the learner's Activities of Integration in a subject on each construct, handed in between the
+// year's first and last day, whose latest assessment scored their bases: how many, their scores added and their bases
+// counted, as the construct record combines them.
+const constructWork = `
+	SELECT a.construct_id, count(*)::int, sum(x.total)::int, sum(cardinality(x.basis_scores))::int
+	FROM activity_attempts at
+	JOIN learning_activities a ON a.id = at.activity_id AND a.kind = 'integration' AND a.construct_id IS NOT NULL
+	  AND a.class_level_id = $2 AND a.subject_id = $3
+	JOIN LATERAL (SELECT y.outcome, y.basis_scores, (SELECT sum(v) FROM unnest(y.basis_scores) v)::int AS total
+	              FROM activity_assessments y WHERE y.attempt_id = at.id ORDER BY y.assessed_at DESC, y.id DESC LIMIT 1) x
+	  ON x.outcome = 'assessed' AND cardinality(x.basis_scores) > 0
+	WHERE at.learner_id = $1 AND (at.submitted_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $4::date AND $5::date
+	GROUP BY a.construct_id`
+
+// constructYear is an Advanced Secondary subject's year on the new curriculum's Assessment Framework: the year's
+// Activities of Integration give each of the subject's constructs a performance level and grade weight, and once every
+// construct has one their average gives the letter grade (Tables 5 and 6). Without that, there is no result yet.
+func constructYear(ctx context.Context, pool *pgxpool.Pool, learner, classLevel, subject int64, from, to string) (*Result, error) {
+	rows, err := pool.Query(ctx, constructWork, learner, classLevel, subject, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("the year's constructs: %w", err)
+	}
+	scores := map[int64]activities.ConstructScore{}
+	ids := []int64{}
+	for rows.Next() {
+		var (
+			id int64
+			sc activities.ConstructScore
+		)
+		if err := rows.Scan(&id, &sc.Activities, &sc.Total, &sc.Bases); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("a construct's year: %w", err)
+		}
+		scores[id] = sc
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("the year's constructs: %w", err)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	// Every construct of the subject on the curriculum the scored activities follow.
+	crows, err := pool.Query(ctx, `SELECT DISTINCT c2.id, c2.number, c2.name FROM curriculum_assessment_constructs c
+		JOIN curriculum_assessment_constructs c2 ON c2.version_id = c.version_id AND c2.subject_id = c.subject_id
+		WHERE c.id = ANY($1) ORDER BY c2.number, c2.id`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("the subject's constructs: %w", err)
+	}
+	defer crows.Close()
+	var constructs []activities.RecordConstruct
+	for crows.Next() {
+		var k activities.RecordConstruct
+		var number int16
+		if err := crows.Scan(&k.ID, &number, &k.Name); err != nil {
+			return nil, fmt.Errorf("a construct: %w", err)
+		}
+		k.Number = int32(number)
+		constructs = append(constructs, k)
+	}
+	if err := crows.Err(); err != nil {
+		return nil, fmt.Errorf("the subject's constructs: %w", err)
+	}
+	record := activities.BuildRecord(constructs, scores, nil)
+	if record.Grade == "" {
+		return nil, nil
+	}
+	return &Result{Grade: record.Grade, AverageWeight: record.AverageWeight}, nil
 }
