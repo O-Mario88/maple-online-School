@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { Body, Button, Card, Chip, ChipRow, Field, KeyValue, ToggleRow } from '@/components/ui';
+import { Body, Button, Card, Chip, ChipRow, Field, KeyValue, PageColumns, ToggleRow } from '@/components/ui';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { useAuth } from '@/lib/auth/auth-context';
 import { toast } from '@/lib/toast';
@@ -35,8 +35,15 @@ interface SectionProps<T> {
 export function ProfileSection({ a, busy = false, onSave }: SectionProps<ProfileSave>) {
   const [name, setName] = useState(a.name);
   const [grade, setGrade] = useState(a.grade);
+  // What the school holds sits in the rail beside the learner's own details, as on the Accounting page.
+  const fromSchool =
+    a.records.length > 0 ? (
+      <Card title="From your school" subtitle="Ask your school to change these" icon="school">
+        <KeyValue items={a.records} />
+      </Card>
+    ) : null;
   return (
-    <>
+    <PageColumns rail={fromSchool}>
       <Card title="About you" icon="person">
         <Field label="Your name" value={name} onChangeText={setName} autoCapitalize="words" />
         {a.grades.length > 0 ? (
@@ -48,12 +55,7 @@ export function ProfileSection({ a, busy = false, onSave }: SectionProps<Profile
         ) : null}
         <Button label={busy ? 'Saving…' : 'Save changes'} icon="check" disabled={busy || name.trim().length < MIN_NAME} onPress={() => onSave({ name: name.trim(), grade })} />
       </Card>
-      {a.records.length > 0 ? (
-        <Card title="From your school" subtitle="Ask your school to change these" icon="school">
-          <KeyValue items={a.records} />
-        </Card>
-      ) : null}
-    </>
+    </PageColumns>
   );
 }
 

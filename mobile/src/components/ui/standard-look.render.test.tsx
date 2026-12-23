@@ -7,7 +7,7 @@ import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
 import { Maple } from '@/constants/maple';
-import { Colors } from '@/constants/theme';
+import { Colors, Type } from '@/constants/theme';
 
 import { Stat } from './display';
 import { Card } from './primitives';
@@ -78,5 +78,12 @@ describe('the page title', () => {
 describe('secondary text', () => {
   it('is the grey-blue the Accounting page uses for labels', () => {
     expect(Colors.light.textSecondary).toBe(Maple.secondary);
+  });
+});
+
+describe('row and paragraph text', () => {
+  it('is 15, the largest body text the Accounting page uses, with a row title in the same size', () => {
+    expect(Type.body).toMatchObject({ fontSize: 15, lineHeight: 22 });
+    expect(Type.bodyStrong).toMatchObject({ fontSize: 15, lineHeight: 22, fontWeight: '600' });
   });
 });

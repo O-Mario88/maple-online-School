@@ -13,7 +13,7 @@ import { Icon } from '@/components/icon';
 import { Breakpoints, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import { createAppContext } from '@/lib/dev-context';
-import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
 import { useSwitcher } from '@/lib/switcher-context';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -59,13 +59,17 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
   const shell = useShell();
   // In the shell the tab bar owns the bottom inset and the sidebar the left.
   const edges: Edge[] = shell.inShell ? (shell.wide ? ['top', 'right'] : ['top', 'left', 'right']) : ['top', 'left', 'right', 'bottom'];
-  // Wide pages share the platform's page width (lib/layout); narrow ones are forms and lists.
-  const maxWidth = width === 'wide' ? PAGE_MAX_WIDTH : NARROW_WIDTH;
+  // Every page beside a menu shares the platform's page width (lib/layout), so its title starts where the
+  // Accounting page's does. A form or short list keeps a narrow column, starting at that same left edge. A page
+  // with nothing beside it (a public page) keeps its narrow column in the middle.
+  const narrow = width !== 'wide';
+  const leftColumn = narrow && shell.inShell && shell.wide;
+  const maxWidth = narrow && !leftColumn ? NARROW_WIDTH : PAGE_MAX_WIDTH;
   const box = [styles.container, shell.wide && styles.containerWide, hero ? styles.underHero : null, { maxWidth }];
   const content = (
     <>
       {back || title ? <PageHeader title={title} subtitle={subtitle} eyebrow={eyebrow} back={back} actions={actions} /> : null}
-      {children}
+      {leftColumn ? <View style={styles.column}>{children}</View> : children}
     </>
   );
   return (
@@ -76,6 +80,45 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
         {hero ? <View style={box}>{content}</View> : content}
       </PageScroll>
     </SafeAreaView>
+  );
+}
+
+/** The narrowest a page's content can be and still take the rail beside it. */
+const COLUMNS_MIN_WIDTH = 900;
+const RAIL_WIDTH = 360;
+
+interface PageColumnsProps {
+  /** What sits at the top of the rail on a laptop, and above the main content on a phone. */
+  railTop?: ReactNode;
+  /** The rest of the rail on a laptop; below the main content on a phone. */
+  rail?: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * The Accounting page's two columns, the design standard: the page's main content with a 360 rail on its right for
+ * totals, notes and the page's actions. On a phone or a narrow window they stack in reading order.
+ */
+export function PageColumns({ railTop, rail, children }: PageColumnsProps) {
+  const { styles } = useStyles(makeStyles);
+  const beside = useContentWidth() >= COLUMNS_MIN_WIDTH;
+  if (!beside) {
+    return (
+      <>
+        {railTop}
+        {children}
+        {rail}
+      </>
+    );
+  }
+  return (
+    <View style={styles.columns}>
+      <View style={styles.columnMain}>{children}</View>
+      <View style={styles.columnRail}>
+        {railTop}
+        {rail}
+      </View>
+    </View>
   );
 }
 
@@ -157,13 +200,18 @@ function makeStyles(t: Theme) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.background },
     container: {
-      padding: Spacing.three,
+      paddingHorizontal: PAGE_GUTTER_PHONE,
+      paddingTop: Spacing.three,
       paddingBottom: Spacing.six,
       gap: Spacing.four,
       width: '100%',
       alignSelf: 'center',
     },
-    containerWide: { paddingHorizontal: PAGE_GUTTER, paddingTop: Spacing.five },
+    containerWide: { paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP },
+    column: { width: '100%', maxWidth: NARROW_WIDTH, alignSelf: 'flex-start', gap: Spacing.four },
+    columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
+    columnMain: { flex: 1, minWidth: 0, gap: Spacing.three },
+    columnRail: { width: RAIL_WIDTH, flexShrink: 0, gap: Spacing.three },
     underHero: { paddingTop: Spacing.three },
     header: { gap: Spacing.two },
     back: {

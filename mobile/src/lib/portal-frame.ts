@@ -9,6 +9,16 @@ import { isLiveDesign } from '@/lib/live-designs';
 export type FramePortal = 'school' | 'parent' | 'teacher';
 export type PageFrame = FramePortal | 'learner';
 
+/**
+ * How wide the sidebar is that the layout draws beside a page, before scaling: the width of each portal's own
+ * designed sidebar (the grouped school sidebar is 232, the parent's 214). The teacher frame has a top bar only.
+ */
+const FRAME_SIDE_WIDTHS: Readonly<Record<FramePortal, number>> = { school: 232, parent: 214, teacher: 0 };
+
+export function frameSideWidth(frame: FramePortal | null): number {
+  return frame ? FRAME_SIDE_WIDTHS[frame] : 0;
+}
+
 /** Portals whose pages all share one designed frame. The learner's comes from the shell itself. */
 const FRAMED_PORTALS: readonly string[] = ['school', 'parent', 'teacher'];
 

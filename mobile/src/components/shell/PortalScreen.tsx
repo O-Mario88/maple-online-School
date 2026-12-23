@@ -14,11 +14,8 @@ import { CANVAS as TEACHER_CANVAS } from '@/features/teacher/frame/TeacherParts'
 import { TEACHER_REF_WIDTH } from '@/features/teacher/home/TeacherHomeViews';
 import { createAppContext } from '@/lib/dev-context';
 import { mockData } from '@/lib/mock';
-import { activeLabel, type FramePortal } from '@/lib/portal-frame';
+import { activeLabel, type FramePortal, frameSideWidth } from '@/lib/portal-frame';
 import { useUiScaleRef } from '@/lib/ui-scale';
-
-/** The designed pages' sidebar width (PortalFrame's side style), before scaling. */
-const SIDE_WIDTH = 214;
 
 /** How far the teacher pages float their top bar in from the canvas edge, before scaling. */
 const TEACHER_INSET = 14;
@@ -48,7 +45,8 @@ export function PortalScreen({ path, courseId, children }: { path: string; cours
   // shrink below their 1536px design; teacher pages always fit their 1180px design to the window.
   const scale = frame === 'teacher' ? width / TEACHER_REF_WIDTH : Math.min(1, width / DESK_MIN_WIDTH);
   const side = frame === 'school' || frame === 'parent' ? frame : null;
-  const sideWidth = side ? SIDE_WIDTH * scale : 0;
+  // Each portal's sidebar at its own designed width, so the menu is the same size on every page of the portal.
+  const sideWidth = frameSideWidth(side) * scale;
   const inner = useMemo(() => (frame ? { ...shell, contentWidth: width - sideWidth } : shell), [frame, shell, width, sideWidth]);
   return (
     <View style={[styles.root, frame === 'teacher' ? styles.teacherCanvas : frame !== null && styles.framed]}>
@@ -59,7 +57,7 @@ export function PortalScreen({ path, courseId, children }: { path: string; cours
       ) : null}
       <View style={styles.body}>
         {side ? (
-          <ScaledSide scale={scale}>
+          <ScaledSide scale={scale} width={frameSideWidth(side)}>
             <FrameSide frame={side} path={path} />
           </ScaledSide>
         ) : null}
@@ -128,13 +126,13 @@ function ScaledBar({ scale, width, height, children }: { scale: number; width: n
  * The sidebar at the designs' scale, filling the column's height (a percentage, so nothing is measured).
  * It scrolls on its own when the menu is taller than the window; the designed pages scroll it with the page.
  */
-function ScaledSide({ scale, children }: { scale: number; children: ReactNode }) {
+function ScaledSide({ scale, width, children }: { scale: number; width: number; children: ReactNode }) {
   const scaled = useUiScaleRef(scale);
   return (
-    <View style={[styles.clip, { width: SIDE_WIDTH * scale }]}>
+    <View style={[styles.clip, { width: width * scale }]}>
       <ScrollView
         ref={scaled}
-        style={[styles.scaled, styles.sideScroll, { height: `${100 / scale}%`, transform: [{ scale }] }]}
+        style={[styles.scaled, styles.sideScroll, { width, height: `${100 / scale}%`, transform: [{ scale }] }]}
         contentContainerStyle={styles.sideContent}
         showsVerticalScrollIndicator={false}>
         {children}
@@ -152,7 +150,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, minWidth: 0 },
   clip: { overflow: 'hidden', flexShrink: 0 },
   scaled: { transformOrigin: 'top left' },
-  sideScroll: { position: 'absolute', top: 0, left: 0, width: SIDE_WIDTH },
+  sideScroll: { position: 'absolute', top: 0, left: 0 },
   // A row, so the menu stretches to the column's full height like the designed pages' sidebar.
   sideContent: { flexGrow: 1, flexDirection: 'row' },
 });

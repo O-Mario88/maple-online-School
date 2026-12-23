@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { Badge, type BadgeTone, Body, Button, Card, ErrorText, Loading, Row, Screen } from '@/components/ui';
+import { Badge, type BadgeTone, Body, Button, Card, ErrorText, Loading, PageColumns, Row, Screen } from '@/components/ui';
 import { initialRegister, localToday, nextStatus, type Register, STATUS_LABELS } from '@/lib/school/attendance';
 import { useClassDayMarks, useRoster, useSaveRegister } from '@/lib/school/queries';
 import type { MarkStatus } from '@/lib/school/types';
@@ -62,32 +62,9 @@ export default function RegisterScreen() {
     if (done.status === 'done') setSaved(true);
   }
 
-  return (
-    <Screen back title={roster.data.class.title}>
-      <Body muted>
-        {day} · {count(['present'])} present · {count(['late'])} late ·{' '}
-        {count(['unauthorized_absent', 'authorized_absent'])} absent
-      </Body>
-
-      <Card title={`Students (${students.length})`}>
-        {students.length === 0 ? (
-          <Body muted>No students are enrolled in this class yet.</Body>
-        ) : (
-          students.map((s) => {
-            const status = register[s.student] ?? 'present';
-            return (
-              <Row
-                key={s.student}
-                title={s.student_name}
-                badge={<Badge label={STATUS_LABELS[status]} tone={TONE[status]} />}
-                onPress={() => toggle(s.student)}
-                accessibilityHint="Changes this student's mark"
-              />
-            );
-          })
-        )}
-      </Card>
-
+  // The page's actions: in the rail beside the register on a laptop, under it on a phone.
+  const actions = (
+    <>
       <ErrorText message={save.error?.message} />
       {saved ? <Body>Register saved. Parents can see today’s marks now.</Body> : null}
       <Button label="Save register" busyLabel="Saving…" onPress={handleSave} disabled={students.length === 0} busy={save.busy} />
@@ -96,6 +73,35 @@ export default function RegisterScreen() {
         variant="secondary"
         onPress={() => router.push({ pathname: '/marks/[id]', params: { id: String(classId) } })}
       />
+    </>
+  );
+
+  return (
+    <Screen
+      back
+      title={roster.data.class.title}
+      subtitle={`${day} · ${count(['present'])} present · ${count(['late'])} late · ${count(['unauthorized_absent', 'authorized_absent'])} absent`}
+      width="wide">
+      <PageColumns rail={actions}>
+        <Card title={`Students (${students.length})`}>
+          {students.length === 0 ? (
+            <Body muted>No students are enrolled in this class yet.</Body>
+          ) : (
+            students.map((s) => {
+              const status = register[s.student] ?? 'present';
+              return (
+                <Row
+                  key={s.student}
+                  title={s.student_name}
+                  badge={<Badge label={STATUS_LABELS[status]} tone={TONE[status]} />}
+                  onPress={() => toggle(s.student)}
+                  accessibilityHint="Changes this student's mark"
+                />
+              );
+            })
+          )}
+        </Card>
+      </PageColumns>
     </Screen>
   );
 }

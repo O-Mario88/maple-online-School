@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Banner, Button, Card, Chip, ChipRow, Field, ToggleRow } from '@/components/ui';
+import { Banner, Button, Card, Chip, ChipRow, Field, PageColumns, ToggleRow } from '@/components/ui';
 
 /** The kinds of concern, what happens next and who to call: the sample's in a design build, the API's in a real one. */
 export interface ConcernFacts {
@@ -33,8 +33,16 @@ export function ReportConcernView({ c, onSend, busy = false }: ReportConcernView
     if (!kind) return;
     if (await onSend({ kind, description: description.trim(), attachScreen })) setSent(true);
   };
-  return (
+  // The Accounting page's two columns: the form on the left, the helpline and Send in the rail. On a phone they
+  // stack as before.
+  const rail = (
     <>
+      <Banner tone="info" title="In danger right now?" body={c.helpline} />
+      <Button label={busy ? 'Sending…' : 'Send report'} icon="check" disabled={kind === null || busy} onPress={send} />
+    </>
+  );
+  return (
+    <PageColumns rail={rail}>
       <Card title="What is it about?" icon="flag">
         <ChipRow>
           {c.kinds.map((k) => (
@@ -44,8 +52,6 @@ export function ReportConcernView({ c, onSend, busy = false }: ReportConcernView
         <Field label="What happened?" multiline placeholder="Who, where in Maple, and when" value={description} onChangeText={setDescription} />
         <ToggleRow label="Attach the screen I was on" initial={attachScreen} onChange={setAttachScreen} />
       </Card>
-      <Banner tone="info" title="In danger right now?" body={c.helpline} />
-      <Button label={busy ? 'Sending…' : 'Send report'} icon="check" disabled={kind === null || busy} onPress={send} />
-    </>
+    </PageColumns>
   );
 }

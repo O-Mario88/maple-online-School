@@ -28,7 +28,7 @@ function LiveReportConcern() {
     }
   };
   return (
-    <Screen back title={TITLE} subtitle={SUBTITLE} width="narrow">
+    <Screen back title={TITLE} subtitle={SUBTITLE} width="wide">
       {query.isPending && !c ? <Loading label="Loading safeguarding form" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       {c ? <ReportConcernView c={c} onSend={send} busy={submit.isPending} /> : null}
@@ -41,7 +41,7 @@ export default function ReportConcernScreen() {
   const mock = useMemo(() => mockData(), []);
   if (!mock) return <LiveReportConcern />;
   return (
-    <PreviewScreen back title={TITLE} subtitle={SUBTITLE} width="narrow">
+    <PreviewScreen back title={TITLE} subtitle={SUBTITLE} width="wide">
       {(m) => <ReportConcernView c={m.shared.concern} onSend={() => true} />}
     </PreviewScreen>
   );
