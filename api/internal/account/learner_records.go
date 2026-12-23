@@ -620,15 +620,16 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			myAvatar = sr.myAvatar
 		}
 		members := []string{}
-		// Mates who switched "Show me on squad leaderboards" off: their points aren't sent. The learner
-		// always sees their own.
+		// Mates who switched "Show me on squad leaderboards" off, or whose parent or guardian said no to
+		// leaderboards on /consent: their points aren't sent. The learner always sees their own.
 		offBoard := []string{}
 		scores := map[string]map[string]int{}
 		mRows, err := h.pool.Query(ctx, `
 			SELECT m.member_key, m.display_name, m.avatar_asset, m.week_score, m.month_score,
-			       m.user_id = $2 OR COALESCE(ls.squad_leaderboard, true)
+			       m.user_id = $2 OR (COALESCE(ls.squad_leaderboard, true) AND COALESCE(gp.leaderboards, true))
 			  FROM study_squad_members m
 			  LEFT JOIN learner_settings ls ON ls.account_id = m.user_id
+			  LEFT JOIN guardian_permissions gp ON gp.learner_id = m.user_id
 			 WHERE m.squad_id = $1 ORDER BY m.sort_order ASC, m.user_id ASC`, sr.dbID, user.ID)
 		if err == nil {
 			for mRows.Next() {

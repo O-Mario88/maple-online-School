@@ -184,6 +184,8 @@ func (h *Handler) writePage(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 	case errors.Is(err, ErrOwnPage):
 		httpx.WriteError(w, http.StatusBadRequest, "own_page", "This is your own page.")
+	case errors.Is(err, ErrMessagingOff):
+		messagingOff(w)
 	case err != nil:
 		serverError(w, "write page", err)
 	default:

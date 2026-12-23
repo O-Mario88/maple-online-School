@@ -8,6 +8,7 @@ import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import CheckoutScreen from '@/app/(app)/checkout';
+import ConsentScreen from '@/app/consent';
 import ReportConcernScreen from '@/app/(app)/report-concern';
 import EventScreen from '@/app/event';
 import VerifyScreen from '@/app/verify';
@@ -62,6 +63,14 @@ jest.mock('@/features/public/live/event', () => ({
 }));
 jest.mock('@/features/public/live/live-register', () => ({ useRegister: () => () => undefined }));
 
+const ask = sample.publicPages.consent;
+const mockConsent = { status: 'ready', link: { learner: ask.child, age: ask.age, school: ask.school, status: 'pending', expires_at: '2026-12-30T10:00:00Z', asks: ask.asks } };
+jest.mock('@/features/auth/consent/consent-api', () => ({
+  ...jest.requireActual('@/features/auth/consent/consent-api'),
+  useConsentLink: () => mockConsent,
+  useDecideConsent: () => ({ submit: jest.fn(), busy: false, error: null }),
+}));
+
 const frame = { frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 
 async function drawn(page: () => ReactElement, design: boolean) {
@@ -76,6 +85,7 @@ describe.each([
   ['/checkout', {}, c.guarantee, () => <CheckoutScreen />],
   ['/report-concern', {}, k.kinds[0], () => <ReportConcernScreen />],
   ['/event', {}, live.syllabus[0].title, () => <EventScreen />],
+  ['/consent?token=…', { token: 'MCA5NtU2Yyga7KUe8L2vSoywPcevS9LaV7ZmYyU_F68' }, ask.asks[0].label, () => <ConsentScreen />],
   ['/verify?id=CERT-7F3K-21', { id: 'CERT-7F3K-21' }, `Signature check: ${cred.signature}`, () => <VerifyScreen />],
 ])('%s', (_route, params, designText, page) => {
   it('draws the approved design from the API', async () => {

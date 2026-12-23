@@ -109,10 +109,29 @@ func TestAGuardianOpensAnUnder18LearnersAccount(t *testing.T) {
 			t.Errorf("a link Maple didn't send opens nothing (%s): %d", bad, code)
 		}
 	}
-	if code, _ := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": true}); code != http.StatusBadRequest {
-		t.Errorf("the guardian gives their name: %d", code)
+	// The guardian chooses what the learner may do: the design's three switches, with its defaults.
+	asks, _ := view["asks"].([]any)
+	want := []struct {
+		key string
+		on  bool
+	}{{"video_off", true}, {"message_teachers", true}, {"leaderboards", false}}
+	if len(asks) != len(want) {
+		t.Fatalf("the link lists the three switches: %v", view["asks"])
 	}
-	code, done := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": true, "guardian_name": "Grace Nakato"})
+	for i, w := range want {
+		a := asks[i].(map[string]any)
+		if a["key"] != w.key || a["on"] != w.on || a["label"] == "" {
+			t.Errorf("switch %d: want %s on=%v, got %v", i, w.key, w.on, a)
+		}
+	}
+	if code, res := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": true, "permissions": map[string]any{"teleport": true}}); code != http.StatusBadRequest {
+		t.Errorf("only the three switches can be set: %d %v", code, res)
+	}
+
+	// No name is asked (Edwin, 23 Dec 2026): the answer is kept against the address the link went to.
+	code, done := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{
+		"agree": true, "permissions": map[string]any{"video_off": false, "message_teachers": false, "leaderboards": true},
+	})
 	if code != http.StatusOK || done["status"] != "approved" {
 		t.Fatalf("the guardian agrees: %d %v", code, done)
 	}
@@ -120,10 +139,14 @@ func TestAGuardianOpensAnUnder18LearnersAccount(t *testing.T) {
 		t.Errorf("the account opens once the guardian agrees: %d", code)
 	}
 	var who, decision string
-	if err := e.w.Pool.QueryRow(t.Context(), `SELECT guardian_name, decision FROM guardian_consent_requests WHERE learner_id = $1`, learner).Scan(&who, &decision); err != nil || who != "Grace Nakato" || decision != "approved" {
+	if err := e.w.Pool.QueryRow(t.Context(), `SELECT guardian_email, decision FROM guardian_consent_requests WHERE learner_id = $1`, learner).Scan(&who, &decision); err != nil || who != guardian || decision != "approved" {
 		t.Errorf("Maple keeps who agreed: %q %q %v", who, decision, err)
 	}
-	if code, _ := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": false, "guardian_name": "Someone"}); code != http.StatusGone {
+	var videoOff, messages, boards bool
+	if err := e.w.Pool.QueryRow(t.Context(), `SELECT video_off, message_teachers, leaderboards FROM guardian_permissions WHERE learner_id = $1`, learner).Scan(&videoOff, &messages, &boards); err != nil || videoOff || messages || !boards {
+		t.Errorf("Maple keeps what the guardian allowed: video off %v, messages %v, boards %v, %v", videoOff, messages, boards, err)
+	}
+	if code, _ := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": false}); code != http.StatusGone {
 		t.Errorf("a link works once: %d", code)
 	}
 }
@@ -132,8 +155,12 @@ func TestAGuardianCanSayNoAndALinkExpires(t *testing.T) {
 	e := consentEnv(t)
 	learner := e.child(t, "declined")
 	token := e.ask(t, learner, e.email(t, "no"))
-	if code, res := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": false, "guardian_name": "A Parent"}); code != http.StatusOK || res["status"] != "declined" {
+	if code, res := e.w.Call(0, http.MethodPost, askGuardianPath+token+"/decision/", map[string]any{"agree": false}); code != http.StatusOK || res["status"] != "declined" {
 		t.Fatalf("decline: %d %v", code, res)
+	}
+	var kept int
+	if err := e.w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM guardian_permissions WHERE learner_id = $1`, learner).Scan(&kept); err != nil || kept != 0 {
+		t.Errorf("a guardian who says no allows nothing: %d %v", kept, err)
 	}
 	if code, _ := e.w.Call(learner, http.MethodGet, protectedPath, nil); code != http.StatusForbidden {
 		t.Errorf("a declined account stays closed: %d", code)

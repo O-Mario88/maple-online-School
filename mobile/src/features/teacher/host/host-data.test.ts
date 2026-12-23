@@ -29,7 +29,7 @@ const session = (over: Partial<Session> = {}): Session =>
     ...over,
   }) as Session;
 
-const learner = (id: number, joined = false, avatar: string | null = null) => ({ id, name: `Learner ${id}`, avatar, joined });
+const learner = (id: number, joined = false, avatar: string | null = null) => ({ id, name: `Learner ${id}`, avatar, joined, video_off: false });
 
 const console_ = (over: Partial<Console> = {}): Console => ({
   session: session(),

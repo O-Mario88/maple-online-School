@@ -2,8 +2,9 @@
  * A real build of the guardian consent pages, on the API:
  * - /guardian-consent: a learner under 18 who signed up asks a parent or guardian by email (no WhatsApp or SMS
  *   sender exists), and sees who was asked and whether they answered;
- * - /consent?token=…: the guardian opens the emailed link without signing in, gives their name, and agrees or
- *   declines. The sample's permission toggles aren't shown, since nothing would enforce them.
+ * - /consent?token=…: the guardian opens the emailed link without signing in, chooses what the learner may do on
+ *   the approved design's three switches, and agrees or not. No name is asked and no age is stated (Edwin, 23 Dec
+ *   2026): the answer is kept against the address the link went to.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -94,32 +95,50 @@ describe('a learner asks a parent or guardian', () => {
   });
 });
 
+const ASKS = [
+  { key: 'video_off' as const, label: 'Join live classes with video off by default', on: true },
+  { key: 'message_teachers' as const, label: 'Message teachers (you can read every message)', on: true },
+  { key: 'leaderboards' as const, label: 'Appear on class leaderboards', on: false },
+];
+
 describe('a guardian answers from the link', () => {
-  it('shows whose account it is and records their yes with their name', async () => {
-    mockLink = { status: 'ready', link: { learner: 'Joseph', age: 11, school: '', status: 'pending', expires_at: '2026-12-15T10:00:00Z' } };
+  it('shows whose account it is and the three switches, with no name box and no age line', async () => {
+    mockLink = { status: 'ready', link: { learner: 'Joseph', age: 11, school: 'Mengo Primary School', status: 'pending', expires_at: '2026-12-15T10:00:00Z', asks: ASKS } };
     await draw('answer');
     expect(screen.getByText('Joseph (11) wants to join Maple')).toBeTruthy();
-    for (const missing of [/leaderboards/i, /video off/i]) expect(screen.queryByText(missing)).toBeNull();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'I agree, open the account' }));
-    expect(mockDecide).not.toHaveBeenCalled();
-    expect(screen.getByText('Enter your full name.')).toBeTruthy();
-
-    await fireEvent.changeText(screen.getByLabelText('Your full name'), 'Grace Nakato');
-    await fireEvent.press(screen.getByRole('button', { name: 'I agree, open the account' }));
-    expect(mockDecide).toHaveBeenCalledWith({ agree: true, guardian_name: 'Grace Nakato' });
-    expect(await screen.findByText(/Joseph’s account is open/)).toBeTruthy();
+    expect(screen.getByText(/Through Mengo Primary School/)).toBeTruthy();
+    expect(screen.getByText('What you allow')).toBeTruthy();
+    for (const ask of ASKS) expect(screen.getByLabelText(ask.label).props.value).toBe(ask.on);
+    expect(screen.queryByLabelText('Your full name')).toBeNull();
+    for (const age of [/under 13/i, /under 18/i]) expect(screen.queryByText(age)).toBeNull();
   });
 
-  it('records a no', async () => {
-    mockLink = { status: 'ready', link: { learner: 'Joseph', age: 11, school: 'Mengo Primary School', status: 'pending', expires_at: '2026-12-15T10:00:00Z' } };
+  it('records their yes with the switches as they left them, then sends them to sign in', async () => {
+    mockLink = { status: 'ready', link: { learner: 'Joseph', age: 11, school: '', status: 'pending', expires_at: '2026-12-15T10:00:00Z', asks: ASKS } };
+    await draw('answer');
+    await fireEvent(screen.getByLabelText('Appear on class leaderboards'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Message teachers (you can read every message)'), 'valueChange', false);
+    await fireEvent.press(screen.getByRole('button', { name: 'I agree, open the account' }));
+    expect(mockDecide).toHaveBeenCalledWith({ agree: true, permissions: { video_off: true, message_teachers: false, leaderboards: true } });
+    expect(mockReplace).toHaveBeenCalledWith('/sign-in');
+  });
+
+  it('records a no from Not now', async () => {
+    mockLink = { status: 'ready', link: { learner: 'Joseph', age: 11, school: 'Mengo Primary School', status: 'pending', expires_at: '2026-12-15T10:00:00Z', asks: ASKS } };
     mockDecide.mockResolvedValue({ status: 'done', value: { status: 'declined', learner: 'Joseph' } });
     await draw('answer');
-    expect(screen.getByText(/Mengo Primary School/)).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Your full name'), 'Grace Nakato');
-    await fireEvent.press(screen.getByRole('button', { name: 'No, keep it closed' }));
-    expect(mockDecide).toHaveBeenCalledWith({ agree: false, guardian_name: 'Grace Nakato' });
-    expect(await screen.findByText(/stays closed/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    expect(mockDecide).toHaveBeenCalledWith({ agree: false });
+    expect(mockReplace).toHaveBeenCalledWith('/welcome');
+  });
+
+  it('stays on the page and says why when the answer does not go through', async () => {
+    mockLink = { status: 'ready', link: { learner: 'Joseph', school: '', status: 'pending', expires_at: '2026-12-15T10:00:00Z', asks: ASKS } };
+    mockDecide.mockResolvedValue({ status: 'failed', error: new Error('This link has expired or was already used. Ask the learner to send a new one.') });
+    await draw('answer');
+    await fireEvent.press(screen.getByRole('button', { name: 'I agree, open the account' }));
+    expect(await screen.findByText(/expired or was already used/)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('says when a link is not recognised, has gone, or did not load', async () => {

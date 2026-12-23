@@ -156,9 +156,9 @@ export const consent = {
   age: 11,
   school: 'Mengo Primary School',
   asks: [
-    { label: 'Join live classes with video off by default', on: true },
-    { label: 'Message teachers (you can read every message)', on: true },
-    { label: 'Appear on class leaderboards', on: false },
+    { key: 'video_off' as const, label: 'Join live classes with video off by default', on: true },
+    { key: 'message_teachers' as const, label: 'Message teachers (you can read every message)', on: true },
+    { key: 'leaderboards' as const, label: 'Appear on class leaderboards', on: false },
   ],
 };
 

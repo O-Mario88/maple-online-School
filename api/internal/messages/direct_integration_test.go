@@ -115,3 +115,38 @@ func TestALearnerMessagesATeacherFromTheirPage(t *testing.T) {
 		t.Errorf("a conversation about the second child: %d %v", code, son)
 	}
 }
+
+// A parent or guardian who switched "Message teachers" off on /consent (Edwin, 23 Dec 2026): the learner can't write
+// to a teacher, from a teacher's page or in a conversation they already have, until it is on again.
+func TestALearnerWhoseGuardianTurnedMessagingOffCantWriteToTeachers(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	r := chi.NewRouter()
+	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	teacher := w.Person("teacher", "", 0)
+	learner := w.Person("student", "", 0)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, 'ms-guarded', 'Teacher')`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_storefronts WHERE user_id = $1`, teacher) })
+	page := "/api/v1/storefronts/ms-guarded/messages/"
+
+	code, res := w.Call(learner, http.MethodPost, page, map[string]any{"body": "Can you help me with fractions?"})
+	if code != http.StatusCreated {
+		t.Fatalf("the learner writes while messaging is allowed: %d %v", code, res)
+	}
+	thread := threadsURL + strconv.FormatInt(testkit.ID(res), 10) + "/messages/"
+
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO guardian_permissions (learner_id, video_off, message_teachers, leaderboards) VALUES ($1, true, false, false)`, learner); err != nil {
+		t.Fatal(err)
+	}
+	for name, path := range map[string]string{"a teacher's page": page, "an existing conversation": thread} {
+		if code, res := w.Call(learner, http.MethodPost, path, map[string]any{"body": "One more question"}); code != http.StatusForbidden || res["code"] != "messaging_off" {
+			t.Errorf("%s: want 403 messaging_off, got %d %v", name, code, res)
+		}
+	}
+	if code, res := w.Call(teacher, http.MethodPost, thread, map[string]any{"body": "Here is the worked example."}); code != http.StatusCreated {
+		t.Errorf("the teacher still writes to the learner: %d %v", code, res)
+	}
+}

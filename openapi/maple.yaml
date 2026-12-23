@@ -10640,7 +10640,7 @@ paths:
   /api/v1/guardian-consent/{token}/:
     parameters: [{ name: token, in: path, required: true, description: The token in the emailed link, schema: { type: string } }]
     get:
-      summary: "What a guardian's link asks (no sign-in): whose account, their age and school"
+      summary: "What a guardian's link asks (no sign-in): whose account, their age and school, and the three things the guardian allows"
       security: []
       responses:
         "200":
@@ -10656,7 +10656,8 @@ paths:
   /api/v1/guardian-consent/{token}/decision/:
     parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
     post:
-      summary: "The guardian agrees or declines (no sign-in); agreeing opens the learner's account"
+      summary: "The guardian agrees or declines (no sign-in); agreeing opens the learner's account and keeps what they allow"
+      description: "No name is asked: the answer is kept against the address the link went to. permissions carries the switches the guardian moved; a switch left out keeps its default. When message_teachers is off the learner's messages to teachers are refused with 403 messaging_off; when leaderboards is off their points are left off leaderboards; video_off is shown to the learner's teachers on the live class."
       security: []
       requestBody:
         required: true
@@ -10664,10 +10665,17 @@ paths:
           application/json:
             schema:
               type: object
-              required: [agree, guardian_name]
+              required: [agree]
+              additionalProperties: false
               properties:
                 agree: { type: boolean }
-                guardian_name: { type: string, maxLength: 120 }
+                permissions:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    video_off: { type: boolean }
+                    message_teachers: { type: boolean }
+                    leaderboards: { type: boolean }
       responses:
         "200":
           description: Recorded
@@ -27988,12 +27996,13 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, avatar, joined]
+            required: [id, name, avatar, joined, video_off]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
               avatar: { type: string, nullable: true, description: "The path of the learner's picture on the API (/api/v1/site/images/…), where one is stored" }
               joined: { type: boolean, description: "On the lesson's register" }
+              video_off: { type: boolean, description: "A parent or guardian chose on /consent that the learner joins with video off by default. Classes run on Teams, so the teacher is told; Maple doesn't switch a camera." }
         materials:
           type: array
           items:
@@ -28134,13 +28143,23 @@ components:
         expires_at: { type: string, format: date-time }
     GuardianConsentLink:
       type: object
-      required: [learner, school, status, expires_at]
+      required: [learner, school, status, expires_at, asks]
       properties:
         learner: { type: string, description: The learner's first name }
         age: { type: integer, description: Their age today, from their date of birth }
         school: { type: string, description: Their school, or empty }
         status: { type: string, enum: [pending] }
         expires_at: { type: string, format: date-time }
+        asks:
+          type: array
+          description: "The three things the guardian allows, in the page's order, each as it stands until they move it"
+          items:
+            type: object
+            required: [key, label, on]
+            properties:
+              key: { type: string, enum: [video_off, message_teachers, leaderboards] }
+              label: { type: string }
+              "on": { type: boolean }
     OnboardStudentInput:
       type: object
       required: [student, parent]

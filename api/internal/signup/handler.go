@@ -45,7 +45,7 @@ type Store interface {
 	AskGuardian(ctx context.Context, learner int64, email, note string, tokenHash []byte, expires time.Time) (time.Time, error)
 	LatestConsentRequest(ctx context.Context, learner int64) (ConsentRequest, error)
 	ConsentLink(ctx context.Context, tokenHash []byte) (ConsentLink, error)
-	DecideConsent(ctx context.Context, link ConsentLink, decision, guardianName string) error
+	DecideConsent(ctx context.Context, link ConsentLink, decision string, allowed Permissions) error
 }
 
 // Handler serves sign-up, email verification and password reset.

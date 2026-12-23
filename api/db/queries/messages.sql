@@ -232,3 +232,7 @@ INSERT INTO msg_threads (kind, student_id, staff_id, subject, category, created_
 VALUES ('direct', sqlc.arg(student)::bigint, sqlc.arg(staff)::bigint, sqlc.arg(subject)::text, 'academic', sqlc.arg(created_by)::bigint)
 ON CONFLICT (staff_id, student_id) WHERE kind = 'direct' DO UPDATE SET last_message_at = msg_threads.last_message_at
 RETURNING id;
+
+-- name: MessagingOff :one
+-- A learner whose parent or guardian switched "Message teachers" off on /consent (migration 00363).
+SELECT EXISTS (SELECT 1 FROM guardian_permissions WHERE learner_id = $1 AND NOT message_teachers);

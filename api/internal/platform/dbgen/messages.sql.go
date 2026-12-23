@@ -725,3 +725,15 @@ func (q *Queries) UpsertThreadState(ctx context.Context, arg UpsertThreadStatePa
 	err := row.Scan(&i.Starred, &i.Archived, &i.LastReadAt)
 	return i, err
 }
+
+const messagingOff = `-- name: MessagingOff :one
+SELECT EXISTS (SELECT 1 FROM guardian_permissions WHERE learner_id = $1 AND NOT message_teachers)
+`
+
+// A learner whose parent or guardian switched "Message teachers" off on /consent (migration 00363).
+func (q *Queries) MessagingOff(ctx context.Context, learnerID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, messagingOff, learnerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}

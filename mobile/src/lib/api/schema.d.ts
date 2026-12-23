@@ -29878,7 +29878,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** What a guardian's link asks (no sign-in): whose account, their age and school */
+        /** What a guardian's link asks (no sign-in): whose account, their age and school, and the three things the guardian allows */
         get: {
             parameters: {
                 query?: never;
@@ -29932,7 +29932,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The guardian agrees or declines (no sign-in); agreeing opens the learner's account */
+        /**
+         * The guardian agrees or declines (no sign-in); agreeing opens the learner's account and keeps what they allow
+         * @description No name is asked: the answer is kept against the address the link went to. permissions carries the switches the guardian moved; a switch left out keeps its default. When message_teachers is off the learner's messages to teachers are refused with 403 messaging_off; when leaderboards is off their points are left off leaderboards; video_off is shown to the learner's teachers on the live class.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -29946,7 +29949,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         agree: boolean;
-                        guardian_name: string;
+                        permissions?: {
+                            video_off?: boolean;
+                            message_teachers?: boolean;
+                            leaderboards?: boolean;
+                        };
                     };
                 };
             };
@@ -64470,6 +64477,8 @@ export interface components {
                 avatar: string | null;
                 /** @description On the lesson's register */
                 joined: boolean;
+                /** @description A parent or guardian chose on /consent that the learner joins with video off by default. Classes run on Teams, so the teacher is told; Maple doesn't switch a camera. */
+                video_off: boolean;
             }[];
             materials: {
                 id: string;
@@ -64639,6 +64648,13 @@ export interface components {
             status: "pending";
             /** Format: date-time */
             expires_at: string;
+            /** @description The three things the guardian allows, in the page's order, each as it stands until they move it */
+            asks: {
+                /** @enum {string} */
+                key: "video_off" | "message_teachers" | "leaderboards";
+                label: string;
+                on: boolean;
+            }[];
         };
         OnboardStudentInput: {
             student: {
