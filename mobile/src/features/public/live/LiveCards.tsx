@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   tBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tBadgeText: { fontSize: 9, color: Maple.navy },
   tBadgeTextP: { fontSize: 11 },
-  tStats: { flexDirection: 'row', marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
+  tStats: { flexDirection: 'row', marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: Maple.border },
   tStat: { flex: 1, alignItems: 'center' },
   tStatTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   tStatValue: { fontSize: 13, fontWeight: '700', color: Brand.ink },

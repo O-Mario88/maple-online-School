@@ -26,7 +26,7 @@ const TryLesson = lazy(() => import('@/features/public/TryLesson').then((m) => (
 const DESKTOP_MIN = 1200;
 /** Tablets get the phone column, centred, no wider than this. */
 const COLUMN_MAX = 720;
-const PAGE_SKY = Maple.blueSelected;
+const PAGE_SKY = Maple.canvas;
 
 function DesignFooter() {
   return (

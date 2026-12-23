@@ -15,7 +15,7 @@ import { MOCK_DATA } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
-import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PageTitle } from '@/components/ui';
 
 type Art = MockData['publicPages']['signUpArt'];
 type RegisterBody = components['schemas']['SignUpInput'];
@@ -128,9 +128,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     return (
       <View style={[styles.card, p && styles.cardP, styles.doneCard]}>
         <Icon name="mail" size={40} color={BLUE} />
-        <Text style={[styles.title, p && styles.titleP]} {...PAGE_TITLE}>
+        <PageTitle style={[styles.title, p && styles.titleP]}>
           Check your email
-        </Text>
+        </PageTitle>
         <Text style={[styles.sub, p && styles.subP]}>{`We sent an activation link to ${done.email}. Open it to finish, then sign in.`}</Text>
         {done.pendingVerification ? (
           <Text style={[styles.sub, p && styles.subP]}>Your account is pending Maple verification before you can post, create a school or invite members.</Text>
@@ -147,9 +147,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
 
   return (
     <View style={[styles.card, p && styles.cardP]}>
-      <Text style={[styles.title, p && styles.titleP]} {...PAGE_TITLE}>
+      <PageTitle style={[styles.title, p && styles.titleP]}>
         Create Your Account
-      </Text>
+      </PageTitle>
       <Text style={[styles.sub, p && styles.subP]}>Start your learning journey on Maple today.</Text>
 
       <View style={[styles.roles, p && styles.rolesP]} accessibilityRole="radiogroup">
@@ -317,8 +317,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   zTop: { zIndex: 10 },
   glyph: { alignItems: 'center', justifyContent: 'center' },
-  card: { width: 547, height: 903, paddingHorizontal: 34, paddingTop: 30, borderRadius: 14, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
-  cardP: { width: '100%', height: 'auto', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 18 },
+  card: { width: 547, height: 903, paddingHorizontal: 34, paddingTop: 30, borderRadius: 18, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
+  cardP: { width: '100%', height: 'auto', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 18, borderRadius: 16 },
   doneCard: { justifyContent: 'center', gap: 14 },
   title: { fontSize: 33, lineHeight: 40, fontWeight: '800', color: INK, letterSpacing: -0.8 },
   titleP: { fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, height: 39, fontSize: 13, color: INK },
   choice: { lineHeight: 39 },
   placeholder: { color: Maple.muted },
-  menu: { position: 'absolute', top: 70, left: 0, right: 0, maxHeight: 230, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface, overflow: 'scroll' },
+  menu: { position: 'absolute', top: 70, left: 0, right: 0, maxHeight: 230, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, overflow: 'scroll' },
   menuP: { top: 62 },
   menuItem: { height: 28, justifyContent: 'center', paddingHorizontal: 12 },
   menuText: { fontSize: 12.5, color: INK },
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   primaryText: { fontSize: 14, fontWeight: '600', color: Maple.surface },
   secondary: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine },
   secondaryText: { fontSize: 14, fontWeight: '600', color: BLUE },
-  parent: { gap: 10, marginTop: 20, padding: 16, borderRadius: 10, backgroundColor: Palette.pink50b },
+  parent: { gap: 10, marginTop: 20, padding: 16, borderRadius: 16, backgroundColor: Palette.pink50b },
   parentP: { marginTop: 14 },
   parentTitle: { fontSize: 15, fontWeight: '700', color: INK },
   parentText: { fontSize: 13, lineHeight: 19, color: BODY },
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   link: { color: BLUE, fontWeight: '500' },
   signIn: { marginTop: 14, alignItems: 'center' },
   signInText: { fontSize: 13, color: BODY },
-  trust: { position: 'absolute', left: 26, right: 26, bottom: 28, height: 88, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: Maple.blueSoft },
+  trust: { position: 'absolute', left: 26, right: 26, bottom: 28, height: 88, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 16, backgroundColor: Maple.blueSoft },
   trustItem: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 8 },
   trustRule: { borderLeftWidth: 1, borderLeftColor: Maple.blueLine },
   trustTitle: { fontSize: 12, fontWeight: '700', color: INK },

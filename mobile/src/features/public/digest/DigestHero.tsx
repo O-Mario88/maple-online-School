@@ -6,10 +6,10 @@ import { Icon } from '@/components/icon';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
 
 import { type DigestView, initialsOf } from './digest-data';
+import { PageTitle } from '@/components/ui';
 
 type Digest = DigestView;
 
@@ -46,10 +46,10 @@ export function DigestHero({ d, wide }: { d: Digest; wide: boolean }) {
         {d.heroPhoto ? <Image source={d.heroPhoto} style={[styles.photo, wide && styles.photoWide]} contentFit="cover" accessibilityLabel="A smiling learner in school uniform" /> : null}
         <LinearGradient colors={[NAVY, Overlay.tint0B1E4DA85, Overlay.tint0B1E4DA0]} locations={[0, 0.45, 0.75]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         <View style={styles.bannerCopy}>
-          <Text style={[styles.title, wide && styles.titleWide]} {...PAGE_TITLE}>
+          <PageTitle style={[styles.title, wide && styles.titleWide]}>
             {'Weekly Learning\n'}
             <Text style={styles.accent}>Digest</Text>
-          </Text>
+          </PageTitle>
           <Text style={styles.sub}>{"A summary of your child's learning journey this week."}</Text>
           <View style={styles.week}>
             <Icon name="calendar" size={16} color={Brand.surface} />

@@ -12,7 +12,7 @@ import { CountryFlag, Crest, RoleCards, Select, Steps, SubjectChips, Summary } f
 import { useSaveSetup, useSetupWizard } from '@/features/auth/onboarding/setup-api';
 import { type Onboarding, useOnboarding, type Wizard } from '@/features/auth/onboarding/useOnboarding';
 import { choiceOf, wizardFromSample } from '@/features/auth/onboarding/wizard';
-import { Button, Loading } from '@/components/ui';
+import { Button, Loading, PageTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth/auth-context';
 import { toast } from '@/lib/toast';
 import { Brand } from '@/features/public/palette';
@@ -20,7 +20,6 @@ import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 const DESKTOP_MIN = 900;
 // The reference's desktop frame is 1178 × 1024 (the white bar at (18, 10), the page under it).
@@ -71,9 +70,9 @@ function Desktop({ w, o, onContinue, busy }: ScreenProps) {
       <View style={styles.page}>
         {w.note ? <Image source={w.note} style={styles.note} contentFit="contain" accessibilityLabel="Quality education for a brighter future" /> : null}
         <Text style={styles.eyebrow}>GET STARTED</Text>
-        <Text style={styles.title} {...PAGE_TITLE}>
+        <PageTitle style={styles.title}>
           Let’s set up your Maple experience
-        </Text>
+        </PageTitle>
         <Text style={styles.sub}>A few quick steps to personalize your learning journey.</Text>
         <View style={styles.stepsDesk}>
           <Steps />
@@ -152,9 +151,9 @@ function Phone({ w, o, onContinue, busy, chipLimit }: ScreenProps & { chipLimit?
       <AuthPhoneTop />
       <PageScroll contentContainerStyle={styles.phone}>
         <Steps phone />
-        <Text style={styles.titleP} {...PAGE_TITLE}>
+        <PageTitle style={styles.titleP}>
           {'Let’s set up your\nMaple experience'}
-        </Text>
+        </PageTitle>
         <Text style={styles.subP}>A few quick steps to personalize your learning journey.</Text>
         <View style={styles.cardP}>
           <Text style={styles.hP}>1. I am a...</Text>
@@ -269,13 +268,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   sky: { flex: 1, backgroundColor: AUTH_SKY },
   bar: { position: 'absolute', left: 18, top: 10 },
-  page: { position: 'absolute', left: 18, top: 77, width: 1142, height: 940, backgroundColor: Maple.blueSoft, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  page: { position: 'absolute', left: 18, top: 77, width: 1142, height: 940, backgroundColor: Maple.canvas, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
   note: { position: 'absolute', left: 917, top: 5, width: 180, height: 130 },
   eyebrow: { position: 'absolute', left: 52, top: 25, fontSize: 13, fontWeight: '600', letterSpacing: 0.4, color: Brand.blue },
   title: { position: 'absolute', left: 52, top: 44, fontSize: 40, fontWeight: '700', color: Brand.ink, letterSpacing: -1 },
   sub: { position: 'absolute', left: 52, top: 99, fontSize: 18, color: Maple.body },
   stepsDesk: { position: 'absolute', left: 52, top: 132 },
-  box: { position: 'absolute', left: 28, width: 825, paddingHorizontal: 25, borderRadius: 10, backgroundColor: Brand.surface },
+  box: { position: 'absolute', left: 28, width: 825, paddingHorizontal: 25, borderRadius: 18, backgroundColor: Brand.surface },
   roleBox: { top: 185, height: 346, paddingTop: 12 },
   countryBox: { top: 545, height: 134, paddingTop: 12 },
   gradeBox: { top: 692, height: 179, paddingTop: 12 },
@@ -300,11 +299,11 @@ const styles = StyleSheet.create({
   busy: { opacity: 0.7 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 },
   continueText: { fontSize: 14.5, fontWeight: '500', color: Brand.surface },
-  phoneSafe: { flex: 1, backgroundColor: Maple.blueSoft },
+  phoneSafe: { flex: 1, backgroundColor: Maple.canvas },
   phone: { gap: 14, padding: 16, paddingBottom: 32 },
   titleP: { marginTop: 8, fontSize: 25, lineHeight: 29, fontWeight: '700', color: Brand.ink, letterSpacing: -0.5 },
   subP: { marginTop: -6, fontSize: 14.5, lineHeight: 20, color: Maple.body },
-  cardP: { gap: 10, padding: 12, borderRadius: 12, backgroundColor: Brand.surface },
+  cardP: { gap: 10, padding: 12, borderRadius: 16, backgroundColor: Brand.surface },
   hP: { fontSize: 17, fontWeight: '700', color: Brand.ink },
   hSubP: { marginTop: -6, fontSize: 12, color: Maple.body },
   continueP: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 9, backgroundColor: Maple.blue },

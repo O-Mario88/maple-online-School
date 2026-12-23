@@ -8,8 +8,8 @@ import { LightOnly } from '@/hooks/use-theme';
 
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar } from './AuthChrome';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { PageTitle } from '@/components/ui';
 
 const DESKTOP_MIN = 900;
 const FRAME_MAX = 1162;
@@ -31,9 +31,9 @@ export function AuthPage({ title, sub, children }: { title: string; sub?: string
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={[styles.scroll, wide && styles.scrollWide]} keyboardShouldPersistTaps="handled" role="main" nativeID={MAIN_ID}>
             <View style={[styles.card, !wide && styles.cardPhone]}>
-              <Text style={styles.title} {...PAGE_TITLE}>
+              <PageTitle style={styles.title}>
                 {title}
-              </Text>
+              </PageTitle>
               {sub ? <Text style={styles.sub}>{sub}</Text> : null}
               {children}
             </View>

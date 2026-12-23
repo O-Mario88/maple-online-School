@@ -16,9 +16,8 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 import { Maple, Radii, TypeScale } from '@/constants/maple';
-import { Button } from '@/components/ui';
+import { Button, PageTitle } from '@/components/ui';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 /** What the page draws: its pictures (the scanner only where a scan can be shown), and the code's length. */
 interface Claim {
@@ -331,9 +330,9 @@ function Phone({ c, f }: { c: Claim; f: Form }) {
         <FlowSteps steps={steps(f.stage, canScan(c))} phone />
         {f.stage === 'enter' ? (
           <>
-            <Text style={styles.titleP} {...PAGE_TITLE}>
+            <PageTitle style={styles.titleP}>
               Claim Your Child
-            </Text>
+            </PageTitle>
             <Text style={styles.subP}>{canScan(c) ? 'Scan the school-issued Parent Claim QR Code or enter the claim code manually.' : 'Enter the claim code from the Parent Claim card your child’s school gave you.'}</Text>
             <EnterBlock c={c} f={f} phone />
           </>
@@ -382,21 +381,21 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   sky: { flex: 1, backgroundColor: AUTH_SKY },
   bar: { position: 'absolute', left: 16, top: 5 },
-  page: { position: 'absolute', left: 16, top: 72, width: 1128, height: 918, backgroundColor: Maple.blueSoft, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  page: { position: 'absolute', left: 16, top: 72, width: 1128, height: 918, backgroundColor: Maple.canvas, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
   steps: { position: 'absolute', left: 106, top: 85 },
-  panel: { position: 'absolute', left: 26, top: 134, width: 367, height: 846, overflow: 'hidden', borderRadius: 4 },
+  panel: { position: 'absolute', left: 26, top: 134, width: 367, height: 846, overflow: 'hidden', borderRadius: 18 },
   hero: { position: 'absolute', left: 34, top: 28, fontSize: 38, lineHeight: 41, fontWeight: '800', color: Brand.surface, letterSpacing: -0.8 },
-  heroAccent: { color: Maple.blue },
+  heroAccent: { color: Maple.blueLine },
   heroSub: { position: 'absolute', left: 34, top: 120, width: 290, fontSize: 17, lineHeight: 23, color: Maple.blueSelected },
   promises: { position: 'absolute', left: 34, top: 230, gap: 16 },
   promise: { flexDirection: 'row', alignItems: 'flex-start', gap: 26 },
   promiseTitle: { fontSize: 14, fontWeight: '600', color: Brand.surface },
   promiseBody: { marginTop: 2, fontSize: 12.5, lineHeight: 17, color: Maple.blueSelected },
-  mid: { position: 'absolute', left: 403, top: 134, width: 463, height: 818, paddingHorizontal: 22, paddingTop: 26, backgroundColor: Brand.surface },
+  mid: { position: 'absolute', left: 403, top: 134, width: 463, height: 818, paddingHorizontal: 22, paddingTop: 26, borderRadius: 18, backgroundColor: Brand.surface },
   h: { fontSize: 22, fontWeight: '700', color: Brand.ink, letterSpacing: -0.4 },
   sub: { marginTop: 8, marginBottom: 16, fontSize: 14, lineHeight: 19, color: Maple.body },
   tabs: { flexDirection: 'row', gap: 5 },
-  tab: { flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Brand.surface },
+  tab: { flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.border, backgroundColor: Brand.surface },
   tabP: { height: 42, gap: 8 },
   tabOn: { borderWidth: 2, borderColor: Brand.blue },
   tabText: { fontSize: 13.5, color: Brand.ink },
@@ -420,14 +419,14 @@ const styles = StyleSheet.create({
   contOn: { backgroundColor: Maple.blue },
   contText: { fontSize: 14.5, color: Brand.surface },
   secureWrap: { position: 'absolute', left: 22, right: 22, top: 697 },
-  secure: { flexDirection: 'row', gap: 20, padding: 14, paddingLeft: 12, borderRadius: 8, backgroundColor: Maple.blueSoft },
+  secure: { flexDirection: 'row', gap: 20, padding: 14, paddingLeft: 12, borderRadius: 16, backgroundColor: Maple.blueSoft },
   secureP: { marginTop: 4 },
   lock: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.surface, alignItems: 'center', justifyContent: 'center' },
   secureTitle: { fontSize: 14, fontWeight: '600', color: Brand.ink },
   secureText: { marginTop: 8, fontSize: 10.5, lineHeight: 16, color: Maple.body },
   verify: { gap: 14 },
-  match: { borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected },
-  matchRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
+  match: { borderRadius: 8, borderWidth: 1, borderColor: Maple.border },
+  matchRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: Maple.border },
   matchKey: { fontSize: 13, color: Maple.body },
   matchVal: { fontSize: 13, fontWeight: '600', color: Brand.ink },
   notMine: { alignSelf: 'center', paddingVertical: 6 },
@@ -437,7 +436,7 @@ const styles = StyleSheet.create({
   signIn: { gap: 10, marginTop: 12, padding: 14, borderRadius: Radii.card, borderWidth: 1, borderColor: Brand.line, backgroundColor: Brand.surface },
   signInText: { ...TypeScale.meta, color: Maple.body },
   signInRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  side: { position: 'absolute', left: 872, width: 256, borderRadius: 10, backgroundColor: Brand.surface, paddingHorizontal: 17 },
+  side: { position: 'absolute', left: 872, width: 256, borderRadius: 18, backgroundColor: Brand.surface, paddingHorizontal: 17 },
   whereCard: { top: 153, height: 314, paddingTop: 16, backgroundColor: Maple.blueSoft },
   nextCard: { top: 484, height: 366, paddingTop: 14 },
   sideTitle: { fontSize: 15, fontWeight: '700', color: Brand.ink },
@@ -448,7 +447,7 @@ const styles = StyleSheet.create({
   nextNumText: { fontSize: 14, fontWeight: '600', color: Brand.surface },
   nextTitle: { fontSize: 12.5, fontWeight: '600', color: Brand.ink },
   nextBody: { marginTop: 4, fontSize: 11, lineHeight: 16, color: Maple.secondary },
-  phoneSafe: { flex: 1, backgroundColor: Maple.blueSoft },
+  phoneSafe: { flex: 1, backgroundColor: Maple.canvas },
   phone: { gap: 14, padding: 16, paddingBottom: 32 },
   titleP: { marginTop: 4, fontSize: 22, fontWeight: '700', color: Brand.ink },
   subP: { marginTop: -6, fontSize: 14, lineHeight: 19, color: Maple.body },

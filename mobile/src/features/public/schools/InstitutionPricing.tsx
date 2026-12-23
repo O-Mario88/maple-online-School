@@ -9,7 +9,7 @@ import type { PlanVersion } from '@/features/school/subscription/plans';
 import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 import { Maple, Radii } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PageTitle } from '@/components/ui';
 
 type Admin = MockData['schoolAdmin'];
 /** The page as the design draws it: the sample's, or the plans Maple published (with pictures from the API). */
@@ -49,9 +49,9 @@ function Hero({ d, phone = false }: { d: PricingData; phone?: boolean }) {
         <Icon name="building" size={15} color={BRAND_BLUE} />
         <Text style={s.eyebrowText}>{p.eyebrow}</Text>
       </View>
-      <Text style={[s.title, phone && s.titleP]} {...PAGE_TITLE}>
+      <PageTitle style={[s.title, phone && s.titleP]}>
         {p.title}
-      </Text>
+      </PageTitle>
       <Text style={s.lede}>{p.sub}</Text>
       <View style={s.ctas}>
         <Pressable style={s.ctaPrimary} onPress={startSchool} accessibilityRole="button">
@@ -377,7 +377,7 @@ const s = StyleSheet.create({
   middle: { width: 690, gap: 14 },
   plans: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   plansP: { gap: 14 },
-  plan: { gap: 6, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, shadowColor: NAVY, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  plan: { gap: 6, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, shadowColor: NAVY, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   planD: { flex: 1, minHeight: 350 },
   planOn: { borderWidth: 1.5, borderColor: Maple.blueLine, backgroundColor: Maple.blueSoft },
   popular: { position: 'absolute', top: -11, alignSelf: 'center', overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 3, borderRadius: 8, fontSize: 11, fontWeight: '600', color: WHITE, backgroundColor: BRAND_BLUE },
@@ -396,7 +396,7 @@ const s = StyleSheet.create({
   chooseText: { fontSize: 13, fontWeight: '600', color: BLUE },
   choosePrimary: { height: 34, alignItems: 'center', justifyContent: 'center', marginTop: 10, borderRadius: Radii.control, backgroundColor: BRAND_BLUE },
   chooseTextOn: { fontSize: 13, fontWeight: '600', color: WHITE },
-  adv: { gap: 12, overflow: 'hidden', paddingTop: 16, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  adv: { gap: 12, overflow: 'hidden', paddingTop: 16, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   advD: { flex: 1 },
   advTitle: { fontSize: 17, fontWeight: '800', color: NAVY },
   advRow: { flexDirection: 'row', gap: 12 },
@@ -404,7 +404,7 @@ const s = StyleSheet.create({
   advRowTitle: { fontSize: 12.5, fontWeight: '700', color: NAVY },
   campus: { height: 150, marginHorizontal: -16, marginTop: 4 },
   campusP: { height: 130 },
-  pillars: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  pillars: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   pillarsP: { flexDirection: 'column', alignItems: 'stretch' },
   pillarsText: { width: 210 },
   pillarsTitle: { fontSize: 15.5, fontWeight: '800', color: NAVY },
@@ -420,8 +420,8 @@ const s = StyleSheet.create({
   tabText: { fontSize: 13.5, color: INK },
   tabOn: { fontWeight: '700', color: BLUE },
   tabLine: { position: 'absolute', left: 4, right: 4, bottom: -1, height: 3, borderRadius: 2, backgroundColor: BLUE },
-  table: { overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
-  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 42, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
+  table: { overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 42, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: Maple.border },
   th: { borderTopWidth: 0, backgroundColor: Maple.blueSoft },
   thText: { fontSize: 13, fontWeight: '700', color: NAVY },
   featureCol: { flex: 1, paddingRight: 8 },
@@ -434,17 +434,17 @@ const s = StyleSheet.create({
   dash: { fontSize: 14, color: MUTED },
   split: { flexDirection: 'row', gap: 16 },
   splitP: { flexDirection: 'column' },
-  panel: { flex: 1, gap: 10, padding: 20, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  panel: { flex: 1, gap: 10, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   panelTitle: { fontSize: 16, fontWeight: '700', color: NAVY },
   panelText: { flexShrink: 1, fontSize: 13.5, color: INK },
   note: { marginTop: 4, fontSize: 12.5, lineHeight: 17, color: BODY },
   steps: { flexDirection: 'row', gap: 14 },
   stepsP: { flexDirection: 'column' },
-  stepCard: { gap: 6, padding: 18, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  stepCard: { gap: 6, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   stepD: { flex: 1 },
   stepNum: { width: 30, height: 30, overflow: 'hidden', borderRadius: 15, fontSize: 14, fontWeight: '700', lineHeight: 30, textAlign: 'center', color: WHITE, backgroundColor: BLUE },
   faqs: { gap: 8 },
-  faq: { borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  faq: { borderRadius: 16, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   faqHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16 },
   faqQ: { flex: 1, fontSize: 14, fontWeight: '600', color: NAVY },
   faqA: { paddingHorizontal: 16, paddingBottom: 14, fontSize: 13.5, lineHeight: 20, color: INK },

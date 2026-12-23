@@ -78,7 +78,7 @@ export function CatalogueCard({ item, coursePage, width, list = false, compact =
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 10, backgroundColor: Brand.surface, overflow: 'hidden', ...CARD_SHADOW },
+  card: { borderRadius: 16, backgroundColor: Brand.surface, overflow: 'hidden', ...CARD_SHADOW },
   cardFull: { width: '100%' },
   infoC: { paddingTop: 9, paddingHorizontal: 10, paddingBottom: 11 },
   titleC: { fontSize: 13.5, lineHeight: 17, minHeight: 34, letterSpacing: 0 },

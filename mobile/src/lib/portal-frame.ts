@@ -3,7 +3,6 @@
  * itself; every other page in that portal gets the same frame from the layout, so moving between
  * pages never swaps the shell.
  */
-import { PRICING } from '@/lib/access/route';
 import { isLiveDesign } from '@/lib/live-designs';
 
 export type FramePortal = 'school' | 'parent';
@@ -48,8 +47,8 @@ const LEARNER_REF_PATHS: readonly string[] = [
 const TEACHER_REF_PATHS: readonly string[] = ['/teach/host'];
 const TEACHER_REF_PREFIXES: readonly string[] = ['/teach/live-host'];
 
-/** Full-screen pages: live rooms, the book reader and Pricing show no portal frame. */
-const FULL_SCREEN_PATHS: readonly string[] = ['/teach/host', '/learn/live-room', PRICING];
+/** Full-screen pages: live rooms and the book reader show no portal frame. */
+const FULL_SCREEN_PATHS: readonly string[] = ['/teach/host', '/learn/live-room'];
 const FULL_SCREEN_PREFIXES: readonly string[] = ['/teach/live-host/', '/learn/library/'];
 
 /** Users & Growth's pages draw their own navy bar over their tabs on phones and tablets (Edwin's references, 21 Dec 2026). */

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 
@@ -9,11 +9,12 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Brand } from '@/features/public/palette';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { PageScale } from '@/lib/page-scale';
 import { useUiScaleRef } from '@/lib/ui-scale';
 import { isServed } from '@/lib/served';
 
 /** The light blue page behind the sign-in, onboarding and consent references. */
-export const AUTH_SKY = Maple.blueSelected;
+export const AUTH_SKY = Maple.canvas;
 
 function Logo({ small = false }: { small?: boolean }) {
   return (
@@ -70,12 +71,16 @@ export function FitScale({ refWidth, refHeight, children }: { refWidth: number; 
   const { width, height } = useWindowDimensions();
   const scale = Math.min(width / refWidth, height / refHeight);
   const scaled = useUiScaleRef(scale);
+  // What is drawn inside is this much larger or smaller on screen, so a title can be written to come out at the standard's size.
+  const drawn = useContext(PageScale) * scale;
   // The screen still fills the window exactly; on the web the site footer follows below it.
   return (
     <PageScroll style={styles.fitScroll} contentContainerStyle={{ minHeight: height }}>
       <View style={styles.fitOuter}>
         <View style={{ width: refWidth * scale, height: refHeight * scale }}>
-          <View ref={scaled} style={[styles.fitInner, { width: refWidth, height: refHeight, transform: [{ scale }] }]}>{children}</View>
+          <View ref={scaled} style={[styles.fitInner, { width: refWidth, height: refHeight, transform: [{ scale }] }]}>
+            <PageScale.Provider value={drawn}>{children}</PageScale.Provider>
+          </View>
         </View>
       </View>
     </PageScroll>
