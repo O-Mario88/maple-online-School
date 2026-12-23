@@ -1,0 +1,148 @@
+package yearend
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// SubjectYear is one subject's year: the terms with assessed work in it and, once both parts have some, its result.
+type SubjectYear struct {
+	ID     int64   `json:"id"`
+	Name   string  `json:"name"`
+	Terms  []int   `json:"terms"`
+	Result *Result `json:"result"`
+}
+
+// Record is an independent learner's year at a class level. The year has ended the day after its last term does,
+// and is complete once it has ended and every subject the learner studied has assessed work in every term and a
+// result.
+type Record struct {
+	Year     int           `json:"year"`
+	Terms    []Term        `json:"terms"`
+	Subjects []SubjectYear `json:"subjects"`
+	Ended    bool          `json:"ended"`
+	Complete bool          `json:"complete"`
+}
+
+// yearWork is the learner's assessed work between the year's first and last day, with the day it was marked: marked
+// tests and assignments (by their topic's subject) and the latest assessment of each Activity of Integration,
+// project or practical (Maple's three levels read as 1, 2 and 3 out of 3).
+const yearWork = `
+	SELECT s.id, s.name, CASE WHEN a.type = 'assignment' THEN 'assignment' ELSE 'test' END,
+	       least(1, greatest(0, g.score::float8 / a.max_score::float8)), to_char(g.graded_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
+	FROM assessments_submission sub
+	JOIN assessments_assessment a ON a.id = sub.assessment_id AND a.max_score > 0
+	JOIN grading_graderecord g ON g.submission_id = sub.id
+	JOIN curriculum_topic t ON t.id = a.topic_id AND t.class_level_id = $2
+	JOIN curriculum_subject s ON s.id = t.subject_id
+	WHERE sub.student_id = $1 AND (g.graded_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
+	UNION ALL
+	SELECT s.id, s.name, CASE la.kind WHEN 'project' THEN 'project' ELSE 'activity' END,
+	       avg(CASE c.level WHEN 'further_practice' THEN 1 WHEN 'developing' THEN 2 ELSE 3 END) / 3.0,
+	       to_char(x.assessed_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
+	FROM activity_attempts at
+	JOIN learning_activities la ON la.id = at.activity_id AND la.class_level_id = $2
+	JOIN curriculum_subject s ON s.id = la.subject_id
+	JOIN LATERAL (SELECT id, outcome, assessed_at FROM activity_assessments WHERE attempt_id = at.id
+	              ORDER BY assessed_at DESC, id DESC LIMIT 1) x ON x.outcome = 'assessed'
+	JOIN activity_assessment_criteria c ON c.assessment_id = x.id
+	WHERE at.learner_id = $1 AND (x.assessed_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
+	GROUP BY s.id, s.name, la.kind, x.id, x.assessed_at`
+
+// Year is learner's record of year at classLevel as it stands on today (an ISO day). Work marked in the holiday after
+// a term is that term's; work outside the year's terms isn't the year's.
+func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, year int, today string) (Record, error) {
+	var (
+		level     int64
+		levelName string
+	)
+	if err := pool.QueryRow(ctx, `SELECT c.level_id, l.name FROM curriculum_classlevel c JOIN curriculum_educationlevel l ON l.id = c.level_id
+		WHERE c.id = $1`, classLevel).Scan(&level, &levelName); err != nil {
+		return Record{}, fmt.Errorf("the class level: %w", err)
+	}
+	terms, err := TermsFor(ctx, pool, level, year)
+	if err != nil {
+		return Record{}, err
+	}
+	rec := Record{Year: year, Terms: terms, Subjects: []SubjectYear{}}
+	if len(terms) == 0 {
+		return rec, nil
+	}
+	last := terms[len(terms)-1]
+	rec.Ended = today > last.Ends
+	rows, err := pool.Query(ctx, yearWork, learner, classLevel, terms[0].Starts, last.Ends)
+	if err != nil {
+		return Record{}, fmt.Errorf("the year's work: %w", err)
+	}
+	defer rows.Close()
+	type piece struct {
+		mark Mark
+		term int
+	}
+	names := map[int64]string{}
+	work := map[int64][]piece{}
+	for rows.Next() {
+		var (
+			subject  int64
+			name     string
+			kind     string
+			fraction float64
+			day      string
+		)
+		if err := rows.Scan(&subject, &name, &kind, &fraction, &day); err != nil {
+			return Record{}, fmt.Errorf("a piece of the year's work: %w", err)
+		}
+		names[subject] = name
+		work[subject] = append(work[subject], piece{Mark{Kind: Kind(kind), Fraction: fraction}, termOf(terms, day)})
+	}
+	if err := rows.Err(); err != nil {
+		return Record{}, fmt.Errorf("the year's work: %w", err)
+	}
+	rec.Complete = rec.Ended
+	for id, pieces := range work {
+		s := SubjectYear{ID: id, Name: names[id], Terms: []int{}}
+		seen := map[int]bool{}
+		marks := make([]Mark, 0, len(pieces))
+		for _, p := range pieces {
+			marks = append(marks, p.mark)
+			if !seen[p.term] {
+				seen[p.term] = true
+				s.Terms = append(s.Terms, p.term)
+			}
+		}
+		sort.Ints(s.Terms)
+		if rule := rules[levelName]; rule != nil {
+			if r, err := rule(marks); err == nil {
+				s.Result = &r
+			} else if !errors.Is(err, ErrNoSummative) && !errors.Is(err, ErrNoFormative) {
+				return Record{}, err
+			}
+		}
+		rec.Complete = rec.Complete && s.Result != nil && len(s.Terms) == len(terms)
+		rec.Subjects = append(rec.Subjects, s)
+	}
+	rec.Complete = rec.Complete && len(rec.Subjects) > 0
+	sort.Slice(rec.Subjects, func(i, j int) bool { return rec.Subjects[i].Name < rec.Subjects[j].Name })
+	return rec, nil
+}
+
+// rules are the published year-end rules by education level. A level without one shows its work and no result:
+// Advanced Secondary (its constructs), Kenya's levels (KNEC's bands) and Primary (awaiting Edwin) come next.
+var rules = map[string]func([]Mark) (Result, error){
+	"Lower Secondary": LowerSecondaryYear,
+}
+
+// termOf is the number of the term day falls in, or in whose following holiday it falls; day is within the year.
+func termOf(terms []Term, day string) int {
+	n := terms[0].Number
+	for _, t := range terms {
+		if day >= t.Starts {
+			n = t.Number
+		}
+	}
+	return n
+}
