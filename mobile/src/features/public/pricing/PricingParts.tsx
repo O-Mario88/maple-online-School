@@ -9,10 +9,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button, Tap } from '@/components/ui';
+import { Button, Tap, PageTitle } from '@/components/ui';
 import { Categorical, IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import { isServed } from '@/lib/served';
 
@@ -63,10 +62,10 @@ export function Hero({ page, wide }: { page: PricingPage; wide: boolean }) {
           <Icon name="wallet" size={IconSize.inline} color={Maple.navy} />
           <Text style={s.eyebrowText}>{page.eyebrow.toUpperCase()}</Text>
         </View>
-        <Text style={[s.h1, !wide && s.h1Phone]} {...PAGE_TITLE}>
+        <PageTitle style={[s.h1, !wide && s.h1Phone]}>
           {`${page.title} `}
           <Text style={s.h1Accent}>{page.highlight}</Text>
-        </Text>
+        </PageTitle>
         <Text style={s.sub}>{page.sub}</Text>
         <View style={s.ctas}>
           <Button label="Start Free" size="large" onPress={() => go('/sign-up')} />
@@ -167,8 +166,8 @@ const s = StyleSheet.create({
   heroCopyWide: { maxWidth: '62%', paddingHorizontal: Space.huge, paddingVertical: Space.xxl },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   eyebrowText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy, letterSpacing: 0.6 },
-  h1: { ...TypeScale.displayTitle, color: Maple.navy },
-  h1Phone: { ...TypeScale.displayTitlePhone },
+  h1: { color: Maple.navy },
+  h1Phone: {},
   h1Accent: { color: Maple.blue },
   sub: { ...TypeScale.body, color: Maple.body },
   ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, marginTop: Space.xs },

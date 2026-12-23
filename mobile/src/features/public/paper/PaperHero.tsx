@@ -5,10 +5,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Tap } from '@/components/ui';
+import { Tap, PageTitle } from '@/components/ui';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 
 import { crumbHref } from '../HomeNav';
@@ -76,9 +75,9 @@ export function PaperHero({ page, wide }: { page: PaperPage; wide: boolean }) {
         <Crest paper={paper} wide={wide} />
         {wide ? <View style={s.divider} /> : null}
         <View style={[s.copy, wide && s.copyWide]}>
-          <Text style={wide ? s.title : s.titlePhone} {...PAGE_TITLE}>
+          <PageTitle style={wide ? s.title : s.titlePhone}>
             {paper.title}
-          </Text>
+          </PageTitle>
           {page.sub ? <Text style={s.sub}>{page.sub}</Text> : null}
           <View style={s.facts}>
             {facts.map((f) => (

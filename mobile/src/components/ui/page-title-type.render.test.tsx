@@ -140,7 +140,7 @@ describe("the page's heading drawn with Type", () => {
   });
 });
 
-describe('the standard on the learner and School Network pages', () => {
+describe('the standard on the learner, School Network, public and sign-in pages', () => {
   const SRC = path.resolve(__dirname, '../..');
   /** The Digital Library and the book reader belong to their own redesign. */
   const skipped = [`${path.sep}learner${path.sep}library${path.sep}`, `${path.sep}learner${path.sep}reader${path.sep}`, `${path.sep}learn${path.sep}library${path.sep}`];
@@ -153,8 +153,14 @@ describe('the standard on the learner and School Network pages', () => {
     });
   }
 
+  /** The public and sign-in pages: everything under app/ outside the signed-in app, and the parts they draw. */
+  const publicPages = [path.join(SRC, 'features/public'), path.join(SRC, 'features/auth'), path.join(SRC, 'features/access')]
+    .flatMap(sources)
+    .concat(sources(path.join(SRC, 'app')).filter((file) => !file.includes(`${path.sep}(app)${path.sep}`)));
+
   const pages = [path.join(SRC, 'features/learner'), path.join(SRC, 'features/network'), path.join(SRC, 'app/(app)/learn')]
     .flatMap(sources)
+    .concat(publicPages)
     .filter((file) => !skipped.some((part) => file.includes(part)));
 
   it('gives every page title written as a Text the standard title type', () => {
@@ -166,11 +172,28 @@ describe('the standard on the learner and School Network pages', () => {
   });
 
   it("draws no page on the older grey-blue ground: every page's ground is the standard's", () => {
-    const older = pages.filter((file) => /^\s*(bg|root|phoneRoot|deskBg|phoneBg|canvas|main): \{[^}\n]*backgroundColor: Maple\.blue(Soft|Selected)/m.test(fs.readFileSync(file, 'utf8')));
+    const ground = /^\s*(bg|root|phoneRoot|deskBg|phoneBg|canvas|main|page|scroll|phoneScroll|phoneSafe|sky|safe|flex): \{[^}\n]*backgroundColor: Maple\.blue(Soft|Selected)/m;
+    // The sign-in pages and the home page name their ground once and use it in several places.
+    const named = /^(export )?const (AUTH_SKY|PAGE_SKY) = Maple\.blue(Soft|Selected)/m;
+    const older = pages.filter((file) => {
+      const source = fs.readFileSync(file, 'utf8');
+      return ground.test(source) || named.test(source);
+    });
     expect(older.map((file) => path.relative(SRC, file))).toEqual([]);
     const frame = fs.readFileSync(path.join(SRC, 'features/learner/frame/LightFrame.tsx'), 'utf8');
     expect(frame).toContain('line: Maple.border,');
     expect(frame).toContain('canvas: Maple.canvas,');
+  });
+
+  it('writes no heading on a public page in a type role larger than the title', () => {
+    const larger = /TypeScale\.(displayTitle|displayStack|heroTitle|heroTitlePhone)\b/;
+    const over = publicPages.filter((file) => larger.test(fs.readFileSync(file, 'utf8')));
+    expect(over.map((file) => path.relative(SRC, file))).toEqual([]);
+  });
+
+  it("draws a teacher's name on their public page as the page's title", () => {
+    const source = fs.readFileSync(path.join(SRC, 'features/public/teacher/TeacherHeader.tsx'), 'utf8');
+    expect(source).toMatch(/<PageTitle style=\{styles\.name\}/);
   });
 
   it('reads no title size above the scaled frame it is drawn in', () => {

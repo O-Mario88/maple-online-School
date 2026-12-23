@@ -135,5 +135,5 @@ export default function LiveSessionScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.surface },
-  page: { backgroundColor: Maple.blueSoft },
+  page: { backgroundColor: Maple.canvas },
 });

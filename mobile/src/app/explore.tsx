@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { EmptyState, Loading } from '@/components/ui';
+import { EmptyState, Loading, PageTitle } from '@/components/ui';
 import { CatalogueCard } from '@/features/public/explore/CatalogueCard';
 import { type ExploreGroup, ExploreFilters, SearchBox } from '@/features/public/explore/ExploreFilters';
 import { RefScale } from '@/features/public/home/RefScale';
@@ -18,7 +18,6 @@ import type { CatalogueEntry } from '@/mock/public';
 import { LightOnly } from '@/hooks/use-theme';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 const SORTS: readonly { value: CatalogueSort; label: string }[] = [
   { value: 'popular', label: 'Popularity' },
@@ -133,9 +132,9 @@ export default function ExploreScreen() {
                 </View>
                 <View style={styles.main}>
                   <View style={styles.head}>
-                    <Text style={styles.title} {...PAGE_TITLE}>
+                    <PageTitle style={styles.title}>
                       Explore Subjects, Live Classes & Past Papers
-                    </Text>
+                    </PageTitle>
                     <Text style={styles.sub}>Find the right learning resources for your goals.</Text>
                     <Text style={styles.count} accessibilityLiveRegion="polite">
                       {count}
@@ -171,9 +170,9 @@ export default function ExploreScreen() {
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <HomeNav active="Subjects" />
         <PageScroll style={styles.scroll} contentContainerStyle={styles.phone}>
-          <Text style={styles.titlePhone} {...PAGE_TITLE}>
+          <PageTitle style={styles.titlePhone}>
             Explore Subjects, Live Classes & Past Papers
-          </Text>
+          </PageTitle>
           <Text style={styles.subPhone}>Find the right learning resources for your goals.</Text>
           <SearchBox filters={filters} onChange={setFilters} style={styles.searchPhone} />
           <View style={styles.phoneBar}>
@@ -208,7 +207,7 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.surface },
-  scroll: { backgroundColor: Maple.blueSoft },
+  scroll: { backgroundColor: Maple.canvas },
 
   // Desktop, in the reference's pixels (body starts under the 80px bar).
   deskBody: { flexDirection: 'row', minHeight: 900 },

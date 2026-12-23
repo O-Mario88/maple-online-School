@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     paddingRight: WIDE_INSET.right,
     backgroundColor: Brand.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Maple.blueSelected,
+    borderBottomColor: Maple.border,
   },
   barNarrow: { height: 60, paddingLeft: NARROW_INSET, paddingRight: NARROW_INSET },
   barTight: { paddingLeft: TIGHT_INSET, paddingRight: TIGHT_INSET },

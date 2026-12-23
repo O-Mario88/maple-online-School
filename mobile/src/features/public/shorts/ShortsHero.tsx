@@ -6,9 +6,9 @@ import { Icon } from '@/components/icon';
 
 import { Brand, HERO_GRADIENT } from '../palette';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 import type { ShortPhoto } from './shorts-data';
+import { PageTitle } from '@/components/ui';
 
 const SCRIPT_FONT = Platform.select({ web: '"Segoe Print", "Bradley Hand", cursive', default: undefined });
 
@@ -17,10 +17,10 @@ export function ShortsHero({ promises, wide, photo }: { promises: readonly strin
   return (
     <LinearGradient colors={HERO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <View style={[styles.copy, wide && styles.copyWide]}>
-        <Text style={[styles.title, wide && styles.titleWide]} {...PAGE_TITLE}>
+        <PageTitle style={[styles.title, wide && styles.titleWide]}>
           {'Maple '}
           <Text style={styles.accent}>Shorts</Text>
-        </Text>
+        </PageTitle>
         <Text style={styles.tagline}>Quick learning. Real results.</Text>
         <Text style={styles.body}>60-second revision clips, study tips and classroom moments from expert teachers. Watch, learn, then go deeper with a full subject or a live class.</Text>
         <View style={styles.promises}>

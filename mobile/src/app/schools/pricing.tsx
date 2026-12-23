@@ -103,6 +103,6 @@ function PricingPage({ d }: { d: PricingData }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Brand.surface },
-  page: { backgroundColor: Maple.blueSoft, paddingBottom: 40 },
+  page: { backgroundColor: Maple.canvas, paddingBottom: 40 },
   phone: { width: '100%', maxWidth: PHONE_MAX, alignSelf: 'center', gap: 18, padding: 16 },
 });

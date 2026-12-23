@@ -9,10 +9,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image, type Picture } from '@/components/picture';
-import { Tap } from '@/components/ui';
+import { Tap, PageTitle } from '@/components/ui';
 import { ControlHeight, IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 import { CARD_SHADOW } from '../../palette';
 import { ACCENT, type Gutter } from '../../about/AboutHero';
@@ -40,9 +39,9 @@ export function ApplyHero({ photo, wide, gutter }: { photo: Picture | null; wide
           <View style={s.dash} />
           <Text style={s.eyebrowText}>FOR TEACHERS</Text>
         </View>
-        <Text style={wide ? s.title : s.titlePhone} {...PAGE_TITLE}>
+        <PageTitle style={wide ? s.title : s.titlePhone}>
           Apply to Teach on Maple
-        </Text>
+        </PageTitle>
         <Text style={wide ? s.sub : s.subPhone}>Join a global platform to teach live classes, sell your courses, reach more learners and earn a reliable income.</Text>
       </View>
     </View>
@@ -175,8 +174,8 @@ const s = StyleSheet.create({
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   dash: { width: RULE, height: 3, borderRadius: Radii.pill, backgroundColor: ACCENT },
   eyebrowText: { ...TypeScale.eyebrow, color: Maple.white },
-  title: { ...TypeScale.displayTitle, color: Maple.white, maxWidth: COPY_MAX },
-  titlePhone: { ...TypeScale.displayTitlePhone, color: Maple.white },
+  title: { color: Maple.white, maxWidth: COPY_MAX },
+  titlePhone: { color: Maple.white },
   sub: { ...TypeScale.lead, color: Maple.onBlueMuted, maxWidth: COPY_MAX },
   subPhone: { ...TypeScale.body, color: Maple.onBlueMuted },
   side: { gap: Space.lg, padding: Space.xl, borderRadius: Radii.panel, backgroundColor: Maple.surface, ...CARD_SHADOW },

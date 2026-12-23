@@ -9,8 +9,8 @@ import { RefScale } from '@/features/public/home/RefScale';
 
 import { C, LOGO, Pill, PlanIcon, Popular, per, type Pricing, STUDENT, ugx, usePricing } from './pricing-parts';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { PageTitle } from '@/components/ui';
 
 /** The phone reference is 863px wide; the page is laid out in its pixels (from just under its status bar) and scaled to the phone. */
 const REF_WIDTH = 863;
@@ -29,9 +29,9 @@ function Header({ p }: { p: Pricing }) {
       </View>
       <View style={s.heroText}>
         <Pill p={p} size={18} height={40} />
-        <Text style={s.title} {...PAGE_TITLE}>
+        <PageTitle style={s.title}>
           {p.copy.title}
-        </Text>
+        </PageTitle>
         <Text style={s.sub}>{p.copy.phone ?? p.copy.subtitle}</Text>
       </View>
       <View style={s.brings}>

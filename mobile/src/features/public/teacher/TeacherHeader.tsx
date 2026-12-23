@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { PageTitle } from '@/components/ui';
 import { lengthSeconds, VideoSheet } from '@/features/shared/VideoSheet';
 import { DIRECT_REF } from '@/lib/booking';
 import { mockData } from '@/lib/mock';
@@ -83,9 +84,7 @@ export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
           </View>
           <View style={styles.details}>
             <View style={styles.nameRow}>
-              <Text style={[styles.name, !wide && styles.nameNarrow]} accessibilityRole="header">
-                {t.name}
-              </Text>
+              <PageTitle style={styles.name}>{t.name}</PageTitle>
               <View style={styles.verified} accessible accessibilityLabel="Verified by Maple">
                 <Icon name="tick" size={16} color={Brand.surface} strokeWidth={3} />
               </View>
@@ -149,8 +148,7 @@ const styles = StyleSheet.create({
   avatarNarrow: { width: 120, height: 120, borderRadius: 60, marginTop: -80 },
   details: { flexShrink: 1, gap: 8 },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 6 },
-  name: { fontSize: 40, fontWeight: '800', color: Brand.ink, letterSpacing: -1 },
-  nameNarrow: { fontSize: 30 },
+  name: { color: Brand.ink },
   verified: { width: 28, height: 28, borderRadius: 14, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
   online: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: Brand.greenSoft, backgroundColor: Brand.greenSoft },
   onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Brand.green },

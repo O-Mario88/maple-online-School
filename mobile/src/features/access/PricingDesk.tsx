@@ -11,8 +11,8 @@ import { openMenuPage } from '@/lib/menu-nav';
 
 import { C, LOGO, Pill, PlanIcon, Popular, per, type Pricing, STUDENT, ugx, usePricing } from './pricing-parts';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { PageTitle } from '@/components/ui';
 
 /** The desktop reference is 1672 × 941; the page is laid out in its pixels and scaled to the window. */
 const REF_WIDTH = 1672;
@@ -83,9 +83,9 @@ function Hero({ p }: { p: Pricing }) {
       <Image source={STUDENT} style={s.photo} contentFit="contain" accessibilityLabel="A smiling Maple learner" />
       <View style={s.heroText}>
         <Pill p={p} size={13.5} height={33} />
-        <Text style={s.title} {...PAGE_TITLE}>
+        <PageTitle style={s.title}>
           {p.copy.title}
-        </Text>
+        </PageTitle>
         <Text style={s.sub}>{p.copy.subtitle}</Text>
       </View>
       {p.freeCard ? (

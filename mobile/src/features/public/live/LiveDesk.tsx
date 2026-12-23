@@ -13,8 +13,8 @@ import { AboutLive, card, LearnList, MoreLive, TeacherCard } from './LiveCards';
 import { LiveSaveContext, useLiveSave } from './live-save';
 import { crumbHref } from '@/features/public/HomeNav';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { PageTitle } from '@/components/ui';
 
 /** The live class reference's desktop width; this layout uses its pixels (render inside RefScale). */
 export const LIVE_REF_WIDTH = 1252;
@@ -35,10 +35,10 @@ function Hero({ s }: { s: Session }) {
       <View style={styles.badge}>
         <Text style={styles.badgeText}>{`(•) ${s.badge.toUpperCase()}`}</Text>
       </View>
-      <Text style={styles.heroTitle} {...PAGE_TITLE}>
+      <PageTitle style={styles.heroTitle}>
         {`${s.title.lead}\n`}
         <Text style={styles.heroAccent}>{s.title.accent}</Text>
-      </Text>
+      </PageTitle>
       <Text style={styles.heroSub}>{s.sub}</Text>
       <View style={styles.meta}>
         {meta.map((m) => (

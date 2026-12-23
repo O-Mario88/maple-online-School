@@ -8,10 +8,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Tap } from '@/components/ui';
+import { Tap, PageTitle } from '@/components/ui';
 import { ControlHeight, IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 import { CARD_SHADOW } from '../palette';
 import type { AboutLink, AboutPage, AboutStat } from './about';
@@ -73,12 +72,12 @@ export function AboutHero({ page, wide, gutter }: { page: AboutPage; wide: boole
       <View style={[wide ? s.copy : s.copyPhone, { paddingLeft: gutter.left, paddingRight: gutter.right }]}>
         <View style={wide ? s.copyWide : null}>
           <Eyebrow text={page.eyebrow} onNavy />
-          <Text style={wide ? s.title : s.titlePhone} {...PAGE_TITLE}>
+          <PageTitle style={wide ? s.title : s.titlePhone}>
             {page.headline.lead}
             {'\n'}
             {page.headline.pre}
             <Text style={s.accent}>{page.headline.accent}</Text>
-          </Text>
+          </PageTitle>
           <Text style={wide ? s.sub : s.subPhone}>{page.sub}</Text>
           {page.cta || page.second ? (
             <View style={s.ctas}>
@@ -123,8 +122,8 @@ const s = StyleSheet.create({
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, marginBottom: Space.xs },
   rule: { ...RULE, borderRadius: Radii.pill, backgroundColor: ACCENT },
   eyebrowText: { ...TypeScale.eyebrow },
-  title: { ...TypeScale.displayTitle, color: Maple.white },
-  titlePhone: { ...TypeScale.displayTitlePhone, color: Maple.white },
+  title: { color: Maple.white },
+  titlePhone: { color: Maple.white },
   accent: { color: ACCENT },
   sub: { ...TypeScale.lead, color: Maple.white, marginTop: Space.xs },
   subPhone: { ...TypeScale.bodySecondary, color: Maple.onBlueMuted, marginTop: Space.xs },
