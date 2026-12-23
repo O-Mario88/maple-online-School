@@ -274,8 +274,11 @@ export function DataTable<T>({
   /** The row shown in that panel, tinted. */
   activeKey?: string;
 }) {
-  const cellStyle = (c: Column<T>) => [c.width ? { width: c.width } : { flex: c.flex ?? 1 }, styles.cell, c.align === 'right' && styles.right, c.align === 'center' && styles.center];
   const minWidth = tableMinWidth(columns, { check, menu, compact });
+  // A table that may scroll is as wide as its contents, so a column sharing the width would stretch to its longest
+  // name and push the last column out of the card. It starts at its minimum instead and grows into the room left.
+  const share = (c: Column<T>) => (minWidth ? { width: c.minWidth ?? 0, flexGrow: c.flex ?? 1, flexShrink: 0 } : { flex: c.flex ?? 1 });
+  const cellStyle = (c: Column<T>) => [c.width ? { width: c.width } : share(c), styles.cell, c.align === 'right' && styles.right, c.align === 'center' && styles.center];
   const body = (
     <>
       <View style={[styles.tr, styles.th, dense && styles.trDense, compact && styles.thCompact]}>

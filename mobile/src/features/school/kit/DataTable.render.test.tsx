@@ -41,6 +41,22 @@ describe('a table in a narrow card', () => {
     expect(screen.getAllByText('Amina Kato').length).toBe(3);
   });
 
+  it('draws the sharing column at its minimum and lets it grow, so a long name cannot widen the table past its card', async () => {
+    await render(<DataTable columns={withMin} rows={rows} rowKey={(r) => r.id} check menu />);
+    const cell = StyleSheet.flatten(screen.getByText('Name').parent?.props.style as never) as { width?: number; flexGrow?: number; flexShrink?: number; flex?: number };
+    expect(cell.width).toBe(150);
+    expect(cell.flexGrow).toBe(1);
+    expect(cell.flexShrink).toBe(0);
+    expect(cell.flex).toBeUndefined();
+  });
+
+  it('leaves a sharing column to its share of the card when the table does not scroll', async () => {
+    await render(<DataTable columns={fixed} rows={rows} rowKey={(r) => r.id} />);
+    const cell = StyleSheet.flatten(screen.getByText('Name').parent?.props.style as never) as { width?: number; flex?: number };
+    expect(cell.flex).toBe(1);
+    expect(cell.width).toBeUndefined();
+  });
+
   it('is drawn as before when no column names one', async () => {
     await render(<DataTable columns={fixed} rows={rows} rowKey={(r) => r.id} />);
     expect(screen.queryByTestId('table-body')).toBeNull();

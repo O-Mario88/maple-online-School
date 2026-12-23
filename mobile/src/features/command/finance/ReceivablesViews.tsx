@@ -265,15 +265,15 @@ function cols(u: U): readonly Column<ReceivableRow>[] {
         </View>
       ),
     },
-    { label: 'Contract / Plan', width: 110, align: 'center', render: (r) => <Pill label={r.plan} tone="blue" size={10} style={styles.nowrap} /> },
-    { label: 'Contract Value', width: 80, align: 'right', render: (r) => <Text style={[styles.cell, styles.right]} numberOfLines={1}>{num(r.contractValue)}</Text> },
-    { label: 'Invoiced (YTD)', width: 80, align: 'right', render: (r) => <Text style={[styles.cell, styles.right]} numberOfLines={1}>{num(r.invoiced)}</Text> },
-    { label: 'Paid (YTD)', width: 76, align: 'right', render: (r) => <Text style={[styles.cell, styles.right]} numberOfLines={1}>{num(r.paid)}</Text> },
-    { label: 'Balance (UGX)', width: 90, align: 'right', render: (r) => <Text style={[styles.cellStrong, styles.right]} numberOfLines={1}>{num(balance(r))}</Text> },
-    { label: 'Aging', width: 96, align: 'center', render: (r) => <Pill label={u.bucketOf(r)} tone={BUCKET_TONE[u.bucketOf(r)]} size={10} style={styles.nowrap} /> },
+    { label: 'Contract / Plan', width: 98, align: 'center', render: (r) => <Pill label={r.plan} tone="blue" size={10} style={styles.nowrap} /> },
+    { label: 'Contract Value', width: 74, align: 'right', render: (r) => <Text style={[styles.cell, styles.right]} numberOfLines={1}>{num(r.contractValue)}</Text> },
+    { label: 'Invoiced (YTD)', width: 74, align: 'right', render: (r) => <Text style={[styles.cell, styles.right]} numberOfLines={1}>{num(r.invoiced)}</Text> },
+    { label: 'Paid (YTD)', width: 72, align: 'right', render: (r) => <Text style={[styles.cell, styles.right]} numberOfLines={1}>{num(r.paid)}</Text> },
+    { label: 'Balance (UGX)', width: 76, align: 'right', render: (r) => <Text style={[styles.cellStrong, styles.right]} numberOfLines={1}>{num(balance(r))}</Text> },
+    { label: 'Aging', width: 82, align: 'center', render: (r) => <Pill label={u.bucketOf(r)} tone={BUCKET_TONE[u.bucketOf(r)]} size={10} style={styles.nowrap} /> },
     {
       label: 'Next Action',
-      width: 128,
+      width: 116,
       align: 'center',
       render: (r) => {
         const act = u.actionOf(r);

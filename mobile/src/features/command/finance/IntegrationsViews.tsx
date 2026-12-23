@@ -291,11 +291,11 @@ function cols(today: string): readonly Column<Integration>[] {
         </View>
       ),
     },
-    { label: 'Type', width: 112, render: (i) => <Text style={styles.cell}>{i.type}</Text> },
+    { label: 'Type', width: 106, render: (i) => <Text style={styles.cell}>{i.type}</Text> },
     { label: 'Status', width: 96, align: 'center', render: (i) => <Pill label={i.status} tone={STATUS_TONE[i.status]} size={10} icon={i.status === 'Connected' ? 'check' : undefined} /> },
     {
       label: 'Credential',
-      width: 150,
+      width: 144,
       render: (i) => (
         <View>
           <Text style={styles.cell} numberOfLines={1}>{maskSecret(i.secret)}</Text>
@@ -303,7 +303,7 @@ function cols(today: string): readonly Column<Integration>[] {
         </View>
       ),
     },
-    { label: 'Last Sync', width: 136, render: (i) => <Text style={styles.cell} numberOfLines={1}>{i.lastSync}</Text> },
+    { label: 'Last Sync', width: 130, render: (i) => <Text style={styles.cell} numberOfLines={1}>{i.lastSync}</Text> },
     { label: "Today's Txns", width: 80, align: 'right', render: (i) => <Text style={[styles.cell, styles.right]}>{i.today ? num(i.today) : '—'}</Text> },
   ];
 }
