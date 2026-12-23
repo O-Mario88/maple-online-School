@@ -46,6 +46,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(basePath, h.page)
 		r.Get(basePath+"export/", h.export)
+		r.Post(basePath+"template/", h.importTemplate)
 		r.Post(basePath+"campuses/", h.write(h.addCampus, http.StatusCreated))
 		r.Patch(basePath+"campuses/{id}/", h.write(h.editCampus, http.StatusOK))
 		r.Post(basePath+"years/", h.write(h.addYear, http.StatusCreated))

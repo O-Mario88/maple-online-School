@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import * as schoolAdmin from '@/mock/school-admin';
 
-import { applySample } from './sample';
+import { applySample, withTemplate } from './sample';
 import { StructureDesk } from './StructureViews';
 
 jest.mock('@/lib/auth/auth-context', () => ({
@@ -83,6 +83,22 @@ describe('the school’s Academic Structure page', () => {
     expect(screen.getByText('Academic Year: 2025')).toBeTruthy();
     expect(screen.getByLabelText('Terms / Semesters: 0. None running')).toBeTruthy();
   });
+  it('imports Maple’s template from Add Academic Unit, for the level that lacks a rubric', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Academic Unit' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Import from Template/ }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Competencies' }));
+    expect(await screen.findByText('Maple A-Level Competency Rubric')).toBeTruthy();
+  });
+
+  it('opens a stream’s class roster from its form', async () => {
+    await draw();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Grade Streams' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^S3 West/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Open class roster' }));
+    expect(await screen.findByText('10 learners')).toBeTruthy();
+    expect(screen.getAllByTestId('roster-name')).toHaveLength(10);
+  });
 });
 
 describe('the sample’s answers to the forms', () => {
@@ -101,5 +117,16 @@ describe('the sample’s answers to the forms', () => {
     const cell = after.subjects.find((x) => x.id === maths.id)!.cells.find((c) => c.class_level_id === s1.class_level_id)!;
     expect(cell.status).toBe('core');
     expect(cell.periods).toBe(7);
+  });
+
+  it('imports the template only where a level lacks a scale in use or a rubric, and only once', () => {
+    const aLevel = sample.levels.find((l) => l.label === 'A-Level')!;
+    const first = withTemplate(sample);
+    expect(first.added).toEqual({ scales: 0, frameworks: 1 });
+    expect(first.s.frameworks.find((f) => f.level_id === aLevel.id)).toMatchObject({ name: 'Maple A-Level Competency Rubric', source: 'maple', is_active: true });
+    expect(withTemplate(first.s).added).toEqual({ scales: 0, frameworks: 0 });
+    const bare = withTemplate({ ...sample, scales: [], frameworks: [] });
+    expect(bare.added).toEqual({ scales: sample.levels.length, frameworks: sample.levels.length });
+    expect(bare.s.scales.every((x) => x.is_active && x.bands.length === 4)).toBe(true);
   });
 });

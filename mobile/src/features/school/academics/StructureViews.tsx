@@ -10,11 +10,12 @@ import { Maple, Space, TypeScale } from '@/constants/maple';
 import { Card } from '@/features/portal/PortalParts';
 import { AdminDesk, type AdminMe, AdminPhone, MenuRow, PageHead, SelectBox } from '@/features/school/kit/AdminKit';
 import { FormSheet } from '@/features/shared/FormSheet';
+import { toast } from '@/lib/toast';
 import { useWindowDimensions } from '@/lib/window-size';
 import type { MockData } from '@/mock';
 
 import { useSampleStructure } from './sample';
-import { type LevelChoice, startLevel, type Structure, type StructureLive, type TabKey, TABS, tiles as tilesOf, type Unit, UNITS } from './structure';
+import { type LevelChoice, startLevel, type Structure, type StructureLive, type TabKey, TABS, TEMPLATE_ROW, tiles as tilesOf, type Unit, UNITS } from './structure';
 import { CampusForm, StreamForm, TermForm, YearForm } from './StructureForms';
 import { FrameworkForm, ScaleForm } from './StructureGradingForms';
 import { StructureMatrix } from './StructureMatrix';
@@ -88,6 +89,10 @@ export function StructureBody({ me, s, live, phone, below }: BodyProps) {
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const openUnit = (unit: Unit, id: number) => setOpen({ unit, id });
+  const importTemplate = () => {
+    close();
+    live.importTemplate().then(toast, () => toast('Could not import the template. Please try again.'));
+  };
   const years = s.years.map((y) => `${YEAR}${y.name}`);
   const shown = s.years.find((y) => y.id === s.year);
   const mainCampus = s.campuses.find((c) => c.is_main)?.name;
@@ -128,6 +133,7 @@ export function StructureBody({ me, s, live, phone, below }: BodyProps) {
         {UNITS.map((u) => (
           <MenuRow key={u.key} icon={u.icon} tone="blue" title={u.label} body={u.body} onPress={() => openUnit(u.key, 0)} />
         ))}
+        <MenuRow icon="download" tone="green" title={TEMPLATE_ROW.label} body={TEMPLATE_ROW.body} onPress={importTemplate} />
       </FormSheet>
       <FormSheet visible={unit !== null} title={unit ? `${unit.id ? 'Edit' : 'Add'} ${named}` : ''} onClose={close}>
         {unit && Form ? <Form key={`${unit.unit}-${unit.id}`} s={s} id={unit.id} live={live} onClose={close} /> : null}
@@ -139,10 +145,10 @@ export function StructureBody({ me, s, live, phone, below }: BodyProps) {
   );
 }
 
-type Admin = { me: AdminMe; structure: MockData['schoolAdmin']['structure'] };
+type Admin = { me: AdminMe; structure: MockData['schoolAdmin']['structure']; structureRosters: MockData['schoolAdmin']['structureRosters'] };
 
 function Sample({ a, phone }: { a: Admin; phone?: boolean }) {
-  const { s, live } = useSampleStructure(a.structure);
+  const { s, live } = useSampleStructure(a.structure, a.structureRosters);
   return <StructureBody me={a.me} s={s} live={live} phone={phone} />;
 }
 

@@ -372,3 +372,46 @@ func TestTheStructureExportsAsASheetAndCarriesNoLearner(t *testing.T) {
 		t.Errorf("a teacher exported the structure: %d", status)
 	}
 }
+
+func TestImportFromTemplateFillsOnlyWhatALevelLacks(t *testing.T) {
+	w := newWorld(t)
+	page := w.must(t, w.head, http.MethodGet, w.url(""), nil, http.StatusOK)
+	levels := list(page["levels"])
+	if len(levels) < 2 {
+		t.Fatalf("the test school teaches %d levels, want at least 2", len(levels))
+	}
+	first := obj(levels[0])
+	bands := []map[string]any{{"label": "P", "min": 50, "max": 100, "descriptor": "Pass"}, {"label": "F", "min": 0, "max": 49, "descriptor": "Not yet"}}
+	w.must(t, w.head, http.MethodPost, w.url("scales/"), map[string]any{"name": "Our Own Scale", "kind": "letters", "level_id": first["id"], "bands": bands}, http.StatusCreated)
+
+	w.must(t, w.teacher, http.MethodPost, w.url("template/"), nil, http.StatusForbidden)
+	got := w.must(t, w.head, http.MethodPost, w.url("template/"), nil, http.StatusOK)
+	if got["scales"] != float64(len(levels)-1) || got["frameworks"] != float64(len(levels)) {
+		t.Fatalf("the template added %v scales and %v frameworks for %d levels, one with its own scale", got["scales"], got["frameworks"], len(levels))
+	}
+	page = w.must(t, w.head, http.MethodGet, w.url(""), nil, http.StatusOK)
+	if named(page["scales"], "Our Own Scale")["is_active"] != true {
+		t.Errorf("the school's own scale was replaced: %v", page["scales"])
+	}
+	inUse := map[any]int{}
+	for _, s := range list(page["scales"]) {
+		if obj(s)["is_active"] == true {
+			inUse[obj(s)["level_id"]]++
+		}
+	}
+	for _, l := range levels {
+		if inUse[obj(l)["id"]] != 1 {
+			t.Errorf("%v has %d scales in use, want 1", obj(l)["name"], inUse[obj(l)["id"]])
+		}
+	}
+	for _, f := range list(page["frameworks"]) {
+		if obj(f)["source"] != "maple" || len(list(obj(f)["areas"])) == 0 {
+			t.Errorf("a template framework must say it is Maple's and carry its areas: %v", f)
+		}
+	}
+	// Run again, it adds nothing.
+	again := w.must(t, w.head, http.MethodPost, w.url("template/"), nil, http.StatusOK)
+	if again["scales"] != float64(0) || again["frameworks"] != float64(0) {
+		t.Errorf("a second import added %v scales and %v frameworks", again["scales"], again["frameworks"])
+	}
+}

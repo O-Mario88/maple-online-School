@@ -1,6 +1,6 @@
 import { academicStructure as sample } from '@/mock/school-academics';
 
-import { calendarPanel, capacityBars, gradingPanel, matrix, MATRIX_PAGE_SIZE, overview, shortDates, startLevel, termProgress, tiles, verificationLabel } from './structure';
+import { calendarPanel, capacityBars, gradingPanel, importedLine, matrix, MATRIX_PAGE_SIZE, overview, shortDates, startLevel, termProgress, tiles, verificationLabel } from './structure';
 
 const TODAY = new Date('2026-12-23T09:00:00+03:00');
 const oLevel = sample.levels.find((l) => l.label === 'O-Level')!;
@@ -139,5 +139,12 @@ describe('the Academic Structure page’s figures', () => {
     expect(g.scale).toBe('No grading scale in use');
     expect(g.bands).toEqual([]);
     expect(g.rubric).toBeNull();
+  });
+
+  it('says what an import from the template added, or that nothing was missing', () => {
+    expect(importedLine({ scales: 2, frameworks: 1 })).toBe('Added 2 grading scales and 1 competency rubric from Maple’s template.');
+    expect(importedLine({ scales: 1, frameworks: 0 })).toBe('Added 1 grading scale from Maple’s template.');
+    expect(importedLine({ scales: 0, frameworks: 3 })).toBe('Added 3 competency rubrics from Maple’s template.');
+    expect(importedLine({ scales: 0, frameworks: 0 })).toBe('Every level already has a grading scale and a rubric. Nothing was added.');
   });
 });

@@ -10,7 +10,7 @@ import { saveCsv } from '@/lib/files/save-csv';
 import { leaderSchools, type SchoolRef } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
-import type { Structure, StructureLive, Writes } from './structure';
+import { importedLine, type Structure, type StructureLive, type Writes } from './structure';
 import { STRUCTURE_TITLE, StructureBody, StructureFrame, structureSubtitle } from './StructureViews';
 
 const BASE = '/api/v1/schools/{school}/academic-structure' as const;
@@ -39,6 +39,13 @@ async function loadStructure(school: number, year: number): Promise<Structure> {
   const { data, error } = await api.GET(`${BASE}/`, { params: { path: { school }, query: year ? { year } : {} } });
   if (error || !data) throw new Error(error?.detail ?? FAILED);
   return data;
+}
+
+/** A stream's learners by name. The API answers only its class teacher and the school's leaders. */
+async function loadRoster(stream: number): Promise<readonly string[]> {
+  const { data, error } = await api.GET('/api/v1/classes/{id}/roster/', { params: { path: { id: stream } } });
+  if (error || !data) throw new Error(error?.detail ?? 'Could not load the class list.');
+  return data.students.map((x) => x.student_name).sort((a, b) => a.localeCompare(b));
 }
 
 function useExport(school: number, year: number) {
@@ -76,7 +83,13 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     },
     [school.id, client],
   );
-  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, ...exported }} phone={!wide} />;
+  const importTemplate = useCallback<StructureLive['importTemplate']>(async () => {
+    const { data, error } = await api.POST(`${BASE}/template/`, { params: { path: { school: school.id } } });
+    if (error || !data) return error?.detail ?? FAILED;
+    await client.invalidateQueries({ queryKey: ['school', school.id, 'academic-structure'] });
+    return importedLine(data);
+  }, [school.id, client]);
+  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, importTemplate, roster: loadRoster, ...exported }} phone={!wide} />;
   return (
     <StructureFrame me={me} phone={!wide} place={school.name} subtitle={structureSubtitle('')}>
       {page.isError ? (

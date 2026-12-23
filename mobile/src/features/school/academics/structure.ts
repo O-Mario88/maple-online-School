@@ -378,6 +378,22 @@ export interface Writes {
 }
 
 /** What the page asks for: the API answers in real builds and the sample answers in the design build. */
+/** What one import from Maple's template added. */
+export interface Imported {
+  scales: number;
+  frameworks: number;
+}
+
+const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** What to tell the person after an import: what it added, or that no level lacked anything. */
+export function importedLine(n: Imported): string {
+  const parts = [n.scales ? counted(n.scales, 'grading scale') : '', n.frameworks ? counted(n.frameworks, 'competency rubric') : ''].filter(Boolean);
+  return parts.length ? `Added ${parts.join(' and ')} from Maple’s template.` : 'Every level already has a grading scale and a rubric. Nothing was added.';
+}
+
+export const TEMPLATE_ROW = { label: 'Import from Template', body: 'Give each level without a grading scale or a rubric Maple’s starting one. Your own are left alone.' } as const;
+
 export interface StructureLive {
   chooseYear: (id: number) => void;
   /** Adds (id 0) or changes one; answers why it was refused, or null once it is saved. */
@@ -385,4 +401,8 @@ export interface StructureLive {
   /** Saves the structure as a sheet that names no learner. */
   exportSheet: () => void;
   exporting: boolean;
+  /** Fills each level that lacks a scale in use or a rubric from Maple's template, and answers what to tell the person. */
+  importTemplate: () => Promise<string>;
+  /** The learners of a grade stream by name, for the leaders who may read its class list. It rejects with why not. */
+  roster: (stream: number) => Promise<readonly string[]>;
 }

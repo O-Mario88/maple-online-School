@@ -130,3 +130,21 @@ export const academicStructure: components['schemas']['AcademicStructure'] = {
     {id: 286, name: 'Sarah Nabwire'},
   ],
 };
+
+/** Who is in each grade stream of the sample school, as GET /api/v1/classes/{id}/roster/ answers its leaders: synthetic learners of the design seed. */
+export const academicRosters: Readonly<Record<number, readonly string[]>> = {
+  5: ['Daniel Okello', 'Grace Akol', 'James Opio', 'James Otim', 'John Otim', 'Mary Achieng', 'Mary Atim', 'Peter Atim', 'Ruth Adong', 'Sarah Nabwire'],
+  6: ['John Achieng'],
+  7: ['Peter Opio'],
+  88: ['Amina K.', 'Amina Nakato', 'Brian S.', 'Daniel O.', 'David M.', 'Esther W.', 'Faith O.', 'Grace A.', 'Isaac R.', 'James T.', 'Joan B.', 'Joseph M.', 'Mary N.', 'Moses K.', 'Patience A.', 'Peter K.', 'Ruth N.', 'Samuel W.', 'Sarah L.'],
+  94: [],
+  99: [],
+  100: [],
+  101: [],
+  102: [],
+  103: ['Agnes P.', 'Collins E.', 'Doreen T.', 'Edgar H.', 'Henry J.', 'Ivan L.', 'Lydia C.', 'Prossy D.', 'Ronald F.', 'Winnie G.'],
+  104: ['Aisha N.', 'Daniel O.', 'Emmanuel K.', 'Grace A.', 'Peter M.'],
+  105: [],
+  106: [],
+  107: [],
+};

@@ -5,7 +5,7 @@ import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 
-import type { Structure, StructureLive, Writes } from './structure';
+import { type Imported, importedLine, type Structure, type StructureLive, type Writes } from './structure';
 
 type Kind = keyof Writes;
 
@@ -100,6 +100,36 @@ export function applySample<K extends Kind>(s: Structure, kind: K, id: number, b
   return by[kind](s, id, body);
 }
 
+const TEMPLATE_BANDS = [
+  { label: '4', min: 80, max: 100, descriptor: 'Exceeding' },
+  { label: '3', min: 65, max: 79, descriptor: 'Meeting' },
+  { label: '2', min: 50, max: 64, descriptor: 'Approaching' },
+  { label: '1', min: 0, max: 49, descriptor: 'Beginning' },
+];
+const TEMPLATE_AREAS = [
+  { name: 'Knowledge', description: 'The learner recalls and explains what was taught.' },
+  { name: 'Skills', description: 'The learner applies it to a task.' },
+  { name: 'Values', description: 'The learner works with care and with others.' },
+  { name: 'Communication', description: 'The learner shares the work clearly.' },
+];
+
+/** The sample after an import from Maple's template, as the API does it: only a level with no scale in use, or no rubric, gains one. */
+export function withTemplate(s: Structure): { s: Structure; added: Imported } {
+  let next = s;
+  const added = { scales: 0, frameworks: 0 };
+  for (const level of s.levels) {
+    if (!next.scales.some((x) => x.level_id === level.id && x.is_active)) {
+      next = withScale(next, 0, { name: `Maple ${level.label} Scale`, kind: 'descriptors', level_id: level.id, pass_mark: 50, is_active: true, bands: TEMPLATE_BANDS });
+      added.scales += 1;
+    }
+    if (!next.frameworks.some((x) => x.level_id === level.id)) {
+      next = withFramework(next, 0, { name: `Maple ${level.label} Competency Rubric`, source: 'maple', level_id: level.id, levels: ['Exceeding', 'Meeting', 'Approaching', 'Beginning'], used_for: ['exercise', 'project'], is_active: true, areas: TEMPLATE_AREAS });
+      added.frameworks += 1;
+    }
+  }
+  return { s: next, added };
+}
+
 /** The sample's sheet: its streams and the matrix, naming no learner. */
 export function sampleSheet(s: Structure): (string | number)[][] {
   return [
@@ -115,7 +145,7 @@ export function sampleSheet(s: Structure): (string | number)[][] {
   ];
 }
 
-export function useSampleStructure(sample: Structure): { s: Structure; live: StructureLive } {
+export function useSampleStructure(sample: Structure, rosters: Readonly<Record<number, readonly string[]>> = {}): { s: Structure; live: StructureLive } {
   const [stored, setStored] = useState(sample);
   const [year, setYear] = useState(sample.year);
   // The sample holds the terms of its own year; another year has none yet.
@@ -127,5 +157,11 @@ export function useSampleStructure(sample: Structure): { s: Structure; live: Str
   const exportSheet = () => {
     saveCsv('academic-structure.csv', csv(sampleSheet(s))).catch(() => toast('Could not save the sheet.'));
   };
-  return { s, live: { chooseYear: setYear, save, exportSheet, exporting: false } };
+  const importTemplate = async () => {
+    const { s: next, added } = withTemplate(stored);
+    setStored(next);
+    return importedLine(added);
+  };
+  const roster = useCallback(async (stream: number) => rosters[stream] ?? [], [rosters]);
+  return { s, live: { chooseYear: setYear, save, exportSheet, exporting: false, importTemplate, roster } };
 }

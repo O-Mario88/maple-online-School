@@ -6123,6 +6123,27 @@ paths:
         "200": { description: The sheet, content: { text/csv: { schema: { type: string } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/academic-structure/template/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Import from Template. Each level the school teaches that has no grading scale in use gets Maple's starting
+        scale, and each level with no competency framework gets Maple's starting rubric, both marked as Maple's own.
+        A level that has its own is left alone, so it can be run again.
+      responses:
+        "200":
+          description: What it added
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scales, frameworks]
+                properties:
+                  scales: { type: integer }
+                  frameworks: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/academic-structure/campuses/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:

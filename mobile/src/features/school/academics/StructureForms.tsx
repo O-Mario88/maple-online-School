@@ -170,7 +170,35 @@ export function TermForm({ s, id, live, onClose }: FormProps) {
   );
 }
 
-export function StreamForm({ s, id, live, onClose, onRoster }: FormProps & { onRoster?: (id: number) => void }) {
+/** A stream's class list, read only when its leader asks for it. */
+function StreamRoster({ stream, live }: { stream: number; live: StructureLive }) {
+  const [names, setNames] = useState<readonly string[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const open = () => {
+    setProblem(null);
+    return live.roster(stream).then(setNames, (e: unknown) => setProblem(e instanceof Error && e.message ? e.message : 'Could not load the class list.'));
+  };
+  if (!names)
+    return (
+      <>
+        <FormMessage text={problem} />
+        <OutlineButton label="Open class roster" onPress={open} />
+      </>
+    );
+  return (
+    <View style={st.group} accessibilityLabel="Class roster">
+      <FormLabel>{names.length === 1 ? '1 learner' : `${names.length} learners`}</FormLabel>
+      {names.length === 0 ? <Text style={st.note}>No learner is in this stream yet. Rosters places them.</Text> : null}
+      {names.map((n, i) => (
+        <Text key={`${n}-${i}`} style={st.name} testID="roster-name">
+          {n}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+export function StreamForm({ s, id, live, onClose }: FormProps) {
   const was = s.streams.find((x) => x.id === id);
   const [name, setName] = useState(was?.name ?? '');
   const [classLevel, setClassLevel] = useState(was?.class_level_id ?? 0);
@@ -225,7 +253,7 @@ export function StreamForm({ s, id, live, onClose, onRoster }: FormProps & { onR
       {was ? <YesNo label="Status" yes="Active" no="Inactive" value={active} onChange={setActive} /> : null}
       <FormMessage text={problem} />
       <PrimaryButton label={was ? 'Save Stream' : 'Add Stream'} busy={busy} onPress={save} />
-      {was && onRoster ? <OutlineButton label="Open class roster" onPress={() => onRoster(was.id)} /> : null}
+      {was ? <StreamRoster stream={was.id} live={live} /> : null}
     </>
   );
 }
@@ -233,4 +261,5 @@ export function StreamForm({ s, id, live, onClose, onRoster }: FormProps & { onR
 const st = StyleSheet.create({
   note: { ...TypeScale.bodySecondary, color: Maple.body },
   group: { gap: Space.xs },
+  name: { ...TypeScale.body, color: Maple.navy },
 });
