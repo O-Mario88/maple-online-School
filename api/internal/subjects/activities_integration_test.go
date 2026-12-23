@@ -293,7 +293,10 @@ func TestALearnerDoesAnActivityAndATeacherAssessesItAgainstTheRubric(t *testing.
 	}
 }
 
-func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T) {
+// An independent learner's work is assessed by the teachers who teach them the subject and set them its work
+// (Edwin, 23 Dec 2026): a teacher who set them a test or assignment in that subject and class. A school's teacher
+// who doesn't, and a teacher who set them work in another subject, never see it.
+func TestAnIndependentLearnersMapleActivityIsAssessedByTheirSubjectTeacher(t *testing.T) {
 	aw := newActivityWorld(t)
 	admin := aw.w.Person("admin", "", 0)
 	_, created := aw.staff(admin, http.MethodPost, "", aw.water(true))
@@ -311,7 +314,7 @@ func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T)
 		t.Errorf("another school's teacher opening the school's activity = %d", code)
 	}
 
-	// Without a school, Maple's activity stays, the school's goes, and their work is nobody's to assess.
+	// Without a school, Maple's activity stays and the school's goes.
 	aw.exec(`UPDATE institutions_institutionmembership SET status = 'inactive' WHERE user_id = $1`, aw.learner)
 	listed := aw.subjectActivities()
 	if len(listed) != 1 || num(listed[0]["id"]) != id {
@@ -323,8 +326,42 @@ func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T)
 	if code, body := aw.learnerCall(http.MethodPost, path+"submit/", nil); code != http.StatusOK {
 		t.Fatalf("an independent learner submitting = %d %v", code, body)
 	}
-	if _, waiting := aw.staff(aw.teacher2, http.MethodGet, "attempts/", nil); len(list(waiting["results"])) != 0 {
-		t.Fatalf("an independent learner's work is waiting for a school: %v", waiting)
+
+	setWork := func(teacher, topic int64) {
+		work := aw.scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions,
+			is_published, title, topic_id) VALUES ('assignment', 'teacher', 20, now(), $1, '', true, 'Set work', $2) RETURNING id`, teacher, topic)
+		aw.exec(`INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
+			VALUES ('submitted', now(), '{}', 0, $1, $2)`, work, aw.learner)
+	}
+	tutor := aw.w.Person("teacher", "", 0)
+	setWork(tutor, aw.topics[0])
+	otherSubject := aw.w.Person("teacher", "", 0)
+	setWork(otherSubject, aw.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Cells', 1, $1, $2) RETURNING id`,
+		aw.level, aw.science))
+
+	for name, teacher := range map[string]int64{"the school's teacher": aw.teacher2, "a teacher of another subject": otherSubject} {
+		if _, waiting := aw.staff(teacher, http.MethodGet, "attempts/", nil); len(list(waiting["results"])) != 0 {
+			t.Errorf("%s sees the independent learner's work: %v", name, waiting)
+		}
+	}
+	_, waiting := aw.staff(tutor, http.MethodGet, "attempts/", nil)
+	rows := list(waiting["results"])
+	if len(rows) != 1 || num(rows[0]["learner"]) != aw.learner {
+		t.Fatalf("their subject teacher's waiting work = %v", waiting)
+	}
+	attempt := num(rows[0]["id"])
+	if code, _ := aw.staff(otherSubject, http.MethodGet, fmt.Sprintf("attempts/%d/", attempt), nil); code != http.StatusNotFound {
+		t.Errorf("a teacher of another subject opening the work = %d", code)
+	}
+	rubric, _ := created["rubric"].(map[string]any)
+	var results []map[string]any
+	for _, c := range list(rubric["criteria"]) {
+		results = append(results, map[string]any{"criterion_id": num(c["id"]), "level": "demonstrating", "marks": 5})
+	}
+	code, assessed := aw.staff(tutor, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", attempt),
+		map[string]any{"outcome": "assessed", "feedback": "A fair plan.", "criteria": results})
+	if code != http.StatusCreated || assessed["status"] != "assessed" {
+		t.Fatalf("their subject teacher assessing = %d %v", code, assessed)
 	}
 }
 

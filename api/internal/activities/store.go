@@ -408,7 +408,7 @@ func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttem
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).WaitingAttempts(ctx, schools)
+	rows, err := dbgen.New(s.pool).WaitingAttempts(ctx, dbgen.WaitingAttemptsParams{Schools: schools, Assessor: user.ID})
 	if err != nil {
 		return nil, fmt.Errorf("waiting attempts: %w", err)
 	}
@@ -426,11 +426,11 @@ func (s *store) attempt(ctx context.Context, user identity.User, id int64) (Staf
 	if err != nil {
 		return StaffAttempt{}, err
 	}
-	return staffAttempt(ctx, dbgen.New(s.pool), id, schools)
+	return staffAttempt(ctx, dbgen.New(s.pool), id, schools, user.ID)
 }
 
-func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int64) (StaffAttempt, error) {
-	r, err := q.AssessableAttempt(ctx, dbgen.AssessableAttemptParams{ID: id, Schools: schools})
+func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int64, assessor int64) (StaffAttempt, error) {
+	r, err := q.AssessableAttempt(ctx, dbgen.AssessableAttemptParams{ID: id, Schools: schools, Assessor: assessor})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return StaffAttempt{}, errNotFound
 	}
@@ -460,7 +460,7 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 	var out StaffAttempt
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		work, err := staffAttempt(ctx, q, id, schools)
+		work, err := staffAttempt(ctx, q, id, schools, user.ID)
 		if err != nil {
 			return err
 		}
@@ -505,7 +505,7 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 				return err
 			}
 		}
-		out, err = staffAttempt(ctx, q, id, schools)
+		out, err = staffAttempt(ctx, q, id, schools, user.ID)
 		return err
 	})
 	return out, err

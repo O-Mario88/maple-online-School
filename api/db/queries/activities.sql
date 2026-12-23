@@ -233,7 +233,7 @@ SELECT criterion_id, level, marks, comment FROM activity_assessment_criteria WHE
 
 -- name: WaitingAttempts :many
 -- Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
--- wait by team).
+-- wait by team): their school's learners', and independent learners' they set work in the subject.
 SELECT at.id, at.activity_id, a.kind, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
        u.full_name::text AS learner_name, at.submitted_at, at.submissions
 FROM activity_attempts at
@@ -242,9 +242,17 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 JOIN accounts_user u ON u.id = at.learner_id
 WHERE at.status = 'submitted' AND a.kind IN ('integration', 'practical')
-  AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
-              WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+  AND (EXISTS (SELECT 1 FROM institutions_institutionmembership lm
+               WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+       -- An independent learner's Maple work goes to the teachers who set them work in its subject and class.
+       OR (a.origin = 'maple'
+           AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = at.learner_id AND lm.status = 'active')
+           AND EXISTS (SELECT 1 FROM assessments_submission sub
+                       JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+                       JOIN curriculum_topic tp ON tp.id = asm.topic_id
+                       WHERE sub.student_id = at.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
+                         AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id)))
 ORDER BY at.submitted_at, at.id
 LIMIT 200;
 
@@ -256,9 +264,17 @@ FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
 WHERE at.id = sqlc.arg(id)
-  AND EXISTS (SELECT 1 FROM institutions_institutionmembership lm
-              WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                AND (a.origin = 'maple' OR a.institution_id = lm.institution_id));
+  AND (EXISTS (SELECT 1 FROM institutions_institutionmembership lm
+               WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+       -- An independent learner's Maple work goes to the teachers who set them work in its subject and class.
+       OR (a.origin = 'maple'
+           AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = at.learner_id AND lm.status = 'active')
+           AND EXISTS (SELECT 1 FROM assessments_submission sub
+                       JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+                       JOIN curriculum_topic tp ON tp.id = asm.topic_id
+                       WHERE sub.student_id = at.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
+                         AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id)));
 
 -- name: LockAttemptByID :one
 SELECT status FROM activity_attempts WHERE id = $1 FOR UPDATE;
