@@ -322,7 +322,6 @@ export function ProfitabilityDesk({ c, live }: { c: CommandData | ProfitabilityD
   return (
     <FinDesk c={c} sub="Profitability" search={PROFITABILITY_SEARCH} promo={PROFITABILITY_PROMO}>
       <FinHead
-        icon="chart"
         title="Unit Economics & Profitability"
         subtitle="Profitability by region, curriculum, subject, subscription plan and delivery channel."
         right={
@@ -451,8 +450,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stack: { gap: 12 },
-  side: { width: 400, gap: 12 },
-  ue: { width: 330 },
+  // Accounting's rail of right-hand cards is 360 wide.
+  side: { width: 360, gap: 12 },
+  ue: { width: 300 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   cell: { fontSize: 10.5, color: BODY },
   td: { fontSize: 11.5, color: NAVY },
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
   dRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5, paddingHorizontal: 4 },
   dName: { flex: 1, minWidth: 0 },
   dNum: { fontSize: 10.5, color: NAVY, textAlign: 'right' },
-  dMoney: { width: 74 },
-  dPct: { width: 56 },
+  dMoney: { width: 64 },
+  dPct: { width: 46 },
   uRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 6, borderRadius: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: LINE },
 });

@@ -296,7 +296,6 @@ export function InstitutionsDesk({ c, live }: { c: InstitutionsData; live?: Inst
   return (
     <CommandDesk me={c.me} search="Search schools, contacts, regions, or reference numbers..." active="Institutions">
       <CmdHead
-        icon="building"
         title="Institutions & School Onboarding Pipeline"
         subtitle="Monitor registered schools, identify bottom-up opportunities, manage enterprise contracts and track tenant growth."
         right={

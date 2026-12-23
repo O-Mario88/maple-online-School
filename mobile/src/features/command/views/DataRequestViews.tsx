@@ -328,8 +328,6 @@ export function DataRequestsDesk({ c, live }: { c: RequestsData; live?: Requests
   return (
     <CommandDesk me={c.me} search="Search users, schools, incidents, data requests, or reference IDs..." active="Security" sub="Data Requests">
       <CmdHead
-        icon="doc"
-        section="Security"
         title="Data Requests"
         subtitle="Manage user data access, export, deletion, and other privacy requests (GDPR, local data protection, and platform policies)."
         right={

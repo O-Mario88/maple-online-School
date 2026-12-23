@@ -493,7 +493,6 @@ export function ContractsDesk({ c, live }: { c: ContractsData; live?: ContractsL
   return (
     <FinDesk c={c} sub="Contracts" search={CONTRACTS_SEARCH} promo={CONTRACTS_PROMO}>
       <FinHead
-        icon="doc"
         title="Contracts & Commercial Agreements"
         subtitle="Track negotiated school pricing, contract terms, commissions, discounts, billing milestones and renewals."
         right={

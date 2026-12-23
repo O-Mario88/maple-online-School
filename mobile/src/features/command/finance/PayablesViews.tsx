@@ -327,6 +327,7 @@ function cols(): readonly Column<PayableLine>[] {
     {
       label: 'Teacher',
       flex: 1,
+      minWidth: 120,
       render: (t) => (
         <View style={styles.inline}>
           <Image decorative source={t.photo} style={styles.avatar} contentFit="cover" accessibilityIgnoresInvertColors />
@@ -338,14 +339,14 @@ function cols(): readonly Column<PayableLine>[] {
       ),
     },
     { label: 'Teacher ID', width: 80, render: (t) => <Text style={styles.cell} numberOfLines={1}>{t.id}</Text> },
-    { label: 'Classes', width: 56, align: 'center', render: (t) => <Text style={[styles.cell, styles.center]}>{t.sessions}</Text> },
-    { label: 'Earned (YTD)', width: 82, align: 'right', render: (t) => money(t.earned) },
-    { label: 'Paid (YTD)', width: 82, align: 'right', render: (t) => money(t.paid) },
-    { label: 'Awaiting Release', width: 82, align: 'right', render: (t) => money(awaiting(t)) },
-    { label: 'Reserve / Hold', width: 76, align: 'right', render: (t) => money(t.reserve) },
-    { label: 'Dispute', width: 70, align: 'right', render: (t) => money(t.dispute, true) },
-    { label: 'Balance (Liability)', width: 86, align: 'right', render: (t) => <Text style={[styles.cellStrong, styles.right]} numberOfLines={1}>{num(owed(t))}</Text> },
-    { label: 'Status', width: 84, align: 'center', render: (t) => <Pill label={eligibility(t)} tone={STATUS_TONE[eligibility(t)]} size={10} /> },
+    { label: 'Classes', width: 52, align: 'center', render: (t) => <Text style={[styles.cell, styles.center]}>{t.sessions}</Text> },
+    { label: 'Earned (YTD)', width: 76, align: 'right', render: (t) => money(t.earned) },
+    { label: 'Paid (YTD)', width: 76, align: 'right', render: (t) => money(t.paid) },
+    { label: 'Awaiting Release', width: 76, align: 'right', render: (t) => money(awaiting(t)) },
+    { label: 'Reserve / Hold', width: 70, align: 'right', render: (t) => money(t.reserve) },
+    { label: 'Dispute', width: 62, align: 'right', render: (t) => money(t.dispute, true) },
+    { label: 'Balance (Liability)', width: 80, align: 'right', render: (t) => <Text style={[styles.cellStrong, styles.right]} numberOfLines={1}>{num(owed(t))}</Text> },
+    { label: 'Status', width: 68, align: 'center', render: (t) => <Pill label={eligibility(t)} tone={STATUS_TONE[eligibility(t)]} size={10} /> },
   ];
 }
 
@@ -390,7 +391,7 @@ function Trend({ d, phone = false }: { d: D; phone?: boolean }) {
 function StatusRing({ u, phone = false }: { u: U; phone?: boolean }) {
   return (
     <FinPanel icon="poll" title="Payable Status (UGX)" style={!phone && styles.flex}>
-      <RingLegend phone={phone} size={150} center={`UGX ${(u.total / 1e6).toFixed(1)}M`} caption="Total Liability" parts={PARTS.map((x) => ({ label: x.label, value: u.sums[x.key], color: x.color, display: `UGX ${(u.sums[x.key] / 1e6).toFixed(1)}M` }))} />
+      <RingLegend phone={phone} size={phone ? 150 : 140} center={`UGX ${(u.total / 1e6).toFixed(1)}M`} caption="Total Liability" parts={PARTS.map((x) => ({ label: x.label, value: u.sums[x.key], color: x.color, display: `UGX ${(u.sums[x.key] / 1e6).toFixed(1)}M` }))} />
     </FinPanel>
   );
 }
@@ -467,7 +468,6 @@ export function PayablesDesk({ c, live }: { c: PayablesData; live?: PayablesLive
   return (
     <FinDesk c={c} sub="Teacher Payables" search={PAYABLES_SEARCH} promo={PAYABLES_PROMO}>
       <FinHead
-        icon="people"
         title="Teacher Payables & Liability Register"
         subtitle="Detailed record of teacher earnings, pending payouts, reserves, eligibility, disputes and total liabilities."
         right={
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   side: { width: 360, gap: 12 },
-  trend: { flex: 1.25 },
+  trend: { flex: 1 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   search: { width: 240 },
   cell: { fontSize: 10.5, color: BODY },

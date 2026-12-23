@@ -59,7 +59,6 @@ export function LiveInstitutions(_: { title?: string }) {
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Institutions">
       <CmdHead
-        icon="building"
         title="Institutions & School Onboarding Pipeline"
         subtitle="Monitor registered schools, identify bottom-up opportunities, manage enterprise contracts and track tenant growth."
       />

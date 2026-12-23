@@ -413,8 +413,6 @@ export function TaxDesk({ c, live }: { c: TaxData; live?: TaxLive }) {
   return (
     <CommandDesk me={c.me} search="Search invoices, transactions, tax filings, institutions, or reference numbers..." active="Finance" sub="Tax & Compliance">
       <CmdHead
-        icon="balance"
-        section="Finance"
         title="Tax & Compliance"
         subtitle="Manage VAT, withholding tax, eFRIS compliance, regulatory reports, and financial controls for institutions and independent students."
         right={

@@ -359,7 +359,6 @@ export function RevenueDesk({ c, live }: { c: RevenueData; live?: RevenueLive })
   return (
     <CommandDesk me={c.me} search="Search transactions, schools, teachers, or reference numbers..." active="Finance" sub="Revenue & Escrow">
       <CmdHead
-        icon="database"
         title="Platform Revenue, Escrow & Commission Ledger"
         subtitle="Reconcile payment settlement batches, track escrowed teacher liabilities, and monitor Maple net revenue."
         right={

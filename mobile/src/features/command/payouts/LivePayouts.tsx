@@ -61,7 +61,7 @@ export function LivePayouts(_: { title?: string }) {
   );
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Finance" sub="Payouts">
-      <CmdHead icon="wallet" title={TITLE} subtitle="Approve high-value payouts, track disbursals, manage refunds and disputes, and ensure secure teacher payments." />
+      <CmdHead title={TITLE} subtitle="Approve high-value payouts, track disbursals, manage refunds and disputes, and ensure secure teacher payments." />
       {body}
     </CommandDesk>
   ) : (

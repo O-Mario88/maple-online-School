@@ -23,9 +23,6 @@ import { Maple } from '@/constants/maple';
 
 export * from './FinParts';
 
-/** The finance references are drawn 1672 wide; pages lay out at that width and scale to the window. */
-export const FIN_WIDTH = 1672;
-
 /**
  * Retired independent Finance sidebar definition: aliases the single authoritative Maple Command
  * navigation registry so Command and Finance always present the exact same sidebar.
@@ -153,7 +150,7 @@ export function FinDesk({ c, sub, search, children }: { c: FinFrame; sub: string
     />
   );
   return (
-    <CommandDesk me={me} search={search} active="Finance" sub={sub} top={top} width={FIN_WIDTH}>
+    <CommandDesk me={me} search={search} active="Finance" sub={sub} top={top}>
       {children}
     </CommandDesk>
   );

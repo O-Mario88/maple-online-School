@@ -132,7 +132,7 @@ export function AlignmentScreen() {
   if (wide) {
     return (
       <CommandDesk me={person} search={ALIGNMENT_SEARCH} active="Learning & Academic">
-        <CmdHead icon="library" section="Learning & Academic" title="Curriculum review" subtitle={ALIGNMENT_SUBTITLE} />
+        <CmdHead title="Curriculum review" subtitle={ALIGNMENT_SUBTITLE} />
         {content}
       </CommandDesk>
     );

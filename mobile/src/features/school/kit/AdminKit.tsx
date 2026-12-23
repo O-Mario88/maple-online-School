@@ -205,8 +205,25 @@ export interface Column<T> {
   /** Share of the width; use `width` for a fixed column instead. */
   flex?: number;
   width?: number;
+  /** The least a share-of-the-width column needs; in a narrower card the table scrolls sideways instead of squeezing it. */
+  minWidth?: number;
   align?: 'left' | 'center' | 'right';
   render: (row: T, index: number) => ReactNode;
+}
+
+const TICK_OR_MENU_WIDTH = 30;
+const ROW_PADDING = 12;
+const ROW_PADDING_COMPACT = 10;
+
+/**
+ * The least width a table needs to draw every column: its fixed columns, each minimum a column names, the tick box,
+ * the menu and the row's side padding. Nothing when no column names a minimum: such a table is drawn at its card's
+ * width, as it always was.
+ */
+export function tableMinWidth<T>(columns: readonly Column<T>[], { check, menu, compact }: { check: boolean; menu: boolean; compact: boolean }): number {
+  if (!columns.some((c) => c.minWidth)) return 0;
+  const cells = columns.reduce((sum, c) => sum + (c.width ?? c.minWidth ?? 0), 0);
+  return cells + (check ? TICK_OR_MENU_WIDTH : 0) + (menu ? TICK_OR_MENU_WIDTH : 0) + 2 * (compact ? ROW_PADDING_COMPACT : ROW_PADDING);
 }
 
 /** A plain text cell (navy when strong). */
@@ -258,8 +275,9 @@ export function DataTable<T>({
   activeKey?: string;
 }) {
   const cellStyle = (c: Column<T>) => [c.width ? { width: c.width } : { flex: c.flex ?? 1 }, styles.cell, c.align === 'right' && styles.right, c.align === 'center' && styles.center];
-  return (
-    <View style={styles.table}>
+  const minWidth = tableMinWidth(columns, { check, menu, compact });
+  const body = (
+    <>
       <View style={[styles.tr, styles.th, dense && styles.trDense, compact && styles.thCompact]}>
         {check ? <View style={styles.checkCol} /> : null}
         {columns.map((c) => (
@@ -303,6 +321,16 @@ export function DataTable<T>({
           </Row>
         );
       })}
+    </>
+  );
+  if (!minWidth) return <View style={styles.table}>{body}</View>;
+  return (
+    <View style={styles.table}>
+      <ScrollView horizontal contentContainerStyle={styles.tableGrow}>
+        <View testID="table-body" style={[styles.tableGrow, { minWidth }]}>
+          {body}
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -535,9 +563,11 @@ const styles = StyleSheet.create({
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, rowGap: 12 },
   half: { width: '50%', paddingHorizontal: 6 },
   table: { borderRadius: 12, borderWidth: 1, borderColor: LINE, overflow: 'hidden', backgroundColor: WHITE },
-  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: LINE },
+  // Fills the card when there is room and keeps its least width, scrolling sideways, when there is not.
+  tableGrow: { flexGrow: 1 },
+  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: ROW_PADDING, borderBottomWidth: 1, borderColor: LINE },
   trDense: { minHeight: 42 },
-  trCompact: { minHeight: 34, paddingHorizontal: 10 },
+  trCompact: { minHeight: 34, paddingHorizontal: ROW_PADDING_COMPACT },
   thCompact: { minHeight: 34 },
   thTextCompact: { fontSize: 12 },
   trOn: { backgroundColor: Maple.blueSoft },
@@ -551,10 +581,10 @@ const styles = StyleSheet.create({
   tdSmall: { fontSize: 11.5 },
   tdStrong: { color: NAVY, fontWeight: '600' },
   statusPill: { paddingHorizontal: 9, paddingVertical: 4 },
-  checkCol: { width: 30, justifyContent: 'center' },
+  checkCol: { width: TICK_OR_MENU_WIDTH, justifyContent: 'center' },
   box: { width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: Maple.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
   boxOn: { backgroundColor: BLUE, borderColor: BLUE },
-  menuCol: { width: 30, alignItems: 'center' },
+  menuCol: { width: TICK_OR_MENU_WIDTH, alignItems: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   searchInput: { flex: 1, minWidth: 0, height: 44, paddingVertical: 0, fontSize: 14.5, color: NAVY },
   mini: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 42, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, backgroundColor: WHITE },

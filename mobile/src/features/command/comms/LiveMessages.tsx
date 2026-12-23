@@ -67,8 +67,6 @@ export function LiveMessages(_: { title?: string; subtitle?: string }) {
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Communications" sub="Messages">
       <CmdHead
-        icon="chat"
-        section="Communications"
         title="Communications"
         subtitle="Manage conversations, announcements, and notifications across teachers, students, parents, and schools."
       />

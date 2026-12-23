@@ -283,6 +283,7 @@ function cols(today: string): readonly Column<Integration>[] {
     {
       label: 'Integration',
       flex: 1,
+      minWidth: 140,
       render: (i) => (
         <View style={styles.inline}>
           <Badge i={i} />
@@ -412,7 +413,6 @@ export function IntegrationsDesk({ c, live }: { c: IntegrationsData; live?: Inte
   return (
     <FinDesk c={c} sub="Integrations" search={INTEGRATIONS_SEARCH} promo={INTEGRATIONS_PROMO}>
       <FinHead
-        icon="link"
         title="Financial Integrations"
         subtitle="Connect and monitor banks, payment gateways, accounting exports, webhooks and transaction imports."
         right={
@@ -474,8 +474,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stack: { gap: 12 },
-  left: { width: 600 },
-  imports: { width: 560 },
+  left: { width: 540 },
+  imports: { width: 440 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cell: { fontSize: 10.5, color: BODY },
   cellStrong: { flexShrink: 1, fontSize: 11.5, fontWeight: '700', color: NAVY },

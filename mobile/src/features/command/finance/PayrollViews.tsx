@@ -285,6 +285,7 @@ function cols(u: U): readonly Column<PayStaff>[] {
     {
       label: 'Employee',
       flex: 1,
+      minWidth: 120,
       render: (s) => (
         <View style={styles.inline}>
           <Image decorative source={s.photo} style={styles.avatar} contentFit="cover" accessibilityIgnoresInvertColors />
@@ -293,8 +294,8 @@ function cols(u: U): readonly Column<PayStaff>[] {
       ),
     },
     { label: 'Staff ID', width: 66, render: (s) => <Text style={styles.cell}>{s.id}</Text> },
-    { label: 'Department', width: 140, align: 'center', render: (s) => <Pill label={s.department} tone={tone(s)} size={9.5} /> },
-    { label: 'Type', width: 70, align: 'center', render: (s) => <Text style={[styles.cell, styles.center]}>{s.employment}</Text> },
+    { label: 'Department', width: 126, align: 'center', render: (s) => <Pill label={s.department} tone={tone(s)} size={9.5} /> },
+    { label: 'Type', width: 62, align: 'center', render: (s) => <Text style={[styles.cell, styles.center]}>{s.employment}</Text> },
     { label: 'Gross (UGX)', width: 84, align: 'right', render: (s) => money(s.gross) },
     { label: 'Deductions', width: 80, align: 'right', render: (s) => money(payslip(s).deductions) },
     { label: 'Net Pay (UGX)', width: 86, align: 'right', render: (s) => money(payslip(s).net, true) },
@@ -449,7 +450,6 @@ export function PayrollDesk({ c, live }: { c: PayrollData; live?: PayrollLive })
   return (
     <FinDesk c={c} sub="Payroll" search={PAYROLL_SEARCH} promo={PAYROLL_PROMO}>
       <FinHead
-        icon="people"
         title="Corporate Payroll"
         subtitle="Staff salaries, benefits, deductions, payroll approvals, statutory obligations and payroll journals."
         right={
@@ -540,7 +540,8 @@ export function PayrollPhone({ c, live }: { c: PayrollData; live?: PayrollLive }
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  side: { width: 400, gap: 12 },
+  // Accounting's rail of right-hand cards is 360 wide.
+  side: { width: 360, gap: 12 },
   trend: { flex: 1.1 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   search: { width: 210 },
