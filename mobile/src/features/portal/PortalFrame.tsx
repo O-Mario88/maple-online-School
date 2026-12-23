@@ -300,11 +300,14 @@ export function SchoolTopBar({
   me,
   help = false,
   nav,
+  place,
 }: {
   search: string;
   me: { name: string; role: string; avatar?: Picture; initial: string; notifications: number };
   help?: boolean;
   nav?: readonly NavItem[];
+  /** The school and campus the page is about, shown beside the bell on pages whose design names it. */
+  place?: string;
 }) {
   return (
     <View style={[styles.top, styles.topLayer]}>
@@ -313,6 +316,14 @@ export function SchoolTopBar({
       </View>
       <SearchField placeholder={search} style={styles.schoolSearch} items={nav} />
       <View style={styles.flex} />
+      {place ? (
+        <View style={styles.place}>
+          <Icon name="pin" size={18} color={NAVY} />
+          <Text style={styles.placeText} numberOfLines={1}>
+            {place}
+          </Text>
+        </View>
+      ) : null}
       {help && isServed('/help') ? (
         <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
           <Icon name="help" size={28} color={NAVY} />
@@ -333,6 +344,7 @@ export function SchoolDesk({
   nav,
   active,
   sub,
+  place,
   children,
 }: {
   search: string;
@@ -341,11 +353,12 @@ export function SchoolDesk({
   nav: readonly NavItem[];
   active: string;
   sub?: string;
+  place?: string;
   children: ReactNode;
 }) {
   return (
     <DeskHost>
-      <SchoolTopBar search={search} me={me} help={help} nav={nav} />
+      <SchoolTopBar search={search} me={me} help={help} nav={nav} place={place} />
       <View style={styles.body}>
         <UnifiedSchoolSidebar fallbackActive={active} fallbackSub={sub} />
         <View style={styles.main}>{children}</View>
@@ -528,6 +541,8 @@ const styles = StyleSheet.create({
   topSearch: { width: 340, minWidth: 200, flexShrink: 20 },
   schoolSearch: { width: 600, marginLeft: 24 },
   topDivider: { width: 1, height: 40, backgroundColor: LINE },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, maxWidth: 360, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  placeText: { fontSize: 14, fontWeight: '600', color: NAVY, flexShrink: 1 },
   body: { flexDirection: 'row', flex: 1 },
   side: { width: 214, paddingTop: 24, paddingHorizontal: 14, gap: 4, borderRightWidth: 1, borderColor: LINE, backgroundColor: Overlay.whiteA55 },
   sideHeading: { marginBottom: 6, marginLeft: 14, fontSize: 17, fontWeight: '800', color: NAVY },
