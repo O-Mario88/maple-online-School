@@ -3,17 +3,15 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import {
-  TeacherGrowSideNav,
-  type TeacherMe,
-  TeacherTopBar,
-} from '@/features/teacher/frame/TeacherFrame';
+import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, Panel, StepBadge } from '@/features/teacher/frame/TeacherParts';
 import { toast } from '@/lib/toast';
 import type { VerificationDocKind, VerificationKyc } from './verification-data';
 import { VERIFICATION_REF_WIDTH, s as deskS } from './VerificationViews.styles';
 import { phoneS } from './VerificationViews.phoneStyles';
 import { Maple } from '@/constants/maple';
+import { PAGE_TITLE } from '@/lib/fonts/type';
+import { useTitleType } from '@/lib/page-scale';
 
 export { VERIFICATION_REF_WIDTH };
 
@@ -36,7 +34,6 @@ export interface VerificationLive {
  */
 export function VerificationDesk({
   v,
-  me,
   phone = false,
   live,
 }: {
@@ -45,8 +42,10 @@ export function VerificationDesk({
   phone?: boolean;
   live?: VerificationLive;
 }) {
-  // Phones: the same page without the desktop top bar and side menu, stacked in one column.
+  // Phones: the same page stacked in one column.
   const s = phone ? phoneS : deskS;
+  // On a desk the title is written so it is the Accounting page's 32 on screen; a phone has its own 27.
+  const type = useTitleType();
   const [idDocType, setIdDocType] = useState<'nationalId' | 'passport'>('nationalId');
   const [confirmed, setConfirmed] = useState(true);
   const [uploadedId, setUploadedId] = useState(true);
@@ -58,26 +57,14 @@ export function VerificationDesk({
 
   return (
     <View style={s.page}>
-      {phone ? null : (
-        <TeacherTopBar
-          active={null}
-          tabsVariant="live"
-          me={me}
-          placeholder="Search students, classes, or resources..."
-        />
-      )}
-
       <View style={s.body}>
-        {/* Left Sidebar */}
-        {phone ? null : (
-          <TeacherGrowSideNav active="Verification" />
-        )}
-
         {/* Center Main Column */}
         <View style={s.centerCol}>
           <View style={{ gap: 2 }}>
-            <Text style={s.pageTitle}>Teacher Verification</Text>
-            <Text style={s.pageSub}>
+            <Text style={phone ? s.pageTitle : [s.pageTitle, type.title]} {...PAGE_TITLE}>
+              Teacher Verification
+            </Text>
+            <Text style={phone ? s.pageSub : [s.pageSub, type.line]}>
               Verify your identity and credentials to become a Verified Educator, unlock more opportunities, and receive instant payouts.
             </Text>
           </View>
@@ -465,7 +452,7 @@ export function VerificationDesk({
 
 export function VerificationPhone({ v, me, live }: { v: VerificationKyc; me: TeacherMe; live?: VerificationLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
+    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <VerificationDesk v={v} me={me} phone live={live} />
     </ScrollView>
   );

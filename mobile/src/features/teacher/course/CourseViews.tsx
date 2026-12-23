@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { type SideItem, type TeacherMe, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
+import { type SideItem, type TeacherMe, TeacherSideNav, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import { PopMenu } from '@/features/teacher/frame/TeacherInputs';
-import { BLUE, BODY, CANVAS, INK, IconTile, LINE, MUTED, Panel, RED } from '@/features/teacher/frame/TeacherParts';
+import { PHONE_INSET } from '@/features/portal/tokens';
+import { BLUE, BODY, INK, IconTile, LINE, MUTED, Panel, RED } from '@/features/teacher/frame/TeacherParts';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { CourseBuilder } from '@/mock/teacher-course';
@@ -17,7 +18,7 @@ import { type Builder, type LessonTab, useCourseBuilder } from './useCourseBuild
 import { Timestamps, usePlayer, VideoPlayer } from './VideoPanel';
 import { Maple } from '@/constants/maple';
 
-/** The course builder reference's desktop (top bar to the end of the editor), laid out in its pixels and scaled. */
+/** The width the course builder's desktop page is laid out at, under the shell's header; `TeacherPage` scales it to its room. */
 export const COURSE_REF_WIDTH = 1180;
 
 const TABS: readonly { key: LessonTab; label: string; icon: IconName }[] = [
@@ -126,7 +127,7 @@ function LessonEditor({ c, b }: { c: CourseBuilder; b: Builder }) {
   );
 }
 
-export function CourseDesk({ c, me, live }: { c: CourseBuilder; me: TeacherMe; live?: Builder }) {
+export function CourseDesk({ c, live }: { c: CourseBuilder; me: TeacherMe; live?: Builder }) {
   const sample = useCourseBuilder(c);
   const b = live ?? sample;
   const items: SideItem[] = c.nav.map((n) => ({ label: n.label, icon: n.icon, go: '/teach/course-editor' }));
@@ -138,11 +139,10 @@ export function CourseDesk({ c, me, live }: { c: CourseBuilder; me: TeacherMe; l
   };
   return (
     <View style={styles.canvas}>
-      <TeacherTopBar active="Studio" me={me} placeholder="Search subjects, lessons, or students..." />
+      <CourseHeader c={c} b={b} />
       <View style={styles.body}>
         <TeacherSideNav dense title="Subject Builder" items={items} active={active} onItem={onItem} />
         <View style={styles.main}>
-          <CourseHeader c={c} b={b} />
           <View style={styles.panels}>
             <Panel style={styles.structure}>
               <StructurePanel b={b} />
@@ -272,9 +272,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   white: { color: Maple.surface },
   disabled: { opacity: 0.4 },
-  canvas: { width: COURSE_REF_WIDTH, padding: 14, gap: 8, backgroundColor: CANVAS },
-  body: { flexDirection: 'row', gap: 8 },
-  main: { flex: 1, gap: 16, paddingLeft: 6, paddingTop: 10, paddingBottom: 6 },
+  canvas: { width: COURSE_REF_WIDTH, gap: 16 },
+  body: { flexDirection: 'row', gap: 12 },
+  main: { flex: 1, gap: 16 },
   panels: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   structure: { width: 254, paddingHorizontal: 10, paddingVertical: 12, alignSelf: 'stretch' },
   editor: { flex: 1, padding: 11, paddingRight: 6 },
@@ -295,8 +295,8 @@ const styles = StyleSheet.create({
   rowB: { flexDirection: 'row', gap: 20, marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderColor: Maple.blueSelected, zIndex: 2 },
   blocksCol: { width: 457 },
   settingsTab: { maxWidth: 360 },
-  phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
+  phoneRoot: { flex: 1, backgroundColor: Maple.canvas },
+  phone: { gap: 12, paddingHorizontal: PHONE_INSET, paddingTop: 14, paddingBottom: 110 },
   pTabs: { flexDirection: 'row', borderBottomWidth: 1, borderColor: LINE },
   pTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderBottomWidth: 2.5, borderColor: 'transparent' },
   pTabOn: { borderColor: BLUE },

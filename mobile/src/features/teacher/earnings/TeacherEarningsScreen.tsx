@@ -27,6 +27,7 @@ import {
   Tap,
   Type,
   useContentWidth,
+  useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
@@ -315,6 +316,7 @@ function EarningsBoard({
   onDeleteMethod,
   onSaveSettings,
 }: BoardProps) {
+  const page = useStandardPage();
   const contentWidth = useContentWidth();
   const showLeftRail = contentWidth >= 1220;
   const showRightRail = contentWidth >= 940;
@@ -835,7 +837,7 @@ function EarningsBoard({
   };
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       <View style={[styles.shellRow, showRightRail && styles.shellRowWide]}>
         {/* 1. COHESIVE LEFT SIDEBAR RAIL */}
         {showLeftRail ? (
@@ -1042,8 +1044,8 @@ function EarningsBoard({
 
             <View style={styles.heroLeft}>
               <View style={styles.heroTitleLine}>
-                <Text style={[TypeScale.pageTitle, styles.heroTitleWhite]}>Earnings & </Text>
-                <Text style={[TypeScale.pageTitle, styles.heroTitleGold]}>Payouts</Text>
+                <Text style={[page.title, styles.heroTitleWhite]}>Earnings & </Text>
+                <Text style={[page.title, styles.heroTitleGold]}>Payouts</Text>
               </View>
               <Text style={[TypeScale.bodySecondary, styles.heroSub]}>
                 Track your earnings, manage payouts, grow your income and earn recognition for your teaching excellence.
@@ -1907,7 +1909,7 @@ function EarningsBoard({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,

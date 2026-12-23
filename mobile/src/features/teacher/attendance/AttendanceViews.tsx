@@ -5,10 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
-import {
-  type TeacherMe,
-  TeacherTopBar,
-} from '@/features/teacher/frame/TeacherFrame';
+import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
 import { toast } from '@/lib/toast';
 import type { AttendanceStatusKey, EngagementLevelKey } from '@/mock/teacher-attendance';
@@ -19,6 +16,8 @@ import { ATTENDANCE_REF_WIDTH, s, s as deskS } from './AttendanceViews.styles';
 import { phoneS } from './AttendanceViews.phoneStyles';
 import { PhoneScroll } from '@/features/teacher/frame/PhoneScroll';
 import { Maple } from '@/constants/maple';
+import { PAGE_TITLE } from '@/lib/fonts/type';
+import { useTitleType } from '@/lib/page-scale';
 
 export { ATTENDANCE_REF_WIDTH };
 
@@ -61,9 +60,11 @@ const STATUS_STYLE: Readonly<
  * Reviews auto-calculated attendance statuses, allows audited manual overrides with reason codes,
  * and previews auto-generated recording chapters.
  */
-export function AttendanceDesk({ r, me, phone = false, live }: { r: RegisterView; me: TeacherMe; phone?: boolean; live?: RegisterLive }) {
-  // Phones: the same page without the desktop top bar and side menu, stacked in one column.
+export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me: TeacherMe; phone?: boolean; live?: RegisterLive }) {
+  // Phones: the same page without the class menu, stacked in one column.
   const s = phone ? phoneS : deskS;
+  // On a desk the title is written so it is the Accounting page's 32 on screen; a phone has its own 27.
+  const type = useTitleType();
   const [rows, setRows] = useState<RegisterRowView[]>(r.students);
   // Live: the rows changed since the register was saved, and the status the Filter shows.
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
@@ -203,13 +204,60 @@ export function AttendanceDesk({ r, me, phone = false, live }: { r: RegisterView
 
   return (
     <View style={s.page}>
+      {/* Page Header: the title starts at the page's left edge, above the class menu */}
+      <View style={s.headerRow}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={phone ? s.pageTitle : [s.pageTitle, type.title]} {...PAGE_TITLE}>
+            Attendance & Engagement Register
+          </Text>
+          <View style={s.metaRow}>
+            <Text style={s.metaText}>
+              {r.dateLabel}   •   {r.timeLabel}   •   {r.course}
+            </Text>
+            <View style={s.completedPill}>
+              <Text style={s.completedPillText}>{live && !r.completed ? 'Session In Progress' : 'Session Completed'}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={s.headerBtns}>
+          <Pressable
+            style={s.outlineBtn}
+            onPress={() => void download()}>
+            <Icon name="download" size={13} color={INK} />
+            <Text style={s.outlineBtnText}>Download Report</Text>
+          </Pressable>
+          <Pressable
+            style={s.saveBtn}
+            disabled={busy}
+            accessibilityState={{ busy }}
+            onPress={saveChanges}>
+            <Text style={s.saveBtnText}>Save Changes</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* 7 KPI Summary Cards: across the page on a desk, so each has room for its label */}
       {phone ? null : (
-        <TeacherTopBar
-          active="Calendar"
-          tabsVariant="live"
-          me={me}
-          placeholder="Search students, classes, or resources..."
-        />
+        <View style={s.kpiRow}>
+          {r.kpis.map((k) => (
+            <View key={k.id} style={s.kpiCard}>
+              {k.icon ? (
+                k.id === 'engaged' ? (
+                  <Icon name={k.icon} size={22} color={k.color} />
+                ) : (
+                  <View style={[s.kpiIconCircle, { backgroundColor: k.color }]}>
+                    <Icon name={k.icon} size={13} color={Maple.surface} />
+                  </View>
+                )
+              ) : null}
+              <View style={{ gap: 1 }}>
+                <Text style={s.kpiVal}>{k.value}</Text>
+                <Text style={s.kpiLabel}>{k.label}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
       )}
 
       <View style={s.body}>
@@ -250,61 +298,10 @@ export function AttendanceDesk({ r, me, phone = false, live }: { r: RegisterView
 
         {/* Center Main Column */}
         <View style={s.centerCol}>
-          {/* Page Header */}
-          <View style={s.headerRow}>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={s.pageTitle}>Attendance & Engagement Register</Text>
-              <View style={s.metaRow}>
-                <Text style={s.metaText}>
-                  {r.dateLabel}   •   {r.timeLabel}   •   {r.course}
-                </Text>
-                <View style={s.completedPill}>
-                  <Text style={s.completedPillText}>{live && !r.completed ? 'Session In Progress' : 'Session Completed'}</Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={s.headerBtns}>
-              <Pressable
-                style={s.outlineBtn}
-                onPress={() => void download()}>
-                <Icon name="download" size={13} color={INK} />
-                <Text style={s.outlineBtnText}>Download Report</Text>
-              </Pressable>
-              <Pressable
-                style={s.saveBtn}
-                disabled={busy}
-                accessibilityState={{ busy }}
-                onPress={saveChanges}>
-                <Text style={s.saveBtnText}>Save Changes</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* 7 KPI Summary Cards */}
+          {/* 7 KPI Summary Cards, as tiles on a phone */}
           {phone ? (
             <PremiumTiles title="Today's Register" subtitle="Attendance and engagement for this class." minHeight={132} items={r.kpis.map((k) => ({ label: k.label, value: k.value, icon: k.icon ?? 'people', tone: 'blue' as const, color: k.color }))} />
-          ) : (
-          <View style={s.kpiRow}>
-            {r.kpis.map((k) => (
-              <View key={k.id} style={s.kpiCard}>
-                {k.icon ? (
-                  k.id === 'engaged' ? (
-                    <Icon name={k.icon} size={22} color={k.color} />
-                  ) : (
-                    <View style={[s.kpiIconCircle, { backgroundColor: k.color }]}>
-                      <Icon name={k.icon} size={13} color={Maple.surface} />
-                    </View>
-                  )
-                ) : null}
-                <View style={{ gap: 1 }}>
-                  <Text style={s.kpiVal}>{k.value}</Text>
-                  <Text style={s.kpiLabel}>{k.label}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-          )}
+          ) : null}
 
           {/* Main Register Table Card */}
           <Panel style={s.tableCard}>
@@ -630,7 +627,7 @@ export function AttendanceDesk({ r, me, phone = false, live }: { r: RegisterView
 
 export function AttendancePhone({ r, me, live }: { r: RegisterView; me: TeacherMe; live?: RegisterLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
+    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <AttendanceDesk r={r} me={me} phone live={live} />
     </ScrollView>
   );

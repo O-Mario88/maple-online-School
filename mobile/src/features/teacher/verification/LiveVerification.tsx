@@ -8,14 +8,11 @@
 import { type Href, router } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useWindowDimensions } from '@/lib/window-size';
 
-import { PageScroll } from '@/components/shell/PageScroll';
 import { Body, Button, Loading, useShell } from '@/components/ui';
-import { RefScale } from '@/features/public/home/RefScale';
 import { useTeacherApplication, useUploadDocument } from '@/features/public/for-teachers/apply/application-api';
 import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { TeacherPage } from '@/features/teacher/frame/TeacherPage';
 import { useTeacherStorefrontApi } from '@/features/teacher/storefront/storefront-api';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
@@ -33,7 +30,6 @@ export function LiveVerification() {
   const upload = useUploadDocument();
   const me = useMe();
   const { wide } = useShell();
-  const { width } = useWindowDimensions();
   const person = useTeacherMe();
 
   const sf = storefront.data;
@@ -92,15 +88,12 @@ export function LiveVerification() {
   }
   if (!wide) return <VerificationPhone v={view.kyc} me={person} live={live} />;
   return (
-    <PageScroll style={styles.bg}>
-      <RefScale width={width} refWidth={VERIFICATION_REF_WIDTH}>
-        <VerificationDesk v={view.kyc} me={person} live={live} />
-      </RefScale>
-    </PageScroll>
+    <TeacherPage refWidth={VERIFICATION_REF_WIDTH}>
+      <VerificationDesk v={view.kyc} me={person} live={live} />
+    </TeacherPage>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
   message: { padding: 24, gap: 12 },
 });

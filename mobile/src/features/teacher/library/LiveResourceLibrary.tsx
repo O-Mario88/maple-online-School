@@ -7,16 +7,13 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { useWindowDimensions } from '@/lib/window-size';
 
-import { PageScroll } from '@/components/shell/PageScroll';
 import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Space } from '@/constants/maple';
-import { RefScale } from '@/features/public/home/RefScale';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
 import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { TeacherPage } from '@/features/teacher/frame/TeacherPage';
 import { API_URL } from '@/lib/api/client';
 import { pickUpload } from '@/lib/pick-file';
 import { toast } from '@/lib/toast';
@@ -42,7 +39,6 @@ export function LiveResourceLibrary() {
   const query = useTeacherLibrary(place);
   const actions = useLibraryActions();
   const { wide } = useShell();
-  const { width } = useWindowDimensions();
   const person = useTeacherMe();
 
   const page = query.data;
@@ -160,11 +156,9 @@ export function LiveResourceLibrary() {
   }
   return (
     <>
-      <PageScroll style={styles.bg}>
-        <RefScale width={width} refWidth={TEACHER_LIBRARY_REF_WIDTH}>
-          <TeacherLibraryDesk lib={lib} me={person} live={live} />
-        </RefScale>
-      </PageScroll>
+      <TeacherPage refWidth={TEACHER_LIBRARY_REF_WIDTH}>
+        <TeacherLibraryDesk lib={lib} me={person} live={live} />
+      </TeacherPage>
       {sheets}
     </>
   );
@@ -380,7 +374,6 @@ function MoreSheet({
 }
 
 const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
   message: { padding: 24, gap: 12 },
   sheet: { gap: Space.sm },
 });

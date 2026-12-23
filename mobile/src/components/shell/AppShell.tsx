@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [pricingPage, ended, markPricingSeen]);
   // The frame a designed page draws itself (lib/portal-frame): the learner's reference pages, the parent
   // home, Academics, Messages and Settings, every school-admin and Command page (and the school dashboard),
-  // and the teacher pages that draw the teacher top bar in any mode.
+  // and the teacher's live host console.
   const own = pageFrame(portal, path);
   const parentFrame = own === 'parent';
   const schoolFrame = own === 'school';
@@ -103,9 +103,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
   const designed = (design || isLiveDesign(path, portal)) && !locked;
-  // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
-  // (PortalScreen), so the frame never swaps as you move around the portal. Real builds frame the school
-  // portal only for now (lib/portal-frame buildLayoutFrame).
+  // Every other page in the school and parent portals gets its portal's frame from the layout
+  // (PortalScreen), so the frame never swaps as you move around the portal.
   const layout = !locked ? buildLayoutFrame(portal, path, design) : null;
   const { lockFor } = access;
   const phase = access.access?.phase ?? null;
@@ -136,8 +135,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => ({ inShell: true, wide, contentWidth: centred ? pageWidth(beside) : undefined }),
     [wide, centred, beside],
   );
-  // The teacher references don't show the shared tab bar: they have their own white one.
-  const teacherRef = (teacherFrame && designed) || layout === 'teacher';
+  // The live host console doesn't show the shared tab bar: it has its own white one. Every other teacher page has the shared one.
+  const teacherRef = teacherFrame && designed;
   // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance;
   // a school page in the school layout frame gets the school's.
   const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path, parentKind)) : null;

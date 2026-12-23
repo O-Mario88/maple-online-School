@@ -21,6 +21,7 @@ import {
   Tap,
   Type,
   useShell,
+  useStandardPage,
 } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
@@ -316,6 +317,7 @@ function AssignmentsHubBoard({
   onCreateAssignment,
   renderMarking,
 }: HubProps) {
+  const page = useStandardPage();
   const { wide } = useShell();
 
   const [activeTab, setActiveTab] = useState<AssignmentsHubTab>(initialTab);
@@ -440,11 +442,11 @@ function AssignmentsHubBoard({
   ];
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       {/* Unified Header Strip */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Text style={[TypeScale.pageTitle, styles.pageTitleBold]} {...PAGE_TITLE}>
+          <Text style={[page.title, styles.pageTitleBold]} {...PAGE_TITLE}>
             Assignments
           </Text>
           <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
@@ -723,7 +725,7 @@ function AssignmentsHubBoard({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
@@ -846,7 +848,7 @@ const styles = StyleSheet.create({
   cardActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
 
   /* /teach/earnings typography standard */
-  pageTitleBold: { color: Maple.navy, fontWeight: '800', letterSpacing: -0.4 },
+  pageTitleBold: { color: Maple.navy, fontWeight: '800' },
   pageSub: { color: Maple.secondary },
   tabLabelOn: { color: Maple.blue, fontWeight: '600' },
   tabLabelOff: { color: Maple.secondary, fontWeight: '500' },

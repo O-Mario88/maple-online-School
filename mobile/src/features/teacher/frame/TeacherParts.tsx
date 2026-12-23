@@ -5,13 +5,16 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 import { Maple } from '@/constants/maple';
 
-/** The teacher references' palette (light-only, like the other reference pages). */
+/**
+ * The teacher pages' palette (light-only). The ground and the card line are the Accounting page's, the standard for
+ * every page: #F6F8FC under white cards with a 1px #E2E8F0 line.
+ */
 export const INK = Maple.navy;
 export const BODY = Maple.body;
 export const MUTED = Maple.secondary;
 export const BLUE = Maple.blue;
-export const LINE = Maple.blueSelected;
-export const CANVAS = Maple.blueSelected;
+export const LINE = Maple.border;
+export const CANVAS = Maple.canvas;
 export const GREEN = Maple.successText;
 export const RED = Maple.error;
 
@@ -26,7 +29,7 @@ const TONES: Readonly<Record<Tone, { bg: string; fg: string }>> = {
   grey: { bg: Maple.blueSelected, fg: BODY },
 };
 
-/** A white card with the references' thin border. */
+/** A white card with the standard's thin line and 16 corners. */
 export function Panel({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
   return <View style={[styles.panel, style]}>{children}</View>;
 }
@@ -105,7 +108,7 @@ export function TButton({ label, icon, onPress, variant = 'solid', style, iconRi
 }
 
 const styles = StyleSheet.create({
-  panel: { padding: 16, borderRadius: 12, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
+  panel: { padding: 16, borderRadius: 16, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headTitle: { fontWeight: '700', color: INK },
   link: { fontSize: 13, fontWeight: '600', color: BLUE },

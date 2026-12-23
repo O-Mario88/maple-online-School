@@ -3,16 +3,18 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { type SideItem, type TeacherMe, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
-import { BLUE, BODY, CANVAS, GREEN, INK, LINE, MUTED, Panel, TButton } from '@/features/teacher/frame/TeacherParts';
+import { type SideItem, type TeacherMe, TeacherSideNav, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
+import { PAGE_TITLE_TYPE_PHONE, PHONE_INSET } from '@/features/portal/tokens';
+import { BLUE, BODY, GREEN, INK, LINE, MUTED, Panel, TButton } from '@/features/teacher/frame/TeacherParts';
 import type { StudioNew } from '@/mock/teacher-studio';
 
 import { AddContent, PhoneSources, Processing, type StudioRun, useStudioRun } from './StudioInput';
 import { type CourseDraft, type ReviewTab, PhoneReview, ReviewCourse, useCourseDraft } from './StudioReview';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { useTitleType } from '@/lib/page-scale';
 
-/** The studio reference's desktop (top bar to the end of step 3), laid out in its pixels and scaled. */
+/** The width the studio's desktop page is laid out at, under the shell's header; `TeacherPage` scales it to its room. */
 export const STUDIO_REF_WIDTH = 1180;
 
 /** What a real build hands the design: its data, its run and the draft's calls on the API. */
@@ -111,7 +113,8 @@ function activeItem(tab: ReviewTab, templates: boolean): string {
   return Object.keys(SAME_PAGE).find((k) => SAME_PAGE[k] === tab) ?? 'Create New';
 }
 
-export function StudioDesk({ s: sample, me, live }: { s: StudioNew; me: TeacherMe; live?: StudioLive }) {
+export function StudioDesk({ s: sample, live }: { s: StudioNew; me: TeacherMe; live?: StudioLive }) {
+  const type = useTitleType();
   const s = live?.s ?? sample;
   const sampleRun = useStudioRun(sample);
   const sampleDraft = useCourseDraft(sample);
@@ -133,26 +136,25 @@ export function StudioDesk({ s: sample, me, live }: { s: StudioNew; me: TeacherM
   };
   return (
     <View style={styles.canvas}>
-      <TeacherTopBar active="Studio" me={me} placeholder={s.words.search} />
+      <View style={styles.header}>
+        <View style={styles.flex}>
+          <Text style={[styles.title, type.title]} {...PAGE_TITLE}>
+            {s.words.title}
+          </Text>
+          <Text style={[styles.subtitle, type.line]}>{s.words.subtitle}</Text>
+        </View>
+        <Pressable style={styles.howBtn} onPress={() => setHow((h) => !h)} accessibilityRole="button" accessibilityState={{ expanded: how }} accessibilityLabel="How it works">
+          <View style={styles.howPlay}>
+            <Icon name="playFill" size={11} color={Maple.surface} />
+          </View>
+          <Text style={styles.howBtnText}>How it works</Text>
+        </Pressable>
+      </View>
       <View style={styles.body}>
         <TeacherSideNav title={s.words.sideTitle} items={s.nav} active={activeItem(tab, templates)} onItem={onItem}>
           <SideCards s={s} onTemplates={() => setTemplates(true)} />
         </TeacherSideNav>
         <View style={styles.main}>
-          <View style={styles.header}>
-            <View style={styles.flex}>
-              <Text style={styles.title} {...PAGE_TITLE}>
-                {s.words.title}
-              </Text>
-              <Text style={styles.subtitle}>{s.words.subtitle}</Text>
-            </View>
-            <Pressable style={styles.howBtn} onPress={() => setHow((h) => !h)} accessibilityRole="button" accessibilityState={{ expanded: how }} accessibilityLabel="How it works">
-              <View style={styles.howPlay}>
-                <Icon name="playFill" size={11} color={Maple.surface} />
-              </View>
-              <Text style={styles.howBtnText}>How it works</Text>
-            </Pressable>
-          </View>
           {how ? <HowItWorks how={s.words.how} onClose={() => setHow(false)} /> : null}
           {templates ? <Templates s={s} run={run} onClose={() => setTemplates(false)} /> : null}
           <View style={styles.row}>
@@ -223,12 +225,12 @@ export function StudioPhone({ s: sample, live }: { s: StudioNew; me: TeacherMe; 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  canvas: { width: STUDIO_REF_WIDTH, padding: 14, gap: 8, backgroundColor: CANVAS },
-  body: { flexDirection: 'row', gap: 8 },
-  main: { flex: 1, gap: 12, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 6 },
+  canvas: { width: STUDIO_REF_WIDTH, gap: 14 },
+  body: { flexDirection: 'row', gap: 12 },
+  main: { flex: 1, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  title: { fontSize: 29, fontWeight: '800', color: INK, letterSpacing: -0.6 },
-  subtitle: { fontSize: 14.5, color: BODY, marginTop: 4 },
+  title: { fontWeight: '800', color: INK },
+  subtitle: { color: MUTED, marginTop: 4 },
   howBtn: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
   howPlay: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: BLUE },
   howBtnText: { fontSize: 13.5, fontWeight: '600', color: BLUE },
@@ -258,9 +260,9 @@ const styles = StyleSheet.create({
   ideasIcon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: Maple.blue },
   ideasTitle: { fontSize: 12, fontWeight: '700', color: INK },
   ideasLink: { fontSize: 12.5, color: BLUE, marginTop: 2 },
-  phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
-  titleP: { fontSize: 20, fontWeight: '800', color: INK },
+  phoneRoot: { flex: 1, backgroundColor: Maple.canvas },
+  phone: { gap: 12, paddingHorizontal: PHONE_INSET, paddingTop: 14, paddingBottom: 110 },
+  titleP: PAGE_TITLE_TYPE_PHONE,
   subP: { fontSize: 12.5, color: BODY, marginTop: 4 },
   segs: { flexDirection: 'row', borderBottomWidth: 1, borderColor: LINE },
   seg: { flex: 1, alignItems: 'center', paddingVertical: 9, borderBottomWidth: 2.5, borderColor: 'transparent' },

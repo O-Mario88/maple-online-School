@@ -5,14 +5,10 @@
  * come from the design module; every figure and word about the draft comes from the API.
  */
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet } from 'react-native';
-import { useWindowDimensions } from '@/lib/window-size';
 
-import { PageScroll } from '@/components/shell/PageScroll';
 import { useShell } from '@/components/ui';
-import { RefScale } from '@/features/public/home/RefScale';
 import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { TeacherPage } from '@/features/teacher/frame/TeacherPage';
 
 import { STUDIO_REF_WIDTH, StudioDesk, StudioPhone } from './StudioViews';
 import { useLiveStudio } from './useLiveStudio';
@@ -22,18 +18,11 @@ export function LiveStudio() {
   const fromLink = Number(asked);
   const live = useLiveStudio(Number.isInteger(fromLink) && fromLink > 0 ? fromLink : null);
   const { wide } = useShell();
-  const { width } = useWindowDimensions();
   const person = useTeacherMe();
   if (!wide) return <StudioPhone s={live.s} me={person} live={live} />;
   return (
-    <PageScroll style={styles.bg}>
-      <RefScale width={width} refWidth={STUDIO_REF_WIDTH}>
-        <StudioDesk s={live.s} me={person} live={live} />
-      </RefScale>
-    </PageScroll>
+    <TeacherPage refWidth={STUDIO_REF_WIDTH}>
+      <StudioDesk s={live.s} me={person} live={live} />
+    </TeacherPage>
   );
 }
-
-const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
-});

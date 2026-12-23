@@ -19,11 +19,4 @@ export function commandFit(room: number, minLayout = COMMAND_MIN_LAYOUT): { layo
   return { layout, scale: room / layout };
 }
 
-/** Accounting's page title and the line under it, as drawn. */
-export const STANDARD_TITLE = { size: 32, spacing: -0.6, line: 15.5 } as const;
-
-/** The title's written sizes on a page drawn at `scale`, so it is 32 on screen whatever the page's scale. */
-export function titleType(scale: number): { fontSize: number; letterSpacing: number; lineSize: number } {
-  const k = scale > 0 ? scale : 1;
-  return { fontSize: STANDARD_TITLE.size / k, letterSpacing: STANDARD_TITLE.spacing / k, lineSize: STANDARD_TITLE.line / k };
-}
+export { STANDARD_TITLE, titleType } from '@/lib/page-scale';

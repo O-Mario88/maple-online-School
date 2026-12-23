@@ -18,10 +18,12 @@ import type { CourseBuilder } from "@/mock/teacher-course";
 import type { Builder } from "./useCourseBuilder";
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { useTitleType } from '@/lib/page-scale';
 
 /** The course's title row: thumbnail, title, status, details and the save and publish buttons. */
 export function CourseHeader({ c, b }: { c: CourseBuilder; b: Builder }) {
   const k = c.course;
+  const type = useTitleType();
   return (
     <View style={styles.header}>
       <Image
@@ -32,7 +34,7 @@ export function CourseHeader({ c, b }: { c: CourseBuilder; b: Builder }) {
       />
       <View style={styles.flex}>
         <View style={styles.titleRow}>
-          <Text style={styles.title} {...PAGE_TITLE}>
+          <Text style={[styles.title, type.title]} {...PAGE_TITLE}>
             {k.title}
           </Text>
           <Pill
@@ -272,7 +274,7 @@ const styles = StyleSheet.create({
   },
   thumb: { width: 72, height: 74, borderRadius: 6 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { fontSize: 24, fontWeight: "800", color: INK, letterSpacing: -0.5 },
+  title: { fontWeight: "800", color: INK },
   desc: { marginTop: 4, fontSize: 11.5, color: BODY, letterSpacing: -0.15 },
   center: { alignSelf: "center" },
   meta: { flexDirection: "row", alignItems: "center", gap: 18, marginTop: 14 },
