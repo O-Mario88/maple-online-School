@@ -6,6 +6,7 @@ import { Children, type ReactNode, useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Radii } from '@/constants/maple';
 import { Elevation, Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import { gridColumns, initials } from '@/lib/layout';
@@ -244,11 +245,10 @@ function makeStyles(t: Theme) {
       alignItems: 'center',
       minHeight: 150,
       borderWidth: 1,
-      borderRadius: Radius.lg,
+      borderRadius: Radii.tile,
       paddingVertical: Spacing.three + 2,
       paddingHorizontal: Spacing.two,
       gap: Spacing.one,
-      ...Elevation.card,
     },
     statLabel: { minHeight: 34, fontSize: 13, fontWeight: '600', textAlign: 'center' },
     statValue: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },

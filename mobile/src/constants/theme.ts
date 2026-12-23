@@ -13,7 +13,8 @@ import { Maple, Radii } from '@/constants/maple';
 export const Colors = {
   light: {
     text: Maple.navy,
-    textSecondary: Maple.body,
+    // Secondary text is the grey-blue the Accounting page uses for labels (the design standard, 23 Dec 2026).
+    textSecondary: Maple.secondary,
     textMuted: Maple.secondary,
     background: Maple.canvas,
     backgroundElement: Maple.surface,
@@ -89,6 +90,8 @@ export const Fonts = Platform.select({
 /** Type scale: size, line height and weight for each role. */
 export const Type = {
   display: { fontSize: 32, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
+  /** A page title on a phone: the Accounting page's 27. */
+  displayPhone: { fontSize: 27, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4 },
   title: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
   heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },

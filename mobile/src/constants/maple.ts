@@ -194,6 +194,8 @@ export const Radii = {
   control: 8,
   controlLarge: 10,
   card: 12,
+  /** A tinted figure tile, as on the Accounting page. */
+  tile: 14,
   panel: 16,
   pill: 999,
 } as const;

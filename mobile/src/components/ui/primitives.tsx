@@ -8,7 +8,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, ty
 import { Icon } from '@/components/icon';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
-import { Elevation, Radius, Spacing, type Theme, Type } from '@/constants/theme';
+import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import type { IconName } from '@/lib/icons';
 
@@ -297,11 +297,11 @@ function makeStyles(t: Theme) {
       flexGrow: 1,
       backgroundColor: t.backgroundElement,
       borderColor: t.border,
-      borderWidth: StyleSheet.hairlineWidth * 2,
+      // The Accounting page's card, the design standard: a 1px line, no shadow, 16 of padding.
+      borderWidth: 1,
       borderRadius: Radius.lg,
-      padding: Spacing.four,
+      padding: Spacing.three,
       gap: Spacing.three,
-      ...Elevation.card,
     },
     cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.three },
     cardHeading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flex: 1 },
