@@ -215,11 +215,13 @@ describe('the Library for a teacher', () => {
 describe('the Library for a Senior 3 learner', () => {
   const s3Shelf: LibraryShelf = { ...mockShelf, levels: ['S3'] };
 
-  it('greets them, names their curriculum and class, and offers only lower secondary classes', async () => {
+  // The Accounting page's heading is every page's standard (Edwin, 23 Dec): a plain title with a line under it.
+  it('heads the page as Accounting does, naming their curriculum and class, and offers only lower secondary classes', async () => {
     mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: 'S3' }], continueReading: [], assigned: [], shelf: s3Shelf, apiBase: 'https://api.maple.test' });
     await draw();
-    expect(screen.getByText('Find your next read, Test.')).toBeTruthy();
-    expect(screen.getByText('DIGITAL LIBRARY  /  UGANDA CBC  /  SENIOR 3')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Digital Library' })).toBeTruthy();
+    expect(screen.getByText('Find your next read, Test. Books for Uganda CBC, Senior 3.')).toBeTruthy();
+    expect(screen.queryByText(/DIGITAL LIBRARY {2}\//)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Class: Senior 3' }));
     expect(screen.getByRole('button', { name: 'Senior 4' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Primary 7' })).toBeNull();

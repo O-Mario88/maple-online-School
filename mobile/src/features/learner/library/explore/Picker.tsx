@@ -5,7 +5,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Maple, TypeScale } from '@/constants/maple';
+import { ControlHeight, Maple, TypeScale } from '@/constants/maple';
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
 
 export interface PickOption {
@@ -41,6 +41,6 @@ export function Picker({ label, value, options, onChange, fill = false }: Picker
 
 const styles = StyleSheet.create({
   fill: { flexGrow: 1, flexBasis: 140 },
-  button: { height: 40, minWidth: 128, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  button: { height: ControlHeight.touch, minWidth: 128, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   text: { ...TypeScale.label, flexShrink: 1, fontWeight: '600', color: Maple.navy },
 });

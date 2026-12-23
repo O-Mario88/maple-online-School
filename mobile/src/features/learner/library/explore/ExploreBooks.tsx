@@ -1,11 +1,11 @@
 /**
- * Explore books: the count, one toolbar of selects (class, subject, topic, format, order) with More filters and Clear
- * filters, the chosen filters as chips, a grid whose columns follow the width it has, and page buttons.
+ * Explore books: the count, one toolbar with the search and the selects (class, subject, topic, format, order), More
+ * filters and Clear filters, the chosen filters as chips, a grid whose columns follow the width it has, and page buttons.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Maple, TypeScale } from '@/constants/maple';
+import { ControlHeight, Maple, TypeScale } from '@/constants/maple';
 import { classChoices, gridColumns, pageNumbers, type Paged, SORTS, type SortKey } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
 
@@ -13,6 +13,7 @@ import type { Hub, ShelfState } from '../useShelf';
 import { ALL_CLASSES } from '../useShelf';
 import { SectionHead } from './ContinueReading';
 import { Picker } from './Picker';
+import { LibrarySearch } from './LibrarySearch';
 import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
 
 export const GRID_GAP = 16;
@@ -67,6 +68,7 @@ function Toolbar({ hub, s, sort, onSort, onMoreFilters, wide }: Pick<ExploreBook
   const fill = !wide;
   return (
     <View style={styles.toolbar}>
+      <LibrarySearch query={s.query} onQuery={s.setQuery} />
       <Picker label="Class" value={s.level} options={classOptions} onChange={s.setLevel} fill={fill} />
       <Picker label="Subject" value={s.subject ?? ALL} options={subjectOptions} onChange={(k) => s.chooseSubject(k || undefined)} fill={fill} />
       {s.subject && s.topics.length > 0 ? <Picker label="Topic" value={s.topic ?? ALL} options={topicOptions} onChange={(k) => s.chooseTopic(k || undefined)} fill={fill} /> : null}
@@ -163,7 +165,7 @@ const styles = StyleSheet.create({
   section: { gap: 14 },
   count: { ...TypeScale.meta, flex: 1, color: Maple.secondary },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  more: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  more: { height: ControlHeight.touch, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   moreText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   chip: { maxWidth: 260, height: 32, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: Maple.blueSelected },

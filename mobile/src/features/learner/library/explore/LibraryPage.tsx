@@ -1,6 +1,6 @@
 /**
- * The learner's Digital Library (Edwin's audit, 23 Dec 2026): a compact hero with the search, the reader's tools,
- * Continue reading first, what their teachers set, then Explore books. It lays out on the width it has, with no fixed
+ * The learner's Digital Library (Edwin's audit, 23 Dec 2026): the Accounting page's heading, which Edwin made every
+ * page's standard the same day, the reader's tools, Continue reading first, what their teachers set, then Explore books. It lays out on the width it has, with no fixed
  * reference canvas, so nothing overlaps or breaks at any width; cards keep a minimum width and the grid drops a
  * column instead of squeezing them.
  */
@@ -13,6 +13,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { useContentWidth, useShell } from '@/components/ui';
 import { Maple, TypeScale } from '@/constants/maple';
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
+import { PageHead } from '@/features/school/kit/AdminKit';
 import { paginate, sortBooks, type SortKey } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -21,7 +22,6 @@ import { type Hub, useShelf } from '../useShelf';
 import { ContinueReading, SectionHead } from './ContinueReading';
 import { ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks';
 import { FilterSheet } from './FilterSheet';
-import { LibraryHero } from './LibraryHero';
 import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
 
 /** The widest the page grows on a very large screen. */
@@ -94,6 +94,13 @@ function TeacherPicks({ books, onSave }: { books: readonly ShelfBook[]; onSave?:
   );
 }
 
+/** The line under the title: the greeting, then whose books these are ("Uganda CBC, Senior 3"). */
+export function headingLine(crumbs: readonly string[], firstName?: string): string {
+  const greeting = firstName ? `Find your next read, ${firstName}.` : 'Find your next read.';
+  const where = crumbs.slice(1).filter(Boolean);
+  return where.length > 0 ? `${greeting} Books for ${where.join(', ')}.` : greeting;
+}
+
 export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPageProps) {
   const s = useShelf(hub, start);
   const { wide } = useShell();
@@ -129,8 +136,8 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
 
   return (
     <PageScroll ref={scroll} style={styles.bg} keyboardShouldPersistTaps="handled">
-      <View style={[styles.page, { paddingHorizontal: pad, paddingTop: wide ? 24 : 16 }]}>
-        <LibraryHero crumbs={crumbs} firstName={firstName} query={s.query} onQuery={shelf.setQuery} onSearch={toExplore} wide={wide} />
+      <View style={[styles.page, { paddingHorizontal: pad, paddingTop: wide ? 28 : 16 }]}>
+        <PageHead title={crumbs[0] ?? 'Digital Library'} subtitle={headingLine(crumbs, firstName)} phone={!wide} />
         <ContinueReading
           started={hub.continue}
           byId={s.byId}

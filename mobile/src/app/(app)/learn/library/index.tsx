@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { LibraryPage, type LibraryStart } from '@/features/learner/library/explore/LibraryPage';
-import { MAX_QUERY } from '@/features/learner/library/explore/LibraryHero';
+import { MAX_QUERY } from '@/features/learner/library/explore/LibrarySearch';
 import type { Hub } from '@/features/learner/library/useShelf';
 import { useMe } from '@/lib/auth/auth-context';
 import { useMyCurriculum } from '@/lib/classes-hub/queries';
