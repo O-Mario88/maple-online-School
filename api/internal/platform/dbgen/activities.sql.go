@@ -22,7 +22,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
-       a.learning_goals, a.discussion
+       a.learning_goals, a.discussion, a.guidance_draft
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -83,6 +83,7 @@ type ActivityByIDRow struct {
 	SecondPartDetail    []byte
 	LearningGoals       []string
 	Discussion          string
+	GuidanceDraft       []byte
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -137,6 +138,7 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.SecondPartDetail,
 		&i.LearningGoals,
 		&i.Discussion,
+		&i.GuidanceDraft,
 	)
 	return i, err
 }
@@ -690,9 +692,10 @@ func (q *Queries) AddCompetencyEvidence(ctx context.Context, arg AddCompetencyEv
 
 const addGuidance = `-- name: AddGuidance :one
 INSERT INTO activity_guidance (activity_id, version, framework_id, mode, understand_prompt, plan_prompt, solve_prompt,
-                               reflect_prompt, playbook_allowed, published_by)
+                               reflect_prompt, playbook_allowed, published_by, detail)
 SELECT $1, coalesce(max(g.version), 0) + 1, $2, $3, $4,
-       $5, $6, $7, $8, $9
+       $5, $6, $7, $8, $9,
+       $10
 FROM activity_guidance g WHERE g.activity_id = $1
 RETURNING id
 `
@@ -707,6 +710,7 @@ type AddGuidanceParams struct {
 	ReflectPrompt    string
 	PlaybookAllowed  bool
 	PublishedBy      pgtype.Int8
+	Detail           []byte
 }
 
 // The activity's next version of guidance. The caller holds the activity's row lock, so versions never collide.
@@ -721,6 +725,7 @@ func (q *Queries) AddGuidance(ctx context.Context, arg AddGuidanceParams) (int64
 		arg.ReflectPrompt,
 		arg.PlaybookAllowed,
 		arg.PublishedBy,
+		arg.Detail,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -1115,7 +1120,7 @@ const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
-    situation_table, hero_picture, second_part_detail, learning_goals, discussion)
+    situation_table, hero_picture, second_part_detail, learning_goals, discussion, guidance_draft)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
@@ -1123,7 +1128,7 @@ VALUES ($1, $2, $3, $4, $5, $6,
     CASE WHEN $21::text = 'published' THEN now() END, $22, $23,
     $24, $25, $26,
     $27, $28, $29, $30,
-    coalesce(NULLIF($31::text, ''), 'after_hand_in'))
+    coalesce(NULLIF($31::text, ''), 'after_hand_in'), $32)
 RETURNING id
 `
 
@@ -1159,6 +1164,7 @@ type CreateActivityParams struct {
 	SecondPartDetail []byte
 	LearningGoals    []string
 	Discussion       string
+	GuidanceDraft    []byte
 }
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
@@ -1194,6 +1200,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.SecondPartDetail,
 		arg.LearningGoals,
 		arg.Discussion,
+		arg.GuidanceDraft,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -1243,7 +1250,7 @@ func (q *Queries) DeleteRubricCriteria(ctx context.Context, rubricID int64) erro
 
 const guidanceByID = `-- name: GuidanceByID :one
 SELECT g.id, g.version, g.mode, g.understand_prompt, g.plan_prompt, g.solve_prompt, g.reflect_prompt, g.playbook_allowed,
-       g.published_at, f.key AS framework_key, f.version AS framework_version,
+       g.published_at, g.detail, f.key AS framework_key, f.version AS framework_version,
        f.understand_label, f.plan_label, f.solve_label, f.reflect_label
 FROM activity_guidance g JOIN learning_frameworks f ON f.id = g.framework_id
 WHERE g.id = $1
@@ -1259,6 +1266,7 @@ type GuidanceByIDRow struct {
 	ReflectPrompt    string
 	PlaybookAllowed  bool
 	PublishedAt      pgtype.Timestamptz
+	Detail           []byte
 	FrameworkKey     string
 	FrameworkVersion int32
 	UnderstandLabel  string
@@ -1280,6 +1288,7 @@ func (q *Queries) GuidanceByID(ctx context.Context, id int64) (GuidanceByIDRow, 
 		&i.ReflectPrompt,
 		&i.PlaybookAllowed,
 		&i.PublishedAt,
+		&i.Detail,
 		&i.FrameworkKey,
 		&i.FrameworkVersion,
 		&i.UnderstandLabel,
@@ -1536,7 +1545,7 @@ func (q *Queries) LearnerSchoolIDs(ctx context.Context, userID int64) ([]int64, 
 }
 
 const lockActivity = `-- name: LockActivity :one
-SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id, a.follow_up_only,
+SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id, a.follow_up_only, cardinality(a.tasks)::int AS tasks,
        EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
 FROM learning_activities a WHERE a.id = $1 FOR UPDATE
 `
@@ -1548,6 +1557,7 @@ type LockActivityRow struct {
 	InstitutionID pgtype.Int8
 	RubricID      int64
 	FollowUpOnly  bool
+	Tasks         int32
 	Started       bool
 }
 
@@ -1561,6 +1571,7 @@ func (q *Queries) LockActivity(ctx context.Context, id int64) (LockActivityRow, 
 		&i.InstitutionID,
 		&i.RubricID,
 		&i.FollowUpOnly,
+		&i.Tasks,
 		&i.Started,
 	)
 	return i, err
@@ -2131,8 +2142,9 @@ UPDATE learning_activities SET title = $1, framing = $2, curriculum_version_id =
     situation_table = $21, hero_picture = $22,
     second_part_detail = $23, learning_goals = $24,
     discussion = coalesce(NULLIF($25::text, ''), discussion),
+    guidance_draft = coalesce($26, guidance_draft),
     published_at = CASE WHEN $17::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
-WHERE id = $26
+WHERE id = $27
 `
 
 type UpdateActivityParams struct {
@@ -2161,6 +2173,7 @@ type UpdateActivityParams struct {
 	SecondPartDetail []byte
 	LearningGoals    []string
 	Discussion       string
+	GuidanceDraft    []byte
 	ID               int64
 }
 
@@ -2191,6 +2204,7 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 		arg.SecondPartDetail,
 		arg.LearningGoals,
 		arg.Discussion,
+		arg.GuidanceDraft,
 		arg.ID,
 	)
 	return err

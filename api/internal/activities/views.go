@@ -120,6 +120,8 @@ type Activity struct {
 	Discussion string `json:"discussion"`
 	// FollowUpOnly marks a follow-up task: in no learner's list, met only when a teacher schedules it for them.
 	FollowUpOnly bool `json:"follow_up_only"`
+	// GuidanceDraft is the guidance as the teacher's form last held it; null for none, and always in a learner's page.
+	GuidanceDraft *GuidanceInput `json:"guidance_draft"`
 	// Project is a project's brief and milestones; null for any other kind.
 	Project *ProjectBrief `json:"project"`
 	// Practical is a practical's brief; null for any other kind.
@@ -403,6 +405,12 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 		out.LearningGoals = []string{}
 	}
 	out.TotalMarks = totalMarks(out.Rubric.Criteria)
+	if len(a.GuidanceDraft) > 0 {
+		out.GuidanceDraft = &GuidanceInput{}
+		if err := decode(a.GuidanceDraft, out.GuidanceDraft, "the form's guidance"); err != nil {
+			return Activity{}, err
+		}
+	}
 	if len(a.SituationTable) > 0 {
 		out.Situation = &Situation{}
 		if err := decode(a.SituationTable, out.Situation, "the situation's table"); err != nil {

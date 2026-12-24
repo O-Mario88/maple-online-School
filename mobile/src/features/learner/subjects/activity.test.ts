@@ -36,6 +36,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '',
   learning_goals: [],
   discussion: 'after_hand_in',
+  guidance_draft: null,
   follow_up_only: false,
   project: null,
   practical: null,

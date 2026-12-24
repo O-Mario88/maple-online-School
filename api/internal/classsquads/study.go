@@ -175,7 +175,7 @@ func (s *store) progress(ctx context.Context, squad int64) ([]Progress, error) {
 		    FROM study_squad_standing_members m JOIN study_squads s ON s.id = m.squad_id WHERE m.squad_id = $1
 		), work AS (
 		  SELECT m.user_id, (at.submitted_at AT TIME ZONE 'Africa/Kampala')::date >= m.began AS since, t.title, g.marks, t.most, at.submitted_at, at.id,
-		         CASE WHEN t.discussion = 'open' OR gd.mode = 'guided' THEN 'helped'
+		         CASE WHEN t.discussion = 'open' OR gd.mode IN ('guided', 'light', 'structured') THEN 'helped'
 		              WHEN gd.mode IN ('independent', 'exam') OR t.follow_up_only THEN 'alone' ELSE 'unknown' END AS support
 		    FROM members m
 		    JOIN activity_attempts at ON at.learner_id = m.user_id AND at.status = 'assessed'

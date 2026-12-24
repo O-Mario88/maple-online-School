@@ -3,7 +3,7 @@
  * drawing of it. Expected responses, marking results and misconceptions have no place in that shape, and never enter it.
  */
 import type { Picture } from '@/components/picture';
-import { type ActivityView, emptyDraft as emptyWork, type PartTwo as LearnerPartTwo, type Question } from '@/features/learner/activity/activity-page';
+import { type ActivityView, emptyDraft as emptyWork, type PartTwo as LearnerPartTwo, promptLine, type Question, type Support } from '@/features/learner/activity/activity-page';
 import { parseDay } from '@/lib/format/dates';
 
 import { type Draft, type FormLists, type FormQuestion, labelOf, STEPS, totalMarks, whole } from './form-page';
@@ -25,6 +25,12 @@ function partTwoOf(draft: Draft): LearnerPartTwo {
 
 /** Whether the mode puts the step's prompts in front of a learner. */
 const prompted = (draft: Draft): boolean => draft.guidance.mode !== 'none' && draft.guidance.mode !== 'exam';
+
+function supportOf(draft: Draft): Support {
+  const { mode, steps, strategies, explainStrategy, checks } = draft.guidance;
+  const written = draft.tasks.filter((t) => t.text.trim());
+  return { folded: mode === 'light', strategies, explainStrategy, checks, taskPrompts: prompted(draft) ? written.map((t) => t.prompt) : [], required: STEPS.map((s) => s.key).filter((k) => steps[k].required) };
+}
 
 export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, partOneIn: boolean): ActivityView {
   const due = parseDay(draft.settings.due);
@@ -50,7 +56,8 @@ export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, p
     },
     outcomes: lists.outcomes.filter((o) => draft.outcomes.includes(o.key)).map((o) => o.label),
     criteria: draft.criteria.filter((c) => c.part !== 'two' || draft.partTwo.on).map((c) => ({ name: c.name, marks: whole(c.marks, 1, 100), look: c.look })),
-    steps: STEPS.map(({ key, label }) => ({ key, label, prompt: prompted(draft) ? draft.guidance.steps[key].prompts.join(' ') : '' })),
+    steps: STEPS.map(({ key, label }) => ({ key, label, prompt: prompted(draft) ? promptLine(key, draft.guidance.steps[key].prompts) : '' })),
+    support: supportOf(draft),
     tasks,
     draft: emptyWork(tasks.length),
     files: [],

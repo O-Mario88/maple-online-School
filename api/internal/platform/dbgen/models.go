@@ -344,6 +344,7 @@ type ActivityGuidance struct {
 	PlaybookAllowed  bool
 	PublishedBy      pgtype.Int8
 	PublishedAt      pgtype.Timestamptz
+	Detail           []byte
 }
 
 type ActivitySubmission struct {
@@ -3582,6 +3583,7 @@ type LearningActivity struct {
 	SecondPartDetail    []byte
 	LearningGoals       []string
 	Discussion          string
+	GuidanceDraft       []byte
 }
 
 type LearningActivityCompetency struct {

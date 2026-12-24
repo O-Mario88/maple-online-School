@@ -68,6 +68,8 @@ class GoldenFixture(unittest.TestCase):
     def test_a_guided_success_a_duplicate_delivery_and_an_unmarked_draft_leave_it_at_two_of_three(self) -> None:
         events = GOLDEN + [
             event(4, support="guided"),
+            event(6, support="light"),
+            event(7, support="structured"),
             dict(GOLDEN[0]),  # the same event delivered twice
             event(5, state="draft", outcomes=[]),
         ]

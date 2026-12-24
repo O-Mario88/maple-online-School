@@ -22,6 +22,15 @@ it('never carries what is for the teacher alone', () => {
   for (const secret of [sample.guidance.steps.understand.expected, sample.guidance.steps.solve.expected, sample.partTwo.conclusions, 'UGX 345,000', '13.04%', 'Ignoring transport expenses']) expect(sent).not.toContain(secret);
 });
 
+it('offers the strategies, checks and task prompts the teacher chose, and holds hand-in for the steps marked', () => {
+  const { support } = view();
+  expect(support).toMatchObject({ folded: false, strategies: ['table', 'parts', 'compare', 'own'], explainStrategy: true, required: ['understand', 'plan', 'solve'] });
+  expect(support.taskPrompts).toHaveLength(5);
+  const light = view({ ...sample, guidance: { ...sample.guidance, mode: 'light' } }).support;
+  expect(light.folded).toBe(true);
+  expect(view({ ...sample, guidance: { ...sample.guidance, mode: 'exam' } }).support.taskPrompts).toEqual([]);
+});
+
 it('keeps Part 2 back until Part 1 is in, as the real page does', () => {
   expect(view().hasPartTwo).toBe(true);
   expect(view().partTwo).toBeNull();
@@ -32,7 +41,7 @@ it('keeps Part 2 back until Part 1 is in, as the real page does', () => {
 
 it('shows a step’s prompts in the modes that show them, and none in None and Exam', () => {
   const prompt = (mode: Draft['guidance']['mode']) => view({ ...sample, guidance: { ...sample.guidance, mode } }).steps[0].prompt;
-  expect(prompt('guided')).toBe('What are you being asked to do? Which costs and limits matter?');
+  expect(prompt('guided')).toBe('Which costs and limits matter?');
   expect(prompt('structured')).toBe(prompt('guided'));
   expect(prompt('none')).toBe('');
   expect(prompt('exam')).toBe('');

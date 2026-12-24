@@ -79,7 +79,7 @@ WHERE c.rubric_id = $1 ORDER BY c.position;
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
-    situation_table, hero_picture, second_part_detail, learning_goals, discussion)
+    situation_table, hero_picture, second_part_detail, learning_goals, discussion, guidance_draft)
 VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
     sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
     sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
@@ -87,7 +87,7 @@ VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id)
     CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by), sqlc.narg(construct_id),
     sqlc.arg(second_part_prompt), sqlc.arg(second_part_notes), sqlc.arg(follow_up_only),
     sqlc.narg(situation_table), sqlc.arg(hero_picture), sqlc.narg(second_part_detail), sqlc.arg(learning_goals),
-    coalesce(NULLIF(sqlc.arg(discussion)::text, ''), 'after_hand_in'))
+    coalesce(NULLIF(sqlc.arg(discussion)::text, ''), 'after_hand_in'), sqlc.narg(guidance_draft))
 RETURNING id;
 
 -- name: UpdateActivity :exec
@@ -101,6 +101,7 @@ UPDATE learning_activities SET title = sqlc.arg(title), framing = sqlc.arg(frami
     situation_table = sqlc.narg(situation_table), hero_picture = sqlc.arg(hero_picture),
     second_part_detail = sqlc.narg(second_part_detail), learning_goals = sqlc.arg(learning_goals),
     discussion = coalesce(NULLIF(sqlc.arg(discussion)::text, ''), discussion),
+    guidance_draft = coalesce(sqlc.narg(guidance_draft), guidance_draft),
     published_at = CASE WHEN sqlc.arg(status)::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
 WHERE id = sqlc.arg(id);
 
@@ -128,7 +129,7 @@ INSERT INTO learning_activity_competencies (activity_id, competency_id) SELECT s
 INSERT INTO learning_activity_elements (activity_id, element_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
 
 -- name: LockActivity :one
-SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id, a.follow_up_only,
+SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id, a.follow_up_only, cardinality(a.tasks)::int AS tasks,
        EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
 FROM learning_activities a WHERE a.id = $1 FOR UPDATE;
 
@@ -143,7 +144,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
-       a.learning_goals, a.discussion
+       a.learning_goals, a.discussion, a.guidance_draft
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -419,15 +420,16 @@ ORDER BY version DESC LIMIT 1;
 -- name: AddGuidance :one
 -- The activity's next version of guidance. The caller holds the activity's row lock, so versions never collide.
 INSERT INTO activity_guidance (activity_id, version, framework_id, mode, understand_prompt, plan_prompt, solve_prompt,
-                               reflect_prompt, playbook_allowed, published_by)
+                               reflect_prompt, playbook_allowed, published_by, detail)
 SELECT sqlc.arg(activity_id), coalesce(max(g.version), 0) + 1, sqlc.arg(framework_id), sqlc.arg(mode), sqlc.arg(understand_prompt),
-       sqlc.arg(plan_prompt), sqlc.arg(solve_prompt), sqlc.arg(reflect_prompt), sqlc.arg(playbook_allowed), sqlc.arg(published_by)
+       sqlc.arg(plan_prompt), sqlc.arg(solve_prompt), sqlc.arg(reflect_prompt), sqlc.arg(playbook_allowed), sqlc.arg(published_by),
+       sqlc.narg(detail)
 FROM activity_guidance g WHERE g.activity_id = sqlc.arg(activity_id)
 RETURNING id;
 
 -- name: GuidanceByID :one
 SELECT g.id, g.version, g.mode, g.understand_prompt, g.plan_prompt, g.solve_prompt, g.reflect_prompt, g.playbook_allowed,
-       g.published_at, f.key AS framework_key, f.version AS framework_version,
+       g.published_at, g.detail, f.key AS framework_key, f.version AS framework_version,
        f.understand_label, f.plan_label, f.solve_label, f.reflect_label
 FROM activity_guidance g JOIN learning_frameworks f ON f.id = g.framework_id
 WHERE g.id = $1;

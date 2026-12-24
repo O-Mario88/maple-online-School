@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 
 import type { MockData } from '@/mock';
 
-import { type ActivityActions, type ActivityView, type Answer, emptyDraft, type Message, type WorkDraft, type WorkFile } from './activity-page';
+import { type ActivityActions, type ActivityView, type Answer, emptyDraft, FULL_SUPPORT, type Message, type WorkDraft, type WorkFile } from './activity-page';
 
 type Sample = MockData['learner']['activityPage'];
 
@@ -55,6 +55,7 @@ function viewOf(sample: Sample, kept: Kept): ActivityView {
     outcomes: sample.outcomes,
     criteria: sample.criteria,
     steps: sample.steps,
+    support: FULL_SUPPORT,
     tasks: sample.tasks,
     draft: kept.draft,
     files: kept.files,

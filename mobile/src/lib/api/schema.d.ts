@@ -61479,6 +61479,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             discussion: components["schemas"]["ActivityDiscussionPolicy"];
+            /** @description The guidance as the teacher's form last held it, for staff; always null in a learner's page */
+            guidance_draft: components["schemas"]["ActivityGuidanceInput"] | null;
             /** @description Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in */
             has_second_part: boolean;
             /** @description What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then */
@@ -61685,6 +61687,8 @@ export interface components {
             };
         };
         ActivityInput: {
+            /** @description The support the work has. A draft keeps it (guidance_draft), and publishing the activity publishes it as the next version unless nothing changed. Left out, an edit keeps what is stored. */
+            guidance?: components["schemas"]["ActivityGuidanceInput"] | null;
             /** @description Writes a follow-up task: an Activity of Integration or a practical kept out of learners' lists, which a teacher schedules for a learner whose work is assessed. Settled when the activity is written: left out, a new activity is a class activity and a rewrite keeps what is stored; a rewrite that changes it is refused. */
             follow_up_only?: boolean;
             /** @description A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner starts, as the task is. */
@@ -62250,6 +62254,16 @@ export interface components {
             steps: components["schemas"]["ActivityGuidanceStep"][];
             /** @description Whether the learner may open their own notes while working */
             playbook_allowed: boolean;
+            /** @description The strategies the Plan step offers; empty where the learner finds one unaided */
+            strategies: components["schemas"]["ActivityStrategy"][];
+            /** @description Whether a chosen strategy needs its reason before hand-in */
+            explain_strategy: boolean;
+            /** @description What the learner may tick before handing in */
+            checks: components["schemas"]["ActivityCheck"][];
+            /** @description A prompt for each task in order, "" for none; may be shorter than the tasks */
+            task_prompts: string[];
+            /** @description The question asked with the teacher's feedback; "" for the page's own */
+            after_marking: string;
             /** Format: date-time */
             published_at: string;
         };
@@ -62257,27 +62271,53 @@ export interface components {
             /** @enum {string} */
             key: "understand" | "plan" | "solve" | "reflect";
             label: string;
-            /** @description The teacher's prompt for the step; empty unless the work is guided */
+            /** @description The teacher's prompts for the step as one text; empty for work without prompts */
             prompt: string;
+            prompts: string[];
+            /** @description Whether the step needs a response before hand-in */
+            required: boolean;
+            /** @description Whether the step may be shown on a photographed notebook page */
+            photos: boolean;
             /**
-             * @description When the step opens; Reflect opens with the teacher's feedback
+             * @description When the step opens; Reflect opens with the teacher's feedback where the guidance was not written in detail
              * @enum {string}
              */
             availability: "always" | "after_return_or_assessment";
         };
         /**
-         * @description guided: prompts are shown. independent: no prompts. exam: no prompts and no notes.
+         * @description guided: prompts are shown. light: prompts stay folded until the learner opens them. structured: prompts are shown for work led step by step. independent: no prompts. exam: no prompts and no notes. Only independent and exam work counts as independent.
          * @enum {string}
          */
-        ActivitySupportMode: "guided" | "independent" | "exam";
+        ActivitySupportMode: "guided" | "light" | "structured" | "independent" | "exam";
+        /** @enum {string} */
+        ActivityStrategy: "table" | "diagram" | "parts" | "backwards" | "formula" | "compare" | "simpler" | "own";
+        /** @enum {string} */
+        ActivityCheck: "answered" | "reasoning" | "calculations" | "units" | "sense";
+        /** @description Guidance as the teacher's activity form writes it, for an Activity of Integration. Prompts are kept in the teacher's draft whatever the level of support, and left out of what is published for work without prompts. */
+        ActivityGuidanceDetail: {
+            /** @description Any of understand, plan, solve and reflect */
+            steps?: {
+                [key: string]: {
+                    prompts?: string[];
+                    required?: boolean;
+                    photos?: boolean;
+                };
+            };
+            strategies?: components["schemas"]["ActivityStrategy"][];
+            explain_strategy?: boolean;
+            checks?: components["schemas"]["ActivityCheck"][];
+            task_prompts?: string[];
+            after_marking?: string;
+        };
         ActivityGuidanceInput: {
             mode: components["schemas"]["ActivitySupportMode"];
-            /** @description A prompt for any of understand, plan, solve and reflect; only for guided work */
+            /** @description A prompt for any of understand, plan, solve and reflect; only for work with prompts, and not beside detail */
             prompts?: {
                 [key: string]: string;
             };
             /** @description Refused as true for exam */
             playbook_allowed?: boolean;
+            detail?: components["schemas"]["ActivityGuidanceDetail"] | null;
         };
         StaffActivityGuidance: {
             /** @description The guidance new work starts on */

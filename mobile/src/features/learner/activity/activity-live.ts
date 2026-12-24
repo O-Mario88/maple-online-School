@@ -11,7 +11,7 @@ import { type ActivityAttemptInput, type ActivityDetail, type ActivityDiscussion
 
 import { discussionOf } from './activity-live-discussion';
 import { type ApiFollowUp, followUpOf, resultsOf } from './activity-live-results';
-import { activityPageHref, type ActivityView, type Answer, type Cell, emptyDraft, type PartTwo, type Question, type SituationTable, STEP_KEYS, type WorkDraft, type WorkStep } from './activity-page';
+import { activityPageHref, type ActivityView, type Answer, type Cell, emptyDraft, FULL_SUPPORT, type PartTwo, promptLine, type Question, type SituationTable, STEP_KEYS, type Support, type WorkDraft, type WorkStep } from './activity-page';
 
 type ApiWork = components['schemas']['ActivityWork'];
 type ApiQuestion = components['schemas']['ActivityPartQuestion'];
@@ -57,8 +57,20 @@ function tableOf(table: ActivityDetail['situation'], pic: (path: string) => Pict
 function stepsOf(guidance: LearnerActivity['guidance']): WorkStep[] {
   return STEP_KEYS.map((key) => {
     const guided = guidance?.steps.find((s) => s.key === key && s.availability === 'always');
-    return { key, label: STEP_LABELS[key], prompt: guided?.prompt ?? '' };
+    return { key, label: STEP_LABELS[key], prompt: promptLine(key, guided?.prompts ?? []) };
   });
+}
+
+function supportOf(guidance: LearnerActivity['guidance']): Support {
+  if (!guidance) return FULL_SUPPORT;
+  return {
+    folded: guidance.mode === 'light',
+    strategies: guidance.strategies,
+    explainStrategy: guidance.explain_strategy,
+    checks: guidance.checks,
+    taskPrompts: guidance.task_prompts,
+    required: guidance.steps.filter((s) => s.required).map((s) => s.key),
+  };
 }
 
 /**
@@ -159,6 +171,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     outcomes: activity.learning_goals.length ? [...activity.learning_goals] : activity.outcomes.map((o) => o.description),
     criteria: activity.rubric.criteria.map((c) => ({ name: c.name, marks: c.max_marks, look: c.descriptors.demonstrating || c.evidence })),
     steps: stepsOf(api.guidance),
+    support: supportOf(api.guidance),
     tasks: activity.tasks,
     draft: draftOf(api),
     files: [],

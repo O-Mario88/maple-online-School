@@ -15,7 +15,14 @@ import { ui } from './page-style';
 import { IconTap, LinkButton, Numbered, PageButton, TextBox } from './parts';
 import type { ActivityPageState } from './useActivityPage';
 
-function StepBox({ icon, title, lead, prompt, children }: { icon: IconName; title: string; lead?: string; prompt: string; children: ReactNode }) {
+/** The teacher's prompt. Under light support it stays folded until the learner asks for it. */
+function Prompt({ text, folded }: { text: string; folded: boolean }) {
+  const [open, setOpen] = useState(!folded);
+  if (!text) return null;
+  return open ? <Text style={styles.prompt}>{text}</Text> : <LinkButton label="Show a prompt" icon="chevronDown" onPress={() => setOpen(true)} />;
+}
+
+function StepBox({ icon, title, lead, prompt, folded, children }: { icon: IconName; title: string; lead?: string; prompt: string; folded: boolean; children: ReactNode }) {
   return (
     <View style={styles.box}>
       <View style={ui.titleRow}>
@@ -25,7 +32,7 @@ function StepBox({ icon, title, lead, prompt, children }: { icon: IconName; titl
         </Text>
       </View>
       {lead ? <Text style={ui.text}>{lead}</Text> : null}
-      {prompt ? <Text style={styles.prompt}>{prompt}</Text> : null}
+      <Prompt text={prompt} folded={folded} />
       {children}
     </View>
   );
@@ -71,7 +78,7 @@ export function Understand({ s, prompt }: { s: ActivityPageState; prompt: string
   const files = useFiles(s, 'information');
   const set = (next: Partial<typeof draft.understand>) => change({ understand: { ...draft.understand, ...next } });
   return (
-    <StepBox icon="bulb" title="Understand the problem" prompt={prompt}>
+    <StepBox icon="bulb" title="Understand the problem" prompt={prompt} folded={view.support.folded}>
       <TextBox label="What are you being asked to do?" placeholder="Explain the task in your own words..." tall maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.task} onChangeText={(task) => set({ task })} />
       <TextBox label="What information matters?" placeholder="Identify the key facts and limits..." maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.information} onChangeText={(information) => set({ information })} tools={files.tools} />
       {files.list}
@@ -83,28 +90,33 @@ export function Plan({ s, prompt }: { s: ActivityPageState; prompt: string }) {
   const { draft, change, view } = s;
   const plan = draft.plan;
   const set = (next: Partial<typeof plan>) => change({ plan: { ...plan, ...next } });
+  const offered = STRATEGIES.filter((st) => view.support.strategies.includes(st.key));
   const toggle = (key: StrategyKey) => set({ strategies: plan.strategies.includes(key) ? plan.strategies.filter((k) => k !== key) : [...plan.strategies, key] });
   return (
-    <StepBox icon="map" title="Plan your approach" lead="How will you solve this problem?" prompt={prompt}>
-      <View style={ui.stackTight}>
-        <Text style={ui.label}>Choose your strategy</Text>
-        <Text style={ui.quiet}>Pick one or more.</Text>
-      </View>
-      <View style={styles.strategies}>
-        {STRATEGIES.map((st) => {
-          const on = plan.strategies.includes(st.key);
-          return (
-            <Tap key={st.key} role="checkbox" checked={on} disabled={!view.editable} onPress={() => toggle(st.key)} label={`${st.label}. ${st.hint}`} style={[styles.strategy, on && styles.strategyOn]} hoverStyle={styles.strategyHover}>
-              <Icon name={st.icon} size={22} color={on ? Maple.blue : Maple.secondary} />
-              <View style={ui.grow}>
-                <Text style={ui.label}>{st.label}</Text>
-                <Text style={ui.quiet}>{st.hint}</Text>
-              </View>
-              {on ? <Icon name="check" size={18} color={Maple.blue} /> : null}
-            </Tap>
-          );
-        })}
-      </View>
+    <StepBox icon="map" title="Plan your approach" lead="How will you solve this problem?" prompt={prompt} folded={view.support.folded}>
+      {offered.length > 0 ? (
+        <>
+          <View style={ui.stackTight}>
+            <Text style={ui.label}>Choose your strategy</Text>
+            <Text style={ui.quiet}>Pick one or more.</Text>
+          </View>
+          <View style={styles.strategies}>
+            {offered.map((st) => {
+              const on = plan.strategies.includes(st.key);
+              return (
+                <Tap key={st.key} role="checkbox" checked={on} disabled={!view.editable} onPress={() => toggle(st.key)} label={`${st.label}. ${st.hint}`} style={[styles.strategy, on && styles.strategyOn]} hoverStyle={styles.strategyHover}>
+                  <Icon name={st.icon} size={22} color={on ? Maple.blue : Maple.secondary} />
+                  <View style={ui.grow}>
+                    <Text style={ui.label}>{st.label}</Text>
+                    <Text style={ui.quiet}>{st.hint}</Text>
+                  </View>
+                  {on ? <Icon name="check" size={18} color={Maple.blue} /> : null}
+                </Tap>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
       <TextBox label="Why have you chosen this approach?" placeholder="Say why this method fits the problem..." tall maxLength={WORK_LIMITS.planText} editable={view.editable} value={plan.why} onChangeText={(why) => set({ why })} />
       <View style={ui.stack}>
         <Text style={ui.label}>Outline your plan</Text>
@@ -133,6 +145,7 @@ function Task({ s, index, prompt }: { s: ActivityPageState; index: number; promp
   const files = useFiles(s, `task:${index + 1}`);
   return (
     <Numbered number={index + 1} prompt={prompt}>
+      <Prompt text={view.support.taskPrompts[index] ?? ''} folded={view.support.folded} />
       <TextBox
         label={`Your answer to task ${index + 1}`}
         hideLabel
@@ -157,6 +170,8 @@ function Stuck({ s }: { s: ActivityPageState }) {
   const [strategy, setStrategy] = useState<StrategyKey | null>(null);
   const [why, setWhy] = useState('');
   const changes = draft.solve.changes;
+  // Where the teacher offers no strategies, a change is still recorded, as the learner's own.
+  const others = STRATEGIES.filter((st) => (view.support.strategies.length > 0 ? view.support.strategies.includes(st.key) : st.key === 'own'));
   const label = (key: StrategyKey) => STRATEGIES.find((st) => st.key === key)?.label ?? key;
   const record = () => {
     if (!strategy) return;
@@ -185,7 +200,7 @@ function Stuck({ s }: { s: ActivityPageState }) {
           <View style={ui.stackTight} accessibilityRole="radiogroup" accessibilityLabel="Choose another strategy">
             <Text style={ui.label}>Choose another strategy</Text>
             <View style={ui.wrap}>
-              {STRATEGIES.map((st) => (
+              {others.map((st) => (
                 <Tap key={st.key} role="radio" checked={strategy === st.key} onPress={() => setStrategy(st.key)} label={st.label} style={[styles.pick, strategy === st.key && styles.pickOn]} hoverStyle={styles.strategyHover}>
                   <Text style={strategy === st.key ? ui.strong : ui.text}>{st.label}</Text>
                 </Tap>
@@ -205,25 +220,28 @@ function Stuck({ s }: { s: ActivityPageState }) {
 
 export function Solve({ s, prompt }: { s: ActivityPageState; prompt: string }) {
   const { draft, change, view } = s;
+  const checks = CHECKS.filter((c) => view.support.checks.includes(c.key));
   const tick = (key: CheckKey) => change({ solve: { ...draft.solve, checks: draft.solve.checks.includes(key) ? draft.solve.checks.filter((k) => k !== key) : [...draft.solve.checks, key] } });
   return (
-    <StepBox icon="squarePen" title="Solve and show your working" prompt={prompt}>
+    <StepBox icon="squarePen" title="Solve and show your working" prompt={prompt} folded={view.support.folded}>
       {view.tasks.map((task, i) => (
         <Task key={i} s={s} index={i} prompt={task} />
       ))}
       <Stuck s={s} />
-      <View style={ui.stack}>
-        <Text style={ui.label}>Check your work</Text>
-        {CHECKS.map((c) => {
-          const on = draft.solve.checks.includes(c.key);
-          return (
-            <Tap key={c.key} role="checkbox" checked={on} disabled={!view.editable} onPress={() => tick(c.key)} label={c.label} style={styles.check}>
-              <View style={[styles.tickBox, on && styles.tickBoxOn]}>{on ? <Icon name="tick" size={14} color={Maple.white} strokeWidth={3} /> : null}</View>
-              <Text style={[ui.text, ui.grow]}>{c.label}</Text>
-            </Tap>
-          );
-        })}
-      </View>
+      {checks.length > 0 ? (
+        <View style={ui.stack}>
+          <Text style={ui.label}>Check your work</Text>
+          {checks.map((c) => {
+            const on = draft.solve.checks.includes(c.key);
+            return (
+              <Tap key={c.key} role="checkbox" checked={on} disabled={!view.editable} onPress={() => tick(c.key)} label={c.label} style={styles.check}>
+                <View style={[styles.tickBox, on && styles.tickBoxOn]}>{on ? <Icon name="tick" size={14} color={Maple.white} strokeWidth={3} /> : null}</View>
+                <Text style={[ui.text, ui.grow]}>{c.label}</Text>
+              </Tap>
+            );
+          })}
+        </View>
+      ) : null}
     </StepBox>
   );
 }
@@ -231,7 +249,7 @@ export function Solve({ s, prompt }: { s: ActivityPageState; prompt: string }) {
 export function Reflect({ s, prompt }: { s: ActivityPageState; prompt: string }) {
   const { draft, change, view } = s;
   return (
-    <StepBox icon="eye" title="Reflect on your work" lead="Look back before you submit." prompt={prompt}>
+    <StepBox icon="eye" title="Reflect on your work" lead="Look back before you submit." prompt={prompt} folded={view.support.folded}>
       {REFLECT_BEFORE.map((q) => (
         <TextBox key={q.key} label={q.label} placeholder={q.placeholder} tall maxLength={WORK_LIMITS.reflect} editable={view.editable} value={draft.reflect[q.key] ?? ''} onChangeText={(text) => change({ reflect: { ...draft.reflect, [q.key]: text } })} />
       ))}

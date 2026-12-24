@@ -20,6 +20,8 @@ import (
 // How much support a learner has while doing an activity.
 const (
 	ModeGuided      = "guided"      // prompts are shown for the steps
+	ModeLight       = "light"       // prompts stay folded until the learner opens them
+	ModeStructured  = "structured"  // prompts are shown, for work the learner is led through step by step
 	ModeIndependent = "independent" // no prompts
 	ModeExam        = "exam"        // no prompts and no notes
 
@@ -27,7 +29,7 @@ const (
 )
 
 var (
-	modes = []string{ModeGuided, ModeIndependent, ModeExam}
+	modes = []string{ModeGuided, ModeLight, ModeStructured, ModeIndependent, ModeExam}
 	// stepKeys are the framework's four steps, in the order a learner works through them.
 	stepKeys = []string{"understand", "plan", "solve", "reflect"}
 )
@@ -38,12 +40,21 @@ const (
 	availableAfterFeedback = "after_return_or_assessment"
 )
 
-// GuidanceInput is the guidance a teacher publishes for an activity: the level of support and, for guided work, a
-// prompt for any of the four steps.
+// prompted says whether a level of support puts prompts in front of the learner. Such work never counts as
+// independent, and a follow-up task is never done with it.
+func prompted(mode string) bool {
+	return mode == ModeGuided || mode == ModeLight || mode == ModeStructured
+}
+
+var errPromptedFollowUp = bad("A follow-up task is done without prompts. Choose independent or exam.")
+
+// GuidanceInput is the guidance a teacher publishes for an activity: the level of support and, for work with prompts,
+// a prompt for any of the four steps, or Detail for the whole of what the teacher's activity form writes.
 type GuidanceInput struct {
 	Mode            string            `json:"mode"`
 	Prompts         map[string]string `json:"prompts"`
 	PlaybookAllowed bool              `json:"playbook_allowed"`
+	Detail          *GuidanceDetail   `json:"detail"`
 }
 
 // Guidance is one published version of an activity's guidance. It holds nothing a learner may not read.
@@ -56,14 +67,26 @@ type Guidance struct {
 	Steps            []GuidanceStep `json:"steps"`
 	PlaybookAllowed  bool           `json:"playbook_allowed"`
 	PublishedAt      time.Time      `json:"published_at"`
+	// Strategies and Checks are what the page offers at Plan and before hand-in, by key; ExplainStrategy needs the
+	// learner's reason for the strategy. TaskPrompts is a prompt for each task in order (empty where there is none).
+	// AfterMarking is asked with the teacher's feedback, "" for the page's own question.
+	Strategies      []string `json:"strategies"`
+	ExplainStrategy bool     `json:"explain_strategy"`
+	Checks          []string `json:"checks"`
+	TaskPrompts     []string `json:"task_prompts"`
+	AfterMarking    string   `json:"after_marking"`
 }
 
-// GuidanceStep is one of the framework's steps under its label, with the teacher's prompt (empty unless guided).
+// GuidanceStep is one of the framework's steps under its label, with the teacher's prompts one by one and as one
+// text (empty for work without prompts). A Required step needs a response before hand-in.
 type GuidanceStep struct {
-	Key          string `json:"key"`
-	Label        string `json:"label"`
-	Prompt       string `json:"prompt"`
-	Availability string `json:"availability"`
+	Key          string   `json:"key"`
+	Label        string   `json:"label"`
+	Prompt       string   `json:"prompt"`
+	Availability string   `json:"availability"`
+	Prompts      []string `json:"prompts"`
+	Required     bool     `json:"required"`
+	Photos       bool     `json:"photos"`
 }
 
 // StaffGuidance is what a teacher reads: the guidance new work starts on, and how many versions there have been.
@@ -76,7 +99,7 @@ type StaffGuidance struct {
 // exam conditions is done without notes.
 func CheckGuidance(in GuidanceInput) (GuidanceInput, error) {
 	if !slices.Contains(modes, in.Mode) {
-		return in, bad("Choose guided, independent or exam for the level of support.")
+		return in, bad("Choose none, light, guided, structured or exam for the level of support.")
 	}
 	prompts := make(map[string]string, len(in.Prompts))
 	for key, text := range in.Prompts {
@@ -92,12 +115,21 @@ func CheckGuidance(in GuidanceInput) (GuidanceInput, error) {
 		}
 	}
 	switch {
-	case in.Mode != ModeGuided && len(prompts) > 0:
+	case !prompted(in.Mode) && len(prompts) > 0:
 		return in, bad("Only guided work has prompts. Remove them, or choose guided.")
+	case in.Detail != nil && len(prompts) > 0:
+		return in, bad("Send one prompt for each step, or the steps in detail, not both.")
 	case in.Mode == ModeExam && in.PlaybookAllowed:
 		return in, bad("Work done under exam conditions is done without notes.")
 	}
 	in.Prompts = prompts
+	if in.Detail != nil {
+		detail, err := checkGuidanceDetail(*in.Detail)
+		if err != nil {
+			return in, err
+		}
+		in.Detail = &detail
+	}
 	return in, nil
 }
 
@@ -110,13 +142,22 @@ func loadGuidance(ctx context.Context, q *dbgen.Queries, id pgtype.Int8) (*Guida
 	if err != nil {
 		return nil, fmt.Errorf("guidance: %w", err)
 	}
-	return &Guidance{BindingVersion: g.Version, Framework: g.FrameworkKey, FrameworkVersion: g.FrameworkVersion, Mode: g.Mode,
+	out := &Guidance{BindingVersion: g.Version, Framework: g.FrameworkKey, FrameworkVersion: g.FrameworkVersion, Mode: g.Mode,
 		PlaybookAllowed: g.PlaybookAllowed, PublishedAt: g.PublishedAt.Time, Steps: []GuidanceStep{
 			{Key: "understand", Label: g.UnderstandLabel, Prompt: g.UnderstandPrompt, Availability: availableAlways},
 			{Key: "plan", Label: g.PlanLabel, Prompt: g.PlanPrompt, Availability: availableAlways},
 			{Key: "solve", Label: g.SolveLabel, Prompt: g.SolvePrompt, Availability: availableAlways},
 			{Key: "reflect", Label: g.ReflectLabel, Prompt: g.ReflectPrompt, Availability: availableAfterFeedback},
-		}}, nil
+		}}
+	var detail *GuidanceDetail
+	if len(g.Detail) > 0 {
+		detail = &GuidanceDetail{}
+		if err := decode(g.Detail, detail, "guidance detail"); err != nil {
+			return nil, err
+		}
+	}
+	out.fill(detail)
+	return out, nil
 }
 
 // latestGuidance is the guidance new work on an activity starts on (nil where it has none), and the version count.
@@ -151,20 +192,14 @@ func (s *store) publishGuidance(ctx context.Context, user identity.User, id int6
 			return bad("Guidance is for an Activity of Integration or a practical.")
 		case cur.Status == "archived":
 			return bad("This activity is archived.")
-		case cur.FollowUpOnly && in.Mode == ModeGuided:
-			return bad("A follow-up task is done without prompts. Choose independent or exam.")
+		case cur.FollowUpOnly && prompted(in.Mode):
+			return errPromptedFollowUp
+		case in.Detail != nil && cur.Kind != KindIntegration:
+			return errStepsNeedPage
+		case in.Detail != nil && len(in.Detail.TaskPrompts) > int(cur.Tasks):
+			return bad("Give each task one prompt at most.")
 		}
-		framework, err := q.PublishedFramework(ctx)
-		if err != nil {
-			return fmt.Errorf("published framework: %w", err)
-		}
-		added, err := q.AddGuidance(ctx, dbgen.AddGuidanceParams{ActivityID: id, FrameworkID: framework, Mode: in.Mode,
-			UnderstandPrompt: in.Prompts["understand"], PlanPrompt: in.Prompts["plan"], SolvePrompt: in.Prompts["solve"],
-			ReflectPrompt: in.Prompts["reflect"], PlaybookAllowed: in.PlaybookAllowed, PublishedBy: pgtype.Int8{Int64: user.ID, Valid: true}})
-		if err != nil {
-			return fmt.Errorf("add guidance: %w", err)
-		}
-		g, err := loadGuidance(ctx, q, pgtype.Int8{Int64: added, Valid: true})
+		g, err := addGuidance(ctx, q, id, in.asPublished(), pgtype.Int8{Int64: user.ID, Valid: true})
 		if err != nil {
 			return err
 		}
@@ -172,6 +207,28 @@ func (s *store) publishGuidance(ctx context.Context, user identity.User, id int6
 		return nil
 	})
 	return out, err
+}
+
+// addGuidance adds the activity's next version of guidance under Maple's framework in force. The caller holds the
+// activity's lock.
+func addGuidance(ctx context.Context, q *dbgen.Queries, activity int64, in GuidanceInput, by pgtype.Int8) (*Guidance, error) {
+	framework, err := q.PublishedFramework(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("published framework: %w", err)
+	}
+	var detail []byte
+	if in.Detail != nil {
+		if detail, err = marshal(in.Detail); err != nil {
+			return nil, err
+		}
+	}
+	added, err := q.AddGuidance(ctx, dbgen.AddGuidanceParams{ActivityID: activity, FrameworkID: framework, Mode: in.Mode,
+		UnderstandPrompt: in.Prompts["understand"], PlanPrompt: in.Prompts["plan"], SolvePrompt: in.Prompts["solve"],
+		ReflectPrompt: in.Prompts["reflect"], PlaybookAllowed: in.PlaybookAllowed, PublishedBy: by, Detail: detail})
+	if err != nil {
+		return nil, fmt.Errorf("add guidance: %w", err)
+	}
+	return loadGuidance(ctx, q, pgtype.Int8{Int64: added, Valid: true})
 }
 
 // guidance reads an activity's guidance as whoever may manage the activity.

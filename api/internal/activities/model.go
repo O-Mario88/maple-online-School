@@ -142,7 +142,10 @@ type ActivityInput struct {
 	// FollowUpOnly makes this a follow-up task: kept out of learners' lists, met only by a learner a teacher
 	// schedules it for. It is settled when the activity is written; left out, an edit keeps what is stored.
 	FollowUpOnly *bool `json:"follow_up_only"`
-	Publish      bool  `json:"publish"`
+	// Guidance is the support the work has, as the teacher's activity form writes it with the activity: a draft keeps
+	// it, and publishing the activity publishes it. Left out, an edit keeps what is stored.
+	Guidance *GuidanceInput `json:"guidance"`
+	Publish  bool           `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
@@ -206,6 +209,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 	}
 	if in.followUpOnly() && kind == KindProject {
 		return in, bad("Only an Activity of Integration or a practical can be a follow-up task.")
+	}
+	if in.Guidance, err = checkFormGuidance(in); err != nil {
+		return in, err
 	}
 	if kind == KindProject {
 		project, err := checkProject(*in.Project)

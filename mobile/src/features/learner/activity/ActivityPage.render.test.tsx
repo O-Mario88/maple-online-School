@@ -69,6 +69,24 @@ describe('the activity page', () => {
     expect(screen.queryByText(/15,000/)).toBeNull();
   });
 
+  it('offers only the strategies and checks the teacher chose, and keeps light support’s prompts folded until asked for', async () => {
+    const steps = (view: ActivityView) => view.steps.map((s) => ({ ...s, prompt: s.key === 'plan' ? 'Which costs come first?' : '' }));
+    const change = (view: ActivityView): ActivityView => ({ ...view, steps: steps(view), draft: { ...view.draft, step: 'solve' }, support: { ...view.support, folded: true, strategies: ['table'], checks: ['units'], taskPrompts: ['Include transport.'] } });
+    await drawChanged(change, 'activity', 'part2');
+
+    await fireEvent.press(screen.getByRole('tab', { name: /Plan/ }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(screen.queryByText('Which costs come first?')).toBeNull();
+    await fireEvent.press(screen.getByRole('link', { name: 'Show a prompt' }));
+    expect(screen.getByText('Which costs come first?')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: /Solve/ }));
+    expect(screen.queryByText('Include transport.')).toBeNull();
+    await fireEvent.press(screen.getByRole('link', { name: 'Show a prompt' }));
+    expect(screen.getByText('Include transport.')).toBeTruthy();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
   it('moves through Plan, Solve and Reflect and offers the hand-in only once the answers are in', async () => {
     await draw('start');
 

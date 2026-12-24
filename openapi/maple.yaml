@@ -21807,10 +21807,14 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion]
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft]
       properties:
         id: { type: integer, format: int64 }
         discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
+        guidance_draft:
+          nullable: true
+          description: The guidance as the teacher's form last held it, for staff; always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidanceInput" }]
         has_second_part: { type: boolean, description: "Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in" }
         total_marks: { type: integer, nullable: true, description: "What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then" }
         situation:
@@ -22077,6 +22081,12 @@ components:
       type: object
       required: [title, class_level_id, subject_id]
       properties:
+        guidance:
+          nullable: true
+          description: >-
+            The support the work has. A draft keeps it (guidance_draft), and publishing the activity publishes it as
+            the next version unless nothing changed. Left out, an edit keeps what is stored.
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidanceInput" }]
         follow_up_only:
           type: boolean
           description: >-
@@ -22609,7 +22619,7 @@ components:
     ActivityGuidance:
       type: object
       description: One published version of an activity's guidance. It holds nothing a learner may not read.
-      required: [binding_version, framework, framework_version, mode, steps, playbook_allowed, published_at]
+      required: [binding_version, framework, framework_version, mode, steps, playbook_allowed, published_at, strategies, explain_strategy, checks, task_prompts, after_marking]
       properties:
         binding_version: { type: integer, description: Counts the activity's versions of guidance from 1 }
         framework: { type: string, description: "The learning framework's key, such as maple-think" }
@@ -22620,22 +22630,59 @@ components:
           description: The framework's four steps in order
           items: { $ref: "#/components/schemas/ActivityGuidanceStep" }
         playbook_allowed: { type: boolean, description: Whether the learner may open their own notes while working }
+        strategies: { type: array, items: { $ref: "#/components/schemas/ActivityStrategy" }, description: The strategies the Plan step offers; empty where the learner finds one unaided }
+        explain_strategy: { type: boolean, description: Whether a chosen strategy needs its reason before hand-in }
+        checks: { type: array, items: { $ref: "#/components/schemas/ActivityCheck" }, description: What the learner may tick before handing in }
+        task_prompts: { type: array, items: { type: string }, description: "A prompt for each task in order, \"\" for none; may be shorter than the tasks" }
+        after_marking: { type: string, description: "The question asked with the teacher's feedback; \"\" for the page's own" }
         published_at: { type: string, format: date-time }
     ActivityGuidanceStep:
       type: object
-      required: [key, label, prompt, availability]
+      required: [key, label, prompt, availability, prompts, required, photos]
       properties:
         key: { type: string, enum: [understand, plan, solve, reflect] }
         label: { type: string }
-        prompt: { type: string, description: "The teacher's prompt for the step; empty unless the work is guided" }
+        prompt: { type: string, description: "The teacher's prompts for the step as one text; empty for work without prompts" }
+        prompts: { type: array, items: { type: string } }
+        required: { type: boolean, description: Whether the step needs a response before hand-in }
+        photos: { type: boolean, description: Whether the step may be shown on a photographed notebook page }
         availability:
           type: string
           enum: [always, after_return_or_assessment]
-          description: When the step opens; Reflect opens with the teacher's feedback
+          description: When the step opens; Reflect opens with the teacher's feedback where the guidance was not written in detail
     ActivitySupportMode:
       type: string
-      enum: [guided, independent, exam]
-      description: "guided: prompts are shown. independent: no prompts. exam: no prompts and no notes."
+      enum: [guided, light, structured, independent, exam]
+      description: >-
+        guided: prompts are shown. light: prompts stay folded until the learner opens them. structured: prompts are
+        shown for work led step by step. independent: no prompts. exam: no prompts and no notes. Only independent
+        and exam work counts as independent.
+    ActivityStrategy:
+      type: string
+      enum: [table, diagram, parts, backwards, formula, compare, simpler, own]
+    ActivityCheck:
+      type: string
+      enum: [answered, reasoning, calculations, units, sense]
+    ActivityGuidanceDetail:
+      type: object
+      description: >-
+        Guidance as the teacher's activity form writes it, for an Activity of Integration. Prompts are kept in the
+        teacher's draft whatever the level of support, and left out of what is published for work without prompts.
+      properties:
+        steps:
+          type: object
+          description: Any of understand, plan, solve and reflect
+          additionalProperties:
+            type: object
+            properties:
+              prompts: { type: array, maxItems: 6, items: { type: string, maxLength: 300 } }
+              required: { type: boolean }
+              photos: { type: boolean }
+        strategies: { type: array, items: { $ref: "#/components/schemas/ActivityStrategy" } }
+        explain_strategy: { type: boolean }
+        checks: { type: array, items: { $ref: "#/components/schemas/ActivityCheck" } }
+        task_prompts: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
+        after_marking: { type: string, maxLength: 300 }
     ActivityGuidanceInput:
       type: object
       required: [mode]
@@ -22643,9 +22690,12 @@ components:
         mode: { $ref: "#/components/schemas/ActivitySupportMode" }
         prompts:
           type: object
-          description: A prompt for any of understand, plan, solve and reflect; only for guided work
+          description: A prompt for any of understand, plan, solve and reflect; only for work with prompts, and not beside detail
           additionalProperties: { type: string, maxLength: 300 }
         playbook_allowed: { type: boolean, description: Refused as true for exam }
+        detail:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidanceDetail" }]
     StaffActivityGuidance:
       type: object
       required: [current, versions]

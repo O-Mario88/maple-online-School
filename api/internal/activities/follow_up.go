@@ -420,7 +420,7 @@ func fitsAsFollowUp(ctx context.Context, q *dbgen.Queries, src dbgen.FollowUpSou
 		return bad("Choose a follow-up task that assesses an outcome this work was assessed on.")
 	case t.Attempted || t.Scheduled:
 		return bad("This learner has met that task already. Choose one that is new to them.")
-	case t.Support == ModeGuided:
+	case prompted(t.Support):
 		return bad("That task gives guided support. A follow-up is done without prompts.")
 	}
 	return nil

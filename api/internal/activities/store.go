@@ -221,6 +221,10 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err != nil {
 		return 0, err
 	}
+	guidance, err := guidanceJSON(in.Guidance)
+	if err != nil {
+		return 0, err
+	}
 	id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Kind: in.Kind, Title: in.Title, Framing: in.Framing, VersionID: version,
 		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
@@ -228,9 +232,12 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
 		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID), SecondPartPrompt: prompt, SecondPartNotes: notes,
 		FollowUpOnly: in.followUpOnly(), SituationTable: situation, HeroPicture: in.HeroPicture, SecondPartDetail: detail,
-		LearningGoals: in.LearningGoals, Discussion: in.Discussion})
+		LearningGoals: in.LearningGoals, Discussion: in.Discussion, GuidanceDraft: guidance})
 	if err != nil {
 		return 0, fmt.Errorf("create activity: %w", err)
+	}
+	if err := publishWith(ctx, q, id, in, author); err != nil {
+		return 0, err
 	}
 	if err := linkCurriculum(ctx, q, id, in); err != nil {
 		return 0, err
@@ -260,6 +267,9 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 		if err := rewriteActivity(ctx, q, id, cur, in); err != nil {
 			return err
 		}
+		if err := publishWith(ctx, q, id, in, pgtype.Int8{Int64: user.ID, Valid: true}); err != nil {
+			return err
+		}
 		if err := formSquadTeams(ctx, q, id); err != nil {
 			return err
 		}
@@ -277,6 +287,9 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	}
 	if in.FollowUpOnly != nil && *in.FollowUpOnly != cur.FollowUpOnly {
 		return bad("A follow-up task stays one, and a class activity stays one. Write a new activity instead.")
+	}
+	if cur.FollowUpOnly && in.Guidance != nil && prompted(in.Guidance.Mode) {
+		return errPromptedFollowUp
 	}
 	who := owner{origin: cur.Origin, school: cur.InstitutionID.Int64}
 	if err := groupsNeedASchool(in, who); err != nil {
@@ -309,13 +322,17 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err != nil {
 		return err
 	}
+	guidance, err := guidanceJSON(in.Guidance)
+	if err != nil {
+		return err
+	}
 	if err := q.UpdateActivity(ctx, dbgen.UpdateActivityParams{ID: id, Title: in.Title, Framing: in.Framing, VersionID: version,
 		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
 		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID),
 		SecondPartPrompt: prompt, SecondPartNotes: notes, SituationTable: situation, HeroPicture: in.HeroPicture, LearningGoals: in.LearningGoals,
-		SecondPartDetail: detail, Discussion: in.Discussion}); err != nil {
+		SecondPartDetail: detail, Discussion: in.Discussion, GuidanceDraft: guidance}); err != nil {
 		return fmt.Errorf("update activity: %w", err)
 	}
 	if err := clearCurriculum(ctx, q, id); err != nil {

@@ -44,6 +44,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '/api/v1/site/assets/activity/hero-stall.png',
   learning_goals: [],
   discussion: 'after_hand_in',
+  guidance_draft: null,
   follow_up_only: false,
   project: null,
   practical: null,
@@ -104,6 +105,24 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   second_handed_in_at: null,
   work: null,
   second_answers: [],
+  ...over,
+});
+
+type Guidance = NonNullable<LearnerActivity['guidance']>;
+/** Guidance as the API answers it: written plainly unless the test says otherwise. */
+const guide = (steps: readonly (Pick<Guidance['steps'][number], 'key' | 'label' | 'availability'> & { prompts: string[]; required?: boolean })[], over: Partial<Guidance> = {}): Guidance => ({
+  binding_version: 1,
+  framework: 'maple-think',
+  framework_version: 1,
+  mode: 'guided',
+  steps: steps.map((s) => ({ required: false, photos: false, ...s, prompt: s.prompts.join(' ') })),
+  playbook_allowed: false,
+  published_at: '2026-12-01T08:00:00Z',
+  strategies: ['table', 'own'],
+  explain_strategy: false,
+  checks: ['answered'],
+  task_prompts: [],
+  after_marking: '',
   ...over,
 });
 
@@ -203,12 +222,12 @@ describe('a learner’s activity from the API, as the page draws it', () => {
 
   it('shows the teacher’s prompt on a step that is open while the learner works, never the one kept for after marking', () => {
     const steps = [
-      { key: 'understand' as const, label: 'Understand', prompt: 'Say it in your own words.', availability: 'always' as const },
-      { key: 'plan' as const, label: 'Plan', prompt: '', availability: 'always' as const },
-      { key: 'solve' as const, label: 'Solve', prompt: 'Show every step.', availability: 'always' as const },
-      { key: 'reflect' as const, label: 'Reflect', prompt: 'What would you change?', availability: 'after_return_or_assessment' as const },
+      { key: 'understand' as const, label: 'Understand', prompts: ['Say it in your own words.'], availability: 'always' as const },
+      { key: 'plan' as const, label: 'Plan', prompts: [], availability: 'always' as const },
+      { key: 'solve' as const, label: 'Solve', prompts: ['Show every step.'], availability: 'always' as const },
+      { key: 'reflect' as const, label: 'Reflect', prompts: ['What would you change?'], availability: 'after_return_or_assessment' as const },
     ];
-    const guidance = { binding_version: 1, framework: 'maple', framework_version: 1, mode: 'guided' as const, steps, playbook_allowed: true, published_at: '2026-12-01T08:00:00Z' };
+    const guidance = guide(steps);
 
     const view = viewFromApi('class-49', read({ guidance }), BASE);
 
@@ -409,9 +428,25 @@ describe('the marked result, as the Results & Feedback tab draws it', () => {
     expect(tabsOf(view).find((t) => t.key === 'results')?.state).toBe('open');
   });
 
+  it('offers what the teacher chose, holds hand-in for the steps marked, and folds the prompts of light support', () => {
+    const steps = [
+      { key: 'understand' as const, label: 'Understand', prompts: ['What are you being asked to do?', 'Which costs matter?'], availability: 'always' as const, required: true },
+      { key: 'reflect' as const, label: 'Reflect', prompts: ['Is your choice safe?'], availability: 'always' as const },
+    ];
+    const guidance = guide(steps, { mode: 'light', explain_strategy: true, task_prompts: ['Include transport.'], after_marking: 'What surprised you?' });
+
+    const view = viewFromApi('class-49', read({ attempt: marked(both), guidance }), BASE);
+
+    expect(view.steps.map((s) => s.prompt)).toEqual(['Which costs matter?', '', '', 'Is your choice safe?']);
+    expect(view.support).toEqual({ folded: true, strategies: ['table', 'own'], explainStrategy: true, checks: ['answered'], taskPrompts: ['Include transport.'], required: ['understand'] });
+    expect(view.results?.reflectionPrompt).toBe('What surprised you?');
+    // A Reflect prompt already answered before hand-in is not asked again after marking.
+    expect(viewFromApi('class-49', read({ attempt: marked(both), guidance: guide(steps) }), BASE).results?.reflectionPrompt).toBe('What would you do differently next time?');
+  });
+
   it('asks the teacher’s question after marking, and a plain one where the teacher wrote none', () => {
-    const steps = [{ key: 'reflect' as const, label: 'Reflect', prompt: 'What would you check first next time?', availability: 'after_return_or_assessment' as const }];
-    const guidance = { binding_version: 1, framework: 'maple-think', framework_version: 1, mode: 'guided' as const, steps, playbook_allowed: false, published_at: '2026-12-01T08:00:00Z' };
+    const steps = [{ key: 'reflect' as const, label: 'Reflect', prompts: ['What would you check first next time?'], availability: 'after_return_or_assessment' as const }];
+    const guidance = guide(steps);
 
     expect(viewFromApi('class-49', read({ attempt: marked(both), guidance }), BASE).results?.reflectionPrompt).toBe('What would you check first next time?');
     expect(viewFromApi('class-49', read({ attempt: marked(both) }), BASE).results?.reflectionPrompt).toBe('What would you do differently next time?');

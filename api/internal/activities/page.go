@@ -502,20 +502,6 @@ func checkWork(w Work, tasks int) (Work, error) {
 	return out, nil
 }
 
-// workReady says what step-by-step work still needs before it is handed in: what is asked, and an answer to each
-// task. The answers are the evidence, so no other is asked for.
-func workReady(w Work) error {
-	if w.Understand.Task == "" {
-		return bad("Say what you are being asked to do before you hand in.")
-	}
-	for i, a := range w.Solve.Answers {
-		if a == "" {
-			return bad("Add your answer to task %d before you hand in.", i+1)
-		}
-	}
-	return nil
-}
-
 func labels(keys []string, list []workLabel) []string {
 	out := make([]string, 0, len(keys))
 	for _, key := range keys {

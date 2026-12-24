@@ -1,10 +1,13 @@
 import {
   type ActivityView,
   CHECKS,
+  FULL_SUPPORT,
   REFLECT_BEFORE,
   STEP_KEYS,
   STRATEGIES,
+  type Support,
   WORK_LIMITS,
+  type WorkDraft,
   cellText,
   changeDelta,
   emptyDraft,
@@ -14,6 +17,7 @@ import {
   partTimeline,
   percentOf,
   planCount,
+  promptLine,
   stepProgress,
   stepStates,
   tabsOf,
@@ -128,6 +132,20 @@ describe('handing in the first part', () => {
     expect(missingForHandIn(draft)).toEqual(['what you are being asked to do', 'your answer to task 1', 'your answer to task 2']);
     const ready = { ...draft, understand: { task: 'Pick the better business', information: '' }, solve: { ...draft.solve, answers: ['a', ' b '] } };
     expect(missingForHandIn(ready)).toEqual([]);
+  });
+
+  it('asks for the steps the teacher marked, and the reason for a strategy where the teacher wants one', () => {
+    const answered = { ...emptyDraft(1), solve: { answers: ['a'], changes: [], checks: [] } };
+    const support: Support = { ...FULL_SUPPORT, explainStrategy: true, required: ['plan', 'reflect'] };
+    expect(missingForHandIn(answered, support)).toEqual(['your plan', 'an answer to one Reflect question']);
+    const chosen: WorkDraft = { ...answered, plan: { ...answered.plan, strategies: ['table'] }, reflect: { sense: 'Yes.' } };
+    expect(missingForHandIn(chosen, support)).toEqual(['why you chose your strategy']);
+    expect(missingForHandIn(answered, { ...support, required: [] })).toEqual([]);
+  });
+
+  it('leaves out of a prompt what the step’s own boxes ask', () => {
+    expect(promptLine('understand', ['What are you being asked to do?', 'Which costs matter?', 'What can you ignore?'])).toBe('Which costs matter? What can you ignore?');
+    expect(promptLine('reflect', ['Does your answer make sense?'])).toBe('');
   });
 });
 

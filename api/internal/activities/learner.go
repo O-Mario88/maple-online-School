@@ -236,7 +236,10 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		// Step-by-step work is ready when each task is answered: the answers are its evidence. Work written as plain
 		// text is ready when it holds every kind of evidence the activity expects.
 		if saved.Work != nil {
-			err = workReady(*saved.Work)
+			var g *Guidance
+			if g, err = loadGuidance(ctx, q, work.GuidanceID); err == nil {
+				err = workReady(*saved.Work, g)
+			}
 		} else {
 			err = ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds)
 		}

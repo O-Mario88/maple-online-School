@@ -59,7 +59,7 @@ export function resultsOf(api: LearnerActivity, followUp: FollowUp | null): Resu
     breakdown,
     review: null,
     feedback: assessment.feedback,
-    reflectionPrompt: api.guidance?.steps.find((s) => s.key === 'reflect')?.prompt || REFLECTION_PROMPT,
+    reflectionPrompt: api.guidance?.after_marking || api.guidance?.steps.find((s) => s.key === 'reflect' && s.availability !== 'always')?.prompt || REFLECTION_PROMPT,
     reflection: attempt.reflection,
     upNext: next ? { title: next.title, meta: next.meta } : null,
   };

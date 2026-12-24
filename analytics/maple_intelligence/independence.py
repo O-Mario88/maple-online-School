@@ -31,6 +31,8 @@ SUCCESS = "demonstrating"
 STATES = ("assessed", "returned", "draft")
 INDEPENDENT = ("independent", "exam")
 GUIDED = "guided"
+# The levels of support that put prompts in front of a learner. All of it is guided work here.
+PROMPTED = (GUIDED, "light", "structured")
 UNKNOWN = "unknown"
 
 TRANSFER = "transfer"
@@ -97,7 +99,9 @@ def _day(raw: Any) -> date | None:
 
 def _support(raw: Any) -> str:
     value = str(raw or "")
-    return value if value in INDEPENDENT or value == GUIDED else UNKNOWN
+    if value in PROMPTED:
+        return GUIDED
+    return value if value in INDEPENDENT else UNKNOWN
 
 
 def _work_from(raw: Mapping[str, Any]) -> Work:

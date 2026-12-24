@@ -94,6 +94,35 @@ export const REFLECT_BEFORE = [
 ] as const;
 export type ReflectKey = (typeof REFLECT_BEFORE)[number]['key'];
 
+/** What a teacher's guidance puts on the page, beyond each step's prompt. */
+export interface Support {
+  /** The prompts stay folded until the learner opens them. */
+  readonly folded: boolean;
+  /** The strategies Plan offers; none asks the learner to find one unaided. */
+  readonly strategies: readonly StrategyKey[];
+  /** A chosen strategy needs its reason before hand-in. */
+  readonly explainStrategy: boolean;
+  readonly checks: readonly CheckKey[];
+  /** One for each task in order, '' for none. */
+  readonly taskPrompts: readonly string[];
+  /** The steps that need a response before hand-in; the answers to the tasks always do. */
+  readonly required: readonly StepKey[];
+}
+
+/** Work whose teacher wrote no guidance in detail: everything on offer, and only what is asked needed beside the answers. */
+export const FULL_SUPPORT: Support = { folded: false, strategies: STRATEGIES.map((s) => s.key), explainStrategy: false, checks: CHECKS.map((c) => c.key), taskPrompts: [], required: ['understand'] };
+
+/** The questions a step's own boxes already ask. */
+const ASKED: Readonly<Record<StepKey, readonly string[]>> = {
+  understand: ['What are you being asked to do?', 'What information matters?'],
+  plan: ['Why have you chosen this approach?', 'What do you expect to find?'],
+  solve: [],
+  reflect: REFLECT_BEFORE.map((q) => q.label),
+};
+
+/** A step's prompts as one line, without those its boxes ask in the same words. */
+export const promptLine = (step: StepKey, prompts: readonly string[]): string => prompts.filter((p) => !ASKED[step].includes(p.trim())).join(' ');
+
 /** A change of approach the learner recorded while solving. It is never marked down. */
 export interface StrategyChange {
   readonly notWorking: string;
@@ -230,6 +259,7 @@ export interface ActivityView {
   readonly outcomes: readonly string[];
   readonly criteria: readonly { readonly name: string; readonly marks: number | null; readonly look: string }[];
   readonly steps: readonly WorkStep[];
+  readonly support: Support;
   readonly tasks: readonly string[];
   readonly draft: WorkDraft;
   readonly files: readonly WorkFile[];
@@ -379,9 +409,17 @@ export function emptyDraft(tasks: number): WorkDraft {
 }
 
 /** What the first part still needs before it can be handed in, in the learner's words. */
-export function missingForHandIn(draft: WorkDraft): string[] {
-  const answers = draft.solve.answers.map((a, i) => (a.trim() ? '' : `your answer to task ${i + 1}`));
-  return [draft.understand.task.trim() ? '' : 'what you are being asked to do', ...answers].filter(Boolean);
+export function missingForHandIn(draft: WorkDraft, support: Support = FULL_SUPPORT): string[] {
+  const { plan, understand, solve, reflect } = draft;
+  const needs = (step: StepKey) => support.required.includes(step);
+  const planned = plan.strategies.length > 0 || [plan.why, plan.prediction, ...plan.steps].some((t) => t.trim());
+  return [
+    ...(needs('understand') && !understand.task.trim() ? ['what you are being asked to do'] : []),
+    ...(needs('plan') && !planned ? ['your plan'] : []),
+    ...(support.explainStrategy && plan.strategies.length > 0 && !plan.why.trim() ? ['why you chose your strategy'] : []),
+    ...solve.answers.flatMap((a, i) => (a.trim() ? [] : [`your answer to task ${i + 1}`])),
+    ...(needs('reflect') && !Object.values(reflect).some((t) => t?.trim()) ? ['an answer to one Reflect question'] : []),
+  ];
 }
 
 export interface TimelineRow {
