@@ -8,8 +8,8 @@ import { Text, View } from 'react-native';
 import { ui } from '@/features/learner/activity/page-style';
 import { PageButton, TextBox } from '@/features/learner/activity/parts';
 
-import { AFFECTED_RECORDS, type AssessmentView, canConfirmCorrection, CORRECTION_REASONS, correctionOf, type LearnerWork, signed } from './marking-page';
-import { DataTable, Drawer, Facts, Inner, MarkBox, marksTyped, Part, SelectBox } from './marking-parts';
+import { AFFECTED_RECORDS, type AssessmentView, canConfirmCorrection, CORRECTION_REASONS, correctionOf, type LearnerWork, type Level, levelLabel, levelsChanged, signed } from './marking-page';
+import { DataTable, Drawer, Facts, Inner, LevelChoice, MarkBox, marksTyped, Part, SelectBox } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
 const REASONS = CORRECTION_REASONS.map((r) => ({ key: r, label: r }));
@@ -26,18 +26,21 @@ interface CorrectDrawerProps {
 export function CorrectDrawer({ s, work, assessment }: CorrectDrawerProps) {
   const [reason, setReason] = useState('');
   const [typed, setTyped] = useState<readonly string[]>(() => assessment.criteria.map((c) => String(c.marks ?? '')));
+  const [levels, setLevels] = useState<readonly (Level | null)[]>(() => assessment.criteria.map((c) => c.level));
   const [explanation, setExplanation] = useState('');
   const [previewing, setPreviewing] = useState(false);
   const marks = assessment.criteria.map((c, i) => marksTyped(typed[i], c.max));
   const preview = correctionOf(assessment.criteria, marks);
-  const whole = marks.every((m) => m !== null);
-  const ready = whole && canConfirmCorrection({ reason, explanation, changed: preview.changed });
+  const whole = marks.every((m) => m !== null) && levels.every((l) => l !== null);
+  const relevelled = assessment.criteria.filter((c, i) => (levels[i] ?? null) !== c.level).map((c) => [c.name, `${levelLabel(c.level)} → ${levelLabel(levels[assessment.criteria.indexOf(c)] ?? null)}`] as const);
+  const changed = preview.changed || levelsChanged(assessment.criteria, levels);
+  const ready = whole && canConfirmCorrection({ reason, explanation, changed });
   const close = () => s.setDrawer(null);
   const confirm = async () => {
-    await s.actions.correct({ reason, explanation: explanation.trim(), marks: marks.map((m) => m ?? 0) });
+    await s.actions.correct({ reason, explanation: explanation.trim(), marks: marks.map((m) => m ?? 0), levels: levels.map((l) => l ?? 'further_practice') });
     close();
   };
-  const missing = !whole ? 'Give every criterion a whole mark it can carry.' : !preview.changed ? 'Change at least one mark.' : reason === '' ? 'Choose the reason for the correction.' : explanation.trim() === '' ? 'Explain the correction. Every correction needs an explanation.' : '';
+  const missing = !whole ? 'Give every criterion a whole mark it can carry and a level.' : !changed ? 'Change at least one mark or level.' : reason === '' ? 'Choose the reason for the correction.' : explanation.trim() === '' ? 'Explain the correction. Every correction needs an explanation.' : '';
   const footer = previewing ? (
     <>
       <PageButton look="quiet" label="Back" onPress={() => setPreviewing(false)} />
@@ -67,6 +70,11 @@ export function CorrectDrawer({ s, work, assessment }: CorrectDrawerProps) {
       {previewing ? (
         <>
           {summary}
+          {relevelled.length > 0 ? (
+            <Part title="Competency levels">
+              <Facts items={relevelled} />
+            </Part>
+          ) : null}
           <Part title="Reason for correction">
             <Facts items={[['Reason', reason], ['Teacher’s explanation', explanation.trim()]]} />
           </Part>
@@ -109,6 +117,15 @@ export function CorrectDrawer({ s, work, assessment }: CorrectDrawerProps) {
             />
           </Part>
           {summary}
+          <Part title="Competency assessment" note="The level on each criterion. Change one only where the original level was wrong.">
+            <Inner flush>
+              {assessment.criteria.map((c, i) => (
+                <View key={c.name} style={i > 0 && ui.line}>
+                  <LevelChoice name={c.name} outcome={c.outcome} value={levels[i] ?? null} onChange={(level) => setLevels(levels.map((l, at) => (at === i ? level : l)))} />
+                </View>
+              ))}
+            </Inner>
+          </Part>
           <Part title="Teacher’s explanation">
             <TextBox label="Teacher’s explanation" hideLabel tall value={explanation} onChangeText={setExplanation} maxLength={EXPLANATION_LIMIT} placeholder="What the original assessment missed, and why the marks change." />
             {missing ? <Text style={ui.quiet}>{missing}</Text> : null}

@@ -75,6 +75,19 @@ describe('the marking workspace', () => {
     expect(screen.getByLabelText('Preview Changes').props.accessibilityState.disabled).toBe(false);
   });
 
+  it('takes a changed competency level as a correction on its own', async () => {
+    await draw();
+    await press('Correct assessment');
+    await press('Reason for correction: none chosen');
+    await press('Incorrect competency level');
+    await fireEvent.changeText(screen.getByLabelText('Teacher’s explanation'), 'The working shows the method is secure.');
+    expect(screen.getByLabelText('Preview Changes').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByLabelText('Calculations: Developing').props.accessibilityState.checked).toBe(true);
+    await press('Calculations: Demonstrating competency');
+
+    expect(screen.getByLabelText('Preview Changes').props.accessibilityState.disabled).toBe(false);
+  });
+
   it('records a correction as a new version and keeps the first in the history', async () => {
     await draw();
     await press('Correct assessment');
@@ -103,6 +116,12 @@ describe('the marking workspace', () => {
     expect(screen.getByLabelText('Mark as assessed').props.accessibilityState.disabled).toBe(true);
     await press('Accept suggested marks');
     expect(screen.getByLabelText('Joshua Kato, AI review ready, no score yet')).toBeTruthy();
+    // The marks are in, but the level on each criterion is the teacher's to give: no suggestion fills it.
+    expect(screen.getByText('Competency assessment')).toBeTruthy();
+    expect(screen.getByLabelText('Mark as assessed').props.accessibilityState.disabled).toBe(true);
+    for (const criterion of ['Understanding', 'Planning', 'Calculations', 'Justification', 'Reflection', 'Changed conditions']) {
+      await press(`${criterion}: Demonstrating competency`);
+    }
     await fireEvent.press(screen.getByLabelText('Mark as assessed'));
 
     expect(await screen.findByLabelText('Joshua Kato, Assessed, 16 out of 20')).toBeTruthy();

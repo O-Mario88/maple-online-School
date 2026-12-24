@@ -14,6 +14,7 @@ import {
   type FollowUp,
   type HistoryEvent,
   type LearnerWork,
+  type Level,
   type MarkingActions,
   type MarkingView,
   nextMark,
@@ -59,19 +60,22 @@ function marksFor(sample: Sample, score: number): readonly number[] {
   return marks;
 }
 
+/** Filler for the sample's other learners only: a real level is the teacher's and is never worked out from marks. */
+const sampleLevel = (marks: number, max: number): Level => (marks === max ? 'demonstrating' : marks * 2 >= max ? 'developing' : 'further_practice');
+
 function firstAssessment(sample: Sample, row: QueueRow, first: boolean): AssessmentView | null {
   const a = sample.assessment;
   if (row.score === null) {
     // Work with a suggestion ready opens with it beside empty marks; other work opens unmarked.
     if (row.status !== 'ai_ready') return null;
-    return { version: 0, released: false, aiReviewed: false, criteria: a.criteria.map((c) => ({ name: c.name, max: c.max, suggested: c.suggested, marks: null })), feedback: '', assessedBy: '', observations: a.observations };
+    return { version: 0, released: false, aiReviewed: false, criteria: a.criteria.map((c) => ({ name: c.name, max: c.max, suggested: c.suggested, marks: null, level: null, outcome: c.outcome })), feedback: '', assessedBy: '', observations: a.observations };
   }
   const marks = first ? a.criteria.map((c) => c.marks as number) : marksFor(sample, row.score);
   return {
     version: a.version,
     released: a.released,
     aiReviewed: a.aiReviewed,
-    criteria: a.criteria.map((c, i) => ({ name: c.name, max: c.max, suggested: first ? c.suggested : marks[i], marks: marks[i] })),
+    criteria: a.criteria.map((c, i) => ({ name: c.name, max: c.max, suggested: first ? c.suggested : marks[i], marks: marks[i], level: first ? c.level : sampleLevel(marks[i], c.max), outcome: c.outcome })),
     feedback: first ? a.feedback : '',
     assessedBy: sample.teacher,
     observations: first ? a.observations : null,
@@ -185,19 +189,19 @@ export function useSampleMarking(sample: Sample, stage: MarkingStage): { view: M
           const { key, now } = line(k, id);
           return { ...k, lines: { ...k.lines, [key]: { ...now, comments: [...now.comments, text] } } };
         }),
-      assess: async ({ marks, feedback, outcome }) =>
+      assess: async ({ marks, levels, feedback, outcome }) =>
         setKept((k) => {
-          const criteria = sample.assessment.criteria.map((c, i) => ({ name: c.name, max: c.max, suggested: null, marks: marks[i] }));
+          const criteria = sample.assessment.criteria.map((c, i) => ({ name: c.name, max: c.max, suggested: null, marks: marks[i], level: levels[i], outcome: c.outcome }));
           if (outcome === 'returned') return { ...k, returned: [...k.returned, k.open], history: log(k, 'Returned for improvement') };
           const made: AssessmentView = { version: 1, released: true, aiReviewed: false, criteria, feedback, assessedBy: sample.teacher, observations: null };
           return { ...k, assessments: { ...k.assessments, [k.open]: [made] }, history: log(k, `Assessment confirmed — ${totalOf(marks)}/${sample.marks}`) };
         }),
-      correct: async ({ marks, explanation }) =>
+      correct: async ({ marks, levels, explanation }) =>
         setKept((k) => {
           const queueNow = queueOf(sample, k);
           const before = workOf(sample, k, stage, queueNow)?.assessment;
           if (!before) return k;
-          const made: AssessmentView = { ...before, version: before.version + 1, criteria: before.criteria.map((c, i) => ({ ...c, marks: marks[i] })), assessedBy: sample.teacher };
+          const made: AssessmentView = { ...before, version: before.version + 1, criteria: before.criteria.map((c, i) => ({ ...c, marks: marks[i], level: levels[i] })), assessedBy: sample.teacher };
           const earlier = k.assessments[k.open] ?? [before];
           const events = [...log(k, `Assessment corrected — ${totalOf(marks)}/${sample.marks}: ${explanation}`)];
           const withRecalc = k.open === sample.learners[0].id ? [...events, { date: sample.today, event: 'Recommendations recalculated', by: 'Maple' }] : events;

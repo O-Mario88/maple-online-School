@@ -5,12 +5,15 @@
 import { mock } from '@/mock';
 
 import {
+  canAssess,
   cancelRule,
   canConfirmCorrection,
   changeOf,
   correctionOf,
   countsOf,
   filterQueue,
+  LEVELS,
+  levelsChanged,
   pageOf,
   pagesOf,
   percentOf,
@@ -154,5 +157,45 @@ describe('a follow-up plan’s workload', () => {
   it('leaves out sessions and assessments, which are timetabled', () => {
     expect(workloadOf(resources.filter((r) => r.kind === 'Study Squad' || r.kind === 'Independent reassessment'))).toBe(0);
     expect(workloadOf([])).toBe(0);
+  });
+});
+
+describe('work not handed in', () => {
+  it('is missing only once the server says the due date has passed', () => {
+    expect(statusOf('not_handed_in')).toEqual({ label: 'Not handed in', tone: 'quiet' });
+    const counts = countsOf([row({ status: 'not_handed_in', score: null, submitted: null }), row({ id: 'b', status: 'missing', score: null, submitted: null }), row({ id: 'c' })]);
+    expect(counts).toEqual({ learners: 3, submitted: 1, marked: 1, awaiting: 0, missing: 1, percent: 100 });
+  });
+
+  it('is found by no filter but All submissions, since nothing is owed yet', () => {
+    const rows = [row({ status: 'not_handed_in', score: null, submitted: null })];
+    expect(filterQueue(rows, 'all', '')).toHaveLength(1);
+    expect(filterQueue(rows, 'missing', '')).toHaveLength(0);
+    expect(filterQueue(rows, 'awaiting', '')).toHaveLength(0);
+  });
+});
+
+describe('the level on each criterion', () => {
+  it('names Maple’s three formative levels as the design does', () => {
+    expect(LEVELS.map((l) => l.label)).toEqual(['Further practice', 'Developing', 'Demonstrating competency']);
+  });
+
+  it('is needed with the marks before work can be marked: the teacher assesses each outcome', () => {
+    expect(canAssess({ marks: [3, 4], levels: ['developing', 'demonstrating'] })).toBe(true);
+    expect(canAssess({ marks: [3, null], levels: ['developing', 'demonstrating'] })).toBe(false);
+    expect(canAssess({ marks: [3, 4], levels: ['developing', null] })).toBe(false);
+    expect(canAssess({ marks: [], levels: [] })).toBe(false);
+  });
+
+  it('is a change a correction may make on its own', () => {
+    const original = [{ name: 'Calculations', max: 6, marks: 4, level: 'developing' as const, outcome: '' }];
+    expect(levelsChanged(original, ['developing'])).toBe(false);
+    expect(levelsChanged(original, ['demonstrating'])).toBe(true);
+  });
+});
+
+describe('an overdue follow-up', () => {
+  it('can still be cancelled, and is never a failed assessment', () => {
+    expect(cancelRule('overdue')).toEqual({ can: true, says: 'Cancel outstanding activity' });
   });
 });

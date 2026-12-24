@@ -8,7 +8,7 @@ import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple
 import { ui } from '@/features/learner/activity/page-style';
 import { useWindowDimensions } from '@/lib/window-size';
 
-import type { Tone } from './marking-page';
+import { type Level, LEVELS, type Tone } from './marking-page';
 
 const TONE: Readonly<Record<Tone, { readonly fg: string; readonly bg: string }>> = {
   good: { fg: Maple.successText, bg: Maple.successSoft },
@@ -124,6 +124,34 @@ export function DataTable({ columns, rows, flex, total, says, boldFirst = true }
         </View>
       ))}
       {total ? <View style={[styles.tr, styles.trLine, styles.totalRow]}>{total.map((c, i) => cell(c, i, true))}</View> : null}
+    </View>
+  );
+}
+
+interface LevelChoiceProps {
+  /** What is assessed: the criterion's name. */
+  readonly name: string;
+  /** The curriculum outcome the criterion assesses; '' where it assesses none. */
+  readonly outcome: string;
+  readonly value: Level | null;
+  readonly onChange: (level: Level) => void;
+}
+
+/** The level a teacher gives on one criterion: one of Maple's three formative levels. Nothing is chosen for them. */
+export function LevelChoice({ name, outcome, value, onChange }: LevelChoiceProps) {
+  return (
+    <View style={styles.level}>
+      <View style={ui.stackTight}>
+        <Text style={ui.strong}>{name}</Text>
+        {outcome ? <Text style={ui.quiet}>{outcome}</Text> : null}
+      </View>
+      <View style={styles.levels} accessibilityRole="radiogroup" accessibilityLabel={`Level for ${name}`}>
+        {LEVELS.map((l) => (
+          <Tap key={l.key} role="radio" checked={l.key === value} label={`${name}: ${l.label}`} onPress={() => onChange(l.key)} style={[styles.levelTap, l.key === value && styles.levelOn]} hoverStyle={styles.optionHover}>
+            <Text style={[styles.levelText, l.key === value && styles.optionTextOn]}>{l.short}</Text>
+          </Tap>
+        ))}
+      </View>
     </View>
   );
 }
@@ -279,6 +307,11 @@ const styles = StyleSheet.create({
   cellText: { color: Maple.navy },
   cellBold: { fontWeight: '700' },
   cellEnd: { textAlign: 'center' },
+  level: { gap: Space.xs, paddingHorizontal: Space.sm, paddingVertical: Space.xs },
+  levels: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  levelTap: { minHeight: ControlHeight.compact, justifyContent: 'center', paddingHorizontal: Space.sm, borderRadius: Radii.pill, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
+  levelOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSelected },
+  levelText: { ...TypeScale.meta, fontWeight: '600', color: Maple.navy },
   track: { flex: 1, height: 8, borderRadius: Radii.pill, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radii.pill, backgroundColor: Maple.navy },
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, minHeight: ControlHeight.compact, paddingVertical: Space.xxs },

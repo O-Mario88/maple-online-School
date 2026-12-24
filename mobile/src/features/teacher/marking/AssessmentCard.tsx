@@ -10,8 +10,8 @@ import { Maple, Space, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { Done, PageButton, PageCard, Ring, TextBox } from '@/features/learner/activity/parts';
 
-import { type AssessmentView, type LearnerWork, percentOf, totalOf } from './marking-page';
-import { DataTable, Inner, MarkBox, MarkPill, marksTyped, Pill } from './marking-parts';
+import { type AssessmentView, canAssess, type LearnerWork, type Level, percentOf, totalOf } from './marking-page';
+import { DataTable, Inner, LevelChoice, MarkBox, MarkPill, marksTyped, Pill } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
 const RING = 104;
@@ -73,7 +73,7 @@ function Seen({ title, items }: { title: string; items: readonly string[] }) {
 
 function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
   const a = work.assessment;
-  const criteria = a?.criteria ?? s.view.guide.map((g) => ({ name: g.name, max: g.marks, marks: null, suggested: null }));
+  const criteria = a?.criteria ?? s.view.guide.map((g) => ({ name: g.name, max: g.marks, marks: null, suggested: null, level: null, outcome: g.outcome }));
   const { draft } = s;
   const suggested = !draft.rejected && criteria.some((c) => c.suggested !== null);
   const max = criteria.reduce((sum, c) => sum + c.max, 0);
@@ -82,7 +82,10 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
   const total = totalOf(typed);
   const setMark = (i: number, text: string) => s.setDraft({ ...draft, marks: criteria.map((_, at) => (at === i ? text : (draft.marks[at] ?? ''))) });
   const accept = () => s.setDraft({ ...draft, marks: criteria.map((c) => (c.suggested === null ? '' : String(c.suggested))) });
-  const send = (outcome: 'assessed' | 'returned') => s.actions.assess({ marks: typed.map((m) => m ?? 0), feedback: draft.feedback.trim(), outcome });
+  const levels = criteria.map((_, i) => draft.levels[i] ?? null);
+  const setLevel = (i: number, level: Level) => s.setDraft({ ...draft, levels: levels.map((l, at) => (at === i ? level : l)) });
+  const ready = canAssess({ marks: typed, levels });
+  const send = (outcome: 'assessed' | 'returned') => s.actions.assess({ marks: typed.map((m) => m ?? 0), levels: levels.map((l) => l ?? 'further_practice'), feedback: draft.feedback.trim(), outcome });
   const draftFeedback = s.actions.draftFeedback;
   const columns = suggested ? ['Criterion', 'Maximum', 'AI suggestion', 'Teacher mark'] : ['Criterion', 'Maximum', 'Teacher mark'];
   const rows = criteria.map((c, i) => {
@@ -105,7 +108,18 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
           </View>
         </Inner>
       ) : null}
-      <DataTable says="Marks for each criterion" columns={columns} rows={rows} total={totals} flex={suggested ? [4, 3, 4, 4] : [3, 2, 3]} />
+      <DataTable says="Marks for each criterion" columns={columns} rows={rows} total={totals} flex={suggested ? [5, 3, 4, 4] : [3, 2, 3]} />
+      <View style={ui.stackTight}>
+        <Text style={ui.title}>Competency assessment</Text>
+        <Text style={ui.quiet}>Give the level the work shows on each criterion. The level is yours to judge and is not worked out from the marks.</Text>
+        <Inner flush>
+          {criteria.map((c, i) => (
+            <View key={c.name} style={i > 0 && ui.line}>
+              <LevelChoice name={c.name} outcome={c.outcome} value={levels[i]} onChange={(level) => setLevel(i, level)} />
+            </View>
+          ))}
+        </Inner>
+      </View>
       {suggested && a?.observations ? (
         <Inner>
           <Text style={ui.title}>AI observations</Text>
@@ -117,7 +131,8 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
       ) : null}
       <TextBox label="Feedback to the learner" tall value={draft.feedback} onChangeText={(feedback) => s.setDraft({ ...draft, feedback })} maxLength={FEEDBACK_LIMIT} placeholder="What went well, and what to work on next." />
       {draftFeedback ? <PageButton look="quiet" icon="sparkle" label="Generate feedback draft" onPress={async () => s.setDraft({ ...draft, feedback: await draftFeedback() })} /> : null}
-      <PageButton block label="Mark as assessed" disabled={total === null} onPress={() => send('assessed')} />
+      <PageButton block label="Mark as assessed" disabled={!ready} onPress={() => send('assessed')} />
+      {total !== null && !ready ? <Text style={ui.quiet}>Choose a level for every criterion to mark the work.</Text> : null}
       <PageButton block look="quiet" label="Return for improvement" disabled={draft.feedback.trim() === ''} onPress={() => send('returned')} />
       {draft.feedback.trim() === '' ? <Text style={ui.quiet}>To return the work, first say what the learner should improve.</Text> : null}
     </>

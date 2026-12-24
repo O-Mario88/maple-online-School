@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 
-import { filterQueue, type FollowUpInput, type LineTool, type MarkingActions, type MarkingView, pageOf, pagesOf, type QueueFilter, type QueueRow } from './marking-page';
+import { filterQueue, type FollowUpInput, type Level, type LineTool, type MarkingActions, type MarkingView, pageOf, pagesOf, type QueueFilter, type QueueRow } from './marking-page';
 
 export type WorkTab = 'submission' | 'part2' | 'evidence' | 'history';
 
@@ -28,6 +28,8 @@ export type OpenDrawer =
 /** The marks and feedback a teacher has typed for one learner and not yet saved. */
 export interface MarkingDraft {
   readonly marks: readonly string[];
+  /** The level chosen on each criterion, in the criteria's order; null until the teacher chooses. */
+  readonly levels: readonly (Level | null)[];
   readonly feedback: string;
   /** The suggestion was set aside: its column is hidden and the marks are the teacher's own. */
   readonly rejected: boolean;
@@ -61,7 +63,7 @@ export interface MarkingPageState {
   readonly setPlan: (plan: FollowUpInput | null) => void;
 }
 
-const empty = (criteria: number): MarkingDraft => ({ marks: Array.from({ length: criteria }, () => ''), feedback: '', rejected: false });
+const empty = (criteria: number): MarkingDraft => ({ marks: Array.from({ length: criteria }, () => ''), levels: Array.from({ length: criteria }, () => null), feedback: '', rejected: false });
 
 export function useMarkingPage(view: MarkingView, actions: MarkingActions, startTab: WorkTab = 'submission'): MarkingPageState {
   const [filter, setFilterRaw] = useState<QueueFilter>('all');

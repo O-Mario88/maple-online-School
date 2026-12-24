@@ -85,6 +85,19 @@ const CLASS: readonly (readonly [name: string, status: MarkingStatus, score: num
 const work = activityPage.work;
 const results = activityPage.results;
 
+/**
+ * The assessment's criteria as the marking mockup lists them, with the outcome each assesses and the level the teacher
+ * gave on it: they are what the Evidence tab's competency list shows. Reflection assesses no curriculum outcome.
+ */
+const CRITERIA = [
+  { name: 'Understanding', max: 3, suggested: 3, marks: 3, level: 'demonstrating', outcome: 'Identify business expenditure' },
+  { name: 'Planning', max: 3, suggested: 3, marks: 3, level: 'demonstrating', outcome: 'Calculate total business costs' },
+  { name: 'Calculations', max: 6, suggested: 4, marks: 4, level: 'developing', outcome: 'Calculate percentage profit' },
+  { name: 'Justification', max: 4, suggested: 4, marks: 4, level: 'demonstrating', outcome: 'Compare alternative investments' },
+  { name: 'Reflection', max: 2, suggested: 1, marks: 1, level: 'developing', outcome: '' },
+  { name: 'Changed conditions', max: 2, suggested: 1, marks: 1, level: 'developing', outcome: 'Evaluate changing business conditions' },
+] as const;
+
 export const markingWorkspace = {
   id: activityPage.id,
   title: activityPage.title,
@@ -101,7 +114,10 @@ export const markingWorkspace = {
    * The marking guide: what each criterion looks for, as the activity sets it. The marking mockup names the second
    * part's criterion "Changed conditions"; the learner's page names it "Part 2 · Changed costs".
    */
-  guide: activityPage.criteria.map((c) => ({ name: c.name.startsWith('Part 2') ? 'Changed conditions' : c.name, marks: c.marks, look: c.look })),
+  guide: activityPage.criteria.map((c) => {
+    const name = c.name.startsWith('Part 2') ? 'Changed conditions' : c.name;
+    return { name, marks: c.marks, look: c.look, outcome: CRITERIA.find((k) => k.name === name)?.outcome ?? '' };
+  }),
   learners: CLASS.map(([name, status, score], i) => ({
     id: `learner-${i + 1}`,
     name,
@@ -154,14 +170,7 @@ export const markingWorkspace = {
     version: 1,
     released: true,
     aiReviewed: true,
-    criteria: [
-      { name: 'Understanding', max: 3, suggested: 3, marks: 3 },
-      { name: 'Planning', max: 3, suggested: 3, marks: 3 },
-      { name: 'Calculations', max: 6, suggested: 4, marks: 4 },
-      { name: 'Justification', max: 4, suggested: 4, marks: 4 },
-      { name: 'Reflection', max: 2, suggested: 1, marks: 1 },
-      { name: 'Changed conditions', max: 2, suggested: 1, marks: 1 },
-    ],
+    criteria: CRITERIA,
     feedback: results.feedback,
     observations: {
       strengths: ['Correctly identified the available capital.', 'Selected an appropriate comparison strategy.', 'Provided a justified recommendation.'],

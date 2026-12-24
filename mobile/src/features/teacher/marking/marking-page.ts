@@ -5,7 +5,11 @@
  */
 import type { Picture } from '@/components/picture';
 
-export type MarkingStatus = 'assessed' | 'follow_up' | 'ai_ready' | 'resubmitted' | 'awaiting' | 'returned' | 'missing';
+/**
+ * Where a learner's work stands. `not_handed_in` is nothing handed in before the due date has passed; the design's
+ * "Missing" is the same once it has. The server decides which.
+ */
+export type MarkingStatus = 'assessed' | 'follow_up' | 'ai_ready' | 'resubmitted' | 'awaiting' | 'returned' | 'missing' | 'not_handed_in';
 export type Tone = 'good' | 'bad' | 'info' | 'warning' | 'quiet';
 
 /** One learner of the class in the queue. `submitted` is the day the work came in, or null where none has. */
@@ -48,6 +52,9 @@ const IN_FILTER: Readonly<Record<QueueFilter, (status: MarkingStatus) => boolean
   missing: (s) => s === 'missing',
 };
 
+/** Nothing handed in: not yet owed, or missing. */
+const NOT_IN: readonly MarkingStatus[] = ['missing', 'not_handed_in'];
+
 const STATUS: Readonly<Record<MarkingStatus, { readonly label: string; readonly tone: Tone }>> = {
   assessed: { label: 'Assessed', tone: 'good' },
   follow_up: { label: 'Follow-up due', tone: 'bad' },
@@ -56,6 +63,7 @@ const STATUS: Readonly<Record<MarkingStatus, { readonly label: string; readonly 
   awaiting: { label: 'Awaiting marking', tone: 'quiet' },
   returned: { label: 'Returned for improvement', tone: 'warning' },
   missing: { label: 'Missing', tone: 'bad' },
+  not_handed_in: { label: 'Not handed in', tone: 'quiet' },
 };
 
 export function statusOf(status: MarkingStatus): { readonly label: string; readonly tone: Tone } {
@@ -75,7 +83,7 @@ export interface ClassCounts {
 export function countsOf(rows: readonly QueueRow[]): ClassCounts {
   const count = (among: readonly MarkingStatus[]) => rows.filter((r) => among.includes(r.status)).length;
   const missing = count(['missing']);
-  const submitted = rows.length - missing;
+  const submitted = rows.length - count(NOT_IN);
   const marked = count(MARKED);
   return { learners: rows.length, submitted, marked, awaiting: count(WAITING), missing, percent: submitted ? Math.round((marked / submitted) * 100) : 0 };
 }
@@ -108,10 +116,41 @@ export function percentOf(marks: number | null, max: number): number | null {
   return Math.round((marks / max) * 100);
 }
 
+/** Maple's formative levels, the lowest first. */
+export type Level = 'further_practice' | 'developing' | 'demonstrating';
+
+export const LEVELS: readonly { readonly key: Level; readonly label: string; readonly short: string }[] = [
+  { key: 'further_practice', label: 'Further practice', short: 'Further practice' },
+  { key: 'developing', label: 'Developing', short: 'Developing' },
+  { key: 'demonstrating', label: 'Demonstrating competency', short: 'Demonstrating' },
+];
+
+export function levelLabel(level: Level | null): string {
+  return LEVELS.find((l) => l.key === level)?.label ?? 'Not assessed';
+}
+
 export interface MarkedCriterion {
   readonly name: string;
   readonly max: number;
   readonly marks: number | null;
+  /** The level the teacher gave on this criterion; null until they choose one. */
+  readonly level: Level | null;
+  /** The curriculum outcome the criterion assesses, in the curriculum's words; '' where it assesses none. */
+  readonly outcome: string;
+}
+
+/**
+ * Work is marked once every criterion has its marks and its level. Edwin's design: "The teacher should assess each
+ * applicable outcome against its verified curriculum criteria"; the level is the teacher's and is never worked out
+ * from the marks.
+ */
+export function canAssess(a: { readonly marks: readonly (number | null)[]; readonly levels: readonly (Level | null)[] }): boolean {
+  return totalOf(a.marks) !== null && a.levels.length === a.marks.length && a.levels.every((l) => l !== null);
+}
+
+/** Whether a correction changes the level on any criterion. `levels` runs in the criteria's order. */
+export function levelsChanged(original: readonly MarkedCriterion[], levels: readonly (Level | null)[]): boolean {
+  return original.some((c, i) => (levels[i] ?? null) !== c.level);
 }
 
 export interface CorrectionPreview {
@@ -125,7 +164,7 @@ export interface CorrectionPreview {
 }
 
 /** What a correction changes, criterion by criterion and in total. `corrected` runs in the criteria's order. */
-export function correctionOf(original: readonly MarkedCriterion[], corrected: readonly (number | null)[]): CorrectionPreview {
+export function correctionOf(original: readonly Pick<MarkedCriterion, 'name' | 'max' | 'marks'>[], corrected: readonly (number | null)[]): CorrectionPreview {
   const rows = original.map((c, i) => {
     const now = corrected[i] ?? null;
     return { name: c.name, max: c.max, original: c.marks, corrected: now, difference: (now ?? 0) - (c.marks ?? 0) };
@@ -145,7 +184,7 @@ export function correctionOf(original: readonly MarkedCriterion[], corrected: re
   };
 }
 
-/** Edwin's rule: "Require an explanation for every correction." A correction also names its reason and changes a mark. */
+/** Edwin's rule: "Require an explanation for every correction." A correction also names its reason and changes a mark or a level. */
 export function canConfirmCorrection(c: { readonly reason: string; readonly explanation: string; readonly changed: boolean }): boolean {
   return c.changed && c.reason.trim() !== '' && c.explanation.trim() !== '';
 }
@@ -187,7 +226,8 @@ export function changeOf(original: number, followUp: number): string {
   return signed(followUp - original, ' pp');
 }
 
-export type FollowUpStatus = 'scheduled' | 'upcoming' | 'in_progress' | 'submitted' | 'completed' | 'assessed' | 'cancelled';
+/** `overdue` is a follow-up whose window closed with nothing handed in. It is not a failed assessment. */
+export type FollowUpStatus = 'scheduled' | 'upcoming' | 'in_progress' | 'submitted' | 'completed' | 'assessed' | 'overdue' | 'cancelled';
 
 export const FOLLOW_UP_STATUS: Readonly<Record<FollowUpStatus, string>> = {
   scheduled: 'Scheduled',
@@ -196,6 +236,7 @@ export const FOLLOW_UP_STATUS: Readonly<Record<FollowUpStatus, string>> = {
   submitted: 'Submitted',
   completed: 'Completed',
   assessed: 'Assessed',
+  overdue: 'Overdue',
   cancelled: 'Cancelled',
 };
 
@@ -206,6 +247,7 @@ const CANCEL_RULES: Readonly<Record<FollowUpStatus, { readonly can: boolean; rea
   submitted: { can: false, says: 'Preserve submission and route for review' },
   completed: { can: false, says: 'Retain historical record' },
   assessed: { can: false, says: 'Correct or amend through assessment procedures' },
+  overdue: { can: true, says: 'Cancel outstanding activity' },
   cancelled: { can: false, says: 'Read-only history with option to create a replacement' },
 };
 
@@ -366,7 +408,7 @@ export interface MarkingView {
   readonly mode: string;
   readonly guidance: string;
   readonly art: Picture | null;
-  readonly guide: readonly { readonly name: string; readonly marks: number; readonly look: string }[];
+  readonly guide: readonly { readonly name: string; readonly marks: number; readonly look: string; readonly outcome: string }[];
   readonly queue: readonly QueueRow[];
   /** The work that is open; null while none is chosen or it is loading. */
   readonly open: LearnerWork | null;
@@ -377,11 +419,15 @@ export interface CorrectionInput {
   readonly explanation: string;
   /** The corrected marks, in the criteria's order. */
   readonly marks: readonly number[];
+  /** The level on each criterion after the correction, in the criteria's order. */
+  readonly levels: readonly Level[];
 }
 
 export interface AssessInput {
   /** A mark for every criterion, in the criteria's order. */
   readonly marks: readonly number[];
+  /** The level the teacher gives on every criterion, in the criteria's order. */
+  readonly levels: readonly Level[];
   readonly feedback: string;
   /** Released to the learner as assessed, or sent back to be improved. */
   readonly outcome: 'assessed' | 'returned';
