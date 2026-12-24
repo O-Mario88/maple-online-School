@@ -358,7 +358,28 @@ export interface IndependenceView {
   readonly latestSupport: string;
   readonly dimensions: readonly { readonly name: string; readonly asks: string; readonly evidence: string }[];
   readonly history: readonly { readonly activity: string; readonly support: string; readonly result: string }[];
+  /** The outcome the measures are about, on real data: the one the work was assessed lowest on. Left out by the sample. */
+  readonly outcome?: string;
+  /** What a measure with nothing to count says, on real data. The sample's measures all have counts. */
+  readonly none?: string;
 }
+
+export const NO_EVIDENCE = 'No evidence yet';
+
+/** A measure in words: its count, or that there is nothing to count yet. */
+export const countOf = (m: IndependenceView['measures'][number], none: string = NO_EVIDENCE): string => (m.of > 0 ? `${m.done} of ${m.of} ${m.unit}` : none);
+
+/** The eight dimensions of independence and what Maple evaluates in each (Edwin's design of 24 December 2026, section 8). */
+export const INDEPENDENCE_DIMENSIONS: readonly { readonly name: string; readonly asks: string }[] = [
+  { name: 'Task comprehension', asks: 'Can the learner interpret a task independently?' },
+  { name: 'Strategy selection', asks: 'Can the learner choose an appropriate approach?' },
+  { name: 'Execution', asks: 'Can the learner complete the procedure?' },
+  { name: 'Error detection', asks: 'Can the learner identify mistakes?' },
+  { name: 'Self-correction', asks: 'Can the learner correct mistakes?' },
+  { name: 'Adaptability', asks: 'Can the learner change an ineffective strategy?' },
+  { name: 'Knowledge transfer', asks: 'Can the learner apply knowledge in a new context?' },
+  { name: 'Retention', asks: 'Can the learner demonstrate learning after a delay?' },
+];
 
 export interface FollowUpPlanView {
   readonly gap: { readonly subtopic: string; readonly competency: string; readonly difficulty: string; readonly intervention: string };

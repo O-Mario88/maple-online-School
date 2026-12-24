@@ -22389,8 +22389,25 @@ components:
           allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPlan" }]
     ActivityIndependence:
       type: object
-      required: [calculation_version, refreshed_at, current_to, awaiting, outcomes]
+      required: [calculation_version, refreshed_at, current_to, awaiting, outcomes, work]
       properties:
+        work:
+          type: array
+          description: >-
+            The evidence the measures rest on, read from the records and not from the analytics: the learner's own
+            activity work at the same school on an outcome the open work assesses, then each follow-up still to be
+            done, the earliest first. A draft and a cancelled follow-up are not listed.
+          items:
+            type: object
+            required: [attempt_id, title, support, follow_up, status, handed_in_on, percent]
+            properties:
+              attempt_id: { type: integer, format: int64, nullable: true, description: Null for a follow-up not yet handed in }
+              title: { type: string }
+              support: { type: string, enum: [guided, independent, exam, unknown], description: What the work was started with; unknown stays unknown }
+              follow_up: { type: boolean }
+              status: { type: string, enum: [submitted, returned, assessed, scheduled] }
+              handed_in_on: { type: string, format: date, nullable: true }
+              percent: { type: integer, nullable: true, description: The marks that stand out of the marks carried; null until assessed and where assessed by level alone }
         calculation_version: { type: string, description: 'The rules the measures were worked out with, or "" before the first time' }
         refreshed_at: { type: string, format: date-time, nullable: true, description: When they were last worked out }
         current_to: { type: string, format: date-time, nullable: true, description: When the newest assessment counted was recorded }

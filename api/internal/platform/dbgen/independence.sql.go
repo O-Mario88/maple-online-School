@@ -112,6 +112,89 @@ func (q *Queries) AttemptIndependence(ctx context.Context, attemptID int64) ([]A
 	return items, nil
 }
 
+const independenceWork = `-- name: IndependenceWork :many
+WITH open_work AS (
+    SELECT at.learner_id, a.institution_id, a.rubric_id
+    FROM activity_attempts at JOIN learning_activities a ON a.id = at.activity_id
+    WHERE at.id = $1
+), shared AS (
+    SELECT a.id, a.title, a.follow_up_only, a.rubric_id
+    FROM learning_activities a, open_work w
+    WHERE a.kind IN ('integration', 'practical') AND a.institution_id IS NOT DISTINCT FROM w.institution_id
+      AND EXISTS (SELECT 1 FROM assessment_rubric_criteria c
+                  JOIN assessment_rubric_criteria mine ON mine.competency_id = c.competency_id AND mine.rubric_id = w.rubric_id
+                  WHERE c.rubric_id = a.rubric_id)
+)
+SELECT at.id AS attempt_id, s.title::text AS title,
+       COALESCE(g.mode, CASE WHEN s.follow_up_only THEN 'independent' ELSE 'unknown' END)::text AS support,
+       (f.id IS NOT NULL)::bool AS follow_up, at.status::text AS status, at.submitted_at,
+       COALESCE((SELECT sum(ac.marks)
+                 FROM activity_assessments x JOIN activity_assessment_criteria ac ON ac.assessment_id = x.id
+                 WHERE at.status = 'assessed' AND x.outcome = 'assessed'
+                   AND x.id = (SELECT max(y.id) FROM activity_assessments y WHERE y.attempt_id = at.id AND y.superseded_at IS NULL)), -1)::int AS marks,
+       COALESCE((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = s.rubric_id), 0)::int AS max_marks
+FROM activity_attempts at
+JOIN shared s ON s.id = at.activity_id
+LEFT JOIN activity_guidance g ON g.id = at.guidance_id
+LEFT JOIN activity_follow_ups f ON f.attempt_id = at.id AND f.status <> 'cancelled'
+WHERE at.learner_id = (SELECT learner_id FROM open_work) AND at.status <> 'in_progress'
+UNION ALL
+SELECT 0::bigint, s.title::text, 'independent', true, 'scheduled', NULL::timestamptz, -1, 0
+FROM activity_follow_ups f
+JOIN shared s ON s.id = f.activity_id
+LEFT JOIN activity_attempts done ON done.id = f.attempt_id
+WHERE f.learner_id = (SELECT learner_id FROM open_work) AND f.status = 'scheduled'
+  AND (done.id IS NULL OR done.status = 'in_progress')
+ORDER BY 6 NULLS LAST, 2
+LIMIT 200
+`
+
+type IndependenceWorkRow struct {
+	AttemptID   int64
+	Title       string
+	Support     string
+	FollowUp    bool
+	Status      string
+	SubmittedAt pgtype.Timestamptz
+	Marks       int32
+	MaxMarks    int32
+}
+
+// The evidence behind a learner's independence, for the teacher's report (Edwin's marking workspace of 24 December
+// 2026, section 8): the learner's own activity work at the same school on an outcome the open work's rubric
+// assesses, with the support it was done with (as the event to the analytics says it), where it stands, and the
+// marks of the assessment that stands with the marks it could carry; then each follow-up still to be done. A draft
+// is the learner's alone and a cancelled follow-up is not evidence. Marks are -1 where none were given, and the
+// attempt is 0 for a follow-up not yet handed in.
+func (q *Queries) IndependenceWork(ctx context.Context, attemptID int64) ([]IndependenceWorkRow, error) {
+	rows, err := q.db.Query(ctx, independenceWork, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []IndependenceWorkRow{}
+	for rows.Next() {
+		var i IndependenceWorkRow
+		if err := rows.Scan(
+			&i.AttemptID,
+			&i.Title,
+			&i.Support,
+			&i.FollowUp,
+			&i.Status,
+			&i.SubmittedAt,
+			&i.Marks,
+			&i.MaxMarks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const learnerIndependence = `-- name: LearnerIndependence :one
 SELECT coalesce(i.calculation_version, '')::text AS calculation_version, i.refreshed_at, i.source_watermark,
        EXISTS (SELECT 1 FROM analytics_processing_events e WHERE e.learner_id = u.id AND e.event_type = 'activity_assessed'

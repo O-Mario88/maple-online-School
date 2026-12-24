@@ -564,6 +564,12 @@ handing in, marking or reading a report.
   work, the learner's measures on the outcomes the work's rubric assesses, with `refreshed_at`, `current_to` and
   `awaiting` (an assessment is still to be counted). Before the first refresh an outcome's evidence and measures
   are null, so a screen shows "Awaiting analysis" and no figure. No learner or parent reads them yet.
+- **The evidence a teacher reads** (Edwin's marking workspace, section 8). The same read lists `work`: the
+  learner's own activity work at the same school on an outcome the open work assesses, each with the support it
+  was started with (as the event says it, so unknown stays unknown), where it stands, and the marks that stand as
+  a percentage of the marks carried; then each follow-up still to be done, as scheduled. Go reads it from the
+  records, so it is there before the first refresh and while Python is down. A draft and a cancelled follow-up
+  are not listed.
 - **Tested.** The brief's golden fixture runs from the API through the outbox to the real Python service and
   back (`activity_independence_integration_test.go`; skipped where `python3` is absent): two successes and one
   not are 2/3; a guided success, a draft and a second delivery leave it there; a correction makes it 3/3; the

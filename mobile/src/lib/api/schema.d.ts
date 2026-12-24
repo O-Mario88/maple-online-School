@@ -60516,6 +60516,27 @@ export interface components {
             plan: components["schemas"]["ActivityFollowUpPlan"] | null;
         };
         ActivityIndependence: {
+            /** @description The evidence the measures rest on, read from the records and not from the analytics: the learner's own activity work at the same school on an outcome the open work assesses, then each follow-up still to be done, the earliest first. A draft and a cancelled follow-up are not listed. */
+            work: {
+                /**
+                 * Format: int64
+                 * @description Null for a follow-up not yet handed in
+                 */
+                attempt_id: number | null;
+                title: string;
+                /**
+                 * @description What the work was started with; unknown stays unknown
+                 * @enum {string}
+                 */
+                support: "guided" | "independent" | "exam" | "unknown";
+                follow_up: boolean;
+                /** @enum {string} */
+                status: "submitted" | "returned" | "assessed" | "scheduled";
+                /** Format: date */
+                handed_in_on: string | null;
+                /** @description The marks that stand out of the marks carried; null until assessed and where assessed by level alone */
+                percent: number | null;
+            }[];
             /** @description The rules the measures were worked out with, or "" before the first time */
             calculation_version: string;
             /**

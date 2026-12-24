@@ -8,7 +8,7 @@ import { ui } from '@/features/learner/activity/page-style';
 import { LinkButton, PageButton, PageCard } from '@/features/learner/activity/parts';
 import { shortDayMonth } from '@/lib/format/dates';
 
-import { cancelRule, changeOf, FOLLOW_UP_STATUS, type FollowUp, type ImprovementView, type IndependenceView, type LearnerWork, TEACHER_DECISIONS } from './marking-page';
+import { cancelRule, changeOf, countOf, FOLLOW_UP_STATUS, type FollowUp, type ImprovementView, type IndependenceView, type LearnerWork, NO_EVIDENCE, TEACHER_DECISIONS } from './marking-page';
 import { Bar, DataTable, Inner, Pill } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
@@ -98,13 +98,19 @@ export function ImprovementCard({ s, results, decision }: { s: MarkingPageState;
 export function IndependenceCard({ s, seen }: { s: MarkingPageState; seen: IndependenceView }) {
   const onCard = seen.measures.filter((m) => m.onCard);
   return (
-    <PageCard title="Learning independence" icon="barsUp" aside={<Pill label={seen.level} tone="warning" />}>
+    <PageCard title="Learning independence" icon="barsUp" aside={seen.level ? <Pill label={seen.level} tone="warning" /> : undefined}>
       <Inner flush>
         {onCard.map((m, i) => (
-          <View key={m.label} style={[styles.measure, i > 0 && ui.line]} accessible accessibilityLabel={`${m.short}: ${m.done} of ${m.of} ${m.unit}`}>
+          <View key={m.label} style={[styles.measure, i > 0 && ui.line]} accessible accessibilityLabel={`${m.short}: ${countOf(m, seen.none)}`}>
             <Text style={[ui.text, styles.measureLabel]}>{m.label}</Text>
-            <Bar done={m.done} of={m.of} />
-            <Text style={styles.measureCount}>{`${m.done}/${m.of}`}</Text>
+            {m.of > 0 ? (
+              <>
+                <Bar done={m.done} of={m.of} />
+                <Text style={styles.measureCount}>{`${m.done}/${m.of}`}</Text>
+              </>
+            ) : (
+              <Text style={[ui.text, styles.pending]}>{seen.none ?? NO_EVIDENCE}</Text>
+            )}
           </View>
         ))}
         <View style={[styles.measure, ui.line]}>

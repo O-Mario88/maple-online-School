@@ -171,3 +171,42 @@ export const followUp = (id: number, status: string, more: Record<string, unknow
   planned: false,
   ...more,
 });
+
+export type ApiIndependence = components['schemas']['ActivityIndependence'];
+type ApiOutcome = ApiIndependence['outcomes'][number];
+
+/** A measure as the analytics write it: nothing to divide by reads insufficient evidence, never zero. */
+export const measure = (numerator: number, denominator: number) => ({
+  numerator,
+  denominator,
+  rate: denominator > 0 ? numerator / denominator : null,
+  status: denominator > 0 ? ('measured' as const) : ('insufficient_evidence' as const),
+  definition: '',
+});
+
+/** One outcome's measures: independent success, transfer, strategy recovery and retention, each as [done, of]. */
+export const outcomeMeasures = (id: number, description: string, m: { own?: [number, number]; transfer?: [number, number]; recovery?: [number, number]; retention?: [number, number] } | null): ApiOutcome => ({
+  competency_id: id,
+  description,
+  evidence: m ? { assessed: 3, independent: 1, guided: 1, unknown: 1 } : null,
+  last_evidence_on: m ? '2026-12-11' : null,
+  measures: m
+    ? {
+        independent_success: measure(...(m.own ?? [0, 0])),
+        transfer: measure(...(m.transfer ?? [0, 0])),
+        strategy_recovery: measure(...(m.recovery ?? [0, 0])),
+        retention: measure(...(m.retention ?? [0, 0])),
+        follow_up_coverage: measure(0, 0),
+      }
+    : null,
+  independent_application_observed: false,
+});
+
+export const independence = (outcomes: ApiOutcome[], work: ApiIndependence['work'] = []): ApiIndependence => ({
+  calculation_version: 'independence-pilot-2026-12',
+  refreshed_at: outcomes.some((o) => o.measures) ? '2026-12-24T18:27:25+03:00' : null,
+  current_to: null,
+  awaiting: false,
+  outcomes,
+  work,
+});

@@ -64,3 +64,45 @@ JOIN curriculum_topiccompetency k ON k.id IN (SELECT c.competency_id FROM assess
 LEFT JOIN learner_independence_outcomes o ON o.competency_id = k.id AND o.learner_id = at.learner_id
 WHERE at.id = sqlc.arg(attempt_id)
 ORDER BY k.id;
+
+-- name: IndependenceWork :many
+-- The evidence behind a learner's independence, for the teacher's report (Edwin's marking workspace of 24 December
+-- 2026, section 8): the learner's own activity work at the same school on an outcome the open work's rubric
+-- assesses, with the support it was done with (as the event to the analytics says it), where it stands, and the
+-- marks of the assessment that stands with the marks it could carry; then each follow-up still to be done. A draft
+-- is the learner's alone and a cancelled follow-up is not evidence. Marks are -1 where none were given, and the
+-- attempt is 0 for a follow-up not yet handed in.
+WITH open_work AS (
+    SELECT at.learner_id, a.institution_id, a.rubric_id
+    FROM activity_attempts at JOIN learning_activities a ON a.id = at.activity_id
+    WHERE at.id = sqlc.arg(attempt_id)
+), shared AS (
+    SELECT a.id, a.title, a.follow_up_only, a.rubric_id
+    FROM learning_activities a, open_work w
+    WHERE a.kind IN ('integration', 'practical') AND a.institution_id IS NOT DISTINCT FROM w.institution_id
+      AND EXISTS (SELECT 1 FROM assessment_rubric_criteria c
+                  JOIN assessment_rubric_criteria mine ON mine.competency_id = c.competency_id AND mine.rubric_id = w.rubric_id
+                  WHERE c.rubric_id = a.rubric_id)
+)
+SELECT at.id AS attempt_id, s.title::text AS title,
+       COALESCE(g.mode, CASE WHEN s.follow_up_only THEN 'independent' ELSE 'unknown' END)::text AS support,
+       (f.id IS NOT NULL)::bool AS follow_up, at.status::text AS status, at.submitted_at,
+       COALESCE((SELECT sum(ac.marks)
+                 FROM activity_assessments x JOIN activity_assessment_criteria ac ON ac.assessment_id = x.id
+                 WHERE at.status = 'assessed' AND x.outcome = 'assessed'
+                   AND x.id = (SELECT max(y.id) FROM activity_assessments y WHERE y.attempt_id = at.id AND y.superseded_at IS NULL)), -1)::int AS marks,
+       COALESCE((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = s.rubric_id), 0)::int AS max_marks
+FROM activity_attempts at
+JOIN shared s ON s.id = at.activity_id
+LEFT JOIN activity_guidance g ON g.id = at.guidance_id
+LEFT JOIN activity_follow_ups f ON f.attempt_id = at.id AND f.status <> 'cancelled'
+WHERE at.learner_id = (SELECT learner_id FROM open_work) AND at.status <> 'in_progress'
+UNION ALL
+SELECT 0::bigint, s.title::text, 'independent', true, 'scheduled', NULL::timestamptz, -1, 0
+FROM activity_follow_ups f
+JOIN shared s ON s.id = f.activity_id
+LEFT JOIN activity_attempts done ON done.id = f.attempt_id
+WHERE f.learner_id = (SELECT learner_id FROM open_work) AND f.status = 'scheduled'
+  AND (done.id IS NULL OR done.status = 'in_progress')
+ORDER BY 6 NULLS LAST, 2
+LIMIT 200;

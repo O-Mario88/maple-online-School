@@ -20,6 +20,8 @@ import {
   type FollowUpPlanView,
   type FollowUpStatus,
   type HistoryEvent,
+  INDEPENDENCE_DIMENSIONS,
+  type IndependenceView,
   type LearnerWork,
   levelLabel,
   type MarkingStatus,
@@ -43,6 +45,9 @@ export type PlanBody = components['schemas']['ActivityFollowUpPlanInput'];
 type PlanKind = NonNullable<PlanBody['kinds']>[number];
 type PlanNotice = NonNullable<PlanBody['notices']>[number];
 type ApiEvent = ApiAttempt['history'][number];
+export type ApiIndependence = components['schemas']['ActivityIndependence'];
+type ApiOutcome = ApiIndependence['outcomes'][number];
+type ApiMeasure = components['schemas']['IndependenceMeasure'];
 
 const KINDS: Readonly<Record<string, string>> = { integration: 'Activity of Integration', project: 'Project', practical: 'Practical' };
 
@@ -290,11 +295,78 @@ function historyOf(attempt: ApiAttempt): HistoryEvent[] {
   });
 }
 
+const LEVEL_ORDER: readonly string[] = ['further_practice', 'developing', 'demonstrating'];
+
+/**
+ * The outcome the independence card is about: the one the assessment that stands has lowest, which is the learning
+ * gap a follow-up is planned from; the rubric's first for work not yet assessed.
+ */
+function gapOutcome(outcomes: readonly ApiOutcome[], attempt: ApiAttempt): ApiOutcome | null {
+  const given = attempt.status === 'assessed' ? (attempt.assessment?.criteria ?? []) : [];
+  const levelOf = (o: ApiOutcome): number => {
+    const levels = attempt.activity.rubric.criteria
+      .filter((c) => c.competency_id === o.competency_id)
+      .flatMap((c) => given.filter((g) => g.criterion_id === c.id).map((g) => LEVEL_ORDER.indexOf(g.level)));
+    // An outcome's level is the best its criteria were given, as the analytics count it.
+    return levels.length > 0 ? Math.max(...levels) : LEVEL_ORDER.length;
+  };
+  return outcomes.reduce<ApiOutcome | null>((lowest, o) => (lowest === null || levelOf(o) < levelOf(lowest) ? o : lowest), null);
+}
+
+const SUPPORT: Readonly<Record<string, string>> = { guided: 'Guided', independent: 'Independent', exam: 'Exam conditions', unknown: 'Unknown' };
+const NOT_ASSESSED = 'Not yet assessed';
+
+/** Which measure says something about a dimension, and what it counts. The rest have no measure yet. */
+const DIMENSION_MEASURES: Readonly<Record<string, readonly [key: 'independent_success' | 'strategy_recovery' | 'transfer' | 'retention', unit: string]>> = {
+  Execution: ['independent_success', 'tasks'],
+  'Self-correction': ['strategy_recovery', 'opportunities'],
+  'Knowledge transfer': ['transfer', 'tasks'],
+  Retention: ['retention', 'checks'],
+};
+
+/**
+ * The learner's independence on the outcome the work was assessed lowest on, as the analytics last worked it out:
+ * each measure as its own count, never added into one figure or a level. A measure with nothing to count says so,
+ * and before the first analysis every one awaits it. The evidence history is read from the records.
+ */
+export function independenceOf(answer: ApiIndependence | null, attempt: ApiAttempt): IndependenceView | null {
+  const outcome = answer ? gapOutcome(answer.outcomes ?? [], attempt) : null;
+  if (!answer || !outcome) return null;
+  const m = outcome.measures;
+  const count = (measure: ApiMeasure | undefined): { done: number; of: number } => ({ done: measure?.numerator ?? 0, of: measure?.denominator ?? 0 });
+  const retention = count(m?.retention);
+  const handedIn = (answer.work ?? []).filter((w) => w.handed_in_on !== null);
+  return {
+    level: '',
+    outcome: outcome.description,
+    none: m ? 'No evidence yet' : 'Awaiting analysis',
+    measures: [
+      { label: 'Independent tasks', short: 'Independent problem-solving', ...count(m?.independent_success), unit: 'tasks', onCard: true },
+      { label: 'Self-correction', short: 'Self-correction', ...count(m?.strategy_recovery), unit: 'opportunities', onCard: true },
+      { label: 'New situations', short: 'Application to unfamiliar situations', ...count(m?.transfer), unit: 'tasks', onCard: true },
+    ],
+    retention: retention.of > 0 ? `${retention.done} of ${retention.of} checks` : 'Pending',
+    latestSupport: handedIn.length > 0 ? (SUPPORT[handedIn[handedIn.length - 1].support] ?? 'Unknown') : '–',
+    dimensions: INDEPENDENCE_DIMENSIONS.map((d) => {
+      const source = DIMENSION_MEASURES[d.name];
+      const seen = source ? count(m?.[source[0]]) : { done: 0, of: 0 };
+      const none = d.name === 'Retention' ? 'Awaiting assessment' : NOT_ASSESSED;
+      return { ...d, evidence: source && seen.of > 0 ? `Shown in ${seen.done} of ${seen.of} ${source[1]}` : none };
+    }),
+    history: (answer.work ?? []).map((w) => ({
+      activity: w.title,
+      support: w.status === 'scheduled' ? 'Scheduled' : (SUPPORT[w.support] ?? 'Unknown'),
+      result: w.percent === null ? '' : `${w.percent}%`,
+    })),
+  };
+}
+
 /**
  * The open learner's work. `attempt` is null for a learner who has handed nothing in, and while the work loads;
- * `plan` is what the server says fits the gap, null until it has answered and for work that is not assessed.
+ * `plan` is what the server says fits the gap, null until it has answered and for work that is not assessed;
+ * `independence` is the analytics' last answer for the learner, null until it is read.
  */
-export function workOf(row: QueueRow, attempt: ApiAttempt | null, plan: ApiPlanView | null = null): LearnerWork {
+export function workOf(row: QueueRow, attempt: ApiAttempt | null, plan: ApiPlanView | null = null, independence: ApiIndependence | null = null): LearnerWork {
   if (!attempt) return { row, submission: null, assessment: null, competencies: [], skills: [], independence: null, followUps: [], plan: null, improvement: null, decision: '', history: [] };
   const assessment = assessmentOf(attempt);
   const seen = new Set<string>();
@@ -308,7 +380,7 @@ export function workOf(row: QueueRow, attempt: ApiAttempt | null, plan: ApiPlanV
     assessment,
     competencies,
     skills: [],
-    independence: null,
+    independence: independenceOf(independence, attempt),
     followUps: followUpsOf(attempt),
     plan: plan && assessment ? planOf(plan) : null,
     improvement: null,
@@ -318,7 +390,7 @@ export function workOf(row: QueueRow, attempt: ApiAttempt | null, plan: ApiPlanV
 }
 
 /** The whole page: the activity's head, the marking guide, the queue and the open learner's work. */
-export function viewOf(queue: ApiQueue, openLearner: string | null, attempt: ApiAttempt | null, base: string, plan: ApiPlanView | null = null): MarkingView {
+export function viewOf(queue: ApiQueue, openLearner: string | null, attempt: ApiAttempt | null, base: string, plan: ApiPlanView | null = null, independence: ApiIndependence | null = null): MarkingView {
   const a = queue.activity;
   const rows = queueOf(queue, base);
   const row = rows.find((r) => r.id === openLearner) ?? null;
@@ -335,7 +407,7 @@ export function viewOf(queue: ApiQueue, openLearner: string | null, attempt: Api
     art: picture(base, a.hero_picture),
     guide: a.rubric.criteria.map((c) => ({ name: c.name, marks: c.max_marks ?? 0, look: c.evidence, outcome: c.competency })),
     queue: rows,
-    open: row ? workOf(row, attempt && String(attempt.learner) === row.id ? attempt : null, plan) : null,
+    open: row ? workOf(row, attempt && String(attempt.learner) === row.id ? attempt : null, plan, independence) : null,
   };
 }
 

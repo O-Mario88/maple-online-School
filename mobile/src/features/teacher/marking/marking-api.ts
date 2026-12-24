@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
-import type { ApiAttempt, ApiPlanView, ApiQueue, PlanBody } from './marking-live';
+import type { ApiAttempt, ApiIndependence, ApiPlanView, ApiQueue, PlanBody } from './marking-live';
 
 type ApiError = components['schemas']['Error'] | undefined;
 type AssessmentBody = components['schemas']['ActivityAssessmentInput'];
@@ -27,6 +27,7 @@ function fail(error: ApiError, fallback: string): never {
 
 /** What fits the gap in a piece of assessed work, with the plan that stands. */
 export const planKey = (attempt: number | null) => [...KEY, 'follow-up-plan', attempt] as const;
+export const independenceKey = (attempt: number | null) => [...KEY, 'independence', attempt] as const;
 
 /** The gap, what fits it and the plan that stands, for assessed work; `attempt` is null for any other work. */
 export function useFollowUpPlan(attempt: number | null) {
@@ -36,6 +37,22 @@ export function useFollowUpPlan(attempt: number | null) {
     queryFn: async (): Promise<ApiPlanView> => {
       const { data, error } = await api.GET('/api/v1/activities/attempts/{id}/follow-up-plan/', { params: { path: { id: attempt ?? 0 } } });
       if (error || !data) fail(error, 'Could not load what fits this learner’s gap.');
+      return data;
+    },
+  });
+}
+
+/**
+ * What the analytics last worked out about the open work's learner, with the work it rests on. It is read beside
+ * the work and never holds marking up: where it cannot be read the page simply shows no independence card.
+ */
+export function useIndependence(attempt: number | null) {
+  return useQuery({
+    queryKey: independenceKey(attempt),
+    enabled: attempt !== null,
+    queryFn: async (): Promise<ApiIndependence> => {
+      const { data, error } = await api.GET('/api/v1/activities/attempts/{id}/independence/', { params: { path: { id: attempt ?? 0 } } });
+      if (error || !data) fail(error, 'Could not load this learner’s independence measures.');
       return data;
     },
   });
@@ -71,7 +88,13 @@ export function useMarkingWrites(activity: number) {
   /** A write that can move where a learner stands: the queue and the lists of waiting work are read again. */
   const moved = (work: ApiAttempt) => {
     keep(work);
-    return Promise.all([client.invalidateQueries({ queryKey: queueKey(activity) }), client.invalidateQueries({ queryKey: [...KEY, 'waiting'] }), client.invalidateQueries({ queryKey: [...KEY, 'list'] })]);
+    return Promise.all([
+      client.invalidateQueries({ queryKey: queueKey(activity) }),
+      client.invalidateQueries({ queryKey: [...KEY, 'waiting'] }),
+      client.invalidateQueries({ queryKey: [...KEY, 'list'] }),
+      // The work behind the learner's independence changes with an assessment or a follow-up.
+      client.invalidateQueries({ queryKey: independenceKey(work.id) }),
+    ]);
   };
   const assess = useMutation({
     mutationFn: async ({ attempt, body }: { attempt: number; body: AssessmentBody }): Promise<ApiAttempt> => {

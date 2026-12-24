@@ -25,6 +25,34 @@ type Independence struct {
 	// Awaiting is true while an assessment of the learner's is still to be counted.
 	Awaiting bool                  `json:"awaiting"`
 	Outcomes []IndependenceOutcome `json:"outcomes"`
+	// Work is the evidence the measures rest on: the learner's own activity work on these outcomes and each
+	// follow-up still to be done, the earliest first. It is read from the records, not from the analytics.
+	Work []IndependenceWork `json:"work"`
+}
+
+// IndependenceWork is one piece of a learner's activity work on an outcome the open work assesses.
+type IndependenceWork struct {
+	// AttemptID is the work; nil for a follow-up the learner has not handed in.
+	AttemptID *int64 `json:"attempt_id"`
+	Title     string `json:"title"`
+	// Support is guided, independent, exam or unknown: what the work was started with. Unknown stays unknown.
+	Support  string `json:"support"`
+	FollowUp bool   `json:"follow_up"`
+	// Status is submitted, returned, assessed, or scheduled for a follow-up still to be done.
+	Status     string  `json:"status"`
+	HandedInOn *string `json:"handed_in_on"`
+	// Percent is the marks of the assessment that stands out of the marks the task carries; nil until assessed and
+	// where the work was assessed by level alone.
+	Percent *int32 `json:"percent"`
+}
+
+// percentOf is marks out of the marks carried, to the nearest whole; nil where no marks were given or carried.
+func percentOf(marks, carried int32) *int32 {
+	if marks < 0 || carried <= 0 {
+		return nil
+	}
+	p := (marks*200 + carried) / (carried * 2)
+	return &p
 }
 
 // IndependenceOutcome is one outcome's measures exactly as Python wrote them; Evidence and Measures are null where
@@ -67,6 +95,22 @@ func (s *store) independence(ctx context.Context, user identity.User, attempt in
 			o.LastEvidenceOn = &day
 		}
 		out.Outcomes = append(out.Outcomes, o)
+	}
+	evidence, err := q.IndependenceWork(ctx, attempt)
+	if err != nil {
+		return Independence{}, fmt.Errorf("independence work: %w", err)
+	}
+	out.Work = make([]IndependenceWork, 0, len(evidence))
+	for _, r := range evidence {
+		w := IndependenceWork{Title: r.Title, Support: r.Support, FollowUp: r.FollowUp, Status: r.Status, Percent: percentOf(r.Marks, r.MaxMarks)}
+		if r.AttemptID > 0 {
+			w.AttemptID = &r.AttemptID
+		}
+		if r.SubmittedAt.Valid {
+			day := r.SubmittedAt.Time.In(schoolTime).Format(time.DateOnly)
+			w.HandedInOn = &day
+		}
+		out.Work = append(out.Work, w)
 	}
 	return out, nil
 }

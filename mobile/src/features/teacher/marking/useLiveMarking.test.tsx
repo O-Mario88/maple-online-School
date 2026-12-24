@@ -17,13 +17,14 @@ jest.mock('@/lib/api/client', () => ({
 }));
 
 // eslint-disable-next-line import/first -- load after the mocks
-import { activity, type ApiAttempt, type ApiPlanView, type ApiQueue, assessed, attempt, BOOK, followUp, plan, planView, queue, row, TASK } from './marking-live.fixtures';
+import { activity, type ApiAttempt, type ApiIndependence, type ApiPlanView, type ApiQueue, assessed, attempt, BOOK, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
 // eslint-disable-next-line import/first -- load after the mocks
 import { useLiveMarking } from './useLiveMarking';
 
 const QUEUE = '/api/v1/activities/{id}/submissions/';
 const WORK = '/api/v1/activities/attempts/{id}/';
 const PLAN = '/api/v1/activities/attempts/{id}/follow-up-plan/';
+const INDEPENDENCE = '/api/v1/activities/attempts/{id}/independence/';
 
 const rows = () => [
   row({ learner: 1, name: 'Amina', status: 'assessed', attempt_id: 31, score: 8, max: 9 }),
@@ -37,17 +38,18 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 /** The API answering the queue and each learner's work by the attempt asked for. */
-function serve(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>, plans: Readonly<Record<number, ApiPlanView>> = {}) {
+function serve(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>, plans: Readonly<Record<number, ApiPlanView>> = {}, measures: Readonly<Record<number, ApiIndependence>> = {}) {
   mockApi.GET.mockImplementation(async (path: string, init: { params: { path: { id: number } } }) => {
     if (path === QUEUE) return { data: q };
     if (path === PLAN) return plans[init.params.path.id] ? { data: plans[init.params.path.id] } : { error: { code: 'invalid', detail: 'A follow-up is planned from assessed work.' } };
+    if (path === INDEPENDENCE) return measures[init.params.path.id] ? { data: measures[init.params.path.id] } : { error: { code: 'unavailable', detail: 'Not now.' } };
     if (path === WORK) return works[init.params.path.id] ? { data: works[init.params.path.id] } : { error: { code: 'not_found', detail: 'Not found.' } };
     return { data: {} };
   });
 }
 
-async function ready(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>, learner?: string, plans: Readonly<Record<number, ApiPlanView>> = {}) {
-  serve(q, works, plans);
+async function ready(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>, learner?: string, plans: Readonly<Record<number, ApiPlanView>> = {}, measures: Readonly<Record<number, ApiIndependence>> = {}) {
+  serve(q, works, plans, measures);
   const hook = await renderHook(() => useLiveMarking(18, learner), { wrapper });
   await waitFor(() => {
     const now = hook.result.current;
@@ -247,6 +249,27 @@ describe('the marking workspace with the API behind it', () => {
       await act(async () => page().actions.cancel(`plan:${BOOK}`, { reason: 'Teacher decision', scope: 'plan' }));
       expect(callsTo(mockApi.POST, 'follow-up-plans/{id}/cancel/').map(([, init]) => init)).toEqual([{ params: { path: { id: 5 } }, body: { reason: 'Teacher decision' } }]);
       expect(callsTo(mockApi.POST, 'follow-ups/{id}/cancel/').map(([, init]) => init.params.path.id)).toEqual([4]);
+    });
+  });
+
+  describe('learning independence', () => {
+    const measures = independence([outcomeMeasures(55, 'Calculate profit and loss.', { own: [3, 5] })]);
+
+    it('reads the learner’s measures for the work that is open', async () => {
+      const { page } = await ready(queue(rows()), { 31: assessed([3, 5], { id: 31, learner: 1 } as Partial<ApiAttempt>) }, '1', { 31: planView() }, { 31: measures });
+
+      await waitFor(() => expect(page().view.open?.independence).not.toBeNull());
+      expect(page().view.open?.independence?.measures[0]).toMatchObject({ short: 'Independent problem-solving', done: 3, of: 5 });
+      expect(callsTo(mockApi.GET, 'independence/')[0][1]).toEqual({ params: { path: { id: 31 } } });
+    });
+
+    it('leaves the work to be marked where the measures cannot be read', async () => {
+      const { page } = await ready(queue(rows()), { 32: attempt({ id: 32, learner: 2 } as Partial<ApiAttempt>) });
+
+      await waitFor(() => expect(callsTo(mockApi.GET, 'independence/').length).toBeGreaterThan(0));
+      expect(page().view.open?.submission).not.toBeNull();
+      expect(page().view.open?.independence).toBeNull();
+      expect(page().actions.assess).toEqual(expect.any(Function));
     });
   });
 });

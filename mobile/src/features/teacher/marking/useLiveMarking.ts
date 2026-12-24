@@ -10,7 +10,7 @@ import { API_URL } from '@/lib/api/client';
 import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
-import { planKey, useClassQueue, useFollowUpPlan, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
+import { planKey, useClassQueue, useFollowUpPlan, useIndependence, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
 import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, followUpStatus, lineRef, markingFits, planBody, planRef, queueOf, viewOf } from './marking-live';
 import { cancelRule, type MarkingActions, type MarkingView, nextMark, statusOf } from './marking-page';
 
@@ -41,6 +41,7 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
   // A follow-up is planned from assessed work, and never from work that is itself a follow-up.
   const plannable = work.data?.id === attemptId && work.data?.status === 'assessed' && !work.data.follow_up_of;
   const plan = useFollowUpPlan(plannable ? attemptId : null);
+  const measures = useIndependence(work.data?.id === attemptId ? attemptId : null);
   const writes = useMarkingWrites(activity);
   const client = useQueryClient();
   const assessIt = writes.assess.mutateAsync;
@@ -134,5 +135,5 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
   if (read.isPending) return { state: 'loading' };
   if (read.error || !queue) return { state: 'failed', message: read.error?.message ?? 'Could not load this activity’s submissions.', retry: () => void read.refetch() };
   if (!markingFits(queue.activity)) return { state: 'elsewhere' };
-  return { state: 'ready', view: viewOf(queue, open, work.data ?? null, API_URL, plan.data ?? null), actions };
+  return { state: 'ready', view: viewOf(queue, open, work.data ?? null, API_URL, plan.data ?? null, measures.data ?? null), actions };
 }

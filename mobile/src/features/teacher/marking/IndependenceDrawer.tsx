@@ -3,19 +3,20 @@ import { Text } from 'react-native';
 
 import { ui } from '@/features/learner/activity/page-style';
 
-import type { IndependenceView } from './marking-page';
+import { countOf, type IndependenceView } from './marking-page';
 import { DataTable, Drawer, Part, Pill } from './marking-parts';
 
 export function IndependenceDrawer({ seen, learner, onClose }: { seen: IndependenceView; learner: string; onClose: () => void }) {
   return (
     <Drawer visible title="Independence report" subtitle={learner} onClose={onClose}>
       <Part title="Learning independence">
-        <Pill label={`${seen.level} independence`} tone="warning" />
+        {seen.level ? <Pill label={`${seen.level} independence`} tone="warning" /> : null}
+        {seen.outcome ? <Text style={ui.text}>{`For the outcome: ${seen.outcome}`}</Text> : null}
         <DataTable
           says="Each measure of independence and the evidence so far"
           columns={['Measure', 'Current evidence']}
           flex={[3, 2]}
-          rows={[...seen.measures.map((m) => [m.short, `${m.done} of ${m.of} ${m.unit}`]), ['Retention', seen.retention === 'Pending' ? 'Awaiting assessment' : seen.retention], ['Latest support', seen.latestSupport]]}
+          rows={[...seen.measures.map((m) => [m.short, countOf(m, seen.none)]), ['Retention', seen.retention === 'Pending' ? 'Awaiting assessment' : seen.retention], ['Latest support', seen.latestSupport]]}
         />
         <Text style={ui.quiet}>Each measure is shown on its own. They are not added into one independence score.</Text>
       </Part>

@@ -2,8 +2,8 @@
  * The marking workspace on real data: the Go API's answers in the shape the design draws, and what the page's
  * controls send back. The server says where each learner's work stands; the app never works it out.
  */
-import { assessmentBody, correctionBody, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
-import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, followUp, plan, planView, queue, row, TASK } from './marking-live.fixtures';
+import { assessmentBody, correctionBody, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
+import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, criterion, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
 import type { FollowUpInput } from './marking-page';
 
 describe('the queue', () => {
@@ -357,5 +357,90 @@ describe('the work’s history', () => {
       { date: '2027-01-02', event: 'Independent reassessment scheduled', by: 'Mr Daniel Kato' },
       { date: '2027-01-03', event: 'Independent reassessment cancelled', by: 'Mr Daniel Kato' },
     ]);
+  });
+});
+
+describe('learning independence', () => {
+  // Both criteria assess an outcome; the fixture's assessment has the second (55) at the lower level.
+  const twoOutcomes = { ...activity, rubric: { criteria: [criterion(53, 'Understanding', 3, 'Describe profit.'), criterion(55, 'Calculations', 6, 'Calculate profit and loss.')] } } as ApiAttempt['activity'];
+  const work = assessed([3, 4], { activity: twoOutcomes } as Partial<ApiAttempt>);
+  const first = outcomeMeasures(53, 'Describe profit.', { own: [5, 5], transfer: [4, 4], recovery: [1, 1], retention: [2, 2] });
+  const gap = outcomeMeasures(55, 'Calculate profit and loss.', { own: [3, 5], transfer: [2, 4], recovery: [2, 3] });
+
+  it('shows the measures of the outcome the work was assessed lowest on, each as a count on its own', () => {
+    const seen = independenceOf(independence([first, gap]), work);
+
+    expect(seen?.outcome).toBe('Calculate profit and loss.');
+    expect(seen?.measures).toEqual([
+      { label: 'Independent tasks', short: 'Independent problem-solving', done: 3, of: 5, unit: 'tasks', onCard: true },
+      { label: 'Self-correction', short: 'Self-correction', done: 2, of: 3, unit: 'opportunities', onCard: true },
+      { label: 'New situations', short: 'Application to unfamiliar situations', done: 2, of: 4, unit: 'tasks', onCard: true },
+    ]);
+    expect(seen?.retention).toBe('Pending');
+    expect(seen?.none).toBe('No evidence yet');
+  });
+
+  it('gives no level, because nothing records one and the measures are not added into one', () => {
+    expect(independenceOf(independence([first, gap]), work)?.level).toBe('');
+  });
+
+  it('says a retention that was checked as its count', () => {
+    expect(independenceOf(independence([first]), work)?.retention).toBe('2 of 2 checks');
+  });
+
+  it('reads the first outcome for work not yet assessed', () => {
+    expect(independenceOf(independence([first, gap]), attempt({ activity: twoOutcomes } as Partial<ApiAttempt>))?.outcome).toBe('Describe profit.');
+  });
+
+  it('awaits analysis where nothing has been worked out for the outcome yet', () => {
+    const seen = independenceOf(independence([outcomeMeasures(55, 'Calculate profit and loss.', null)]), work);
+
+    expect(seen?.none).toBe('Awaiting analysis');
+    expect(seen?.measures.map((m) => m.of)).toEqual([0, 0, 0]);
+    expect(seen?.retention).toBe('Pending');
+  });
+
+  it('says the evidence for each dimension it can read from a measure, and that the rest are not yet assessed', () => {
+    const evidence = Object.fromEntries((independenceOf(independence([first, gap]), work)?.dimensions ?? []).map((d) => [d.name, d.evidence]));
+
+    expect(evidence).toEqual({
+      'Task comprehension': 'Not yet assessed',
+      'Strategy selection': 'Not yet assessed',
+      Execution: 'Shown in 3 of 5 tasks',
+      'Error detection': 'Not yet assessed',
+      'Self-correction': 'Shown in 2 of 3 opportunities',
+      Adaptability: 'Not yet assessed',
+      'Knowledge transfer': 'Shown in 2 of 4 tasks',
+      Retention: 'Awaiting assessment',
+    });
+  });
+
+  it('lists the work the measures rest on with the support recorded and the result, and names the latest support', () => {
+    const rows = [
+      { attempt_id: 30, title: 'Introduction to profit', support: 'guided' as const, follow_up: false, status: 'assessed' as const, handed_in_on: '2026-12-01', percent: 90 },
+      { attempt_id: 36, title: 'Starting a School Business', support: 'unknown' as const, follow_up: false, status: 'assessed' as const, handed_in_on: '2026-12-09', percent: 80 },
+      { attempt_id: 41, title: 'Selling at the market', support: 'exam' as const, follow_up: false, status: 'submitted' as const, handed_in_on: '2026-12-12', percent: null },
+      { attempt_id: null, title: 'Stocking the school canteen', support: 'independent' as const, follow_up: true, status: 'scheduled' as const, handed_in_on: null, percent: null },
+    ];
+    const seen = independenceOf(independence([gap], rows), work);
+
+    expect(seen?.history).toEqual([
+      { activity: 'Introduction to profit', support: 'Guided', result: '90%' },
+      { activity: 'Starting a School Business', support: 'Unknown', result: '80%' },
+      { activity: 'Selling at the market', support: 'Exam conditions', result: '' },
+      { activity: 'Stocking the school canteen', support: 'Scheduled', result: '' },
+    ]);
+    expect(seen?.latestSupport).toBe('Exam conditions');
+    expect(independenceOf(independence([gap]), work)?.latestSupport).toBe('–');
+  });
+
+  it('is nothing where the work assesses no outcome or nothing was read', () => {
+    expect(independenceOf(independence([]), work)).toBeNull();
+    expect(independenceOf(null, work)).toBeNull();
+  });
+
+  it('is on the open learner’s work once it is read', () => {
+    expect(workOf(row({}) as never, work, null, independence([first, gap])).independence?.outcome).toBe('Calculate profit and loss.');
+    expect(workOf(row({}) as never, work).independence).toBeNull();
   });
 });
