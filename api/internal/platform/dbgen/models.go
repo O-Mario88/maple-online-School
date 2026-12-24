@@ -4879,6 +4879,13 @@ type MarketplaceTeacherpayoutbatch struct {
 	TeacherID       int64
 }
 
+type MarkingSuggestion struct {
+	SubmissionID   int64
+	SuggestedScore int32
+	Source         string
+	CreatedAt      pgtype.Timestamptz
+}
+
 type MasteryEvidencePlan struct {
 	SkillID              int64
 	PolicyVersion        int32

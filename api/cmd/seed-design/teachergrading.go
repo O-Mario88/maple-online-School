@@ -231,9 +231,6 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 				"avatar_key": sub.photoKey,
 				"steps":      g.steps,
 			}
-			if sub.status == "ai_scored" && sub.score != nil {
-				answersMap["ai_suggested_score"] = *sub.score
-			}
 			answersJSON, _ := json.Marshal(answersMap)
 			submittedAt := sub.submittedAt
 			if submittedAt.IsZero() {
@@ -265,6 +262,16 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 			}
 			if _, err := tx.Exec(ctx, `DELETE FROM grading_graderecord WHERE submission_id = $1`, subID); err != nil {
 				return fmt.Errorf("clear marking for %s: %w", sub.name, err)
+			}
+			// The sample's pre-scored papers carry their suggestion as the server's own record, never inside the
+			// hand-in; a reseed puts it back as the sample has it.
+			if _, err := tx.Exec(ctx, `DELETE FROM marking_suggestions WHERE submission_id = $1`, subID); err != nil {
+				return fmt.Errorf("clear the suggestion for %s: %w", sub.name, err)
+			}
+			if sub.status == "ai_scored" && sub.score != nil {
+				if _, err := tx.Exec(ctx, `INSERT INTO marking_suggestions (submission_id, suggested_score, source) VALUES ($1, $2, 'sample')`, subID, *sub.score); err != nil {
+					return fmt.Errorf("store the suggestion for %s: %w", sub.name, err)
+				}
 			}
 			seeded++
 
