@@ -25,7 +25,6 @@ export interface SquadLive {
 const TOAST_MS = 2600;
 const NOW = '10:32 AM';
 const NOBODY_TO_TELL = REPORT_REACHED_NOBODY;
-const TEACHER_MAKES_SQUADS = 'Your teacher makes the study squads for each class. Ask them to set one up.';
 
 const reasonOf = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong. Please try again.');
 
@@ -134,11 +133,6 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
         (e: unknown) => toast(reasonOf(e)),
       );
     },
-    /**
-     * "Ask My Teacher", from Create a Squad. Nothing carries the request to a teacher, and a squad is made by the
-     * class's teacher (Edwin, 24 December 2026), so the real page says that and does not claim the name was sent.
-     */
-    askForSquad: (name: string) => toast(live ? TEACHER_MAKES_SQUADS : `“${name.trim()}” sent to your teacher for approval`),
     /** Whether a member may invite others with the squad's join code. A squad its teacher made has none: the teacher places the learners. */
     canInvite: squad.code !== '',
     toast,

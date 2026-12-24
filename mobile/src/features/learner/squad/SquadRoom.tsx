@@ -126,7 +126,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
           <Tabs s={s} phone />
           <PhoneContent room={room} s={s} />
           <Pressable style={styles.otherSquads} onPress={() => setDialog('discover')} accessibilityRole="button">
-            <Text style={styles.otherText}>Other squads, join by code or create one</Text>
+            <Text style={styles.otherText}>Other squads</Text>
             <Icon name="chevronRight" size={14} color={Maple.blue} />
           </Pressable>
         </ScrollView>

@@ -572,3 +572,17 @@ The design's controls the live page does not show (first 12), desktop.
   which include scheduling on the teachers side and enrolling on the learners side." The page's layout is the design's.
   Upcoming This Week also lists up to three tutoring sessions teachers opened, with an Enrol button where the design has
   Add to Calendar, and Instant Tutors lists every one on its day. Enrolling uses the design's booking sheet.
+- **`/learn/squads` (the learner's Squad page), changed 2026-12-24 on Edwin's word.** Edwin, 24 December 2026: the
+  sample squads "should belong to a class and discover squad should only show study squads for the class the learner
+  is in", and "leave only discover squads (Onthe menu it should be Study Squads)". What changed in the approved
+  design, and nothing else:
+  - The menu has My Squad and "Study Squads" (the design's Discover Squads under his label). Join by Code and Create
+    a Squad are gone with their dialogs. On the phone the link under the squad reads "Other squads".
+  - The list (its dialog is still titled "Discover Squads") is the squads of the learner's classes from the Go API
+    (`discover` on `GET /api/v1/learner/squads/`). A squad that is the learner's opens; a class's other squad is
+    named with its size and is not a link; with none it says "Your classes have no other study squads yet."
+  - The sample: every squad's level reads "S3" (it was "O-Level" and, for one, "Senior 4"), Science Explorers is
+    moderated by Ms. Nambasa and Exam Ready 2026 is the English class's squad, moderated by Mr. Okello (it was "UCE
+    Revision", no one subject), so its sample session, resource and messages name English. The seeder stores each
+    under the design learner's class for that subject.
+  - Kept as drawn and for Edwin to say: Invite and the join code, where a squad has a code. A code opens nothing now.

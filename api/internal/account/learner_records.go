@@ -789,11 +789,17 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	discover, err := h.discoverSquads(ctx, user.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"me":     meKey,
-		"avatar": myAvatar,
-		"people": people,
-		"squads": squadsOut,
+		"me":       meKey,
+		"avatar":   myAvatar,
+		"people":   people,
+		"squads":   squadsOut,
+		"discover": discover,
 	})
 }
 

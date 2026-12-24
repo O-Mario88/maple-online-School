@@ -1,7 +1,6 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
@@ -16,15 +15,21 @@ const NAVY = Maple.blueHover;
 const BODY = Maple.body;
 const BLUE = Maple.blue;
 
-export type Dialog = 'discover' | 'join' | 'create' | null;
+export type Dialog = 'discover' | null;
 export const openSquad = (id: string) => router.push({ pathname: '/learn/squads/[id]', params: { id } });
 
+/**
+ * The menu holds My Squad and the list of the class's squads, named Study Squads (Edwin, 24 December 2026). A squad is
+ * made by the class's teacher, who places the learners, so there is no code to join by and no squad to create.
+ */
 const MENU: readonly { label: string; icon: IconName; dialog: Dialog }[] = [
   { label: 'My Squad', icon: 'clipboard', dialog: null },
-  { label: 'Discover Squads', icon: 'search', dialog: 'discover' },
-  { label: 'Join by Code', icon: 'qr', dialog: 'join' },
-  { label: 'Create a Squad', icon: 'person', dialog: 'create' },
+  { label: 'Study Squads', icon: 'search', dialog: 'discover' },
 ];
+
+/** How many learners a squad holds at most; the list says each squad's size against it. */
+const SQUAD_SIZE = 8;
+const NO_OTHER_SQUADS = 'Your classes have no other study squads yet.';
 
 export function SquadSide({ room, s, onDialog }: { room: Room; s: SquadState; onDialog: (d: Dialog) => void }) {
   const a = s.squad.activity;
@@ -99,83 +104,55 @@ export function SquadSide({ room, s, onDialog }: { room: Room; s: SquadState; on
   );
 }
 
-/** Join by code, discover open squads, or ask a teacher to set up a new squad. */
+/**
+ * The squads of the classes the learner is in, other than the one that is open. One that is the learner's own opens;
+ * the others are named with their size, because a learner reads only the squad their teacher placed them in.
+ */
 export function SquadDialogs({ room, s, dialog, onClose }: { room: Room; s: SquadState; dialog: Dialog; onClose: () => void }) {
-  const [code, setCode] = useState('');
-  const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const others = room.squads.filter((q) => q.id !== s.squad.id);
-  const close = () => {
-    setCode('');
-    setName('');
-    setError(null);
-    onClose();
-  };
-  const join = () => {
-    const found = room.squads.find((q) => q.code.toUpperCase() === code.trim().toUpperCase());
-    if (!found) {
-      setError('That code doesn’t match a squad. Check it with whoever invited you.');
-      return;
-    }
-    close();
-    openSquad(found.id);
-  };
+  const others = room.discover.filter((q) => q.id !== s.squad.id);
   return (
-    <Modal visible={dialog != null} transparent animationType="fade" onRequestClose={close}>
+    <Modal visible={dialog != null} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
         <View style={styles.dialog}>
           <View style={styles.headRow}>
-            <Text style={styles.headBig}>{dialog === 'join' ? 'Join by Code' : dialog === 'create' ? 'Create a Squad' : 'Discover Squads'}</Text>
-            <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}>
+            <Text style={styles.headBig}>Discover Squads</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}>
               <Icon name="close" size={18} color={INK} />
             </Pressable>
           </View>
-          {dialog === 'join' ? (
-            <>
-              <Text style={styles.dialogText}>Enter the code a classmate or teacher shared with you.</Text>
-              <TextInput style={styles.input} value={code} onChangeText={(t) => {
-                  setCode(t);
-                  setError(null);
-                }} placeholder="e.g. MATH-6K2Q" placeholderTextColor={Maple.faint} autoCapitalize="characters" autoFocus accessibilityLabel="Squad code" />
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-              <Pressable style={styles.primary} onPress={join} accessibilityRole="button">
-                <Text style={styles.primaryText}>Join Squad</Text>
-              </Pressable>
-            </>
-          ) : dialog === 'create' ? (
-            <>
-              <Text style={styles.dialogText}>Squads have 5 to 8 learners and a teacher moderator. Your teacher approves new squads before anyone can join.</Text>
-              <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Squad name, e.g. Biology Buddies" placeholderTextColor={Maple.faint} autoFocus accessibilityLabel="Squad name" />
-              <Pressable
-                style={[styles.primary, !name.trim() && styles.disabled]}
-                disabled={!name.trim()}
-                onPress={() => {
-                  s.askForSquad(name);
-                  close();
-                }}
-                accessibilityRole="button">
-                <Text style={styles.primaryText}>Ask My Teacher</Text>
-              </Pressable>
-            </>
-          ) : (
-            others.map((q) => (
+          {others.length === 0 ? <Text style={styles.dialogText}>{NO_OTHER_SQUADS}</Text> : null}
+          {others.map((q) => {
+            const size = `${q.members} of ${SQUAD_SIZE} members • ${q.level} • ${q.subject}`;
+            const about = (
+              <>
+                <Image decorative source={q.icon} style={styles.squadIcon} contentFit="contain" />
+                <View style={styles.flex}>
+                  <Text style={styles.squadNameOn}>{q.name}</Text>
+                  <Text style={styles.statLabel}>{size}</Text>
+                </View>
+              </>
+            );
+            if (!q.mine)
+              return (
+                <View key={q.id} style={styles.discover}>
+                  {about}
+                </View>
+              );
+            return (
               <Pressable
                 key={q.id}
                 style={styles.discover}
                 onPress={() => {
-                  close();
+                  onClose();
                   openSquad(q.id);
                 }}
-                accessibilityRole="link">
-                <Image decorative source={q.icon} style={styles.squadIcon} contentFit="contain" />
-                <View style={styles.flex}>
-                  <Text style={styles.squadNameOn}>{q.name}</Text>
-                  <Text style={styles.statLabel}>{`${q.members.length} of 8 members • ${q.level} • ${q.subject}`}</Text>
-                </View>
+                accessibilityRole="link"
+                accessibilityLabel={`${q.name}, ${size}`}>
+                {about}
                 <Icon name="chevronRight" size={14} color={BODY} />
               </Pressable>
-            ))
-          )}
+            );
+          })}
         </View>
       </View>
     </Modal>
@@ -212,10 +189,5 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint080C14A50 },
   dialog: { width: '100%', maxWidth: 420, gap: 10, padding: 18, borderRadius: 14, backgroundColor: Maple.surface },
   dialogText: { fontSize: 12.5, lineHeight: 18, color: BODY },
-  input: { height: 42, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 14, color: INK },
-  error: { fontSize: 12, color: Maple.error },
-  primary: { height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: Maple.blue },
-  primaryText: { fontSize: 13.5, fontWeight: '600', color: Maple.surface },
-  disabled: { opacity: 0.45 },
   discover: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: Maple.border },
 });

@@ -343,11 +343,23 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     squad keeps the join it had. A teacher-made squad has no join code, so the squad page offers no Invite and
     shows no code there. "Ask My Teacher" under Create a Squad sent nothing and said the name was "sent to your
     teacher for approval": on a real build it now says the teacher makes the squads and to ask them.
-  - **Not built yet.** No screen makes a squad or places learners: it waits for a design. The Squad page's menu
-    still offers Discover Squads, Join by Code and Create a Squad, as its approved design draws them; whether they
-    stay is Edwin's to say. The four sample squads
-    the learner's Squad page draws belong to no class and one of them ("Exam Ready 2026", UCE Revision) to no one
-    subject; they are an approved design's sample and are as they were until Edwin says how they should change.
+  - **The learner's Squad page** (Edwin, 24 December 2026: the sample squads "should belong to a class and discover
+    squad should only show study squads for the class the learner is in", and "leave only discover squads (Onthe
+    menu it should be Study Squads)"). The menu keeps My Squad and the list of squads under the label "Study
+    Squads"; Join by Code and Create a Squad are gone with their dialogs. `GET /api/v1/learner/squads/` answers
+    `discover`: the squads of the classes the learner is actively enrolled in, their own among them, each with its
+    name, level, subject, size and whether it is theirs, and never who is in it. A squad with no class is not
+    listed, and a learner who left a class sees none of its squads. The learner opens a squad that is theirs; a
+    class's other squad is named with its size and is not a link, because the teacher places learners. Each of the
+    four sample squads belongs to one of the design learner's S3 classes at his school and is made by that class's
+    teacher: O-Level Maths Crew (Mathematics, Ms. Achieng), Science Explorers (Biology, Ms. Nambasa), Exam Ready
+    2026 (English, Mr. Okello) and STEM Girls (Physics, Ms. Achieng). The seeder (`api/cmd/seed-design/
+    squadclasses.go`) ties each to its class, gives the squad's other members a place in the class, and reads the
+    list back through the API. Those stand-in members are picked last for the other samples, which keep the
+    learners they were written with. Invite and the join code are still drawn where a squad has a code; a code
+    opens nothing now, and whether they stay is Edwin's to say.
+  - **Not built yet.** No screen makes a squad or places learners: Edwin's Study Squad Management design of 24
+    December 2026 is next.
 - **The squad's discussion of an activity** (migration 00379, `api/internal/activities/discussion.go`). The
   Discussion tab is the learner's study squad talking about this one activity, with the class's teacher.
   - **One store.** The messages are the squad's own (`study_squad_messages`), each naming the activity

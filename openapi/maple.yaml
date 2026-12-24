@@ -18862,11 +18862,11 @@ paths:
   /api/v1/learner/squads/:
     get:
       summary: "The learner's study squads, their messages and tasks"
-      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same."
+      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it."
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: object, required: [me, avatar, people, squads], properties: { me: { type: string }, avatar: { type: string }, people: { type: object, additionalProperties: { type: object, additionalProperties: {} } }, squads: { type: array, items: { type: object, additionalProperties: {} } } } } } }
+          content: { application/json: { schema: { type: object, required: [me, avatar, people, squads, discover], properties: { me: { type: string }, avatar: { type: string }, people: { type: object, additionalProperties: { type: object, additionalProperties: {} } }, squads: { type: array, items: { type: object, additionalProperties: {} } }, discover: { type: array, items: { $ref: "#/components/schemas/DiscoverSquad" } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/learner/squads/{slug}/messages/:
     post:
@@ -22217,6 +22217,18 @@ components:
           type: array
           description: The learners, by class, then by name
           items: { $ref: "#/components/schemas/ActivityQueueRow" }
+    DiscoverSquad:
+      type: object
+      description: "One study squad of a class the learner has a place in. It says how many learners are in the squad, never who."
+      required: [id, name, level, subject, icon, members, mine]
+      properties:
+        id: { type: string, description: "The squad's slug, as the learner's own squads are named" }
+        name: { type: string }
+        level: { type: string, description: "The class's level, such as S3" }
+        subject: { type: string }
+        icon: { type: string, description: "The squad's picture, or \"\" where it has none" }
+        members: { type: integer }
+        mine: { type: boolean, description: "Whether the learner is in this squad" }
     ActivityQueueRow:
       type: object
       required: [learner, name, photo, class_id, class_name, stream, status, attempt_id, submissions, submitted_at, score, max]

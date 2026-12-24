@@ -215,6 +215,8 @@ export interface ApiLearnerSquadsResponse {
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
   }[];
+  /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
+  discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; mine: boolean }[];
 }
 
 export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; avatar: Picture } {
@@ -237,6 +239,7 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
         icon: pic(s.icon) as unknown as number,
       })),
     })),
+    discover: (raw.discover ?? []).map((d) => ({ ...d, icon: pic(d.icon) as unknown as number })),
     headerIcon: learnerAsset('sq-squads.png') as unknown as number,
     icons: {
       target: learnerAsset('sq-target.png') as unknown as number,

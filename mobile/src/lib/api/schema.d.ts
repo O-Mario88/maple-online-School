@@ -54410,7 +54410,7 @@ export interface paths {
         };
         /**
          * The learner's study squads, their messages and tasks
-         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same.
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
          */
         get: {
             parameters: {
@@ -54438,6 +54438,7 @@ export interface paths {
                             squads: {
                                 [key: string]: unknown;
                             }[];
+                            discover: components["schemas"]["DiscoverSquad"][];
                         };
                     };
                 };
@@ -60385,6 +60386,20 @@ export interface components {
             activity: components["schemas"]["Activity"];
             /** @description The learners, by class, then by name */
             results: components["schemas"]["ActivityQueueRow"][];
+        };
+        /** @description One study squad of a class the learner has a place in. It says how many learners are in the squad, never who. */
+        DiscoverSquad: {
+            /** @description The squad's slug, as the learner's own squads are named */
+            id: string;
+            name: string;
+            /** @description The class's level, such as S3 */
+            level: string;
+            subject: string;
+            /** @description The squad's picture, or "" where it has none */
+            icon: string;
+            members: number;
+            /** @description Whether the learner is in this squad */
+            mine: boolean;
         };
         ActivityQueueRow: {
             /** Format: int64 */
