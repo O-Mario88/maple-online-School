@@ -97,6 +97,7 @@ func (s *seeder) steps() []step {
 		{"school network", s.seedNetwork},
 		{"school network posts", s.seedNetworkFeed},
 		{"a test learner for every class level", s.seedLevelLearners},
+		{"the learning pilot", s.seedLearningPilot},
 	}
 }
 

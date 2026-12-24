@@ -320,6 +320,61 @@ handing in, marking or reading a report.
   the age of a waiting event. Events for assignments, exercises and papers, whose results the mastery engine
   already receives. Nothing here changes a grade, a level or the Skill Tree.
 
+### Step 8: the pilot seeded for two schools and an independent learner
+
+The design seeder (`api/cmd/seed-design`, step "the learning pilot") now stores the pilot, so a local design
+database has Senior One Mathematics as the syllabus has it and Maize or beans? at every stage of its journey.
+
+- **Through the API, not into the tables.** The seeder imports Senior One Mathematics as the curriculum import
+  does, then mounts the learner's and the teacher's activity routes in its own process and signs in as each
+  person. Every draft, hand-in, second part, assessment, correction and follow-up is made by the request a screen
+  would send, so the API's rules decided what is stored. Only the people, the second school, its class and the
+  tutor's earlier piece of work are inserted directly, as the seeder inserts every school.
+- **Time.** The API works in the present. Between steps a learner's records are moved back by the days that
+  passed, and at the end each assessment's event is written again from the records, with the query the API uses,
+  at the time of its assessment. For that the event's revision became the assessment's own place among the
+  work's assessments rather than the count at the time of writing; when the API writes an event the two are the
+  same number.
+- **Who is in it.** Guidance is published by Maple's administrator: guided, with a prompt for Understand, Plan
+  and Solve, on Maize or beans?, and independent on Algebra 1's Fencing the vegetable plot.
+
+  | Where | Learner | Stage |
+  | --- | --- | --- |
+  | Maple Practice School, S1 Mathematics | the learner who signs in | assessed (equal profits, no return compared); follow-up open since yesterday |
+  | | classmate | Fencing done alone, Maize or beans? all demonstrating, follow-up done in its window and assessed |
+  | | classmate | handed in yesterday with the second part; waiting to be assessed |
+  | | classmate | assessed, corrected the next day with a reason; the follow-up's window passed |
+  | Maple Pilot School (new), S1 Mathematics | the learner who signs in | a draft: Understand and a plan |
+  | | classmate | Fencing returned, improved, assessed; Maize or beans? assessed; follow-up handed in late (day 25) |
+  | | classmate | not started |
+  | No school | the independent learner | assessed by the tutor who set them Algebra work; follow-up scheduled, not yet open |
+
+  New sign-ins are written to the accounts file with the others: the second school's teacher and learner, the
+  independent learner and the tutor. The answers are sample content written for the demonstration.
+- **Checked by the seeder each run.** One learner at each stage above, an event waiting for every assessment, and
+  scope through the API: each piece of work handed in is read by the teacher who assesses it and is not found by
+  the other school's teacher or the tutor. The independent learner's work is the tutor's only because the tutor
+  set them work in the subject; no null school opens anything.
+- **The measures.** The events are left pending, as the API leaves them; the dispatcher and Python work the
+  measures out when the API next runs with analytics. Run once against the seeded database they came out as the
+  journeys say: the missed follow-up reads coverage 0 of 1, the late one 1 of 1 with transfer met on one outcome
+  of two, the improved work a strategy recovery, and the whole journey independent success and transfer on both
+  Business Arithmetic outcomes.
+- **Nobody has the label.** Independent application observed needs two different tasks done without prompts on
+  the same outcome. Business Arithmetic's outcomes have one such task, the follow-up, because Maize or beans? is
+  guided. A second independent task on those outcomes is needed before the label can be seen.
+- **The Schools page's sample.** The public Schools page shows, for each level, the class and subject with the
+  most topics. With the syllabus in, Lower Secondary is Senior One Mathematics, the class the sample names, where
+  the page had shown Senior Three. The sample's four topics were written before the syllabus was held and two
+  were not in it, so the sample now names the syllabus's first four topics and each one's first learning outcome
+  (`mobile/src/mock/schools-page.ts`). The seeder refuses a sample topic, or a first objective, that is not the
+  syllabus's for a class and subject imported from one, and stores nothing beside a syllabus. On phones the page
+  lists every topic, so it shows fourteen where the sample shows four; that is the page's existing behaviour.
+- **Unchanged.** The seeder's other printed figures are as they were. User Management makes up six fewer accounts
+  to keep its totals, for the six new people.
+- **Not done.** The pilot is not in `maple_design`; it arrives the next time that database is rebuilt. Screens
+  for the new controls still wait for a design.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.
@@ -333,8 +388,8 @@ handing in, marking or reading a report.
    (step 6b). Done in the API and contract; their controls wait for a design.
 7. Events to Python and the independence indicators, with the golden fixture. Done (step 7); where the measures
    show waits for a design.
-8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner. The Mathematics syllabus
-   is held and Senior One is imported with Business Arithmetic's outcomes verified (step 5a below); the seeding
-   remains.
+8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner. Done (step 8).
+9. The designs for the new controls, then the screens; a second independent task on Business Arithmetic's
+   outcomes; Senior Two to Senior Four Mathematics.
 
 Screens follow the approved designs. A new visible control waits for Edwin's approval; the API work does not.

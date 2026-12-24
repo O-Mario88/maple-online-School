@@ -137,10 +137,62 @@ func storeScheme(ctx context.Context, tx pgx.Tx, sc exportedScheme) error {
 	if err := tx.QueryRow(ctx, `SELECT id FROM curriculum_subject WHERE name = $1 ORDER BY id LIMIT 1`, sc.Subject).Scan(&subject); err != nil {
 		return fmt.Errorf("the subject %s: %w", sc.Subject, err)
 	}
+	inSyllabus, err := syllabusTopics(ctx, tx, level, subject)
+	if err != nil {
+		return err
+	}
 	for _, t := range sc.Topics {
+		if err := checkSchemeTopic(sc.ClassName+" "+sc.Subject, inSyllabus, t); err != nil {
+			return err
+		}
+		if len(inSyllabus) > 0 {
+			continue // the topic and its objectives are the syllabus's, which the import stored
+		}
 		if err := storeSchemeTopic(ctx, tx, level, subject, version, t); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// syllabusTopics are the topics a class and subject have from an imported syllabus, by name, each with the objective
+// the schools page shows first: the first in an active version of the class's track (SiteSchemeTopics). A class and
+// subject with no syllabus has none.
+func syllabusTopics(ctx context.Context, tx pgx.Tx, level, subject int64) (map[string]string, error) {
+	rows, err := tx.Query(ctx, `SELECT t.name, coalesce((SELECT tc.description FROM curriculum_topiccompetency tc
+			JOIN curriculum_curriculumversion v ON v.id = tc.curriculum_version_id AND v.is_active
+			JOIN curriculum_educationlevel el ON el.track_id = v.track_id
+			JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.id = t.class_level_id
+			WHERE tc.topic_id = t.id ORDER BY tc.id LIMIT 1), '')
+		FROM curriculum_topic t WHERE t.class_level_id = $1 AND t.subject_id = $2 AND coalesce(t.code, '') <> ''`, level, subject)
+	if err != nil {
+		return nil, fmt.Errorf("the syllabus's topics: %w", err)
+	}
+	out := map[string]string{}
+	var name, first string
+	if _, err := pgx.ForEachRow(rows, []any{&name, &first}, func() error {
+		out[name] = first
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("the syllabus's topics: %w", err)
+	}
+	return out, nil
+}
+
+// checkSchemeTopic refuses a sample topic that clashes with the syllabus its class and subject are imported from:
+// the real page shows the syllabus's topics, so the sample must name one of them and its first objective, and a
+// sample topic the syllabus has not would be stored beside them as if it were the syllabus's. The fix is to align
+// the sample (mobile/src/mock/schools-page.ts), never the syllabus.
+func checkSchemeTopic(class string, inSyllabus map[string]string, t exportedSchemeTopic) error {
+	if len(inSyllabus) == 0 {
+		return nil
+	}
+	first, ok := inSyllabus[t.Title]
+	if !ok {
+		return fmt.Errorf("the sample scheme's topic %q is not a topic of the syllabus %s follows: align the sample", t.Title, class)
+	}
+	if len(t.Objectives) == 0 || t.Objectives[0] != first {
+		return fmt.Errorf("the sample scheme's topic %q: its first objective must be the syllabus's, %q: align the sample", t.Title, first)
 	}
 	return nil
 }

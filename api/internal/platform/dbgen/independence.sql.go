@@ -18,7 +18,7 @@ INSERT INTO analytics_processing_events (event_id, event_type, learner_id, asses
 SELECT 'activity-assessment-' || x.id, 'activity_assessed', at.learner_id, 'activity-attempt-' || at.id,
        'subject-' || a.subject_id,
        coalesce((SELECT v.version_label FROM curriculum_curriculumversion v WHERE v.id = a.curriculum_version_id), ''),
-       (SELECT count(*) FROM activity_assessments n WHERE n.attempt_id = at.id)::int,
+       (SELECT count(*) FROM activity_assessments n WHERE n.attempt_id = at.id AND n.id <= x.id)::int,
        jsonb_build_object(
            'schema_version', 1,
            'attempt_id', at.id,
@@ -56,7 +56,7 @@ ON CONFLICT (event_id) DO NOTHING
 // the support it was done with (unknown where the activity declared none; a follow-up task is done without prompts),
 // the follow-up it was done for and how long after the first work, how many times it was handed in, and the best
 // level on each outcome. Its revision is the assessment's place among the work's assessments, so a correction is
-// later than what it replaces. Days are UTC.
+// later than what it replaces, and an event written again from the records is the event it was. Days are UTC.
 func (q *Queries) AddActivityAssessedEvent(ctx context.Context, assessmentID int64) error {
 	_, err := q.db.Exec(ctx, addActivityAssessedEvent, assessmentID)
 	return err
