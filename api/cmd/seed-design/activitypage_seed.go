@@ -76,6 +76,7 @@ func (s *seeder) seedActivityPage(appRoot string) error {
 		func() error { return a.pictures(appRoot) },
 		a.teacherPage,
 		a.squad,
+		a.leaderboard,
 		a.activities,
 		a.journeys,
 		a.discussion,
@@ -187,6 +188,49 @@ func (a *activityPageSeed) squad() error {
 		return fmt.Errorf("the sample's squad has no %s, the learner its feedback is written to", a.sample.markedLearner())
 	case len(a.others) < len(activityStages):
 		return fmt.Errorf("the sample's squad has %d other members, and %d stages need one each", len(a.others), len(activityStages))
+	}
+	return nil
+}
+
+// testSquadScore is a class squad member's place on the squad's leaderboard, by their position in the squad: the
+// week's score, the month's, and their part of the weekly goal. Edwin asked for sample data so the leaderboard can
+// be tested (24 December 2026). Nothing feeds a squad's scores yet, so these figures are test data for the
+// development database and stand for no learner's work.
+func testSquadScore(position int) (week, month, goal int) {
+	const (
+		topWeek, weekStep   = 24, 3
+		topMonth, monthStep = 86, 9
+		topGoal             = 5
+	)
+	return max(topWeek-weekStep*position, 1), max(topMonth-monthStep*position, 4), max(topGoal-position, 1)
+}
+
+// leaderboard gives the class squad's members their test scores, so the squad's leaderboard has something to rank.
+func (a *activityPageSeed) leaderboard() error {
+	s := a.s
+	rows, err := s.pool.Query(s.ctx, `SELECT user_id FROM study_squad_members WHERE squad_id = $1 AND removed_at IS NULL ORDER BY sort_order, user_id`, a.squadID)
+	if err != nil {
+		return fmt.Errorf("the squad's members: %w", err)
+	}
+	var members []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return fmt.Errorf("the squad's members: %w", err)
+		}
+		members = append(members, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("the squad's members: %w", err)
+	}
+	for i, id := range members {
+		week, month, goal := testSquadScore(i)
+		if err := s.exec(`UPDATE study_squad_members SET week_score = $3, month_score = $4, goal_contribution = $5 WHERE squad_id = $1 AND user_id = $2`,
+			a.squadID, id, week, month, goal); err != nil {
+			return fmt.Errorf("a squad member's test scores: %w", err)
+		}
 	}
 	return nil
 }

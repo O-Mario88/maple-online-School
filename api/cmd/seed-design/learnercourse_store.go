@@ -342,9 +342,12 @@ func storeCourseSquad(ctx context.Context, tx pgx.Tx, appRoot string, k courseCl
 			}
 			avatar = site.AssetURL(key)
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order)
-			SELECT $1, u.id, 'u' || u.id, split_part(u.full_name, ' ', 1), $3, $4 FROM accounts_user u WHERE u.id = $2`,
-			squad, mate, avatar, i); err != nil {
+		// Test scores, so the squad's leaderboard has something to rank (see testSquadScore).
+		week, month, goal := testSquadScore(i)
+		if _, err := tx.Exec(ctx, `INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order,
+			    week_score, month_score, goal_contribution)
+			SELECT $1, u.id, 'u' || u.id, split_part(u.full_name, ' ', 1), $3, $4, $5, $6, $7 FROM accounts_user u WHERE u.id = $2`,
+			squad, mate, avatar, i, week, month, goal); err != nil {
 			return fmt.Errorf("a squad member: %w", err)
 		}
 	}
