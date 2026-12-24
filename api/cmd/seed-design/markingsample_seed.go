@@ -171,8 +171,7 @@ func (a *activityPageSeed) stand(who pilotLearner, l markingLearner) error {
 	return nil
 }
 
-// assessedWithFollowUp is work assessed two days after it was handed in, whose follow-up has opened and is owed, as
-// the marked learner's is on their own page.
+// assessedWithFollowUp is work assessed two days after it was handed in, whose follow-up has opened and is owed.
 func (a *activityPageSeed) assessedWithFollowUp(work int64, body map[string]any) error {
 	return steps(
 		func() error { return a.age(work, activityMarkedAfterDays) },
@@ -212,9 +211,8 @@ func (a *activityPageSeed) checkMarkingClass() error {
 	for _, l := range a.marking.Learners {
 		name, standing := l.Name, l.standing(overdue)
 		if l.Name == open {
-			// The learner who signs in has the place, and their own page has their follow-up open today, so the queue
-			// says it is due.
-			name, standing = a.marked.name, sampleFollowUp
+			// The learner who signs in has the place.
+			name = a.marked.name
 		}
 		want[name] = row{standing, l.Score}
 	}

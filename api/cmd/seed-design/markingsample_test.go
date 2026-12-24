@@ -13,7 +13,28 @@ const markingExport = `{"markingWorkspace": {"classLabel": "Senior 1 East", "lea
   {"id": "learner-7", "name": "David Mugisha", "face": null, "status": "missing", "score": null, "submitted": ""},
   {"id": "learner-4", "name": "Grace Nakato", "face": {"$asset": "assets/images/mock/th-grace.jpg"}, "status": "follow_up", "score": 11, "submitted": "2026-12-24"},
   {"id": "learner-3", "name": "Joshua Kato", "face": null, "status": "ai_ready", "score": null, "submitted": "2026-12-24"},
-  {"id": "learner-5", "name": "Samuel Ouma", "face": null, "status": "resubmitted", "score": null, "submitted": "2026-12-26"}]}}`
+  {"id": "learner-5", "name": "Samuel Ouma", "face": null, "status": "resubmitted", "score": null, "submitted": "2026-12-26"}],
+  "today": "2026-12-25",
+  "submission": {"working": {"lines": [{"id": "percentage-profit", "label": "calculation", "text": "60,000 ÷ 390,000 × 100 = 15.38%", "comments": ["Use total cost, not sales, as the denominator."]}]}},
+  "followUps": [{"id": "f1", "title": "Percentage profit practice", "kind": "Exercise", "due": "2026-12-29", "status": "scheduled"}],
+  "followUpsDone": [
+    {"id": "f0", "title": "Percentage profit video", "kind": "Video lesson", "due": "2026-12-26", "status": "completed"},
+    {"id": "f1", "title": "Percentage profit practice", "kind": "Exercise", "due": "2026-12-29", "status": "completed"},
+    {"id": "f2", "title": "Study Squad discussion", "kind": "Study Squad", "due": "2026-12-28", "status": "completed"},
+    {"id": "f3", "title": "Independent assessment", "kind": "Independent reassessment", "due": "2026-12-30", "status": "assessed"},
+    {"id": "f4", "title": "Retention review", "kind": "Retention assessment", "due": "2027-01-13", "status": "upcoming"}],
+  "followUpPlan": {
+    "gap": {"subtopic": "Percentage profit", "competency": "Developing", "difficulty": "Incorrect percentage profit denominator", "intervention": "Targeted revision and independent practice"},
+    "resources": [
+      {"id": "r1", "title": "Understanding Percentage Profit", "kind": "Video lesson", "minutes": 8, "why": "Revises the correct denominator"},
+      {"id": "r2", "title": "Business Arithmetic, pages 42–47", "kind": "Book or textbook", "minutes": 15, "why": "Explains expenditure"},
+      {"id": "r3", "title": "Profit and Loss Exercise", "kind": "Exercise", "minutes": 10, "why": "Practises calculations"},
+      {"id": "r4", "title": "Business Arithmetic Study Squad", "kind": "Study Squad", "minutes": 30, "why": "Develops mathematical explanations"},
+      {"id": "r5", "title": "Comparing Printing Suppliers", "kind": "Independent reassessment", "minutes": 15, "why": "Tests independent application"}],
+    "schedule": {"start": "2026-12-26", "deadline": "2026-12-29", "reassessment": "2026-12-30", "retention": "2027-01-13"},
+    "criteria": ["Correctly calculate total expenditure.", "Use the appropriate denominator."],
+    "toLearner": "Review the percentage profit lesson.",
+    "toParent": "Please encourage Daniel to explain how transport costs affect profit. Ask him to demonstrate his method."}}}`
 
 func markingFixture(t *testing.T, export string) (markingSample, error) {
 	t.Helper()

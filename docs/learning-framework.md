@@ -411,13 +411,12 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     members (Amina Nakato, Joel Kiggundu, Ruth Akello, Sarah Mugisha). Each has the face the squad shows as their
     own photo.
   - **Through the API.** The teacher sets and publishes the activity with its table, pictures, what is learnt,
-    marks and second part, and a follow-up task of his own (Stocking the school canteen: groundnuts or rice from
-    UGX 300,000). Each learner then does their part signed in as themselves. Only what cannot be done through the
+    marks and second part, and a follow-up task: Edwin's own Comparing Printing Suppliers (his activity form of 24
+    December 2026, section 7: 15 minutes, 10 marks). Each learner then does their part signed in as themselves. Only what cannot be done through the
     API is written directly: the pictures, the teacher's page and the dates. The teacher makes the squad
     through the API and places the five learners in the sample's order. The notes for marking and
     the words for each level are not on a learner's page, so the seeder writes them: sample content, like the rest.
-  - **A learner at each stage the mockups show.** Ronald: both parts handed in fifteen days ago, assessed two days
-    later with the sample's marks and notes (16 of 20), and a follow-up that opened yesterday (sign-in
+  - **A learner at each stage the mockups show.** Ronald: both parts handed in two days ago, assessed since with the sample's marks and notes (16 of 20), and the teacher's follow-up plan in hand: the video finished, the rest ahead (sign-in
     `DESIGN_LEARNER_S1_EMAIL`). Amina and Joel: both parts handed in, so they read and write the discussion
     (`DESIGN_ACTIVITY_DISCUSSION_EMAIL`, `DESIGN_ACTIVITY_SUBMITTED_EMAIL`). Ruth: Part 1 handed in, answering
     Part 2, the discussion closed to her (`DESIGN_ACTIVITY_PART2_EMAIL`). Sarah: a draft just begun, the
@@ -522,7 +521,9 @@ plan they belong to (`activity_follow_up_plans`).
 
 The teacher's read of the work carries the plan (`follow_up_plan`) with its items and where each stands, read from the records it
 set: scheduled, in progress, submitted, completed, assessed, cancelled, upcoming, or overdue (a window that closed
-with nothing handed in, which is not a failed assessment).
+with nothing handed in, which is not a failed assessment). Study the learner says they finished reads completed at
+once: it is not handed in, so nothing waits for the teacher, and a plan with nothing left to do gives way to the
+next. An exercise is set for two minutes a question and a squad session for thirty minutes.
 
 **The work's history.** The same read carries `history`, worked out from the records on every read and never
 written by hand: each hand-in, the second part, each assessment and correction with its marks, a plan scheduled or

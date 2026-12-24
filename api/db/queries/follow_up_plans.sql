@@ -107,7 +107,7 @@ LIMIT 50;
 -- name: PlanExercises :many
 -- Published exercises on a topic of the activity or an outcome its rubric assesses, Maple's or of a school the
 -- learner is in.
-SELECT e.id, e.title
+SELECT e.id, e.title, (SELECT count(*) FROM exercise_questions eq WHERE eq.exercise_id = e.id)::int AS questions
 FROM exercises e
 JOIN activity_attempts src ON src.id = sqlc.arg(source_attempt_id)
 JOIN learning_activities sa ON sa.id = src.activity_id

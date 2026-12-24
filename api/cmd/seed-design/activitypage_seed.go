@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -41,6 +42,8 @@ type activityPageSeed struct {
 	class, teacher, school int64
 	squadID                int64
 	task, followUp         pilotActivity
+	place                  activityPlace
+	blobs                  media.Blobs
 	// marked is the learner whose work the sample's results are of; others are the squad's other members in the
 	// sample's order.
 	marked pilotLearner
@@ -62,7 +65,7 @@ func (s *seeder) practiceClassOf(level, subjectCode string) (class, teacher, sch
 	return class, teacher, school, err
 }
 
-func (s *seeder) seedActivityPage(appRoot string) error {
+func (s *seeder) seedActivityPage(blobs media.Blobs, appRoot string) error {
 	sample, err := activityPageFromExport(s.pages)
 	if err != nil {
 		return err
@@ -71,7 +74,10 @@ func (s *seeder) seedActivityPage(appRoot string) error {
 	if err != nil {
 		return err
 	}
-	a := &activityPageSeed{s: s, sample: sample, marking: marking}
+	if err := marking.checkPlan(); err != nil {
+		return err
+	}
+	a := &activityPageSeed{s: s, sample: sample, marking: marking, blobs: blobs}
 	if a.class, a.teacher, a.school, err = s.practiceClassOf(pilotLevel, pilotSubjectCode); err != nil {
 		return err
 	}
@@ -84,6 +90,7 @@ func (s *seeder) seedActivityPage(appRoot string) error {
 		a.squad,
 		a.leaderboard,
 		a.activities,
+		a.storePlanResources,
 		a.journeys,
 		a.discussion,
 		a.check,
@@ -306,6 +313,7 @@ func (a *activityPageSeed) activities() error {
 	if len(at.topics) == 0 || len(at.outcomes) == 0 {
 		return fmt.Errorf("%s names no topic or no outcome", a.p.task.title)
 	}
+	a.place = at
 	if a.task, err = a.set(a.sample.activityBody(at)); err != nil {
 		return err
 	}
@@ -337,7 +345,7 @@ func (a *activityPageSeed) set(body map[string]any) (pilotActivity, error) {
 }
 
 // journeys puts each member where a mockup shows the page: the marked learner's work assessed with a follow-up
-// open, two members with both parts handed in (they write in the discussion), one with Part 1 handed in and one
+// plan under way, two members with both parts handed in (they write in the discussion), one with Part 1 handed in and one
 // with a draft just begun.
 func (a *activityPageSeed) journeys() error {
 	return steps(
@@ -407,12 +415,13 @@ func (a *activityPageSeed) handInBoth(l pilotLearner) (int64, error) {
 	return attempt, nil
 }
 
-// markedJourney: both parts handed in, assessed two days later with the sample's marks, and the follow-up the
-// teacher set then is open today.
+// markedJourney: both parts handed in, the working marked, the work assessed two days later with the sample's marks, and
+// the follow-up plan the teacher then scheduled, with its first lesson watched (markingplan_seed.go).
 func (a *activityPageSeed) markedJourney() error {
 	var work int64
 	return steps(
 		func() (err error) { work, err = a.handInBoth(a.marked); return },
+		func() error { return a.markWorking(work) },
 		func() error { return a.age(work, activityMarkedAfterDays) },
 		func() error {
 			body, err := a.sample.assessmentBody(a.task.criteria, a.marked.name)
@@ -424,17 +433,9 @@ func (a *activityPageSeed) markedJourney() error {
 			}
 			return nil
 		},
-		func() error {
-			if _, err := a.p.call(a.teacher, http.MethodPost, fmt.Sprintf("/api/v1/activities/attempts/%d/follow-ups/", work),
-				map[string]any{"activity_id": a.followUp.id}, 0, http.StatusCreated); err != nil {
-				return fmt.Errorf("schedule %s: %w", a.followUp.title, err)
-			}
-			return nil
-		},
-		func() error {
-			return a.age(work, followUpOpensAfterDays-activityMarkedAfterDays+activityFollowUpOpenDays)
-		},
-		func() error { return a.rewriteEvent(work) },
+		func() error { return a.schedulePlan(work) },
+		func() error { return a.startPlan(work) },
+		func() error { return a.checkPlan(work) },
 	)
 }
 
@@ -511,13 +512,13 @@ func (a *activityPageSeed) check() error {
 			wrong = append(wrong, fmt.Sprintf("the head's picture is %v", activity["hero_picture"]))
 		}
 	}
-	open, err := a.s.scalar(`SELECT count(*) FROM activity_follow_ups WHERE learner_id = $1 AND activity_id = $2 AND status = 'scheduled' AND opens_at <= now() AND due_at > now()`,
+	ahead, err := a.s.scalar(`SELECT count(*) FROM activity_follow_ups WHERE learner_id = $1 AND activity_id = $2 AND status = 'scheduled' AND opens_at > now() AND plan_id IS NOT NULL`,
 		a.marked.id, a.followUp.id)
 	if err != nil {
 		return err
 	}
-	if open != 1 {
-		wrong = append(wrong, fmt.Sprintf("%s has %d follow-ups open today on %s, want 1", a.marked.name, open, a.followUp.title))
+	if ahead != 1 {
+		wrong = append(wrong, fmt.Sprintf("%s has %d follow-ups ahead on %s, want 1", a.marked.name, ahead, a.followUp.title))
 	}
 	if len(wrong) > 0 {
 		return errors.New("the activity page's sample is not as planned: " + strings.Join(wrong, "; "))

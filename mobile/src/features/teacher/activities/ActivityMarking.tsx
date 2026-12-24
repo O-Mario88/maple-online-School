@@ -2,7 +2,8 @@
  * Marking's activities tab: Activities of Integration, practicals (`&kind=practical`) and exercises (`&kind=exercise`),
  * each kind on its own with how much waits. Handed-in work waits for the teacher, oldest first and one at a time
  * (`&work=ID` opens one first), then the activities or practicals they write, each opening in Create Assignment to
- * edit. Exercises mark themselves, so their segment shows how learners are doing on each and who has a gap.
+ * edit. Work that carries marks is marked in the marking workspace, which opens from here (../marking); work assessed by
+ * level alone is assessed on this page. Exercises mark themselves, so their segment shows how learners are doing on each and who has a gap.
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorText, Loading, Ro
 import { Spacing } from '@/constants/theme';
 import type { IconName } from '@/lib/icons';
 
+import { markingFits, markingPath } from '../marking/marking-live';
 import { useStaffActivities, useWaitingActivityWork, type StaffActivitySummary, type WaitingAttempt } from './activities-api';
 import { AssessWork } from './AssessWork';
 import { ExerciseOverview } from './ExerciseOverview';
@@ -110,10 +112,24 @@ export function ActivityMarking() {
       {waiting.isPending ? <Loading label={copy.loading} /> : null}
       <ErrorText message={waiting.error?.message} />
       {!waiting.isPending && !current ? <EmptyState icon={kind === 'practical' ? 'flask' : 'check'} title={copy.empty} body={copy.emptyBody} /> : null}
-      {current ? <AssessWork key={current.id} id={current.id} waiting={queue.length} onDone={() => setSkip(0)} /> : null}
+      {current && markingFits(current) ? <WaitingWork work={current} waiting={queue.length} /> : null}
+      {current && !markingFits(current) ? <AssessWork key={current.id} id={current.id} waiting={queue.length} onDone={() => setSkip(0)} /> : null}
       {queue.length > 1 ? <Button label="Skip to the next one" variant="secondary" onPress={() => setSkip((n) => n + 1)} /> : null}
       <YourActivities kind={kind} />
     </>
+  );
+}
+
+/** Work that waits and carries marks: whose it is, with the way into the marking workspace. */
+function WaitingWork({ work, waiting }: { work: WaitingAttempt; waiting: number }) {
+  const detail = [work.learner_name, work.class_name, work.subject_name].join(' · ');
+  return (
+    <Card title={work.title} subtitle={detail} icon={COPY[work.kind].icon}>
+      <View style={styles.waiting}>
+        <Badge label={`${waiting} waiting`} tone="accent" />
+        <Button label="Mark this work" icon="clipboardCheck" compact onPress={() => router.push(markingPath(work.activity, work.learner) as Href)} />
+      </View>
+    </Card>
   );
 }
 
@@ -133,7 +149,7 @@ function YourActivities({ kind }: { kind: WorkKind }) {
       {activities.map((a) => {
         const s = STATUS[a.status];
         const where = [a.class_name, a.subject_name, a.school_name || 'Maple'].join(' · ');
-        return (
+        const row = (
           <Row
             key={a.id}
             icon={copy.icon}
@@ -143,11 +159,21 @@ function YourActivities({ kind }: { kind: WorkKind }) {
             onPress={() => router.push(`${copy.href}&activity=${a.id}` as Href)}
           />
         );
+        if (a.status !== 'published' || a.follow_up_only || !markingFits(a)) return row;
+        return (
+          <View key={a.id}>
+            {row}
+            <View style={styles.start}>
+              <Button label="Submissions" accessibilityLabel={`Submissions for ${a.title}`} variant="secondary" compact onPress={() => router.push(markingPath(a.id) as Href)} />
+            </View>
+          </View>
+        );
       })}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  waiting: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   start: { alignItems: 'flex-start', marginBottom: Spacing.two },
 });

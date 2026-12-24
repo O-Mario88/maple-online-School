@@ -68,6 +68,11 @@ export function markingFits(activity: Pick<ApiActivity, 'kind' | 'total_marks'>)
   return activity.kind === 'integration' && activity.total_marks !== null && activity.total_marks !== undefined;
 }
 
+/** The workspace's address for one activity's submissions, on one learner's work where it names them. */
+export function markingPath(activity: number, learner?: number): string {
+  return `/teach/grading/activity/${activity}${learner === undefined ? '' : `?learner=${learner}`}`;
+}
+
 /** The class's learners with where each one's work stands. A standing the app does not know is work waiting, never marked. */
 export function queueOf(queue: ApiQueue, base: string): QueueRow[] {
   const max = queue.activity.total_marks ?? 0;
@@ -270,12 +275,12 @@ export function planBody(input: FollowUpInput, view: ApiPlanView): PlanBody {
 }
 
 /**
- * The Follow-up card's rows: each item of the plan that was scheduled, as the server says it stands, then any
+ * The Follow-up card's rows: each item of the plan that was scheduled, by day, as the server says it stands, then any
  * follow-up scheduled on its own. A draft has reached nobody, so it lists nothing.
  */
 function followUpsOf(attempt: ApiAttempt): FollowUp[] {
   const plan = attempt.follow_up_plan;
-  const items = plan && plan.status !== 'draft' ? plan.items : [];
+  const items = plan && plan.status !== 'draft' ? [...plan.items].sort((a, b) => a.on.localeCompare(b.on)) : [];
   return [
     ...items.map((i) => ({ id: `${PLAN_ITEM}${i.ref}`, title: i.title, kind: ITEM_KINDS[i.kind] ?? i.kind, due: i.on, status: i.status })),
     ...attempt.follow_ups.filter((f) => !f.planned).map(followUpOf),

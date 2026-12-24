@@ -411,7 +411,7 @@ func run() error {
 	if err := s.seedSquadClasses(); err != nil {
 		return fmt.Errorf("the sample squads' classes: %w", err)
 	}
-	if err := s.seedActivityPage(*appRoot); err != nil {
+	if err := s.seedActivityPage(mediaBlobs(), *appRoot); err != nil {
 		return fmt.Errorf("the activity page: %w", err)
 	}
 	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())

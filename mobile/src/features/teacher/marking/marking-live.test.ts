@@ -302,12 +302,12 @@ describe('the follow-up plan', () => {
     expect(body).toMatchObject({ subtopic: 'Percentage profit', difficulty: 'Divides by sales, not by cost.', starts_on: null, reassess_on: null, resources: [BOOK] });
   });
 
-  it('lists a scheduled plan’s items on the Follow-up card, then any follow-up scheduled on its own', () => {
+  it('lists a scheduled plan’s items on the Follow-up card by day, then any follow-up scheduled on its own', () => {
     const scheduled = plan({
       status: 'scheduled',
       items: [
-        { ref: BOOK, kind: 'book', title: 'Business Arithmetic, pages 42–47', on: '2026-12-29', status: 'in_progress', minutes: 15 },
         { ref: TASK, kind: 'task', title: 'Stocking the school canteen', on: '2026-12-30', status: 'scheduled', minutes: null },
+        { ref: BOOK, kind: 'book', title: 'Business Arithmetic, pages 42–47', on: '2026-12-29', status: 'in_progress', minutes: 15 },
         { ref: 'retention', kind: 'retention', title: 'Retention review', on: '2027-01-13', status: 'upcoming', minutes: null },
       ],
     });

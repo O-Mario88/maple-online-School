@@ -255,6 +255,8 @@ type StaffSummary struct {
 	Waiting     int64     `json:"waiting"`
 	// FollowUpOnly marks a follow-up task, which learners do not find in their lists.
 	FollowUpOnly bool `json:"follow_up_only"`
+	// TotalMarks is what the activity is marked out of; null for one assessed by level alone.
+	TotalMarks *int32 `json:"total_marks"`
 }
 
 // WaitingAttempt is submitted work a teacher may assess: an Activity of Integration or a practical.
@@ -269,6 +271,16 @@ type WaitingAttempt struct {
 	LearnerName string     `json:"learner_name"`
 	SubmittedAt *time.Time `json:"submitted_at"`
 	Submissions int32      `json:"submissions"`
+	// TotalMarks is what the activity is marked out of; null for one assessed by level alone.
+	TotalMarks *int32 `json:"total_marks"`
+}
+
+// marksOf is a total read from the records, where -1 stands for none.
+func marksOf(total int32) *int32 {
+	if total < 0 {
+		return nil
+	}
+	return &total
 }
 
 // StaffAttempt is a learner's work as a teacher assesses it, beside the activity and its rubric.

@@ -67,7 +67,7 @@ function Line({ line, s }: { line: WorkingLine; s: MarkingPageState }) {
   return (
     <View style={ui.stack}>
       {line.heading ? <Text style={ui.strong}>{line.heading}</Text> : null}
-      <Tap onPress={press} label={`${line.text}. Press to ${tool.does}`} style={[styles.line, line.highlighted && styles.lineOn]} hoverStyle={styles.lineHover}>
+      <Tap onPress={press} label={`${line.text.replace(/\.$/, '')}. Press to ${tool.does}`} style={[styles.line, line.highlighted && styles.lineOn]} hoverStyle={styles.lineHover}>
         {line.mark ? (
           <View style={[styles.sign, line.mark === 'tick' ? styles.signTick : styles.signCross]} accessibilityLabel={line.mark === 'tick' ? 'Marked correct' : 'Marked as an error'}>
             <Icon name={line.mark === 'tick' ? 'tick' : 'close'} size={14} color={Maple.white} strokeWidth={3} />

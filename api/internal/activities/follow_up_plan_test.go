@@ -64,7 +64,10 @@ func TestPlanItemStatusesReadTheRecords(t *testing.T) {
 		{studyItemStatus("active", "assigned", false), itemScheduled},
 		{studyItemStatus("active", "assigned", true), itemOverdue},
 		{studyItemStatus("active", "started", true), itemInProgress},
-		{studyItemStatus("active", "awaiting_marking", false), itemSubmitted},
+		// The learner says they finished it. A lesson, a book or a squad's session is never handed in, so there is
+		// nothing left for the teacher to mark and nothing that could keep the plan standing.
+		{studyItemStatus("active", "awaiting_marking", false), itemCompleted},
+		{studyItemStatus("active", "awaiting_marking", true), itemCompleted},
 		{studyItemStatus("active", "retained", false), itemCompleted},
 		{studyItemStatus("withdrawn", "started", false), itemCancelled},
 		{taskItemStatus("scheduled", false, false, ""), itemScheduled},
@@ -99,6 +102,26 @@ func TestAPlanStandsWhileSomethingIsLeftToDo(t *testing.T) {
 	} {
 		if got := leftToDo(tc.items); got != tc.want {
 			t.Errorf("%s: left to do = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// An exercise says how long its questions take, and a squad's session how long one lasts, as Edwin's marking
+// workspace lists them: five questions in ten minutes and half an hour together.
+func TestAResourceIsSetForTheTimeItTakes(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		got  *int32
+		want int32
+	}{
+		{"five questions", exerciseMinutes(5), 10},
+		{"no question counted", exerciseMinutes(0), planStudyMinutes},
+		{"very many questions", exerciseMinutes(1000), maxStudyMinutes},
+		{"a video of 7:40", studyMinutes(460), 8},
+		{"a book with no length", studyMinutes(0), planStudyMinutes},
+	} {
+		if tc.got == nil || *tc.got != tc.want {
+			t.Errorf("%s: minutes = %v, want %d", tc.name, tc.got, tc.want)
 		}
 	}
 }

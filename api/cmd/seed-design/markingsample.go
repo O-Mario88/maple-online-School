@@ -58,6 +58,7 @@ type markingSample struct {
 	// ClassLabel is the class as the page's head names it: the learners' stream, "Senior 1 East".
 	ClassLabel string           `json:"classLabel"`
 	Learners   []markingLearner `json:"learners"`
+	markingPlan
 }
 
 // markingSampleFromExport reads the marking sample's class and refuses one the class could not be stored from.

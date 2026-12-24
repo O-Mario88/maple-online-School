@@ -59844,6 +59844,8 @@ export interface components {
             id: number;
             /** @description A follow-up task, which learners do not find in their lists */
             follow_up_only: boolean;
+            /** @description What it is marked out of; null for work assessed by level alone */
+            total_marks: number | null;
             /** @enum {string} */
             kind: "integration" | "project" | "practical";
             title: string;
@@ -60381,6 +60383,8 @@ export interface components {
             /** Format: date-time */
             submitted_at: string | null;
             submissions: number;
+            /** @description What it is marked out of; null for work assessed by level alone */
+            total_marks: number | null;
         };
         ActivityClassQueue: {
             activity: components["schemas"]["Activity"];

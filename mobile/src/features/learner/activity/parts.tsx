@@ -70,7 +70,7 @@ export function PageButton({ label, onPress, icon, forward = false, trailing, lo
   const [busy, setBusy] = useState(false);
   const off = disabled || busy;
   const main = look === 'main';
-  const color = off && main ? Maple.disabledText : main ? Maple.white : Maple.navy;
+  const color = off ? Maple.disabledText : main ? Maple.white : Maple.navy;
   const press = () => {
     const done = onPress();
     if (!(done instanceof Promise)) return;
@@ -78,7 +78,7 @@ export function PageButton({ label, onPress, icon, forward = false, trailing, lo
     void done.catch(() => undefined).finally(() => setBusy(false));
   };
   return (
-    <Tap onPress={press} disabled={off} label={says ?? label} style={[styles.button, main ? styles.main : styles.quiet, off && main && styles.mainOff, block && styles.block]} hoverStyle={main ? styles.mainHover : styles.quietHover}>
+    <Tap onPress={press} disabled={off} label={says ?? label} style={[styles.button, main ? styles.main : styles.quiet, off && (main ? styles.mainOff : styles.quietOff), block && styles.block]} hoverStyle={main ? styles.mainHover : styles.quietHover}>
       {busy ? <ActivityIndicator size="small" color={color} /> : icon ? <Icon name={icon} size={18} color={color} /> : null}
       <Text style={[styles.buttonText, { color }]} numberOfLines={1}>
         {label}
@@ -218,6 +218,7 @@ const styles = StyleSheet.create({
   main: { borderColor: Maple.blue, backgroundColor: Maple.blue },
   mainHover: { backgroundColor: Maple.blueHover },
   mainOff: { borderColor: Maple.disabledBorder, backgroundColor: Maple.disabledSurface },
+  quietOff: { borderColor: Maple.disabledBorder },
   quiet: { borderColor: Maple.blue, backgroundColor: Maple.surface },
   quietHover: { backgroundColor: Maple.blueSoft },
   buttonText: { ...TypeScale.button },

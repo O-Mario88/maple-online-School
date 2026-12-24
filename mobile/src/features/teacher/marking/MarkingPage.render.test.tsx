@@ -225,6 +225,16 @@ describe('the marking workspace', () => {
     expect(screen.getByText('Retention review')).toBeTruthy();
   });
 
+  it('asks for a success criterion before a follow-up can be previewed or scheduled', async () => {
+    await draw();
+    await press('Schedule follow-up');
+    while (screen.queryByLabelText('Remove success criterion 1')) await press('Remove success criterion 1');
+
+    expect(screen.getByText('Give at least one success criterion.')).toBeTruthy();
+    expect(screen.getByLabelText('Preview Follow-up').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByLabelText('Schedule Follow-up').props.accessibilityState.disabled).toBe(true);
+  });
+
   it('compares the reassessment with the first assessment once the follow-up is done', async () => {
     await draw('improved');
 

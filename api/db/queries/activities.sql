@@ -175,6 +175,8 @@ WHERE le.activity_id = $1 ORDER BY e.kind, e.position;
 -- report waiting.
 SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce(i.name, '')::text AS school_name, a.updated_at, a.follow_up_only,
+       -- What it is marked out of, or -1 where no criterion carries marks.
+       coalesce((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = a.rubric_id), -1)::int AS total_marks,
        (CASE a.kind WHEN 'project' THEN
             (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
                AND (t.status IN ('proposal_submitted', 'final_submitted')
@@ -309,7 +311,9 @@ SELECT criterion_id, level, marks, comment FROM activity_assessment_criteria WHE
 -- Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
 -- wait by team): their school's learners', and independent learners' they set work in the subject.
 SELECT at.id, at.activity_id, a.kind, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
-       u.full_name::text AS learner_name, at.submitted_at, at.submissions
+       u.full_name::text AS learner_name, at.submitted_at, at.submissions,
+       -- What it is marked out of, or -1 where no criterion carries marks.
+       coalesce((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = a.rubric_id), -1)::int AS total_marks
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id

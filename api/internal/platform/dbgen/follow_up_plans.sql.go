@@ -216,7 +216,7 @@ func (q *Queries) MovePlanRetention(ctx context.Context, arg MovePlanRetentionPa
 }
 
 const planExercises = `-- name: PlanExercises :many
-SELECT e.id, e.title
+SELECT e.id, e.title, (SELECT count(*) FROM exercise_questions eq WHERE eq.exercise_id = e.id)::int AS questions
 FROM exercises e
 JOIN activity_attempts src ON src.id = $1
 JOIN learning_activities sa ON sa.id = src.activity_id
@@ -231,8 +231,9 @@ LIMIT 50
 `
 
 type PlanExercisesRow struct {
-	ID    int64
-	Title string
+	ID        int64
+	Title     string
+	Questions int32
 }
 
 // Published exercises on a topic of the activity or an outcome its rubric assesses, Maple's or of a school the
@@ -246,7 +247,7 @@ func (q *Queries) PlanExercises(ctx context.Context, sourceAttemptID int64) ([]P
 	items := []PlanExercisesRow{}
 	for rows.Next() {
 		var i PlanExercisesRow
-		if err := rows.Scan(&i.ID, &i.Title); err != nil {
+		if err := rows.Scan(&i.ID, &i.Title, &i.Questions); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

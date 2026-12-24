@@ -87,7 +87,15 @@ export function ScheduleDrawer({ s, work, plan }: ScheduleDrawerProps) {
   const days = DATES.filter((d) => typed[d.key].trim() !== '').map((d) => ({ ...d, read: parseDay(typed[d.key]) }));
   const wrongDay = days.find((d) => 'error' in d.read);
   const daysProblem = planDaysProblem(draft, chosen.some((r) => r.kind === REASSESSMENT_KIND));
-  const problem = chosen.length === 0 ? 'Choose at least one resource.' : wrongDay && 'error' in wrongDay.read ? `${wrongDay.label}: ${wrongDay.read.error}` : daysProblem ? daysProblem : draft.toLearner.trim() === '' ? 'Write the message to the learner.' : '';
+  // What is still missing, asked for in the order of the form.
+  const missing = () => {
+    if (chosen.length === 0) return 'Choose at least one resource.';
+    if (wrongDay && 'error' in wrongDay.read) return `${wrongDay.label}: ${wrongDay.read.error}`;
+    if (daysProblem) return daysProblem;
+    if (draft.criteria.every((c) => c.trim() === '')) return 'Give at least one success criterion.';
+    return draft.toLearner.trim() === '' ? 'Write the message to the learner.' : '';
+  };
+  const problem = missing();
   const setDay = (key: DateKey, text: string) => {
     setTyped((t) => ({ ...t, [key]: text }));
     const read = parseDay(text);

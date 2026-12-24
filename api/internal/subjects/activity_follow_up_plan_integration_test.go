@@ -6,6 +6,11 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 func day(offset int) string { return time.Now().AddDate(0, 0, offset).Format(time.DateOnly) }
@@ -316,12 +321,17 @@ func TestAFollowUpScheduledOnItsOwnMovesToAnotherDay(t *testing.T) {
 // one plan stands.
 func TestAPlanWithNothingLeftToDoGivesWayToTheNext(t *testing.T) {
 	fw := newFollowUpWorld(t)
+	r := chi.NewRouter()
+	NewHandler(fw.w.Pool, library.NewPostgresStore(fw.w.Pool), fw.w.Auth.RequireUser).Mount(r)
+	studyrecs.NewHandler(fw.w.Pool, fw.w.Auth.RequireUser, nil).Mount(r)
+	fw.w.Router = r
 	attempt := fw.does(t, fw.learner, fw.source)
 	planner := fw.w.Person("teacher", "class_teacher", fw.school)
 	fw.w.Enrol(fw.w.Class(fw.school, planner), fw.learner)
 	book := fw.item("Sharing by ratio", "textbook", "global", "published", fw.maths, fw.level, fw.topics[0], nil)
+	another := fw.item("Ratio in the kitchen", "textbook", "global", "published", fw.maths, fw.level, fw.topics[0], nil)
 	t.Cleanup(func() {
-		fw.exec(`DELETE FROM resources_contentassignment WHERE content_item_id = $1::uuid`, book)
+		fw.exec(`DELETE FROM resources_contentassignment WHERE content_item_id IN ($1::uuid, $2::uuid)`, book, another)
 		fw.exec(`DELETE FROM study_recommendations WHERE author_id = $1`, planner)
 	})
 	fw.assess(t, attempt, fw.criteria, "developing")
@@ -354,5 +364,21 @@ func TestAPlanWithNothingLeftToDoGivesWayToTheNext(t *testing.T) {
 	}
 	if code, _ := fw.staff(planner, http.MethodPost, fmt.Sprintf("follow-up-plans/%d/cancel/", first), map[string]any{"reason": "Teacher decision"}); code != http.StatusBadRequest {
 		t.Errorf("cancel a finished plan = %d, want 400", code)
+	}
+
+	// The learner says they have read the book: it is completed, as nothing of it is handed in for marking, and the
+	// plan gives way in its turn.
+	rec := fw.scalar(`SELECT id FROM study_recommendations WHERE follow_up_plan_id = $1 AND status = 'active'`, num(next["id"]))
+	if code, out := fw.w.Call(fw.learner, http.MethodPost, fmt.Sprintf("/api/v1/learner/study-recommendations/%d/events/", rec),
+		map[string]any{"event_id": "read-it", "kind": "finished", "note": ""}); code != http.StatusCreated {
+		t.Fatalf("the learner finishes the book = %d %v", code, out)
+	}
+	_, view := fw.plan(planner, http.MethodGet, attempt, "", nil)
+	if read := list(view["plan"].(map[string]any)["items"]); read[0]["status"] != "completed" {
+		t.Errorf("the book the learner finished stands %v, want completed", read[0]["status"])
+	}
+	body["resources"] = []string{"item:" + another}
+	if code, out := fw.plan(planner, http.MethodPost, attempt, "schedule/", body); code != http.StatusCreated {
+		t.Errorf("plan again once the learner has done everything = %d %v, want 201", code, out)
 	}
 }

@@ -21709,10 +21709,11 @@ components:
         publish: { type: boolean }
     ActivitySummary:
       type: object
-      required: [id, kind, title, status, origin, class_name, subject_name, school_name, updated_at, waiting, follow_up_only]
+      required: [id, kind, title, status, origin, class_name, subject_name, school_name, updated_at, waiting, follow_up_only, total_marks]
       properties:
         id: { type: integer, format: int64 }
         follow_up_only: { type: boolean, description: "A follow-up task, which learners do not find in their lists" }
+        total_marks: { type: integer, nullable: true, description: "What it is marked out of; null for work assessed by level alone" }
         kind: { type: string, enum: [integration, project, practical] }
         title: { type: string }
         status: { type: string, enum: [draft, published, archived] }
@@ -22196,7 +22197,7 @@ components:
           additionalProperties: { $ref: "#/components/schemas/ActivityLevel" }
     WaitingActivityAttempt:
       type: object
-      required: [id, activity, kind, title, class_name, subject_name, learner, learner_name, submitted_at, submissions]
+      required: [id, activity, kind, title, class_name, subject_name, learner, learner_name, submitted_at, submissions, total_marks]
       properties:
         id: { type: integer, format: int64 }
         activity: { type: integer, format: int64 }
@@ -22208,6 +22209,7 @@ components:
         learner_name: { type: string }
         submitted_at: { type: string, format: date-time, nullable: true }
         submissions: { type: integer }
+        total_marks: { type: integer, nullable: true, description: "What it is marked out of; null for work assessed by level alone" }
     ActivityClassQueue:
       type: object
       required: [activity, results]

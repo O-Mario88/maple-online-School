@@ -11,7 +11,7 @@ import { isServed } from '@/lib/served';
 
 type Sample = NonNullable<ReturnType<typeof mockData>>;
 
-/** This page as lib/unbuilt.ts names it: a real build draws it once it is taken off that list. */
+/** This page as lib/unbuilt.ts names pages: a real build draws it unless it is on that list. */
 const PAGE = '/teach/grading/activity/[activity]';
 
 /** The design build draws the sample: the class's submissions for "Starting a School Business". */
@@ -22,8 +22,7 @@ function DesignMarking({ sample, stage, tab }: { sample: Sample; stage: string |
 
 /**
  * The marking workspace for one activity's submissions, to Edwin's design of 24 December 2026. The design build
- * draws it with the sample; a real build reads the Go API. A real build does not serve the page yet
- * (lib/unbuilt.ts): the follow-up plan, the history and the independence report still wait for the API.
+ * draws it with the sample; a real build reads the Go API. Teachers open it from Marking's activities tab.
  */
 export default function ActivityMarkingScreen() {
   const mock = useMemo(() => mockData(), []);

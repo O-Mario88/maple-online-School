@@ -33,6 +33,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/subjects"
 )
 
@@ -170,6 +171,8 @@ func newPilot(s *seeder) (*pilot, error) {
 	subjects.NewHandler(s.pool, library.NewPostgresStore(s.pool), auth.RequireUser).WithSquadChat(true).Mount(r)
 	// The class's teacher makes the class's study squad there too.
 	classsquads.NewHandler(s.pool, auth.RequireUser).Mount(r)
+	// A learner says there what they have done of the study their teacher set.
+	studyrecs.NewHandler(s.pool, auth.RequireUser, nil).Mount(r)
 	p := &pilot{s: s, api: r, tokens: tokens, assessor: map[int64]int64{}}
 	var err error
 	for code, a := range map[string]*pilotActivity{pilotTaskCode: &p.task, pilotTransferCode: &p.transfer, pilotEarlierCode: &p.earlier} {

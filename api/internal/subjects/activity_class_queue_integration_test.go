@@ -190,3 +190,37 @@ func TestTheClassQueueSaysEachLearnersStream(t *testing.T) {
 		t.Errorf("not listed: %v", want)
 	}
 }
+
+// The teacher's list of activities and the work that waits say what each is marked out of, so the app opens the marking
+// workspace for work that carries marks and keeps the other screen for work assessed by level alone.
+func TestTheTeachersListsSayWhatWorkIsMarkedOutOf(t *testing.T) {
+	fw := newFollowUpWorld(t)
+	attempt := fw.does(t, fw.learner, fw.source)
+	said := func(path, id string, of int64) any {
+		t.Helper()
+		code, out := fw.staff(fw.teacher2, http.MethodGet, path, nil)
+		for _, r := range list(out["results"]) {
+			if num(r[id]) == of {
+				if _, told := r["total_marks"]; !told {
+					t.Errorf("%q does not say what it is marked out of: %v", path, r)
+				}
+				return r["total_marks"]
+			}
+		}
+		t.Fatalf("%q = %d without %d: %v", path, code, of, out)
+		return nil
+	}
+	if got := said("attempts/", "id", attempt); got != float64(15) {
+		t.Errorf("the waiting work is marked out of %v, want 15", got)
+	}
+	if got := said("", "id", fw.source); got != float64(15) {
+		t.Errorf("the activity is marked out of %v, want 15", got)
+	}
+	fw.exec(`UPDATE assessment_rubric_criteria SET max_marks = NULL WHERE rubric_id = (SELECT rubric_id FROM learning_activities WHERE id = $1)`, fw.source)
+	if got := said("attempts/", "id", attempt); got != nil {
+		t.Errorf("work assessed by level alone is marked out of %v", got)
+	}
+	if got := said("", "id", fw.source); got != nil {
+		t.Errorf("an activity assessed by level alone is marked out of %v", got)
+	}
+}

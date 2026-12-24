@@ -212,15 +212,16 @@ func planCandidates(ctx context.Context, q *dbgen.Queries, attempt int64, school
 	}
 	for _, e := range exercises {
 		out = append(out, PlanCandidate{Ref: "exercise:" + strconv.FormatInt(e.ID, 10), Kind: "exercise", Title: e.Title,
-			Minutes: studyMinutes(0), Why: "Practice on a topic or outcome of this activity."})
+			Minutes: exerciseMinutes(e.Questions), Why: "Practice on a topic or outcome of this activity."})
 	}
 	squads, err := q.PlanSquads(ctx, attempt)
 	if err != nil {
 		return nil, fmt.Errorf("plan squads: %w", err)
 	}
+	session := int32(planSquadMinutes)
 	for _, s := range squads {
 		out = append(out, PlanCandidate{Ref: "squad:" + strconv.FormatInt(s.ID, 10), Kind: "squad", Title: s.Name,
-			Minutes: studyMinutes(0), Why: "The learner's own squad for this subject."})
+			Minutes: &session, Why: "The learner's own squad for this subject."})
 	}
 	tasks, err := q.FollowUpTasks(ctx, dbgen.FollowUpTasksParams{SourceAttemptID: attempt, Schools: schools})
 	if err != nil {
@@ -239,6 +240,15 @@ func studyMinutes(seconds int32) *int32 {
 	minutes := int32(planStudyMinutes)
 	if seconds > 0 {
 		minutes = min(int32(math.Ceil(float64(seconds)/60)), maxStudyMinutes)
+	}
+	return &minutes
+}
+
+// exerciseMinutes is the time an exercise is set for, by its questions.
+func exerciseMinutes(questions int32) *int32 {
+	minutes := int32(planStudyMinutes)
+	if questions > 0 {
+		minutes = min(questions*planQuestionMinutes, maxStudyMinutes)
 	}
 	return &minutes
 }

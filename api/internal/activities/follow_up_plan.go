@@ -46,6 +46,10 @@ const (
 	maxPlanSubtopic     = 200
 	// planStudyMinutes is the time a resource is set for where nothing says how long it takes.
 	planStudyMinutes = 15
+	// planQuestionMinutes is how long a question of an exercise is given.
+	planQuestionMinutes = 2
+	// planSquadMinutes is how long a squad's session is given.
+	planSquadMinutes = 30
 	// maxStudyMinutes is the most a study recommendation may ask for.
 	maxStudyMinutes = 600
 	// planMinGap is the soonest the unseen task opens after the first work was handed in. Inside a plan the learner
@@ -250,15 +254,15 @@ func startOf(on time.Time) time.Time {
 // schoolTime is the time the schools Maple serves today keep (East Africa Time).
 var schoolTime = time.FixedZone("EAT", 3*60*60)
 
-// studyItemStatus reads a plan's recommendation as the workspace shows it.
+// studyItemStatus reads a plan's recommendation as the workspace shows it. Study the learner says they finished is
+// completed: nothing of it is handed in, so nothing waits for the teacher. Whether it helped is what the unseen task
+// shows, not the study.
 func studyItemStatus(status, state string, pastDue bool) string {
 	switch {
 	case status != "active" || state == "removed":
 		return itemCancelled
-	case state == "reassessed" || state == "retained":
+	case slices.Contains([]string{"attempted", "awaiting_marking", "reassessed", "retained"}, state):
 		return itemCompleted
-	case state == "attempted" || state == "awaiting_marking":
-		return itemSubmitted
 	case state == "started" || state == "blocked":
 		return itemInProgress
 	case pastDue:

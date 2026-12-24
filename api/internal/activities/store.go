@@ -431,7 +431,7 @@ func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, e
 	out := make([]StaffSummary, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, StaffSummary{ID: r.ID, Kind: r.Kind, Title: r.Title, Status: r.Status, Origin: r.Origin, ClassName: r.ClassName,
-			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting, FollowUpOnly: r.FollowUpOnly})
+			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting, FollowUpOnly: r.FollowUpOnly, TotalMarks: marksOf(r.TotalMarks)})
 	}
 	return out, nil
 }
@@ -449,7 +449,7 @@ func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttem
 	out := make([]WaitingAttempt, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, WaitingAttempt{ID: r.ID, Activity: r.ActivityID, Kind: r.Kind, Title: r.Title, ClassName: r.ClassName, SubjectName: r.SubjectName,
-			Learner: r.LearnerID, LearnerName: r.LearnerName, SubmittedAt: timePtr(r.SubmittedAt), Submissions: r.Submissions})
+			Learner: r.LearnerID, LearnerName: r.LearnerName, SubmittedAt: timePtr(r.SubmittedAt), Submissions: r.Submissions, TotalMarks: marksOf(r.TotalMarks)})
 	}
 	return out, nil
 }

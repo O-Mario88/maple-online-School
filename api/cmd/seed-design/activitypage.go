@@ -235,32 +235,32 @@ func (a activityPageSample) activityBody(at activityPlace) map[string]any {
 	})
 }
 
-// followUpTaskBody is the task the teacher sets the marked learner afterwards: the same skill in a new setting, done
-// alone. Groundnuts: 4 bags, UGX 260,000 spent, UGX 60,000 profit, 23.08%. Rice: 2 bags, UGX 200,000 spent,
-// UGX 50,000 profit, 25%.
+// followUpTaskBody is the task the teacher sets the marked learner afterwards, as Edwin wrote it (his activity form of
+// 24 December 2026, section 7): the same principle in an unfamiliar setting, done alone in fifteen minutes for ten marks.
 func (a activityPageSample) followUpTaskBody(at activityPlace) map[string]any {
 	ugx := func(n int64) sampleCell { return sampleCell{Amount: &n, Currency: "UGX"} }
 	words := func(t string) sampleCell { return sampleCell{Text: t} }
 	followUpOnly := true
 	return at.into(map[string]any{
-		"title": "Stocking the school canteen", "framing": "A new choice between two products, worked out on your own.",
-		"scenario": "The canteen committee has UGX 300,000 to stock groundnuts or rice for visiting day. Which would you recommend? Pay transport from the same budget and buy whole bags only.",
-		"tasks": []string{"Calculate the total cost and the profit for each product.", "Find the percentage profit for each product, using the full cost.",
-			"Recommend a product and justify your decision."},
-		"minutes": 15, "expected_output": "Your calculations for both products and a recommendation.", "materials": "Paper, a pencil and a calculator.",
+		"title": "Comparing Printing Suppliers", "framing": "A different business problem, worked out on your own.",
+		"scenario": "Your school intends to print 120 programmes for its annual speech day. Each programme will be sold for UGX 2,000. " +
+			"Printer A charges a setup fee of UGX 30,000 and UGX 1,000 per programme. Printer B charges UGX 1,300 per programme without a setup fee.",
+		"tasks": []string{"Calculate total expenditure for each supplier.", "Determine expected profit.", "Calculate percentage profit.", "Recommend a supplier.",
+			"Explain whether your recommendation would change if only 80 programmes were printed and sold."},
+		"minutes": 15, "expected_output": "Your calculations for both printers and a recommendation.", "materials": "Paper, a pencil and a calculator.",
 		"evidence_kinds": []string{"data_calculations", "recommended_solution"},
-		"teacher_notes":  "Groundnuts: 4 bags, UGX 260,000 spent, UGX 60,000 profit, 23.08%. Rice: 2 bags, UGX 200,000 spent, UGX 50,000 profit, 25%. Groundnuts earn more; rice returns more on the money spent.",
+		"teacher_notes": "120 programmes sell for UGX 240,000. Printer A costs UGX 150,000, profit UGX 90,000, 60%. Printer B costs UGX 156,000, profit UGX 84,000, 53.85%. Recommend A. " +
+			"80 programmes sell for UGX 160,000. Printer A costs UGX 110,000, profit UGX 50,000, 45.45%. Printer B costs UGX 104,000, profit UGX 56,000, 53.85%. The recommendation changes to B. The two cost the same at 100 programmes.",
 		"learning_goals": []string{"Calculate percentage profit using the full cost", "Justify a choice with your figures"},
-		"situation": map[string]any{"title": "Canteen details", "columns": []map[string]any{{"label": "Groundnuts", "picture": ""}, {"label": "Rice", "picture": ""}},
+		"situation": map[string]any{"title": "Printing quotations", "columns": []map[string]any{{"label": "Printer A", "picture": ""}, {"label": "Printer B", "picture": ""}},
 			"rows": []map[string]any{
-				{"label": "Purchase price per bag", "short": "Buy per bag", "cells": []sampleCell{ugx(60000), ugx(90000)}},
-				{"label": "Selling price per bag", "short": "Sell per bag", "cells": []sampleCell{ugx(80000), ugx(125000)}},
-				{"label": "Transport per bag", "short": "Transport", "cells": []sampleCell{ugx(5000), ugx(10000)}},
-				{"label": "Maximum demand", "short": "Demand", "cells": []sampleCell{words("4 bags"), words("2 bags")}},
+				{"label": "Setup fee", "short": "Setup fee", "cells": []sampleCell{ugx(30000), words("None")}},
+				{"label": "Price per programme", "short": "Per programme", "cells": []sampleCell{ugx(1000), ugx(1300)}},
+				{"label": "Selling price per programme", "short": "Sell each for", "cells": []sampleCell{ugx(2000), ugx(2000)}},
 			}},
 		"rubric": rubric("Finds percentage profit from the full cost and justifies a choice, without prompts.", []sampleCriterion{
-			{Name: "Calculations", Marks: 6, Look: "Total cost, profit and percentage profit for each product, with transport in the cost."},
-			{Name: "Justification", Marks: 4, Look: "A recommendation your figures support."},
+			{Name: "Calculations", Marks: 6, Look: "Total expenditure, profit and percentage profit for each printer, with the setup fee in the cost."},
+			{Name: "Justification", Marks: 4, Look: "A recommendation your figures support, and whether it changes for 80 programmes."},
 		}, at.outcomes),
 		"follow_up_only": &followUpOnly, "publish": true,
 	})

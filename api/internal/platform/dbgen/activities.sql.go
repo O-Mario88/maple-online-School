@@ -1934,6 +1934,8 @@ func (q *Queries) SetWorkMark(ctx context.Context, arg SetWorkMarkParams) error 
 const staffActivities = `-- name: StaffActivities :many
 SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce(i.name, '')::text AS school_name, a.updated_at, a.follow_up_only,
+       -- What it is marked out of, or -1 where no criterion carries marks.
+       coalesce((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = a.rubric_id), -1)::int AS total_marks,
        (CASE a.kind WHEN 'project' THEN
             (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
                AND (t.status IN ('proposal_submitted', 'final_submitted')
@@ -1965,6 +1967,7 @@ type StaffActivitiesRow struct {
 	SchoolName   string
 	UpdatedAt    pgtype.Timestamptz
 	FollowUpOnly bool
+	TotalMarks   int32
 	Waiting      int64
 }
 
@@ -1991,6 +1994,7 @@ func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams
 			&i.SchoolName,
 			&i.UpdatedAt,
 			&i.FollowUpOnly,
+			&i.TotalMarks,
 			&i.Waiting,
 		); err != nil {
 			return nil, err
@@ -2217,7 +2221,9 @@ func (q *Queries) UpdateRubric(ctx context.Context, arg UpdateRubricParams) erro
 
 const waitingAttempts = `-- name: WaitingAttempts :many
 SELECT at.id, at.activity_id, a.kind, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
-       u.full_name::text AS learner_name, at.submitted_at, at.submissions
+       u.full_name::text AS learner_name, at.submitted_at, at.submissions,
+       -- What it is marked out of, or -1 where no criterion carries marks.
+       coalesce((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = a.rubric_id), -1)::int AS total_marks
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -2255,6 +2261,7 @@ type WaitingAttemptsRow struct {
 	LearnerName string
 	SubmittedAt pgtype.Timestamptz
 	Submissions int32
+	TotalMarks  int32
 }
 
 // Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
@@ -2279,6 +2286,7 @@ func (q *Queries) WaitingAttempts(ctx context.Context, arg WaitingAttemptsParams
 			&i.LearnerName,
 			&i.SubmittedAt,
 			&i.Submissions,
+			&i.TotalMarks,
 		); err != nil {
 			return nil, err
 		}
