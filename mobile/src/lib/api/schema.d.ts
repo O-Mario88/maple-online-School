@@ -22430,6 +22430,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/attempts/{id}/assessment/correction/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct the assessment of work already assessed
+         * @description Whoever may assess the work may correct its assessment, and must say why. The correction is a new assessment that replaces the one before it: that one stays on record (assessments) marked superseded, and its competency evidence stops counting. The corrected evidence stands at the time the first was recorded, so progress and reports count each outcome once, at the corrected level. 400 unless the work is assessed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityCorrectionInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its corrected assessment */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/": {
         parameters: {
             query?: never;
@@ -58254,6 +58302,8 @@ export interface components {
             assessment: {
                 /** @enum {string} */
                 outcome: "assessed" | "returned";
+                /** @description True when this assessment replaced an earlier one of the same work */
+                corrected: boolean;
                 feedback: string;
                 /** Format: date-time */
                 assessed_at: string;
@@ -58326,6 +58376,31 @@ export interface components {
             learner: number;
             learner_name: string;
             activity: components["schemas"]["Activity"];
+            /** @description Every assessment made of the work, the first one first; never sent to the learner */
+            assessments: components["schemas"]["ActivityAssessmentRecord"][];
+        };
+        ActivityAssessmentRecord: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            outcome: "assessed" | "returned";
+            feedback: string;
+            /** Format: date-time */
+            assessed_at: string;
+            assessor_name: string;
+            /** @description Why it corrects the assessment before it; empty unless it is a correction */
+            correction_reason: string;
+            /** @description True once a correction has replaced it */
+            superseded: boolean;
+        };
+        ActivityCorrectionInput: {
+            reason: string;
+            feedback?: string;
+            criteria: components["schemas"]["ActivityCriterionResult"][];
+            /** @description The output's score on the activity's grid; needed where the activity has one */
+            scores?: components["schemas"]["ActivityGridScores"] | null;
+            /** @description A score from 1 to 4 for each basis of assessment, in order, where the activity has bases */
+            basis_scores?: number[];
         };
         ActivityAssessmentInput: {
             /** @enum {string} */

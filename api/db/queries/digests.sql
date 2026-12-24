@@ -76,7 +76,7 @@ LIMIT sqlc.arg(max_photos);
 WITH latest AS (
     SELECT DISTINCT ON (ev.competency_id) ev.competency_id, ev.level, ev.recorded_at
     FROM competency_evidence ev
-    WHERE ev.learner_id = sqlc.arg(learner_id)
+    WHERE ev.learner_id = sqlc.arg(learner_id) AND ev.superseded_at IS NULL
     ORDER BY ev.competency_id, ev.recorded_at DESC, ev.id DESC
 )
 SELECT tc.id, tc.description, t.name AS topic_name, COALESCE(s.name, '')::text AS subject_name, latest.recorded_at

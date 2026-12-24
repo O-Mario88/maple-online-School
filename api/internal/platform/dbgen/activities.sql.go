@@ -370,23 +370,26 @@ func (q *Queries) AddActivityTopics(ctx context.Context, arg AddActivityTopicsPa
 
 const addAssessment = `-- name: AddAssessment :one
 INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
-                                  score_coherence, score_excellence, basis_scores)
+                                  score_coherence, score_excellence, basis_scores, supersedes_id, correction_reason)
 VALUES ($1, $2, $3, $4, $5,
         $6, $7, $8,
-        CASE WHEN cardinality($9::smallint[]) > 0 THEN $9::smallint[] END)
+        CASE WHEN cardinality($9::smallint[]) > 0 THEN $9::smallint[] END,
+        $10, $11)
 RETURNING id
 `
 
 type AddAssessmentParams struct {
-	AttemptID       int64
-	AssessorID      pgtype.Int8
-	Outcome         string
-	Feedback        string
-	ScoreRelevance  pgtype.Int2
-	ScoreAccuracy   pgtype.Int2
-	ScoreCoherence  pgtype.Int2
-	ScoreExcellence pgtype.Int2
-	BasisScores     []int16
+	AttemptID        int64
+	AssessorID       pgtype.Int8
+	Outcome          string
+	Feedback         string
+	ScoreRelevance   pgtype.Int2
+	ScoreAccuracy    pgtype.Int2
+	ScoreCoherence   pgtype.Int2
+	ScoreExcellence  pgtype.Int2
+	BasisScores      []int16
+	SupersedesID     pgtype.Int8
+	CorrectionReason string
 }
 
 func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (int64, error) {
@@ -400,6 +403,8 @@ func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (i
 		arg.ScoreCoherence,
 		arg.ScoreExcellence,
 		arg.BasisScores,
+		arg.SupersedesID,
+		arg.CorrectionReason,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -431,8 +436,9 @@ func (q *Queries) AddAssessmentCriterion(ctx context.Context, arg AddAssessmentC
 }
 
 const addCompetencyEvidence = `-- name: AddCompetencyEvidence :exec
-INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by, recorded_at)
+VALUES ($1, $2, $3, $4, $5, $6,
+        coalesce($7::timestamptz, now()))
 `
 
 type AddCompetencyEvidenceParams struct {
@@ -442,8 +448,10 @@ type AddCompetencyEvidenceParams struct {
 	SourceKind   string
 	SourceID     int64
 	VerifiedBy   pgtype.Int8
+	RecordedAt   pgtype.Timestamptz
 }
 
+// recorded_at is given only for a correction, whose evidence stands at the time of the evidence it replaces.
 func (q *Queries) AddCompetencyEvidence(ctx context.Context, arg AddCompetencyEvidenceParams) error {
 	_, err := q.db.Exec(ctx, addCompetencyEvidence,
 		arg.LearnerID,
@@ -452,6 +460,7 @@ func (q *Queries) AddCompetencyEvidence(ctx context.Context, arg AddCompetencyEv
 		arg.SourceKind,
 		arg.SourceID,
 		arg.VerifiedBy,
+		arg.RecordedAt,
 	)
 	return err
 }
@@ -583,6 +592,53 @@ func (q *Queries) AssessmentCriteria(ctx context.Context, assessmentID int64) ([
 			&i.Level,
 			&i.Marks,
 			&i.Comment,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const attemptAssessments = `-- name: AttemptAssessments :many
+SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
+       x.correction_reason, (x.superseded_at IS NOT NULL)::boolean AS superseded
+FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
+WHERE x.attempt_id = $1 ORDER BY x.assessed_at, x.id
+`
+
+type AttemptAssessmentsRow struct {
+	ID               int64
+	Outcome          string
+	Feedback         string
+	AssessedAt       pgtype.Timestamptz
+	AssessorName     string
+	CorrectionReason string
+	Superseded       bool
+}
+
+// Every assessment made of an attempt, the first one first: work returned, work assessed, and each correction with
+// its reason. superseded marks one a correction replaced.
+func (q *Queries) AttemptAssessments(ctx context.Context, attemptID int64) ([]AttemptAssessmentsRow, error) {
+	rows, err := q.db.Query(ctx, attemptAssessments, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AttemptAssessmentsRow{}
+	for rows.Next() {
+		var i AttemptAssessmentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Outcome,
+			&i.Feedback,
+			&i.AssessedAt,
+			&i.AssessorName,
+			&i.CorrectionReason,
+			&i.Superseded,
 		); err != nil {
 			return nil, err
 		}
@@ -844,7 +900,7 @@ func (q *Queries) KeepSubmission(ctx context.Context, id int64) error {
 const latestAssessment = `-- name: LatestAssessment :one
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
        x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence,
-       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores
+       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores, (x.supersedes_id IS NOT NULL)::boolean AS corrected
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1
 `
@@ -860,8 +916,10 @@ type LatestAssessmentRow struct {
 	ScoreCoherence  pgtype.Int2
 	ScoreExcellence pgtype.Int2
 	BasisScores     []int16
+	Corrected       bool
 }
 
+// The assessment that stands: the newest. A correction is newer than the assessment it replaces.
 func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (LatestAssessmentRow, error) {
 	row := q.db.QueryRow(ctx, latestAssessment, attemptID)
 	var i LatestAssessmentRow
@@ -876,6 +934,7 @@ func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (Latest
 		&i.ScoreCoherence,
 		&i.ScoreExcellence,
 		&i.BasisScores,
+		&i.Corrected,
 	)
 	return i, err
 }
@@ -1449,6 +1508,39 @@ WHERE id = $1
 func (q *Queries) SubmitAttempt(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, submitAttempt, id)
 	return err
+}
+
+const supersedeAssessment = `-- name: SupersedeAssessment :exec
+UPDATE activity_assessments SET superseded_at = now() WHERE id = $1 AND superseded_at IS NULL
+`
+
+// Marks an assessment replaced by a correction; it stays on record.
+func (q *Queries) SupersedeAssessment(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, supersedeAssessment, id)
+	return err
+}
+
+const supersedeEvidence = `-- name: SupersedeEvidence :one
+WITH replaced AS (
+    UPDATE competency_evidence SET superseded_at = now()
+    WHERE source_kind = $1 AND source_id = $2 AND superseded_at IS NULL
+    RETURNING recorded_at
+)
+SELECT min(recorded_at)::timestamptz AS recorded_at FROM replaced
+`
+
+type SupersedeEvidenceParams struct {
+	SourceKind string
+	SourceID   int64
+}
+
+// Stops an assessment's competency evidence counting, and answers with when it was first recorded so that the
+// corrected evidence can stand at the same time (null when the assessment recorded none).
+func (q *Queries) SupersedeEvidence(ctx context.Context, arg SupersedeEvidenceParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, supersedeEvidence, arg.SourceKind, arg.SourceID)
+	var recorded_at pgtype.Timestamptz
+	err := row.Scan(&recorded_at)
+	return recorded_at, err
 }
 
 const teachingSchoolIDs = `-- name: TeachingSchoolIDs :many

@@ -213,7 +213,7 @@ func (h *Handler) masteredNow(ctx context.Context, child int64) (int, error) {
 	err = h.pool.QueryRow(ctx, `
 		WITH latest AS (
 		    SELECT DISTINCT ON (competency_id) competency_id, level FROM competency_evidence
-		    WHERE learner_id = $1 ORDER BY competency_id, recorded_at DESC, id DESC
+		    WHERE learner_id = $1 AND superseded_at IS NULL ORDER BY competency_id, recorded_at DESC, id DESC
 		)
 		SELECT (SELECT count(*) FROM latest WHERE level = 'demonstrating')
 		     + (SELECT count(*) FROM unnest($2::bigint[]) AS t(id)

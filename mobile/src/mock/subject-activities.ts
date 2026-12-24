@@ -120,6 +120,7 @@ function assess(work: Attempt): Attempt {
       feedback: 'A fair plan, clearly worked out. Next time, show how you checked that everyone gets 15 litres.',
       assessed_at: now(),
       assessor_name: 'Ms. Sarah N.',
+      corrected: false,
       scores: null,
       basis_scores: [],
       bases: null,

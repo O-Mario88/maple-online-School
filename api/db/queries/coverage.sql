@@ -138,6 +138,7 @@ JOIN curriculum_topiccompetency tc ON tc.id = ce.competency_id
 JOIN curriculum_topic tp ON tp.id = tc.topic_id
 WHERE tp.class_level_id = sqlc.arg(class_level_id) AND tc.curriculum_version_id = sqlc.arg(version_id)
   AND (sqlc.narg(subject_id)::bigint IS NULL OR tp.subject_id = sqlc.narg(subject_id))
+  AND ce.superseded_at IS NULL
 GROUP BY ce.competency_id;
 
 -- name: CoverageExemptions :many

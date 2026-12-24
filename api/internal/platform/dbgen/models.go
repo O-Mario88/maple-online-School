@@ -232,17 +232,20 @@ type AccountsUser struct {
 }
 
 type ActivityAssessment struct {
-	ID              int64
-	AttemptID       int64
-	AssessorID      pgtype.Int8
-	Outcome         string
-	Feedback        string
-	AssessedAt      pgtype.Timestamptz
-	ScoreRelevance  pgtype.Int2
-	ScoreAccuracy   pgtype.Int2
-	ScoreCoherence  pgtype.Int2
-	ScoreExcellence pgtype.Int2
-	BasisScores     []int16
+	ID               int64
+	AttemptID        int64
+	AssessorID       pgtype.Int8
+	Outcome          string
+	Feedback         string
+	AssessedAt       pgtype.Timestamptz
+	ScoreRelevance   pgtype.Int2
+	ScoreAccuracy    pgtype.Int2
+	ScoreCoherence   pgtype.Int2
+	ScoreExcellence  pgtype.Int2
+	BasisScores      []int16
+	SupersedesID     pgtype.Int8
+	CorrectionReason string
+	SupersededAt     pgtype.Timestamptz
 }
 
 type ActivityAssessmentCriterium struct {
@@ -1580,6 +1583,7 @@ type CompetencyEvidence struct {
 	SourceID     int64
 	VerifiedBy   pgtype.Int8
 	RecordedAt   pgtype.Timestamptz
+	SupersededAt pgtype.Timestamptz
 }
 
 type ComplianceRoleMember struct {

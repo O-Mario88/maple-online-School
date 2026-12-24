@@ -129,6 +129,8 @@ type Assessment struct {
 	AssessedAt   time.Time         `json:"assessed_at"`
 	AssessorName string            `json:"assessor_name"`
 	Criteria     []CriterionResult `json:"criteria"`
+	// Corrected is true for an assessment that replaced an earlier one of the same work.
+	Corrected bool `json:"corrected"`
 	// Scores is the output's score on the activity's grid, or null; its total is out of GridTotal.
 	Scores *GridScores `json:"scores"`
 	// BasisScores are the scores on the activity's bases of assessment, in order, and Bases their total and level; empty
@@ -231,6 +233,8 @@ type StaffAttempt struct {
 	Learner     int64    `json:"learner"`
 	LearnerName string   `json:"learner_name"`
 	Activity    Activity `json:"activity"`
+	// Assessments is the record of every assessment made of the work, the first one first.
+	Assessments []AssessmentRecord `json:"assessments"`
 }
 
 func int64Ptr(v pgtype.Int8) *int64 {
@@ -421,7 +425,7 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 	for _, r := range rows {
 		results = append(results, CriterionResult{CriterionID: r.CriterionID, Level: r.Level, Marks: int16Ptr(r.Marks), Comment: r.Comment})
 	}
-	out.Assessment = &Assessment{Outcome: x.Outcome, Feedback: x.Feedback, AssessedAt: x.AssessedAt.Time, AssessorName: x.AssessorName, Criteria: results,
+	out.Assessment = &Assessment{Outcome: x.Outcome, Feedback: x.Feedback, AssessedAt: x.AssessedAt.Time, AssessorName: x.AssessorName, Criteria: results, Corrected: x.Corrected,
 		Scores:      scoresOf(x.ScoreRelevance, x.ScoreAccuracy, x.ScoreCoherence, x.ScoreExcellence),
 		BasisScores: x.BasisScores, Bases: basesResult(x.BasisScores)}
 	return out, nil

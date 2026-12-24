@@ -8143,6 +8143,26 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/assessment/correction/:
+    post:
+      summary: Correct the assessment of work already assessed
+      description: >-
+        Whoever may assess the work may correct its assessment, and must say why. The correction is a new assessment
+        that replaces the one before it: that one stays on record (assessments) marked superseded, and its competency
+        evidence stops counting. The corrected evidence stands at the time the first was recorded, so progress and
+        reports count each outcome once, at the corrected level. 400 unless the work is assessed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityCorrectionInput" }
+      responses:
+        "201": { description: The work with its corrected assessment, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/{id}/:
     get:
       summary: An Activity of Integration the signed-in teacher or platform admin writes
@@ -21103,9 +21123,10 @@ components:
         assessment:
           type: object
           nullable: true
-          required: [outcome, feedback, assessed_at, assessor_name, criteria, scores, basis_scores, bases]
+          required: [outcome, feedback, assessed_at, assessor_name, criteria, corrected, scores, basis_scores, bases]
           properties:
             outcome: { type: string, enum: [assessed, returned] }
+            corrected: { type: boolean, description: True when this assessment replaced an earlier one of the same work }
             feedback: { type: string }
             assessed_at: { type: string, format: date-time }
             assessor_name: { type: string }
@@ -21187,11 +21208,41 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ActivityAttempt" }
         - type: object
-          required: [learner, learner_name, activity]
+          required: [learner, learner_name, activity, assessments]
           properties:
             learner: { type: integer, format: int64 }
             learner_name: { type: string }
             activity: { $ref: "#/components/schemas/Activity" }
+            assessments:
+              type: array
+              description: Every assessment made of the work, the first one first; never sent to the learner
+              items: { $ref: "#/components/schemas/ActivityAssessmentRecord" }
+    ActivityAssessmentRecord:
+      type: object
+      required: [id, outcome, feedback, assessed_at, assessor_name, correction_reason, superseded]
+      properties:
+        id: { type: integer, format: int64 }
+        outcome: { type: string, enum: [assessed, returned] }
+        feedback: { type: string }
+        assessed_at: { type: string, format: date-time }
+        assessor_name: { type: string }
+        correction_reason: { type: string, description: Why it corrects the assessment before it; empty unless it is a correction }
+        superseded: { type: boolean, description: True once a correction has replaced it }
+    ActivityCorrectionInput:
+      type: object
+      required: [reason, criteria]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        feedback: { type: string, maxLength: 5000 }
+        criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
+        scores:
+          nullable: true
+          description: The output's score on the activity's grid; needed where the activity has one
+          allOf: [{ $ref: "#/components/schemas/ActivityGridScores" }]
+        basis_scores:
+          type: array
+          description: A score from 1 to 4 for each basis of assessment, in order, where the activity has bases
+          items: { type: integer, minimum: 1, maximum: 4 }
     ActivityAssessmentInput:
       type: object
       required: [outcome, criteria]

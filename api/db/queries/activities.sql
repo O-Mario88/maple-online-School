@@ -236,11 +236,34 @@ FROM activity_submissions WHERE attempt_id = $1 ORDER BY number;
 UPDATE activity_attempts SET reflection = sqlc.arg(reflection), saved_at = now(), revision = revision + 1 WHERE id = sqlc.arg(id);
 
 -- name: LatestAssessment :one
+-- The assessment that stands: the newest. A correction is newer than the assessment it replaces.
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
        x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence,
-       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores
+       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores, (x.supersedes_id IS NOT NULL)::boolean AS corrected
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1;
+
+-- name: AttemptAssessments :many
+-- Every assessment made of an attempt, the first one first: work returned, work assessed, and each correction with
+-- its reason. superseded marks one a correction replaced.
+SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
+       x.correction_reason, (x.superseded_at IS NOT NULL)::boolean AS superseded
+FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
+WHERE x.attempt_id = $1 ORDER BY x.assessed_at, x.id;
+
+-- name: SupersedeAssessment :exec
+-- Marks an assessment replaced by a correction; it stays on record.
+UPDATE activity_assessments SET superseded_at = now() WHERE id = $1 AND superseded_at IS NULL;
+
+-- name: SupersedeEvidence :one
+-- Stops an assessment's competency evidence counting, and answers with when it was first recorded so that the
+-- corrected evidence can stand at the same time (null when the assessment recorded none).
+WITH replaced AS (
+    UPDATE competency_evidence SET superseded_at = now()
+    WHERE source_kind = sqlc.arg(source_kind) AND source_id = sqlc.arg(source_id) AND superseded_at IS NULL
+    RETURNING recorded_at
+)
+SELECT min(recorded_at)::timestamptz AS recorded_at FROM replaced;
 
 -- name: AssessmentCriteria :many
 SELECT criterion_id, level, marks, comment FROM activity_assessment_criteria WHERE assessment_id = $1;
@@ -295,10 +318,11 @@ SELECT status FROM activity_attempts WHERE id = $1 FOR UPDATE;
 
 -- name: AddAssessment :one
 INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
-                                  score_coherence, score_excellence, basis_scores)
+                                  score_coherence, score_excellence, basis_scores, supersedes_id, correction_reason)
 VALUES (sqlc.arg(attempt_id), sqlc.arg(assessor_id), sqlc.arg(outcome), sqlc.arg(feedback), sqlc.narg(score_relevance),
         sqlc.narg(score_accuracy), sqlc.narg(score_coherence), sqlc.narg(score_excellence),
-        CASE WHEN cardinality(sqlc.arg(basis_scores)::smallint[]) > 0 THEN sqlc.arg(basis_scores)::smallint[] END)
+        CASE WHEN cardinality(sqlc.arg(basis_scores)::smallint[]) > 0 THEN sqlc.arg(basis_scores)::smallint[] END,
+        sqlc.narg(supersedes_id), sqlc.arg(correction_reason))
 RETURNING id;
 
 -- name: AddAssessmentCriterion :exec
@@ -309,8 +333,10 @@ VALUES (sqlc.arg(assessment_id), sqlc.arg(criterion_id), sqlc.arg(level), sqlc.n
 UPDATE activity_attempts SET status = sqlc.arg(status) WHERE id = sqlc.arg(id);
 
 -- name: AddCompetencyEvidence :exec
-INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
-VALUES (sqlc.arg(learner_id), sqlc.arg(competency_id), sqlc.arg(level), sqlc.arg(source_kind), sqlc.arg(source_id), sqlc.arg(verified_by));
+-- recorded_at is given only for a correction, whose evidence stands at the time of the evidence it replaces.
+INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by, recorded_at)
+VALUES (sqlc.arg(learner_id), sqlc.arg(competency_id), sqlc.arg(level), sqlc.arg(source_kind), sqlc.arg(source_id), sqlc.arg(verified_by),
+        coalesce(sqlc.narg(recorded_at)::timestamptz, now()));
 
 -- A learner's construct record (N5d, docs/curriculum-ncdc.md section 11): each construct of an Advanced Secondary
 -- subject with the learner's assessed Activities of Integration on it combined by their bases (Assessment Framework

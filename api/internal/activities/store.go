@@ -451,7 +451,11 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
-	return StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity}, nil
+	record, err := assessmentRecords(ctx, q, r.ID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	return StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Assessments: record}, nil
 }
 
 // assess records a teacher's assessment of submitted work. Assessed work records competency evidence for each
@@ -498,7 +502,7 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err != nil {
 			return fmt.Errorf("add assessment: %w", err)
 		}
-		if err := recordResults(ctx, q, x, work, in, assessor); err != nil {
+		if err := recordResults(ctx, q, x, work, in, assessor, pgtype.Timestamptz{}); err != nil {
 			return err
 		}
 		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {
@@ -515,7 +519,10 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 	return out, err
 }
 
-func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work StaffAttempt, in AssessmentInput, assessor pgtype.Int8) error {
+// recordResults keeps an assessment's level on each criterion and, for assessed work, competency evidence on each
+// criterion that assesses an outcome. recorded is when the evidence stands: now for a first assessment (not valid),
+// and for a correction the time of the evidence it replaces.
+func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work StaffAttempt, in AssessmentInput, assessor pgtype.Int8, recorded pgtype.Timestamptz) error {
 	outcomeOf := make(map[int64]*int64, len(work.Activity.Rubric.Criteria))
 	for _, c := range work.Activity.Rubric.Criteria {
 		outcomeOf[c.ID] = c.CompetencyID
@@ -530,7 +537,7 @@ func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work
 			continue
 		}
 		if err := q.AddCompetencyEvidence(ctx, dbgen.AddCompetencyEvidenceParams{LearnerID: work.Learner, CompetencyID: *outcome,
-			Level: r.Level, SourceKind: evidenceSource[work.Activity.Kind], SourceID: assessment, VerifiedBy: assessor}); err != nil {
+			Level: r.Level, SourceKind: evidenceSource[work.Activity.Kind], SourceID: assessment, VerifiedBy: assessor, RecordedAt: recorded}); err != nil {
 			return fmt.Errorf("competency evidence: %w", err)
 		}
 	}

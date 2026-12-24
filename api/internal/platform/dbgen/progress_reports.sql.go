@@ -162,6 +162,7 @@ const supportEvidence = `-- name: SupportEvidence :many
 SELECT DISTINCT ON (ev.learner_id, ev.competency_id) ev.learner_id, ev.competency_id, ev.level
 FROM competency_evidence ev
 WHERE ev.learner_id = ANY($1::bigint[]) AND ev.competency_id = ANY($2::bigint[])
+  AND ev.superseded_at IS NULL
 ORDER BY ev.learner_id, ev.competency_id, ev.recorded_at DESC, ev.id DESC
 `
 

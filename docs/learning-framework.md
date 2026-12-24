@@ -53,7 +53,7 @@ own resume rule.
 | Submit once, with an idempotency key and a receipt | `api/internal/idempotency` guards every signed-in POST in the server; a second submit without a key is refused because the work is no longer editable | The app sent no key on an activity's hand-in. No snapshot of what was handed in: a returned attempt is edited in place, so the earlier submission is not kept. Both closed in step 2 (section 3). |
 | Return for improvement creates no evidence and needs feedback | Done: `CheckAssessment` needs words for returned work, `recordResults` writes no evidence | Nothing. |
 | Assess once; one effective record per attempt, criterion and outcome | The attempt is locked and must be `submitted`, so two teachers cannot both assess | Nothing in the database stops two effective evidence rows; it relies on the lock. |
-| Correct an assessment with a reason; supersede the earlier evidence | Every assessment is kept | **No correction.** An assessed attempt cannot be assessed again, and `competency_evidence` has no superseded marker. |
+| Correct an assessment with a reason; supersede the earlier evidence | Every assessment is kept | **No correction.** An assessed attempt could not be assessed again, and `competency_evidence` had no superseded marker. Closed in step 3 (section 3). |
 | A changed condition as a separately locked part | None | The whole of it. |
 | An unseen independent follow-up (day 14), reported apart | None for activities. `studyrecs` and `learnerplan` recommend study | Follow-up record, item family, due window, support condition, and its own report line. |
 | Misconception observations | None | The whole of it. |
@@ -99,11 +99,35 @@ The test is `TestEachHandInIsKeptAndARetriedHandInIsKeptOnce` in
 - Not covered: a project team's hand-in. Its artifact is the team's final report on `project_teams`, which is kept
   there; the members' attempts get no copy.
 
+### Step 3: an assessment can be corrected, with a reason
+
+The tests are `TestATeacherCorrectsAnAssessmentAndItsEarlierEvidenceNoLongerCounts` and
+`TestWorkAssessedTwiceAtOnceIsAssessedOnce` in `api/internal/subjects/activity_correction_integration_test.go`.
+
+- `POST /api/v1/activities/attempts/{id}/assessment/correction/` takes a reason and a full assessment. Whoever may
+  assess the work may correct it; the work must be assessed. The code is `api/internal/activities/correction.go`.
+- A correction is a new row in `activity_assessments` that names the one it replaces (`supersedes_id`,
+  `correction_reason`). The replaced one is kept and marked `superseded_at` (migration `00368`). Every report that
+  reads "the latest assessment of the attempt" reads the correction without change.
+- The replaced assessment's rows in `competency_evidence` are kept and marked `superseded_at`. The corrected
+  evidence is recorded at the time of the evidence it replaces, because it corrects the record of that work and is
+  not new learning; a monthly report for the month the work was assessed therefore shows the corrected level.
+- The seven readers of competency evidence count only evidence that is not superseded: `ProgressEvidence`,
+  `CoverageEvidence`, `DigestCompetencies`, `SupportEvidence`, and the term progress and monthly report queries in
+  `api/internal/mastery`.
+- One assessment counts for an attempt at a time, by a unique index as well as the row lock. Where a database held
+  two assessed assessments of one attempt, the migration marks the earlier one and its evidence superseded, which
+  is how every report already read them.
+- The teacher who may assess the work reads the whole record (`assessments`); the learner reads the assessment that
+  stands, marked `corrected`, and never the reasons.
+- Not built: a control for it on the teacher's marking screen (a new control needs a design), a note to the learner
+  that their assessment changed, and the amendment of a report card already issued on the earlier level.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.
 2. Keep what was handed in each time, and a receipt for a repeated submit. Done.
-3. Correct an assessment with a reason, superseding its evidence.
+3. Correct an assessment with a reason, superseding its evidence. Done in the API; its control on the marking screen waits for a design.
 4. Version an activity, so an attempt stays on the version it started.
 5. Steps and prompts (Understand, Plan, Solve, Reflect) and the support level, in the contract first.
 6. The changed condition as a locked second part, then the independent follow-up and its own report line.

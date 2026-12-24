@@ -176,6 +176,7 @@ describe('the teacher’s assessment as the learner reads it', () => {
         feedback: 'A fair plan.',
         assessed_at: '2026-12-04T08:00:00Z',
         assessor_name: 'Ms Nakato',
+        corrected: false,
         scores: null,
         basis_scores: [],
         bases: null,

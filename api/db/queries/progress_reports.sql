@@ -38,6 +38,7 @@ ORDER BY s.name, tp."order", tp.id, tc.id;
 SELECT DISTINCT ON (ev.learner_id, ev.competency_id) ev.learner_id, ev.competency_id, ev.level
 FROM competency_evidence ev
 WHERE ev.learner_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND ev.competency_id = ANY(sqlc.arg(outcome_ids)::bigint[])
+  AND ev.superseded_at IS NULL
 ORDER BY ev.learner_id, ev.competency_id, ev.recorded_at DESC, ev.id DESC;
 
 -- name: SupportExercises :many

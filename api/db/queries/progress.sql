@@ -113,7 +113,7 @@ LEFT JOIN activity_assessments x ON x.id = ev.source_id
 LEFT JOIN activity_attempts at ON at.id = x.attempt_id
 LEFT JOIN learning_activities a ON a.id = at.activity_id
 LEFT JOIN accounts_user u ON u.id = ev.verified_by
-WHERE ev.learner_id = sqlc.arg(learner_id)
+WHERE ev.learner_id = sqlc.arg(learner_id) AND ev.superseded_at IS NULL
 ORDER BY ev.recorded_at DESC, ev.id DESC;
 
 -- name: ProgressSkills :many
