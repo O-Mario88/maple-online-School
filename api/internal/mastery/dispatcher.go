@@ -85,7 +85,17 @@ func (d *OutboxDispatcher) FlushOnce(ctx context.Context) (int, error) {
 	rows.Close()
 
 	processed := 0
+	// A learner's activity events are worked out together, once, whatever number of them is waiting.
+	activity := map[int64][]string{}
+	var learners []int64
 	for _, ev := range batch {
+		if ev.eventType == activityAssessed {
+			if _, seen := activity[ev.learnerID]; !seen {
+				learners = append(learners, ev.learnerID)
+			}
+			activity[ev.learnerID] = append(activity[ev.learnerID], ev.eventID)
+			continue
+		}
 		var payloadMap map[string]any
 		_ = json.Unmarshal(ev.payload, &payloadMap)
 		res, err := d.client.DispatchEvent(ctx, map[string]any{
@@ -121,5 +131,15 @@ func (d *OutboxDispatcher) FlushOnce(ctx context.Context) (int, error) {
 		`, ev.eventID, nextStatus)
 		processed++
 	}
+	for _, learner := range learners {
+		// On success the events are marked processed with the measures they were counted in (independence.go).
+		err := d.refreshIndependence(ctx, learner)
+		if err == nil {
+			processed += len(activity[learner])
+			continue
+		}
+		d.independenceFailed(ctx, learner, activity[learner], err)
+	}
+	d.refreshStaleIndependence(ctx)
 	return processed, nil
 }

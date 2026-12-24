@@ -22736,6 +22736,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/attempts/{id}/independence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A learner's independence on the outcomes a piece of work assesses
+         * @description What Maple's analytics last worked out about the work's learner on each learning outcome the work's rubric assesses, for whoever may assess the work: how often their first attempts without prompts succeeded, how they did on unfamiliar follow-up tasks and on delayed checks, on work revised after it was returned, and how many follow-ups that fell due were handed in. Every measure carries its numerator, denominator and definition, and one with nothing to divide by is insufficient_evidence, never zero. They are worked out after an assessment is recorded, so awaiting is true while one is still to be counted and refreshed_at says when they were last worked out (null before the first time, when an outcome's measures are null too). They run beside the learner's levels and marks and never change them. Work assessed before 24 December 2026 is not counted.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The measures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityIndependence"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/follow-ups/{id}/cancel/": {
         parameters: {
             query?: never;
@@ -58851,6 +58894,61 @@ export interface components {
             guidance: components["schemas"]["ActivityGuidance"] | null;
             /** @description Every assessment made of the work, the first one first; never sent to the learner */
             assessments: components["schemas"]["ActivityAssessmentRecord"][];
+        };
+        ActivityIndependence: {
+            /** @description The rules the measures were worked out with, or "" before the first time */
+            calculation_version: string;
+            /**
+             * Format: date-time
+             * @description When they were last worked out
+             */
+            refreshed_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest assessment counted was recorded
+             */
+            current_to: string | null;
+            /** @description An assessment of the learner's is still to be counted */
+            awaiting: boolean;
+            outcomes: {
+                /** Format: int64 */
+                competency_id: number;
+                description: string;
+                /** @description How much assessed work there is on the outcome, by the support it was done with */
+                evidence: {
+                    assessed: number;
+                    /** @description Done on independent or exam guidance */
+                    independent: number;
+                    guided: number;
+                    /** @description Done on an activity that declared no support; it is never counted as independent */
+                    unknown: number;
+                } | null;
+                /** Format: date */
+                last_evidence_on: string | null;
+                measures: {
+                    independent_success: components["schemas"]["IndependenceMeasure"];
+                    transfer: components["schemas"]["IndependenceMeasure"];
+                    retention: components["schemas"]["IndependenceMeasure"];
+                    strategy_recovery: components["schemas"]["IndependenceMeasure"];
+                    follow_up_coverage: components["schemas"]["IndependenceMeasure"];
+                } | null;
+                /** @description Two different tasks done without prompts succeeded on separate dates, one of them an unfamiliar follow-up task handed in at least 7 days after the work it follows. It describes what was observed and is not a classification of the learner. */
+                independent_application_observed: boolean;
+            }[];
+        };
+        IndependenceMeasure: {
+            numerator: number;
+            denominator: number;
+            /** @description Null when there is nothing to divide by */
+            rate: number | null;
+            /** @enum {string} */
+            status: "measured" | "insufficient_evidence";
+            /** @description What is counted */
+            definition: string;
+            /** @description Retention only: how far back delayed checks are counted */
+            window_days?: number;
+            /** @description Follow-up coverage only: how many of those handed in were late */
+            late?: number;
         };
         ActivityFollowUpInput: {
             /**

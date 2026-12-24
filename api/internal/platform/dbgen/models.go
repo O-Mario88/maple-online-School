@@ -3153,6 +3153,23 @@ type LearnerGoal struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type LearnerIndependence struct {
+	LearnerID          int64
+	CalculationVersion string
+	SourceWatermark    pgtype.Timestamptz
+	Events             int32
+	RefreshedAt        pgtype.Timestamptz
+}
+
+type LearnerIndependenceOutcome struct {
+	LearnerID      int64
+	CompetencyID   int64
+	Evidence       []byte
+	Measures       []byte
+	Observed       bool
+	LastEvidenceOn pgtype.Date
+}
+
 type LearnerLearningGap struct {
 	ID           int64
 	LearnerID    int64

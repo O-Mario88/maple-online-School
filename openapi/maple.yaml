@@ -8286,6 +8286,25 @@ paths:
                   results: { type: array, items: { $ref: "#/components/schemas/ActivityFollowUpRef" } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/independence/:
+    get:
+      summary: A learner's independence on the outcomes a piece of work assesses
+      description: >-
+        What Maple's analytics last worked out about the work's learner on each learning outcome the work's rubric
+        assesses, for whoever may assess the work: how often their first attempts without prompts succeeded, how
+        they did on unfamiliar follow-up tasks and on delayed checks, on work revised after it was returned, and how
+        many follow-ups that fell due were handed in. Every measure carries its numerator, denominator and
+        definition, and one with nothing to divide by is insufficient_evidence, never zero. They are worked out
+        after an assessment is recorded, so awaiting is true while one is still to be counted and refreshed_at says
+        when they were last worked out (null before the first time, when an outcome's measures are null too). They
+        run beside the learner's levels and marks and never change them. Work assessed before 24 December 2026 is
+        not counted.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The measures, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityIndependence" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/follow-ups/{id}/cancel/:
     post:
       summary: Cancel a follow-up that is still to be done
@@ -21504,6 +21523,60 @@ components:
               type: array
               description: Every assessment made of the work, the first one first; never sent to the learner
               items: { $ref: "#/components/schemas/ActivityAssessmentRecord" }
+    ActivityIndependence:
+      type: object
+      required: [calculation_version, refreshed_at, current_to, awaiting, outcomes]
+      properties:
+        calculation_version: { type: string, description: 'The rules the measures were worked out with, or "" before the first time' }
+        refreshed_at: { type: string, format: date-time, nullable: true, description: When they were last worked out }
+        current_to: { type: string, format: date-time, nullable: true, description: When the newest assessment counted was recorded }
+        awaiting: { type: boolean, description: An assessment of the learner's is still to be counted }
+        outcomes:
+          type: array
+          items:
+            type: object
+            required: [competency_id, description, evidence, last_evidence_on, measures, independent_application_observed]
+            properties:
+              competency_id: { type: integer, format: int64 }
+              description: { type: string }
+              evidence:
+                nullable: true
+                description: How much assessed work there is on the outcome, by the support it was done with
+                type: object
+                required: [assessed, independent, guided, unknown]
+                properties:
+                  assessed: { type: integer }
+                  independent: { type: integer, description: Done on independent or exam guidance }
+                  guided: { type: integer }
+                  unknown: { type: integer, description: "Done on an activity that declared no support; it is never counted as independent" }
+              last_evidence_on: { type: string, format: date, nullable: true }
+              measures:
+                nullable: true
+                type: object
+                required: [independent_success, transfer, retention, strategy_recovery, follow_up_coverage]
+                properties:
+                  independent_success: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  transfer: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  retention: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  strategy_recovery: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  follow_up_coverage: { $ref: "#/components/schemas/IndependenceMeasure" }
+              independent_application_observed:
+                type: boolean
+                description: >-
+                  Two different tasks done without prompts succeeded on separate dates, one of them an unfamiliar
+                  follow-up task handed in at least 7 days after the work it follows. It describes what was observed
+                  and is not a classification of the learner.
+    IndependenceMeasure:
+      type: object
+      required: [numerator, denominator, rate, status, definition]
+      properties:
+        numerator: { type: integer }
+        denominator: { type: integer }
+        rate: { type: number, nullable: true, description: Null when there is nothing to divide by }
+        status: { type: string, enum: [measured, insufficient_evidence] }
+        definition: { type: string, description: What is counted, in words }
+        window_days: { type: integer, description: "Retention only: how far back delayed checks are counted" }
+        late: { type: integer, description: "Follow-up coverage only: how many of those handed in were late" }
     ActivityFollowUpInput:
       type: object
       required: [activity_id]

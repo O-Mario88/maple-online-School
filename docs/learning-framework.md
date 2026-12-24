@@ -58,7 +58,7 @@ own resume rule.
 | An unseen independent follow-up (day 14), reported apart | None when this was written. **Built 24 Dec 2026** (step 6b below) | Its controls for the teacher and the learner, which wait for a design, and its line in a parent's report. |
 | Misconception observations | None | The whole of it. |
 | Learning Playbook | None (`worknotes` tells people when work is set, handed in and marked; it is not a learner's notebook) | The whole of it: notes by subject and outcome with a source, and closing them during restricted work. |
-| Outbox and analytics | `analytics_processing_events` with `mastery.OutboxDispatcher` (pending, retried, quarantined) feeds Python; `teachergrading` writes to it | An activity's assessment writes no event, so Python never hears of it. The independence indicators and the golden fixture are not built. |
+| Outbox and analytics | `analytics_processing_events` with `mastery.OutboxDispatcher` (pending, retried, quarantined) feeds Python; `teachergrading` writes to it | Built in step 7: every assessment and correction of an Activity of Integration or a practical commits an `activity_assessed` event, the dispatcher has Python work out the independence measures, and the brief's golden fixture runs end to end. Not built: where the measures show, an alert on the age of a waiting event, and events for assignments, exercises and papers. |
 | Teacher, learner and parent views | `ActivityWorkspace` (learner), `TeacherGradingScreen` (teacher), parent reporting of competency evidence | Any new control needs design approval first; the backend can go ahead of it. |
 | Scope: two schools and an independent learner | `LearnerMayOpen` and `AssessableAttempt` scope by the learner's own schools; an independent learner's Maple work goes to a teacher who sets them work | Covered by tests for one school, an outsider teacher and an independent learner. A second school doing the same activity is not yet a test. |
 
@@ -258,6 +258,68 @@ mark. Maple had nothing that schedules work for one learner or reports one piece
   A parent's report does not yet show the follow-up line. No reminder is sent when a follow-up opens. A project has
   no follow-up.
 
+### Step 7: events to Python and the independence measures
+
+The brief keeps three outputs apart: the official grade, the Skill Tree, and a teaching view that suggests what to
+do next. It asks that the independence indicators run beside the existing mastery definitions until they are
+validated, that Python works them out from current, valid evidence, and that analytics being down never blocks
+handing in, marking or reading a report.
+
+- **The event.** Recording an assessment or a correction of an Activity of Integration or a practical commits one
+  `activity_assessed` row in the existing outbox (`analytics_processing_events`) in the same transaction, so there
+  is an event exactly when there is an assessment. Its id is the assessment's, its revision is the number of
+  assessments the work has had, and its payload holds the work, the task, the support it was done with, whether
+  the task was a follow-up and how many days after the first work it was handed in, the number of hand-ins, the
+  two dates as UTC days, and the level on each outcome. It holds no words of the learner's or the teacher's, no
+  marks, no notes and no key. Returned work and drafts write no event.
+- **Support.** Work is guided, independent or exam by the guidance version it was started on. A follow-up task
+  with no guidance is independent, because it is always done without prompts. Class work on an activity that
+  declared no guidance is unknown, and stays unknown: it is counted as evidence and in neither group.
+- **The measures** (`analytics/maple_intelligence/independence.py`, `POST /v1/learning/independence`). Go sends
+  every activity event the learner has, with their follow-ups, each time; Python answers for each outcome with
+  the evidence counts, the last evidence date, and five measures, each with its numerator, denominator, rate,
+  status and definition in words. A measure with nothing to divide by is `insufficient_evidence`, never zero.
+  - Independent success: successful first attempts without prompts out of scored ones, each task once.
+  - Transfer: successful attempts on unfamiliar follow-up tasks out of those scored.
+  - Retention: successful delayed checks out of those scored in the last 120 days.
+  - Strategy recovery: successful work among assessed work that was revised after being returned.
+  - Follow-up coverage: follow-ups handed in out of those that have fallen due, with how many were late.
+    Cancelled ones are left out; one still scheduled after its window counts as due and not done.
+- **Settling duplicates and corrections.** An event delivered twice counts once. Of a piece of work's assessments
+  only the highest revision stands, so a superseded assessment arriving late cannot undo a correction. This is
+  why every event is sent each time, and why the kept copy can always be rebuilt from the outbox alone.
+- **The pilot's label.** `independent_application_observed` is true once two different tasks done without prompts
+  succeeded on separate dates, one of them an unfamiliar follow-up task handed in at least 7 days after the work
+  it follows. It describes what was observed and is not a classification of the learner.
+- **Keeping the answer** (migration `00373`). `learner_independence` holds the calculation version, when the
+  measures were worked out and when the newest event counted occurred; `learner_independence_outcomes` holds each
+  outcome's evidence and measures exactly as Python wrote them. Go stores and serves them and never reads a figure
+  out of them. The events counted are marked processed in the same transaction.
+- **When Python is down.** Marking, correcting and handing in do not call Python. The event waits; the dispatcher
+  retries it on each pass, and after the outbox's five attempts goes on trying for that learner, so a long outage
+  heals on its own. An event Python answers it cannot read is set aside as `quarantined` with the reason and logged,
+  and is not sent for ever. What was kept stands throughout.
+- **Follow-ups that nobody assessed.** A follow-up handed in, cancelled, or left until its window closed changes
+  coverage without any assessment, so each pass also refreshes learners whose follow-ups changed after their
+  measures were kept.
+- **A teacher's read.** `GET /api/v1/activities/attempts/{id}/independence/` answers, for whoever may assess the
+  work, the learner's measures on the outcomes the work's rubric assesses, with `refreshed_at`, `current_to` and
+  `awaiting` (an assessment is still to be counted). Before the first refresh an outcome's evidence and measures
+  are null, so a screen shows "Awaiting analysis" and no figure. No learner or parent reads them yet.
+- **Tested.** The brief's golden fixture runs from the API through the outbox to the real Python service and
+  back (`activity_independence_integration_test.go`; skipped where `python3` is absent): two successes and one
+  not are 2/3; a guided success, a draft and a second delivery leave it there; a correction makes it 3/3; the
+  superseded assessment arriving last changes nothing; transfer reads insufficient evidence until a follow-up is
+  scored. The measures have their own tests in `analytics/tests/test_independence.py`.
+- **Readings of the brief that are mine, for Edwin to confirm.** Success is the level `demonstrating`, the level
+  Maple's reports already count as met. "A recorded change" of strategy is work revised after it was returned.
+  Retention needs a follow-up of purpose `retention`, which nothing schedules yet, so it reads insufficient
+  evidence. The retention window is 120 days and the delay is 7. Days are counted in UTC. Projects are left out.
+  Work assessed before this step has no event and is not in the measures; nothing was backfilled.
+- **Not built.** Where the measures and the label show (a new visible control, so it needs a design). An alert on
+  the age of a waiting event. Events for assignments, exercises and papers, whose results the mastery engine
+  already receives. Nothing here changes a grade, a level or the Skill Tree.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.
@@ -269,7 +331,8 @@ mark. Maple had nothing that schedules work for one learner or reports one piece
    API and contract; the controls wait for a design.
 6. The changed condition as a locked second part (step 6a) and the independent follow-up with its own result
    (step 6b). Done in the API and contract; their controls wait for a design.
-7. Events to Python and the independence indicators, with the golden fixture.
+7. Events to Python and the independence indicators, with the golden fixture. Done (step 7); where the measures
+   show waits for a design.
 8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner. The Mathematics syllabus
    is held and Senior One is imported with Business Arithmetic's outcomes verified (step 5a below); the seeding
    remains.

@@ -554,8 +554,8 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 }
 
 // recordResults keeps an assessment's level on each criterion and, for assessed work, competency evidence on each
-// criterion that assesses an outcome. recorded is when the evidence stands: now for a first assessment (not valid),
-// and for a correction the time of the evidence it replaces.
+// criterion that assesses an outcome and the event that tells Python of it. recorded is when the evidence stands:
+// now for a first assessment (not valid), and for a correction the time of the evidence it replaces.
 func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work StaffAttempt, in AssessmentInput, assessor pgtype.Int8, recorded pgtype.Timestamptz) error {
 	outcomeOf := make(map[int64]*int64, len(work.Activity.Rubric.Criteria))
 	for _, c := range work.Activity.Rubric.Criteria {
@@ -574,6 +574,11 @@ func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work
 			Level: r.Level, SourceKind: evidenceSource[work.Activity.Kind], SourceID: assessment, VerifiedBy: assessor, RecordedAt: recorded}); err != nil {
 			return fmt.Errorf("competency evidence: %w", err)
 		}
+	}
+	// The event Python counts independence from, committed with the assessment it describes; returned work is no
+	// evidence and a project is a team's work, so neither has one.
+	if err := q.AddActivityAssessedEvent(ctx, assessment); err != nil {
+		return fmt.Errorf("assessment event: %w", err)
 	}
 	return nil
 }
