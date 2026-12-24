@@ -323,6 +323,19 @@ export const photos = {
     'thumb-3': require('@/assets/images/mock/fb-thumb-3.jpg') as Photo,
     'video': require('@/assets/images/mock/fb-walkthrough.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
+  /** Learner's activity page (Edwin's mockups of 24 Dec 2026): the hero drawing, the table's pictures, faces and lesson thumbnails. */
+  activity: {
+    'hero-stall': require('@/assets/images/mock/act-hero-stall.png') as Photo,
+    'maize': require('@/assets/images/mock/act-maize.png') as Photo,
+    'beans': require('@/assets/images/mock/act-beans.png') as Photo,
+    'teacher-kato': require('@/assets/images/mock/act-teacher-kato.jpg') as Photo,
+    'face-amina': require('@/assets/images/mock/act-face-amina.jpg') as Photo,
+    'face-joel': require('@/assets/images/mock/act-face-joel.jpg') as Photo,
+    'face-kato': require('@/assets/images/mock/act-face-kato.jpg') as Photo,
+    'thumb-costs': require('@/assets/images/mock/act-thumb-costs.jpg') as Photo,
+    'thumb-profit': require('@/assets/images/mock/act-thumb-profit.jpg') as Photo,
+    'book-arithmetic': require('@/assets/images/mock/act-book-arithmetic.png') as Photo,
+  } as Readonly<Record<string, Photo>>,
   /** Assignment workspace reference: the diagram and graph cut from it, two pages of workings and Maple's own worksheet. */
   work: {
     'garden-diagram': require('@/assets/images/mock/work-garden-diagram.png') as Photo,

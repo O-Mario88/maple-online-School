@@ -1,0 +1,129 @@
+/**
+ * The learner's activity page as drawn (Edwin's design of 24 Dec 2026): one activity in five tabs. Each tab shows
+ * what its mockup shows, a tab that is not open yet says when it opens, and what the design says a learner must
+ * never be given before hand-in (the second part, the marks) is not on the page before then.
+ */
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { mock } from '@/mock';
+
+import type { PageTab } from './activity-page';
+import { type SampleStage, useSampleActivity } from './activity-sample';
+import { ActivityPage } from './ActivityPage';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: (...a: unknown[]) => mockPush(...a) } }));
+
+function Sample({ stage, tab }: { stage: SampleStage; tab?: PageTab }) {
+  const { view, actions } = useSampleActivity(mock.learner.activityPage, stage);
+  return <ActivityPage view={view} actions={actions} startTab={tab} />;
+}
+
+const draw = (stage: SampleStage, tab?: PageTab) =>
+  render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <Sample stage={stage} tab={tab} />
+    </SafeAreaProvider>,
+  );
+
+const tab = (name: RegExp) => screen.getByRole('tab', { name });
+
+describe('the activity page', () => {
+  beforeEach(() => mockPush.mockReset());
+
+  it('opens on the situation and the Understand step, with the later tabs locked', async () => {
+    await draw('start');
+
+    expect(screen.getByRole('header', { name: 'Starting a School Business' })).toBeTruthy();
+    expect(screen.getByText('In progress')).toBeTruthy();
+    expect(screen.getByText('The situation')).toBeTruthy();
+    expect(screen.getByLabelText('What are you being asked to do?')).toBeTruthy();
+    expect(screen.getByLabelText('What information matters?')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    expect(tab(/^Part 2, locked$/)).toBeTruthy();
+    expect(tab(/^Results & Feedback, locked$/)).toBeTruthy();
+    expect(tab(/^Follow-up, locked$/)).toBeTruthy();
+  });
+
+  it('says when a locked tab opens and shows nothing of the second part before hand-in', async () => {
+    await draw('start');
+
+    await fireEvent.press(tab(/^Part 2, locked$/));
+
+    expect(screen.getByText('Part 2 opens when you submit Part 1.')).toBeTruthy();
+    expect(screen.queryByText('What if the cost changes?')).toBeNull();
+    expect(screen.queryByText(/15,000/)).toBeNull();
+  });
+
+  it('moves through Plan, Solve and Reflect and offers the hand-in only once the answers are in', async () => {
+    await draw('start');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue to Plan' }));
+    expect(screen.getByText('Choose your strategy')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /^Make a table/ })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue to Solve' }));
+    expect(screen.getByLabelText('Your answer to task 1')).toBeTruthy();
+    expect(screen.getByText(/never costs marks/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue to Reflect' }));
+    expect(screen.getByLabelText('Does your answer make sense?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit Part 1' })).toBeDisabled();
+  });
+
+  it('shows the changed condition and the three questions of Part 2, with the discussion closed until it is in', async () => {
+    await draw('part2');
+
+    expect(screen.getByText('What if the cost changes?')).toBeTruthy();
+    expect(screen.getByText('+50%')).toBeTruthy();
+    expect(screen.getByText('Which calculations will change?')).toBeTruthy();
+    expect(screen.getByLabelText('Total cost (UGX)')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Yes' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit Part 2' })).toBeDisabled();
+    expect(screen.getByText('Discussion opens after submission')).toBeTruthy();
+  });
+
+  it('shows the squad discussion with the pinned question, the teacher marked as one, and no marks', async () => {
+    await draw('submitted', 'discussion');
+
+    expect(screen.getByText('Pinned by Mr Daniel Kato')).toBeTruthy();
+    expect(screen.getByText('Teacher')).toBeTruthy();
+    expect(screen.getByLabelText('Your message to the squad')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    expect(screen.queryByText('16 / 20')).toBeNull();
+    expect(tab(/^Results & Feedback, locked$/)).toBeTruthy();
+  });
+
+  it('shows the score, each criterion with the teacher’s note, and the reflection that opens after marking', async () => {
+    await draw('assessed', 'results');
+
+    expect(screen.getByText('Assessed')).toBeTruthy();
+    expect(screen.getByText('16 / 20')).toBeTruthy();
+    expect(screen.getByText('4 marks to improve')).toBeTruthy();
+    expect(screen.getByText('Use total cost to find percentage profit.')).toBeTruthy();
+    expect(screen.getByLabelText('What would you do differently next time?')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'View follow-up' }));
+    expect(screen.getByText('Your improvement plan')).toBeTruthy();
+  });
+
+  it('shows the improvement plan as results for this activity, with the check locked until the practice', async () => {
+    await draw('assessed', 'followup');
+
+    expect(screen.getByText('1 of 3 complete')).toBeTruthy();
+    expect(screen.getByText('Completed')).toBeTruthy();
+    expect(screen.getByText('Up next')).toBeTruthy();
+    expect(screen.getByText('Opens after practice')).toBeTruthy();
+    expect(screen.getByText('Original score')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'I can’t access a resource' })).toBeTruthy();
+  });
+
+  it('opens the teacher’s messages from Ask teacher', async () => {
+    await draw('start');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask teacher' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/messages/new');
+  });
+});

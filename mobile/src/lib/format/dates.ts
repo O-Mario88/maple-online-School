@@ -35,6 +35,13 @@ export function dayMonthYear(d: DateLike): string {
   return `${Number(p.day)} ${MONTH_SHORT[Number(p.month) - 1]} ${p.year}`;
 }
 
+/** "28 Dec": a due date in a line of facts, with the year when it isn't this year's. */
+export function shortDayMonth(d: DateLike, now: Date = new Date()): string {
+  const p = parts(d, { day: 'numeric', month: 'numeric', year: 'numeric' });
+  const sameYear = schoolDay(d).slice(0, 4) === schoolDay(now).slice(0, 4);
+  return [String(Number(p.day)), MONTH_SHORT[Number(p.month) - 1], sameYear ? null : p.year].filter(Boolean).join(' ');
+}
+
 /** "Oct 25, 2026": month first, as the designed finance pages date payments and deadlines. */
 export function monthDayYear(d: DateLike): string {
   const p = parts(d, { day: 'numeric', month: 'numeric', year: 'numeric' });

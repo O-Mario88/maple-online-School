@@ -1,0 +1,88 @@
+/**
+ * How the activity page moves as the learner works (Edwin's design of 24 Dec 2026). The page is one activity in
+ * five tabs: handing in Part 1 opens Part 2 and takes the learner there, and what the server refuses is shown, not
+ * swallowed. These run on the design build's sample, whose actions keep everything on the page.
+ */
+import { act, renderHook } from '@testing-library/react-native';
+
+import { mock } from '@/mock';
+
+import type { ActivityActions } from './activity-page';
+import { type SampleStage, useSampleActivity } from './activity-sample';
+import { useActivityPage } from './useActivityPage';
+
+const sample = mock.learner.activityPage;
+
+function usePage(stage: SampleStage, replace?: Partial<ActivityActions>) {
+  const { view, actions } = useSampleActivity(sample, stage);
+  return useActivityPage(view, replace ? { ...actions, ...replace } : actions);
+}
+
+const tabState = (page: ReturnType<typeof usePage>, key: string) => page.tabs.find((t) => t.key === key)?.state;
+
+describe('the activity page as the learner works', () => {
+  it('starts on the activity with Part 2 locked', async () => {
+    const { result } = await renderHook(() => usePage('start'));
+
+    expect(result.current.tab).toBe('activity');
+    expect(tabState(result.current, 'part2')).toBe('locked');
+  });
+
+  it('takes the learner to Part 2 once Part 1 is handed in', async () => {
+    const { result } = await renderHook(() => usePage('start'));
+
+    await act(async () => {
+      await result.current.handIn();
+    });
+
+    expect(tabState(result.current, 'part2')).toBe('open');
+    expect(result.current.tab).toBe('part2');
+    expect(result.current.view.editable).toBe(false);
+  });
+
+  it('stays on the activity and shows the reason when the hand-in is refused', async () => {
+    const refuse = { handIn: async () => Promise.reject(new Error('Your work is past its closing time.')) };
+    const { result } = await renderHook(() => usePage('start', refuse));
+
+    await act(async () => {
+      await result.current.handIn();
+    });
+
+    expect(result.current.tab).toBe('activity');
+    expect(result.current.error).toBe('Your work is past its closing time.');
+    expect(tabState(result.current, 'part2')).toBe('locked');
+  });
+
+  it('keeps the learner on Part 2 with the discussion open once Part 2 is handed in', async () => {
+    const { result } = await renderHook(() => usePage('part2'));
+    expect(result.current.tab).toBe('part2');
+    expect(result.current.view.discussion?.closed).toBeTruthy();
+
+    await act(async () => {
+      await result.current.handInPartTwo();
+    });
+
+    expect(result.current.tab).toBe('part2');
+    expect(result.current.view.partTwo?.handedIn).toBe(true);
+    expect(result.current.view.discussion?.closed).toBeFalsy();
+  });
+
+  it('lands on the results once the work is marked', async () => {
+    const { result } = await renderHook(() => usePage('assessed'));
+
+    expect(result.current.tab).toBe('results');
+    expect(tabState(result.current, 'followup')).toBe('open');
+  });
+
+  it('records a step reached and marks the draft saved', async () => {
+    const { result } = await renderHook(() => usePage('start'));
+
+    await act(async () => {
+      await result.current.moveTo('plan');
+    });
+
+    expect(result.current.showing).toBe('plan');
+    expect(result.current.draft.step).toBe('plan');
+    expect(result.current.saved).toBe(true);
+  });
+});

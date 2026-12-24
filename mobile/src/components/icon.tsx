@@ -191,6 +191,13 @@ import CloudDownloadGlyph from 'lucide-react-native/icons/cloud-download';
 import CalendarDaysGlyph from 'lucide-react-native/icons/calendar-days';
 import PuzzleGlyph from 'lucide-react-native/icons/puzzle';
 import SproutGlyph from 'lucide-react-native/icons/sprout';
+import SaveGlyph from 'lucide-react-native/icons/save';
+import TruckGlyph from 'lucide-react-native/icons/truck';
+import ClipboardCheckGlyph from 'lucide-react-native/icons/clipboard-check';
+import CoinsGlyph from 'lucide-react-native/icons/coins';
+import ReplyGlyph from 'lucide-react-native/icons/reply';
+import PushPinGlyph from 'lucide-react-native/icons/pin';
+import NetworkGlyph from 'lucide-react-native/icons/network';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { MathsGlyph } from '@/components/maths-glyph';
@@ -218,6 +225,13 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   calendar: { glyph: CalendarGlyph },
   clipboard: { glyph: ClipboardListGlyph },
   copy: { glyph: CopyGlyph },
+  save: { glyph: SaveGlyph },
+  truck: { glyph: TruckGlyph },
+  clipboardCheck: { glyph: ClipboardCheckGlyph },
+  coins: { glyph: CoinsGlyph },
+  reply: { glyph: ReplyGlyph },
+  pushPin: { glyph: PushPinGlyph },
+  network: { glyph: NetworkGlyph },
   check: { glyph: CircleCheckGlyph },
   alert: { glyph: TriangleAlertGlyph },
   info: { glyph: InfoGlyph },

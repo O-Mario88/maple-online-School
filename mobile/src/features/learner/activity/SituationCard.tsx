@@ -1,0 +1,73 @@
+/** The situation the activity sets, with its table of facts; and the same table drawn narrow beside Part 2. */
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Image } from '@/components/picture';
+import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+
+import { type ActivityView, cellText, type SituationTable } from './activity-page';
+import { ui } from './page-style';
+import { PageCard } from './parts';
+
+function Table({ table, short = false }: { table: SituationTable; short?: boolean }) {
+  return (
+    <View style={styles.table} accessibilityRole="summary" accessibilityLabel={table.title}>
+      <View style={[styles.tr, styles.headRow]}>
+        <Text style={[styles.rowHead, styles.th, styles.middle, short && styles.cellShort]}>{short ? 'Item' : table.title}</Text>
+        {table.columns.map((c) => (
+          <View key={c.label} style={[styles.cell, styles.colHead, short && styles.cellShort]}>
+            {c.picture ? <Image source={c.picture} decorative style={short ? styles.pictureShort : styles.picture} contentFit="contain" /> : null}
+            <Text style={styles.th}>{c.label}</Text>
+          </View>
+        ))}
+      </View>
+      {table.rows.map((row) => (
+        <View key={row.label} style={[styles.tr, styles.rowLine]}>
+          <Text style={[styles.rowHead, styles.td, short && styles.cellShort]}>{short ? row.short || row.label : row.label}</Text>
+          {row.cells.map((cell, i) => (
+            <Text key={i} style={[styles.cell, styles.td, styles.figure, short && styles.cellShort]}>
+              {cellText(cell, short)}
+            </Text>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function SituationCard({ view }: { view: ActivityView }) {
+  return (
+    <PageCard title="The situation" icon="doc" wide>
+      <Text style={styles.text}>{view.situation.text}</Text>
+      {view.situation.table ? <Table table={view.situation.table} /> : null}
+    </PageCard>
+  );
+}
+
+/** The figures as they were before the second part changed one, to keep beside it. */
+export function OriginalDetailsCard({ table, note }: { table: SituationTable; note: string }) {
+  return (
+    <PageCard title={`Original ${table.title.toLowerCase()}`}>
+      <Table table={table} short />
+      {note ? <Text style={[ui.quiet, styles.note]}>{note}</Text> : null}
+    </PageCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  text: { ...TypeScale.body, color: Maple.navy },
+  table: { borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.control, overflow: 'hidden' },
+  tr: { flexDirection: 'row', alignItems: 'stretch' },
+  middle: { alignSelf: 'center' },
+  headRow: { backgroundColor: Maple.blueSoft },
+  rowLine: { borderTopWidth: 1, borderTopColor: Maple.border },
+  rowHead: { flex: 1.2, paddingHorizontal: Space.md, paddingVertical: Space.sm },
+  cell: { flex: 1, paddingHorizontal: Space.sm, paddingVertical: Space.sm, borderLeftWidth: 1, borderLeftColor: Maple.border },
+  cellShort: { paddingHorizontal: Space.xs, paddingVertical: Space.xs },
+  colHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: Space.xs },
+  th: { ...TypeScale.label, fontWeight: '700', color: Maple.navy },
+  td: { ...TypeScale.bodySecondary, color: Maple.navy },
+  figure: { textAlign: 'center' },
+  picture: { width: 64, height: 36 },
+  pictureShort: { width: 36, height: 22 },
+  note: { fontStyle: 'italic' },
+});

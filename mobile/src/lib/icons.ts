@@ -202,6 +202,13 @@ export const ICON_NAMES = [
   'copy',
   'wifi',
   'rise',
+  'save',
+  'truck',
+  'clipboardCheck',
+  'coins',
+  'reply',
+  'pushPin',
+  'network',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

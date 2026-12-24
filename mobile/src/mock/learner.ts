@@ -409,6 +409,7 @@ export { schoolFeed, teacherFeed } from './network-feeds-staff';
 export { schoolSpace, teacherSpace } from './network-spaces';
 export { riversideProfile } from './network-profile';
 export { assignmentWork } from './assignment-work';
+export { activityPage } from './learner-activity';
 export { assignmentFeedback };
 export { learnerHome } from './learner-home';
 export { learnerDashboard } from './learner-dashboard';
