@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import type { Picture } from '@/components/picture';
+import { iconArt, type Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
 import type { Room, SquadLive } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
@@ -236,33 +236,34 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
       })),
       sessions: sq.sessions.map((s) => ({
         ...s,
-        icon: pic(s.icon) as unknown as number,
+        icon: iconArt('calendar', 'blue') as unknown as number,
       })),
     })),
     discover: (raw.discover ?? []).map((d) => ({ ...d, icon: pic(d.icon) as unknown as number })),
+    // Interface icons are vectors, the ones the design's table (mock/icon-art.ts) names for its crops.
     headerIcon: learnerAsset('sq-squads.png') as unknown as number,
     icons: {
-      target: learnerAsset('sq-target.png') as unknown as number,
-      flame: learnerAsset('sq-flame.png') as unknown as number,
-      trophy: learnerAsset('sq-trophy.png') as unknown as number,
-      chat: learnerAsset('sq-chat.png') as unknown as number,
-      medal: learnerAsset('sq-medal.png') as unknown as number,
-      crown: learnerAsset('sq-crown.png') as unknown as number,
-      calendar: learnerAsset('sq-cal-head.png') as unknown as number,
-      resources: learnerAsset('sq-res-head.png') as unknown as number,
+      target: iconArt('target', 'blue') as unknown as number,
+      flame: iconArt('bolt', 'amber') as unknown as number,
+      trophy: iconArt('trophy', 'amber') as unknown as number,
+      chat: iconArt('chat', 'blue') as unknown as number,
+      medal: iconArt('award', 'amber') as unknown as number,
+      crown: iconArt('crown', 'amber') as unknown as number,
+      calendar: iconArt('calendar', 'blue') as unknown as number,
+      resources: iconArt('folder', 'blue') as unknown as number,
       hero: learnerAsset('sq-hero.jpg') as unknown as number,
     },
     resourceIcons: {
-      pdf: learnerAsset('sq-res-pdf.png') as unknown as number,
-      video: learnerAsset('sq-res-video.png') as unknown as number,
-      link: learnerAsset('sq-res-link.png') as unknown as number,
-      sheet: learnerAsset('sq-res-sheet.png') as unknown as number,
+      pdf: iconArt('doc', 'red') as unknown as number,
+      video: iconArt('video', 'teal') as unknown as number,
+      link: iconArt('link', 'blue') as unknown as number,
+      sheet: iconArt('grid', 'green') as unknown as number,
     },
     activityIcons: {
-      questions: learnerAsset('sq-act-questions.png') as unknown as number,
-      sessions: learnerAsset('sq-act-sessions.png') as unknown as number,
-      resources: learnerAsset('sq-act-resources.png') as unknown as number,
-      messages: learnerAsset('sq-act-messages.png') as unknown as number,
+      questions: iconArt('help', 'blue') as unknown as number,
+      sessions: iconArt('video', 'teal') as unknown as number,
+      resources: iconArt('folder', 'amber') as unknown as number,
+      messages: iconArt('chat', 'green') as unknown as number,
     },
   };
   return { room, avatar: pic(raw.avatar) };

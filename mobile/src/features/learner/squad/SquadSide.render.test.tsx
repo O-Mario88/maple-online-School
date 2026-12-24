@@ -11,6 +11,7 @@ import { useState } from 'react';
 
 import { adaptSquadRoom, type ApiLearnerSquadsResponse } from '@/features/learner/records-api';
 import { mock } from '@/mock';
+import { iconArt } from '@/mock/icon-art';
 
 import { type Dialog, SquadDialogs, SquadSide } from './SquadSide';
 import { type Room, useSquad } from './useSquad';
@@ -104,4 +105,25 @@ describe('the squads of the learner’s classes from the API', () => {
     expect(adaptSquadRoom(raw).room.discover).toEqual([expect.objectContaining({ id: 'profit-and-loss-5', name: 'Profit and loss', level: 'S1', subject: 'Mathematics', members: 5, mine: false })]);
     expect(adaptSquadRoom({ ...raw, discover: undefined }).room.discover).toEqual([]);
   });
+});
+
+// The design draws its interface icons as vectors (components/picture.tsx); a picture the server names is not in the
+// design's table, so the adapter says which icon each one is.
+test('a real build draws the same vector icons as the design', () => {
+  const { room } = adaptSquadRoom({
+    me: 'daniel',
+    avatar: '',
+    people: {},
+    squads: [{ ...sample.squads[0], icon: '/api/v1/site/assets/learner/sq-sq-maths.png', chat: [], sessions: [{ ...sample.squads[0].sessions[0], icon: '/api/v1/site/assets/learner/sq-cal-1.png' }] }],
+  } as unknown as ApiLearnerSquadsResponse);
+  const designed = (icons: Record<string, unknown>) =>
+    Object.entries(icons)
+      .filter(([, asset]) => iconArt.has(asset))
+      .map(([key, asset]) => [key, { art: iconArt.get(asset) }]);
+  for (const group of ['icons', 'resourceIcons', 'activityIcons'] as const) {
+    const want = designed(sample[group]);
+    expect(want.length).toBeGreaterThan(3);
+    expect(want.map(([key]) => [key, (room[group] as Record<string, unknown>)[key as string]])).toEqual(want);
+  }
+  expect(room.squads[0].sessions[0].icon).toEqual({ art: iconArt.get(sample.squads[0].sessions[0].icon) });
 });
