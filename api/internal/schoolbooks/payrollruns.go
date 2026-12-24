@@ -480,7 +480,8 @@ func approveRun(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, school, id, me
 		}
 		return *ref
 	}
-	if short, err := reserveShortfall(ctx, tx, q, school, time.Now()); err != nil {
+	today := schoolDay(time.Now())
+	if short, err := reserveShortfall(ctx, tx, q, school, today.Time); err != nil {
 		return err
 	} else if short > 0 {
 		return refusal{http.StatusConflict, "reserve_shortfall", fmt.Sprintf("The statutory reserve is UGX %d short of earlier months' PAYE and NSSF; restore it before approving payroll.", short)}
@@ -496,7 +497,7 @@ func approveRun(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, school, id, me
 		}
 		accounts[role] = acct
 	}
-	bank, err := q.AccountBalanceAt(ctx, dbgen.AccountBalanceAtParams{Day: pgtype.Date{Time: time.Now(), Valid: true}, AccountID: accounts[roleBank]})
+	bank, err := q.AccountBalanceAt(ctx, dbgen.AccountBalanceAtParams{Day: today, AccountID: accounts[roleBank]})
 	if err != nil {
 		return fmt.Errorf("bank balance: %w", err)
 	}

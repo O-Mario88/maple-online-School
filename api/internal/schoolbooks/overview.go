@@ -26,6 +26,11 @@ const overviewPage = "accounting"
 // kampala is the school day's clock: terms, months and "today" are Kampala's.
 var kampala = time.FixedZone("EAT", 3*60*60)
 
+// schoolDay is the school's own calendar day at an instant, whatever zone the server's clock is in.
+func schoolDay(at time.Time) pgtype.Date {
+	return pgtype.Date{Time: at.In(kampala), Valid: true}
+}
+
 type flows struct {
 	IncomeMinor   int64 `json:"income_minor"`
 	ExpensesMinor int64 `json:"expenses_minor"`

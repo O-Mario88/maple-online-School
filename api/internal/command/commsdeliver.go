@@ -21,7 +21,8 @@ var audienceRoles = map[string][]string{
 }
 
 // deliverToAudience puts one inbox notice in the inbox of every active, unsuspended person in the audience and
-// answers how many it delivered. An audience Command does not offer delivers to nobody.
+// answers how many it delivered. An audience Command does not offer delivers to nobody. Each account is held while its
+// notice is written, so one removed at the same moment is skipped and the rest still hear.
 func deliverToAudience(ctx context.Context, tx pgx.Tx, audience, kind, title, body string) (int64, error) {
 	roles, ok := audienceRoles[audience]
 	if !ok {
@@ -31,7 +32,8 @@ func deliverToAudience(ctx context.Context, tx pgx.Tx, audience, kind, title, bo
 		INSERT INTO inbox_notifications (user_id, kind, title, body, link)
 		SELECT id, $1, $2, $3, $4
 		  FROM accounts_user
-		 WHERE is_active AND suspended_at IS NULL AND role = ANY($5)`,
+		 WHERE is_active AND suspended_at IS NULL AND role = ANY($5)
+		   FOR KEY SHARE`,
 		kind, title, body, inboxLink, roles)
 	if err != nil {
 		return 0, fmt.Errorf("deliver %s to %s: %w", kind, audience, err)

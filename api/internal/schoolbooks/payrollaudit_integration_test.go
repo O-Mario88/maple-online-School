@@ -75,7 +75,7 @@ func TestSchoolPayrollAuditFindsWhatBlocksPayday(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The audit counts what was approved and posted by its own day, and this test approves December the day it runs.
-	auditDay := max("2026-12-20", time.Now().Format(time.DateOnly))
+	auditDay := max("2026-12-20", time.Now().In(time.FixedZone("EAT", 3*3600)).Format(time.DateOnly))
 	found, blocks := findings(t, s, auditDay)
 	for code, want := range map[string]string{"MISSING_NSSF": "P1", "MISSING_TIN": "P1", "RESERVE_SHORTFALL": "P1", "DUPLICATE_PAYOUT": "P2", "PAY_RISE": "P2"} {
 		if found[code]["severity"] != want {
