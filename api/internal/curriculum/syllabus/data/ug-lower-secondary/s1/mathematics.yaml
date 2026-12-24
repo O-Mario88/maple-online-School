@@ -12,6 +12,8 @@
 #   - Rectangular Cartesian Coordinates and Business Arithmetic are kept under the themes both places print
 #     (Numbers; Geometry and Measures).
 #   - Values and attitudes are printed as "v/a", read as v.
+# Business Arithmetic's item is the pilot of docs/learning-framework.md: its criteria carry marks (20 in all) and it
+# has a second part, which a learner meets only after handing in the first answer.
 # Pages are printed pages.
 level: Lower Secondary
 version: Framework 2019
@@ -983,32 +985,47 @@ topics:
         excellence: "Notes that the profits are equal and weighs the higher return and the cash left over against it."
       criteria:
         - name: Keeps to the limits
+          marks: 3
           evidence: The numbers of bags bought
           further_practice: Buys part bags, more than customers want or more than the money pays for.
           developing: Keeps to two of the three limits.
           demonstrating: Pays for bags and transport first, buys whole bags and stays within demand.
         - name: Explains a method that works for both
+          marks: 3
           evidence: The explanation of the comparison
           further_practice: No method is explained, or a different one is used for each product.
           developing: A method is used for both products but not explained.
           demonstrating: One method is explained and applied in the same way to both products.
         - name: Calculates spending and profit
+          marks: 6
           outcome: s1-math-13-a
           evidence: The calculations for each product
           further_practice: Profit is taken from prices per bag without transport.
           developing: Spending and profit are right for one product.
           demonstrating: Bags, spending, receipts and profit are right for both products.
         - name: Compares profit with percentage return
+          marks: 4
           outcome: s1-math-13-b
           evidence: The percentages and the judgement
           further_practice: A selling price or a profit alone is quoted.
           developing: The equal profits are recognised without comparing the returns.
           demonstrating: Both measures are compared correctly and the choice is justified by them.
         - name: Names an assumption to check
+          marks: 2
           evidence: The assumption and how to check it
           further_practice: No assumption is named, or a fact is invented.
           developing: A relevant uncertainty is named with no way to check it.
           demonstrating: A relevant uncertainty is named with a sensible way to check it.
+        - name: Responds to a changed condition
+          marks: 2
+          second_part: true
+          evidence: The answer to the second part
+          further_practice: The first recommendation is repeated without new working.
+          developing: The affected calculation is revised but the decision is not explained.
+          demonstrating: The affected calculation is revised correctly and the decision is explained.
+      second_part:
+        prompt: The transport of beans has gone up to UGX 15,000 a bag. Everything else is as it was. Work out what changes, then say whether you keep your recommendation or change it, and why.
+        teacher_notes: "Only beans change. Three bags now cost UGX 345,000 (115,000 a bag), still bring UGX 390,000, and the profit falls to UGX 45,000, a return of about 13.04%. Maize is unchanged at UGX 60,000 and 17.65%, so maize now gives both the higher profit and the higher return. Full credit revises the bean figures and explains the decision; a learner who first chose maize keeps it and says why it is now clearly the better choice. Do not penalise again an error carried forward from the first answer. The first answer stays as it was handed in."
 
   - code: s1-math-14
     name: Time and Time Tables

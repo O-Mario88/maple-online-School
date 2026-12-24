@@ -210,12 +210,13 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := groupsNeedASchool(in, who); err != nil {
 		return 0, err
 	}
+	prompt, notes := secondPartText(in)
 	id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Kind: in.Kind, Title: in.Title, Framing: in.Framing, VersionID: version,
 		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
 		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
-		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID)})
+		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID), SecondPartPrompt: prompt, SecondPartNotes: notes})
 	if err != nil {
 		return 0, fmt.Errorf("create activity: %w", err)
 	}
@@ -278,11 +279,13 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := addCriteria(ctx, q, cur.RubricID, in.Rubric.Criteria); err != nil {
 		return err
 	}
+	prompt, notes := secondPartText(in)
 	if err := q.UpdateActivity(ctx, dbgen.UpdateActivityParams{ID: id, Title: in.Title, Framing: in.Framing, VersionID: version,
 		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
-		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID)}); err != nil {
+		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID),
+		SecondPartPrompt: prompt, SecondPartNotes: notes}); err != nil {
 		return fmt.Errorf("update activity: %w", err)
 	}
 	if err := clearCurriculum(ctx, q, id); err != nil {
@@ -335,7 +338,8 @@ func addCriteria(ctx context.Context, q *dbgen.Queries, rubric int64, criteria [
 	for i, c := range criteria {
 		if err := q.AddRubricCriterion(ctx, dbgen.AddRubricCriterionParams{RubricID: rubric, Position: int16(i + 1), Name: c.Name,
 			CompetencyID: pgInt8(c.CompetencyID), Evidence: c.Evidence, FurtherPractice: c.Descriptors.FurtherPractice,
-			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks)}); err != nil {
+			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks),
+			SecondPart: c.SecondPart}); err != nil {
 			return fmt.Errorf("add criterion: %w", err)
 		}
 	}
@@ -444,7 +448,7 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	work, err := attemptOf(ctx, q, dbgen.ActivityAttempt{ID: r.ID, ActivityID: r.ActivityID, LearnerID: r.LearnerID, Status: r.Status,
 		Plan: r.Plan, Response: r.Response, Evidence: r.Evidence, SelfAssessment: r.SelfAssessment, Reflection: r.Reflection,
 		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt, Revision: r.Revision,
-		Understanding: r.Understanding, GuidanceID: r.GuidanceID})
+		Understanding: r.Understanding, GuidanceID: r.GuidanceID, SecondResponse: r.SecondResponse, SecondSubmittedAt: r.SecondSubmittedAt})
 	if err != nil {
 		return StaffAttempt{}, err
 	}

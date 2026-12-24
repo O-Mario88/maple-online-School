@@ -64,14 +64,14 @@ func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64
 	return nil
 }
 
-// view is the activity as the learner opens it (never the teacher instructions) with their attempt.
+// view is the activity as the learner opens it with their attempt: never the teacher instructions, and the second
+// part only once their first answer is handed in (forLearner).
 func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (LearnerView, error) {
 	a, err := loadActivity(ctx, q, id)
 	if err != nil {
 		return LearnerView{}, err
 	}
-	a.TeacherNotes = ""
-	out := LearnerView{Activity: a}
+	out := LearnerView{Activity: forLearner(a, false)}
 	row, err := q.LearnerAttempt(ctx, dbgen.LearnerAttemptParams{ActivityID: id, LearnerID: p.Learner})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not started: the guidance the work would start on.
@@ -81,6 +81,7 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 	if err != nil {
 		return LearnerView{}, fmt.Errorf("learner attempt: %w", err)
 	}
+	out.Activity = forLearner(a, row.Submissions >= 1)
 	// Started: the guidance the work started on, whatever has been published since.
 	if out.Guidance, err = loadGuidance(ctx, q, row.GuidanceID); err != nil {
 		return LearnerView{}, err

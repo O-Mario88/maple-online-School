@@ -21,6 +21,8 @@ type Criterion struct {
 	Evidence     string      `json:"evidence"`
 	Descriptors  Descriptors `json:"descriptors"`
 	MaxMarks     *int16      `json:"max_marks"`
+	// SecondPart marks a criterion that assesses the activity's second part.
+	SecondPart bool `json:"second_part"`
 }
 
 // Rubric is an activity's rubric. Origin says whose it is; only an official one is a national rubric.
@@ -101,6 +103,9 @@ type Activity struct {
 	Rubric           Rubric     `json:"rubric"`
 	// Construct is the assessment construct an S5–S6 Activity of Integration assesses, or null.
 	Construct *Construct `json:"construct"`
+	// SecondPart is a changed condition the learner meets after handing in their first answer; null for an activity
+	// without one, and in a learner's page until their first answer is handed in.
+	SecondPart *SecondPart `json:"second_part"`
 	// Project is a project's brief and milestones; null for any other kind.
 	Project *ProjectBrief `json:"project"`
 	// Practical is a practical's brief; null for any other kind.
@@ -150,6 +155,10 @@ type Attempt struct {
 	SelfAssessment map[string]string        `json:"self_assessment"`
 	Reflection     string                   `json:"reflection"`
 	Submissions    int32                    `json:"submissions"`
+	// SecondResponse is the learner's answer to the activity's second part, and SecondHandedInAt when they handed
+	// it in, which locks it. Empty and null for an activity without one and until the learner answers it.
+	SecondResponse   string     `json:"second_response"`
+	SecondHandedInAt *time.Time `json:"second_handed_in_at"`
 	// Revision counts the learner's changes to this work. A device sends the one it last read when it saves.
 	Revision    int32       `json:"revision"`
 	StartedAt   time.Time   `json:"started_at"`
@@ -331,6 +340,9 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	if a.ConstructID.Valid {
 		out.Construct = &Construct{ID: a.ConstructID.Int64, Number: a.ConstructNumber, Name: a.ConstructName}
 	}
+	if a.SecondPartPrompt != "" {
+		out.SecondPart = &SecondPart{Prompt: a.SecondPartPrompt, TeacherNotes: a.SecondPartNotes}
+	}
 	topics, err := q.ActivityTopicsOf(ctx, id)
 	if err != nil {
 		return Activity{}, fmt.Errorf("activity topics: %w", err)
@@ -375,7 +387,7 @@ func loadCriteria(ctx context.Context, q *dbgen.Queries, rubric int64) ([]Criter
 	out := make([]Criterion, 0, len(rows))
 	for _, c := range rows {
 		out = append(out, Criterion{ID: c.ID, Position: c.Position, Name: c.Name, CompetencyID: int64Ptr(c.CompetencyID),
-			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), Descriptors: Descriptors{
+			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), SecondPart: c.SecondPart, Descriptors: Descriptors{
 				FurtherPractice: c.DescriptorFurtherPractice, Developing: c.DescriptorDeveloping, Demonstrating: c.DescriptorDemonstrating,
 			}})
 	}
@@ -402,7 +414,8 @@ func criterionIDs(criteria []Criterion) []int64 {
 // attemptOf turns a stored attempt into its view, with the latest assessment once there is one.
 func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (Attempt, error) {
 	out := Attempt{ID: a.ID, Status: a.Status, Understanding: a.Understanding, Plan: a.Plan, Response: a.Response, Reflection: a.Reflection,
-		Submissions: a.Submissions, Revision: a.Revision, StartedAt: a.StartedAt.Time, SavedAt: a.SavedAt.Time, SubmittedAt: timePtr(a.SubmittedAt)}
+		Submissions: a.Submissions, Revision: a.Revision, StartedAt: a.StartedAt.Time, SavedAt: a.SavedAt.Time, SubmittedAt: timePtr(a.SubmittedAt),
+		SecondResponse: a.SecondResponse, SecondHandedInAt: timePtr(a.SecondSubmittedAt)}
 	if err := json.Unmarshal(a.Evidence, &out.Evidence); err != nil {
 		return Attempt{}, fmt.Errorf("attempt evidence: %w", err)
 	}

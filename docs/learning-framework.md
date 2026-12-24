@@ -54,7 +54,7 @@ own resume rule.
 | Return for improvement creates no evidence and needs feedback | Done: `CheckAssessment` needs words for returned work, `recordResults` writes no evidence | Nothing. |
 | Assess once; one effective record per attempt, criterion and outcome | The attempt is locked and must be `submitted`, so two teachers cannot both assess | Nothing in the database stops two effective evidence rows; it relies on the lock. |
 | Correct an assessment with a reason; supersede the earlier evidence | Every assessment is kept | **No correction.** An assessed attempt could not be assessed again, and `competency_evidence` had no superseded marker. Closed in step 3 (section 3). |
-| A changed condition as a separately locked part | None | The whole of it. |
+| A changed condition as a separately locked part | None when this was written. **Built 24 Dec 2026** as an activity's second part (step 6a below) | Its control on the learner's page, which waits for a design. |
 | An unseen independent follow-up (day 14), reported apart | None for activities. `studyrecs` and `learnerplan` recommend study | Follow-up record, item family, due window, support condition, and its own report line. |
 | Misconception observations | None | The whole of it. |
 | Learning Playbook | None (`worknotes` tells people when work is set, handed in and marked; it is not a learner's notebook) | The whole of it: notes by subject and outcome with a source, and closing them during restricted work. |
@@ -172,11 +172,43 @@ Mathematics was listed as awaited.
   the Lower Secondary item format (score grid and criteria tied to outcomes). They are Maple's own and are marked so.
 - **The pilot's task.** Business Arithmetic (`s1-math-13`, Term 3, 12 periods, page 27) carries "Maize or beans?",
   the brief's task, assessing outcomes a (profit including all expenses) and b (profit as a percentage). The key is
-  in the teacher's notes, which a learner's payload never carries. Its five criteria are the brief's Constraints,
-  Method, Calculation, Judgement and Assumptions; the sixth, Changed condition, belongs to the locked second part
-  (step 6), as do the marks out of 20.
+  in the teacher's notes, which a learner's payload never carries. Its criteria are the brief's Constraints,
+  Method, Calculation, Judgement and Assumptions; the sixth, Changed condition, and the marks out of 20 came with
+  the second part (step 6a).
 - **Not done.** Senior Two to Senior Four Mathematics, which follow the pilot. English, Geography and CRE are still
   awaited (NR1).
+
+### Step 6a: a second part the learner meets after handing in
+
+The brief changes a condition once the first response is locked, asks the learner to reconsider, and keeps the first
+response. An activity had one response and nothing that opens later.
+
+- **What it is.** An Activity of Integration or a practical may carry a second part: what it asks, and the teacher's
+  notes on it (`learning_activities.second_part_prompt`, `second_part_notes`, migration 00371). Rubric criteria are
+  marked as assessing it (`assessment_rubric_criteria.second_part`). It is written with the activity
+  (`second_part` in the activity's input, and on each criterion), so it follows the task's own rule: fixed once a
+  learner starts. A second part needs what it asks, at least one criterion of its own and at least one left for the
+  first answer; a project takes none.
+- **What a learner is sent.** Until their first answer is handed in, their page has no second part and none of its
+  criteria, so nothing says one is coming, and the two endpoints for it answer 404 as they do for an activity
+  without one. After the hand-in the page carries what it asks and its criteria, never the teacher's notes.
+- **Answering it.** `PUT …/attempt/second-part/` saves the answer (`activity_attempts.second_response`), with
+  `If-Match` as a draft has, and `POST …/attempt/second-part/submit/` hands it in
+  (`second_submitted_at`), which locks it. The work's status does not change: the first answer is already with the
+  teacher, and it stays as handed in (step 2 keeps the copy). An empty answer cannot be handed in. Once the teacher
+  has assessed the work the second part is closed, answered or not.
+- **Assessing it.** One assessment covers every criterion, so there is one entry in the record and one set of
+  competency evidence. The teacher reads both answers and the notes on the work.
+- **Marks.** Criteria already carried optional marks. A syllabus item may now give its criteria marks
+  (`marks`) and a second part (`second_part`); the pilot's six criteria carry 3, 3, 6, 4, 2 and 2, which is 20, and
+  the last is the changed condition (bean transport at UGX 15,000). NCDC's score grid stays on the item as the Lower
+  Secondary format requires.
+- **The app.** The contract and types carry it, and the teacher's activity form carries a second part through an
+  edit untouched, so editing an activity does not drop it.
+- **Not built.** The learner's control for the second part and a control to write one in the teacher's form; both
+  are new visible controls and need a design. The brief also asks that marks be required for every criterion that
+  carries them; today a criterion's marks may be left out, as before, because requiring them would refuse
+  assessments that existing screens send. That is a decision for Edwin.
 
 ## 4. Order of work after this
 
@@ -187,7 +219,8 @@ Mathematics was listed as awaited.
    already fixed once a learner starts.
 5. Steps and prompts (Understand, Plan, Solve, Reflect) and the support level, in the contract first. Done in the
    API and contract; the controls wait for a design.
-6. The changed condition as a locked second part, then the independent follow-up and its own report line.
+6. The changed condition as a locked second part. Done in the API and contract (step 6a); its controls wait for a
+   design. Then the independent follow-up and its own report line.
 7. Events to Python and the independence indicators, with the golden fixture.
 8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner. The Mathematics syllabus
    is held and Senior One is imported with Business Arithmetic's outcomes verified (step 5a below); the seeding

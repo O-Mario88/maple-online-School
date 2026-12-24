@@ -72,6 +72,22 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 		return s.store.save(r.Context(), p, id, in, read)
 	}))
 	r.Post(base+"attempt/submit/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) { return s.store.submit(r.Context(), p, id) }))
+	r.Put(base+"attempt/second-part/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		var in struct {
+			Response string `json:"response"`
+		}
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send your answer to the second part.")
+		}
+		read, err := readRevision(r)
+		if err != nil {
+			return nil, err
+		}
+		return s.store.saveSecondPart(r.Context(), p, id, in.Response, read)
+	}))
+	r.Post(base+"attempt/second-part/submit/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		return s.store.submitSecondPart(r.Context(), p, id)
+	}))
 	r.Put(base+"attempt/reflection/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
 		var in struct {
 			Reflection string `json:"reflection"`

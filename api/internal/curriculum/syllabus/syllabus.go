@@ -73,6 +73,17 @@ type Criterion struct {
 	FurtherPractice string `yaml:"further_practice"`
 	Developing      string `yaml:"developing"`
 	Demonstrating   string `yaml:"demonstrating"`
+	// Marks is the most marks the criterion carries; none is 0. SecondPart marks a criterion that assesses the
+	// item's second part.
+	Marks      int  `yaml:"marks"`
+	SecondPart bool `yaml:"second_part"`
+}
+
+// SecondPart is a changed condition the learner meets only after handing in their first answer to an Activity of
+// Integration (docs/learning-framework.md), with the teacher's notes on it.
+type SecondPart struct {
+	Prompt       string `yaml:"prompt"`
+	TeacherNotes string `yaml:"teacher_notes"`
 }
 
 // Integration is a topic's Activity of Integration: a real-life situation the learner solves by bringing the
@@ -97,6 +108,8 @@ type Integration struct {
 	// assessment construct it assesses, one of its topic's (docs/curriculum-ncdc.md section 11, N5e).
 	Bases     []Basis `yaml:"bases"`
 	Construct int     `yaml:"construct"`
+	// SecondPart is the item's second part; most items have none.
+	SecondPart *SecondPart `yaml:"second_part"`
 }
 
 // Basis is one basis of assessment of an S5–S6 item: what it looks at and what scores 4, 3, 2 and 1.

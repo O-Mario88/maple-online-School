@@ -82,6 +82,8 @@ type CriterionInput struct {
 	Evidence     string      `json:"evidence"`
 	Descriptors  Descriptors `json:"descriptors"`
 	MaxMarks     *int16      `json:"max_marks"`
+	// SecondPart marks a criterion that assesses the activity's second part (second_part.go).
+	SecondPart bool `json:"second_part"`
 }
 
 // RubricInput is an activity's rubric as a teacher writes it.
@@ -125,7 +127,9 @@ type ActivityInput struct {
 	// ConstructID is the assessment construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12).
 	ConstructID *int64      `json:"construct_id"`
 	Rubric      RubricInput `json:"rubric"`
-	Publish     bool        `json:"publish"`
+	// SecondPart is a changed condition the learner meets after handing in their first answer; none is null.
+	SecondPart *SecondPartInput `json:"second_part"`
+	Publish    bool             `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
@@ -172,6 +176,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, bad("Only an Activity of Integration assesses a construct.")
 	}
 	in.Rubric = rubric
+	if in, err = checkSecondPart(in, kind); err != nil {
+		return in, err
+	}
 	if kind == KindProject {
 		project, err := checkProject(*in.Project)
 		if err != nil {

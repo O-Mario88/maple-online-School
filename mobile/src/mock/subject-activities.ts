@@ -20,6 +20,7 @@ const activity: Activity = {
   id: ID,
   kind: 'integration',
   construct: null,
+  second_part: null,
   project: null,
   practical: null,
   title: 'Sharing the borehole water fairly',
@@ -75,6 +76,7 @@ const activity: Activity = {
         evidence: 'The table of each family’s share and the working.',
         descriptors: descriptors('Some shares are worked out, with help.', 'Most shares are right; some working is missing.', 'Every share is right and the working is clear.'),
         max_marks: 10,
+        second_part: false,
       },
       {
         id: 12,
@@ -85,6 +87,7 @@ const activity: Activity = {
         evidence: 'The recommendation and the reasons for it.',
         descriptors: descriptors('A plan is given without reasons.', 'A plan is given with some reasons.', 'A fair plan is explained with clear reasons from the numbers.'),
         max_marks: 5,
+        second_part: false,
       },
     ],
   },
@@ -160,7 +163,7 @@ export function sampleActivityResponse(rest: string, method: string, body: BodyI
   const tail = m[2];
   if (tail === '' && method === 'GET') return view();
   if (tail === 'attempt/' && method === 'POST') {
-    attempt ??= { id: 1, status: 'in_progress', revision: 0, verification: null, understanding: '', plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), submitted_at: null, assessment: null, handed_in: [] };
+    attempt ??= { id: 1, status: 'in_progress', revision: 0, verification: null, understanding: '', plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), second_response: '', second_handed_in_at: null, submitted_at: null, assessment: null, handed_in: [] };
     return view();
   }
   return attempt ? change(tail, method, body, attempt) : notHere();

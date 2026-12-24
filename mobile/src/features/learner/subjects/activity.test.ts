@@ -22,12 +22,14 @@ const criterion = (id: number, competency_id: number | null, max_marks: number |
   evidence: '',
   descriptors: { further_practice: 'With help', developing: 'Mostly', demonstrating: 'Fully' },
   max_marks,
+  second_part: false,
 });
 
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   id: 7,
   kind: 'integration',
   construct: null,
+  second_part: null,
   project: null,
   practical: null,
   title: 'Sharing water fairly',
@@ -80,6 +82,8 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   submitted_at: null,
   assessment: null,
   handed_in: [],
+  second_response: '',
+  second_handed_in_at: null,
   ...over,
 });
 

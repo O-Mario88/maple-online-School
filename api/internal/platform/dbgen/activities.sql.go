@@ -20,7 +20,8 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
        r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
-       a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name
+       a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
+       a.second_part_prompt, a.second_part_notes
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -73,6 +74,8 @@ type ActivityByIDRow struct {
 	ConstructID         pgtype.Int8
 	ConstructNumber     int32
 	ConstructName       string
+	SecondPartPrompt    string
+	SecondPartNotes     string
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -119,6 +122,8 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.ConstructID,
 		&i.ConstructNumber,
 		&i.ConstructName,
+		&i.SecondPartPrompt,
+		&i.SecondPartNotes,
 	)
 	return i, err
 }
@@ -506,9 +511,9 @@ func (q *Queries) AddGuidance(ctx context.Context, arg AddGuidanceParams) (int64
 
 const addRubricCriterion = `-- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
-    descriptor_developing, descriptor_demonstrating, max_marks)
+    descriptor_developing, descriptor_demonstrating, max_marks, second_part)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9)
+    $6, $7, $8, $9, $10)
 `
 
 type AddRubricCriterionParams struct {
@@ -521,6 +526,7 @@ type AddRubricCriterionParams struct {
 	Developing      string
 	Demonstrating   string
 	MaxMarks        pgtype.Int2
+	SecondPart      bool
 }
 
 func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterionParams) error {
@@ -534,6 +540,7 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 		arg.Developing,
 		arg.Demonstrating,
 		arg.MaxMarks,
+		arg.SecondPart,
 	)
 	return err
 }
@@ -541,7 +548,7 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 const assessableAttempt = `-- name: AssessableAttempt :one
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
        at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
-       u.full_name::text AS learner_name
+       at.second_response, at.second_submitted_at, u.full_name::text AS learner_name
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
@@ -566,23 +573,25 @@ type AssessableAttemptParams struct {
 }
 
 type AssessableAttemptRow struct {
-	ID             int64
-	ActivityID     int64
-	LearnerID      int64
-	Status         string
-	Plan           string
-	Response       string
-	Evidence       []byte
-	SelfAssessment []byte
-	Reflection     string
-	Submissions    int32
-	StartedAt      pgtype.Timestamptz
-	SavedAt        pgtype.Timestamptz
-	SubmittedAt    pgtype.Timestamptz
-	Revision       int32
-	Understanding  string
-	GuidanceID     pgtype.Int8
-	LearnerName    string
+	ID                int64
+	ActivityID        int64
+	LearnerID         int64
+	Status            string
+	Plan              string
+	Response          string
+	Evidence          []byte
+	SelfAssessment    []byte
+	Reflection        string
+	Submissions       int32
+	StartedAt         pgtype.Timestamptz
+	SavedAt           pgtype.Timestamptz
+	SubmittedAt       pgtype.Timestamptz
+	Revision          int32
+	Understanding     string
+	GuidanceID        pgtype.Int8
+	SecondResponse    string
+	SecondSubmittedAt pgtype.Timestamptz
+	LearnerName       string
 }
 
 // An attempt the teacher may assess, whatever its status, with its learner's name.
@@ -606,6 +615,8 @@ func (q *Queries) AssessableAttempt(ctx context.Context, arg AssessableAttemptPa
 		&i.Revision,
 		&i.Understanding,
 		&i.GuidanceID,
+		&i.SecondResponse,
+		&i.SecondSubmittedAt,
 		&i.LearnerName,
 	)
 	return i, err
@@ -823,39 +834,42 @@ func (q *Queries) CountActivityTopicsFit(ctx context.Context, arg CountActivityT
 const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
-    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id)
+    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     $17, $18, $19, $20, $21,
-    CASE WHEN $21::text = 'published' THEN now() END, $22, $23)
+    CASE WHEN $21::text = 'published' THEN now() END, $22, $23,
+    $24, $25)
 RETURNING id
 `
 
 type CreateActivityParams struct {
-	Kind           string
-	Title          string
-	Framing        string
-	VersionID      int64
-	ClassLevelID   int64
-	SubjectID      int64
-	TermID         pgtype.Int8
-	Scenario       string
-	SupportingInfo string
-	Tasks          []string
-	ExpectedOutput string
-	Materials      string
-	Minutes        pgtype.Int4
-	EvidenceKinds  []string
-	TeacherNotes   string
-	RubricID       int64
-	Origin         string
-	InstitutionID  pgtype.Int8
-	AllowRevision  bool
-	DueAt          pgtype.Timestamptz
-	Status         string
-	CreatedBy      pgtype.Int8
-	ConstructID    pgtype.Int8
+	Kind             string
+	Title            string
+	Framing          string
+	VersionID        int64
+	ClassLevelID     int64
+	SubjectID        int64
+	TermID           pgtype.Int8
+	Scenario         string
+	SupportingInfo   string
+	Tasks            []string
+	ExpectedOutput   string
+	Materials        string
+	Minutes          pgtype.Int4
+	EvidenceKinds    []string
+	TeacherNotes     string
+	RubricID         int64
+	Origin           string
+	InstitutionID    pgtype.Int8
+	AllowRevision    bool
+	DueAt            pgtype.Timestamptz
+	Status           string
+	CreatedBy        pgtype.Int8
+	ConstructID      pgtype.Int8
+	SecondPartPrompt string
+	SecondPartNotes  string
 }
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
@@ -883,6 +897,8 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.Status,
 		arg.CreatedBy,
 		arg.ConstructID,
+		arg.SecondPartPrompt,
+		arg.SecondPartNotes,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -1123,7 +1139,7 @@ func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesPa
 }
 
 const learnerAttempt = `-- name: LearnerAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding, second_response, second_submitted_at FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
 `
 
 type LearnerAttemptParams struct {
@@ -1151,6 +1167,8 @@ func (q *Queries) LearnerAttempt(ctx context.Context, arg LearnerAttemptParams) 
 		&i.Revision,
 		&i.GuidanceID,
 		&i.Understanding,
+		&i.SecondResponse,
+		&i.SecondSubmittedAt,
 	)
 	return i, err
 }
@@ -1242,7 +1260,7 @@ func (q *Queries) LockActivity(ctx context.Context, id int64) (LockActivityRow, 
 }
 
 const lockAttempt = `-- name: LockAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding, second_response, second_submitted_at FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
 `
 
 type LockAttemptParams struct {
@@ -1270,6 +1288,8 @@ func (q *Queries) LockAttempt(ctx context.Context, arg LockAttemptParams) (Activ
 		&i.Revision,
 		&i.GuidanceID,
 		&i.Understanding,
+		&i.SecondResponse,
+		&i.SecondSubmittedAt,
 	)
 	return i, err
 }
@@ -1428,7 +1448,7 @@ func (q *Queries) RecordScores(ctx context.Context, arg RecordScoresParams) ([]R
 
 const rubricCriteria = `-- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
-       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part
 FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
 WHERE c.rubric_id = $1 ORDER BY c.position
 `
@@ -1444,6 +1464,7 @@ type RubricCriteriaRow struct {
 	DescriptorDeveloping      string
 	DescriptorDemonstrating   string
 	MaxMarks                  pgtype.Int2
+	SecondPart                bool
 }
 
 func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricCriteriaRow, error) {
@@ -1466,6 +1487,7 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 			&i.DescriptorDeveloping,
 			&i.DescriptorDemonstrating,
 			&i.MaxMarks,
+			&i.SecondPart,
 		); err != nil {
 			return nil, err
 		}
@@ -1516,6 +1538,21 @@ type SaveReflectionParams struct {
 
 func (q *Queries) SaveReflection(ctx context.Context, arg SaveReflectionParams) error {
 	_, err := q.db.Exec(ctx, saveReflection, arg.Reflection, arg.ID)
+	return err
+}
+
+const saveSecondPart = `-- name: SaveSecondPart :exec
+UPDATE activity_attempts SET second_response = $1, saved_at = now(), revision = revision + 1 WHERE id = $2
+`
+
+type SaveSecondPartParams struct {
+	Response string
+	ID       int64
+}
+
+// The learner's answer to the activity's second part, which counts as a revision of their work like any change.
+func (q *Queries) SaveSecondPart(ctx context.Context, arg SaveSecondPartParams) error {
+	_, err := q.db.Exec(ctx, saveSecondPart, arg.Response, arg.ID)
 	return err
 }
 
@@ -1649,6 +1686,17 @@ func (q *Queries) SubmitAttempt(ctx context.Context, id int64) error {
 	return err
 }
 
+const submitSecondPart = `-- name: SubmitSecondPart :exec
+UPDATE activity_attempts SET second_submitted_at = now(), saved_at = now(), revision = revision + 1 WHERE id = $1
+`
+
+// Hands in the second part, which locks it. The work's status stays as it is: the first answer is already with the
+// teacher.
+func (q *Queries) SubmitSecondPart(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, submitSecondPart, id)
+	return err
+}
+
 const supersedeAssessment = `-- name: SupersedeAssessment :exec
 UPDATE activity_assessments SET superseded_at = now() WHERE id = $1 AND superseded_at IS NULL
 `
@@ -1726,30 +1774,33 @@ UPDATE learning_activities SET title = $1, framing = $2, curriculum_version_id =
     expected_output = $10, materials = $11, minutes = $12,
     evidence_kinds = $13, teacher_notes = $14, allow_revision = $15,
     due_at = $16, status = $17, construct_id = $18,
+    second_part_prompt = $19, second_part_notes = $20,
     published_at = CASE WHEN $17::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
-WHERE id = $19
+WHERE id = $21
 `
 
 type UpdateActivityParams struct {
-	Title          string
-	Framing        string
-	VersionID      int64
-	ClassLevelID   int64
-	SubjectID      int64
-	TermID         pgtype.Int8
-	Scenario       string
-	SupportingInfo string
-	Tasks          []string
-	ExpectedOutput string
-	Materials      string
-	Minutes        pgtype.Int4
-	EvidenceKinds  []string
-	TeacherNotes   string
-	AllowRevision  bool
-	DueAt          pgtype.Timestamptz
-	Status         string
-	ConstructID    pgtype.Int8
-	ID             int64
+	Title            string
+	Framing          string
+	VersionID        int64
+	ClassLevelID     int64
+	SubjectID        int64
+	TermID           pgtype.Int8
+	Scenario         string
+	SupportingInfo   string
+	Tasks            []string
+	ExpectedOutput   string
+	Materials        string
+	Minutes          pgtype.Int4
+	EvidenceKinds    []string
+	TeacherNotes     string
+	AllowRevision    bool
+	DueAt            pgtype.Timestamptz
+	Status           string
+	ConstructID      pgtype.Int8
+	SecondPartPrompt string
+	SecondPartNotes  string
+	ID               int64
 }
 
 func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) error {
@@ -1772,6 +1823,8 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 		arg.DueAt,
 		arg.Status,
 		arg.ConstructID,
+		arg.SecondPartPrompt,
+		arg.SecondPartNotes,
 		arg.ID,
 	)
 	return err

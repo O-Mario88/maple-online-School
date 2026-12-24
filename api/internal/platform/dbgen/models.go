@@ -257,22 +257,24 @@ type ActivityAssessmentCriterium struct {
 }
 
 type ActivityAttempt struct {
-	ID             int64
-	ActivityID     int64
-	LearnerID      int64
-	Status         string
-	Plan           string
-	Response       string
-	Evidence       []byte
-	SelfAssessment []byte
-	Reflection     string
-	Submissions    int32
-	StartedAt      pgtype.Timestamptz
-	SavedAt        pgtype.Timestamptz
-	SubmittedAt    pgtype.Timestamptz
-	Revision       int32
-	GuidanceID     pgtype.Int8
-	Understanding  string
+	ID                int64
+	ActivityID        int64
+	LearnerID         int64
+	Status            string
+	Plan              string
+	Response          string
+	Evidence          []byte
+	SelfAssessment    []byte
+	Reflection        string
+	Submissions       int32
+	StartedAt         pgtype.Timestamptz
+	SavedAt           pgtype.Timestamptz
+	SubmittedAt       pgtype.Timestamptz
+	Revision          int32
+	GuidanceID        pgtype.Int8
+	Understanding     string
+	SecondResponse    string
+	SecondSubmittedAt pgtype.Timestamptz
 }
 
 type ActivityGuidance struct {
@@ -365,6 +367,7 @@ type AssessmentRubricCriterium struct {
 	DescriptorDeveloping      string
 	DescriptorDemonstrating   string
 	MaxMarks                  pgtype.Int2
+	SecondPart                bool
 }
 
 type AssessmentsAssessment struct {
@@ -3477,6 +3480,8 @@ type LearningActivity struct {
 	PublishedAt         pgtype.Timestamptz
 	SyllabusCode        pgtype.Text
 	ConstructID         pgtype.Int8
+	SecondPartPrompt    string
+	SecondPartNotes     string
 }
 
 type LearningActivityCompetency struct {

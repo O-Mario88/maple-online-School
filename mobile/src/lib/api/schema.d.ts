@@ -20831,6 +20831,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the learner's answer to an activity's second part
+         * @description An activity may carry a second part: a changed condition the learner meets only after their first answer is handed in. This keeps their answer to it. 404 for an activity without one and until the first answer is handed in, so nothing says a second part is coming. 400 once the second part is handed in or the work is assessed. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes nothing. The first answer is not changed by it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The attempt's revision as last read */
+                    "If-Match"?: string;
+                };
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        response: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The activity with the attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Another device saved first (stale_revision); open the work again and retry */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in the learner's answer to an activity's second part
+         * @description Hands in the saved answer to the second part, which locks it; the work's status stays as it is. 400 when nothing is written, when it is already handed in or when the work is assessed; 404 as for saving it. Sent again with the same Idempotency-Key it answers as it first did.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity with the attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/reflection/": {
         parameters: {
             query?: never;
@@ -57875,6 +57986,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             position: number;
+            /** @description Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in */
+            second_part: boolean;
             name: string;
             /** Format: int64 */
             competency_id: number | null;
@@ -57890,6 +58003,8 @@ export interface components {
             id: number;
             /** @enum {string} */
             kind: "integration" | "project" | "practical";
+            /** @description A changed condition the learner meets after handing in their first answer. Null for an activity without one, and in a learner's page until their first answer is handed in; a learner never gets its teacher_notes. */
+            second_part: components["schemas"]["ActivitySecondPart"] | null;
             /** @description The assessment construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12), or null. */
             construct: {
                 /** Format: int64 */
@@ -57971,7 +58086,18 @@ export interface components {
                 bases: components["schemas"]["ActivityBasis"][];
             };
         };
+        ActivitySecondPart: {
+            /** @description What the second part asks */
+            prompt: string;
+            /** @description For staff; always "" in a learner's page */
+            teacher_notes: string;
+        };
         ActivityInput: {
+            /** @description A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner starts, as the task is. */
+            second_part?: {
+                prompt: string;
+                teacher_notes?: string;
+            } | null;
             /**
              * @description Defaults to integration; can't change once written
              * @enum {string}
@@ -58028,6 +58154,8 @@ export interface components {
                     evidence?: string;
                     descriptors: components["schemas"]["ActivityDescriptors"];
                     max_marks?: number | null;
+                    /** @description Assesses the activity's second part; refused when the activity has none */
+                    second_part?: boolean;
                 }[];
             };
             publish?: boolean;
@@ -58344,6 +58472,13 @@ export interface components {
             comment?: string;
         };
         ActivityAttempt: {
+            /** @description The learner's answer to the activity's second part; "" until they write one */
+            second_response: string;
+            /**
+             * Format: date-time
+             * @description When the second part was handed in
+             */
+            second_handed_in_at: string | null;
             /** Format: int64 */
             id: number;
             /** @description The learner's answer to the Understand step: what the task asks and which limits matter */

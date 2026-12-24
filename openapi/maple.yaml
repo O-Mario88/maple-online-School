@@ -7507,6 +7507,55 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/:
+    put:
+      summary: Save the learner's answer to an activity's second part
+      description: >-
+        An activity may carry a second part: a changed condition the learner meets only after their first answer is
+        handed in. This keeps their answer to it. 404 for an activity without one and until the first answer is
+        handed in, so nothing says a second part is coming. 400 once the second part is handed in or the work is
+        assessed. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes
+        nothing. The first answer is not changed by it.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - name: If-Match
+          in: header
+          description: The attempt's revision as last read
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [response]
+              properties:
+                response: { type: string, maxLength: 8000 }
+      responses:
+        "200": { description: The activity with the attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: Another device saved first (stale_revision); open the work again and retry
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/submit/:
+    post:
+      summary: Hand in the learner's answer to an activity's second part
+      description: >-
+        Hands in the saved answer to the second part, which locks it; the work's status stays as it is. 400 when
+        nothing is written, when it is already handed in or when the work is assessed; 404 as for saving it. Sent
+        again with the same Idempotency-Key it answers as it first did.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity with the attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/{key}/activities/{activity}/attempt/reflection/:
     put:
       summary: Keep the learner's reflection on an Activity of Integration
@@ -20697,10 +20746,11 @@ components:
         demonstrating: { type: string, maxLength: 500 }
     ActivityCriterion:
       type: object
-      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks]
+      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks, second_part]
       properties:
         id: { type: integer, format: int64 }
         position: { type: integer }
+        second_part: { type: boolean, description: "Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in" }
         name: { type: string }
         competency_id: { type: integer, format: int64, nullable: true }
         competency: { type: string, description: "The outcome's words, or \"\" without one" }
@@ -20715,10 +20765,17 @@ components:
       required: [id, kind, title, framing, class_level_id, class_name, subject_id, subject_name, term_id, term_name,
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
-        outcomes_verified, topics, outcomes, elements, rubric, construct, project, practical]
+        outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, project, practical]
       properties:
         id: { type: integer, format: int64 }
         kind: { type: string, enum: [integration, project, practical] }
+        second_part:
+          nullable: true
+          description: >-
+            A changed condition the learner meets after handing in their first answer. Null for an activity without
+            one, and in a learner's page until their first answer is handed in; a learner never gets its
+            teacher_notes.
+          allOf: [{ $ref: "#/components/schemas/ActivitySecondPart" }]
         construct:
           type: object
           nullable: true
@@ -20805,10 +20862,27 @@ components:
               type: array
               description: The bases of assessment an S5–S6 Activity of Integration is scored on; empty for any other.
               items: { $ref: "#/components/schemas/ActivityBasis" }
+    ActivitySecondPart:
+      type: object
+      required: [prompt, teacher_notes]
+      properties:
+        prompt: { type: string, maxLength: 2000, description: What the second part asks }
+        teacher_notes: { type: string, maxLength: 2000, description: "For staff; always \"\" in a learner's page" }
     ActivityInput:
       type: object
       required: [title, class_level_id, subject_id]
       properties:
+        second_part:
+          nullable: true
+          description: >-
+            A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one
+            criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner
+            starts, as the task is.
+          type: object
+          required: [prompt]
+          properties:
+            prompt: { type: string, maxLength: 2000 }
+            teacher_notes: { type: string, maxLength: 2000 }
         kind: { type: string, enum: [integration, project, practical], description: Defaults to integration; can't change once written }
         project:
           nullable: true
@@ -20876,6 +20950,7 @@ components:
                   evidence: { type: string, maxLength: 500 }
                   descriptors: { $ref: "#/components/schemas/ActivityDescriptors" }
                   max_marks: { type: integer, minimum: 1, maximum: 100, nullable: true }
+                  second_part: { type: boolean, description: "Assesses the activity's second part; refused when the activity has none" }
         publish: { type: boolean }
     ActivitySummary:
       type: object
@@ -21114,8 +21189,10 @@ components:
     ActivityAttempt:
       type: object
       required: [id, status, revision, understanding, plan, response, evidence, self_assessment, reflection, submissions,
-        started_at, saved_at, submitted_at, assessment, verification, handed_in]
+        started_at, saved_at, submitted_at, assessment, verification, handed_in, second_response, second_handed_in_at]
       properties:
+        second_response: { type: string, description: "The learner's answer to the activity's second part; \"\" until they write one" }
+        second_handed_in_at: { type: string, format: date-time, nullable: true, description: When the second part was handed in, which locks it }
         id: { type: integer, format: int64 }
         understanding: { type: string, description: "The learner's answer to the Understand step: what the task asks and which limits matter" }
         status: { type: string, enum: [in_progress, submitted, returned, assessed] }

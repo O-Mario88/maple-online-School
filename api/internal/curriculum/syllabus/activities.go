@@ -45,7 +45,11 @@ func criteria(cs []Criterion, ids ids) []activities.CriterionInput {
 	out := make([]activities.CriterionInput, 0, len(cs))
 	for _, c := range cs {
 		in := activities.CriterionInput{Name: c.Name, Evidence: c.Evidence, Descriptors: activities.Descriptors{
-			FurtherPractice: c.FurtherPractice, Developing: c.Developing, Demonstrating: c.Demonstrating}}
+			FurtherPractice: c.FurtherPractice, Developing: c.Developing, Demonstrating: c.Demonstrating}, SecondPart: c.SecondPart}
+		if c.Marks != 0 {
+			marks := int16(c.Marks)
+			in.MaxMarks = &marks
+		}
 		if c.Outcome != "" {
 			id := ids.outcome(c.Outcome)
 			in.CompetencyID = &id
@@ -85,7 +89,15 @@ func integrationInput(class, subject int64, t Topic, ids ids) activities.Activit
 		ElementIDs: elementIDs(ids, a.Skills, a.Issues), ConstructID: constructID(ids, a.Construct),
 		Rubric: activities.RubricInput{Title: a.Title, Objective: a.Objective, Criteria: criteria(a.Criteria, ids),
 			ScoreGrid: scoreGrid(a.Grid), Bases: bases(a.Bases)},
-		Publish: true}
+		SecondPart: secondPart(a.SecondPart), Publish: true}
+}
+
+// secondPart is an item's second part as the activities package takes it; none stays none.
+func secondPart(p *SecondPart) *activities.SecondPartInput {
+	if p == nil {
+		return nil
+	}
+	return &activities.SecondPartInput{Prompt: p.Prompt, TeacherNotes: p.TeacherNotes}
 }
 
 // constructID is the id of the construct an item assesses; none stays none.
