@@ -16,7 +16,7 @@ import { MarkingDrawers } from './MarkingDrawers';
 import { MarkingHead } from './MarkingHead';
 import type { MarkingActions, MarkingView } from './marking-page';
 import { QueueCard } from './QueueCard';
-import { FollowUpCard, ImprovementCard, IndependenceCard } from './SideCards';
+import { FollowUpCard, ImprovementCard, IndependenceCard, RecommendationCard } from './SideCards';
 import { SubmissionCard } from './SubmissionCard';
 import { useMarkingPage, type WorkTab } from './useMarkingPage';
 
@@ -53,6 +53,7 @@ export function MarkingPage({ view, actions, startTab }: MarkingPageProps) {
     <>
       <AssessmentCard s={s} work={work} />
       {work.independence && work.submission ? <IndependenceCard s={s} seen={work.independence} /> : null}
+      {work.submission ? <RecommendationCard s={s} work={work} /> : null}
     </>
   ) : null;
   return (

@@ -21,7 +21,9 @@ export function tabOf(raw: string | string[] | undefined): WorkTab {
 }
 
 export type OpenDrawer =
-  | { readonly kind: 'guide' | 'correct' | 'schedule' | 'independence' }
+  | { readonly kind: 'guide' | 'correct' | 'independence' }
+  /** `resources` are the ones to open with ticked, from the AI recommendation card. */
+  | { readonly kind: 'schedule'; readonly resources?: readonly string[] }
   | { readonly kind: 'cancel' | 'reschedule'; readonly followUp: string }
   | null;
 

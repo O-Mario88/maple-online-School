@@ -48,6 +48,16 @@ function startOf(plan: FollowUpPlanView, kept: FollowUpInput | null | undefined)
   };
 }
 
+/** The same with the recommended resources ticked, beside what a draft already had, and their kinds with them. */
+function withPicked(start: FollowUpInput, drafted: boolean, plan: FollowUpPlanView, pick: readonly string[] | undefined): FollowUpInput {
+  if (!pick) return start;
+  const resources = [...new Set([...(drafted ? start.resources : []), ...pick])];
+  const kinds = plan.resources.filter((r) => resources.includes(r.id)).map((r) => r.kind);
+  // A reassessment day belongs to a reassessment, so without one the proposed day goes.
+  const reassessment = kinds.includes(REASSESSMENT_KIND) ? start.reassessment : '';
+  return { ...start, resources, reassessment, kinds: [...new Set([...(drafted ? start.kinds : []), ...kinds])] };
+}
+
 /** A day as the DD/MM/YYYY a person types; empty where no day is given. */
 const typedOf = (day: string): string => (day ? typedDay(day) : '');
 
@@ -72,10 +82,12 @@ interface ScheduleDrawerProps {
   readonly s: MarkingPageState;
   readonly work: LearnerWork;
   readonly plan: FollowUpPlanView;
+  readonly pick?: readonly string[];
 }
 
-export function ScheduleDrawer({ s, work, plan }: ScheduleDrawerProps) {
-  const [draft, setDraft] = useState<FollowUpInput>(() => startOf(plan, s.plan ?? plan.kept));
+export function ScheduleDrawer({ s, work, plan, pick }: ScheduleDrawerProps) {
+  const kept = s.plan ?? plan.kept;
+  const [draft, setDraft] = useState<FollowUpInput>(() => withPicked(startOf(plan, kept), Boolean(kept), plan, pick));
   const [typed, setTyped] = useState<Readonly<Record<DateKey, string>>>(() => ({ start: typedOf(draft.start), deadline: typedOf(draft.deadline), reassessment: typedOf(draft.reassessment), retention: typedOf(draft.retention) }));
   const [previewing, setPreviewing] = useState(false);
   const set = (change: Partial<FollowUpInput>) => setDraft((d) => ({ ...d, ...change }));

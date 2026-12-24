@@ -4,7 +4,7 @@
  */
 import { assessmentBody, correctionBody, decisionCode, improvementFollowUp, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
 import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, comparison, criterion, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
-import type { FollowUpInput } from './marking-page';
+import { type FollowUpInput, recommendationOf } from './marking-page';
 
 describe('the queue', () => {
   it('takes where each learner stands from the server, with the day the work came in and the marks that stand', () => {
@@ -229,6 +229,37 @@ describe('the follow-up plan', () => {
     expect(drawn?.kept).toEqual({ intervention: '', kinds: [], priority: 'Normal', resources: [], start: '', deadline: '', reassessment: '', retention: '', compulsory: true, criteria: [], toLearner: '', toParent: '', notify: ['learner', 'calendar', 'plan', 'queue'] });
   });
 
+  it('recommends from the marks given and what fits the gap, one of each kind, claiming no difficulty nobody named', () => {
+    const open = workOf(rows[0], work(), planView());
+
+    expect(recommendationOf(open.plan, open.assessment, open.followUps)).toEqual({
+      gap: 'Calculate profit and loss.',
+      level: 'Developing',
+      difficulty: '',
+      lost: 'Calculations (4/6)',
+      intervention: '',
+      resources: (open.plan?.resources ?? []).slice(0, 3),
+    });
+    expect(recommendationOf(null, open.assessment, [])).toBeNull();
+    expect(recommendationOf(open.plan, null, [])).toBeNull();
+  });
+
+  it('does not recommend again what is already set or done, and does once it was called off', () => {
+    const open = workOf(rows[0], work(), planView());
+    const set = (status: 'completed' | 'scheduled' | 'cancelled', resource: string) => ({ id: `plan:${resource}`, title: '', kind: '', due: '2026-12-26', status, resource });
+    const ids = (followUps: Parameters<typeof recommendationOf>[2]) => recommendationOf(open.plan, open.assessment, followUps)?.resources.map((r) => r.id);
+
+    expect(ids([set('completed', BOOK), set('scheduled', 'exercise:7')])).toEqual(['squad:5', TASK]);
+    expect(ids([set('cancelled', BOOK)])).toEqual([BOOK, 'exercise:7', 'squad:5']);
+  });
+
+  it('recommends nothing for work with full marks and every level reached', () => {
+    const open = workOf(rows[0], work(), planView());
+    const full = open.assessment && { ...open.assessment, criteria: open.assessment.criteria.map((c) => ({ ...c, marks: c.max, level: 'demonstrating' as const })) };
+
+    expect(recommendationOf(open.plan, full, [])).toBeNull();
+  });
+
   it('names the topic where no outcome was assessed lowest', () => {
     const view = planView();
     expect(workOf(rows[0], work(), { ...view, gap: { ...view.gap, outcome: null } }).plan?.gap).toMatchObject({ subtopic: 'Business Arithmetic', competency: '–' });
@@ -314,9 +345,9 @@ describe('the follow-up plan', () => {
     const drawn = workOf(rows[0], work({ follow_up_plan: scheduled, follow_ups: [followUp(9, 'scheduled', { planned: true }), followUp(4, 'cancelled', { activity: { id: 20, title: 'Selling at the market', kind: 'integration' } })] })).followUps;
 
     expect(drawn).toEqual([
-      { id: `plan:${BOOK}`, title: 'Business Arithmetic, pages 42–47', kind: 'Book or textbook', due: '2026-12-29', status: 'in_progress' },
-      { id: `plan:${TASK}`, title: 'Stocking the school canteen', kind: 'Independent reassessment', due: '2026-12-30', status: 'scheduled' },
-      { id: 'plan:retention', title: 'Retention review', kind: 'Retention assessment', due: '2027-01-13', status: 'upcoming' },
+      { id: `plan:${BOOK}`, title: 'Business Arithmetic, pages 42–47', kind: 'Book or textbook', due: '2026-12-29', status: 'in_progress', resource: BOOK },
+      { id: `plan:${TASK}`, title: 'Stocking the school canteen', kind: 'Independent reassessment', due: '2026-12-30', status: 'scheduled', resource: TASK },
+      { id: 'plan:retention', title: 'Retention review', kind: 'Retention assessment', due: '2027-01-13', status: 'upcoming', resource: 'retention' },
       { id: '4', title: 'Selling at the market', kind: 'Independent reassessment', due: '2026-12-30', status: 'cancelled' },
     ]);
     expect(planRef(drawn[0].id)).toBe(BOOK);

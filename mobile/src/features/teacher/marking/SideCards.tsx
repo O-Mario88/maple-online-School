@@ -8,7 +8,7 @@ import { ui } from '@/features/learner/activity/page-style';
 import { LinkButton, PageButton, PageCard } from '@/features/learner/activity/parts';
 import { shortDayMonth } from '@/lib/format/dates';
 
-import { cancelRule, changeOf, countOf, FOLLOW_UP_STATUS, type FollowUp, type ImprovementView, type IndependenceView, type LearnerWork, NO_EVIDENCE, TEACHER_DECISIONS } from './marking-page';
+import { cancelRule, changeOf, countOf, FOLLOW_UP_STATUS, type FollowUp, type ImprovementView, type IndependenceView, type LearnerWork, NO_EVIDENCE, recommendationOf, TEACHER_DECISIONS } from './marking-page';
 import { Bar, DataTable, Inner, Pill } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
@@ -127,7 +127,55 @@ export function IndependenceCard({ s, seen }: { s: MarkingPageState; seen: Indep
   );
 }
 
+/**
+ * What Maple recommends after the work, for the teacher to use or leave (Edwin, 24 December 2026: "create a card on
+ * the right column below Learning Independence card for AI recommendation"). It sets nothing: it opens the follow-up
+ * drawer with its resources ticked. Only the teacher sees it.
+ */
+export function RecommendationCard({ s, work }: { s: MarkingPageState; work: LearnerWork }) {
+  const r = recommendationOf(work.plan, work.assessment, work.followUps);
+  const waiting = work.assessment?.released ? 'Nothing is recommended for this work.' : 'Mark this work to see what is recommended next.';
+  return (
+    <PageCard title="AI recommendation" icon="sparkle" aside={r?.level ? <Pill label={r.level} tone="warning" /> : undefined}>
+      {r ? (
+        <>
+          <View style={ui.stackTight}>
+            <Text style={ui.strong}>{`Learning gap: ${r.gap}`}</Text>
+            {r.difficulty ? <Text style={[ui.text, styles.ink]}>{r.difficulty}</Text> : null}
+            {r.lost ? <Text style={ui.text}>{`Marks were lost on ${r.lost}.`}</Text> : null}
+          </View>
+          {r.intervention ? (
+            <View style={ui.stackTight}>
+              <Text style={ui.strong}>Recommended intervention</Text>
+              <Text style={[ui.text, styles.ink]}>{r.intervention}</Text>
+            </View>
+          ) : null}
+          {r.resources.length > 0 ? (
+            <>
+              <Inner flush>
+                {r.resources.map((x, i) => (
+                  <View key={x.id} style={[styles.recommended, i > 0 && ui.line]}>
+                    <Text style={ui.strong}>{x.title}</Text>
+                    <Text style={ui.text}>{[x.kind, x.minutes > 0 ? `${x.minutes} min` : '', x.why].filter(Boolean).join('  ·  ')}</Text>
+                  </View>
+                ))}
+              </Inner>
+              <PageButton block look="quiet" icon="calendar" label="Use in a follow-up" onPress={() => s.setDrawer({ kind: 'schedule', resources: r.resources.map((x) => x.id) })} />
+            </>
+          ) : (
+            <Text style={ui.text}>Nothing more fits this gap: what does is already set, or the library has nothing on it yet.</Text>
+          )}
+          <Text style={ui.quiet}>Worked out from the marks and levels you gave. Nothing is set until you schedule it.</Text>
+        </>
+      ) : (
+        <Text style={ui.text}>{waiting}</Text>
+      )}
+    </PageCard>
+  );
+}
+
 const styles = StyleSheet.create({
+  recommended: { gap: Space.xxs, paddingHorizontal: Space.sm, paddingVertical: Space.xs },
   followUp: { flexWrap: 'wrap', rowGap: Space.xs },
   followUpText: { minWidth: 160 },
   links: { gap: Space.lg },

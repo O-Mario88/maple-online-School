@@ -310,6 +310,8 @@ export interface FollowUp {
   /** The day it is due, as a date (2026-12-29). */
   readonly due: string;
   readonly status: FollowUpStatus;
+  /** On real data, the resource of the plan this row was set from. */
+  readonly resource?: string;
 }
 
 /** A line of the learner's working the teacher may mark: highlighted, ticked or crossed, and commented on. */
@@ -395,6 +397,45 @@ export interface FollowUpPlanView {
    * Left out by the sample, whose proposed plan opens with every resource ticked.
    */
   readonly kept?: FollowUpInput | null;
+}
+
+/** What the AI recommendation card says of assessed work: what it shows, and what to set next. */
+export interface RecommendationView {
+  readonly gap: string;
+  readonly level: string;
+  readonly difficulty: string;
+  /** The criteria that lost marks, the largest share first; empty where none did. */
+  readonly lost: string;
+  readonly intervention: string;
+  readonly resources: FollowUpPlanView['resources'];
+}
+
+/** How many things the card recommends, each of another kind, so study is followed by practice. */
+const RECOMMENDED = 3;
+const NOT_KNOWN = '–';
+
+const inWords = (list: readonly string[]): string => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
+
+/**
+ * What to do next for assessed work, from the marks and levels its teacher gave and what fits the gap; null where
+ * the work is not assessed or shows no gap. What is already set for the learner, or done, is not recommended again.
+ * Nothing here is written by an outside assistant.
+ */
+export function recommendationOf(plan: FollowUpPlanView | null, assessment: AssessmentView | null, followUps: readonly FollowUp[]): RecommendationView | null {
+  if (!plan || !assessment?.released) return null;
+  const share = (c: MarkedCriterion): number => (c.marks ?? 0) / c.max;
+  const lost = assessment.criteria.filter((c) => c.marks !== null && c.marks < c.max).sort((a, b) => share(a) - share(b));
+  if (lost.length === 0 && assessment.criteria.every((c) => c.level === 'demonstrating')) return null;
+  const set = followUps.filter((f) => f.status !== 'cancelled').map((f) => f.resource);
+  const open = plan.resources.filter((r) => !set.includes(r.id));
+  return {
+    gap: plan.gap.subtopic,
+    level: plan.gap.competency === NOT_KNOWN ? '' : plan.gap.competency,
+    difficulty: plan.gap.difficulty === NOT_KNOWN ? '' : plan.gap.difficulty,
+    lost: inWords(lost.map((c) => `${c.name} (${c.marks}/${c.max})`)),
+    intervention: plan.gap.intervention,
+    resources: open.filter((r, i, all) => all.findIndex((x) => x.kind === r.kind) === i).slice(0, RECOMMENDED),
+  };
 }
 
 /** A plan's four days as dates (2026-12-26); a day not given is empty. */

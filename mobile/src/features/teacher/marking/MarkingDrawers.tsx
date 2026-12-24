@@ -26,7 +26,7 @@ export function MarkingDrawers({ s }: { s: MarkingPageState }) {
   if (drawer.kind === 'guide') return <Guide s={s} />;
   if (!work) return null;
   if (drawer.kind === 'correct') return work.assessment?.released ? <CorrectDrawer s={s} work={work} assessment={work.assessment} /> : null;
-  if (drawer.kind === 'schedule') return work.plan ? <ScheduleDrawer s={s} work={work} plan={work.plan} /> : null;
+  if (drawer.kind === 'schedule') return work.plan ? <ScheduleDrawer s={s} work={work} plan={work.plan} pick={drawer.resources} /> : null;
   if (drawer.kind === 'independence') return work.independence ? <IndependenceDrawer seen={work.independence} learner={work.row.name} onClose={() => s.setDrawer(null)} /> : null;
   if (drawer.kind !== 'cancel' && drawer.kind !== 'reschedule') return null;
   const followUp = work.followUps.find((f) => f.id === drawer.followUp);

@@ -282,7 +282,7 @@ function followUpsOf(attempt: ApiAttempt): FollowUp[] {
   const plan = attempt.follow_up_plan;
   const items = plan && plan.status !== 'draft' ? [...plan.items].sort((a, b) => a.on.localeCompare(b.on)) : [];
   return [
-    ...items.map((i) => ({ id: `${PLAN_ITEM}${i.ref}`, title: i.title, kind: ITEM_KINDS[i.kind] ?? i.kind, due: i.on, status: i.status })),
+    ...items.map((i) => ({ id: `${PLAN_ITEM}${i.ref}`, title: i.title, kind: ITEM_KINDS[i.kind] ?? i.kind, due: i.on, status: i.status, resource: i.ref })),
     ...attempt.follow_ups.filter((f) => !f.planned).map(followUpOf),
   ];
 }

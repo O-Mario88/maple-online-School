@@ -220,7 +220,8 @@ describe('the marking workspace', () => {
     expect(screen.getByLabelText('Notify authorised parent or guardian').props.accessibilityState.checked).toBe(false);
     await fireEvent.press(screen.getByLabelText('Schedule Follow-up'));
 
-    expect(await screen.findByText('Understanding Percentage Profit')).toBeTruthy();
+    // On the Follow-up card, beside its place on the AI recommendation card.
+    expect(await screen.findAllByText('Understanding Percentage Profit')).toHaveLength(2);
     expect(screen.getByText('Comparing Printing Suppliers')).toBeTruthy();
     expect(screen.getByText('Retention review')).toBeTruthy();
   });
@@ -262,5 +263,41 @@ describe('the marking workspace', () => {
     expect(screen.getByText('Curriculum competency achievement')).toBeTruthy();
     expect(screen.getByText('Calculate percentage profit')).toBeTruthy();
     expect(screen.getByText('Generic skills evidence')).toBeTruthy();
+  });
+});
+
+// Edwin, 24 December 2026: "create a card on the right column below Learning Independence card for AI recommendation".
+describe('the AI recommendation card', () => {
+  it('says what the marked work shows and what to set next, one of each kind', async () => {
+    await draw();
+
+    expect(screen.getByText('AI recommendation')).toBeTruthy();
+    expect(screen.getByText('Marks were lost on Reflection (1/2), Changed conditions (1/2) and Calculations (4/6).')).toBeTruthy();
+    expect(screen.getByText('Targeted revision and independent practice')).toBeTruthy();
+    expect(screen.getByText('Video lesson  ·  8 min  ·  Revises the correct denominator')).toBeTruthy();
+    expect(screen.getByText('Profit and Loss Exercise')).toBeTruthy();
+    expect(screen.queryByText('Business Arithmetic Study Squad')).toBeNull();
+    expect(screen.getByText('Worked out from the marks and levels you gave. Nothing is set until you schedule it.')).toBeTruthy();
+  });
+
+  it('takes its resources into the follow-up drawer, ticked, and schedules nothing itself', async () => {
+    await draw();
+    await press('Use in a follow-up');
+
+    const ticked = (name: RegExp) => screen.getByRole('checkbox', { name }).props.accessibilityState?.checked;
+    expect(ticked(/^Understanding Percentage Profit/)).toBe(true);
+    expect(ticked(/^Profit and Loss Exercise/)).toBe(true);
+    expect(ticked(/^Business Arithmetic Study Squad/)).toBe(false);
+    // Ready to schedule as it opens: no reassessment is among them, so no reassessment day is asked for.
+    expect(screen.getByLabelText('Schedule Follow-up').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('waits for the teacher’s marks', async () => {
+    await draw();
+    await press('Page 3');
+    await press('Joshua Kato, AI review ready, no score yet');
+
+    expect(screen.getByText('Mark this work to see what is recommended next.')).toBeTruthy();
+    expect(screen.queryByText('Use in a follow-up')).toBeNull();
   });
 });
