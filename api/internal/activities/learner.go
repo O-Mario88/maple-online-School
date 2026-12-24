@@ -74,10 +74,16 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 	out := LearnerView{Activity: a}
 	row, err := q.LearnerAttempt(ctx, dbgen.LearnerAttemptParams{ActivityID: id, LearnerID: p.Learner})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return out, nil
+		// Not started: the guidance the work would start on.
+		out.Guidance, _, err = latestGuidance(ctx, q, id)
+		return out, err
 	}
 	if err != nil {
 		return LearnerView{}, fmt.Errorf("learner attempt: %w", err)
+	}
+	// Started: the guidance the work started on, whatever has been published since.
+	if out.Guidance, err = loadGuidance(ctx, q, row.GuidanceID); err != nil {
+		return LearnerView{}, err
 	}
 	work, err := attemptOf(ctx, q, row)
 	if err != nil {
@@ -161,7 +167,11 @@ func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput, re
 		if err != nil {
 			return err
 		}
-		if err := q.SaveAttempt(ctx, dbgen.SaveAttemptParams{ID: work.ID, Plan: in.Plan, Response: in.Response, Evidence: evidence, SelfAssessment: views}); err != nil {
+		understanding := work.Understanding
+		if in.Understanding != nil {
+			understanding = *in.Understanding
+		}
+		if err := q.SaveAttempt(ctx, dbgen.SaveAttemptParams{ID: work.ID, Understanding: understanding, Plan: in.Plan, Response: in.Response, Evidence: evidence, SelfAssessment: views}); err != nil {
 			return fmt.Errorf("save attempt: %w", err)
 		}
 		return nil

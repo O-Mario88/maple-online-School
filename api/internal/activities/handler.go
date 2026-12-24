@@ -48,6 +48,8 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Get(staffPrefix+"{id}/", s.get)
 	r.Put(staffPrefix+"{id}/", s.replace)
 	r.Post(staffPrefix+"{id}/archive/", s.archive)
+	r.Get(staffPrefix+"{id}/guidance/", s.guidance)
+	r.Post(staffPrefix+"{id}/guidance/", s.publishGuidance)
 	s.mountProjectStaff(r)
 	s.mountExerciseStaff(r)
 }

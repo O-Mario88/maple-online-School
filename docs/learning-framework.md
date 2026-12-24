@@ -45,8 +45,8 @@ own resume rule.
 | Curriculum reference with source, edition and pages | `curriculum_curriculumversion`, `curriculum_topic.source_document_id` and `source_pages`, `curriculum_source_documents`, the syllabus importer (`api/internal/curriculum/syllabus`) | **Senior 1 Mathematics is not verified.** The database has four unsourced S1 Mathematics topics and no "Business Arithmetic". The NCDC Lower Secondary Mathematics syllabus is not in the source library (`docs/curriculum-ncdc.md`, "What the library does not hold"); the Mathematics file that is held is the Accelerated Education Programme's. The pilot's anchor cannot be published as verified until that syllabus is held and imported. |
 | Task mapped to a primary and supporting outcomes; each criterion to the outcome it measures | `learning_activity_competencies`, `assessment_rubric_criteria.competency_id`, `learning_activity_outcomes_verified()` | A primary outcome is not told apart from supporting ones. |
 | Generic reasoning skills kept apart from subject outcomes | `curriculum_framework_elements` (generic skills; values are never assessed), `learning_activity_elements` | Nothing. |
-| Draft, reviewed, published, retired, with an immutable version | `status` draft, published, archived; an activity cannot be rewritten once a learner has started | No reviewed stage or reviewer on an activity (books have a four-stage review to copy from). No version number: a changed task is a new activity, so an attempt cannot be pinned to "version 1 while version 2 is published". |
-| Four learner steps: Understand, Plan, Solve, Reflect | `plan`, `response`, evidence by kind, `reflection` (opens only after return or assessment), the learner's own view of each criterion (never evidence) | No "understand" step, no prompts for each step, no support level (guided, independent, exam), no framework version. |
+| Draft, reviewed, published, retired, with an immutable version | `status` draft, published, archived; an activity cannot be rewritten once a learner has started | No reviewed stage or reviewer on an activity (books have a four-stage review to copy from). No version number on the task: a changed task is a new activity. Guidance has versions and work is pinned to its own (steps 4 and 5, section 3). |
+| Four learner steps: Understand, Plan, Solve, Reflect | `plan`, `response`, evidence by kind, `reflection` (opens only after return or assessment), the learner's own view of each criterion (never evidence) | There was no "understand" step, no prompts for each step, no support level (guided, independent, exam) and no framework version. Closed in steps 4 and 5 (section 3); the controls wait for a design. |
 | Rubric with criterion, evidence, maximum mark, descriptors, linked outcome | `assessment_rubrics`, `assessment_rubric_criteria` with Maple's three levels and optional marks; NCDC's score grid; bases of assessment for S5–S6 | Nothing for the pilot's 20-mark rubric. |
 | Teacher-only key kept from learners | `teacher_notes` is removed from the learner's view (`store.view`) | No separate scoring key or model answer field, and no test that the learner's payload never carries one. |
 | Save draft with an expected revision; a stale write is refused, never silently overwritten | Saves lock the row | **No revision.** Two devices overwrite each other in silence. This is the first missing behaviour (section 3). |
@@ -123,13 +123,47 @@ The tests are `TestATeacherCorrectsAnAssessmentAndItsEarlierEvidenceNoLongerCoun
 - Not built: a control for it on the teacher's marking screen (a new control needs a design), a note to the learner
   that their assessment changed, and the amendment of a report card already issued on the earlier level.
 
+### Steps 4 and 5: guidance in versions, and the four steps
+
+The tests are `TestAnActivitysGuidanceIsPublishedInVersionsAndWorkStaysOnItsOwn` in
+`api/internal/subjects/activity_guidance_integration_test.go` and `TestCheckGuidance` in
+`api/internal/activities/model_test.go`. The code is `api/internal/activities/guidance.go`; the migration is `00369`.
+
+- `learning_frameworks` holds a framework version: its key, version, locale, the four labels, the default level of
+  support, its status (draft, reviewed, published, retired) and reviewer. Maple's first is `maple-think` version 1:
+  Understand, Plan, Solve, Reflect. A school's own framework has a place (`institution_id`) and no endpoint yet.
+- `activity_guidance` is the brief's activity binding. Each row is one version for one activity: the framework
+  version, the level of support (`guided`, `independent` or `exam`), a prompt for any of the four steps, and whether
+  the learner may open their notes. A version is never changed. The database refuses prompts on work that is not
+  guided, and notes on work under exam conditions.
+- `POST /api/v1/activities/{id}/guidance/` publishes the next version and `GET` reads the one in force, for whoever
+  may manage the activity. It is for an Activity of Integration or a practical that is not archived.
+- Work is pinned: `activity_attempts.guidance_id` is set when the learner starts, to the newest version then.
+  Publishing version 2 while a learner works on version 1 leaves that learner on version 1; a learner who starts
+  later gets version 2. Work started before an activity had guidance has none and keeps none.
+- The task itself was already pinned: an activity cannot be rewritten once a learner has started it, so a changed
+  task is a new activity. The rubric is part of the activity and is pinned the same way.
+- The learner's page carries `guidance` (their version, or before they start the one they would start on): the four
+  steps under the framework's labels, each with its prompt and when it opens. Reflect opens after the work is
+  returned or assessed, which is the rule reflection already had. The teacher reads the guidance the work was done
+  with on the work itself.
+- The Understand step is a new answer on the work, `understanding`, beside `plan` (Plan) and `response` and the
+  evidence (Solve) and `reflection` (Reflect). It is kept with each hand-in. A client that sends none when saving
+  leaves the stored answer alone, so the app as it is today cannot blank it.
+- Not built: the Understand box and the prompts on the learner's page and the guidance form on the teacher's, which
+  are new visible controls and need a design; a reviewed stage for an activity or its guidance; guidance for a
+  project team; an endpoint for a school's own framework. Evidence is not yet marked with the level of support it
+  was earned under; that comes with the independence measures (step 7).
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.
 2. Keep what was handed in each time, and a receipt for a repeated submit. Done.
 3. Correct an assessment with a reason, superseding its evidence. Done in the API; its control on the marking screen waits for a design.
-4. Version an activity, so an attempt stays on the version it started.
-5. Steps and prompts (Understand, Plan, Solve, Reflect) and the support level, in the contract first.
+4. Version an activity, so an attempt stays on the version it started. Done as guidance versions; the task was
+   already fixed once a learner starts.
+5. Steps and prompts (Understand, Plan, Solve, Reflect) and the support level, in the contract first. Done in the
+   API and contract; the controls wait for a design.
 6. The changed condition as a locked second part, then the independent follow-up and its own report line.
 7. Events to Python and the independence indicators, with the golden fixture.
 8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner, once the Mathematics

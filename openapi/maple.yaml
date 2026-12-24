@@ -8197,6 +8197,36 @@ paths:
         "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/guidance/:
+    get:
+      summary: Read an activity's guidance
+      description: The guidance new work starts on (null where the activity has none) and how many versions there have been, for whoever may manage the activity.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The guidance, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityGuidance" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Publish a new version of an activity's guidance
+      description: >-
+        How much support the work has (guided, independent or exam) and, for guided work, a prompt for any of the four
+        steps Understand, Plan, Solve and Reflect. Each publication is a new version and earlier ones never change: a
+        learner who has started stays on the version they started with, and a learner who starts later gets the
+        newest. Only guided work has prompts, and work under exam conditions is done without notes. For an Activity
+        of Integration or a practical that is not archived, by whoever may manage it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityGuidanceInput" }
+      responses:
+        "201": { description: The version published, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityGuidance" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/projects/:
     get:
       summary: Project teams waiting for the signed-in teacher
@@ -21083,10 +21113,11 @@ components:
         comment: { type: string, maxLength: 1000 }
     ActivityAttempt:
       type: object
-      required: [id, status, revision, plan, response, evidence, self_assessment, reflection, submissions, started_at,
-        saved_at, submitted_at, assessment, verification, handed_in]
+      required: [id, status, revision, understanding, plan, response, evidence, self_assessment, reflection, submissions,
+        started_at, saved_at, submitted_at, assessment, verification, handed_in]
       properties:
         id: { type: integer, format: int64 }
+        understanding: { type: string, description: "The learner's answer to the Understand step: what the task asks and which limits matter" }
         status: { type: string, enum: [in_progress, submitted, returned, assessed] }
         revision:
           type: integer
@@ -21147,19 +21178,75 @@ components:
               allOf: [{ $ref: "#/components/schemas/ActivityBasesResult" }]
     LearnerActivity:
       type: object
-      required: [activity, attempt]
+      required: [activity, attempt, guidance]
       properties:
         activity: { $ref: "#/components/schemas/Activity" }
         attempt:
           nullable: true
           allOf: [{ $ref: "#/components/schemas/ActivityAttempt" }]
+        guidance:
+          nullable: true
+          description: >-
+            The support for this work: the version the learner started on or, before they start, the one they would
+            start on. Null for an activity without guidance and for work started before it had any.
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
+    ActivityGuidance:
+      type: object
+      description: One published version of an activity's guidance. It holds nothing a learner may not read.
+      required: [binding_version, framework, framework_version, mode, steps, playbook_allowed, published_at]
+      properties:
+        binding_version: { type: integer, description: Counts the activity's versions of guidance from 1 }
+        framework: { type: string, description: "The learning framework's key, such as maple-think" }
+        framework_version: { type: integer }
+        mode: { $ref: "#/components/schemas/ActivitySupportMode" }
+        steps:
+          type: array
+          description: The framework's four steps in order
+          items: { $ref: "#/components/schemas/ActivityGuidanceStep" }
+        playbook_allowed: { type: boolean, description: Whether the learner may open their own notes while working }
+        published_at: { type: string, format: date-time }
+    ActivityGuidanceStep:
+      type: object
+      required: [key, label, prompt, availability]
+      properties:
+        key: { type: string, enum: [understand, plan, solve, reflect] }
+        label: { type: string }
+        prompt: { type: string, description: "The teacher's prompt for the step; empty unless the work is guided" }
+        availability:
+          type: string
+          enum: [always, after_return_or_assessment]
+          description: When the step opens; Reflect opens with the teacher's feedback
+    ActivitySupportMode:
+      type: string
+      enum: [guided, independent, exam]
+      description: "guided: prompts are shown. independent: no prompts. exam: no prompts and no notes."
+    ActivityGuidanceInput:
+      type: object
+      required: [mode]
+      properties:
+        mode: { $ref: "#/components/schemas/ActivitySupportMode" }
+        prompts:
+          type: object
+          description: A prompt for any of understand, plan, solve and reflect; only for guided work
+          additionalProperties: { type: string, maxLength: 300 }
+        playbook_allowed: { type: boolean, description: Refused as true for exam }
+    StaffActivityGuidance:
+      type: object
+      required: [current, versions]
+      properties:
+        current:
+          nullable: true
+          description: The guidance new work starts on
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
+        versions: { type: integer }
     ActivitySubmission:
       type: object
       description: One hand-in of an attempt, kept as the learner made it
-      required: [number, revision, plan, response, evidence, self_assessment, submitted_at]
+      required: [number, revision, understanding, plan, response, evidence, self_assessment, submitted_at]
       properties:
         number: { type: integer, description: "1 for the first hand-in, 2 for the next" }
         revision: { type: integer, description: The attempt's revision when it was handed in }
+        understanding: { type: string }
         plan: { type: string }
         response: { type: string }
         evidence:
@@ -21178,6 +21265,7 @@ components:
     ActivityAttemptInput:
       type: object
       properties:
+        understanding: { type: string, maxLength: 4000, description: Left out by a client without the Understand step; the stored answer then stays }
         plan: { type: string, maxLength: 4000 }
         response: { type: string, maxLength: 20000 }
         evidence:
@@ -21208,11 +21296,15 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ActivityAttempt" }
         - type: object
-          required: [learner, learner_name, activity, assessments]
+          required: [learner, learner_name, activity, guidance, assessments]
           properties:
             learner: { type: integer, format: int64 }
             learner_name: { type: string }
             activity: { $ref: "#/components/schemas/Activity" }
+            guidance:
+              nullable: true
+              description: The support the learner did this work with; null for work done without any
+              allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
             assessments:
               type: array
               description: Every assessment made of the work, the first one first; never sent to the learner

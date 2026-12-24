@@ -22593,6 +22593,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{id}/guidance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an activity's guidance
+         * @description The guidance new work starts on (null where the activity has none) and how many versions there have been, for whoever may manage the activity.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The guidance */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityGuidance"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Publish a new version of an activity's guidance
+         * @description How much support the work has (guided, independent or exam) and, for guided work, a prompt for any of the four steps Understand, Plan, Solve and Reflect. Each publication is a new version and earlier ones never change: a learner who has started stays on the version they started with, and a learner who starts later gets the newest. Only guided work has prompts, and work under exam conditions is done without notes. For an Activity of Integration or a practical that is not archived, by whoever may manage it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityGuidanceInput"];
+                };
+            };
+            responses: {
+                /** @description The version published */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityGuidance"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/projects/": {
         parameters: {
             query?: never;
@@ -58271,6 +58346,8 @@ export interface components {
         ActivityAttempt: {
             /** Format: int64 */
             id: number;
+            /** @description The learner's answer to the Understand step: what the task asks and which limits matter */
+            understanding: string;
             /** @enum {string} */
             status: "in_progress" | "submitted" | "returned" | "assessed";
             /** @description Counts the learner's changes to this work; sent back in If-Match when saving */
@@ -58320,6 +58397,54 @@ export interface components {
         LearnerActivity: {
             activity: components["schemas"]["Activity"];
             attempt: components["schemas"]["ActivityAttempt"] | null;
+            /** @description The support for this work: the version the learner started on or, before they start, the one they would start on. Null for an activity without guidance and for work started before it had any. */
+            guidance: components["schemas"]["ActivityGuidance"] | null;
+        };
+        /** @description One published version of an activity's guidance. It holds nothing a learner may not read. */
+        ActivityGuidance: {
+            /** @description Counts the activity's versions of guidance from 1 */
+            binding_version: number;
+            /** @description The learning framework's key, such as maple-think */
+            framework: string;
+            framework_version: number;
+            mode: components["schemas"]["ActivitySupportMode"];
+            /** @description The framework's four steps in order */
+            steps: components["schemas"]["ActivityGuidanceStep"][];
+            /** @description Whether the learner may open their own notes while working */
+            playbook_allowed: boolean;
+            /** Format: date-time */
+            published_at: string;
+        };
+        ActivityGuidanceStep: {
+            /** @enum {string} */
+            key: "understand" | "plan" | "solve" | "reflect";
+            label: string;
+            /** @description The teacher's prompt for the step; empty unless the work is guided */
+            prompt: string;
+            /**
+             * @description When the step opens; Reflect opens with the teacher's feedback
+             * @enum {string}
+             */
+            availability: "always" | "after_return_or_assessment";
+        };
+        /**
+         * @description guided: prompts are shown. independent: no prompts. exam: no prompts and no notes.
+         * @enum {string}
+         */
+        ActivitySupportMode: "guided" | "independent" | "exam";
+        ActivityGuidanceInput: {
+            mode: components["schemas"]["ActivitySupportMode"];
+            /** @description A prompt for any of understand, plan, solve and reflect; only for guided work */
+            prompts?: {
+                [key: string]: string;
+            };
+            /** @description Refused as true for exam */
+            playbook_allowed?: boolean;
+        };
+        StaffActivityGuidance: {
+            /** @description The guidance new work starts on */
+            current: components["schemas"]["ActivityGuidance"] | null;
+            versions: number;
         };
         /** @description One hand-in of an attempt, kept as the learner made it */
         ActivitySubmission: {
@@ -58327,6 +58452,7 @@ export interface components {
             number: number;
             /** @description The attempt's revision when it was handed in */
             revision: number;
+            understanding: string;
             plan: string;
             response: string;
             /** @description Keyed by evidence kind */
@@ -58343,6 +58469,8 @@ export interface components {
             submitted_at: string;
         };
         ActivityAttemptInput: {
+            /** @description Left out by a client without the Understand step; the stored answer then stays */
+            understanding?: string;
             plan?: string;
             response?: string;
             evidence?: {
@@ -58376,6 +58504,8 @@ export interface components {
             learner: number;
             learner_name: string;
             activity: components["schemas"]["Activity"];
+            /** @description The support the learner did this work with; null for work done without any */
+            guidance: components["schemas"]["ActivityGuidance"] | null;
             /** @description Every assessment made of the work, the first one first; never sent to the learner */
             assessments: components["schemas"]["ActivityAssessmentRecord"][];
         };

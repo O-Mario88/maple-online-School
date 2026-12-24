@@ -203,7 +203,11 @@ SELECT EXISTS (
 SELECT * FROM activity_attempts WHERE activity_id = sqlc.arg(activity_id) AND learner_id = sqlc.arg(learner_id);
 
 -- name: StartAttempt :exec
-INSERT INTO activity_attempts (activity_id, learner_id) VALUES (sqlc.arg(activity_id), sqlc.arg(learner_id))
+-- New work is pinned to the activity's newest guidance (none where the activity has none); work already started
+-- keeps what it has.
+INSERT INTO activity_attempts (activity_id, learner_id, guidance_id)
+VALUES (sqlc.arg(activity_id), sqlc.arg(learner_id),
+        (SELECT g.id FROM activity_guidance g WHERE g.activity_id = sqlc.arg(activity_id) ORDER BY g.version DESC LIMIT 1))
 ON CONFLICT (activity_id, learner_id) DO NOTHING;
 
 -- name: LockAttempt :one
@@ -211,8 +215,8 @@ SELECT * FROM activity_attempts WHERE activity_id = sqlc.arg(activity_id) AND le
 
 -- name: SaveAttempt :exec
 -- Every change the learner makes to their work counts as a revision of it.
-UPDATE activity_attempts SET plan = sqlc.arg(plan), response = sqlc.arg(response), evidence = sqlc.arg(evidence),
-    self_assessment = sqlc.arg(self_assessment), saved_at = now(), revision = revision + 1
+UPDATE activity_attempts SET understanding = sqlc.arg(understanding), plan = sqlc.arg(plan), response = sqlc.arg(response),
+    evidence = sqlc.arg(evidence), self_assessment = sqlc.arg(self_assessment), saved_at = now(), revision = revision + 1
 WHERE id = sqlc.arg(id);
 
 -- name: SubmitAttempt :exec
@@ -223,13 +227,13 @@ WHERE id = $1;
 -- name: KeepSubmission :exec
 -- Keeps the work as it was just handed in (SubmitAttempt first): the hand-in's number, the attempt's revision and
 -- everything the learner wrote.
-INSERT INTO activity_submissions (attempt_id, number, revision, plan, response, evidence, self_assessment, submitted_at)
-SELECT at.id, at.submissions, at.revision, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at
+INSERT INTO activity_submissions (attempt_id, number, revision, understanding, plan, response, evidence, self_assessment, submitted_at)
+SELECT at.id, at.submissions, at.revision, at.understanding, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at
 FROM activity_attempts at WHERE at.id = $1;
 
 -- name: AttemptSubmissions :many
 -- Every hand-in of an attempt, the first one first.
-SELECT number, revision, plan, response, evidence, self_assessment, submitted_at
+SELECT number, revision, understanding, plan, response, evidence, self_assessment, submitted_at
 FROM activity_submissions WHERE attempt_id = $1 ORDER BY number;
 
 -- name: SaveReflection :exec
@@ -296,7 +300,8 @@ LIMIT 200;
 -- name: AssessableAttempt :one
 -- An attempt the teacher may assess, whatever its status, with its learner's name.
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
-       at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, u.full_name::text AS learner_name
+       at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
+       u.full_name::text AS learner_name
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
@@ -364,3 +369,32 @@ JOIN LATERAL (SELECT y.outcome, y.basis_scores, (SELECT sum(s) FROM unnest(y.bas
 WHERE at.learner_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND a.construct_id = ANY(sqlc.arg(construct_ids)::bigint[])
   AND x.outcome = 'assessed' AND cardinality(x.basis_scores) > 0
 GROUP BY at.learner_id, a.construct_id;
+
+-- An activity's guidance (docs/learning-framework.md, section 4, steps 4 and 5): published in versions, never changed.
+
+-- name: PublishedFramework :one
+-- Maple's framework in force: the newest published version.
+SELECT id FROM learning_frameworks
+WHERE institution_id IS NULL AND key = 'maple-think' AND locale = 'en' AND status = 'published'
+ORDER BY version DESC LIMIT 1;
+
+-- name: AddGuidance :one
+-- The activity's next version of guidance. The caller holds the activity's row lock, so versions never collide.
+INSERT INTO activity_guidance (activity_id, version, framework_id, mode, understand_prompt, plan_prompt, solve_prompt,
+                               reflect_prompt, playbook_allowed, published_by)
+SELECT sqlc.arg(activity_id), coalesce(max(g.version), 0) + 1, sqlc.arg(framework_id), sqlc.arg(mode), sqlc.arg(understand_prompt),
+       sqlc.arg(plan_prompt), sqlc.arg(solve_prompt), sqlc.arg(reflect_prompt), sqlc.arg(playbook_allowed), sqlc.arg(published_by)
+FROM activity_guidance g WHERE g.activity_id = sqlc.arg(activity_id)
+RETURNING id;
+
+-- name: GuidanceByID :one
+SELECT g.id, g.version, g.mode, g.understand_prompt, g.plan_prompt, g.solve_prompt, g.reflect_prompt, g.playbook_allowed,
+       g.published_at, f.key AS framework_key, f.version AS framework_version,
+       f.understand_label, f.plan_label, f.solve_label, f.reflect_label
+FROM activity_guidance g JOIN learning_frameworks f ON f.id = g.framework_id
+WHERE g.id = $1;
+
+-- name: LatestGuidance :one
+-- The activity's newest guidance, with how many versions there have been.
+SELECT g.id, (SELECT count(*) FROM activity_guidance x WHERE x.activity_id = g.activity_id)::int AS versions
+FROM activity_guidance g WHERE g.activity_id = $1 ORDER BY g.version DESC LIMIT 1;

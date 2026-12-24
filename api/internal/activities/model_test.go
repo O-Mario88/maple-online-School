@@ -190,3 +190,33 @@ func TestCheckAssessmentNeedsALevelForEveryCriterion(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+func TestCheckGuidance(t *testing.T) {
+	long := strings.Repeat("a", maxPrompt+1)
+	cases := []struct {
+		name string
+		in   GuidanceInput
+		ok   bool
+	}{
+		{"guided with prompts", GuidanceInput{Mode: ModeGuided, Prompts: map[string]string{"plan": " Compare the two. "}, PlaybookAllowed: true}, true},
+		{"guided without prompts", GuidanceInput{Mode: ModeGuided}, true},
+		{"independent with notes", GuidanceInput{Mode: ModeIndependent, PlaybookAllowed: true}, true},
+		{"exam", GuidanceInput{Mode: ModeExam}, true},
+		{"blank prompts are no prompts", GuidanceInput{Mode: ModeExam, Prompts: map[string]string{"solve": "  "}}, true},
+		{"no mode", GuidanceInput{}, false},
+		{"unknown mode", GuidanceInput{Mode: "open book"}, false},
+		{"a prompt for no step", GuidanceInput{Mode: ModeGuided, Prompts: map[string]string{"check": "Check it."}}, false},
+		{"a prompt too long", GuidanceInput{Mode: ModeGuided, Prompts: map[string]string{"plan": long}}, false},
+		{"prompts on independent work", GuidanceInput{Mode: ModeIndependent, Prompts: map[string]string{"plan": "Compare."}}, false},
+		{"notes in an exam", GuidanceInput{Mode: ModeExam, PlaybookAllowed: true}, false},
+	}
+	for _, c := range cases {
+		out, err := CheckGuidance(c.in)
+		if (err == nil) != c.ok {
+			t.Errorf("%s: err = %v, want ok %v", c.name, err, c.ok)
+		}
+		if c.name == "guided with prompts" && out.Prompts["plan"] != "Compare the two." {
+			t.Errorf("%s: prompt = %q, want it trimmed", c.name, out.Prompts["plan"])
+		}
+	}
+}

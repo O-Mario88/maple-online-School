@@ -68,6 +68,7 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   status: 'in_progress',
   revision: 3,
   verification: null,
+  understanding: '',
   plan: 'Count people first.',
   response: '',
   evidence: { data_calculations: { text: '600 ÷ 40 = 15' } },

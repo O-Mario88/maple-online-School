@@ -143,6 +143,7 @@ type Assessment struct {
 type Attempt struct {
 	ID             int64                    `json:"id"`
 	Status         string                   `json:"status"`
+	Understanding  string                   `json:"understanding"`
 	Plan           string                   `json:"plan"`
 	Response       string                   `json:"response"`
 	Evidence       map[string]EvidenceEntry `json:"evidence"`
@@ -166,6 +167,7 @@ type Attempt struct {
 type Submission struct {
 	Number         int32                    `json:"number"`
 	Revision       int32                    `json:"revision"`
+	Understanding  string                   `json:"understanding"`
 	Plan           string                   `json:"plan"`
 	Response       string                   `json:"response"`
 	Evidence       map[string]EvidenceEntry `json:"evidence"`
@@ -181,7 +183,7 @@ func loadSubmissions(ctx context.Context, q *dbgen.Queries, attempt int64) ([]Su
 	}
 	out := make([]Submission, 0, len(rows))
 	for _, r := range rows {
-		s := Submission{Number: r.Number, Revision: r.Revision, Plan: r.Plan, Response: r.Response, SubmittedAt: r.SubmittedAt.Time}
+		s := Submission{Number: r.Number, Revision: r.Revision, Understanding: r.Understanding, Plan: r.Plan, Response: r.Response, SubmittedAt: r.SubmittedAt.Time}
 		if err := json.Unmarshal(r.Evidence, &s.Evidence); err != nil {
 			return nil, fmt.Errorf("submission evidence: %w", err)
 		}
@@ -197,6 +199,9 @@ func loadSubmissions(ctx context.Context, q *dbgen.Queries, attempt int64) ([]Su
 type LearnerView struct {
 	Activity Activity `json:"activity"`
 	Attempt  *Attempt `json:"attempt"`
+	// Guidance is the support for this work: the version the learner started on, or before they start the one
+	// they would start on. Null for an activity without guidance, and for work started before it had any.
+	Guidance *Guidance `json:"guidance"`
 }
 
 // StaffSummary is an activity in a teacher's or platform admin's list.
@@ -233,6 +238,8 @@ type StaffAttempt struct {
 	Learner     int64    `json:"learner"`
 	LearnerName string   `json:"learner_name"`
 	Activity    Activity `json:"activity"`
+	// Guidance is the support the learner did this work with; null for work done without any.
+	Guidance *Guidance `json:"guidance"`
 	// Assessments is the record of every assessment made of the work, the first one first.
 	Assessments []AssessmentRecord `json:"assessments"`
 }
@@ -394,7 +401,7 @@ func criterionIDs(criteria []Criterion) []int64 {
 
 // attemptOf turns a stored attempt into its view, with the latest assessment once there is one.
 func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (Attempt, error) {
-	out := Attempt{ID: a.ID, Status: a.Status, Plan: a.Plan, Response: a.Response, Reflection: a.Reflection,
+	out := Attempt{ID: a.ID, Status: a.Status, Understanding: a.Understanding, Plan: a.Plan, Response: a.Response, Reflection: a.Reflection,
 		Submissions: a.Submissions, Revision: a.Revision, StartedAt: a.StartedAt.Time, SavedAt: a.SavedAt.Time, SubmittedAt: timePtr(a.SubmittedAt)}
 	if err := json.Unmarshal(a.Evidence, &out.Evidence); err != nil {
 		return Attempt{}, fmt.Errorf("attempt evidence: %w", err)

@@ -303,6 +303,9 @@ type EvidenceEntry struct {
 
 // AttemptInput is the learner's work: plan, response, evidence and their own view of each criterion.
 type AttemptInput struct {
+	// Understanding is the learner's answer to the Understand step: what the task asks and which limits matter.
+	// A client that sends none leaves the stored answer as it is.
+	Understanding  *string                  `json:"understanding"`
 	Plan           string                   `json:"plan"`
 	Response       string                   `json:"response"`
 	Evidence       map[string]EvidenceEntry `json:"evidence"`
@@ -312,6 +315,13 @@ type AttemptInput struct {
 // CheckAttempt cleans a learner's work: evidence only of the activity's kinds, a view only of its criteria.
 func CheckAttempt(in AttemptInput, kinds []string, criteria []int64) (AttemptInput, error) {
 	in.Plan, in.Response = strings.TrimSpace(in.Plan), strings.TrimSpace(in.Response)
+	if in.Understanding != nil {
+		text := strings.TrimSpace(*in.Understanding)
+		if len(text) > maxPlan {
+			return in, bad("Keep what you understand under %d characters.", maxPlan)
+		}
+		in.Understanding = &text
+	}
 	switch {
 	case len(in.Plan) > maxPlan:
 		return in, bad("Keep your plan under %d characters.", maxPlan)

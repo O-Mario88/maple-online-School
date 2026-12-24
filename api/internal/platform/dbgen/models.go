@@ -271,6 +271,23 @@ type ActivityAttempt struct {
 	SavedAt        pgtype.Timestamptz
 	SubmittedAt    pgtype.Timestamptz
 	Revision       int32
+	GuidanceID     pgtype.Int8
+	Understanding  string
+}
+
+type ActivityGuidance struct {
+	ID               int64
+	ActivityID       int64
+	Version          int32
+	FrameworkID      int64
+	Mode             string
+	UnderstandPrompt string
+	PlanPrompt       string
+	SolvePrompt      string
+	ReflectPrompt    string
+	PlaybookAllowed  bool
+	PublishedBy      pgtype.Int8
+	PublishedAt      pgtype.Timestamptz
 }
 
 type ActivitySubmission struct {
@@ -283,6 +300,7 @@ type ActivitySubmission struct {
 	Evidence       []byte
 	SelfAssessment []byte
 	SubmittedAt    pgtype.Timestamptz
+	Understanding  string
 }
 
 type AdminRoleRequest struct {
@@ -3493,6 +3511,22 @@ type LearningActivityEvent struct {
 type LearningActivityTopic struct {
 	ActivityID int64
 	TopicID    int64
+}
+
+type LearningFramework struct {
+	ID              int64
+	Key             string
+	Version         int32
+	Locale          string
+	InstitutionID   pgtype.Int8
+	UnderstandLabel string
+	PlanLabel       string
+	SolveLabel      string
+	ReflectLabel    string
+	DefaultMode     string
+	Status          string
+	ReviewedBy      pgtype.Int8
+	PublishedAt     pgtype.Timestamptz
 }
 
 type LearningIntervention struct {

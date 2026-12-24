@@ -443,7 +443,8 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	}
 	work, err := attemptOf(ctx, q, dbgen.ActivityAttempt{ID: r.ID, ActivityID: r.ActivityID, LearnerID: r.LearnerID, Status: r.Status,
 		Plan: r.Plan, Response: r.Response, Evidence: r.Evidence, SelfAssessment: r.SelfAssessment, Reflection: r.Reflection,
-		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt, Revision: r.Revision})
+		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt, Revision: r.Revision,
+		Understanding: r.Understanding, GuidanceID: r.GuidanceID})
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -455,7 +456,12 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
-	return StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Assessments: record}, nil
+	guidance, err := loadGuidance(ctx, q, r.GuidanceID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	return StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
+		Assessments: record}, nil
 }
 
 // assess records a teacher's assessment of submitted work. Assessed work records competency evidence for each

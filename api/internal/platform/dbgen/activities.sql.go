@@ -465,6 +465,45 @@ func (q *Queries) AddCompetencyEvidence(ctx context.Context, arg AddCompetencyEv
 	return err
 }
 
+const addGuidance = `-- name: AddGuidance :one
+INSERT INTO activity_guidance (activity_id, version, framework_id, mode, understand_prompt, plan_prompt, solve_prompt,
+                               reflect_prompt, playbook_allowed, published_by)
+SELECT $1, coalesce(max(g.version), 0) + 1, $2, $3, $4,
+       $5, $6, $7, $8, $9
+FROM activity_guidance g WHERE g.activity_id = $1
+RETURNING id
+`
+
+type AddGuidanceParams struct {
+	ActivityID       int64
+	FrameworkID      int64
+	Mode             string
+	UnderstandPrompt string
+	PlanPrompt       string
+	SolvePrompt      string
+	ReflectPrompt    string
+	PlaybookAllowed  bool
+	PublishedBy      pgtype.Int8
+}
+
+// The activity's next version of guidance. The caller holds the activity's row lock, so versions never collide.
+func (q *Queries) AddGuidance(ctx context.Context, arg AddGuidanceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, addGuidance,
+		arg.ActivityID,
+		arg.FrameworkID,
+		arg.Mode,
+		arg.UnderstandPrompt,
+		arg.PlanPrompt,
+		arg.SolvePrompt,
+		arg.ReflectPrompt,
+		arg.PlaybookAllowed,
+		arg.PublishedBy,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addRubricCriterion = `-- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
     descriptor_developing, descriptor_demonstrating, max_marks)
@@ -501,7 +540,8 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 
 const assessableAttempt = `-- name: AssessableAttempt :one
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
-       at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, u.full_name::text AS learner_name
+       at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
+       u.full_name::text AS learner_name
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
@@ -540,6 +580,8 @@ type AssessableAttemptRow struct {
 	SavedAt        pgtype.Timestamptz
 	SubmittedAt    pgtype.Timestamptz
 	Revision       int32
+	Understanding  string
+	GuidanceID     pgtype.Int8
 	LearnerName    string
 }
 
@@ -562,6 +604,8 @@ func (q *Queries) AssessableAttempt(ctx context.Context, arg AssessableAttemptPa
 		&i.SavedAt,
 		&i.SubmittedAt,
 		&i.Revision,
+		&i.Understanding,
+		&i.GuidanceID,
 		&i.LearnerName,
 	)
 	return i, err
@@ -651,13 +695,14 @@ func (q *Queries) AttemptAssessments(ctx context.Context, attemptID int64) ([]At
 }
 
 const attemptSubmissions = `-- name: AttemptSubmissions :many
-SELECT number, revision, plan, response, evidence, self_assessment, submitted_at
+SELECT number, revision, understanding, plan, response, evidence, self_assessment, submitted_at
 FROM activity_submissions WHERE attempt_id = $1 ORDER BY number
 `
 
 type AttemptSubmissionsRow struct {
 	Number         int32
 	Revision       int32
+	Understanding  string
 	Plan           string
 	Response       string
 	Evidence       []byte
@@ -678,6 +723,7 @@ func (q *Queries) AttemptSubmissions(ctx context.Context, attemptID int64) ([]At
 		if err := rows.Scan(
 			&i.Number,
 			&i.Revision,
+			&i.Understanding,
 			&i.Plan,
 			&i.Response,
 			&i.Evidence,
@@ -884,9 +930,58 @@ func (q *Queries) DeleteRubricCriteria(ctx context.Context, rubricID int64) erro
 	return err
 }
 
+const guidanceByID = `-- name: GuidanceByID :one
+SELECT g.id, g.version, g.mode, g.understand_prompt, g.plan_prompt, g.solve_prompt, g.reflect_prompt, g.playbook_allowed,
+       g.published_at, f.key AS framework_key, f.version AS framework_version,
+       f.understand_label, f.plan_label, f.solve_label, f.reflect_label
+FROM activity_guidance g JOIN learning_frameworks f ON f.id = g.framework_id
+WHERE g.id = $1
+`
+
+type GuidanceByIDRow struct {
+	ID               int64
+	Version          int32
+	Mode             string
+	UnderstandPrompt string
+	PlanPrompt       string
+	SolvePrompt      string
+	ReflectPrompt    string
+	PlaybookAllowed  bool
+	PublishedAt      pgtype.Timestamptz
+	FrameworkKey     string
+	FrameworkVersion int32
+	UnderstandLabel  string
+	PlanLabel        string
+	SolveLabel       string
+	ReflectLabel     string
+}
+
+func (q *Queries) GuidanceByID(ctx context.Context, id int64) (GuidanceByIDRow, error) {
+	row := q.db.QueryRow(ctx, guidanceByID, id)
+	var i GuidanceByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Version,
+		&i.Mode,
+		&i.UnderstandPrompt,
+		&i.PlanPrompt,
+		&i.SolvePrompt,
+		&i.ReflectPrompt,
+		&i.PlaybookAllowed,
+		&i.PublishedAt,
+		&i.FrameworkKey,
+		&i.FrameworkVersion,
+		&i.UnderstandLabel,
+		&i.PlanLabel,
+		&i.SolveLabel,
+		&i.ReflectLabel,
+	)
+	return i, err
+}
+
 const keepSubmission = `-- name: KeepSubmission :exec
-INSERT INTO activity_submissions (attempt_id, number, revision, plan, response, evidence, self_assessment, submitted_at)
-SELECT at.id, at.submissions, at.revision, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at
+INSERT INTO activity_submissions (attempt_id, number, revision, understanding, plan, response, evidence, self_assessment, submitted_at)
+SELECT at.id, at.submissions, at.revision, at.understanding, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at
 FROM activity_attempts at WHERE at.id = $1
 `
 
@@ -936,6 +1031,24 @@ func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (Latest
 		&i.BasisScores,
 		&i.Corrected,
 	)
+	return i, err
+}
+
+const latestGuidance = `-- name: LatestGuidance :one
+SELECT g.id, (SELECT count(*) FROM activity_guidance x WHERE x.activity_id = g.activity_id)::int AS versions
+FROM activity_guidance g WHERE g.activity_id = $1 ORDER BY g.version DESC LIMIT 1
+`
+
+type LatestGuidanceRow struct {
+	ID       int64
+	Versions int32
+}
+
+// The activity's newest guidance, with how many versions there have been.
+func (q *Queries) LatestGuidance(ctx context.Context, activityID int64) (LatestGuidanceRow, error) {
+	row := q.db.QueryRow(ctx, latestGuidance, activityID)
+	var i LatestGuidanceRow
+	err := row.Scan(&i.ID, &i.Versions)
 	return i, err
 }
 
@@ -1010,7 +1123,7 @@ func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesPa
 }
 
 const learnerAttempt = `-- name: LearnerAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
 `
 
 type LearnerAttemptParams struct {
@@ -1036,6 +1149,8 @@ func (q *Queries) LearnerAttempt(ctx context.Context, arg LearnerAttemptParams) 
 		&i.SavedAt,
 		&i.SubmittedAt,
 		&i.Revision,
+		&i.GuidanceID,
+		&i.Understanding,
 	)
 	return i, err
 }
@@ -1127,7 +1242,7 @@ func (q *Queries) LockActivity(ctx context.Context, id int64) (LockActivityRow, 
 }
 
 const lockAttempt = `-- name: LockAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
 `
 
 type LockAttemptParams struct {
@@ -1153,6 +1268,8 @@ func (q *Queries) LockAttempt(ctx context.Context, arg LockAttemptParams) (Activ
 		&i.SavedAt,
 		&i.SubmittedAt,
 		&i.Revision,
+		&i.GuidanceID,
+		&i.Understanding,
 	)
 	return i, err
 }
@@ -1166,6 +1283,22 @@ func (q *Queries) LockAttemptByID(ctx context.Context, id int64) (string, error)
 	var status string
 	err := row.Scan(&status)
 	return status, err
+}
+
+const publishedFramework = `-- name: PublishedFramework :one
+
+SELECT id FROM learning_frameworks
+WHERE institution_id IS NULL AND key = 'maple-think' AND locale = 'en' AND status = 'published'
+ORDER BY version DESC LIMIT 1
+`
+
+// An activity's guidance (docs/learning-framework.md, section 4, steps 4 and 5): published in versions, never changed.
+// Maple's framework in force: the newest published version.
+func (q *Queries) PublishedFramework(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, publishedFramework)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const recordConstructs = `-- name: RecordConstructs :many
@@ -1345,12 +1478,13 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 }
 
 const saveAttempt = `-- name: SaveAttempt :exec
-UPDATE activity_attempts SET plan = $1, response = $2, evidence = $3,
-    self_assessment = $4, saved_at = now(), revision = revision + 1
-WHERE id = $5
+UPDATE activity_attempts SET understanding = $1, plan = $2, response = $3,
+    evidence = $4, self_assessment = $5, saved_at = now(), revision = revision + 1
+WHERE id = $6
 `
 
 type SaveAttemptParams struct {
+	Understanding  string
 	Plan           string
 	Response       string
 	Evidence       []byte
@@ -1361,6 +1495,7 @@ type SaveAttemptParams struct {
 // Every change the learner makes to their work counts as a revision of it.
 func (q *Queries) SaveAttempt(ctx context.Context, arg SaveAttemptParams) error {
 	_, err := q.db.Exec(ctx, saveAttempt,
+		arg.Understanding,
 		arg.Plan,
 		arg.Response,
 		arg.Evidence,
@@ -1485,7 +1620,9 @@ func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams
 }
 
 const startAttempt = `-- name: StartAttempt :exec
-INSERT INTO activity_attempts (activity_id, learner_id) VALUES ($1, $2)
+INSERT INTO activity_attempts (activity_id, learner_id, guidance_id)
+VALUES ($1, $2,
+        (SELECT g.id FROM activity_guidance g WHERE g.activity_id = $1 ORDER BY g.version DESC LIMIT 1))
 ON CONFLICT (activity_id, learner_id) DO NOTHING
 `
 
@@ -1494,6 +1631,8 @@ type StartAttemptParams struct {
 	LearnerID  int64
 }
 
+// New work is pinned to the activity's newest guidance (none where the activity has none); work already started
+// keeps what it has.
 func (q *Queries) StartAttempt(ctx context.Context, arg StartAttemptParams) error {
 	_, err := q.db.Exec(ctx, startAttempt, arg.ActivityID, arg.LearnerID)
 	return err
