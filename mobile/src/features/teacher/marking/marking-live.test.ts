@@ -124,6 +124,7 @@ describe('a learner’s work', () => {
       feedback: 'Divide by the full cost.',
       assessedBy: 'Mr Daniel Kato',
       observations: null,
+      affected: expect.any(Array),
     });
     expect(work.competencies).toEqual([{ outcome: 'Calculate profit and loss.', level: 'Developing' }]);
   });
@@ -500,5 +501,17 @@ describe('the improvement results', () => {
     const work = assessed([3, 4], { history: [{ at: '2026-12-31T10:00:00+03:00', kind: 'follow_up_decided', by: 'Mr Daniel Kato', title: 'continue_intervention', score: null, max: null }] } as unknown as Partial<ApiAttempt>);
 
     expect(workOf(row({}) as never, work).history).toEqual([{ date: '2026-12-31', event: 'Decision: Continue intervention', by: 'Mr Daniel Kato' }]);
+  });
+});
+
+describe('what a correction recalculates', () => {
+  it('names only the records that read an activity’s assessment today', () => {
+    expect(workOf(row({}) as never, assessed([3, 4])).assessment?.affected).toEqual([
+      'Competency evidence',
+      'Python learning analytics',
+      'Existing follow-up activities',
+      'Learner progress report',
+      'Parent progress report',
+    ]);
   });
 });

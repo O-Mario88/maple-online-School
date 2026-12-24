@@ -348,6 +348,8 @@ export interface AssessmentView {
   readonly feedback: string;
   readonly assessedBy: string;
   readonly observations: { readonly strengths: readonly string[]; readonly difficulties: readonly string[]; readonly interventions: readonly string[] } | null;
+  /** On real data, the records a correction of this assessment recalculates today. The sample lists the design's ten. */
+  readonly affected?: readonly string[];
 }
 
 export interface IndependenceView {

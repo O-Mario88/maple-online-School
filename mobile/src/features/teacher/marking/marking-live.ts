@@ -132,6 +132,14 @@ function submissionOf(attempt: ApiAttempt): SubmissionView {
 }
 
 /** The assessment that stands, criterion by criterion in the rubric's order; null for work returned or still to mark. */
+/**
+ * The records that read an activity's assessment today, in the design's names for them: a correction replaces the
+ * competency evidence, sends the corrected result to the analytics, and is what a follow-up is then read beside;
+ * the learner's and the parent's progress read that evidence. The gradebook, subject performance, term totals, the
+ * Skill Tree and recommendations do not read an activity's marks yet, so the page does not say they are recalculated.
+ */
+const RECALCULATED: readonly string[] = ['Competency evidence', 'Python learning analytics', 'Existing follow-up activities', 'Learner progress report', 'Parent progress report'];
+
 function assessmentOf(attempt: ApiAttempt): AssessmentView | null {
   const a = attempt.assessment;
   if (attempt.status !== 'assessed' || !a || a.outcome !== 'assessed') return null;
@@ -146,6 +154,7 @@ function assessmentOf(attempt: ApiAttempt): AssessmentView | null {
     feedback: a.feedback,
     assessedBy: a.assessor_name,
     observations: null,
+    affected: RECALCULATED,
   };
 }
 

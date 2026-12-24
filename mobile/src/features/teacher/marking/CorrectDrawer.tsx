@@ -80,7 +80,7 @@ export function CorrectDrawer({ s, work, assessment }: CorrectDrawerProps) {
           </Part>
           <Part title="Affected records" note="These are recalculated when you confirm. The original assessment and the learner’s submission are kept, and reports already issued keep their versions.">
             <Inner>
-              {AFFECTED_RECORDS.map((r) => (
+              {(assessment.affected ?? AFFECTED_RECORDS).map((r) => (
                 <Text key={r} style={ui.text}>{`•  ${r}`}</Text>
               ))}
             </Inner>
