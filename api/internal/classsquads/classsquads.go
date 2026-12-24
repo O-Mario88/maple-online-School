@@ -137,6 +137,7 @@ type reported struct {
 // Handler serves the routes.
 type Handler struct {
 	store       *store
+	groups      grouper
 	requireUser func(http.Handler) http.Handler
 }
 
@@ -157,6 +158,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pathList, h.create)
 		r.Get(pathList+"roster/", h.roster)
 		r.Post(pathList+"groups/", h.createGroups)
+		r.Post(pathList+"groups/suggest/", h.suggest)
 		r.Get(pathList+"log/", h.log)
 		r.Get(pathOne, h.one)
 		r.Get(pathOne+"resources/", h.resources)

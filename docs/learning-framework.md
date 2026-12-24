@@ -397,7 +397,13 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   - **Progress** (`classsquads/study.go`) sets each learner's marked work from before they joined beside their latest
     since, on the squad's outcomes. Work done alone is taken first, and each piece says whether it was done alone, with
     help or nobody recorded which. It counts no messages, reactions or time online.
-  - **Not built yet:** files, suggested groups and group work. Live sessions wait for the Microsoft Teams test account.
+  - **Suggested groups** (`classsquads/suggest.go`, `analytics/maple_intelligence/squad_groups.py`). Python shares a class
+    out for one topic from each learner's latest verified level, sent without names or accounts. The recommended method
+    mixes learners only where every squad can have somebody who has shown the outcome most of the class needs;
+    otherwise the same difficulty goes together. With work for fewer than half the class it says so and shares out
+    evenly. A learner with no assessed work is never counted as needing practice. The teacher reads why, changes it and
+    confirms; nothing is stored before that, and learners are never told.
+  - **Not built yet:** files and group work. Live sessions wait for the Microsoft Teams test account.
 - **The squad's discussion of an activity** (migration 00379, `api/internal/activities/discussion.go`). The
   Discussion tab is the learner's study squad talking about this one activity, with the class's teacher.
   - **One store.** The messages are the squad's own (`study_squad_messages`), each naming the activity

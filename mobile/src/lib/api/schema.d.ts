@@ -55760,6 +55760,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/class-squads/groups/suggest/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How a class could be shared out into study squads for one topic
+         * @description A proposal for the class's teacher alone, who changes it and sends it to groups/; nothing is stored. mixed, gaps, revision and recommended are worked out by Maple's Python analytics from each learner's latest verified level on the topic's outcomes, sent without names or accounts; random and project are by chance. When the work can't be compared the class is shared out evenly and each reason says so. Every learner in the class is placed once, and the squads' sizes differ by at most one.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id: number;
+                        /** @enum {string} */
+                        method: "random" | "mixed" | "gaps" | "project" | "revision" | "recommended";
+                        /** Format: int64 */
+                        topic_id: number;
+                        max_members: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description even: the work could not be compared
+                             * @enum {string}
+                             */
+                            by: "python-rules" | "chance" | "even";
+                            groups: {
+                                name: string;
+                                /** @description For the teacher alone; empty where chance chose. It counts learners and never names them */
+                                why: string;
+                                learner_ids: number[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description The method, topic or size does not fit the class, with the reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/class-squads/log/": {
         parameters: {
             query?: never;

@@ -19150,6 +19150,18 @@ paths:
         "400": { description: "No class was named. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/groups/suggest/:
+    post:
+      summary: "How a class could be shared out into study squads for one topic"
+      description: "A proposal for the class's teacher alone, who changes it and sends it to groups/; nothing is stored. mixed, gaps, revision and recommended are worked out by Maple's Python analytics from each learner's latest verified level on the topic's outcomes, sent without names or accounts; random and project are by chance. When the work can't be compared the class is shared out evenly and each reason says so. Every learner in the class is placed once, and the squads' sizes differ by at most one."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [class_id, method, topic_id, max_members], properties: { class_id: { type: integer, format: int64 }, method: { type: string, enum: [random, mixed, gaps, project, revision, recommended] }, topic_id: { type: integer, format: int64 }, max_members: { type: integer, minimum: 2, maximum: 12 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [by, groups], properties: { by: { type: string, enum: [python-rules, chance, even], description: "even: the work could not be compared" }, groups: { type: array, items: { type: object, required: [name, why, learner_ids], properties: { name: { type: string }, why: { type: string, description: "For the teacher alone; empty where chance chose. It counts learners and never names them" }, learner_ids: { type: array, items: { type: integer, format: int64 } } } } } } } } } }
+        "400": { description: "The method, topic or size does not fit the class, with the reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/log/:
     get:
       summary: "What happened in the study squads a teacher or school leader looks after"
