@@ -563,7 +563,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		       s.streak_days, s.streak_week, s.questions_count, s.sessions_count, s.resources_count, s.messages_count,
 		       my.member_key, my.goal_contribution, my.avatar_asset
 		  FROM study_squads s
-		  JOIN study_squad_members my ON my.squad_id = s.id AND my.user_id = $1
+		  JOIN study_squad_standing_members my ON my.squad_id = s.id AND my.user_id = $1
 		 ORDER BY s.sort_order ASC, s.id ASC`, user.ID)
 	if err != nil {
 		serverError(w, fmt.Errorf("load learner squads: %w", err))
@@ -626,9 +626,12 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		// leaderboards on /consent: their points aren't sent. The learner always sees their own.
 		offBoard := []string{}
 		scores := map[string]map[string]int{}
+		// Everyone who ever joined is named, so a message keeps its writer's name; only those in the squad today
+		// (in a class squad, those with a place in the class) are its members and on its leaderboard.
 		mRows, err := h.pool.Query(ctx, `
 			SELECT m.member_key, m.display_name, m.avatar_asset, m.week_score, m.month_score,
-			       m.user_id = $2 OR (COALESCE(ls.squad_leaderboard, true) AND COALESCE(gp.leaderboards, true))
+			       m.user_id = $2 OR (COALESCE(ls.squad_leaderboard, true) AND COALESCE(gp.leaderboards, true)),
+			       EXISTS (SELECT 1 FROM study_squad_standing_members st WHERE st.squad_id = m.squad_id AND st.user_id = m.user_id)
 			  FROM study_squad_members m
 			  LEFT JOIN learner_settings ls ON ls.account_id = m.user_id
 			  LEFT JOIN guardian_permissions gp ON gp.learner_id = m.user_id
@@ -637,19 +640,22 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			for mRows.Next() {
 				var mk, dname, av string
 				var wk, mo int
-				var shown bool
-				if mRows.Scan(&mk, &dname, &av, &wk, &mo, &shown) == nil {
+				var shown, standing bool
+				if mRows.Scan(&mk, &dname, &av, &wk, &mo, &shown, &standing) == nil {
+					var face any = nil
+					if av != "" {
+						face = av
+					}
+					people[mk] = map[string]any{"name": dname, "face": face}
+					if !standing {
+						continue
+					}
 					members = append(members, mk)
 					if shown {
 						scores[mk] = map[string]int{"week": wk, "month": mo}
 					} else {
 						offBoard = append(offBoard, mk)
 					}
-					var face any = nil
-					if av != "" {
-						face = av
-					}
-					people[mk] = map[string]any{"name": dname, "face": face}
 				}
 			}
 			mRows.Close()
@@ -806,7 +812,7 @@ func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request
 	err := h.pool.QueryRow(ctx, `
 		SELECT s.id, m.member_key
 		  FROM study_squads s
-		  JOIN study_squad_members m ON m.squad_id = s.id AND m.user_id = $2
+		  JOIN study_squad_standing_members m ON m.squad_id = s.id AND m.user_id = $2
 		 WHERE s.slug = $1`, slug, user.ID).Scan(&squadID, &memberKey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "You are not a member of this study squad.")
@@ -863,7 +869,7 @@ func (h *Handler) patchLearnerSquadTask(w http.ResponseWriter, r *http.Request) 
 		UPDATE study_squad_tasks t
 		   SET done = $1
 		  FROM study_squads s
-		  JOIN study_squad_members m ON m.squad_id = s.id AND m.user_id = $4
+		  JOIN study_squad_standing_members m ON m.squad_id = s.id AND m.user_id = $4
 		 WHERE t.id = $2 AND t.squad_id = s.id AND s.slug = $3
 		RETURNING t.id`, in.Done, taskID, slug, user.ID).Scan(&updatedID)
 	if errors.Is(err, pgx.ErrNoRows) {

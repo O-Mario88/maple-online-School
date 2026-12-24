@@ -7439,6 +7439,19 @@ type StudySquadSession struct {
 	SortOrder     int32
 }
 
+type StudySquadStandingMember struct {
+	SquadID          int64
+	UserID           int64
+	MemberKey        string
+	DisplayName      string
+	AvatarAsset      string
+	WeekScore        int32
+	MonthScore       int32
+	GoalContribution int32
+	SortOrder        int32
+	JoinedAt         pgtype.Timestamptz
+}
+
 type StudySquadTask struct {
 	ID            int64
 	SquadID       int64

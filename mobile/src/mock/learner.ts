@@ -392,7 +392,8 @@ export const courseOverview = {
     { title: 'Key Points', meta: 'PDF • 1 MB', icon: co('file-4') },
   ],
   progressBreakdown: { completed: 4, inProgress: 2, notStarted: 6 },
-  squad: { learners: 12, faces: co('squad'), more: 7 },
+  // The squad is the class's other eleven learners: the six pictured and five more.
+  squad: { learners: 12, faces: co('squad'), more: 5 },
   badges: [
     { title: 'Lesson Streak', detail: '3 days', icon: co('badge-1') },
     { title: 'Quick Learner', detail: 'Completed 2 lessons', icon: co('badge-2') },

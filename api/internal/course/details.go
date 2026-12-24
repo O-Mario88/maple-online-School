@@ -189,8 +189,8 @@ func (h *Handler) cohort(ctx context.Context, learner int64, c *Course) error {
 	var squad int64
 	var slug string
 	err := h.pool.QueryRow(ctx, `
-		SELECT s.id, s.slug, EXISTS (SELECT 1 FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id = $2),
-		       (SELECT count(*)::int FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id <> $2)
+		SELECT s.id, s.slug, EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2),
+		       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id <> $2)
 		FROM study_squads s WHERE s.class_id = $1 ORDER BY s.id LIMIT 1`, c.ID, learner).Scan(&squad, &slug, &out.Joined, &out.Members)
 	if errors.Is(err, pgx.ErrNoRows) {
 		c.Cohort = out
@@ -201,7 +201,7 @@ func (h *Handler) cohort(ctx context.Context, learner int64, c *Course) error {
 	}
 	out.Squad = &slug
 	rows, err := h.pool.Query(ctx, `
-		SELECT avatar_asset FROM study_squad_members
+		SELECT avatar_asset FROM study_squad_standing_members
 		WHERE squad_id = $1 AND user_id <> $2 AND avatar_asset <> '' ORDER BY sort_order, user_id LIMIT $3`, squad, learner, squadFaces)
 	if err != nil {
 		return fmt.Errorf("read the squad's pictures: %w", err)

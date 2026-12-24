@@ -18563,6 +18563,7 @@ paths:
   /api/v1/learner/squads/:
     get:
       summary: "The learner's study squads, their messages and tasks"
+      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same."
       responses:
         "200":
           description: OK

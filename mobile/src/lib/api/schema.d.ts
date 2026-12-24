@@ -53771,7 +53771,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The learner's study squads, their messages and tasks */
+        /**
+         * The learner's study squads, their messages and tasks
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same.
+         */
         get: {
             parameters: {
                 query?: never;

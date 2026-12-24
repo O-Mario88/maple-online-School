@@ -311,7 +311,8 @@ func storeCourseFiles(ctx context.Context, tx pgx.Tx, blobs media.Blobs, k cours
 }
 
 // storeCourseSquad makes the cohort's study squad: the first members pictured from the sample's strip
-// of faces, then the rest; the design learner hasn't joined.
+// of faces, then the rest; the design learner hasn't joined. Its members are the class's enrolled classmates
+// (learnerCourseFromExport refuses a squad bigger than the class).
 func storeCourseSquad(ctx context.Context, tx pgx.Tx, appRoot string, k courseClass, c learnerCourseSeed, mates []int64) error {
 	if _, ok := c.assets[squadFacesKey]; ok && len(mates) < squadFaceCount+c.squadMembers {
 		return fmt.Errorf("the squad needs %d members, there are %d", squadFaceCount+c.squadMembers, len(mates))
