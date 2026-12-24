@@ -592,6 +592,14 @@ export const photos = {
     chatDaniel: require('@/assets/images/mock/host-chat-daniel.png') as Photo,
     chatSarah: require('@/assets/images/mock/host-chat-sarah.png') as Photo,
   },
+  /** The teacher's Study Squads mockups: the live session's cameras, each cut above its printed name. */
+  squadLive: {
+    teacher: require('@/assets/images/mock/squad-live-teacher.jpg') as Photo,
+    amina: require('@/assets/images/mock/squad-live-amina.jpg') as Photo,
+    joel: require('@/assets/images/mock/squad-live-joel.jpg') as Photo,
+    grace: require('@/assets/images/mock/squad-live-grace.jpg') as Photo,
+    daniel: require('@/assets/images/mock/squad-live-daniel.jpg') as Photo,
+  },
   /** Course builder reference: the course thumbnail, the lesson video still and the content-block icons. */
   courseBuilder: {
     thumb: require('@/assets/images/mock/builder-thumb.jpg') as Photo,

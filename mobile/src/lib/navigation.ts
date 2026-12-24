@@ -173,6 +173,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
       also: ['/teach/class-spaces', '/learn/live', '/learn/lessons'],
       needs: 'classes.read',
     }),
+    // Edwin's yes of 24 Dec 2026: after Classes, not a phone tab. Shown in the design build until the real page works.
+    { ...item('study-squads', 'Study Squads', '/teach/squads', 'people'), short: 'Squads', needs: 'classes.read', preview: true },
     tab(3, {
       ...item('grading', 'Assignments', '/teach/assignments', 'clipboard'),
       short: 'Assignments',

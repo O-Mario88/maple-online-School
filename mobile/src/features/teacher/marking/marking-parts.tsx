@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
+import type { IconName } from '@/lib/icons';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { type Level, LEVELS, type Tone } from './marking-page';
@@ -50,17 +51,21 @@ interface SelectProps<K extends string> {
   readonly onChange: (key: K) => void;
   /** Shown above the box; without it the label is read to screen readers only. */
   readonly showLabel?: boolean;
+  /** The words and the chevron alone, with no box round them: a picker under a page's title. */
+  readonly plain?: boolean;
+  readonly icon?: IconName;
 }
 
 /** A box that opens its options in place. */
-export function SelectBox<K extends string>({ label, value, options, onChange, showLabel = false }: SelectProps<K>) {
+export function SelectBox<K extends string>({ label, value, options, onChange, showLabel = false, plain = false, icon }: SelectProps<K>) {
   const [open, setOpen] = useState(false);
   const chosen = options.find((o) => o.key === value);
   return (
     <View style={ui.stackTight}>
       {showLabel ? <Text style={ui.label}>{label}</Text> : null}
-      <Tap onPress={() => setOpen((o) => !o)} label={`${label}: ${chosen?.label ?? 'none chosen'}`} expanded={open} style={styles.select}>
-        <Text style={[ui.text, styles.selectText, !chosen && styles.placeholder]} numberOfLines={1}>
+      <Tap onPress={() => setOpen((o) => !o)} label={`${label}: ${chosen?.label ?? 'none chosen'}`} expanded={open} style={plain ? styles.selectPlain : styles.select}>
+        {icon ? <Icon name={icon} size={18} color={Maple.navy} /> : null}
+        <Text style={[ui.text, plain ? styles.plainText : styles.selectText, !chosen && styles.placeholder]} numberOfLines={1}>
           {chosen?.label ?? 'Choose'}
         </Text>
         <Icon name={open ? 'chevronUp' : 'chevronDown'} size={18} color={Maple.navy} />
@@ -305,7 +310,9 @@ const styles = StyleSheet.create({
   inner: { borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.controlLarge, padding: Space.sm, gap: Space.sm, backgroundColor: Maple.surface },
   innerFlush: { padding: 0, gap: 0, overflow: 'hidden' },
   select: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: ControlHeight.touch, paddingHorizontal: Space.sm, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
+  selectPlain: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: ControlHeight.touch, borderRadius: Radii.control },
   selectText: { flex: 1, color: Maple.navy },
+  plainText: { ...TypeScale.body, color: Maple.navy },
   placeholder: { color: Maple.muted },
   options: { paddingVertical: Space.xxs, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
   option: { minHeight: ControlHeight.standard, justifyContent: 'center', paddingHorizontal: Space.sm },

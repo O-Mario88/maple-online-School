@@ -9,6 +9,7 @@ export { assignmentBuilder } from './teacher-assignment-new';
 export { attendanceRegister } from './teacher-attendance';
 export { speedGrader } from './teacher-speed-grader';
 export { markingWorkspace } from './teacher-marking';
+export { studySquads } from './teacher-squads';
 export { masteryHeatmap } from './teacher-learners';
 export { classSpacesManager } from './teacher-class-spaces';
 export { storefrontEditor } from './teacher-storefront';

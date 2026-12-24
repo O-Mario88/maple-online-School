@@ -163,6 +163,9 @@ import IdCardGlyph from 'lucide-react-native/icons/id-card';
 import PrinterGlyph from 'lucide-react-native/icons/printer';
 import TicketGlyph from 'lucide-react-native/icons/ticket';
 import TimerGlyph from 'lucide-react-native/icons/timer';
+import HistoryGlyph from 'lucide-react-native/icons/rotate-ccw-clock';
+import DraftingCompassGlyph from 'lucide-react-native/icons/drafting-compass';
+import HangUpGlyph from 'lucide-react-native/icons/phone-off';
 import Trash2Glyph from 'lucide-react-native/icons/trash';
 import TriangleAlertGlyph from 'lucide-react-native/icons/triangle-alert';
 import TrophyGlyph from 'lucide-react-native/icons/trophy';
@@ -303,6 +306,9 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   volumeOff: { glyph: VolumeXGlyph },
   captions: { glyph: CaptionsGlyph },
   timer: { glyph: TimerGlyph },
+  history: { glyph: HistoryGlyph },
+  draftingCompass: { glyph: DraftingCompassGlyph },
+  hangUp: { glyph: HangUpGlyph },
   bookmark: { glyph: BookmarkGlyph },
   bookmarkOn: { glyph: BookmarkGlyph, filled: true },
   undo: { glyph: Undo2Glyph },

@@ -88,14 +88,25 @@ export function PageButton({ label, onPress, icon, forward = false, trailing, lo
   );
 }
 
+interface LinkButtonProps {
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly icon?: IconName;
+  readonly lead?: boolean;
+  /** The words alone, underlined, with no arrow: a link in a table's row. */
+  readonly plain?: boolean;
+  /** Its spoken name, where the words alone don't say which row they belong to. */
+  readonly says?: string;
+}
+
 /** A text link with an arrow: "View marking guide →". `lead` puts the icon first and underlines the words. */
-export function LinkButton({ label, onPress, icon = 'arrowRight', lead = false }: { label: string; onPress: () => void; icon?: IconName; lead?: boolean }) {
+export function LinkButton({ label, onPress, icon = 'arrowRight', lead = false, plain = false, says }: LinkButtonProps) {
   const glyph = <Icon name={icon} size={lead ? 18 : 16} color={Maple.blueText} />;
   return (
-    <Tap onPress={onPress} label={label} role="link" style={styles.linkRow}>
+    <Tap onPress={onPress} label={says ?? label} role="link" style={styles.linkRow}>
       {lead ? glyph : null}
-      <Text style={[ui.link, lead && styles.underlined]}>{label}</Text>
-      {lead ? null : glyph}
+      <Text style={[ui.link, (lead || plain) && styles.underlined]}>{label}</Text>
+      {lead || plain ? null : glyph}
     </Tap>
   );
 }
