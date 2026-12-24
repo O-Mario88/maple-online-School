@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -105,15 +107,55 @@ func TestALearnerWhoLeftTheClassIsOutOfItsSquad(t *testing.T) {
 	}
 }
 
-// A squad that belongs to no class, the sample squads and one a learner joined by code, asks only for membership.
-func TestASquadWithNoClassAsksOnlyForMembership(t *testing.T) {
+// A squad that belongs to no class has nobody to look after it: its member reads it, and its chat is closed.
+func TestASquadWithNoClassIsReadButNotWrittenIn(t *testing.T) {
 	w := accountWorld(t)
 	me := w.Person("student", "", 0)
-	slug, _ := squadWith(t, w, me)
+	slug, squad := squadWith(t, w, me)
 	if code, body := w.Call(me, http.MethodGet, "/api/v1/learner/squads/", nil); code != http.StatusOK || squadNamed(body, slug) == nil {
 		t.Errorf("the member reads it: %d %v", code, body["squads"])
 	}
-	if code, body := w.Call(me, http.MethodPost, "/api/v1/learner/squads/"+slug+"/messages/", map[string]any{"body": "Hello"}); code != http.StatusCreated {
-		t.Errorf("and writes in it: %d %v", code, body)
+	code, body := w.Call(me, http.MethodPost, "/api/v1/learner/squads/"+slug+"/messages/", map[string]any{"body": "Hello"})
+	if code != http.StatusForbidden || body["code"] != "chat_closed" || body["detail"] == "" {
+		t.Errorf("its chat is closed, with the reason: %d %v", code, body)
 	}
+	if n := squadMessages(t, w, squad); n != 0 {
+		t.Errorf("nothing is stored: %d", n)
+	}
+}
+
+// Until a teacher can look after a squad on a screen, the API is started with squad chat off (decision 6 of the
+// academic workflow audit): a member of a class squad is told so, and nothing they send is stored.
+func TestSquadChatIsClosedUntilItIsSwitchedOn(t *testing.T) {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	me := w.Person("student", "", 0)
+	slug, squad, _ := classSquadWith(t, w, me)
+
+	code, body := w.Call(me, http.MethodPost, "/api/v1/learner/squads/"+slug+"/messages/", map[string]any{"body": "Hello"})
+	if code != http.StatusForbidden || body["code"] != "chat_closed" || body["detail"] == "" {
+		t.Errorf("the chat is closed, with the reason: %d %v", code, body)
+	}
+	if n := squadMessages(t, w, squad); n != 0 {
+		t.Errorf("nothing is stored: %d", n)
+	}
+	if code, body := w.Call(me, http.MethodGet, "/api/v1/learner/squads/", nil); code != http.StatusOK || squadNamed(body, slug) == nil {
+		t.Errorf("the member still reads the squad: %d %v", code, body["squads"])
+	}
+	outsider := w.Person("student", "", 0)
+	if code, body := w.Call(outsider, http.MethodPost, "/api/v1/learner/squads/"+slug+"/messages/", map[string]any{"body": "Hello"}); code != http.StatusForbidden || body["code"] != "forbidden" {
+		t.Errorf("someone outside the squad is told only that they are not in it: %d %v", code, body)
+	}
+}
+
+// squadMessages counts the messages stored in a squad.
+func squadMessages(t *testing.T, w *testkit.World, squad int64) int {
+	t.Helper()
+	var n int
+	if err := w.Pool.QueryRow(context.Background(), `SELECT count(*) FROM study_squad_messages WHERE squad_id = $1`, squad).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

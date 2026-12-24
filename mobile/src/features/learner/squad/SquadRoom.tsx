@@ -11,7 +11,7 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
 import { SquadChat } from './SquadChat';
 import { type Dialog, SquadDialogs, SquadSide } from './SquadSide';
-import { type Room, type Squad, type SquadState, useSquad } from './useSquad';
+import { type Room, type Squad, type SquadLive, type SquadState, useSquad } from './useSquad';
 import { Maple, Space } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -112,8 +112,8 @@ function Toast({ text }: { text: string | null }) {
 }
 
 /** The Study Squad room for one squad. Rendered by /learn/squads and /learn/squads/[id]. */
-export function SquadRoom({ room, squad, avatar }: { room: Room; squad: Squad; avatar?: Picture }) {
-  const s = useSquad(room, squad);
+export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Squad; avatar?: Picture; live?: SquadLive }) {
+  const s = useSquad(room, squad, live);
   const [dialog, setDialog] = useState<Dialog>(null);
   const { wide } = useShell();
   const width = useContentWidth();

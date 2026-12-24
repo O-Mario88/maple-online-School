@@ -112,6 +112,13 @@ type Detail struct {
 	Reports    []Report  `json:"reports"`
 }
 
+// reported answers a member's report. Notified is whether the squad has a teacher who was told; a squad that
+// belongs to no class has nobody, and the app says so instead of promising a review.
+type reported struct {
+	ID       int64 `json:"id"`
+	Notified bool  `json:"notified"`
+}
+
 // Handler serves the routes.
 type Handler struct {
 	store       *store
@@ -263,7 +270,7 @@ func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	id, created, err := h.store.report(r.Context(), identity.UserFrom(r.Context()).ID, strings.TrimSpace(chi.URLParam(r, "slug")), message, reason)
+	id, created, told, err := h.store.report(r.Context(), identity.UserFrom(r.Context()).ID, strings.TrimSpace(chi.URLParam(r, "slug")), message, reason)
 	switch {
 	case errors.Is(err, errNotMember):
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "You are not a member of this study squad.")
@@ -272,9 +279,9 @@ func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		fail(w, "report a squad problem", err)
 	case created:
-		httpx.WriteJSON(w, http.StatusCreated, map[string]int64{"id": id})
+		httpx.WriteJSON(w, http.StatusCreated, reported{ID: id, Notified: told})
 	default:
-		httpx.WriteJSON(w, http.StatusOK, map[string]int64{"id": id})
+		httpx.WriteJSON(w, http.StatusOK, reported{ID: id, Notified: told})
 	}
 }
 

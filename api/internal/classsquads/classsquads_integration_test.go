@@ -29,7 +29,7 @@ func newSquadWorld(t *testing.T) squadWorld {
 	w := testkit.New(t)
 	r := chi.NewRouter()
 	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
-	account.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	account.NewHandler(w.Pool, w.Auth.RequireUser).WithSquadChat(true).Mount(r)
 	w.Router = r
 	ctx := context.Background()
 
@@ -265,7 +265,7 @@ func TestAMembersReportReachesTheTeacherAndNobodyElse(t *testing.T) {
 	}
 
 	code, body := s.w.Call(s.amina, http.MethodPost, report, map[string]any{"message_id": msg, "reason": "This was unkind to me"})
-	if code != http.StatusCreated || body["id"] == nil {
+	if code != http.StatusCreated || body["id"] == nil || body["notified"] != true {
 		t.Fatalf("a member reports a message: %d %v", code, body)
 	}
 	id := int64(body["id"].(float64))

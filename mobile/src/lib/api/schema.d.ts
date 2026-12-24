@@ -53824,7 +53824,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Write in a study squad */
+        /**
+         * Write in a study squad
+         * @description A squad's chat is open only where somebody looks after it: the squad belongs to a class, whose teacher and school leaders read it, and the API was started with squad chat on (SQUAD_CHAT_OPEN; off by default until the teacher's screen exists). Otherwise a member is refused with chat_closed and the reason, and nothing is stored.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -53866,7 +53869,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description You are not a member of this study squad. (forbidden) */
+                /** @description You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -53992,6 +53995,8 @@ export interface paths {
                         "application/json": {
                             /** Format: int64 */
                             id: number;
+                            /** @description Whether the squad has a teacher who was told; false in a squad that belongs to no class */
+                            notified: boolean;
                         };
                     };
                 };
@@ -54004,6 +54009,8 @@ export interface paths {
                         "application/json": {
                             /** Format: int64 */
                             id: number;
+                            /** @description Whether the squad has a teacher who was told; false in a squad that belongs to no class */
+                            notified: boolean;
                         };
                     };
                 };

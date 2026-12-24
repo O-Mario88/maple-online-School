@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import type { Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
-import type { Room } from '@/features/learner/squad/useSquad';
+import type { Room, SquadLive } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -269,4 +270,37 @@ export function useLearnerSquads() {
     queryKey: ['learner', 'squads'],
     queryFn: () => apiJson<ApiLearnerSquadsResponse>('/api/v1/learner/squads/'),
   });
+}
+
+type ApiSquadMessage = ApiLearnerSquadsResponse['squads'][number]['chat'][number];
+
+/** What a report from the squad's menu says: the menu has no box to write in. */
+const MENU_REPORT = "Reported from the squad's menu, with no message chosen.";
+
+/**
+ * The squad page's calls to the API: send a message, tick a task, report a problem. A sent message joins the
+ * squad's chat as the server stored it; a refusal rejects with the server's reason.
+ */
+export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?: number }[]): SquadLive {
+  const qc = useQueryClient();
+  return useMemo<SquadLive>(() => {
+    const base = `/api/v1/learner/squads/${encodeURIComponent(slug)}`;
+    return {
+      send: async (text) => {
+        const stored = await apiJson<Omit<ApiSquadMessage, 'reactions'>>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text }) });
+        qc.setQueryData<ApiLearnerSquadsResponse>(['learner', 'squads'], (old) =>
+          old ? { ...old, squads: old.squads.map((q) => (q.id === slug ? { ...q, chat: [...q.chat, { ...stored, reactions: {} }] } : q)) } : old,
+        );
+      },
+      setTask: async (id, done) => {
+        const record = tasks.find((t) => t.id === id)?.db_id;
+        if (!record) throw new Error('This task cannot be ticked yet.');
+        await apiJson<{ id: number; done: boolean }>(`${base}/tasks/${record}/`, { method: 'PATCH', body: JSON.stringify({ done }) });
+      },
+      report: async () => {
+        const out = await apiJson<{ id: number; notified: boolean }>(`${base}/reports/`, { method: 'POST', body: JSON.stringify({ reason: MENU_REPORT }) });
+        return { notified: out.notified };
+      },
+    };
+  }, [qc, slug, tasks]);
 }

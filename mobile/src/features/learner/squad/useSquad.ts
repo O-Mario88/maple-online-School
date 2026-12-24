@@ -10,18 +10,37 @@ export type Message = Squad['chat'][number];
 export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings';
 export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings'];
 
+/**
+ * What the real app's squad page calls. Each answers once the server has done it and rejects with the server's
+ * reason when it has not. The design build passes none and keeps its sample behaviour.
+ */
+export interface SquadLive {
+  /** Sends a message to the squad; the stored message then arrives with the squad's chat. */
+  send: (text: string) => Promise<void>;
+  setTask: (id: string, done: boolean) => Promise<void>;
+  /** Tells the people who look after the squad; notified is false when the squad has nobody. */
+  report: () => Promise<{ notified: boolean }>;
+}
+
 const TOAST_MS = 2600;
 const NOW = '10:32 AM';
+const NOBODY_TO_TELL = 'Your report is saved. This squad has no teacher looking after it yet, so tell a teacher or a parent too.';
+
+const reasonOf = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong. Please try again.');
 
 const toggle = (list: readonly string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** One squad room: tabs, the moderated chat, leaderboard period, and the learner's own actions. */
-export function useSquad(room: Room, squad: Squad) {
+/**
+ * One squad room: tabs, the moderated chat, leaderboard period, and the learner's own actions. With live, a message,
+ * a ticked task and a report go to the server and the page shows only what the server stored.
+ */
+export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   const [tab, setTab] = useState<SquadTab>('Overview');
   const [period, setPeriod] = useState<Period>('week');
   const [sent, setSent] = useState<readonly Message[]>([]);
   const [draft, setDraft] = useState('');
   const [held, setHeld] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [mine, setMine] = useState<readonly string[]>([]);
   const [reminders, setReminders] = useState<readonly string[]>([]);
   const [downloads, setDownloads] = useState<readonly string[]>([]);
@@ -49,14 +68,26 @@ export function useSquad(room: Room, squad: Squad) {
       setHeld(null);
     },
     held,
-    send: () => {
+    send: (): Promise<void> | void => {
       const m = moderate(draft);
       if (!m.ok) {
         setHeld(MODERATION_HELP[m.reason]);
         return;
       }
-      setSent((s) => [...s, { id: `me-${s.length}`, who: room.me, time: NOW, text: m.text, reactions: {} }]);
-      setDraft('');
+      if (!live) {
+        setSent((s) => [...s, { id: `me-${s.length}`, who: room.me, time: NOW, text: m.text, reactions: {} }]);
+        setDraft('');
+        return;
+      }
+      if (sending) return;
+      setSending(true);
+      return live
+        .send(m.text)
+        .then(
+          () => setDraft(''),
+          (e: unknown) => setHeld(reasonOf(e)),
+        )
+        .finally(() => setSending(false));
     },
     /** Reaction counts including the learner's own taps. */
     reactions: (msg: Message) => {
@@ -81,7 +112,27 @@ export function useSquad(room: Room, squad: Squad) {
       toast(`${title} saved for offline`);
     },
     taskDone: (id: string) => tasks.includes(id),
-    toggleTask: (id: string) => setTasks((t) => toggle(t, id)),
+    toggleTask: (id: string): Promise<void> | void => {
+      const done = !tasks.includes(id);
+      setTasks((t) => toggle(t, id));
+      if (!live) return;
+      return live.setTask(id, done).catch((e: unknown) => {
+        setTasks((t) => toggle(t, id));
+        toast(reasonOf(e));
+      });
+    },
+    /** Report a problem, from the squad's menu. */
+    report: (): Promise<void> | void => {
+      const thanks = `Thanks. ${squad.moderator} will review the squad chat.`;
+      if (!live) {
+        toast(thanks);
+        return;
+      }
+      return live.report().then(
+        (r) => toast(r.notified ? thanks : NOBODY_TO_TELL),
+        (e: unknown) => toast(reasonOf(e)),
+      );
+    },
     toast,
     toastText,
   };

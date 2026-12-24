@@ -35,7 +35,7 @@ func TestTheServerHoldsBackAnUnsafeSquadMessage(t *testing.T) {
 	w := accountWorld(t)
 	ctx := context.Background()
 	me := w.Person("student", "", 0)
-	slug, squad := squadWith(t, w, me)
+	slug, squad, _ := classSquadWith(t, w, me)
 	path := "/api/v1/learner/squads/" + slug + "/messages/"
 
 	for name, text := range map[string]string{

@@ -107,12 +107,12 @@ export function SquadChat({ s, phone = false, onAttach }: { s: SquadState; phone
         <Pressable onPress={onAttach} accessibilityRole="button" accessibilityLabel="Share a resource" hitSlop={6}>
           <Icon name="link" size={18} color={BODY} />
         </Pressable>
-        <TextInput style={styles.input} value={s.draft} onChangeText={s.setDraft} onSubmitEditing={s.send} placeholder="Type a message..." placeholderTextColor={Maple.secondary} returnKeyType="send" accessibilityLabel="Message the squad" />
+        <TextInput style={styles.input} value={s.draft} onChangeText={s.setDraft} onSubmitEditing={() => void s.send()} placeholder="Type a message..." placeholderTextColor={Maple.secondary} returnKeyType="send" accessibilityLabel="Message the squad" />
         {phone ? null : <Text style={styles.emoji}>🙂</Text>}
         <Pressable onPress={() => s.toast('Hold to record a voice note in the app')} accessibilityRole="button" accessibilityLabel="Record a voice note" hitSlop={6}>
           <Icon name="mic" size={18} color={BODY} />
         </Pressable>
-        <Pressable style={styles.send} onPress={s.send} accessibilityRole="button" accessibilityLabel="Send">
+        <Pressable style={styles.send} onPress={() => void s.send()} accessibilityRole="button" accessibilityLabel="Send">
           <Icon name="send" size={18} color={Maple.surface} />
         </Pressable>
       </View>

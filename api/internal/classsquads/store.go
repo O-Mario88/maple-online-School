@@ -238,11 +238,10 @@ func (s *store) resolveReport(ctx context.Context, sq squadRef, staff, report in
 
 // report stores what a member reports (message 0 is the squad itself) and tells the class's teacher that there is
 // something to read; the notice carries neither the report nor the message. A member's second report of the same
-// thing while the first is open is the first: it returns that id and false.
-func (s *store) report(ctx context.Context, reporter int64, slug string, message int64, reason string) (int64, bool, error) {
-	var id int64
-	created := false
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+// thing while the first is open is the first: it returns that id and created false. told is whether the squad has a
+// teacher to tell.
+func (s *store) report(ctx context.Context, reporter int64, slug string, message int64, reason string) (id int64, created, told bool, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var squad, teacher int64
 		var title string
 		err := tx.QueryRow(ctx, `
@@ -257,6 +256,7 @@ func (s *store) report(ctx context.Context, reporter int64, slug string, message
 		if err != nil {
 			return fmt.Errorf("find the reporter's squad: %w", err)
 		}
+		told = teacher != 0
 		var about *int64
 		if message != 0 {
 			var there bool
@@ -290,5 +290,5 @@ func (s *store) report(ctx context.Context, reporter int64, slug string, message
 			Title: "A learner reported a problem in a study squad",
 			Body:  title + ": a member of the class's study squad has asked you to look at something.", Link: "/teach"})
 	})
-	return id, created, err
+	return id, created, told, err
 }

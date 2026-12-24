@@ -84,10 +84,19 @@ type Changes struct {
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	// squadChat is whether learners may write in a study squad at all; off until WithSquadChat turns it on.
+	squadChat bool
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+// WithSquadChat opens (or keeps closed) the chat of study squads. It starts closed: a squad's chat is children
+// writing to each other, so it opens only where the people who look after a squad can read it.
+func (h *Handler) WithSquadChat(open bool) *Handler {
+	h.squadChat = open
+	return h
 }
 
 func (h *Handler) Mount(r chi.Router) {

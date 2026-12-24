@@ -12,7 +12,7 @@ import (
 
 func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 	w := testkit.New(t)
-	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	h := NewHandler(w.Pool, w.Auth.RequireUser).WithSquadChat(true)
 	r := chi.NewRouter()
 	h.Mount(r)
 	w.Router = r
@@ -37,10 +37,14 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 		VALUES ('sh-1', 'Ms. Achieng', 'Factorising Quadratics', 'Mathematics', 54, 120, 'published')`); err != nil {
 		t.Fatalf("seed short: %v", err)
 	}
+	// A squad's chat is open only in a squad that belongs to a class, where a teacher looks after it.
+	squadSchool := w.School("Maths Crew School")
+	mathsClass := w.Class(squadSchool, w.Person("teacher", "subject_teacher", squadSchool))
+	w.Enrol(mathsClass, learnerA)
 	var squadID int64
 	if err := w.Pool.QueryRow(ctx, `
-		INSERT INTO study_squads (slug, name, subject, join_code)
-		VALUES ('maths-crew', 'O-Level Maths Crew', 'Mathematics', 'MATH-1234') RETURNING id`).Scan(&squadID); err != nil {
+		INSERT INTO study_squads (slug, name, subject, join_code, class_id)
+		VALUES ('maths-crew', 'O-Level Maths Crew', 'Mathematics', 'MATH-1234', $1) RETURNING id`, mathsClass).Scan(&squadID); err != nil {
 		t.Fatalf("seed squad: %v", err)
 	}
 	if _, err := w.Pool.Exec(ctx, `

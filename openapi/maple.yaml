@@ -18573,6 +18573,7 @@ paths:
   /api/v1/learner/squads/{slug}/messages/:
     post:
       summary: "Write in a study squad"
+      description: "A squad's chat is open only where somebody looks after it: the squad belongs to a class, whose teacher and school leaders read it, and the API was started with squad chat on (SQUAD_CHAT_OPEN; off by default until the teacher's screen exists). Otherwise a member is refused with chat_closed and the reason, and nothing is stored."
       parameters:
         - { name: slug, in: path, required: true, schema: { type: string } }
       requestBody:
@@ -18584,7 +18585,7 @@ paths:
           content: { application/json: { schema: { type: object, required: [id, who, time, text], properties: { id: { type: string }, who: { type: string }, time: { type: string }, text: { type: string } } } } }
         "400": { description: "Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, an outside link, unkind words or over 500 characters (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { description: "You are not a member of this study squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/squads/{slug}/tasks/{taskId}/:
     patch:
       summary: "Tick or untick a study squad's task"
@@ -18611,8 +18612,8 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [reason], properties: { message_id: { type: string, description: "The message's id as the squad's chat gives it" }, reason: { type: string, maxLength: 500 } } } } }
       responses:
-        "200": { description: "Already reported and still open", content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
-        "201": { description: Created, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
+        "200": { description: "Already reported and still open", content: { application/json: { schema: { type: object, required: [id, notified], properties: { id: { type: integer, format: int64 }, notified: { type: boolean, description: "Whether the squad has a teacher who was told; false in a squad that belongs to no class" } } } } } }
+        "201": { description: Created, content: { application/json: { schema: { type: object, required: [id, notified], properties: { id: { type: integer, format: int64 }, notified: { type: boolean, description: "Whether the squad has a teacher who was told; false in a squad that belongs to no class" } } } } } }
         "400": { description: "Say what is wrong, in up to 500 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "You are not a member of this study squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }

@@ -81,7 +81,7 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
                     style={styles.menuItem}
                     onPress={() => {
                       setMenu(false);
-                      s.toast('Thanks. Ms. Achieng will review the squad chat.');
+                      void s.report();
                     }}
                     accessibilityRole="menuitem">
                     <Text style={styles.menuText}>Report a problem</Text>
@@ -343,7 +343,7 @@ export function Tasks({ s }: { s: SquadState }) {
         {s.squad.tasks.map((t) => {
           const on = s.taskDone(t.id);
           return (
-            <Pressable key={t.id} style={styles.task} onPress={() => s.toggleTask(t.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+            <Pressable key={t.id} style={styles.task} onPress={() => void s.toggleTask(t.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
               <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={12} color={Maple.surface} /> : null}</View>
               <View style={styles.flex}>
                 <Text style={[styles.taskTitle, on && styles.taskDone]}>{t.title}</Text>

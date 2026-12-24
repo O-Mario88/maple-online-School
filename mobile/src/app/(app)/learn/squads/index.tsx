@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, ErrorText, Loading } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { adaptSquadRoom, useLearnerSquads } from '@/features/learner/records-api';
+import { LiveSquadRoom } from '@/features/learner/squad/LiveSquadRoom';
 import { NoSquad, SquadRoom } from '@/features/learner/squad/SquadRoom';
 import { mockData } from '@/lib/mock';
 
@@ -22,7 +23,7 @@ function LiveSquadsIndex() {
   }
   const first = adapted.room.squads?.[0];
   if (!first) return <NoSquad />;
-  return <SquadRoom key={first.id} room={adapted.room} squad={first} avatar={adapted.avatar} />;
+  return <LiveSquadRoom key={first.id} room={adapted.room} squad={first} avatar={adapted.avatar} />;
 }
 
 /** The learner's study squads: opens on their first squad. */
