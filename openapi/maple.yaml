@@ -22021,7 +22021,7 @@ components:
               allOf: [{ $ref: "#/components/schemas/ActivityBasesResult" }]
     LearnerActivity:
       type: object
-      required: [activity, attempt, guidance, teacher, squad]
+      required: [activity, attempt, guidance, teacher, squad, follow_up_plan]
       properties:
         activity: { $ref: "#/components/schemas/Activity" }
         attempt:
@@ -22045,6 +22045,42 @@ components:
             The class's study squad, for a learner who is in it today. Null where the class has none or the learner is
             not in it.
           allOf: [{ $ref: "#/components/schemas/ActivityPageSquad" }]
+        follow_up_plan:
+          nullable: true
+          description: >-
+            What the teacher scheduled to follow the assessed work. Null until they schedule a plan; a draft or a
+            cancelled plan is never told.
+          allOf: [{ $ref: "#/components/schemas/LearnerFollowUpPlan" }]
+    LearnerFollowUpPlan:
+      type: object
+      description: >-
+        A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own
+        notes, the parent's guidance or the retention day.
+      required: [message, skill, items]
+      properties:
+        message: { type: string, description: The teacher's words to the learner, or "" }
+        skill:
+          nullable: true
+          type: object
+          description: The skill the plan works on, at the level the assessment that stands gave
+          required: [name, level]
+          properties:
+            name: { type: string }
+            level: { type: string, enum: [further_practice, developing, demonstrating] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LearnerFollowUpPlanItem" }
+    LearnerFollowUpPlanItem:
+      type: object
+      required: [kind, title, "on", status, minutes, target, study]
+      properties:
+        kind: { type: string, enum: [video, book, exercise, squad, task] }
+        title: { type: string, description: 'Its name; "" for the unseen task until the day it opens' }
+        "on": { type: string, description: 'The day it is to be done by, or the day the task opens; "" where it has none' }
+        status: { type: string, enum: [scheduled, in_progress, submitted, completed, assessed, overdue] }
+        minutes: { type: integer, nullable: true }
+        target: { type: string, description: "What opens it: a library item's or an exercise's id, a squad's address, or the task's activity once it has opened; \"\" where the learner cannot open it" }
+        study: { type: integer, format: int64, nullable: true, description: The study recommendation that set it; null for the task }
     ActivityPageTeacher:
       type: object
       required: [name, photo, page]

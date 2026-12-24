@@ -525,6 +525,16 @@ with nothing handed in, which is not a failed assessment). Study the learner say
 once: it is not handed in, so nothing waits for the teacher, and a plan with nothing left to do gives way to the
 next. An exercise is set for two minutes a question and a squad session for thirty minutes.
 
+**What the learner is told of the plan.** The learner's read of assessed work carries the scheduled plan
+(`follow_up_plan`), else the last finished one; a draft and a cancelled plan are never sent. It holds the teacher's
+message, the skill at the level the work was assessed, and each item with its day, minutes, standing and what opens
+it. Until its day the unseen task is said to be coming and is not named. The difficulty, the intervention, the
+parent's guidance, the priority and the retention day are the teacher's and are not sent. The learner's own records
+tick an item: a library item marked completed, or an exercise handed in, since the plan was set. Nothing records a
+squad's session as done yet, so that item stays open until the teacher ends it. Opening an item and reporting one
+that will not open are the study recommendation's own events; a report tells the teacher, and never undoes study
+already finished.
+
 **The work's history.** The same read carries `history`, worked out from the records on every read and never
 written by hand: each hand-in, the second part, each assessment and correction with its marks, a plan scheduled or
 cancelled, a follow-up scheduled or cancelled on its own, study done or cancelled, and the unseen task handed in

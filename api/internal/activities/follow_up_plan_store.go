@@ -116,24 +116,14 @@ func planItems(ctx context.Context, q *dbgen.Queries, p dbgen.ActivityFollowUpPl
 		return nil, fmt.Errorf("plan study: %w", err)
 	}
 	for _, r := range study {
-		it := PlanItem{Ref: r.ResourceRef, Kind: strings.SplitN(r.ResourceRef, ":", 2)[0], Title: r.ResourceTitle,
-			Status: studyItemStatus(r.Status, r.State, r.PastDue), Minutes: &r.EffortMinutes}
-		if r.ContentItem != "" {
-			it.Ref, it.Kind = "item:"+r.ContentItem, itemKind(r.ContentType)
-		}
-		if on := dateText(r.DueOn); on != nil {
-			it.On = *on
-		}
-		items = append(items, it)
+		items = append(items, studyItem(r))
 	}
 	tasks, err := q.PlanFollowUps(ctx, int8Of(p.ID))
 	if err != nil {
 		return nil, fmt.Errorf("plan follow-ups: %w", err)
 	}
 	for _, f := range tasks {
-		items = append(items, PlanItem{Ref: "task:" + strconv.FormatInt(f.ActivityID, 10), Kind: "task", Title: f.Title,
-			On: dayOf(f.OpensAt.Time).Format(time.DateOnly), Status: taskItemStatus(f.Status, f.Opened, f.PastDue, f.WorkStatus),
-			Minutes: int32Ptr(f.Minutes)})
+		items = append(items, taskItem(f))
 	}
 	if on := dateText(p.RetentionOn); on != nil {
 		status := itemUpcoming
@@ -143,6 +133,26 @@ func planItems(ctx context.Context, q *dbgen.Queries, p dbgen.ActivityFollowUpPl
 		items = append(items, PlanItem{Ref: retentionRef, Kind: retentionRef, Title: "Retention review", On: *on, Status: status})
 	}
 	return items, nil
+}
+
+// studyItem is a plan's study with how far its learner has got.
+func studyItem(r dbgen.PlanStudyRow) PlanItem {
+	it := PlanItem{Ref: r.ResourceRef, Kind: strings.SplitN(r.ResourceRef, ":", 2)[0], Title: r.ResourceTitle,
+		Status: studyItemStatus(r.Status, r.State, r.PastDue), Minutes: &r.EffortMinutes}
+	if r.ContentItem != "" {
+		it.Ref, it.Kind = "item:"+r.ContentItem, itemKind(r.ContentType)
+	}
+	if on := dateText(r.DueOn); on != nil {
+		it.On = *on
+	}
+	return it
+}
+
+// taskItem is a plan's unseen task with how far its learner has got.
+func taskItem(f dbgen.PlanFollowUpsRow) PlanItem {
+	return PlanItem{Ref: "task:" + strconv.FormatInt(f.ActivityID, 10), Kind: "task", Title: f.Title,
+		On: dayOf(f.OpensAt.Time).Format(time.DateOnly), Status: taskItemStatus(f.Status, f.Opened, f.PastDue, f.WorkStatus),
+		Minutes: int32Ptr(f.Minutes)}
 }
 
 // itemKind is how a library item is offered: a video to watch, or a book to read.

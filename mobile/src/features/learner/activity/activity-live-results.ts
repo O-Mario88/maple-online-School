@@ -7,6 +7,7 @@
 import { type ActivityFollowUp, type ActivityLevel, LEVEL_LABELS, type LearnerActivity } from '@/features/learner/subjects/activity';
 import { shortDayMonth } from '@/lib/format/dates';
 
+import { planItemsOf, withNext } from './activity-live-plan';
 import { activityPageHref, type FollowUp, type PlanItem, type Results } from './activity-page';
 
 export type ApiFollowUp = ActivityFollowUp;
@@ -16,9 +17,9 @@ const REFLECTION_PROMPT = 'What would you do differently next time?';
 const RANK: Readonly<Record<ActivityLevel, number>> = { further_practice: 0, developing: 1, demonstrating: 2 };
 const HANDED_IN: readonly ApiFollowUp['status'][] = ['completed', 'completed_late'];
 
-/** The follow-ups that follow this activity's work, the oldest first as the API lists them. */
+/** The follow-ups of this activity's work that have opened, the oldest first as the API lists them. */
 function following(api: LearnerActivity, followUps: readonly ApiFollowUp[]): ApiFollowUp[] {
-  return followUps.filter((f) => f.source.id === api.activity.id);
+  return followUps.filter((f) => f.source.id === api.activity.id && f.status !== 'scheduled');
 }
 
 function metaOf(f: ApiFollowUp, now: Date): string {
@@ -45,13 +46,13 @@ function scoreOf(rows: readonly Row[]): { score: number; max: number } | null {
 }
 
 /** What the Results & Feedback tab draws, once the teacher has assessed the work or returned it. */
-export function resultsOf(api: LearnerActivity, followUps: readonly ApiFollowUp[], now: Date): Results | null {
+export function resultsOf(api: LearnerActivity, followUp: FollowUp | null): Results | null {
   const { attempt } = api;
   const assessment = attempt?.assessment;
   if (!attempt || !assessment) return null;
   const breakdown = breakdownOf(api);
   const total = scoreOf(breakdown);
-  const next = attempt.status === 'assessed' ? following(api, followUps).find((f) => f.status === 'open') : undefined;
+  const next = followUp?.items.find((item) => item.state === 'next');
   return {
     score: total?.score ?? null,
     max: total?.max ?? null,
@@ -60,7 +61,7 @@ export function resultsOf(api: LearnerActivity, followUps: readonly ApiFollowUp[
     feedback: assessment.feedback,
     reflectionPrompt: api.guidance?.steps.find((s) => s.key === 'reflect')?.prompt || REFLECTION_PROMPT,
     reflection: attempt.reflection,
-    upNext: next ? { title: next.activity.title, meta: metaOf(next, now) } : null,
+    upNext: next ? { title: next.title, meta: next.meta } : null,
   };
 }
 
@@ -72,7 +73,7 @@ function taskHref(key: string, task: ApiFollowUp['activity']): string {
   return activityPageHref(key, task.id);
 }
 
-function itemOf(key: string, f: ApiFollowUp, next: boolean, now: Date): PlanItem {
+function itemOf(key: string, f: ApiFollowUp, now: Date): PlanItem {
   const missed = f.status === 'missed';
   return {
     id: f.id,
@@ -81,7 +82,7 @@ function itemOf(key: string, f: ApiFollowUp, next: boolean, now: Date): PlanItem
     title: f.activity.title,
     meta: metaOf(f, now),
     note: '',
-    state: HANDED_IN.includes(f.status) ? 'completed' : missed ? 'locked' : next ? 'next' : 'open',
+    state: HANDED_IN.includes(f.status) ? 'completed' : missed ? 'locked' : 'open',
     action: 'Open task',
     lockedText: missed ? `Closed on ${shortDayMonth(f.due_at, now)}` : '',
     href: missed ? '' : taskHref(key, f.activity),
@@ -119,22 +120,25 @@ function checkOf(mine: readonly ApiFollowUp[]): string {
 }
 
 /**
- * What the Follow-up tab draws: the tasks the teacher scheduled to follow this work. There is none until the work
- * is assessed and the teacher has set one. The focus names the criterion the assessed work was weakest on; the
- * teacher's own guidance, the extra resources and the skill's standing have no source yet and are left empty.
+ * What the Follow-up tab draws: the plan the teacher scheduled and the tasks that follow this work. There is none
+ * until the work is assessed and the teacher has set something. The focus names the criterion the assessed work was
+ * weakest on; the guidance is what the teacher wrote to the learner with the plan. A plan does not say which of its
+ * resources are extra, so none is drawn as optional help.
  */
 export function followUpOf(key: string, api: LearnerActivity, followUps: readonly ApiFollowUp[], now: Date): FollowUp | null {
   if (api.attempt?.status !== 'assessed') return null;
+  const plan = api.follow_up_plan;
   const mine = following(api, followUps);
-  if (mine.length === 0) return null;
-  const firstOpen = mine.find((f) => f.status === 'open');
+  const planned = planItemsOf(key, plan, now);
+  const items = [...planned.filter((i) => i.state !== 'locked'), ...mine.map((f) => itemOf(key, f, now)), ...planned.filter((i) => i.state === 'locked')];
+  if (items.length === 0) return null;
   const weak = weakest(api);
   return {
     focus: weak ? `Work on: ${weak.criterion.name}.` : '',
-    items: mine.map((f) => itemOf(key, f, f === firstOpen, now)),
+    items: withNext(items),
     extras: [],
     independentCheck: checkOf(mine),
-    skill: null,
-    guidance: '',
+    skill: plan?.skill ? { name: plan.skill.name, level: LEVEL_LABELS[plan.skill.level] } : null,
+    guidance: plan?.message ?? '',
   };
 }

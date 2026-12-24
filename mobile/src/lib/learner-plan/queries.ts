@@ -64,6 +64,15 @@ export function useStudyPlan(enabled = true) {
 /** The day as YYYY-MM-DD, so opening a task is told to the teacher at most once a day. */
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** Tells the teacher who set some study that the learner cannot open it, and what happens when they try. */
+export async function reportStudyProblem(rec: number, why: string): Promise<void> {
+  const { error } = await api.POST('/api/v1/learner/study-recommendations/{rec}/events/', {
+    params: { path: { rec } },
+    body: { event_id: `broken-${rec}-${Date.now()}`, kind: 'broken_link', note: why.trim() },
+  });
+  if (error) throw new Error(problem(error, 'Not sent. Check your connection and try again.'));
+}
+
 /** Tells the teacher the learner opened one of their study tasks (a "rec-" id); anything else is ignored. */
 export function useStudyOpened(): (tipId: string) => void {
   return useCallback((tipId: string) => {

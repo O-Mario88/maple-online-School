@@ -466,12 +466,24 @@ func (q *Queries) PlanSquads(ctx context.Context, sourceAttemptID int64) ([]Plan
 
 const planStudy = `-- name: PlanStudy :many
 SELECT r.id, r.status, r.resource_kind, coalesce(r.content_item_id::text, '')::text AS content_item, r.resource_ref,
-       r.resource_title, r.effort_minutes, r.due_on, coalesce(rr.state, 'removed')::text AS state,
+       r.resource_title, r.effort_minutes, r.due_on,
+       (CASE WHEN rr.state IN ('assigned', 'started', 'blocked')
+                  AND (g.is_completed
+                       OR EXISTS (SELECT 1 FROM exercise_attempts x
+                                  WHERE r.resource_ref = 'exercise:' || x.exercise_id AND x.learner_id = rr.learner_id AND x.submitted_at >= r.created_at))
+                 THEN 'attempted'
+             WHEN rr.state = 'assigned' AND g.id IS NOT NULL THEN 'started'
+             ELSE coalesce(rr.state, 'removed') END)::text AS state,
+       coalesce(r.content_item_id::text,
+                CASE WHEN r.resource_ref LIKE 'exercise:%' THEN split_part(r.resource_ref, ':', 2) END,
+                (SELECT s.slug FROM study_squads s JOIN study_squad_standing_members m ON m.squad_id = s.id
+                 WHERE r.resource_ref = 'squad:' || s.id AND m.user_id = $1), '')::text AS target,
        (r.due_on IS NOT NULL AND r.due_on < current_date)::bool AS past_due,
        coalesce(i.content_type, '')::text AS content_type
 FROM study_recommendations r
 LEFT JOIN resources_contentitem i ON i.id = r.content_item_id
 LEFT JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.learner_id = $1
+LEFT JOIN resources_contentengagement g ON g.content_item_id = r.content_item_id AND g.student_id = rr.learner_id AND g.last_accessed >= r.created_at
 WHERE r.follow_up_plan_id = $2
 ORDER BY r.id
 `
@@ -491,11 +503,15 @@ type PlanStudyRow struct {
 	EffortMinutes int32
 	DueOn         pgtype.Date
 	State         string
+	Target        string
 	PastDue       bool
 	ContentType   string
 }
 
-// The study a plan set: each recommendation with how far its learner has got.
+// The study a plan set: each recommendation with how far its learner has got. What the learner's own records show
+// counts as theirs to say: a library item finished and opened since the plan was set, or an exercise handed in since,
+// is attempted; an item only opened is started. target is what opens it for the learner, a squad only while they are
+// in it.
 func (q *Queries) PlanStudy(ctx context.Context, arg PlanStudyParams) ([]PlanStudyRow, error) {
 	rows, err := q.db.Query(ctx, planStudy, arg.LearnerID, arg.PlanID)
 	if err != nil {
@@ -515,6 +531,7 @@ func (q *Queries) PlanStudy(ctx context.Context, arg PlanStudyParams) ([]PlanStu
 			&i.EffortMinutes,
 			&i.DueOn,
 			&i.State,
+			&i.Target,
 			&i.PastDue,
 			&i.ContentType,
 		); err != nil {

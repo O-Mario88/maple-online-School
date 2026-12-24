@@ -112,6 +112,7 @@ export function useSampleActivity(sample: Sample, stage: SampleStage): { view: A
       removeFile: async (id) => setKept((k) => ({ ...k, files: k.files.filter((f) => f.id !== id) })),
       reportProblem: async () => undefined,
       reportResource: async () => undefined,
+      openedStudy: () => undefined,
       teacherHref: '/messages/new',
     }),
     [],

@@ -107,7 +107,7 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   ...over,
 });
 
-const read = (over: Partial<LearnerActivity> = {}): LearnerActivity => ({ activity: activity(), attempt: null, guidance: null, teacher: null, squad: null, ...over });
+const read = (over: Partial<LearnerActivity> = {}): LearnerActivity => ({ activity: activity(), attempt: null, guidance: null, teacher: null, squad: null, follow_up_plan: null, ...over });
 
 const detail = {
   title: 'What if the cost changes?',
@@ -535,3 +535,64 @@ describe('where an activity opens', () => {
   });
 });
 
+describe('the teacher’s scheduled plan, as the Follow-up tab draws it', () => {
+  const done = [
+    { criterion_id: 1, level: 'demonstrating' as const, marks: 3, comment: '' },
+    { criterion_id: 2, level: 'developing' as const, marks: 4, comment: '' },
+  ];
+  type Plan = NonNullable<LearnerActivity['follow_up_plan']>;
+  const item = (over: Partial<Plan['items'][number]>): Plan['items'][number] => ({ kind: 'book', title: 'Business Arithmetic', on: '2026-12-28', status: 'scheduled', minutes: 15, target: 'b-1', study: 2, ...over });
+  const items = [
+    item({ kind: 'exercise', title: 'Profit and Loss Exercise', on: '2026-12-28', minutes: 10, target: '7', study: 3 }),
+    item({ kind: 'video', title: 'Understanding Percentage Profit', on: '2026-12-26', minutes: 8, status: 'completed', target: 'v-1', study: 1 }),
+    item({ kind: 'squad', title: 'Business Arithmetic', on: '2026-12-29', minutes: 30, target: 's1-maths', study: 4 }),
+    item({ kind: 'task', title: '', on: '2026-12-30', target: '', study: null }),
+  ];
+  const plan = (over: Partial<Plan> = {}): Plan => ({ message: 'Include transport in your costs.', skill: { name: 'Percentage profit', level: 'developing' }, items, ...over });
+  const upcoming = followUp({ status: 'scheduled', opens_at: '2026-12-30T05:00:00Z', due_at: '2027-01-06T05:00:00Z' });
+  const drawn = (over: Partial<Plan> = {}, tasks: ApiFollowUp[] = [upcoming]) => viewFromApi('class-49', read({ attempt: marked(done), follow_up_plan: plan(over) }), BASE, tasks, NOW);
+
+  it('lists the study by day, the first thing still to do next, and the check closed and unnamed until it opens', () => {
+    const view = drawn();
+
+    expect(view.followUp?.items.map((i) => [i.title, i.meta, i.state, i.action, i.href, i.lockedText])).toEqual([
+      ['Understanding Percentage Profit', 'Video lesson · 8 min', 'completed', 'Watch lesson', '/learn/library/v-1', ''],
+      ['Profit and Loss Exercise', 'Exercise · 10 min · due 28 Dec', 'next', 'Start practice', '/learn/subjects/class-49?tab=exercises&exercise=7', ''],
+      ['Business Arithmetic', 'Study Squad · 30 min · due 29 Dec', 'open', 'Open squad', '/learn/squads/s1-maths', ''],
+      ['Independent check', 'New scenario · 15 min', 'locked', '', '', 'Opens on 30 Dec'],
+    ]);
+    expect(JSON.stringify(view.followUp)).not.toContain('Which printer');
+    expect(tabsOf(view).find((t) => t.key === 'followup')?.state).toBe('open');
+    expect(view.results?.upNext).toEqual({ title: 'Profit and Loss Exercise', meta: 'Exercise · 10 min · due 28 Dec' });
+  });
+
+  it('draws the teacher’s words and the skill at the level the work was assessed', () => {
+    expect(drawn().followUp).toMatchObject({ guidance: 'Include transport in your costs.', skill: { name: 'Percentage profit', level: 'Developing' }, independentCheck: 'Pending' });
+    expect(drawn({ skill: null }).followUp?.skill).toBeNull();
+  });
+
+  it('draws the check once, from the follow-up itself, when its day has come', () => {
+    const view = drawn({ items: [items[1], item({ kind: 'task', title: 'Which printer for the programmes?', on: '2026-12-23', target: '32', study: null })] }, [followUp()]);
+
+    expect(view.followUp?.items.map((i) => [i.title, i.state, i.href])).toEqual([
+      ['Understanding Percentage Profit', 'completed', '/learn/library/v-1'],
+      ['Which printer for the programmes?', 'next', '/learn/assignments/activity/class-49/32'],
+    ]);
+  });
+
+  it('keeps a follow-up set on its own beside the plan, and has nowhere to send a learner who left the squad', () => {
+    const own = followUp({ id: 9, activity: { id: 50, title: 'Measure the plot', kind: 'practical' } });
+    const view = drawn({ items: [item({ kind: 'squad', target: '', study: 4 })] }, [own]);
+
+    expect(view.followUp?.items.map((i) => [i.title, i.state, i.href])).toEqual([
+      ['Business Arithmetic', 'open', ''],
+      ['Measure the plot', 'next', '/learn/assignments/activity/class-49/50'],
+    ]);
+  });
+
+  it('says study past its day is late and still opens it', () => {
+    const view = drawn({ items: [item({ status: 'overdue', on: '2026-12-20' })] }, []);
+
+    expect(view.followUp?.items[0]).toMatchObject({ meta: 'Textbook · 15 min · was due 20 Dec', state: 'next', href: '/learn/library/b-1', study: 2 });
+  });
+});

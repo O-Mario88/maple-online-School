@@ -4,11 +4,13 @@
  * rejects with the server's own words, which the page shows; nothing is marked saved or handed in before then.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo } from 'react';
 
 import type { ActivityDetail, LearnerActivity } from '@/features/learner/subjects/activity';
 import { useActivityDiscussion, useActivityDiscussionActions, useActivityFollowUps, useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
+import { reportStudyProblem, useStudyOpened } from '@/lib/learner-plan/queries';
 
 import { attemptBody, pageFits, secondPartBody, teacherHref, viewFromApi } from './activity-live';
 import { messageBody, waitingFor } from './activity-live-discussion';
@@ -49,7 +51,21 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
   const saveReflection = reflect.mutateAsync;
   const saveAnswers = saveSecond.mutateAsync;
   const submitAnswers = submitSecond.mutateAsync;
+  const tellOpened = useStudyOpened();
+  const planItems = read.data?.follow_up_plan?.items;
+  const studies = useMemo(() => (planItems ?? []).filter((i) => i.study !== null), [planItems]);
   const askTeacher = read.data ? teacherHref(read.data) : '';
+
+  // The page stays open behind what a learner follows from their plan, and doing it there ticks the item here: once
+  // the work is assessed it is read again each time they come back. Work still being written is not.
+  useFocusEffect(
+    useCallback(() => {
+      const mine = ['learner', 'subjects', key, 'activities', activity];
+      if (client.getQueryData<LearnerActivity>(mine)?.attempt?.status !== 'assessed') return;
+      void client.invalidateQueries({ queryKey: mine, exact: true });
+      void client.invalidateQueries({ queryKey: ['learner', 'subjects', key, 'follow-ups'], exact: true });
+    }, [client, key, activity]),
+  );
 
   const actions = useMemo<ActivityActions>(() => {
     /** The work as the server last answered it: every action reads it fresh, so one never sends another's stale copy. */
@@ -87,10 +103,18 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
       attach: null,
       removeFile: async () => undefined,
       reportProblem: talking && squadSlug ? async (reason) => reportIt({ slug: squadSlug, reason: reason.trim() }) : null,
-      reportResource: null,
+      reportResource: studies.length
+        ? async (title, why) => {
+            const set = studies.find((i) => i.title === title);
+            if (set?.study) await reportStudyProblem(set.study, why);
+          }
+        : null,
+      openedStudy: (study) => {
+        tellOpened(`rec-${study}`);
+      },
       teacherHref: askTeacher,
     };
-  }, [client, key, activity, askTeacher, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers, sayIt, reportIt, talking, closedWhy, squadSlug]);
+  }, [client, key, activity, askTeacher, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers, sayIt, reportIt, talking, closedWhy, squadSlug, studies, tellOpened]);
 
   // An open discussion not read yet, or one that could not be read, is said in the discussion itself: the work stays
   // on the page (a learner who has just handed in is not sent back to a loading page). A later read that fails keeps

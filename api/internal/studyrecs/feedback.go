@@ -28,11 +28,15 @@ type Event struct {
 	Note    string `json:"note"`
 }
 
+// doneStates are the ones a learner has finished their part of.
+var doneStates = []string{"attempted", "awaiting_marking", "reassessed", "retained", "removed"}
+
 // stateAfter is the recipient's state after an event: opening starts it, finishing waits for marking (only
-// marked work moves mastery), a barrier blocks it until the teacher answers.
+// marked work moves mastery), a barrier blocks it until the teacher answers. A barrier met after the study was
+// done is still told to the teacher, and what the learner has done stays done.
 func stateAfter(current, kind string) string {
 	switch {
-	case slices.Contains(tellTeacher, kind):
+	case slices.Contains(tellTeacher, kind) && !slices.Contains(doneStates, current):
 		return "blocked"
 	case kind == "finished" && slices.Contains([]string{"assigned", "started", "blocked"}, current):
 		return "awaiting_marking"
@@ -86,8 +90,8 @@ func (s *Store) Record(ctx context.Context, learner int64, learnerName string, i
 		if slices.Contains(tellTeacher, e.Kind) {
 			reason = e.Kind
 		}
-		if _, err := tx.Exec(ctx, `UPDATE study_recommendation_recipients SET state = $3, updated_at = now(),
-			blocked_reason = CASE WHEN $4 = '' THEN blocked_reason ELSE $4 END
+		if _, err := tx.Exec(ctx, `UPDATE study_recommendation_recipients SET state = $3::text, updated_at = now(),
+			blocked_reason = CASE WHEN $4 = '' OR $3::text <> 'blocked' THEN blocked_reason ELSE $4 END
 			WHERE recommendation_id = $1 AND learner_id = $2`, id, learner, stateAfter(state, e.Kind), reason); err != nil {
 			return fmt.Errorf("state: %w", err)
 		}

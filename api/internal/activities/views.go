@@ -239,6 +239,8 @@ type LearnerView struct {
 	// each is null where there is none (a subject no class covers, a class with no squad, a learner not in it).
 	Teacher *PageTeacher `json:"teacher"`
 	Squad   *PageSquad   `json:"squad"`
+	// FollowUpPlan is what the teacher scheduled to follow the assessed work; null until they schedule a plan.
+	FollowUpPlan *LearnerPlan `json:"follow_up_plan"`
 }
 
 // StaffSummary is an activity in a teacher's or platform admin's list.

@@ -33,7 +33,7 @@ function Tile({ item }: { item: Pick<PlanItem, 'icon' | 'thumb'> }) {
   );
 }
 
-function Row({ item }: { item: PlanItem }) {
+function Row({ item, onOpen }: { item: PlanItem; onOpen: (item: PlanItem) => void }) {
   const next = item.state === 'next';
   const narrow = useNarrow();
   return (
@@ -59,7 +59,7 @@ function Row({ item }: { item: PlanItem }) {
           <Text style={ui.quiet}>{item.lockedText}</Text>
         </View>
       ) : (
-        <PageButton label={item.action || 'Open'} forward look={next ? 'main' : 'quiet'} disabled={!item.href} onPress={() => open(item.href)} />
+        <PageButton label={item.action || 'Open'} forward look={next ? 'main' : 'quiet'} disabled={!item.href} onPress={() => onOpen(item)} />
       )}
     </View>
   );
@@ -123,6 +123,12 @@ function CannotAccess({ s, titles }: { s: ActivityPageState; titles: readonly st
 export function FollowUpTab({ s, plan }: { s: ActivityPageState; plan: FollowUp }) {
   const count = planCount(plan.items);
   const narrow = useNarrow();
+  const openItem = (item: PlanItem) => {
+    if (item.study) s.actions.openedStudy(item.study);
+    open(item.href);
+  };
+  // A plan with no extra help keeps the way to say a resource will not open, under what the teacher set.
+  const set = plan.items.filter((i) => i.study).map((i) => i.title);
   return (
     <>
       <PageCard title="Your improvement plan" icon="target" wide aside={<Text style={ui.text}>{`${count.done} of ${count.total} complete`}</Text>}>
@@ -133,10 +139,11 @@ export function FollowUpTab({ s, plan }: { s: ActivityPageState; plan: FollowUp 
         <View style={styles.box}>
           {plan.items.map((item, i) => (
             <View key={item.id} style={i > 0 ? ui.line : null}>
-              <Row item={item} />
+              <Row item={item} onOpen={openItem} />
             </View>
           ))}
         </View>
+        {plan.extras.length === 0 && set.length > 0 ? <CannotAccess s={s} titles={set} /> : null}
       </PageCard>
       {plan.extras.length > 0 ? (
         <PageCard title="Extra help" icon="book" wide beside={<Chip label="Optional" tone="neutral" />}>

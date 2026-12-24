@@ -139,6 +139,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
   const { activity, attempt } = api;
   const pic = pictureAt(base);
   const status = attempt?.status ?? 'not_started';
+  const followUp = followUpOf(key, api, followUps, now);
   return {
     ref: String(activity.id),
     subjectKey: key,
@@ -167,8 +168,8 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     teacher: api.teacher ? { name: api.teacher.name, role: activity.subject_name, face: pic(api.teacher.photo) } : null,
     squad: api.squad ? { slug: api.squad.slug, name: api.squad.name, members: api.squad.members, faces: api.squad.faces.map(pic), optional: status === 'assessed' } : null,
     discussion: discussionOf(key, api, talk, base, now),
-    results: resultsOf(api, followUps, now),
-    followUp: followUpOf(key, api, followUps, now),
+    results: resultsOf(api, followUp),
+    followUp,
   };
 }
 

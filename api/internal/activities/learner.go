@@ -106,6 +106,11 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 		return LearnerView{}, err
 	}
 	out.Attempt = &work
+	if row.Status == followUpAssessed {
+		if out.FollowUpPlan, err = learnerPlan(ctx, q, row.ID); err != nil {
+			return LearnerView{}, err
+		}
+	}
 	return out, nil
 }
 

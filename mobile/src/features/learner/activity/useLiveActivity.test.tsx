@@ -17,6 +17,14 @@ jest.mock('@/lib/api/client', () => ({
   API_URL: 'http://api.test',
 }));
 
+/** What the page does when it is looked at again: expo-router calls it on every focus. */
+let mockFocus: () => void = () => undefined;
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) => {
+    mockFocus = effect;
+  },
+}));
+
 // eslint-disable-next-line import/first -- load after the mocks
 import type { LearnerActivity } from '@/features/learner/subjects/activity';
 // eslint-disable-next-line import/first -- load after the mocks
@@ -27,7 +35,7 @@ import { useLiveActivity } from './useLiveActivity';
 const READ = '/api/v1/learner/subjects/{key}/activities/{activity}/';
 const criterion = { id: 1, position: 1, name: 'Calculations', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: '', developing: '', demonstrating: '' }, max_marks: 6, second_part: false };
 
-const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<NonNullable<LearnerActivity['attempt']>> | null; second?: boolean; squad?: LearnerActivity['squad'] } = {}): LearnerActivity => ({
+const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<NonNullable<LearnerActivity['attempt']>> | null; second?: boolean; squad?: LearnerActivity['squad']; plan?: LearnerActivity['follow_up_plan'] } = {}): LearnerActivity => ({
   activity: {
     id: 31, kind: over.kind ?? 'integration', construct: null, has_second_part: true, total_marks: 20, situation: null, hero_picture: '', learning_goals: [], discussion: 'open', follow_up_only: false, project: null, practical: null,
     second_part: over.second ? { prompt: 'Transport rose.', teacher_notes: '', detail: null } : null,
@@ -47,6 +55,7 @@ const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<No
   guidance: null,
   teacher: null,
   squad: over.squad ?? null,
+  follow_up_plan: over.plan ?? null,
 });
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -55,7 +64,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 async function ready(first: LearnerActivity) {
-  mockApi.GET.mockImplementation(async (path: string) => (path === READ ? { data: first } : { data: {} }));
+  mockApi.GET.mockImplementation(async (path: string) => (path === READ ? { data: first } : { data: { results: [] } }));
   const hook = await renderHook(() => useLiveActivity('class-49', 31), { wrapper });
   await waitFor(() => expect(hook.result.current.state).not.toBe('loading'));
   const page = hook.result.current;
@@ -136,6 +145,45 @@ describe('the activity page with the API behind it', () => {
     expect(page.actions.reportProblem).toBeNull();
     expect(page.actions.reportResource).toBeNull();
     expect(mockApi.POST).not.toHaveBeenCalled();
+  });
+
+  it('tells the teacher a resource was opened, once a day, and what kept the learner from it', async () => {
+    const EVENTS = '/api/v1/learner/study-recommendations/{rec}/events/';
+    mockApi.POST.mockResolvedValue({ data: {} });
+    const plan: LearnerActivity['follow_up_plan'] = { message: '', skill: null, items: [{ kind: 'video', title: 'Understanding Percentage Profit', on: '2026-12-26', status: 'scheduled', minutes: 8, target: 'v-1', study: 12 }] };
+    const { page } = await ready(answer({ attempt: { status: 'assessed', submissions: 1 }, plan }));
+
+    page.actions.openedStudy(12);
+    await page.actions.reportResource?.('Understanding Percentage Profit', 'It does not play. ');
+
+    const sent = callsTo(mockApi.POST, '/events/');
+    expect(sent.map(([path, options]) => [path, options.params.path.rec, options.body.kind, options.body.note])).toEqual([
+      [EVENTS, 12, 'opened', undefined],
+      [EVENTS, 12, 'broken_link', 'It does not play.'],
+    ]);
+  });
+
+  it('reads the plan again when the learner comes back to the page, and leaves work still being written alone', async () => {
+    const item = { kind: 'exercise' as const, title: 'Profit and Loss Exercise', on: '2026-12-28', status: 'scheduled' as const, minutes: 10, target: '7', study: 12 };
+    const plan = (status: 'scheduled' | 'completed'): LearnerActivity['follow_up_plan'] => ({ message: '', skill: null, items: [{ ...item, status }] });
+    const { hook } = await ready(answer({ attempt: { status: 'assessed', submissions: 1 }, plan: plan('scheduled') }));
+    mockApi.GET.mockImplementation(async (path: string) => (path === READ ? { data: answer({ attempt: { status: 'assessed', submissions: 1 }, plan: plan('completed') }) } : { data: { results: [] } }));
+
+    await act(async () => mockFocus());
+    await waitFor(() => expect(hook.result.current.state === 'ready' && hook.result.current.view.followUp?.items[0].state).toBe('completed'));
+
+    await ready(answer({ attempt: { revision: 4 } }));
+    mockApi.GET.mockClear();
+    await act(async () => mockFocus());
+    expect(mockApi.GET).not.toHaveBeenCalled();
+  });
+
+  it('says so when a report did not reach the teacher', async () => {
+    mockApi.POST.mockResolvedValue({ error: { code: 'invalid', detail: 'The note is too long.' } });
+    const plan: LearnerActivity['follow_up_plan'] = { message: '', skill: null, items: [{ kind: 'book', title: 'Business Arithmetic', on: '', status: 'scheduled', minutes: 15, target: 'b-1', study: 12 }] };
+    const { page } = await ready(answer({ attempt: { status: 'assessed', submissions: 1 }, plan }));
+
+    await expect(page.actions.reportResource?.('Business Arithmetic', 'x')).rejects.toThrow('The note is too long.');
   });
 
   it('reads the learner’s follow-ups once the work is assessed, and not before', async () => {

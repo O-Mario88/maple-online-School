@@ -189,6 +189,8 @@ export interface PlanItem {
   readonly action: string;
   readonly lockedText: string;
   readonly href: string;
+  /** The study recommendation that set it, which the learner's opening and reports are told on; none for a task. */
+  readonly study?: number;
 }
 
 export interface FollowUp {
@@ -257,6 +259,8 @@ export interface ActivityActions {
   readonly reportProblem: ((reason: string) => Promise<void>) | null;
   /** Tell the teacher a follow-up resource cannot be opened; absent where nobody would be told. */
   readonly reportResource: ((title: string, why: string) => Promise<void>) | null;
+  /** The learner opened something their teacher set them to study, by its study recommendation. */
+  readonly openedStudy: (study: number) => void;
   /** Where Ask teacher goes; nothing when the learner has no teacher to write to. */
   readonly teacherHref: string;
 }

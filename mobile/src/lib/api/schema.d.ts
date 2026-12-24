@@ -60225,6 +60225,38 @@ export interface components {
             teacher: components["schemas"]["ActivityPageTeacher"] | null;
             /** @description The class's study squad, for a learner who is in it today. Null where the class has none or the learner is not in it. */
             squad: components["schemas"]["ActivityPageSquad"] | null;
+            /** @description What the teacher scheduled to follow the assessed work. Null until they schedule a plan; a draft or a cancelled plan is never told. */
+            follow_up_plan: components["schemas"]["LearnerFollowUpPlan"] | null;
+        };
+        /** @description A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own notes, the parent's guidance or the retention day. */
+        LearnerFollowUpPlan: {
+            /** @description The teacher's words to the learner */
+            message: string;
+            /** @description The skill the plan works on, at the level the assessment that stands gave */
+            skill: {
+                name: string;
+                /** @enum {string} */
+                level: "further_practice" | "developing" | "demonstrating";
+            } | null;
+            items: components["schemas"]["LearnerFollowUpPlanItem"][];
+        };
+        LearnerFollowUpPlanItem: {
+            /** @enum {string} */
+            kind: "video" | "book" | "exercise" | "squad" | "task";
+            /** @description Its name; "" for the unseen task until the day it opens */
+            title: string;
+            /** @description The day it is to be done by, or the day the task opens; "" where it has none */
+            on: string;
+            /** @enum {string} */
+            status: "scheduled" | "in_progress" | "submitted" | "completed" | "assessed" | "overdue";
+            minutes: number | null;
+            /** @description What opens it: a library item's or an exercise's id, a squad's address, or the task's activity once it has opened; "" where the learner cannot open it */
+            target: string;
+            /**
+             * Format: int64
+             * @description The study recommendation that set it; null for the task
+             */
+            study: number | null;
         };
         ActivityPageTeacher: {
             name: string;

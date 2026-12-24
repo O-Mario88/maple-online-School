@@ -187,6 +187,19 @@ describe('the activity page', () => {
     expect(screen.getByRole('button', { name: 'I can’t access a resource' })).toBeTruthy();
   });
 
+  it('keeps the way to say a resource will not open where the plan has no extra help', async () => {
+    const noExtras = (view: ActivityView): ActivityView => ({
+      ...view,
+      followUp: view.followUp && { ...view.followUp, extras: [], items: view.followUp.items.map((item, i) => (i === 1 ? { ...item, study: 12 } : item)) },
+    });
+    await drawChanged(noExtras, 'followup');
+
+    expect(screen.queryByText('Extra help')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'I can’t access a resource' }));
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    expect(screen.getByRole('radio', { name: 'Percentage profit practice' })).toBeTruthy();
+  });
+
   it('shows the level reached and no score where the work was marked by level alone', async () => {
     const byLevel = (view: ActivityView): ActivityView => ({
       ...view,
