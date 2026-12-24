@@ -1,5 +1,10 @@
 import {
   type ActivityView,
+  CHECKS,
+  REFLECT_BEFORE,
+  STEP_KEYS,
+  STRATEGIES,
+  WORK_LIMITS,
   cellText,
   changeDelta,
   emptyDraft,
@@ -137,5 +142,39 @@ describe('the Part 2 timeline', () => {
     const after: Gate = { ...during, partTwo: { handedIn: true } as ActivityView['partTwo'] };
     expect(partTimeline(after).map((t) => t.text)).toEqual(['Submitted', 'Submitted', 'Awaiting marking']);
     expect(partTimeline({ ...after, status: 'assessed' }).map((t) => t.text)).toEqual(['Submitted', 'Submitted', 'Ready']);
+  });
+});
+
+// The page's fixed choices live twice: here, and in the Go API that stores them and writes them out in words for the
+// teacher. Both are tested on one file, so they cannot drift.
+describe('the fixed choices shared with the API', () => {
+  const shared: { steps: string[]; strategies: Choice[]; checks: Choice[]; reflect: Choice[]; limits: Record<string, number> } = require('../../../../../api/internal/activities/testdata/work_keys.json');
+  type Choice = { key: string; label: string };
+  const choices = (list: readonly Choice[]) => list.map(({ key, label }) => ({ key, label }));
+
+  it('offers the strategies, checks and questions the API knows, in its words', () => {
+    expect(choices(STRATEGIES)).toEqual(shared.strategies);
+    expect(choices(CHECKS)).toEqual(shared.checks);
+    expect(choices(REFLECT_BEFORE)).toEqual(shared.reflect);
+  });
+
+  it('names the four steps as the API does', () => {
+    expect(STEP_KEYS).toEqual(shared.steps);
+  });
+
+  it('holds each box to the length the API takes', () => {
+    expect(WORK_LIMITS).toEqual({
+      understand: shared.limits.understand,
+      planText: shared.limits.plan_text,
+      planStep: shared.limits.plan_step,
+      planSteps: shared.limits.plan_steps,
+      answer: shared.limits.answer,
+      changeText: shared.limits.change_text,
+      changes: shared.limits.changes,
+      reflect: shared.limits.reflect,
+      secondText: shared.limits.second_text,
+      figure: shared.limits.figure,
+    });
+    expect(Object.keys(shared.limits)).toHaveLength(Object.keys(WORK_LIMITS).length);
   });
 });

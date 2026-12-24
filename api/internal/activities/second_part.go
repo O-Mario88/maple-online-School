@@ -2,6 +2,7 @@ package activities
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -21,6 +22,9 @@ const (
 type SecondPartInput struct {
 	Prompt       string `json:"prompt"`
 	TeacherNotes string `json:"teacher_notes"`
+	// Detail is the condition that changed and the questions the second part asks, for the activity page; a second
+	// part that is its prompt alone sends null.
+	Detail *SecondPartDetail `json:"detail"`
 }
 
 // SecondPart is an activity's second part. Staff read it whole; a learner gets it without the teacher's notes, and
@@ -28,6 +32,8 @@ type SecondPartInput struct {
 type SecondPart struct {
 	Prompt       string `json:"prompt"`
 	TeacherNotes string `json:"teacher_notes"`
+	// Detail is the condition that changed and the second part's questions; null for one that is its prompt alone.
+	Detail *SecondPartDetail `json:"detail"`
 }
 
 // checkSecondPart cleans an activity's second part and checks it against the rubric: a second part has criteria of
@@ -60,6 +66,11 @@ func checkSecondPart(in ActivityInput, kind string) (ActivityInput, error) {
 	case marked == len(in.Rubric.Criteria):
 		return in, bad("Keep at least one criterion for the first answer.")
 	}
+	detail, err := checkDetail(in.SecondPart.Detail)
+	if err != nil {
+		return in, err
+	}
+	part.Detail = detail
 	in.SecondPart = &part
 	return in, nil
 }
@@ -72,15 +83,33 @@ func secondPartText(in ActivityInput) (prompt, notes string) {
 	return in.SecondPart.Prompt, in.SecondPart.TeacherNotes
 }
 
+// pageJSON is what the activity's row holds for the learner's activity page: the situation's table and the second
+// part's questions, each null where the activity has none.
+func pageJSON(in ActivityInput) (situation, detail []byte, err error) {
+	if in.Situation != nil {
+		if situation, err = json.Marshal(in.Situation); err != nil {
+			return nil, nil, fmt.Errorf("encode the situation's table: %w", err)
+		}
+	}
+	if in.SecondPart != nil && in.SecondPart.Detail != nil {
+		if detail, err = json.Marshal(in.SecondPart.Detail); err != nil {
+			return nil, nil, fmt.Errorf("encode the second part's questions: %w", err)
+		}
+	}
+	return situation, detail, nil
+}
+
 // forLearner is the activity as a learner may read it: never the teacher's notes, and the second part with the
-// criteria that assess it only once their first answer has been handed in.
+// criteria that assess it only once their first answer has been handed in. That it has a second part, and what the
+// whole is marked out of, the learner may know from the start (HasSecondPart, TotalMarks): the activity page shows
+// a locked Part 2 and the marks. What the second part asks stays out until then.
 func forLearner(a Activity, handedIn bool) Activity {
 	a.TeacherNotes = ""
 	if a.SecondPart == nil {
 		return a
 	}
 	if handedIn {
-		a.SecondPart = &SecondPart{Prompt: a.SecondPart.Prompt}
+		a.SecondPart = &SecondPart{Prompt: a.SecondPart.Prompt, Detail: a.SecondPart.Detail}
 		return a
 	}
 	a.SecondPart = nil
@@ -110,7 +139,7 @@ func secondPartOpen(a Activity, work dbgen.ActivityAttempt) error {
 
 // saveSecondPart keeps the learner's answer to the second part. read is the revision the device last read, as for
 // a draft of the first answer.
-func (s *store) saveSecondPart(ctx context.Context, p Place, id int64, response string, read *int32) (LearnerView, error) {
+func (s *store) saveSecondPart(ctx context.Context, p Place, id int64, response string, answers []PartAnswer, read *int32) (LearnerView, error) {
 	return s.change(ctx, p, id, func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error {
 		if err := secondPartOpen(a, work); err != nil {
 			return err
@@ -118,11 +147,27 @@ func (s *store) saveSecondPart(ctx context.Context, p Place, id int64, response 
 		if read != nil && *read != work.Revision {
 			return errStale
 		}
+		// A second part that asks questions is answered question by question, and the server writes the answers out
+		// in words for the teacher; one that is its prompt alone takes one answer.
+		var stored []byte
+		if d := a.SecondPart.Detail; d != nil {
+			if answers == nil {
+				return bad("Answer each of the second part's questions on the activity's page.")
+			}
+			clean, err := checkAnswers(d.Questions, answers)
+			if err != nil {
+				return err
+			}
+			if stored, err = marshal(clean); err != nil {
+				return err
+			}
+			response = secondText(d.Questions, clean)
+		}
 		response = strings.TrimSpace(response)
 		if len(response) > maxSecondResponse {
 			return bad("Keep your answer to the second part under %d characters.", maxSecondResponse)
 		}
-		if err := q.SaveSecondPart(ctx, dbgen.SaveSecondPartParams{ID: work.ID, Response: response}); err != nil {
+		if err := q.SaveSecondPart(ctx, dbgen.SaveSecondPartParams{ID: work.ID, Response: response, Answers: stored}); err != nil {
 			return fmt.Errorf("save the second part: %w", err)
 		}
 		return nil
@@ -135,7 +180,15 @@ func (s *store) submitSecondPart(ctx context.Context, p Place, id int64) (Learne
 		if err := secondPartOpen(a, work); err != nil {
 			return err
 		}
-		if strings.TrimSpace(work.SecondResponse) == "" {
+		if d := a.SecondPart.Detail; d != nil {
+			answers, err := answersOf(work.SecondAnswers)
+			if err != nil {
+				return err
+			}
+			if err := answersReady(d.Questions, answers); err != nil {
+				return err
+			}
+		} else if strings.TrimSpace(work.SecondResponse) == "" {
 			return bad("Write your answer to the second part before you hand it in.")
 		}
 		if err := q.SubmitSecondPart(ctx, work.ID); err != nil {

@@ -10,7 +10,7 @@ import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
-import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, type WorkFile } from './activity-page';
+import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, WORK_LIMITS, type WorkFile } from './activity-page';
 import { ui } from './page-style';
 import { IconTap, LinkButton, Numbered, PageButton, TextBox } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -72,8 +72,8 @@ export function Understand({ s, prompt }: { s: ActivityPageState; prompt: string
   const set = (next: Partial<typeof draft.understand>) => change({ understand: { ...draft.understand, ...next } });
   return (
     <StepBox icon="bulb" title="Understand the problem" prompt={prompt}>
-      <TextBox label="What are you being asked to do?" placeholder="Explain the task in your own words..." tall editable={view.editable} value={draft.understand.task} onChangeText={(task) => set({ task })} />
-      <TextBox label="What information matters?" placeholder="Identify the key facts and limits..." editable={view.editable} value={draft.understand.information} onChangeText={(information) => set({ information })} tools={files.tools} />
+      <TextBox label="What are you being asked to do?" placeholder="Explain the task in your own words..." tall maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.task} onChangeText={(task) => set({ task })} />
+      <TextBox label="What information matters?" placeholder="Identify the key facts and limits..." maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.information} onChangeText={(information) => set({ information })} tools={files.tools} />
       {files.list}
     </StepBox>
   );
@@ -105,7 +105,7 @@ export function Plan({ s, prompt }: { s: ActivityPageState; prompt: string }) {
           );
         })}
       </View>
-      <TextBox label="Why have you chosen this approach?" placeholder="Say why this method fits the problem..." tall editable={view.editable} value={plan.why} onChangeText={(why) => set({ why })} />
+      <TextBox label="Why have you chosen this approach?" placeholder="Say why this method fits the problem..." tall maxLength={WORK_LIMITS.planText} editable={view.editable} value={plan.why} onChangeText={(why) => set({ why })} />
       <View style={ui.stack}>
         <Text style={ui.label}>Outline your plan</Text>
         {plan.steps.map((text, i) => (
@@ -114,20 +114,19 @@ export function Plan({ s, prompt }: { s: ActivityPageState; prompt: string }) {
               label={`Step ${i + 1}`}
               hideLabel
               placeholder={i === 0 ? 'Enter your first action...' : 'Enter your next action...'}
+              maxLength={WORK_LIMITS.planStep}
               editable={view.editable}
               value={text}
               onChangeText={(next) => set({ steps: plan.steps.map((t, j) => (j === i ? next : t)) })}
             />
           </Numbered>
         ))}
-        {view.editable && plan.steps.length < MAX_PLAN_STEPS ? <LinkButton label="Add another step" icon="plus" onPress={() => set({ steps: [...plan.steps, ''] })} /> : null}
+        {view.editable && plan.steps.length < WORK_LIMITS.planSteps ? <LinkButton label="Add another step" icon="plus" onPress={() => set({ steps: [...plan.steps, ''] })} /> : null}
       </View>
-      <TextBox label="What do you expect to find?" placeholder="Make a prediction before you calculate..." tall editable={view.editable} value={plan.prediction} onChangeText={(prediction) => set({ prediction })} />
+      <TextBox label="What do you expect to find?" placeholder="Make a prediction before you calculate..." tall maxLength={WORK_LIMITS.planText} editable={view.editable} value={plan.prediction} onChangeText={(prediction) => set({ prediction })} />
     </StepBox>
   );
 }
-
-const MAX_PLAN_STEPS = 10;
 
 function Task({ s, index, prompt }: { s: ActivityPageState; index: number; prompt: string }) {
   const { draft, change, view } = s;
@@ -139,6 +138,7 @@ function Task({ s, index, prompt }: { s: ActivityPageState; index: number; promp
         hideLabel
         placeholder="Show your working and your answer..."
         tall
+        maxLength={WORK_LIMITS.answer}
         editable={view.editable}
         value={draft.solve.answers[index] ?? ''}
         onChangeText={(text) => change({ solve: { ...draft.solve, answers: draft.solve.answers.map((a, i) => (i === index ? text : a)) } })}
@@ -174,14 +174,14 @@ function Stuck({ s }: { s: ActivityPageState }) {
           <Text style={ui.label}>Stuck?</Text>
           <Text style={ui.quiet}>Try another approach. Changing your approach never costs marks, and your earlier work stays.</Text>
         </View>
-        {view.editable && !open ? <PageButton label="I’m stuck" icon="restart" look="quiet" onPress={() => setOpen(true)} /> : null}
+        {view.editable && !open && draft.solve.changes.length < WORK_LIMITS.changes ? <PageButton label="I’m stuck" icon="restart" look="quiet" onPress={() => setOpen(true)} /> : null}
       </View>
       {changes.map((c, i) => (
         <Text key={i} style={ui.text}>{`Changed to ${label(c.strategy).toLowerCase()}${c.why ? `: ${c.why}` : '.'}`}</Text>
       ))}
       {open ? (
         <View style={ui.stack}>
-          <TextBox label="What is not working?" placeholder="Describe where you got stuck..." tall value={notWorking} onChangeText={setNotWorking} />
+          <TextBox label="What is not working?" placeholder="Describe where you got stuck..." tall maxLength={WORK_LIMITS.changeText} value={notWorking} onChangeText={setNotWorking} />
           <View style={ui.stackTight} accessibilityRole="radiogroup" accessibilityLabel="Choose another strategy">
             <Text style={ui.label}>Choose another strategy</Text>
             <View style={ui.wrap}>
@@ -192,7 +192,7 @@ function Stuck({ s }: { s: ActivityPageState }) {
               ))}
             </View>
           </View>
-          <TextBox label="Why are you changing your approach?" placeholder="Say what you expect to work better..." value={why} onChangeText={setWhy} />
+          <TextBox label="Why are you changing your approach?" placeholder="Say what you expect to work better..." maxLength={WORK_LIMITS.changeText} value={why} onChangeText={setWhy} />
           <View style={ui.wrap}>
             <PageButton label="Record the change" disabled={!strategy} onPress={record} />
             <PageButton label="Cancel" look="quiet" onPress={() => setOpen(false)} />
@@ -233,7 +233,7 @@ export function Reflect({ s, prompt }: { s: ActivityPageState; prompt: string })
   return (
     <StepBox icon="eye" title="Reflect on your work" lead="Look back before you submit." prompt={prompt}>
       {REFLECT_BEFORE.map((q) => (
-        <TextBox key={q.key} label={q.label} placeholder={q.placeholder} tall editable={view.editable} value={draft.reflect[q.key] ?? ''} onChangeText={(text) => change({ reflect: { ...draft.reflect, [q.key]: text } })} />
+        <TextBox key={q.key} label={q.label} placeholder={q.placeholder} tall maxLength={WORK_LIMITS.reflect} editable={view.editable} value={draft.reflect[q.key] ?? ''} onChangeText={(text) => change({ reflect: { ...draft.reflect, [q.key]: text } })} />
       ))}
     </StepBox>
   );

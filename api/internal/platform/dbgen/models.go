@@ -275,6 +275,8 @@ type ActivityAttempt struct {
 	Understanding     string
 	SecondResponse    string
 	SecondSubmittedAt pgtype.Timestamptz
+	Work              []byte
+	SecondAnswers     []byte
 }
 
 type ActivityFollowUp struct {
@@ -321,6 +323,7 @@ type ActivitySubmission struct {
 	SelfAssessment []byte
 	SubmittedAt    pgtype.Timestamptz
 	Understanding  string
+	Work           []byte
 }
 
 type AdminRoleRequest struct {
@@ -3518,6 +3521,9 @@ type LearningActivity struct {
 	SecondPartPrompt    string
 	SecondPartNotes     string
 	FollowUpOnly        bool
+	SituationTable      []byte
+	HeroPicture         string
+	SecondPartDetail    []byte
 }
 
 type LearningActivityCompetency struct {

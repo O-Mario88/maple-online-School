@@ -132,7 +132,7 @@ func (q *Queries) AllMembersAssessed(ctx context.Context, teamID int64) (bool, e
 }
 
 const attemptByID = `-- name: AttemptByID :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding, second_response, second_submitted_at FROM activity_attempts WHERE id = $1
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding, second_response, second_submitted_at, work, second_answers FROM activity_attempts WHERE id = $1
 `
 
 func (q *Queries) AttemptByID(ctx context.Context, id int64) (ActivityAttempt, error) {
@@ -157,6 +157,8 @@ func (q *Queries) AttemptByID(ctx context.Context, id int64) (ActivityAttempt, e
 		&i.Understanding,
 		&i.SecondResponse,
 		&i.SecondSubmittedAt,
+		&i.Work,
+		&i.SecondAnswers,
 	)
 	return i, err
 }

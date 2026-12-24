@@ -106,6 +106,14 @@ type Activity struct {
 	// SecondPart is a changed condition the learner meets after handing in their first answer; null for an activity
 	// without one, and in a learner's page until their first answer is handed in.
 	SecondPart *SecondPart `json:"second_part"`
+	// HasSecondPart says the activity has a second part, and TotalMarks what both parts together are marked out of
+	// (null where no criterion carries marks). A learner reads both from the start, whatever SecondPart shows them.
+	HasSecondPart bool   `json:"has_second_part"`
+	TotalMarks    *int32 `json:"total_marks"`
+	// Situation is the situation's figures as a table (null for none), and HeroPicture one of Maple's pictures for
+	// the head of the learner's activity page ("" for none).
+	Situation   *Situation `json:"situation"`
+	HeroPicture string     `json:"hero_picture"`
 	// FollowUpOnly marks a follow-up task: in no learner's list, met only when a teacher schedules it for them.
 	FollowUpOnly bool `json:"follow_up_only"`
 	// Project is a project's brief and milestones; null for any other kind.
@@ -161,6 +169,11 @@ type Attempt struct {
 	// it in, which locks it. Empty and null for an activity without one and until the learner answers it.
 	SecondResponse   string     `json:"second_response"`
 	SecondHandedInAt *time.Time `json:"second_handed_in_at"`
+	// Work is the first answer step by step, for work written on the activity page (null for work written as plain
+	// text): Understanding, Plan and Response hold the same work in words. SecondAnswers is the answer to each
+	// question of a second part that asks questions, and SecondResponse the same in words.
+	Work          *Work        `json:"work"`
+	SecondAnswers []PartAnswer `json:"second_answers"`
 	// Revision counts the learner's changes to this work. A device sends the one it last read when it saves.
 	Revision    int32       `json:"revision"`
 	StartedAt   time.Time   `json:"started_at"`
@@ -184,6 +197,8 @@ type Submission struct {
 	Evidence       map[string]EvidenceEntry `json:"evidence"`
 	SelfAssessment map[string]string        `json:"self_assessment"`
 	SubmittedAt    time.Time                `json:"submitted_at"`
+	// Work is the steps as they were handed in; null for work written as plain text.
+	Work *Work `json:"work"`
 }
 
 // loadSubmissions reads every hand-in of an attempt, the first one first.
@@ -200,6 +215,9 @@ func loadSubmissions(ctx context.Context, q *dbgen.Queries, attempt int64) ([]Su
 		}
 		if err := json.Unmarshal(r.SelfAssessment, &s.SelfAssessment); err != nil {
 			return nil, fmt.Errorf("submission self-assessment: %w", err)
+		}
+		if s.Work, err = workOf(r.Work); err != nil {
+			return nil, err
 		}
 		out = append(out, s)
 	}
@@ -349,8 +367,23 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 		out.Construct = &Construct{ID: a.ConstructID.Int64, Number: a.ConstructNumber, Name: a.ConstructName}
 	}
 	out.FollowUpOnly = a.FollowUpOnly
+	out.HeroPicture = a.HeroPicture
+	out.TotalMarks = totalMarks(out.Rubric.Criteria)
+	if len(a.SituationTable) > 0 {
+		out.Situation = &Situation{}
+		if err := decode(a.SituationTable, out.Situation, "the situation's table"); err != nil {
+			return Activity{}, err
+		}
+	}
 	if a.SecondPartPrompt != "" {
+		out.HasSecondPart = true
 		out.SecondPart = &SecondPart{Prompt: a.SecondPartPrompt, TeacherNotes: a.SecondPartNotes}
+		if len(a.SecondPartDetail) > 0 {
+			out.SecondPart.Detail = &SecondPartDetail{}
+			if err := decode(a.SecondPartDetail, out.SecondPart.Detail, "the second part's questions"); err != nil {
+				return Activity{}, err
+			}
+		}
 	}
 	topics, err := q.ActivityTopicsOf(ctx, id)
 	if err != nil {
@@ -430,6 +463,13 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 	}
 	if err := json.Unmarshal(a.SelfAssessment, &out.SelfAssessment); err != nil {
 		return Attempt{}, fmt.Errorf("attempt self-assessment: %w", err)
+	}
+	var err error
+	if out.Work, err = workOf(a.Work); err != nil {
+		return Attempt{}, err
+	}
+	if out.SecondAnswers, err = answersOf(a.SecondAnswers); err != nil {
+		return Attempt{}, err
 	}
 	verification, err := loadVerification(ctx, q, a.ID)
 	if err != nil {

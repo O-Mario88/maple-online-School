@@ -180,6 +180,8 @@ Mathematics was listed as awaited.
 
 ### Step 6a: a second part the learner meets after handing in
 
+(Step 6c below adds what the learner's activity page needs of an activity and of a learner's work.)
+
 The brief changes a condition once the first response is locked, asks the learner to reconsider, and keeps the first
 response. An activity had one response and nothing that opens later.
 
@@ -189,9 +191,12 @@ response. An activity had one response and nothing that opens later.
   (`second_part` in the activity's input, and on each criterion), so it follows the task's own rule: fixed once a
   learner starts. A second part needs what it asks, at least one criterion of its own and at least one left for the
   first answer; a project takes none.
-- **What a learner is sent.** Until their first answer is handed in, their page has no second part and none of its
-  criteria, so nothing says one is coming, and the two endpoints for it answer 404 as they do for an activity
-  without one. After the hand-in the page carries what it asks and its criteria, never the teacher's notes.
+- **What a learner is sent.** Until their first answer is handed in, their page has nothing of what the second part
+  asks and none of its criteria, and the two endpoints for it answer 404 as they do for an activity without one.
+  After the hand-in the page carries what it asks and its criteria, never the teacher's notes. Since the activity
+  page of step 6c, a learner is told from the start *that* an activity has a second part (`has_second_part`) and what
+  both parts together are marked out of (`total_marks`): Edwin's design of 24 December shows a locked Part 2 tab and
+  the marks in the page's head. What the second part asks still arrives only after the hand-in.
 - **Answering it.** `PUT …/attempt/second-part/` saves the answer (`activity_attempts.second_response`), with
   `If-Match` as a draft has, and `POST …/attempt/second-part/submit/` hands it in
   (`second_submitted_at`), which locks it. The work's status does not change: the first answer is already with the
@@ -257,6 +262,41 @@ mark. Maple had nothing that schedules work for one learner or reports one piece
   result, and a way to write a follow-up task in the teacher's form. All are new visible controls and need a design.
   A parent's report does not yet show the follow-up line. No reminder is sent when a follow-up opens. A project has
   no follow-up.
+
+### Step 6c: what the learner's activity page needs of the API
+
+Edwin's design of 24 December 2026 makes one activity a single page in five tabs (Activity, Part 2, Discussion,
+Results & Feedback, Follow-up). The page is drawn (`mobile/src/features/learner/activity`, design build only) and the
+API now carries what its first two tabs show (migration 00377, `api/internal/activities/page.go`).
+
+- **The situation as a table.** An activity may carry its situation's figures as a table
+  (`learning_activities.situation_table`): columns that are compared, rows of facts, and each cell an amount of
+  money with its currency or a few words. A row has one cell for each column. It may also name one of Maple's own
+  pictures for the page's head (`hero_picture`); pictures come only from `/api/v1/site/assets/`.
+- **The second part's questions.** A second part may carry the one figure that changes and its questions
+  (`second_part_detail`): words, figures to fill in, or one choice with the reason for it. They follow the second
+  part's own rule: no learner is sent them before their first answer is handed in.
+- **The first answer in steps.** The page takes the work in four steps: Understand, Plan, Solve and Reflect. A save
+  may send it as `work` (`activity_attempts.work`): what is asked and what matters; the strategies chosen from a
+  fixed list, why, the steps and a prediction; an answer to each task, any change of approach, and the checks
+  ticked; and a look back before handing in. The server cleans it and writes the same work into `understanding`,
+  `plan` and `response` in words, so the teacher's marking page, each kept hand-in (which also keeps the steps) and
+  the events read it as before. A change of approach is recorded and never marked down: nothing reads it for marks.
+  Work saved in steps stays in steps; a later save without them is refused, so the steps and the words cannot
+  disagree.
+- **Handing in.** Step-by-step work is ready when it says what is asked and answers every task. The answers are its
+  evidence, so the text for each evidence kind is not asked for. Work written as plain text keeps the old rule.
+- **Answering the second part.** Where the second part asks questions, the save sends an answer to each
+  (`activity_attempts.second_answers`); the server keeps only what each question asks, refuses a figure or a choice
+  the question does not have, and writes `second_response` from them. It can be handed in once every question is
+  answered: every figure filled, and a choice with its reason.
+- **One list, held twice.** The strategies, checks and look-back questions are fixed lists in the app and in the
+  API. Both are tested on `api/internal/activities/testdata/work_keys.json`.
+- **The teacher's form.** It has no control for the table, the picture or the questions yet; it carries them through
+  an edit untouched.
+- **Not built yet.** The page on real data in a real build, attachments on an attempt ("Attach working"), a
+  discussion tied to an activity, and the teacher's controls to write the table and the questions, which need a
+  design. The confidence a learner states is not stored: the design's rule is that it never sets a level.
 
 ### Step 7: events to Python and the independence measures
 

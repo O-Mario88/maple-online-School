@@ -79,6 +79,8 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 	r.Put(base+"attempt/second-part/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
 		var in struct {
 			Response string `json:"response"`
+			// Answers is one answer for each question of a second part that asks questions; left out otherwise.
+			Answers []PartAnswer `json:"answers"`
 		}
 		if err := httpx.DecodeJSON(r, &in); err != nil {
 			return nil, bad("Send your answer to the second part.")
@@ -87,7 +89,7 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 		if err != nil {
 			return nil, err
 		}
-		return s.store.saveSecondPart(r.Context(), p, id, in.Response, read)
+		return s.store.saveSecondPart(r.Context(), p, id, in.Response, in.Answers, read)
 	}))
 	r.Post(base+"attempt/second-part/submit/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
 		return s.store.submitSecondPart(r.Context(), p, id)

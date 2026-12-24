@@ -30,6 +30,10 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   kind: 'integration',
   construct: null,
   second_part: null,
+  has_second_part: false,
+  total_marks: null,
+  situation: null,
+  hero_picture: '',
   follow_up_only: false,
   project: null,
   practical: null,
@@ -85,6 +89,8 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   handed_in: [],
   second_response: '',
   second_handed_in_at: null,
+  work: null,
+  second_answers: [],
   ...over,
 });
 

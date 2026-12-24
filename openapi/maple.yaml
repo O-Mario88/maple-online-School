@@ -7542,8 +7542,9 @@ paths:
       description: >-
         An activity may carry a second part: a changed condition the learner meets only after their first answer is
         handed in. This keeps their answer to it. 404 for an activity without one and until the first answer is
-        handed in, so nothing says a second part is coming. 400 once the second part is handed in or the work is
-        assessed. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes
+        handed in. 400 once the second part is handed in or the work is assessed. A second part that asks
+        questions (second_part.detail) takes answers, one for each question in order, and the server writes
+        second_response from them; one that is its prompt alone takes response. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes
         nothing. The first answer is not changed by it.
       parameters:
         - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
@@ -7558,9 +7559,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [response]
               properties:
                 response: { type: string, maxLength: 8000 }
+                answers:
+                  type: array
+                  items: { $ref: "#/components/schemas/ActivityPartAnswer" }
       responses:
         "200": { description: The activity with the attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -20994,9 +20997,17 @@ components:
       required: [id, kind, title, framing, class_level_id, class_name, subject_id, subject_name, term_id, term_name,
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
-        outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical]
+        outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
+        has_second_part, total_marks, situation, hero_picture]
       properties:
         id: { type: integer, format: int64 }
+        has_second_part: { type: boolean, description: "Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in" }
+        total_marks: { type: integer, nullable: true, description: "What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then" }
+        situation:
+          nullable: true
+          description: The situation's figures as a table for the learner's activity page; null for an activity without one
+          allOf: [{ $ref: "#/components/schemas/ActivitySituation" }]
+        hero_picture: { type: string, description: "One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page; \"\" for none" }
         follow_up_only: { type: boolean, description: "A follow-up task: in no learner's list, met only by a learner a teacher schedules it for" }
         kind: { type: string, enum: [integration, project, practical] }
         second_part:
@@ -21094,10 +21105,160 @@ components:
               items: { $ref: "#/components/schemas/ActivityBasis" }
     ActivitySecondPart:
       type: object
-      required: [prompt, teacher_notes]
+      required: [prompt, teacher_notes, detail]
       properties:
         prompt: { type: string, maxLength: 2000, description: What the second part asks }
         teacher_notes: { type: string, maxLength: 2000, description: "For staff; always \"\" in a learner's page" }
+        detail:
+          nullable: true
+          description: The condition that changed and the questions the second part asks, as the activity page draws them; null for a second part that is its prompt alone
+          allOf: [{ $ref: "#/components/schemas/ActivitySecondPartDetail" }]
+    ActivitySituation:
+      type: object
+      description: >-
+        An activity's situation as a table: each column is a thing compared and each row one fact about each of them.
+        A row has exactly one cell for each column.
+      required: [title, columns, rows]
+      properties:
+        title: { type: string, maxLength: 120, description: "The heading over the rows' names, such as Business details" }
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: object
+            required: [label, picture]
+            properties:
+              label: { type: string, maxLength: 120 }
+              picture: { type: string, description: "One of Maple's pictures (under /api/v1/site/assets/); \"\" for none" }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            type: object
+            required: [label, short, cells]
+            properties:
+              label: { type: string, maxLength: 120 }
+              short: { type: string, maxLength: 120, description: "The row's name where the table is drawn narrow; the label when left out" }
+              cells:
+                type: array
+                items: { $ref: "#/components/schemas/ActivitySituationCell" }
+    ActivitySituationCell:
+      type: object
+      description: An amount of money (amount and currency) or a few words (text), never both
+      properties:
+        amount: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, maxLength: 8 }
+        text: { type: string, maxLength: 60 }
+    ActivitySecondPartDetail:
+      type: object
+      required: [title, intro, heading, table_note, change, questions]
+      properties:
+        title: { type: string, maxLength: 120 }
+        intro: { type: string, maxLength: 400 }
+        heading: { type: string, maxLength: 120, description: The heading over the questions }
+        table_note: { type: string, maxLength: 120, description: The note under the copy of the situation's table }
+        change:
+          type: object
+          nullable: true
+          description: The one figure of the situation that changes; null when the change is not one figure
+          required: [label, currency, from, to, picture]
+          properties:
+            label: { type: string, maxLength: 120 }
+            currency: { type: string, maxLength: 8 }
+            from: { type: integer, format: int64, minimum: 0 }
+            to: { type: integer, format: int64, minimum: 0 }
+            picture: { type: string }
+        questions:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { $ref: "#/components/schemas/ActivityPartQuestion" }
+    ActivityPartQuestion:
+      type: object
+      description: >-
+        A question of a second part. text takes words; figures takes a short value for each of its fields; choice
+        takes one of its options and the reason for it.
+      required: [kind, prompt, placeholder, fields, options]
+      properties:
+        kind: { type: string, enum: [text, figures, choice] }
+        prompt: { type: string, maxLength: 400 }
+        placeholder: { type: string, maxLength: 120 }
+        fields:
+          type: array
+          description: The figures a figures question asks for (1 to 6); empty for the other kinds
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: { type: string, maxLength: 40 }
+              label: { type: string, maxLength: 120 }
+        options:
+          type: array
+          description: The answers a choice question offers (2 to 6); empty for the other kinds
+          items: { type: string, maxLength: 60 }
+    ActivityPartAnswer:
+      type: object
+      description: A learner's answer to one question of a second part; the server keeps only what the question asks and answers all three, an unused one as "" or an empty object
+      required: [text, figures, choice]
+      properties:
+        text: { type: string, maxLength: 2000 }
+        figures:
+          type: object
+          description: Keyed by the question's field keys
+          additionalProperties: { type: string, maxLength: 40 }
+        choice: { type: string }
+    ActivityWork:
+      type: object
+      description: >-
+        A learner's first answer step by step, as the activity page takes it. The server writes the same work into
+        the attempt's understanding, plan and response in words, so the teacher's marking page and each kept hand-in
+        read it as text. A change of approach is recorded, never marked down. The boxes are bounded (Understand 1,500
+        characters each; why and prediction 1,000 each; a plan step 150, up to 10 of them; an answer 2,000; a note on
+        a change 500; a look-back answer 600).
+        Every part is sent and every part is answered, an empty one as "" or an empty list.
+      required: [step, understand, plan, solve, reflect]
+      properties:
+        step: { type: string, enum: [understand, plan, solve, reflect], description: The step the learner is on }
+        understand:
+          type: object
+          required: [task, information]
+          properties:
+            task: { type: string, description: What the learner is being asked to do }
+            information: { type: string, description: Which information matters }
+        plan:
+          type: object
+          required: [strategies, why, steps, prediction]
+          properties:
+            strategies:
+              type: array
+              items: { type: string, enum: [table, diagram, parts, backwards, formula, compare, simpler, own] }
+            why: { type: string }
+            steps: { type: array, maxItems: 12, items: { type: string } }
+            prediction: { type: string }
+        solve:
+          type: object
+          required: [answers, changes, checks]
+          properties:
+            answers: { type: array, description: "An answer for each of the activity's tasks in order; \"\" for one not answered yet", items: { type: string } }
+            changes:
+              type: array
+              maxItems: 10
+              items:
+                type: object
+                required: [not_working, strategy, why]
+                properties:
+                  not_working: { type: string }
+                  strategy: { type: string, enum: [table, diagram, parts, backwards, formula, compare, simpler, own] }
+                  why: { type: string }
+            checks:
+              type: array
+              items: { type: string, enum: [answered, reasoning, calculations, units, sense] }
+        reflect:
+          type: object
+          description: "The learner's look back before handing in, keyed by sense, assumptions, evidence and prediction"
+          additionalProperties: { type: string }
     ActivityInput:
       type: object
       required: [title, class_level_id, subject_id]
@@ -21120,6 +21281,15 @@ components:
           properties:
             prompt: { type: string, maxLength: 2000 }
             teacher_notes: { type: string, maxLength: 2000 }
+            detail:
+              nullable: true
+              description: The condition that changed and the second part's questions (1 to 8) for the learner's activity page; left out, the second part is its prompt alone
+              allOf: [{ $ref: "#/components/schemas/ActivitySecondPartDetail" }]
+        situation:
+          nullable: true
+          description: The situation's figures as a table for the learner's activity page; left out for none
+          allOf: [{ $ref: "#/components/schemas/ActivitySituation" }]
+        hero_picture: { type: string, maxLength: 300, description: "One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page" }
         kind: { type: string, enum: [integration, project, practical], description: Defaults to integration; can't change once written }
         project:
           nullable: true
@@ -21427,8 +21597,17 @@ components:
     ActivityAttempt:
       type: object
       required: [id, status, revision, understanding, plan, response, evidence, self_assessment, reflection, submissions,
-        started_at, saved_at, submitted_at, assessment, verification, handed_in, second_response, second_handed_in_at]
+        started_at, saved_at, submitted_at, assessment, verification, handed_in, second_response, second_handed_in_at,
+        work, second_answers]
       properties:
+        work:
+          nullable: true
+          description: The first answer step by step, for work written on the activity page; null for work written as plain text. understanding, plan and response hold the same work in words
+          allOf: [{ $ref: "#/components/schemas/ActivityWork" }]
+        second_answers:
+          type: array
+          description: The answer to each question of a second part that asks questions, in order; empty otherwise. second_response holds the same in words
+          items: { $ref: "#/components/schemas/ActivityPartAnswer" }
         second_response: { type: string, description: "The learner's answer to the activity's second part; \"\" until they write one" }
         second_handed_in_at: { type: string, format: date-time, nullable: true, description: When the second part was handed in, which locks it }
         id: { type: integer, format: int64 }
@@ -21557,8 +21736,12 @@ components:
     ActivitySubmission:
       type: object
       description: One hand-in of an attempt, kept as the learner made it
-      required: [number, revision, understanding, plan, response, evidence, self_assessment, submitted_at]
+      required: [number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work]
       properties:
+        work:
+          nullable: true
+          description: The steps as they were handed in; null for work written as plain text
+          allOf: [{ $ref: "#/components/schemas/ActivityWork" }]
         number: { type: integer, description: "1 for the first hand-in, 2 for the next" }
         revision: { type: integer, description: The attempt's revision when it was handed in }
         understanding: { type: string }
@@ -21580,6 +21763,13 @@ components:
     ActivityAttemptInput:
       type: object
       properties:
+        work:
+          description: >-
+            The first answer step by step, from the activity page. With it the server writes understanding, plan and
+            response itself and ignores any that are sent, and the work is ready to hand in once it says what is
+            asked and answers every task (no other evidence is asked for). Work saved in steps stays in steps: a
+            later save without work is refused.
+          allOf: [{ $ref: "#/components/schemas/ActivityWork" }]
         understanding: { type: string, maxLength: 4000, description: Left out by a client without the Understand step; the stored answer then stays }
         plan: { type: string, maxLength: 4000 }
         response: { type: string, maxLength: 20000 }

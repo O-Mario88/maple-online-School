@@ -9,7 +9,26 @@ import type { IconName } from '@/lib/icons';
 
 export type PageTab = 'activity' | 'part2' | 'discussion' | 'results' | 'followup';
 export type TabState = 'open' | 'locked' | 'done';
-export type StepKey = 'understand' | 'plan' | 'solve' | 'reflect';
+/** The four steps of the learner's work, in order. The Go API holds the same list (testdata/work_keys.json). */
+export const STEP_KEYS = ['understand', 'plan', 'solve', 'reflect'] as const;
+export type StepKey = (typeof STEP_KEYS)[number];
+
+/**
+ * The longest each box may be, in characters, and how many plan steps and changes of approach are kept. The Go API
+ * refuses more (the same file tests both), so the boxes stop the learner there instead of a failed save.
+ */
+export const WORK_LIMITS = {
+  understand: 1500,
+  planText: 1000,
+  planStep: 150,
+  planSteps: 10,
+  answer: 2000,
+  changeText: 500,
+  changes: 10,
+  reflect: 600,
+  secondText: 2000,
+  figure: 40,
+} as const;
 export type StepState = 'done' | 'current' | 'upcoming';
 export type WorkStatus = 'not_started' | 'in_progress' | 'submitted' | 'returned' | 'assessed';
 export type Tone = 'good' | 'warning' | 'neutral';

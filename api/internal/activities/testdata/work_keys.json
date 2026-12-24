@@ -1,0 +1,96 @@
+{
+  "note": "The fixed choices of the learner's activity page. The Go API (internal/activities/page.go) and the app (mobile/src/features/learner/activity/activity-page.ts) each hold this list and are both tested on this file, so they cannot drift.",
+  "steps": [
+    "understand",
+    "plan",
+    "solve",
+    "reflect"
+  ],
+  "strategies": [
+    {
+      "key": "table",
+      "label": "Make a table"
+    },
+    {
+      "key": "diagram",
+      "label": "Draw a diagram"
+    },
+    {
+      "key": "parts",
+      "label": "Break it into parts"
+    },
+    {
+      "key": "backwards",
+      "label": "Work backwards"
+    },
+    {
+      "key": "formula",
+      "label": "Use a formula"
+    },
+    {
+      "key": "compare",
+      "label": "Compare alternatives"
+    },
+    {
+      "key": "simpler",
+      "label": "Try a simpler example"
+    },
+    {
+      "key": "own",
+      "label": "My own strategy"
+    }
+  ],
+  "checks": [
+    {
+      "key": "answered",
+      "label": "I have answered all required questions."
+    },
+    {
+      "key": "reasoning",
+      "label": "I have explained my reasoning."
+    },
+    {
+      "key": "calculations",
+      "label": "I have checked my calculations."
+    },
+    {
+      "key": "units",
+      "label": "I have included the appropriate units."
+    },
+    {
+      "key": "sense",
+      "label": "I have checked whether my answer makes sense."
+    }
+  ],
+  "reflect": [
+    {
+      "key": "sense",
+      "label": "Does your answer make sense?"
+    },
+    {
+      "key": "assumptions",
+      "label": "What assumptions have you made?"
+    },
+    {
+      "key": "evidence",
+      "label": "What evidence supports your conclusion?"
+    },
+    {
+      "key": "prediction",
+      "label": "Has your original prediction changed?"
+    }
+  ],
+  "limits": {
+    "understand": 1500,
+    "plan_text": 1000,
+    "plan_step": 150,
+    "plan_steps": 10,
+    "answer": 2000,
+    "change_text": 500,
+    "changes": 10,
+    "reflect": 600,
+    "second_text": 2000,
+    "figure": 40
+  },
+  "limits_note": "The longest each box may be, in characters, and how many plan steps and changes of approach are kept. The plan's limits keep the plan written out in words under the 4,000 characters a plan may be."
+}

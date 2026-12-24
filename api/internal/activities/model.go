@@ -129,6 +129,10 @@ type ActivityInput struct {
 	Rubric      RubricInput `json:"rubric"`
 	// SecondPart is a changed condition the learner meets after handing in their first answer; none is null.
 	SecondPart *SecondPartInput `json:"second_part"`
+	// Situation is the situation's figures as a table, and HeroPicture one of Maple's pictures for the head of the
+	// learner's activity page; an activity without them sends null and "".
+	Situation   *Situation `json:"situation"`
+	HeroPicture string     `json:"hero_picture"`
 	// FollowUpOnly makes this a follow-up task: kept out of learners' lists, met only by a learner a teacher
 	// schedules it for. It is settled when the activity is written; left out, an edit keeps what is stored.
 	FollowUpOnly *bool `json:"follow_up_only"`
@@ -180,6 +184,12 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 	}
 	in.Rubric = rubric
 	if in, err = checkSecondPart(in, kind); err != nil {
+		return in, err
+	}
+	if in.Situation, err = checkSituation(in.Situation); err != nil {
+		return in, err
+	}
+	if in.HeroPicture, err = checkPicture(in.HeroPicture); err != nil {
 		return in, err
 	}
 	if in.followUpOnly() && kind == KindProject {
@@ -323,6 +333,9 @@ type AttemptInput struct {
 	Response       string                   `json:"response"`
 	Evidence       map[string]EvidenceEntry `json:"evidence"`
 	SelfAssessment map[string]string        `json:"self_assessment"`
+	// Work is the first answer step by step, as the activity page takes it. With it the server writes understanding,
+	// plan and response itself, in words, and ignores any that are sent.
+	Work *Work `json:"work"`
 }
 
 // CheckAttempt cleans a learner's work: evidence only of the activity's kinds, a view only of its criteria.

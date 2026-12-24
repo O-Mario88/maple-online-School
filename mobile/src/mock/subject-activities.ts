@@ -21,6 +21,10 @@ const activity: Activity = {
   kind: 'integration',
   construct: null,
   second_part: null,
+  has_second_part: false,
+  total_marks: null,
+  situation: null,
+  hero_picture: '',
   follow_up_only: false,
   project: null,
   practical: null,
@@ -145,7 +149,7 @@ function change(rest: string, method: string, body: BodyInit | null | undefined,
   }
   if (rest === 'attempt/submit/' && method === 'POST') {
     if (activity.evidence_kinds.some((k) => !work.evidence[k]?.text)) return json({ detail: 'Add every kind of evidence before you hand it in.' }, 400);
-    const handed = { number: work.submissions + 1, revision: work.revision + 1, understanding: work.understanding, plan: work.plan, response: work.response, evidence: work.evidence, self_assessment: work.self_assessment, submitted_at: now() };
+    const handed = { work: null, number: work.submissions + 1, revision: work.revision + 1, understanding: work.understanding, plan: work.plan, response: work.response, evidence: work.evidence, self_assessment: work.self_assessment, submitted_at: now() };
     attempt = assess({ ...work, status: 'submitted', submissions: handed.number, submitted_at: handed.submitted_at, revision: handed.revision, handed_in: [...work.handed_in, handed] });
     return view();
   }
@@ -164,7 +168,7 @@ export function sampleActivityResponse(rest: string, method: string, body: BodyI
   const tail = m[2];
   if (tail === '' && method === 'GET') return view();
   if (tail === 'attempt/' && method === 'POST') {
-    attempt ??= { id: 1, status: 'in_progress', revision: 0, verification: null, understanding: '', plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), second_response: '', second_handed_in_at: null, submitted_at: null, assessment: null, handed_in: [] };
+    attempt ??= { id: 1, status: 'in_progress', revision: 0, verification: null, work: null, second_answers: [], understanding: '', plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), second_response: '', second_handed_in_at: null, submitted_at: null, assessment: null, handed_in: [] };
     return view();
   }
   return attempt ? change(tail, method, body, attempt) : notHere();

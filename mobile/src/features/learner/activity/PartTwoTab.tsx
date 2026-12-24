@@ -9,7 +9,7 @@ import { Image } from '@/components/picture';
 import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
-import { type Answer, changeDelta, money, type PartTwo, type Question } from './activity-page';
+import { type Answer, changeDelta, money, type PartTwo, type Question, WORK_LIMITS } from './activity-page';
 import { ui } from './page-style';
 import { Done, LinkButton, useNarrow, Numbered, PageButton, PageCard, TextBox } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -59,6 +59,7 @@ function QuestionBlock({ s, question, index, open }: QuestionProps) {
                 style={[ui.input, !open && ui.inputOff]}
                 editable={open}
                 keyboardType="numeric"
+                maxLength={WORK_LIMITS.figure}
                 inputMode="numeric"
                 accessibilityLabel={field.label}
                 value={answer.figures?.[field.key] ?? ''}
@@ -88,7 +89,7 @@ function QuestionBlock({ s, question, index, open }: QuestionProps) {
     );
     return (
       <Numbered number={index + 1} prompt={question.prompt} aside={options}>
-        <TextBox label={`Why: ${question.prompt}`} hideLabel placeholder={question.placeholder} tall editable={open} value={answer.text ?? ''} onChangeText={(text) => set({ text })} />
+        <TextBox label={`Why: ${question.prompt}`} hideLabel placeholder={question.placeholder} tall maxLength={WORK_LIMITS.secondText} editable={open} value={answer.text ?? ''} onChangeText={(text) => set({ text })} />
       </Numbered>
     );
   }
@@ -99,6 +100,7 @@ function QuestionBlock({ s, question, index, open }: QuestionProps) {
         hideLabel
         placeholder={question.placeholder}
         tall
+        maxLength={WORK_LIMITS.secondText}
         editable={open}
         value={answer.text ?? ''}
         onChangeText={(text) => set({ text })}

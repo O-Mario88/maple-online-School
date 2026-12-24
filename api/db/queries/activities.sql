@@ -78,13 +78,15 @@ WHERE c.rubric_id = $1 ORDER BY c.position;
 -- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
-    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only)
+    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
+    situation_table, hero_picture, second_part_detail)
 VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
     sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
     sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
     sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(allow_revision), sqlc.narg(due_at), sqlc.arg(status),
     CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by), sqlc.narg(construct_id),
-    sqlc.arg(second_part_prompt), sqlc.arg(second_part_notes), sqlc.arg(follow_up_only))
+    sqlc.arg(second_part_prompt), sqlc.arg(second_part_notes), sqlc.arg(follow_up_only),
+    sqlc.narg(situation_table), sqlc.arg(hero_picture), sqlc.narg(second_part_detail))
 RETURNING id;
 
 -- name: UpdateActivity :exec
@@ -95,6 +97,8 @@ UPDATE learning_activities SET title = sqlc.arg(title), framing = sqlc.arg(frami
     evidence_kinds = sqlc.arg(evidence_kinds), teacher_notes = sqlc.arg(teacher_notes), allow_revision = sqlc.arg(allow_revision),
     due_at = sqlc.narg(due_at), status = sqlc.arg(status), construct_id = sqlc.narg(construct_id),
     second_part_prompt = sqlc.arg(second_part_prompt), second_part_notes = sqlc.arg(second_part_notes),
+    situation_table = sqlc.narg(situation_table), hero_picture = sqlc.arg(hero_picture),
+    second_part_detail = sqlc.narg(second_part_detail),
     published_at = CASE WHEN sqlc.arg(status)::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
 WHERE id = sqlc.arg(id);
 
@@ -136,7 +140,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
-       a.second_part_prompt, a.second_part_notes, a.follow_up_only
+       a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -225,9 +229,11 @@ ON CONFLICT (activity_id, learner_id) DO NOTHING;
 SELECT * FROM activity_attempts WHERE activity_id = sqlc.arg(activity_id) AND learner_id = sqlc.arg(learner_id) FOR UPDATE;
 
 -- name: SaveAttempt :exec
--- Every change the learner makes to their work counts as a revision of it.
+-- Every change the learner makes to their work counts as a revision of it. work is the same work step by step, for
+-- work written on the activity page; null for work written as plain text.
 UPDATE activity_attempts SET understanding = sqlc.arg(understanding), plan = sqlc.arg(plan), response = sqlc.arg(response),
-    evidence = sqlc.arg(evidence), self_assessment = sqlc.arg(self_assessment), saved_at = now(), revision = revision + 1
+    evidence = sqlc.arg(evidence), self_assessment = sqlc.arg(self_assessment), work = sqlc.narg(work), saved_at = now(),
+    revision = revision + 1
 WHERE id = sqlc.arg(id);
 
 -- name: SubmitAttempt :exec
@@ -238,18 +244,20 @@ WHERE id = $1;
 -- name: KeepSubmission :exec
 -- Keeps the work as it was just handed in (SubmitAttempt first): the hand-in's number, the attempt's revision and
 -- everything the learner wrote.
-INSERT INTO activity_submissions (attempt_id, number, revision, understanding, plan, response, evidence, self_assessment, submitted_at)
-SELECT at.id, at.submissions, at.revision, at.understanding, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at
+INSERT INTO activity_submissions (attempt_id, number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work)
+SELECT at.id, at.submissions, at.revision, at.understanding, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at, at.work
 FROM activity_attempts at WHERE at.id = $1;
 
 -- name: AttemptSubmissions :many
 -- Every hand-in of an attempt, the first one first.
-SELECT number, revision, understanding, plan, response, evidence, self_assessment, submitted_at
+SELECT number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work
 FROM activity_submissions WHERE attempt_id = $1 ORDER BY number;
 
 -- name: SaveSecondPart :exec
 -- The learner's answer to the activity's second part, which counts as a revision of their work like any change.
-UPDATE activity_attempts SET second_response = sqlc.arg(response), saved_at = now(), revision = revision + 1 WHERE id = sqlc.arg(id);
+UPDATE activity_attempts SET second_response = sqlc.arg(response), second_answers = sqlc.narg(answers), saved_at = now(),
+    revision = revision + 1
+WHERE id = sqlc.arg(id);
 
 -- name: SubmitSecondPart :exec
 -- Hands in the second part, which locks it. The work's status stays as it is: the first answer is already with the
@@ -321,7 +329,7 @@ LIMIT 200;
 -- An attempt the teacher may assess, whatever its status, with its learner's name.
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
        at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
-       at.second_response, at.second_submitted_at, u.full_name::text AS learner_name
+       at.second_response, at.second_submitted_at, at.work, at.second_answers, u.full_name::text AS learner_name
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id

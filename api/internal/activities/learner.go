@@ -164,7 +164,11 @@ func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput, re
 		if read != nil && *read != work.Revision {
 			return errStale
 		}
-		in, err := CheckAttempt(in, a.EvidenceKinds, criterionIDs(a.Rubric.Criteria))
+		steps, err := stepsOf(&in, a, work)
+		if err != nil {
+			return err
+		}
+		in, err = CheckAttempt(in, a.EvidenceKinds, criterionIDs(a.Rubric.Criteria))
 		if err != nil {
 			return err
 		}
@@ -180,14 +184,34 @@ func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput, re
 		if in.Understanding != nil {
 			understanding = *in.Understanding
 		}
-		if err := q.SaveAttempt(ctx, dbgen.SaveAttemptParams{ID: work.ID, Understanding: understanding, Plan: in.Plan, Response: in.Response, Evidence: evidence, SelfAssessment: views}); err != nil {
+		if err := q.SaveAttempt(ctx, dbgen.SaveAttemptParams{ID: work.ID, Understanding: understanding, Plan: in.Plan, Response: in.Response, Evidence: evidence, SelfAssessment: views, Work: steps}); err != nil {
 			return fmt.Errorf("save attempt: %w", err)
 		}
 		return nil
 	})
 }
 
-// submit hands in the saved work once it holds every expected kind of evidence.
+// stepsOf cleans the step-by-step work in a save and writes it into the save's text fields in words, so everything
+// that reads the work as text reads this work. It answers the steps as they are stored: nil for work written as plain
+// text. Work that was written in steps stays in steps: a plain save would leave its steps and its text saying
+// different things.
+func stepsOf(in *AttemptInput, a Activity, stored dbgen.ActivityAttempt) ([]byte, error) {
+	if in.Work == nil {
+		if len(stored.Work) > 0 {
+			return nil, bad("This work is written in steps. Open it on the activity's page to change it.")
+		}
+		return nil, nil
+	}
+	w, err := checkWork(*in.Work, len(a.Tasks))
+	if err != nil {
+		return nil, err
+	}
+	understanding, plan, response := workText(w, a.Tasks)
+	in.Understanding, in.Plan, in.Response = &understanding, plan, response
+	return marshal(w)
+}
+
+// submit hands in the saved work once it is ready: every expected kind of evidence, or an answer to every task.
 func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, error) {
 	return s.change(ctx, p, id, func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error {
 		if err := editable(work); err != nil {
@@ -197,7 +221,14 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		if err != nil {
 			return err
 		}
-		if err := ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds); err != nil {
+		// Step-by-step work is ready when each task is answered: the answers are its evidence. Work written as plain
+		// text is ready when it holds every kind of evidence the activity expects.
+		if saved.Work != nil {
+			err = workReady(*saved.Work)
+		} else {
+			err = ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds)
+		}
+		if err != nil {
 			return err
 		}
 		if err := q.SubmitAttempt(ctx, work.ID); err != nil {

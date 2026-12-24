@@ -20895,7 +20895,7 @@ export interface paths {
         get?: never;
         /**
          * Save the learner's answer to an activity's second part
-         * @description An activity may carry a second part: a changed condition the learner meets only after their first answer is handed in. This keeps their answer to it. 404 for an activity without one and until the first answer is handed in, so nothing says a second part is coming. 400 once the second part is handed in or the work is assessed. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes nothing. The first answer is not changed by it.
+         * @description An activity may carry a second part: a changed condition the learner meets only after their first answer is handed in. This keeps their answer to it. 404 for an activity without one and until the first answer is handed in. 400 once the second part is handed in or the work is assessed. A second part that asks questions (second_part.detail) takes answers, one for each question in order, and the server writes second_response from them; one that is its prompt alone takes response. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes nothing. The first answer is not changed by it.
          */
         put: {
             parameters: {
@@ -20913,7 +20913,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        response: string;
+                        response?: string;
+                        answers?: components["schemas"]["ActivityPartAnswer"][];
                     };
                 };
             };
@@ -58765,6 +58766,14 @@ export interface components {
         Activity: {
             /** Format: int64 */
             id: number;
+            /** @description Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in */
+            has_second_part: boolean;
+            /** @description What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then */
+            total_marks: number | null;
+            /** @description The situation's figures as a table for the learner's activity page; null for an activity without one */
+            situation: components["schemas"]["ActivitySituation"] | null;
+            /** @description One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page; "" for none */
+            hero_picture: string;
             /** @description A follow-up task: in no learner's list, met only by a learner a teacher schedules it for */
             follow_up_only: boolean;
             /** @enum {string} */
@@ -58857,6 +58866,108 @@ export interface components {
             prompt: string;
             /** @description For staff; always "" in a learner's page */
             teacher_notes: string;
+            /** @description The condition that changed and the questions the second part asks, as the activity page draws them; null for a second part that is its prompt alone */
+            detail: components["schemas"]["ActivitySecondPartDetail"] | null;
+        };
+        /** @description An activity's situation as a table: each column is a thing compared and each row one fact about each of them. A row has exactly one cell for each column. */
+        ActivitySituation: {
+            /** @description The heading over the rows' names, such as Business details */
+            title: string;
+            columns: {
+                label: string;
+                /** @description One of Maple's pictures (under /api/v1/site/assets/); "" for none */
+                picture: string;
+            }[];
+            rows: {
+                label: string;
+                /** @description The row's name where the table is drawn narrow; the label when left out */
+                short: string;
+                cells: components["schemas"]["ActivitySituationCell"][];
+            }[];
+        };
+        /** @description An amount of money (amount and currency) or a few words (text), never both */
+        ActivitySituationCell: {
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            text?: string;
+        };
+        ActivitySecondPartDetail: {
+            title: string;
+            intro: string;
+            /** @description The heading over the questions */
+            heading: string;
+            /** @description The note under the copy of the situation's table */
+            table_note: string;
+            /** @description The one figure of the situation that changes; null when the change is not one figure */
+            change: {
+                label: string;
+                currency: string;
+                /** Format: int64 */
+                from: number;
+                /** Format: int64 */
+                to: number;
+                picture: string;
+            } | null;
+            questions: components["schemas"]["ActivityPartQuestion"][];
+        };
+        /** @description A question of a second part. text takes words; figures takes a short value for each of its fields; choice takes one of its options and the reason for it. */
+        ActivityPartQuestion: {
+            /** @enum {string} */
+            kind: "text" | "figures" | "choice";
+            prompt: string;
+            placeholder: string;
+            /** @description The figures a figures question asks for (1 to 6); empty for the other kinds */
+            fields: {
+                key: string;
+                label: string;
+            }[];
+            /** @description The answers a choice question offers (2 to 6); empty for the other kinds */
+            options: string[];
+        };
+        /** @description A learner's answer to one question of a second part; the server keeps only what the question asks and answers all three, an unused one as "" or an empty object */
+        ActivityPartAnswer: {
+            text: string;
+            /** @description Keyed by the question's field keys */
+            figures: {
+                [key: string]: string;
+            };
+            choice: string;
+        };
+        /** @description A learner's first answer step by step, as the activity page takes it. The server writes the same work into the attempt's understanding, plan and response in words, so the teacher's marking page and each kept hand-in read it as text. Each box is at most 2,000 characters. A change of approach is recorded, never marked down. Every part is sent and every part is answered, an empty one as "" or an empty list. */
+        ActivityWork: {
+            /**
+             * @description The step the learner is on
+             * @enum {string}
+             */
+            step: "understand" | "plan" | "solve" | "reflect";
+            understand: {
+                /** @description What the learner is being asked to do */
+                task: string;
+                /** @description Which information matters */
+                information: string;
+            };
+            plan: {
+                strategies: ("table" | "diagram" | "parts" | "backwards" | "formula" | "compare" | "simpler" | "own")[];
+                why: string;
+                steps: string[];
+                prediction: string;
+            };
+            solve: {
+                /** @description An answer for each of the activity's tasks in order; "" for one not answered yet */
+                answers: string[];
+                changes: {
+                    not_working: string;
+                    /** @enum {string} */
+                    strategy: "table" | "diagram" | "parts" | "backwards" | "formula" | "compare" | "simpler" | "own";
+                    why: string;
+                }[];
+                checks: ("answered" | "reasoning" | "calculations" | "units" | "sense")[];
+            };
+            /** @description The learner's look back before handing in, keyed by sense, assumptions, evidence and prediction */
+            reflect: {
+                [key: string]: string;
+            };
         };
         ActivityInput: {
             /** @description Writes a follow-up task: an Activity of Integration or a practical kept out of learners' lists, which a teacher schedules for a learner whose work is assessed. Settled when the activity is written: left out, a new activity is a class activity and a rewrite keeps what is stored; a rewrite that changes it is refused. */
@@ -58865,7 +58976,13 @@ export interface components {
             second_part?: {
                 prompt: string;
                 teacher_notes?: string;
+                /** @description The condition that changed and the second part's questions (1 to 8) for the learner's activity page; left out, the second part is its prompt alone */
+                detail?: components["schemas"]["ActivitySecondPartDetail"] | null;
             } | null;
+            /** @description The situation's figures as a table for the learner's activity page; left out for none */
+            situation?: components["schemas"]["ActivitySituation"] | null;
+            /** @description One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page */
+            hero_picture?: string;
             /**
              * @description Defaults to integration; can't change once written
              * @enum {string}
@@ -59242,6 +59359,10 @@ export interface components {
             comment?: string;
         };
         ActivityAttempt: {
+            /** @description The first answer step by step, for work written on the activity page; null for work written as plain text. understanding, plan and response hold the same work in words */
+            work: components["schemas"]["ActivityWork"] | null;
+            /** @description The answer to each question of a second part that asks questions, in order; empty otherwise. second_response holds the same in words */
+            second_answers: components["schemas"]["ActivityPartAnswer"][];
             /** @description The learner's answer to the activity's second part; "" until they write one */
             second_response: string;
             /**
@@ -59353,6 +59474,8 @@ export interface components {
         };
         /** @description One hand-in of an attempt, kept as the learner made it */
         ActivitySubmission: {
+            /** @description The steps as they were handed in; null for work written as plain text */
+            work: components["schemas"]["ActivityWork"] | null;
             /** @description 1 for the first hand-in, 2 for the next */
             number: number;
             /** @description The attempt's revision when it was handed in */
@@ -59374,6 +59497,8 @@ export interface components {
             submitted_at: string;
         };
         ActivityAttemptInput: {
+            /** @description The first answer step by step, from the activity page. With it the server writes understanding, plan and response itself and ignores any that are sent, and the work is ready to hand in once it says what is asked and answers every task (no other evidence is asked for). Work saved in steps stays in steps: a later save without work is refused. */
+            work?: components["schemas"]["ActivityWork"];
             /** @description Left out by a client without the Understand step; the stored answer then stays */
             understanding?: string;
             plan?: string;
