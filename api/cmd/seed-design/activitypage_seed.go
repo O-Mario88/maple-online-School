@@ -35,6 +35,8 @@ type activityPageSeed struct {
 	s      *seeder
 	p      *pilot
 	sample activityPageSample
+	// marking is the teacher's side of the same sample: the whole class, as the marking workspace's queue lists it.
+	marking markingSample
 
 	class, teacher, school int64
 	squadID                int64
@@ -65,7 +67,11 @@ func (s *seeder) seedActivityPage(appRoot string) error {
 	if err != nil {
 		return err
 	}
-	a := &activityPageSeed{s: s, sample: sample}
+	marking, err := markingSampleFromExport(s.pages)
+	if err != nil {
+		return err
+	}
+	a := &activityPageSeed{s: s, sample: sample, marking: marking}
 	if a.class, a.teacher, a.school, err = s.practiceClassOf(pilotLevel, pilotSubjectCode); err != nil {
 		return err
 	}
@@ -82,12 +88,14 @@ func (s *seeder) seedActivityPage(appRoot string) error {
 		a.discussion,
 		a.check,
 		a.checkDiscussion,
+		func() error { return a.markingClass(appRoot) },
+		a.checkMarkingClass,
 	)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Stored the activity page's sample: %s set by %s for %s's %s Mathematics, its squad %s of %d, and a member at each stage (marked: %s).\n",
-		sample.Title, sample.Teacher.Name, practiceSchoolName, pilotLevel, sample.Squad.Name, len(sample.Squad.Members), a.marked.name)
+	fmt.Printf("Stored the activity page's sample: %s set by %s for %s's %s Mathematics, its squad %s of %d, and a member at each stage (marked: %s); the class of %d as the marking workspace lists it.\n",
+		sample.Title, sample.Teacher.Name, practiceSchoolName, pilotLevel, sample.Squad.Name, len(sample.Squad.Members), a.marked.name, len(marking.Learners))
 	return nil
 }
 

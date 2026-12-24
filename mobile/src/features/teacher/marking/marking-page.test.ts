@@ -42,6 +42,26 @@ describe('the class’s progress', () => {
   });
 });
 
+describe('the sample’s class', () => {
+  const sample = mock.teacher.markingWorkspace;
+  const standing = (name: string) => sample.learners.find((l) => l.name === name)?.status;
+
+  it('is listed by name, as the server lists a class, and opens on the learner the mockup has open', () => {
+    const names = sample.learners.map((l) => l.name);
+
+    expect(names).toEqual([...names].sort());
+    expect(sample.learners.find((l) => l.id === sample.opens)?.name).toBe('Daniel Okello');
+  });
+
+  it('has the squad of the learner’s own page where that page shows each of them', () => {
+    expect(['Amina Nakato', 'Joel Kiggundu', 'Ruth Akello', 'Sarah Mugisha'].map(standing)).toEqual(['awaiting', 'awaiting', 'awaiting', 'missing']);
+  });
+
+  it('has the learners the practice class already holds', () => {
+    expect(['Sharon Tumusiime', 'Timothy Wasswa', 'Vivian Zawedde'].map(standing)).toEqual(['assessed', 'awaiting', 'missing']);
+  });
+});
+
 describe('the queue', () => {
   const rows = [
     row({ id: '1', name: 'Daniel Okello', status: 'assessed' }),

@@ -52,6 +52,15 @@ describe('the head', () => {
     expect(view.open).toBeNull();
   });
 
+  it('names the stream where every learner is in the one stream, as the design names the class', () => {
+    const east = [row({ stream: 'Senior 1 East' }), row({ learner: 2, stream: 'Senior 1 East' })];
+
+    expect(viewOf(queue(east), null, null, BASE).classLabel).toBe('Senior 1 East');
+    // Two streams, or a learner in none, and the class is named as before.
+    expect(viewOf(queue([east[0], row({ learner: 2, stream: 'Senior 1 West' })]), null, null, BASE).classLabel).toBe('S1 · Mathematics');
+    expect(viewOf(queue([east[0], row({ learner: 2 })]), null, null, BASE).classLabel).toBe('S1 · Mathematics');
+  });
+
   it('says how many classes where the learners are in more than one', () => {
     expect(viewOf(queue([row({}), row({ learner: 2, class_id: 50, class_name: 'Mathematics B' })]), null, null, BASE).classLabel).toBe('S1 · 2 classes');
   });

@@ -22219,13 +22219,14 @@ components:
           items: { $ref: "#/components/schemas/ActivityQueueRow" }
     ActivityQueueRow:
       type: object
-      required: [learner, name, photo, class_id, class_name, status, attempt_id, submissions, submitted_at, score, max]
+      required: [learner, name, photo, class_id, class_name, stream, status, attempt_id, submissions, submitted_at, score, max]
       properties:
         learner: { type: integer, format: int64 }
         name: { type: string }
         photo: { type: string, description: 'A link to the learner''s picture, or "" for none' }
         class_id: { type: integer, format: int64 }
         class_name: { type: string }
+        stream: { type: string, description: 'The learner''s stream at the activity''s level in that school, such as Senior 1 East, or "" where they are in none' }
         status:
           type: string
           enum: [not_handed_in, missing, awaiting, resubmitted, returned, assessed, follow_up]

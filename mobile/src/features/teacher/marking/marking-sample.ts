@@ -94,7 +94,7 @@ function queueOf(sample: Sample, kept: Kept): readonly QueueRow[] {
 function workOf(sample: Sample, kept: Kept, stage: MarkingStage, queue: readonly QueueRow[]): LearnerWork | null {
   const row = queue.find((r) => r.id === kept.open);
   if (!row) return null;
-  const first = row.id === sample.learners[0].id;
+  const first = row.id === sample.opens;
   if (row.status === 'missing') {
     return { row, submission: null, assessment: null, competencies: [], skills: [], independence: null, followUps: [], plan: null, improvement: null, decision: '', history: [] };
   }
@@ -137,7 +137,7 @@ const short = (teacher: string) => teacher.split(' ').filter((_, i, all) => i ==
 
 export function useSampleMarking(sample: Sample, stage: MarkingStage): { view: MarkingView; actions: MarkingActions } {
   const [kept, setKept] = useState<Kept>(() => ({
-    open: sample.learners[0].id,
+    open: sample.opens,
     lines: {},
     assessments: {},
     returned: [],
@@ -168,11 +168,11 @@ export function useSampleMarking(sample: Sample, stage: MarkingStage): { view: M
     const by = short(sample.teacher);
     const line = (k: Kept, id: string) => {
       const key = `${k.open}:${id}`;
-      const first = k.open === sample.learners[0].id;
+      const first = k.open === sample.opens;
       const from = sample.submission.working.lines.find((l) => l.id === id);
       return { key, now: k.lines[key] ?? { highlighted: first, mark: null, comments: first && from ? from.comments : [] } };
     };
-    const log = (k: Kept, event: string): readonly HistoryEvent[] => (k.open === sample.learners[0].id ? [...k.history, { date: sample.today, event, by }] : k.history);
+    const log = (k: Kept, event: string): readonly HistoryEvent[] => (k.open === sample.opens ? [...k.history, { date: sample.today, event, by }] : k.history);
     return {
       open: (learner) => setKept((k) => ({ ...k, open: learner })),
       highlight: (id) =>
@@ -205,7 +205,7 @@ export function useSampleMarking(sample: Sample, stage: MarkingStage): { view: M
           const made: AssessmentView = { ...before, version: before.version + 1, criteria: before.criteria.map((c, i) => ({ ...c, marks: marks[i], level: levels[i] })), assessedBy: sample.teacher };
           const earlier = k.assessments[k.open] ?? [before];
           const events = [...log(k, `Assessment corrected — ${totalOf(marks)}/${sample.marks}: ${explanation}`)];
-          const withRecalc = k.open === sample.learners[0].id ? [...events, { date: sample.today, event: 'Recommendations recalculated', by: 'Maple' }] : events;
+          const withRecalc = k.open === sample.opens ? [...events, { date: sample.today, event: 'Recommendations recalculated', by: 'Maple' }] : events;
           return { ...k, assessments: { ...k.assessments, [k.open]: [...earlier, made] }, history: withRecalc };
         }),
       schedule: async (input) =>

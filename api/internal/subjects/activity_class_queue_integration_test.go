@@ -155,3 +155,38 @@ func TestATeacherReadsWhereEachLearnerOfTheClassStandsOnAnActivity(t *testing.T)
 		t.Errorf("the queue of no activity = %d %v", code, body)
 	}
 }
+
+// The design names the class by its stream ("Senior 1 East"). The queue says each learner's stream at the activity's
+// level in their school, as the school's records have it: none for a learner in no stream, never a stream of another
+// level, and not one the learner has left.
+func TestTheClassQueueSaysEachLearnersStream(t *testing.T) {
+	fw := newFollowUpWorld(t)
+	inStream, left, older := fw.classmate(t), fw.classmate(t), fw.classmate(t)
+	stream := func(title string, level int64) int64 {
+		return fw.scalar(`INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id, is_stream)
+			VALUES ($1, 'institution', true, now(), $2, $3, $4, true) RETURNING id`, title, level, fw.school, fw.teacher)
+	}
+	enrol := func(class, learner int64, status string) {
+		fw.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at) VALUES ($1, $2, $3, now())`, class, learner, status)
+	}
+	east := stream("Senior 1 East", fw.level)
+	enrol(east, inStream, "active")
+	enrol(east, left, "withdrawn")
+	enrol(stream("Senior 2 East", fw.scalar(`SELECT id FROM curriculum_classlevel WHERE id <> $1 ORDER BY id LIMIT 1`, fw.level)), older, "active")
+
+	code, out := fw.staff(fw.teacher2, http.MethodGet, fmt.Sprintf("%d/submissions/", fw.source), nil)
+	if code != http.StatusOK {
+		t.Fatalf("the class's submissions = %d %v", code, out)
+	}
+	want := map[int64]string{inStream: "Senior 1 East", left: "", older: "", fw.learner: ""}
+	for _, row := range list(out["results"]) {
+		stream, said := row["stream"].(string)
+		if w, ok := want[num(row["learner"])]; ok && (!said || stream != w) {
+			t.Errorf("learner %d's stream = %v, want %q", num(row["learner"]), row["stream"], w)
+		}
+		delete(want, num(row["learner"]))
+	}
+	if len(want) != 0 {
+		t.Errorf("not listed: %v", want)
+	}
+}

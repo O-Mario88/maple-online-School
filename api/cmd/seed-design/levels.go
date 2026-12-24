@@ -174,6 +174,11 @@ func (s *seeder) practiceLearner(name, email string, school int64) (int64, error
 	} else {
 		email = emailFor(name + " practice")
 	}
+	return s.practiceAccount(name, email, password, school)
+}
+
+// practiceAccount makes a learner of the practice school with the email and stored password given.
+func (s *seeder) practiceAccount(name, email, password string, school int64) (int64, error) {
 	id, err := s.scalar(`INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
 		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
 		VALUES ($1, false, $2, $3, 'UG', 'student', false, true, false, now(), true, now()) RETURNING id`, password, email, name)

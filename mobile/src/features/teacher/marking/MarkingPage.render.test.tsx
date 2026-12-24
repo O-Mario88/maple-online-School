@@ -60,7 +60,8 @@ describe('the marking workspace', () => {
     expect(screen.getByLabelText('David Mugisha, Missing, no score yet')).toBeTruthy();
     expect(screen.getByText('60,000 ÷ 390,000 × 100 = 15.38%')).toBeTruthy();
     expect(screen.getByText('Use total cost, not sales, as the denominator.')).toBeTruthy();
-    expect(screen.getAllByText('16/20')).toHaveLength(2);
+    // Daniel's row and his assessment, and one more learner on the first page with the same score.
+    expect(screen.getAllByText('16/20')).toHaveLength(3);
     expect(screen.getByText('AI suggestion reviewed by teacher')).toBeTruthy();
     expect(screen.getByText('Correct assessment')).toBeTruthy();
     expect(screen.getByText('Percentage profit practice')).toBeTruthy();
@@ -147,6 +148,7 @@ describe('the marking workspace', () => {
 
   it('shows a suggestion beside empty marks, and records nothing until the teacher marks the work', async () => {
     await draw();
+    await press('Page 3');
     await press('Joshua Kato, AI review ready, no score yet');
 
     expect(screen.getByText('AI suggested score: 16/20 — 80%')).toBeTruthy();
@@ -168,12 +170,22 @@ describe('the marking workspace', () => {
 
   it('lets the teacher mark by hand where the suggestion is set aside', async () => {
     await draw();
+    await press('Page 3');
     await press('Joshua Kato, AI review ready, no score yet');
     await press('Reject suggestion');
 
     expect(screen.queryByText('AI suggested score: 16/20 — 80%')).toBeNull();
     expect(screen.queryByText('AI observations')).toBeNull();
     expect(screen.getByLabelText('Marks for Calculations')).toBeTruthy();
+  });
+
+  it('turns the queue to the page of the learner the teacher moves on to', async () => {
+    await draw();
+    await press('Esther Achieng, Awaiting marking, no score yet');
+    await press('Next learner');
+
+    expect(screen.getByLabelText('Faith Akello, Assessed, 18 out of 20')).toBeTruthy();
+    expect(screen.queryByLabelText('Esther Achieng, Awaiting marking, no score yet')).toBeNull();
   });
 
   it('says a learner has handed nothing in, and offers nothing to assess', async () => {

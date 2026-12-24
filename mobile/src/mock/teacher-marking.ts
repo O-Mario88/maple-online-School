@@ -4,6 +4,9 @@
  * the follow-up plan and the assessment's history. It is the teacher's side of the learner's activity page
  * (learner-activity.ts), so the activity, its marks and the learner's answers are read from there and cannot drift.
  * The figures agree: 50 learners, 46 handed in (32 marked, 14 waiting) and 4 missing; Daniel's marks add to 16 of 20.
+ * The class is the one the development database holds (api/cmd/seed-design): the learner page's squad stands where
+ * that page shows each of them (two with both parts handed in, one with the first, one with a draft), and the
+ * practice class's own learners are in it.
  */
 import { activityPage } from './learner-activity';
 import { photos } from './photos';
@@ -28,7 +31,7 @@ const FACES: Readonly<Record<string, number>> = {
   'Sarah Mugisha': f('face-aisha'),
 };
 
-/** The class in the order the queue lists it: name, where the work stands, and the score once it is marked. */
+/** The class: name, where the work stands, and the score once it is marked. The queue lists it by name, as the server does. */
 const CLASS: readonly (readonly [name: string, status: MarkingStatus, score: number | null])[] = [
   ['Daniel Okello', 'assessed', 16],
   ['Amina Namusoke', 'assessed', 18],
@@ -37,8 +40,8 @@ const CLASS: readonly (readonly [name: string, status: MarkingStatus, score: num
   ['Samuel Ouma', 'resubmitted', null],
   ['Esther Achieng', 'awaiting', null],
   ['David Mugisha', 'missing', null],
-  ['Amina Nakato', 'assessed', 17],
-  ['Joel Kiggundu', 'assessed', 15],
+  ['Amina Nakato', 'awaiting', null],
+  ['Joel Kiggundu', 'awaiting', null],
   ['Ruth Akello', 'awaiting', null],
   ['Sarah Mugisha', 'missing', null],
   ['Brian Ssemakula', 'assessed', 14],
@@ -55,7 +58,7 @@ const CLASS: readonly (readonly [name: string, status: MarkingStatus, score: num
   ['Janet Auma', 'assessed', 20],
   ['John Byaruhanga', 'follow_up', 10],
   ['Joan Kisakye', 'assessed', 14],
-  ['Kevin Odongo', 'awaiting', null],
+  ['Kevin Odongo', 'assessed', 17],
   ['Lilian Nakimuli', 'assessed', 17],
   ['Mark Tumusiime', 'assessed', 13],
   ['Mercy Apio', 'assessed', 18],
@@ -63,7 +66,7 @@ const CLASS: readonly (readonly [name: string, status: MarkingStatus, score: num
   ['Nancy Nabukenya', 'assessed', 16],
   ['Noah Ochan', 'assessed', 12],
   ['Olivia Namara', 'assessed', 19],
-  ['Patrick Ssali', 'awaiting', null],
+  ['Patrick Ssali', 'assessed', 15],
   ['Peace Kyomugisha', 'assessed', 15],
   ['Peter Walusimbi', 'awaiting', null],
   ['Rachel Adongo', 'assessed', 17],
@@ -72,15 +75,24 @@ const CLASS: readonly (readonly [name: string, status: MarkingStatus, score: num
   ['Simon Okiror', 'awaiting', null],
   ['Stella Nambi', 'assessed', 14],
   ['Stephen Kato', 'ai_ready', null],
-  ['Susan Akot', 'assessed', 16],
-  ['Timothy Ssekandi', 'awaiting', null],
+  ['Sharon Tumusiime', 'assessed', 16],
+  ['Timothy Wasswa', 'awaiting', null],
   ['Tracy Nakato', 'assessed', 13],
   ['Victor Ojok', 'resubmitted', null],
-  ['Vivian Namuli', 'missing', null],
+  ['Vivian Zawedde', 'missing', null],
   ['William Odeke', 'awaiting', null],
   ['Winnie Babirye', 'assessed', 15],
   ['Yusuf Ssebunya', 'missing', null],
 ];
+
+const LEARNERS = CLASS.map(([name, status, score], i) => ({
+  id: `learner-${i + 1}`,
+  name,
+  face: FACES[name] ?? null,
+  status,
+  score,
+  submitted: status === 'missing' ? '' : status === 'resubmitted' ? '2026-12-26' : '2026-12-24',
+}));
 
 const work = activityPage.work;
 const results = activityPage.results;
@@ -118,14 +130,9 @@ export const markingWorkspace = {
     const name = c.name.startsWith('Part 2') ? 'Changed conditions' : c.name;
     return { name, marks: c.marks, look: c.look, outcome: CRITERIA.find((k) => k.name === name)?.outcome ?? '' };
   }),
-  learners: CLASS.map(([name, status, score], i) => ({
-    id: `learner-${i + 1}`,
-    name,
-    face: FACES[name] ?? null,
-    status,
-    score,
-    submitted: status === 'missing' ? '' : status === 'resubmitted' ? '2026-12-26' : '2026-12-24',
-  })),
+  learners: [...LEARNERS].sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)),
+  /** The learner the mockup has open: Daniel Okello. */
+  opens: LEARNERS[0].id,
   /** The work every submission in the sample shows: Daniel Okello's first answer, as his own page holds it. */
   submission: {
     attempt: 1,

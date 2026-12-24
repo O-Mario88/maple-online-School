@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 
-import { filterQueue, type FollowUpInput, type Level, type LineTool, type MarkingActions, type MarkingView, pageOf, pagesOf, type QueueFilter, type QueueRow } from './marking-page';
+import { filterQueue, type FollowUpInput, type Level, type LineTool, type MarkingActions, type MarkingView, pageOf, pagesOf, QUEUE_PAGE, type QueueFilter, type QueueRow } from './marking-page';
 
 export type WorkTab = 'submission' | 'part2' | 'evidence' | 'history';
 
@@ -106,7 +106,8 @@ const empty = (criteria: number): MarkingDraft => ({ marks: Array.from({ length:
 export function useMarkingPage(view: MarkingView, actions: MarkingActions, startTab: WorkTab = 'submission'): MarkingPageState {
   const [filter, setFilterRaw] = useState<QueueFilter>('all');
   const [search, setSearchRaw] = useState('');
-  const [wanted, setPage] = useState(1);
+  // The page the teacher turned to. Until they turn one, the queue shows the page the open learner is on.
+  const [wanted, setPage] = useState<number | null>(null);
   const [tab, setTab] = useState<WorkTab>(startTab);
   const [tool, setTool] = useState<LineTool>('highlight');
   const [drawer, setDrawer] = useState<OpenDrawer>(null);
@@ -114,17 +115,28 @@ export function useMarkingPage(view: MarkingView, actions: MarkingActions, start
   const [plans, setPlans] = useState<Readonly<Record<string, FollowUpInput | null>>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const safe = useMemo(() => guarded(actions, setProblem), [actions]);
+  // Opening a learner lets the queue follow them, so stepping to the next learner turns the page with them.
+  const opening = useMemo<MarkingActions>(
+    () => ({
+      ...safe,
+      open: (learner) => {
+        setPage(null);
+        safe.open(learner);
+      },
+    }),
+    [safe],
+  );
 
   const found = useMemo(() => filterQueue(view.queue, filter, search), [view.queue, filter, search]);
   const pages = pagesOf(found);
-  const page = Math.min(Math.max(1, wanted), pages);
   const openId = view.open?.row.id ?? null;
   const at = openId === null ? -1 : found.findIndex((r) => r.id === openId);
+  const page = Math.min(Math.max(1, wanted ?? Math.floor(Math.max(0, at) / QUEUE_PAGE) + 1), pages);
   const criteria = view.open?.assessment?.criteria.length ?? view.guide.length;
 
   return {
     view,
-    actions: safe,
+    actions: opening,
     problem,
     filter,
     setFilter: (f) => {

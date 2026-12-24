@@ -433,7 +433,9 @@ is brought onto the Go API a part at a time.
 
 **The class's submissions.** `GET /api/v1/activities/{id}/submissions/` answers the activity with every learner
 of the teacher's schools who has a place today in a class of the activity's level and subject; a learner who has
-left the class is not listed. Each row says where the learner's work stands, worked out by the server on every read
+left the class is not listed. Each row says the learner's `stream` at that level in their school (the name the
+school gives the class, such as Senior 1 East; `""` for a learner in none), which the page's head names the class by
+where every learner shares it, and where the learner's work stands, worked out by the server on every read
 (`activities.Standing`):
 
 | Standing | When |

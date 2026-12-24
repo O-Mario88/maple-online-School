@@ -60395,6 +60395,8 @@ export interface components {
             /** Format: int64 */
             class_id: number;
             class_name: string;
+            /** @description The learner's stream at the activity's level in that school, such as Senior 1 East, or "" where they are in none */
+            stream: string;
             /**
              * @description Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting to be marked, handed in again after being returned, returned for improvement, assessed, or assessed with a follow-up that has opened and the learner still owes.
              * @enum {string}

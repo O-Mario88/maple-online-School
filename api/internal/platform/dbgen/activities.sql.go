@@ -173,6 +173,11 @@ func (q *Queries) ActivityClassFit(ctx context.Context, arg ActivityClassFitPara
 const activityClassQueue = `-- name: ActivityClassQueue :many
 SELECT DISTINCT ON (u.id) u.id AS learner_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS learner_name,
        COALESCE(u.photo_key, '')::text AS picture, c.id AS class_id, c.title::text AS class_name,
+       COALESCE((SELECT s.title FROM classes_class s
+                 JOIN classes_classenrollment se ON se.enrolled_class_id = s.id AND se.status = 'active'
+                 WHERE s.is_stream AND s.institution_id = c.institution_id AND s.class_level_id = c.class_level_id
+                   AND se.student_id = u.id
+                 ORDER BY s.id LIMIT 1), '')::text AS stream,
        at.id AS attempt_id, COALESCE(at.status, '')::text AS attempt_status, COALESCE(at.submissions, 0)::int AS submissions,
        at.submitted_at,
        -- The marks given, or -1 where the work is not assessed or was assessed by level alone.
@@ -206,6 +211,7 @@ type ActivityClassQueueRow struct {
 	Picture       string
 	ClassID       int64
 	ClassName     string
+	Stream        string
 	AttemptID     pgtype.Int8
 	AttemptStatus string
 	Submissions   int32
@@ -217,7 +223,8 @@ type ActivityClassQueueRow struct {
 // Every learner with a place today in a class of the activity's level and subject, at the schools given, with the
 // work they have handed in for the activity (a draft is theirs alone and is not read), the marks of the assessment
 // that stands, and whether a follow-up of the work has opened and is still owed. A learner in two such classes is
-// listed once, through the class made first.
+// listed once, through the class made first. stream is the learner's stream at that level in that school today (the
+// one made first, should the records hold two), or ” for a learner in none.
 func (q *Queries) ActivityClassQueue(ctx context.Context, arg ActivityClassQueueParams) ([]ActivityClassQueueRow, error) {
 	rows, err := q.db.Query(ctx, activityClassQueue,
 		arg.Activity,
@@ -238,6 +245,7 @@ func (q *Queries) ActivityClassQueue(ctx context.Context, arg ActivityClassQueue
 			&i.Picture,
 			&i.ClassID,
 			&i.ClassName,
+			&i.Stream,
 			&i.AttemptID,
 			&i.AttemptStatus,
 			&i.Submissions,

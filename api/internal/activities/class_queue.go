@@ -58,7 +58,8 @@ func Standing(status string, submissions int32, overdue, owed bool) string {
 	return StandingNotHandedIn
 }
 
-// QueueRow is one learner of the class in an activity's queue. AttemptID and SubmittedAt are null until work is
+// QueueRow is one learner of the class in an activity's queue. Stream is the learner's stream at the activity's level
+// in their school, or "" for a learner in none. AttemptID and SubmittedAt are null until work is
 // handed in; Score is the marks the standing assessment gives and Max what the activity is marked out of, each null
 // where there are no marks to show.
 type QueueRow struct {
@@ -67,6 +68,7 @@ type QueueRow struct {
 	Photo       string     `json:"photo"`
 	ClassID     int64      `json:"class_id"`
 	ClassName   string     `json:"class_name"`
+	Stream      string     `json:"stream"`
 	Status      string     `json:"status"`
 	AttemptID   *int64     `json:"attempt_id"`
 	Submissions int32      `json:"submissions"`
@@ -114,7 +116,7 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 	out := ClassQueue{Activity: a, Results: make([]QueueRow, 0, len(rows))}
 	learners := make([]int64, 0, len(rows))
 	for _, r := range rows {
-		row := QueueRow{Learner: r.LearnerID, Name: r.LearnerName, ClassID: r.ClassID, ClassName: r.ClassName,
+		row := QueueRow{Learner: r.LearnerID, Name: r.LearnerName, ClassID: r.ClassID, ClassName: r.ClassName, Stream: r.Stream,
 			Status: Standing(r.AttemptStatus, r.Submissions, overdue, r.FollowUpOwed), AttemptID: int64Ptr(r.AttemptID),
 			Submissions: r.Submissions, SubmittedAt: timePtr(r.SubmittedAt)}
 		if r.Picture != "" {

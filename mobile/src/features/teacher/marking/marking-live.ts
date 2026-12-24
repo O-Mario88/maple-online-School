@@ -82,7 +82,11 @@ export function queueOf(queue: ApiQueue, base: string): QueueRow[] {
   }));
 }
 
+/** The class as the head names it: the stream where every learner is in the one stream, else the level and the subject's class. */
 function classLabelOf(queue: ApiQueue): string {
+  const streams = new Set(queue.results.map((r) => r.stream));
+  const [stream] = streams;
+  if (streams.size === 1 && stream) return stream;
   const classes = new Set(queue.results.map((r) => r.class_id));
   const level = queue.activity.class_name;
   if (classes.size === 0) return level;

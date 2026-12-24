@@ -43,7 +43,7 @@ export const activity = {
   },
 } as unknown as ApiQueue['activity'];
 
-export const row = (over: Partial<ApiRow>): ApiRow => ({ learner: 76, name: 'Ronald Ochieng', photo: '', class_id: 49, class_name: 'Mathematics', status: 'awaiting', attempt_id: 36, submissions: 1, submitted_at: '2026-12-24T17:10:52+03:00', score: null, max: null, ...over });
+export const row = (over: Partial<ApiRow>): ApiRow => ({ learner: 76, name: 'Ronald Ochieng', photo: '', class_id: 49, class_name: 'Mathematics', stream: '', status: 'awaiting', attempt_id: 36, submissions: 1, submitted_at: '2026-12-24T17:10:52+03:00', score: null, max: null, ...over });
 
 export const queue = (rows: ApiRow[]): ApiQueue => ({ activity, results: rows });
 
