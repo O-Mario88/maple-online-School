@@ -105,6 +105,13 @@ func discussionAccess(policy string, followUp bool, p progress) access {
 	return access{closed: discussionAfterSubmission}
 }
 
+const (
+	// DiscussionPosts is how many messages one person may write in a squad's discussions in DiscussionWindow: far
+	// more than a learner talking through their working needs, too few to flood a thread other children read.
+	DiscussionPosts  = 20
+	DiscussionWindow = time.Minute
+)
+
 // DiscussionMember is someone in the squad today, as the squad names and pictures them. No account id is sent.
 type DiscussionMember struct {
 	Name  string `json:"name"`

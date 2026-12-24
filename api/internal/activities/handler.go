@@ -19,7 +19,12 @@ const staffPrefix = "/api/v1/activities/"
 
 // Service serves activities: staff routes of their own, and a learner's routes under the Subject Library, which
 // first checks that the subject is the learner's.
-type Service struct{ store *store }
+type Service struct {
+	store *store
+	// talkLimit holds one person to DiscussionPosts messages in DiscussionWindow, across every discussion they
+	// write in, as a learner or as a class's teacher.
+	talkLimit func(http.Handler) http.Handler
+}
 
 // WithPhotos gives the service links to people's pictures, for the teacher on a learner's activity page.
 func (s *Service) WithPhotos(links PhotoLinks) *Service {
@@ -36,7 +41,15 @@ func (s *Service) WithSquadChat(open bool) *Service {
 }
 
 // New wires the service to the database.
-func New(pool *pgxpool.Pool) *Service { return &Service{store: &store{pool: pool}} }
+func New(pool *pgxpool.Pool) *Service {
+	return &Service{store: &store{pool: pool}, talkLimit: httpx.RateLimitBy(DiscussionPosts, DiscussionWindow, writer)}
+}
+
+// writer is who a discussion's limit counts by: the signed-in person, so learners who share a school's connection
+// are not counted as one.
+func writer(r *http.Request) string {
+	return strconv.FormatInt(identity.UserFrom(r.Context()).ID, 10)
+}
 
 // Resolve answers a learner's request for one of their subjects, or has answered it (404) when it is not theirs.
 type Resolve func(w http.ResponseWriter, r *http.Request) (Place, bool)
@@ -68,7 +81,7 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Post(staffPrefix+"{id}/archive/", s.archive)
 	r.Get(staffPrefix+"{id}/guidance/", s.guidance)
 	r.Post(staffPrefix+"{id}/guidance/", s.publishGuidance)
-	r.Post(staffPrefix+"{id}/discussions/{squad}/messages/", s.teacherSays)
+	r.With(s.talkLimit).Post(staffPrefix+"{id}/discussions/{squad}/messages/", s.teacherSays)
 	s.mountProjectStaff(r)
 	s.mountExerciseStaff(r)
 }
@@ -121,7 +134,7 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 	r.Get(base+"discussion/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
 		return s.store.discussion(r.Context(), p, id)
 	}))
-	r.Post(base+"discussion/messages/", s.learnerDoes(http.StatusCreated, resolve, func(r *http.Request, p Place, id int64) (any, error) {
+	r.With(s.talkLimit).Post(base+"discussion/messages/", s.learnerDoes(http.StatusCreated, resolve, func(r *http.Request, p Place, id int64) (any, error) {
 		var in MessageInput
 		if err := httpx.DecodeJSON(r, &in); err != nil {
 			return nil, bad("Send your message.")

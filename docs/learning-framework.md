@@ -272,7 +272,9 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
 - **The situation as a table.** An activity may carry its situation's figures as a table
   (`learning_activities.situation_table`): columns that are compared, rows of facts, and each cell an amount of
   money with its currency or a few words. A row has one cell for each column. It may also name one of Maple's own
-  pictures for the page's head (`hero_picture`); pictures come only from `/api/v1/site/assets/`.
+  pictures for the page's head (`hero_picture`); pictures come only from `/api/v1/site/assets/`. The sample
+  activity's is the market-stall drawing Edwin sent on 24 December (`act-hero-stall.png`), cut to the head's shape
+  on a clear background so the head's navy shows through.
 - **What the learner will learn.** The page's "What you'll learn" card holds a few short lines in the teacher's
   own words (`learning_goals`, migration 00378): up to six, each under 120 characters, blanks dropped. They are not
   the curriculum's outcomes, whose wording is the syllabus's. Where the teacher wrote none, the page shows the
@@ -350,7 +352,8 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     message the learner may not read. Every message, the teacher's too, passes the squads' safety rule
     (`safety.Check`: no phone numbers, email addresses, outside links or unkind words, 500 characters). Learners
     write only where squad chat is switched on (`SQUAD_CHAT_OPEN`, off by default as in stage 1b); with it off
-    they read the thread and are told why they cannot write (`write_closed`).
+    they read the thread and are told why they cannot write (`write_closed`). One person may write twenty
+    messages a minute across every discussion, as a learner or as a teacher; past that the API answers 429.
   - **The teacher.** Only the class's teacher writes as staff, at
     `POST /api/v1/activities/{id}/discussions/{squad}/messages/`: a message, a reply, or a pinned question, for
     those who have handed in or (`while_working`) for those still working. One question is pinned for each; a

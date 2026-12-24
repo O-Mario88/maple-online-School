@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/account"
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 )
@@ -391,5 +392,36 @@ func TestADiscussionOpenWhileWorkingClosesForTheSecondPart(t *testing.T) {
 	// One activity's discussion is not another's.
 	if code, body := d.say(mate, second, map[string]any{"text": "Here too", "reply_to": num(late["id"])}); code == http.StatusCreated {
 		t.Errorf("a reply across activities = %d %v", code, body)
+	}
+}
+
+// One person cannot flood a squad's discussion: past the limit the API asks them to wait, and nobody else is held up.
+func TestOnePersonCannotFloodADiscussion(t *testing.T) {
+	d := newDiscussionWorld(t)
+	body := d.water(true)
+	body["discussion"] = "open"
+	code, made := d.staff(d.teacher2, http.MethodPost, "", body)
+	if code != http.StatusCreated {
+		t.Fatalf("an activity discussed while it is worked on = %d %v", code, made)
+	}
+	id := num(made["id"])
+	mate := d.classmate(t)
+	d.join(d.learner, "Amina N.")
+	d.join(mate, "Joel K.")
+
+	for i := range activities.DiscussionPosts {
+		if code, body := d.say(d.learner, id, map[string]any{"text": fmt.Sprintf("Step %d of my working.", i+1)}); code != http.StatusCreated {
+			t.Fatalf("message %d = %d %v, want it stored", i+1, code, body)
+		}
+	}
+	code, refused := d.say(d.learner, id, map[string]any{"text": "One more."})
+	if code != http.StatusTooManyRequests || refused["code"] != "throttled" {
+		t.Fatalf("a message past the limit = %d %v, want 429 throttled", code, refused)
+	}
+	if code, body := d.say(mate, id, map[string]any{"text": "I got the same."}); code != http.StatusCreated {
+		t.Errorf("another member's message = %d %v, want it stored", code, body)
+	}
+	if got := len(texts(d.talk(mate, id)["messages"])); got != activities.DiscussionPosts+1 {
+		t.Errorf("the thread holds %d messages, want %d", got, activities.DiscussionPosts+1)
 	}
 }
