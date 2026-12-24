@@ -158,7 +158,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     editable: canChange(activity, attempt),
     savedAt: attempt?.saved_at ?? null,
     situation: { text: activity.scenario, table: tableOf(activity.situation, pic) },
-    outcomes: activity.outcomes.map((o) => o.description),
+    outcomes: activity.learning_goals.length ? [...activity.learning_goals] : activity.outcomes.map((o) => o.description),
     criteria: activity.rubric.criteria.map((c) => ({ name: c.name, marks: c.max_marks, look: c.descriptors.demonstrating || c.evidence })),
     steps: stepsOf(api.guidance),
     tasks: activity.tasks,

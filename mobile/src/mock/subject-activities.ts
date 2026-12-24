@@ -25,6 +25,7 @@ const activity: Activity = {
   total_marks: null,
   situation: null,
   hero_picture: '',
+  learning_goals: [],
   follow_up_only: false,
   project: null,
   practical: null,

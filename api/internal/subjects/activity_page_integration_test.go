@@ -202,3 +202,46 @@ func list2(v any) []any {
 	out, _ := v.([]any)
 	return out
 }
+
+// The page's "What you'll learn" card is the teacher's own short lines. An activity that has none says so with an
+// empty list, and the page then falls back on the outcomes the activity assesses.
+func TestAnActivitySaysWhatTheLearnerWillLearnInTheTeachersWords(t *testing.T) {
+	aw := newActivityWorld(t)
+	with := func(goals ...string) map[string]any {
+		body := aw.water(true)
+		body["learning_goals"] = goals
+		return body
+	}
+	seven := []string{"One", "Two", "Three", "Four", "Five", "Six", "Seven"}
+	for name, body := range map[string]map[string]any{
+		"more lines than the card holds": with(seven...),
+		"a line too long for the card":   with(strings.Repeat("a", 121)),
+	} {
+		if code, answer := aw.staff(aw.teacher2, http.MethodPost, "", body); code != http.StatusBadRequest {
+			t.Errorf("%s = %d %v", name, code, answer)
+		}
+	}
+
+	code, created := aw.staff(aw.teacher2, http.MethodPost, "", with("  Calculate total costs ", " ", "Compare percentage profit", "Justify a business decision"))
+	if code != http.StatusCreated {
+		t.Fatalf("an activity with what the learner will learn = %d %v", code, created)
+	}
+	id := num(created["id"])
+	if goals := list2(created["learning_goals"]); len(goals) != 3 || goals[0] != "Calculate total costs" || goals[2] != "Justify a business decision" {
+		t.Fatalf("the teacher's read of what the learner will learn = %v", created["learning_goals"])
+	}
+	path := fmt.Sprintf("/api/v1/learner/subjects/class-%d/activities/%d/", aw.class, id)
+	_, view := aw.w.Call(aw.learner, http.MethodGet, path, nil)
+	if goals := list2(view["activity"].(map[string]any)["learning_goals"]); len(goals) != 3 || goals[1] != "Compare percentage profit" {
+		t.Fatalf("the learner's read of what they will learn = %v", view["activity"])
+	}
+
+	// An edit keeps only what it sends, and an activity with none has an empty list, never null.
+	if code, edited := aw.staff(aw.teacher2, http.MethodPut, fmt.Sprintf("%d/", id), aw.water(true)); code != http.StatusOK || edited["learning_goals"] == nil || len(list2(edited["learning_goals"])) != 0 {
+		t.Fatalf("an edit that sends none = %d %v", code, edited["learning_goals"])
+	}
+	_, view = aw.w.Call(aw.learner, http.MethodGet, path, nil)
+	if goals, ok := view["activity"].(map[string]any)["learning_goals"].([]any); !ok || len(goals) != 0 {
+		t.Fatalf("the learner's read with none = %v", view["activity"].(map[string]any)["learning_goals"])
+	}
+}

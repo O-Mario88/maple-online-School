@@ -225,7 +225,8 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
 		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
 		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID), SecondPartPrompt: prompt, SecondPartNotes: notes,
-		FollowUpOnly: in.followUpOnly(), SituationTable: situation, HeroPicture: in.HeroPicture, SecondPartDetail: detail})
+		FollowUpOnly: in.followUpOnly(), SituationTable: situation, HeroPicture: in.HeroPicture, SecondPartDetail: detail,
+		LearningGoals: in.LearningGoals})
 	if err != nil {
 		return 0, fmt.Errorf("create activity: %w", err)
 	}
@@ -301,7 +302,7 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
 		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID),
-		SecondPartPrompt: prompt, SecondPartNotes: notes, SituationTable: situation, HeroPicture: in.HeroPicture,
+		SecondPartPrompt: prompt, SecondPartNotes: notes, SituationTable: situation, HeroPicture: in.HeroPicture, LearningGoals: in.LearningGoals,
 		SecondPartDetail: detail}); err != nil {
 		return fmt.Errorf("update activity: %w", err)
 	}

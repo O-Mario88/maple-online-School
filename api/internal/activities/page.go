@@ -24,6 +24,8 @@ const (
 	maxQuestionFields   = 6
 	maxPartOptions      = 6
 	maxFigure           = 40
+	maxLearningGoals    = 6
+	maxLearningGoal     = 120
 
 	// The longest each box of step-by-step work may be. The app holds the same limits (testdata/work_keys.json). The
 	// plan's keep the plan written out in words under maxPlan, and Understand's under the same for its two boxes.
@@ -77,6 +79,20 @@ func checkPicture(path string) (string, error) {
 		return "", bad("A picture is one of Maple's own, served from %s.", picturePrefix)
 	}
 	return path, nil
+}
+
+// checkLearningGoals keeps the lines of the page's "What you'll learn" card that say something.
+func checkLearningGoals(lines []string) ([]string, error) {
+	lines = nonBlank(lines)
+	if len(lines) > maxLearningGoals {
+		return nil, bad("Say what the learner will learn in %d lines or fewer.", maxLearningGoals)
+	}
+	for _, line := range lines {
+		if len([]rune(line)) > maxLearningGoal {
+			return nil, bad("Keep each line of what the learner will learn under %d characters.", maxLearningGoal)
+		}
+	}
+	return lines, nil
 }
 
 func checkCell(c Cell) (Cell, error) {

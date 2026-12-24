@@ -79,14 +79,14 @@ WHERE c.rubric_id = $1 ORDER BY c.position;
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
-    situation_table, hero_picture, second_part_detail)
+    situation_table, hero_picture, second_part_detail, learning_goals)
 VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
     sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
     sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
     sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(allow_revision), sqlc.narg(due_at), sqlc.arg(status),
     CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by), sqlc.narg(construct_id),
     sqlc.arg(second_part_prompt), sqlc.arg(second_part_notes), sqlc.arg(follow_up_only),
-    sqlc.narg(situation_table), sqlc.arg(hero_picture), sqlc.narg(second_part_detail))
+    sqlc.narg(situation_table), sqlc.arg(hero_picture), sqlc.narg(second_part_detail), sqlc.arg(learning_goals))
 RETURNING id;
 
 -- name: UpdateActivity :exec
@@ -98,7 +98,7 @@ UPDATE learning_activities SET title = sqlc.arg(title), framing = sqlc.arg(frami
     due_at = sqlc.narg(due_at), status = sqlc.arg(status), construct_id = sqlc.narg(construct_id),
     second_part_prompt = sqlc.arg(second_part_prompt), second_part_notes = sqlc.arg(second_part_notes),
     situation_table = sqlc.narg(situation_table), hero_picture = sqlc.arg(hero_picture),
-    second_part_detail = sqlc.narg(second_part_detail),
+    second_part_detail = sqlc.narg(second_part_detail), learning_goals = sqlc.arg(learning_goals),
     published_at = CASE WHEN sqlc.arg(status)::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
 WHERE id = sqlc.arg(id);
 
@@ -140,7 +140,8 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
-       a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail
+       a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
+       a.learning_goals
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -429,8 +430,10 @@ FROM activity_guidance g WHERE g.activity_id = $1 ORDER BY g.version DESC LIMIT 
 
 -- name: ActivityClassTeacher :one
 -- The teacher of a class the learner has an active place in, for the activity page's teacher card: their name, and
--- the handle of their public page when it is published (where a learner may write to them).
-SELECT u.id, u.full_name::text AS name, COALESCE(s.handle, '')::text AS page
+-- the handle of their public page when it is published (where a learner may write to them), and the picture kept
+-- for them among the site's own: their published page's, or their account's ("" for none).
+SELECT u.id, u.full_name::text AS name, COALESCE(s.handle, '')::text AS page,
+       COALESCE(NULLIF(s.avatar_asset, ''), NULLIF(u.photo_key, ''), '')::text AS picture
 FROM classes_class c
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = sqlc.arg(learner) AND e.status = 'active'
 JOIN accounts_user u ON u.id = c.teacher_id

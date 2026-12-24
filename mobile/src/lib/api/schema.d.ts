@@ -58774,6 +58774,8 @@ export interface components {
             situation: components["schemas"]["ActivitySituation"] | null;
             /** @description One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page; "" for none */
             hero_picture: string;
+            /** @description What the learner will learn, a few short lines in the teacher's own words for the card on the learner's activity page; empty where the teacher wrote none, and the page then shows the outcomes the activity assesses */
+            learning_goals: string[];
             /** @description A follow-up task: in no learner's list, met only by a learner a teacher schedules it for */
             follow_up_only: boolean;
             /** @enum {string} */
@@ -58983,6 +58985,8 @@ export interface components {
             situation?: components["schemas"]["ActivitySituation"] | null;
             /** @description One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page */
             hero_picture?: string;
+            /** @description What the learner will learn, up to 6 short lines in the teacher's own words; blank lines are dropped, and an edit keeps only what it sends */
+            learning_goals?: string[];
             /**
              * @description Defaults to integration; can't change once written
              * @enum {string}
@@ -59432,7 +59436,7 @@ export interface components {
         };
         ActivityPageTeacher: {
             name: string;
-            /** @description A link to the teacher's picture */
+            /** @description A link to the teacher's picture, or "" when they have none: the photo they uploaded, else the picture of their published page, else the one their account holds among the site's own. */
             photo: string;
             /** @description The handle of the teacher's published public page */
             page: string;

@@ -54,6 +54,26 @@ func TestTheActivityPageNamesTheClassTeacherAndTheLearnersSquad(t *testing.T) {
 		t.Errorf("the teacher's published page = %v", page)
 	}
 
+	// A teacher with no uploaded photo is pictured by the picture their account holds among the site's own, and by
+	// their published page's picture where it has one.
+	aw.exec(`UPDATE accounts_user SET photo_key = 'people/teacher.png' WHERE id = $1`, aw.teacher)
+	t.Cleanup(func() {
+		_, _ = aw.w.Pool.Exec(context.Background(), `UPDATE accounts_user SET photo_key = NULL WHERE id = $1`, aw.teacher)
+	})
+	if photo := read(aw.learner)["teacher"].(map[string]any)["photo"]; photo != "/api/v1/site/assets/people/teacher.png" {
+		t.Errorf("the teacher's stored picture = %v", photo)
+	}
+	aw.exec(`INSERT INTO site_assets (key, content_type, bytes) VALUES ('storefront/page-people-test.jpg', 'image/jpeg', '\x00') ON CONFLICT (key) DO NOTHING`)
+	t.Cleanup(func() {
+		// The page lets go of the picture before the picture goes: this runs before the page's own cleanup.
+		_, _ = aw.w.Pool.Exec(context.Background(), `UPDATE teacher_storefronts SET avatar_asset = NULL WHERE user_id = $1`, aw.teacher)
+		_, _ = aw.w.Pool.Exec(context.Background(), `DELETE FROM site_assets WHERE key = 'storefront/page-people-test.jpg'`)
+	})
+	aw.exec(`UPDATE teacher_storefronts SET avatar_asset = 'storefront/page-people-test.jpg' WHERE user_id = $1`, aw.teacher)
+	if photo := read(aw.learner)["teacher"].(map[string]any)["photo"]; photo != "/api/v1/site/assets/storefront/page-people-test.jpg" {
+		t.Errorf("the picture of the teacher's published page = %v", photo)
+	}
+
 	// The class's squad is on the page only for a learner who is in it.
 	squad := aw.scalar(`INSERT INTO study_squads (slug, name, class_id) VALUES ('page-squad-' || $1::bigint, 'Fractions squad', $1) RETURNING id`, aw.class)
 	t.Cleanup(func() { _, _ = aw.w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE id = $1`, squad) })

@@ -19,7 +19,8 @@ import (
 const squadCardFaces = 6
 
 // PageTeacher is the class's teacher on a learner's activity page. Page is the handle of their public page, where a
-// learner may write to them, or "" when they have none published. Photo is a link to their picture, or "".
+// learner may write to them, or "" when they have none published. Photo is a link to their picture, or "": the
+// photo they uploaded, else the picture of their published page, else the one their account holds.
 type PageTeacher struct {
 	Name  string `json:"name"`
 	Photo string `json:"photo"`
@@ -50,12 +51,18 @@ func (s *store) people(ctx context.Context, q *dbgen.Queries, p Place, out *Lear
 		return fmt.Errorf("class teacher: %w", err)
 	default:
 		out.Teacher = &PageTeacher{Name: teacher.Name, Page: teacher.Page}
+		if teacher.Picture != "" {
+			out.Teacher.Photo = picturePrefix + teacher.Picture
+		}
 		if s.photos != nil {
 			links, err := s.photos(ctx, []int64{teacher.ID})
 			if err != nil {
 				return fmt.Errorf("class teacher's photo: %w", err)
 			}
-			out.Teacher.Photo = links[teacher.ID]
+			// The photo the teacher uploaded themselves comes before a picture kept for them.
+			if link := links[teacher.ID]; link != "" {
+				out.Teacher.Photo = link
+			}
 		}
 	}
 	squad, err := q.ActivityClassSquad(ctx, dbgen.ActivityClassSquadParams{Class: pgtype.Int8{Int64: p.Class, Valid: true}, Learner: p.Learner})

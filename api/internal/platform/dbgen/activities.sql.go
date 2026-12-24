@@ -21,7 +21,8 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
-       a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail
+       a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
+       a.learning_goals
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -80,6 +81,7 @@ type ActivityByIDRow struct {
 	SituationTable      []byte
 	HeroPicture         string
 	SecondPartDetail    []byte
+	LearningGoals       []string
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -132,6 +134,7 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.SituationTable,
 		&i.HeroPicture,
 		&i.SecondPartDetail,
+		&i.LearningGoals,
 	)
 	return i, err
 }
@@ -201,7 +204,8 @@ func (q *Queries) ActivityClassSquad(ctx context.Context, arg ActivityClassSquad
 }
 
 const activityClassTeacher = `-- name: ActivityClassTeacher :one
-SELECT u.id, u.full_name::text AS name, COALESCE(s.handle, '')::text AS page
+SELECT u.id, u.full_name::text AS name, COALESCE(s.handle, '')::text AS page,
+       COALESCE(NULLIF(s.avatar_asset, ''), NULLIF(u.photo_key, ''), '')::text AS picture
 FROM classes_class c
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = $1 AND e.status = 'active'
 JOIN accounts_user u ON u.id = c.teacher_id
@@ -216,17 +220,24 @@ type ActivityClassTeacherParams struct {
 }
 
 type ActivityClassTeacherRow struct {
-	ID   int64
-	Name string
-	Page string
+	ID      int64
+	Name    string
+	Page    string
+	Picture string
 }
 
 // The teacher of a class the learner has an active place in, for the activity page's teacher card: their name, and
-// the handle of their public page when it is published (where a learner may write to them).
+// the handle of their public page when it is published (where a learner may write to them), and the picture kept
+// for them among the site's own: their published page's, or their account's ("" for none).
 func (q *Queries) ActivityClassTeacher(ctx context.Context, arg ActivityClassTeacherParams) (ActivityClassTeacherRow, error) {
 	row := q.db.QueryRow(ctx, activityClassTeacher, arg.Learner, arg.Class)
 	var i ActivityClassTeacherRow
-	err := row.Scan(&i.ID, &i.Name, &i.Page)
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Page,
+		&i.Picture,
+	)
 	return i, err
 }
 
@@ -948,14 +959,14 @@ const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
-    situation_table, hero_picture, second_part_detail)
+    situation_table, hero_picture, second_part_detail, learning_goals)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     $17, $18, $19, $20, $21,
     CASE WHEN $21::text = 'published' THEN now() END, $22, $23,
     $24, $25, $26,
-    $27, $28, $29)
+    $27, $28, $29, $30)
 RETURNING id
 `
 
@@ -989,6 +1000,7 @@ type CreateActivityParams struct {
 	SituationTable   []byte
 	HeroPicture      string
 	SecondPartDetail []byte
+	LearningGoals    []string
 }
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
@@ -1022,6 +1034,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.SituationTable,
 		arg.HeroPicture,
 		arg.SecondPartDetail,
+		arg.LearningGoals,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -1922,9 +1935,9 @@ UPDATE learning_activities SET title = $1, framing = $2, curriculum_version_id =
     due_at = $16, status = $17, construct_id = $18,
     second_part_prompt = $19, second_part_notes = $20,
     situation_table = $21, hero_picture = $22,
-    second_part_detail = $23,
+    second_part_detail = $23, learning_goals = $24,
     published_at = CASE WHEN $17::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
-WHERE id = $24
+WHERE id = $25
 `
 
 type UpdateActivityParams struct {
@@ -1951,6 +1964,7 @@ type UpdateActivityParams struct {
 	SituationTable   []byte
 	HeroPicture      string
 	SecondPartDetail []byte
+	LearningGoals    []string
 	ID               int64
 }
 
@@ -1979,6 +1993,7 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 		arg.SituationTable,
 		arg.HeroPicture,
 		arg.SecondPartDetail,
+		arg.LearningGoals,
 		arg.ID,
 	)
 	return err

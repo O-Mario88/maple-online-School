@@ -114,6 +114,8 @@ type Activity struct {
 	// the head of the learner's activity page ("" for none).
 	Situation   *Situation `json:"situation"`
 	HeroPicture string     `json:"hero_picture"`
+	// LearningGoals are what the learner will learn, in the teacher's own words; empty where the teacher wrote none.
+	LearningGoals []string `json:"learning_goals"`
 	// FollowUpOnly marks a follow-up task: in no learner's list, met only when a teacher schedules it for them.
 	FollowUpOnly bool `json:"follow_up_only"`
 	// Project is a project's brief and milestones; null for any other kind.
@@ -372,6 +374,9 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	}
 	out.FollowUpOnly = a.FollowUpOnly
 	out.HeroPicture = a.HeroPicture
+	if out.LearningGoals = a.LearningGoals; out.LearningGoals == nil {
+		out.LearningGoals = []string{}
+	}
 	out.TotalMarks = totalMarks(out.Rubric.Criteria)
 	if len(a.SituationTable) > 0 {
 		out.Situation = &Situation{}

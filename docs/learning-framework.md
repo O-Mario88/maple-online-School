@@ -273,6 +273,10 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   (`learning_activities.situation_table`): columns that are compared, rows of facts, and each cell an amount of
   money with its currency or a few words. A row has one cell for each column. It may also name one of Maple's own
   pictures for the page's head (`hero_picture`); pictures come only from `/api/v1/site/assets/`.
+- **What the learner will learn.** The page's "What you'll learn" card holds a few short lines in the teacher's
+  own words (`learning_goals`, migration 00378): up to six, each under 120 characters, blanks dropped. They are not
+  the curriculum's outcomes, whose wording is the syllabus's. Where the teacher wrote none, the page shows the
+  descriptions of the outcomes the activity assesses.
 - **The second part's questions.** A second part may carry the one figure that changes and its questions
   (`second_part_detail`): words, figures to fill in, or one choice with the reason for it. They follow the second
   part's own rule: no learner is sent them before their first answer is handed in.
@@ -292,13 +296,15 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   answered: every figure filled, and a choice with its reason.
 - **One list, held twice.** The strategies, checks and look-back questions are fixed lists in the app and in the
   API. Both are tested on `api/internal/activities/testdata/work_keys.json`.
-- **The teacher's form.** It has no control for the table, the picture or the questions yet; it carries them through
-  an edit untouched.
+- **The teacher's form.** It has no control for the table, the picture, what is learnt or the questions yet; it
+  carries them through an edit untouched.
 - **The people beside the work.** A learner's read of an activity names the teacher of the class they read it
   through (`teacher`: name, a link to their picture, and the handle of their published public page, where a learner
   may write to them) and their study squad in that class (`squad`: its name, how many are in it today and up to six
   faces). Both follow the learner's place in the class on that request: a subject no class covers has neither, and
   the squad is sent only to a learner who is in it (migration 00375's rule). The teacher's account id is not sent.
+  The teacher's picture is the photo they uploaded; failing that, the picture of their published page, then the one
+  their account holds among the site's own (`accounts_user.photo_key`).
 - **The page in a real build.** `mobile/src/features/learner/activity/activity-live.ts` turns the API's answer into
   the shape the design draws and `useLiveActivity.ts` saves through the same calls as the earlier workspace: a save
   starts the work when there is none, a hand-in saves first, and the second part goes to its own address under its

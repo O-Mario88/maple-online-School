@@ -20998,7 +20998,7 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture]
+        has_second_part, total_marks, situation, hero_picture, learning_goals]
       properties:
         id: { type: integer, format: int64 }
         has_second_part: { type: boolean, description: "Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in" }
@@ -21008,6 +21008,10 @@ components:
           description: The situation's figures as a table for the learner's activity page; null for an activity without one
           allOf: [{ $ref: "#/components/schemas/ActivitySituation" }]
         hero_picture: { type: string, description: "One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page; \"\" for none" }
+        learning_goals:
+          type: array
+          items: { type: string }
+          description: What the learner will learn, a few short lines in the teacher's own words for the card on the learner's activity page; empty where the teacher wrote none, and the page then shows the outcomes the activity assesses
         follow_up_only: { type: boolean, description: "A follow-up task: in no learner's list, met only by a learner a teacher schedules it for" }
         kind: { type: string, enum: [integration, project, practical] }
         second_part:
@@ -21290,6 +21294,11 @@ components:
           description: The situation's figures as a table for the learner's activity page; left out for none
           allOf: [{ $ref: "#/components/schemas/ActivitySituation" }]
         hero_picture: { type: string, maxLength: 300, description: "One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page" }
+        learning_goals:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 120 }
+          description: What the learner will learn, up to 6 short lines in the teacher's own words; blank lines are dropped, and an edit keeps only what it sends
         kind: { type: string, enum: [integration, project, practical], description: Defaults to integration; can't change once written }
         project:
           nullable: true
@@ -21701,7 +21710,7 @@ components:
       required: [name, photo, page]
       properties:
         name: { type: string }
-        photo: { type: string, description: A link to the teacher's picture, or "" when they have none. }
+        photo: { type: string, description: "A link to the teacher's picture, or \"\" when they have none: the photo they uploaded, else the picture of their published page, else the one their account holds among the site's own." }
         page: { type: string, description: The handle of the teacher's published public page, where a learner may write to them, or "". }
     ActivityPageSquad:
       type: object

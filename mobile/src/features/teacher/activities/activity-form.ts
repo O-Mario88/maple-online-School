@@ -61,7 +61,7 @@ export interface ActivityForm {
   /** A second part the learner meets after handing in. The form has no control for it; it is carried through an edit. */
   secondPart?: { prompt: string; teacherNotes: string; detail?: NonNullable<StaffActivity['second_part']>['detail'] };
   /** What the learner's activity page draws beyond the text: the situation's table and the picture. Carried through an edit too. */
-  page?: { situation: StaffActivity['situation']; heroPicture: string };
+  page?: { situation: StaffActivity['situation']; heroPicture: string; learningGoals: readonly string[] };
   allowRevision: boolean;
   topics: number[];
   outcomes: number[];
@@ -236,6 +236,7 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
       : {}),
     ...(f.page?.situation ? { situation: f.page.situation } : {}),
     ...(f.page?.heroPicture ? { hero_picture: f.page.heroPicture } : {}),
+    ...(f.page?.learningGoals.length ? { learning_goals: [...f.page.learningGoals] } : {}),
     rubric: {
       title: f.rubricTitle.trim(),
       objective: f.objective.trim(),
@@ -277,7 +278,7 @@ type Loadable = Pick<
   | 'elements'
   | 'rubric'
   | 'construct'
-> & { second_part?: StaffActivity['second_part']; situation?: StaffActivity['situation']; hero_picture?: string };
+> & { second_part?: StaffActivity['second_part']; situation?: StaffActivity['situation']; hero_picture?: string; learning_goals?: readonly string[] };
 
 /** A saved activity back in the form, to edit a draft. */
 export function formFromActivity(a: Loadable): ActivityForm {
@@ -300,7 +301,9 @@ export function formFromActivity(a: Loadable): ActivityForm {
     ...(a.second_part
       ? { secondPart: { prompt: a.second_part.prompt, teacherNotes: a.second_part.teacher_notes, ...(a.second_part.detail ? { detail: a.second_part.detail } : {}) } }
       : {}),
-    ...(a.situation || a.hero_picture ? { page: { situation: a.situation ?? null, heroPicture: a.hero_picture ?? '' } } : {}),
+    ...(a.situation || a.hero_picture || a.learning_goals?.length
+      ? { page: { situation: a.situation ?? null, heroPicture: a.hero_picture ?? '', learningGoals: a.learning_goals ?? [] } }
+      : {}),
     allowRevision: a.allow_revision,
     topics: a.topics.map((t) => t.id),
     outcomes: a.outcomes.map((o) => o.id),

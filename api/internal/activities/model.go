@@ -133,6 +133,9 @@ type ActivityInput struct {
 	// learner's activity page; an activity without them sends null and "".
 	Situation   *Situation `json:"situation"`
 	HeroPicture string     `json:"hero_picture"`
+	// LearningGoals are what the learner will learn, a few short lines in the teacher's own words for the activity
+	// page's card; an edit keeps only what it sends.
+	LearningGoals []string `json:"learning_goals"`
 	// FollowUpOnly makes this a follow-up task: kept out of learners' lists, met only by a learner a teacher
 	// schedules it for. It is settled when the activity is written; left out, an edit keeps what is stored.
 	FollowUpOnly *bool `json:"follow_up_only"`
@@ -190,6 +193,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, err
 	}
 	if in.HeroPicture, err = checkPicture(in.HeroPicture); err != nil {
+		return in, err
+	}
+	if in.LearningGoals, err = checkLearningGoals(in.LearningGoals); err != nil {
 		return in, err
 	}
 	if in.followUpOnly() && kind == KindProject {

@@ -29,7 +29,7 @@ const criterion = { id: 1, position: 1, name: 'Calculations', competency_id: nul
 
 const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<NonNullable<LearnerActivity['attempt']>> | null; second?: boolean } = {}): LearnerActivity => ({
   activity: {
-    id: 31, kind: over.kind ?? 'integration', construct: null, has_second_part: true, total_marks: 20, situation: null, hero_picture: '', follow_up_only: false, project: null, practical: null,
+    id: 31, kind: over.kind ?? 'integration', construct: null, has_second_part: true, total_marks: 20, situation: null, hero_picture: '', learning_goals: [], follow_up_only: false, project: null, practical: null,
     second_part: over.second ? { prompt: 'Transport rose.', teacher_notes: '', detail: null } : null,
     title: 'Starting a School Business', framing: '', class_level_id: 11, class_name: 'S1', subject_id: 4, subject_name: 'Mathematics', term_id: null, term_name: '', scenario: 'Maize or beans?', supporting_info: '',
     tasks: ['Recommend one option.'], expected_output: '', materials: '', minutes: 45, evidence_kinds: [], teacher_notes: '', origin: 'maple', school_id: null, school_name: '', author_name: '', allow_revision: true, due_at: null,

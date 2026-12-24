@@ -3524,6 +3524,7 @@ type LearningActivity struct {
 	SituationTable      []byte
 	HeroPicture         string
 	SecondPartDetail    []byte
+	LearningGoals       []string
 }
 
 type LearningActivityCompetency struct {

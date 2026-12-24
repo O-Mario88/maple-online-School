@@ -42,6 +42,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
     ],
   },
   hero_picture: '/api/v1/site/assets/activity/hero-stall.png',
+  learning_goals: [],
   follow_up_only: false,
   project: null,
   practical: null,
@@ -143,6 +144,13 @@ describe('a learner’s activity from the API, as the page draws it', () => {
     expect(view.situation.table?.rows[1].cells).toEqual([{ text: '5 bags' }, { text: '3 bags' }]);
     expect(view.outcomes).toEqual(['Calculate total costs', 'Compare percentage profit']);
     expect(view.criteria[1]).toEqual({ name: 'Calculations', marks: 6, look: 'Calculations is right for both products.' });
+  });
+
+  it('says what is learnt in the teacher’s own lines, and in the outcomes the activity assesses where the teacher wrote none', () => {
+    const own = viewFromApi('class-49', read({ activity: activity({ learning_goals: ['Calculate total costs', 'Justify a business decision'] }) }), BASE);
+
+    expect(own.outcomes).toEqual(['Calculate total costs', 'Justify a business decision']);
+    expect(viewFromApi('class-49', read(), BASE).outcomes).toEqual(['Calculate total costs', 'Compare percentage profit']);
   });
 
   it('keeps a first plan step and a box for every task, though the server stores neither when they are empty', () => {

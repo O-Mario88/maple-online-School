@@ -238,11 +238,12 @@ describe('the Activity of Integration form', () => {
     expect(input.rubric?.criteria?.map((c) => c.second_part ?? false)).toEqual([false, true]);
     expect('situation' in input).toBe(false);
     expect('hero_picture' in input).toBe(false);
+    expect('learning_goals' in input).toBe(false);
   });
 
   // The learner's activity page draws the situation as a table and the second part as questions. The form has no
   // control for those either, so an edit carries them through as they were stored.
-  it('keeps the situation’s table, the picture and the second part’s questions through an edit', () => {
+  it('keeps the situation’s table, the picture, what is learnt and the second part’s questions through an edit', () => {
     const situation = { title: 'Business details', columns: [{ label: 'Maize', picture: '' }], rows: [{ label: 'Price', short: 'Price', cells: [{ amount: 80000, currency: 'UGX' }] }] };
     const detail = { title: 'What if the cost changes?', intro: '', heading: 'Revisit your decision', table_note: '', change: null, questions: [{ kind: 'text' as const, prompt: 'Which calculations will change?', placeholder: '', fields: [], options: [] }] };
     const stored = {
@@ -251,9 +252,10 @@ describe('the Activity of Integration form', () => {
       allow_revision: true, topics: [{ id: 61, name: 'Business Arithmetic' }], outcomes: [], elements: [], construct: null,
       rubric: { id: 1, title: 'R', objective: 'O', origin: 'maple_formative' as const, moderation_status: 'not_moderated' as const, criteria: [], score_grid: null, bases: [] },
     };
-    const input = toActivityInput(formFromActivity({ ...stored, situation, hero_picture: '/api/v1/site/assets/learner/act-hero.png', second_part: { prompt: 'P', teacher_notes: '', detail } }), true, null);
+    const input = toActivityInput(formFromActivity({ ...stored, situation, hero_picture: '/api/v1/site/assets/learner/act-hero.png', learning_goals: ['Calculate total costs'], second_part: { prompt: 'P', teacher_notes: '', detail } }), true, null);
     expect(input.situation).toEqual(situation);
     expect(input.hero_picture).toBe('/api/v1/site/assets/learner/act-hero.png');
+    expect(input.learning_goals).toEqual(['Calculate total costs']);
     expect(input.second_part).toEqual({ prompt: 'P', teacher_notes: '', detail });
   });
 
