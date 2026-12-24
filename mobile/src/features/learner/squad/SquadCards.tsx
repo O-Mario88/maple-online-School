@@ -8,7 +8,7 @@ import { Bar } from '@/features/learner/dashboard/DashParts';
 import type { IconName } from '@/lib/icons';
 
 import { Face } from './SquadChat';
-import { type Room, type SquadState, type SquadTab, TABS } from './useSquad';
+import { resourceHref, type Room, type SquadState, type SquadTab, TABS } from './useSquad';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
@@ -335,7 +335,7 @@ export function Resources({ room, s }: { room: Room; s: SquadState }) {
             <Pressable style={[styles.dl, s.downloaded(r.id) && styles.dlOn]} onPress={() => s.download(r.id, r.title)} accessibilityRole="button" accessibilityLabel={s.downloaded(r.id) ? `${r.title} saved` : `Download ${r.title}`}>
               <Icon name={s.downloaded(r.id) ? 'check' : 'download'} size={15} color={s.downloaded(r.id) ? GREEN : BLUE} />
             </Pressable>
-            <Pressable onPress={() => router.push('/learn/library')} accessibilityRole="button" accessibilityLabel={`Open ${r.title} in the library`} hitSlop={8}>
+            <Pressable onPress={() => router.push(resourceHref(r.id))} accessibilityRole="button" accessibilityLabel={`Open ${r.title}`} hitSlop={8}>
               <Icon name="more" size={15} color={BODY} />
             </Pressable>
           </View>

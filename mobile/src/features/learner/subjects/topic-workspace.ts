@@ -91,6 +91,6 @@ export function questionTitle(p: QuestionPaper): string {
 }
 
 /** The past paper's own page. */
-export function paperHref(p: QuestionPaper) {
+export function paperHref(p: Pick<QuestionPaper, 'board' | 'subject' | 'year'>) {
   return { pathname: '/past-papers/[board]/[subject]/[year]', params: { board: p.board, subject: p.subject, year: String(p.year) } } as const;
 }

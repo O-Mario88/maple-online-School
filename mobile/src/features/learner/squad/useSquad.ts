@@ -1,5 +1,7 @@
+import type { Href } from 'expo-router';
 import { useState } from 'react';
 
+import { paperHref } from '@/features/learner/subjects/topic-workspace';
 import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers, REPORT_REACHED_NOBODY } from '@/lib/squad';
 import type { MockData } from '@/mock';
 
@@ -147,3 +149,13 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   };
 }
 export type SquadState = ReturnType<typeof useSquad>;
+
+/** Where a resource of the squad opens: the book or video, the recorded lesson or the past paper its teacher gave. */
+export function resourceHref(ref: string): Href {
+  const [kind, id] = ref.split(':');
+  if (kind === 'item' && id) return { pathname: '/learn/library/[id]', params: { id } };
+  if (kind === 'lesson' && /^\d+$/.test(id ?? '')) return `/learn/lesson?id=${id}` as Href;
+  const [board, subject, year] = (id ?? '').split('/');
+  if (kind === 'paper' && Number(year) > 0) return paperHref({ board, subject, year: Number(year) });
+  return '/learn/library';
+}

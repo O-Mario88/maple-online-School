@@ -54920,6 +54920,223 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/class-squads/{squad}/resources/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a study squad studies from, and what its teacher may still give it
+         * @description The library is what is published for the class's subject and level, Maple's own or the school's, the class's own lessons that were held and recorded, and past papers mapped to that subject and level; what is on the squad's topic comes first. Never a teacher's guide. A resource that leaves the library leaves the squad.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadStudy"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * The class's teacher gives the squad something from its library
+         * @description Giving what the squad already has changes nothing. At most 30 at a time. The squad's learners see it on their Squad page. Written to the squad's log and the school's.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ref: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadStudy"];
+                    };
+                };
+                /** @description It is not in this class's library. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The caller does not teach the squad's class. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad has 30 already. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/resources/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The class's teacher takes a resource back from the squad */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ref: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadStudy"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The caller does not teach the squad's class, or the squad does not have it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each learner's own marked work before the squad and since
+         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark, and never messages, reactions or time online. Learners never read it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            learners: components["schemas"]["ClassSquadProgress"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/class-squads/{squad}/settings/": {
         parameters: {
             query?: never;
@@ -58771,6 +58988,33 @@ export interface components {
             learner_id: number;
             name: string;
             photo: string;
+        };
+        ClassSquadResource: {
+            /** @description item: or lesson: and its id, or paper: and its board, subject and year */
+            ref: string;
+            /** @enum {string} */
+            kind: "book" | "video" | "lesson" | "paper";
+            title: string;
+            detail: string;
+        };
+        ClassSquadStudy: {
+            resources: components["schemas"]["ClassSquadResource"][];
+            library: components["schemas"]["ClassSquadResource"][];
+        };
+        /** @description One piece of a learner's marked work; null while there is none */
+        ClassSquadWork: {
+            task: string;
+            marks: number;
+            max: number;
+            /**
+             * @description Work whose discussion was open while it was done counts as helped
+             * @enum {string}
+             */
+            support: "alone" | "helped" | "unknown";
+        } | null;
+        ClassSquadProgress: components["schemas"]["ClassSquadFace"] & {
+            before: components["schemas"]["ClassSquadWork"];
+            after: components["schemas"]["ClassSquadWork"];
         };
         /** @description What a squad's chat needs before it may open, as the server finds it on each read */
         ClassSquadSetup: {

@@ -10,13 +10,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { adaptSquadRoom, type ApiLearnerSquadsResponse } from '@/features/learner/records-api';
+import { paperHref } from '@/features/learner/subjects/topic-workspace';
 import { mock } from '@/mock';
 import { iconArt } from '@/mock/icon-art';
 
 import { Tabs } from './SquadCards';
 import { bySubject, NoSquadYet, SquadDiscover } from './SquadDiscover';
 import { SquadSide } from './SquadSide';
-import { type Room, useSquad } from './useSquad';
+import { resourceHref, type Room, useSquad } from './useSquad';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
@@ -165,4 +166,12 @@ test('a real build draws the same vector icons as the design', () => {
     expect(want.map(([key]) => [key, (room[group] as Record<string, unknown>)[key as string]])).toEqual(want);
   }
   expect(room.squads[0].sessions[0].icon).toEqual({ art: iconArt.get(sample.squads[0].sessions[0].icon) });
+});
+
+// What a teacher gives the squad opens where it is read; a file named in words alone still opens the library.
+test('a shared resource opens itself', () => {
+  expect(resourceHref('item:0f3c')).toEqual({ pathname: '/learn/library/[id]', params: { id: '0f3c' } });
+  expect(resourceHref('lesson:12')).toBe('/learn/lesson?id=12');
+  expect(resourceHref('paper:uneb-uce/mathematics/2025')).toEqual(paperHref({ board: 'uneb-uce', subject: 'mathematics', year: 2025 }));
+  for (const ref of ['r1', 'lesson:', 'lesson:x', 'item:', 'paper:7']) expect(resourceHref(ref)).toBe('/learn/library');
 });

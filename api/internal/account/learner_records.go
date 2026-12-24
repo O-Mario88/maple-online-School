@@ -18,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadstudy"
 )
 
 const (
@@ -733,19 +734,18 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		}
 
 		resources := []map[string]any{}
-		resRows, err := h.pool.Query(ctx, `
-			SELECT ref_key, title, meta, author_key, kind
-			  FROM study_squad_resources WHERE squad_id = $1 ORDER BY sort_order ASC, id ASC`, sr.dbID)
-		if err == nil {
-			for resRows.Next() {
-				var rk, title, meta, ak, kind string
-				if resRows.Scan(&rk, &title, &meta, &ak, &kind) == nil {
-					resources = append(resources, map[string]any{
-						"id": rk, "title": title, "meta": meta, "by": ak, "kind": kind,
-					})
-				}
+		given, err := squadstudy.Of(ctx, h.pool, sr.dbID)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		for _, g := range given {
+			by, kind := g.AuthorKey, g.Shared
+			if g.ByName != "" {
+				by = squadchat.StaffKey + strconv.FormatInt(g.By, 10)
+				people[by] = map[string]any{"name": g.ByName, "face": nil}
 			}
-			resRows.Close()
+			resources = append(resources, map[string]any{"id": g.Ref, "title": g.Title, "meta": g.Detail, "by": by, "kind": kind})
 		}
 
 		tasks := []map[string]any{}
