@@ -89,18 +89,25 @@ function itemOf(key: string, f: ApiFollowUp, next: boolean, now: Date): PlanItem
 }
 
 /**
- * The criterion the assessed work was weakest on, where one fell short of the top level: the lowest level, and
- * among those the smallest share of the marks it carries.
+ * The criterion the assessed work was weakest on, where one fell short of the top level: the lowest level, among
+ * those the one with the most marks still to gain, and then the smallest share of the marks it carries.
  */
 function weakest(api: LearnerActivity) {
   const criteria = new Map(api.activity.rubric.criteria.map((c) => [c.id, c]));
-  const share = (r: { criterion_id: number; marks?: number | null }): number => {
+  type Scored = { criterion_id: number; marks?: number | null };
+  const share = (r: Scored): number => {
     const max = criteria.get(r.criterion_id)?.max_marks;
     return max && r.marks != null ? r.marks / max : 1;
   };
+  const lost = (r: Scored): number => {
+    const max = criteria.get(r.criterion_id)?.max_marks;
+    return max && r.marks != null ? max - r.marks : 0;
+  };
+  /** Whether a is weaker than b at the same level. */
+  const weaker = (a: Scored, b: Scored): boolean => lost(a) > lost(b) || (lost(a) === lost(b) && share(a) < share(b));
   const short = (api.attempt?.assessment?.criteria ?? []).filter((r) => r.level !== 'demonstrating' && criteria.has(r.criterion_id));
   if (short.length === 0) return null;
-  const least = short.reduce((low, r) => (RANK[r.level] < RANK[low.level] || (RANK[r.level] === RANK[low.level] && share(r) < share(low)) ? r : low));
+  const least = short.reduce((low, r) => (RANK[r.level] < RANK[low.level] || (RANK[r.level] === RANK[low.level] && weaker(r, low)) ? r : low));
   const criterion = criteria.get(least.criterion_id);
   return criterion ? { criterion, level: least.level } : null;
 }

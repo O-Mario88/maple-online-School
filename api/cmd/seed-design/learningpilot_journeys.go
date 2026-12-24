@@ -104,15 +104,9 @@ var (
 // a follow-up open today; one classmate has done the whole journey, one is waiting to be assessed, and one was
 // assessed, had the assessment corrected and then let the follow-up's window pass.
 func (p *pilot) practiceSchool() error {
-	var class, teacher int64
-	if err := p.s.pool.QueryRow(p.s.ctx, `
-		SELECT c.id, c.teacher_id FROM classes_class c
-		JOIN institutions_institution i ON i.id = c.institution_id
-		JOIN curriculum_classlevel l ON l.id = c.class_level_id
-		JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
-		JOIN curriculum_subject sub ON sub.id = o.subject_id
-		WHERE i.name = $1 AND l.name = $2 AND sub.code = $3`, practiceSchoolName, pilotLevel, pilotSubjectCode).Scan(&class, &teacher); err != nil {
-		return fmt.Errorf("its %s Mathematics class: %w", pilotLevel, err)
+	class, teacher, _, err := p.s.practiceClassOf(pilotLevel, pilotSubjectCode)
+	if err != nil {
+		return err
 	}
 	learners, err := p.classLearners(class, teacher)
 	if err != nil {

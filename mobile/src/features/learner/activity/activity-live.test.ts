@@ -488,6 +488,18 @@ describe('the follow-up, as its tab draws it', () => {
     expect(view.followUp?.focus).toBe('Work on: Justification.');
   });
 
+  it('takes the criterion with the most marks still to gain before the smallest share, as the sample is marked', () => {
+    const three = activity({ rubric: { ...activity().rubric, criteria: [criterion(1, 'Calculations', 6), criterion(2, 'Justification', 4), criterion(3, 'Reflection', 2)] } });
+    const levels = [
+      { criterion_id: 1, level: 'developing' as const, marks: 4, comment: '' },
+      { criterion_id: 2, level: 'demonstrating' as const, marks: 4, comment: '' },
+      { criterion_id: 3, level: 'developing' as const, marks: 1, comment: '' },
+    ];
+    const view = viewFromApi('class-49', read({ activity: three, attempt: marked(levels) }), BASE, [followUp()], NOW);
+
+    expect(view.followUp?.focus).toBe('Work on: Calculations.');
+  });
+
   it('has no follow-up while the teacher has set none, and none before the work is assessed', () => {
     expect(viewFromApi('class-49', read({ attempt: marked(done) }), BASE, [], NOW).followUp).toBeNull();
     expect(viewFromApi('class-49', read({ attempt: attempt({ status: 'submitted', submissions: 1, work }) }), BASE, [followUp()], NOW).followUp).toBeNull();

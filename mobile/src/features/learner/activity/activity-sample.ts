@@ -84,25 +84,16 @@ function viewOf(sample: Sample, kept: Kept): ActivityView {
   };
 }
 
-/** The draft the mockup of a stage shows: on the first step at the start, complete once Part 1 is in. */
+/** The draft the mockup of a stage shows: on the first step at the start, the sample's work once Part 1 is in. */
 function draftAt(sample: Sample, stage: SampleStage): WorkDraft {
-  const blank = emptyDraft(sample.tasks.length);
-  if (stage === 'start') return blank;
-  return {
-    step: 'reflect',
-    understand: { task: 'Work out whether maize or beans earns the club more from UGX 400,000, and recommend one.', information: 'UGX 400,000 for stock and transport; whole bags only; demand of 5 bags of maize and 3 of beans.' },
-    plan: { strategies: ['table', 'compare'], why: 'A table keeps the two businesses side by side.', steps: ['Find the cost of one bag with transport.', 'Find how many bags the budget and the demand allow.', 'Compare profit and percentage profit.'], prediction: 'Beans earn more per bag, so beans may win.' },
-    solve: {
-      answers: ['Maize: 85,000 per bag. Beans: 110,000 per bag.', 'Maize: 4 bags (340,000). Beans: 3 bags (330,000).', 'Maize: 400,000 − 340,000 = 60,000. Beans: 390,000 − 330,000 = 60,000.', 'Maize: 60,000 ÷ 340,000 = 17.6%. Beans: 60,000 ÷ 330,000 = 18.2%.', 'Beans: the same profit from less money spent.'],
-      changes: [],
-      checks: ['units', 'calculations'],
-    },
-    reflect: { sense: 'Yes. Neither option spends more than UGX 400,000.', assumptions: 'Every bag is sold at the selling price.' },
-  };
+  return stage === 'start' ? emptyDraft(sample.tasks.length) : sample.work;
 }
 
+/** The second part's answers at a stage: the sample's once it is handed in, none while it is being written. */
+const answersAt = (sample: Sample, stage: SampleStage): readonly Answer[] => (stage === 'submitted' || stage === 'assessed' ? sample.partTwo.answers : []);
+
 export function useSampleActivity(sample: Sample, stage: SampleStage): { view: ActivityView; actions: ActivityActions } {
-  const [kept, setKept] = useState<Kept>(() => ({ stage, draft: draftAt(sample, stage), files: [], answers: [], posted: [], reflection: '', saved: true }));
+  const [kept, setKept] = useState<Kept>(() => ({ stage, draft: draftAt(sample, stage), files: [], answers: answersAt(sample, stage), posted: [], reflection: '', saved: true }));
   const actions = useMemo<ActivityActions>(
     () => ({
       save: async (draft) => setKept((k) => ({ ...k, draft, saved: true })),

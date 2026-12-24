@@ -322,10 +322,34 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   feedback too. The reflection's question is the teacher's Reflect prompt, or "What would you do differently next
   time?". Each follow-up is a row of the improvement plan (open, handed in, or closed when missed); the independent
   check reads Pending, Handed in or Assessed, and the focus names the criterion the assessed work was weakest on
-  (the lowest level, then the smallest share of its marks). Nothing is invented where the API has no source: the
+  (the lowest level, then the most marks still to gain, then the smallest share of its marks). Nothing is invented where the API has no source: the
   worked correction ("Review your calculation"), the teacher's guidance for the follow-up, the extra resources and
   the skill chip stay empty and the page does not draw them. With no follow-up set, the tab says so. A read of the
   follow-ups that fails is said, never drawn as "none set".
+- **The sample in the design database.** The design seeder stores the page's sample, "Starting a School
+  Business" (`api/cmd/seed-design/activitypage.go` and `activitypage_seed.go`, run after the learning pilot), so the
+  real build shows what the design build shows. It reads the sample the app exports (`learner.activityPage`), which
+  now also holds the learner's work in steps and the second part's answers; the design build draws the same.
+  - **Where.** Maple Practice School's Senior One Mathematics class. Its teacher has the sample teacher's name
+    (Mr Daniel Kato), the sample's picture and a published public page (`/@daniel-kato`), which is where Ask teacher
+    goes. The class's squad is the sample's, Business Arithmetic, of five: the learner who signs in for the level
+    (Ronald Ochieng) takes the place of the sample's own learner (Daniel, the member its feedback is written to), so
+    the squad and the feedback carry Ronald's name; four new learners of the class are named from the sample's other
+    members (Amina Nakato, Joel Kiggundu, Ruth Akello, Sarah Mugisha). Each has the face the squad shows as their
+    own photo.
+  - **Through the API.** The teacher sets and publishes the activity with its table, pictures, what is learnt,
+    marks and second part, and a follow-up task of his own (Stocking the school canteen: groundnuts or rice from
+    UGX 300,000). Each learner then does their part signed in as themselves. Only what cannot be done through the
+    API is written directly: the pictures, the teacher's page, the squad and the dates. The notes for marking and
+    the words for each level are not on a learner's page, so the seeder writes them: sample content, like the rest.
+  - **A learner at each stage the mockups show.** Ronald: both parts handed in fifteen days ago, assessed two days
+    later with the sample's marks and notes (16 of 20), and a follow-up that opened yesterday (sign-in
+    `DESIGN_LEARNER_S1_EMAIL`). Amina: Part 1 handed in (`DESIGN_ACTIVITY_PART2_EMAIL`). Joel: both parts handed in
+    (`DESIGN_ACTIVITY_SUBMITTED_EMAIL`). Ruth: a draft just begun (`DESIGN_ACTIVITY_STARTED_EMAIL`). Sarah: not
+    begun (`DESIGN_ACTIVITY_NEW_EMAIL`). The seeder checks each through the API before it finishes.
+  - **Criteria and outcomes.** Calculations and Justification are tied to the topic's two outcomes (profit with
+    every expense; profit as a percentage), so the work is competency evidence and a follow-up can be set; the
+    other criteria are Maple's own. The activity is marked on its criteria, not on NCDC's score grid.
 - **Not built yet.** Attachments on an attempt ("Attach working"), a discussion tied to an activity (the squad's
   discussion shows closed), a source for the worked correction, the teacher's follow-up guidance and extra
   resources, and the teacher's controls to write the table and the questions, which need a design. The confidence a

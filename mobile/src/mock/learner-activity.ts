@@ -3,7 +3,9 @@
  * 24 Dec 2026: the situation and its table, the second part, the squad's discussion, the marked result and the
  * improvement plan. The figures agree with each other: with UGX 400,000 the club affords four bags of maize
  * (4 × 85,000 = 340,000, profit 60,000) and three of beans (3 × 110,000 = 330,000, profit 60,000); when bean
- * transport rises to 15,000 the beans cost 345,000 and earn 45,000, which is 13.04%. api/cmd/seed-design stores it.
+ * transport rises to 15,000 the beans cost 345,000 and earn 45,000, which is 13.04%. api/cmd/seed-design stores it
+ * at Maple Practice School, where the Senior 1 learner who signs in takes the place of the sample's learner (the
+ * squad member the feedback is written to): the squad and the feedback carry that learner's own name there.
  */
 import { photos } from './photos';
 
@@ -65,6 +67,32 @@ export const activityPage = {
     'Determine the percentage profit for each option.',
     'Recommend a business and justify your decision.',
   ],
+  /** The learner's first answer as it stands once Part 1 is handed in, step by step. */
+  work: {
+    step: 'reflect',
+    understand: {
+      task: 'Work out whether maize or beans earns the club more from UGX 400,000, and recommend one.',
+      information: 'UGX 400,000 for stock and transport; whole bags only; demand of 5 bags of maize and 3 of beans.',
+    },
+    plan: {
+      strategies: ['table', 'compare'],
+      why: 'A table keeps the two businesses side by side.',
+      steps: ['Find the cost of one bag with transport.', 'Find how many bags the budget and the demand allow.', 'Compare profit and percentage profit.'],
+      prediction: 'Beans earn more per bag, so beans may win.',
+    },
+    solve: {
+      answers: [
+        'Maize: 85,000 per bag. Beans: 110,000 per bag.',
+        'Maize: 4 bags (340,000). Beans: 3 bags (330,000).',
+        'Maize: 400,000 − 340,000 = 60,000. Beans: 390,000 − 330,000 = 60,000.',
+        'Maize: 60,000 ÷ 340,000 = 17.6%. Beans: 60,000 ÷ 330,000 = 18.2%.',
+        'Beans: the same profit from less money spent.',
+      ],
+      changes: [],
+      checks: ['units', 'calculations'],
+    },
+    reflect: { sense: 'Yes. Neither option spends more than UGX 400,000.', assumptions: 'Every bag is sold at the selling price.' },
+  },
   teacher,
   squad: {
     slug: 'business-arithmetic',
@@ -73,7 +101,8 @@ export const activityPage = {
       { name: 'Amina N.', face: a('face-amina'), online: true },
       { name: 'Joel K.', face: a('face-joel'), online: true },
       { name: 'Ruth A.', face: f('face-grace'), online: false },
-      { name: 'Daniel O.', face: f('face-daniel'), online: true },
+      // The learner who is signed in, with the photo the top bar shows.
+      { name: 'Daniel O.', face: photos.roles['daniel'], online: true },
       { name: 'Sarah M.', face: f('face-aisha'), online: false },
     ],
   },
@@ -88,6 +117,12 @@ export const activityPage = {
       { kind: 'choice', prompt: 'Would you keep your original recommendation?', options: ['Yes', 'No'], placeholder: 'Use your figures to justify your decision...' },
     ],
     tableNote: 'Prices in UGX before the change',
+    /** The learner's answers as handed in, one for each question. */
+    answers: [
+      { text: 'Only the beans change. Each bag now costs 115,000 with transport, so their total cost and profit change.' },
+      { figures: { total_cost: '345,000', profit: '45,000' } },
+      { choice: 'No', text: 'Maize still earns 60,000 and beans now earn 45,000, so I would switch to maize.' },
+    ],
   },
   discussion: {
     online: 3,

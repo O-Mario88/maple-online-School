@@ -408,6 +408,9 @@ func run() error {
 		return fmt.Errorf("the ledger learner's photo: %w", err)
 	}
 	fmt.Println("Stored the design learner's, teacher's and ledger learner's photos.")
+	if err := s.seedActivityPage(*appRoot); err != nil {
+		return fmt.Errorf("the activity page: %w", err)
+	}
 	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
 	if err != nil {
 		return fmt.Errorf("video lessons: %w", err)

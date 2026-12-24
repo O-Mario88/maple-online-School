@@ -67,6 +67,25 @@ describe('the activity page as the learner works', () => {
     expect(result.current.view.discussion?.closed).toBeFalsy();
   });
 
+  it('shows the work and the answers the sample holds once they are handed in, as the seeded learners have them', async () => {
+    const start = await renderHook(() => usePage('start'));
+    const part2 = await renderHook(() => usePage('part2'));
+    const submitted = await renderHook(() => usePage('submitted'));
+
+    expect(start.result.current.view.draft.understand.task).toBe('');
+    expect(part2.result.current.view.draft).toEqual(sample.work);
+    expect(part2.result.current.view.partTwo?.answers).toEqual([]);
+    expect(submitted.result.current.view.partTwo?.answers).toEqual(sample.partTwo.answers);
+    expect(sample.work.solve.answers).toHaveLength(sample.tasks.length);
+    expect(sample.partTwo.answers).toHaveLength(sample.partTwo.questions.length);
+  });
+
+  it('names the learner the feedback is written to among the squad', () => {
+    const first = sample.results.feedback.split(',')[0];
+
+    expect(sample.squad.members.some((m) => m.name.startsWith(`${first} `))).toBe(true);
+  });
+
   it('lands on the results once the work is marked', async () => {
     const { result } = await renderHook(() => usePage('assessed'));
 
