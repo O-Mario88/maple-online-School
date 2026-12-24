@@ -478,7 +478,8 @@ plan they belong to (`activity_follow_up_plans`).
 - The candidates are what fits the gap and this learner may use: library items on a topic of the activity or
   aligned to an outcome its rubric assesses (published, Maple's or of a school the learner is in; never a teacher's
   guide), exercises on them, the learner's own squad for the subject, and the unseen tasks the work could take.
-  They come in the server's order, outcome-aligned items first; Python does not rank them yet.
+  They come in the server's order, outcome-aligned items first; Python does not rank them yet. Each says the
+  minutes it will be set for: its own length, or fifteen where nothing says how long it takes.
 - `PUT` on the same address keeps a draft, which reaches nobody. `POST …/follow-up-plan/schedule/` sets it going in
   one transaction: a recommendation for each resource (required where the plan is compulsory, due on the deadline,
   carrying the success criteria, the message to the learner and the guidance for the parent) and the follow-up
@@ -493,6 +494,8 @@ plan they belong to (`activity_follow_up_plans`).
   done, always with a reason; the cancelled plan and its items are kept, and nothing cancelled is counted against
   the learner. `POST …/reschedule/` moves one item to another day; the task keeps its window and cannot move once
   the learner has started it.
+- A follow-up scheduled on its own moves the same way (`POST /api/v1/activities/follow-ups/{id}/reschedule/`) and
+  keeps the week it waits after the hand-in.
 - The retention review is a day on the plan, shown as upcoming, until the teacher schedules a task for it.
 - Of the notices the design lists, telling the learner and adding the study to their plan are acted on. The
   learner's calendar, the teacher's follow-up queue, the parent's notice and a squad session are stored with the

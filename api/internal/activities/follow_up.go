@@ -371,6 +371,70 @@ func (s *store) cancelFollowUp(ctx context.Context, user identity.User, id int64
 	return out, err
 }
 
+// moveFollowUp gives a follow-up that is still to be done another day to open on. It keeps the length of its window
+// and the wait after the hand-in: a week on its own, a day inside a plan, where the learner studies first.
+func moveFollowUp(ctx context.Context, q *dbgen.Queries, id int64, on, now time.Time) error {
+	f, err := q.FollowUpToMove(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("follow-up to move: %w", err)
+	}
+	switch {
+	case f.Status != followUpScheduled:
+		return bad("Only a follow-up that is still to be done can be moved.")
+	case f.Started:
+		return bad("The learner has started this task, so its day cannot be moved.")
+	}
+	minGap := followUpMinGap
+	if f.Planned {
+		minGap = planMinGap
+	}
+	opens := startOf(on)
+	due := opens.Add(f.DueAt.Time.Sub(f.OpensAt.Time))
+	if _, err := checkFollowUp(FollowUpInput{ActivityID: 1, OpensAt: &opens, DueAt: &due}, f.SubmittedAt.Time, now, minGap); err != nil {
+		return err
+	}
+	if err := q.MoveFollowUp(ctx, dbgen.MoveFollowUpParams{ID: id, OpensAt: pgtype.Timestamptz{Time: opens, Valid: true},
+		DueAt: pgtype.Timestamptz{Time: due, Valid: true}}); err != nil {
+		return fmt.Errorf("move follow-up: %w", err)
+	}
+	return nil
+}
+
+// rescheduleFollowUp moves a follow-up scheduled on its own to another day, for whoever may assess the first work.
+func (s *store) rescheduleFollowUp(ctx context.Context, user identity.User, id int64, on string) (StaffAttempt, error) {
+	schools, err := s.teachingSchools(ctx, user.ID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	var out StaffAttempt
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		f, err := q.LockFollowUp(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock follow-up: %w", err)
+		}
+		if _, err := staffAttempt(ctx, q, f.SourceAttemptID, schools, user.ID); err != nil {
+			return err
+		}
+		day, err := time.Parse(time.DateOnly, strings.TrimSpace(on))
+		if err != nil {
+			return bad("Give the new day as YYYY-MM-DD.")
+		}
+		if err := moveFollowUp(ctx, q, id, day, time.Now()); err != nil {
+			return err
+		}
+		out, err = staffAttempt(ctx, q, f.SourceAttemptID, schools, user.ID)
+		return err
+	})
+	return out, err
+}
+
 // followUpTasks are the tasks a piece of work could take as its follow-up, for whoever may assess it.
 func (s *store) followUpTasks(ctx context.Context, user identity.User, attempt int64) ([]FollowUpRef, error) {
 	schools, err := s.teachingSchools(ctx, user.ID)
@@ -435,6 +499,23 @@ func (s *Service) cancelFollowUp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := s.store.cancelFollowUp(r.Context(), identity.UserFrom(r.Context()), id, in.Reason)
+	write(w, http.StatusOK, out, err)
+}
+
+func (s *Service) rescheduleFollowUp(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		notFound(w)
+		return
+	}
+	var in struct {
+		On string `json:"on"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the day the follow-up moves to.")
+		return
+	}
+	out, err := s.store.rescheduleFollowUp(r.Context(), identity.UserFrom(r.Context()), id, in.On)
 	write(w, http.StatusOK, out, err)
 }
 

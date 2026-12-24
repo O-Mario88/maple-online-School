@@ -196,11 +196,8 @@ func planCandidates(ctx context.Context, q *dbgen.Queries, attempt int64, school
 		return nil, fmt.Errorf("plan library items: %w", err)
 	}
 	for _, i := range items {
-		c := PlanCandidate{Ref: "item:" + i.ID, Kind: itemKind(i.ContentType), Title: i.Title, Why: clip(i.Description, whyLimit)}
-		if i.Seconds > 0 {
-			minutes := int32(math.Ceil(float64(i.Seconds) / 60))
-			c.Minutes = &minutes
-		}
+		c := PlanCandidate{Ref: "item:" + i.ID, Kind: itemKind(i.ContentType), Title: i.Title, Why: clip(i.Description, whyLimit),
+			Minutes: studyMinutes(i.Seconds)}
 		if c.Why == "" {
 			c.Why = "On a topic of this activity."
 			if i.OnOutcome {
@@ -215,7 +212,7 @@ func planCandidates(ctx context.Context, q *dbgen.Queries, attempt int64, school
 	}
 	for _, e := range exercises {
 		out = append(out, PlanCandidate{Ref: "exercise:" + strconv.FormatInt(e.ID, 10), Kind: "exercise", Title: e.Title,
-			Why: "Practice on a topic or outcome of this activity."})
+			Minutes: studyMinutes(0), Why: "Practice on a topic or outcome of this activity."})
 	}
 	squads, err := q.PlanSquads(ctx, attempt)
 	if err != nil {
@@ -223,7 +220,7 @@ func planCandidates(ctx context.Context, q *dbgen.Queries, attempt int64, school
 	}
 	for _, s := range squads {
 		out = append(out, PlanCandidate{Ref: "squad:" + strconv.FormatInt(s.ID, 10), Kind: "squad", Title: s.Name,
-			Why: "The learner's own squad for this subject."})
+			Minutes: studyMinutes(0), Why: "The learner's own squad for this subject."})
 	}
 	tasks, err := q.FollowUpTasks(ctx, dbgen.FollowUpTasksParams{SourceAttemptID: attempt, Schools: schools})
 	if err != nil {
@@ -234,6 +231,16 @@ func planCandidates(ctx context.Context, q *dbgen.Queries, attempt int64, school
 			Why: "An unseen task on an outcome this work was assessed on, done without prompts."})
 	}
 	return out, nil
+}
+
+// studyMinutes is the time a resource is set for: its own length, held to what a recommendation takes, or Maple's
+// usual time where nothing says how long it is.
+func studyMinutes(seconds int32) *int32 {
+	minutes := int32(planStudyMinutes)
+	if seconds > 0 {
+		minutes = min(int32(math.Ceil(float64(seconds)/60)), maxStudyMinutes)
+	}
+	return &minutes
 }
 
 // planGap reads the gap from the work: who, what subject and topics, the marks, and the outcome assessed lowest.
@@ -494,7 +501,7 @@ func planStudy(in PlanInput, days planDays, gap PlanGap, row dbgen.PlanGapRow, c
 	}
 	minutes := planStudyMinutes
 	if c.Minutes != nil && *c.Minutes >= 1 {
-		minutes = int(min(*c.Minutes, 600))
+		minutes = int(min(*c.Minutes, maxStudyMinutes))
 	}
 	out := studyrecs.Input{Learners: []int64{row.LearnerID}, Subject: gap.Subject, Skill: skill, Misconception: in.Difficulty, Goal: goal,
 		Criterion: strings.Join(in.SuccessCriteria, " "), Purpose: "support", Required: in.Compulsory, EffortMinutes: minutes,
@@ -692,12 +699,7 @@ func moveItem(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, p dbgen.Activity
 		if "task:"+strconv.FormatInt(f.ActivityID, 10) != ref {
 			continue
 		}
-		if f.Status != followUpScheduled || f.WorkID != 0 {
-			return bad("The learner has started this task, so its day cannot be moved.")
-		}
-		opens := startOf(day)
-		return q.MoveFollowUp(ctx, dbgen.MoveFollowUpParams{ID: f.ID, OpensAt: pgtype.Timestamptz{Time: opens, Valid: true},
-			DueAt: pgtype.Timestamptz{Time: opens.Add(f.DueAt.Time.Sub(f.OpensAt.Time)), Valid: true}})
+		return moveFollowUp(ctx, q, f.ID, day, now)
 	}
 	return notLeft
 }

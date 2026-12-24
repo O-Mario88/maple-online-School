@@ -23037,6 +23037,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/follow-ups/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a follow-up that is still to be done to another day
+         * @description Whoever may assess the first work may move its follow-up. It opens at the start of the day in East Africa Time and keeps the length of its window. 400 for a day that has passed, a day under a week after the first work was handed in (a day, for a follow-up a plan set) or over sixty days after it, a follow-up that is completed or cancelled, and one whose task the learner has started.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The first work with its follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/attempts/{id}/follow-up-plan/": {
         parameters: {
             query?: never;
@@ -60454,6 +60505,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "video" | "book" | "exercise" | "squad" | "task";
                 title: string;
+                /** @description The minutes it will be set for: its own length, or fifteen where nothing says; null for a task with no time given */
                 minutes: number | null;
                 /** @description What ties it to the gap */
                 why: string;

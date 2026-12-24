@@ -44,6 +44,8 @@ const (
 	maxPlanSubtopic     = 200
 	// planStudyMinutes is the time a resource is set for where nothing says how long it takes.
 	planStudyMinutes = 15
+	// maxStudyMinutes is the most a study recommendation may ask for.
+	maxStudyMinutes = 600
 	// planMinGap is the soonest the unseen task opens after the first work was handed in. Inside a plan the learner
 	// studies first, so the task may come sooner than a follow-up scheduled on its own; whether it counts as a
 	// delayed check is the analytics' rule, by the days between the two hand-ins.

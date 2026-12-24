@@ -8424,6 +8424,30 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/follow-ups/{id}/reschedule/:
+    post:
+      summary: Move a follow-up that is still to be done to another day
+      description: >-
+        Whoever may assess the first work may move its follow-up. It opens at the start of the day in East Africa
+        Time and keeps the length of its window. 400 for a day that has passed, a day under a week after the first
+        work was handed in (a day, for a follow-up a plan set) or over sixty days after it, a follow-up that is
+        completed or cancelled, and one whose task the learner has started.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: ["on"]
+              properties:
+                "on": { type: string, format: date }
+      responses:
+        "200": { description: The first work with its follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/attempts/{id}/follow-up-plan/:
     get:
       summary: What the Schedule follow-up panel opens with, for a piece of assessed work
@@ -22358,7 +22382,7 @@ components:
               ref: { type: string, description: 'item:<uuid>, exercise:<id>, squad:<id> or task:<id>' }
               kind: { type: string, enum: [video, book, exercise, squad, task] }
               title: { type: string }
-              minutes: { type: integer, nullable: true }
+              minutes: { type: integer, nullable: true, description: 'The minutes it will be set for: its own length, or fifteen where nothing says; null for a task with no time given' }
               why: { type: string, description: What ties it to the gap }
         plan:
           nullable: true

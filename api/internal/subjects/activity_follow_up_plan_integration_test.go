@@ -70,6 +70,10 @@ func TestATeacherPlansAFollowUpFromTheLearningGap(t *testing.T) {
 	if len(offered) != 2 || offered[bookRef]["kind"] != "book" || offered[taskRef]["kind"] != "task" {
 		t.Fatalf("offered: the book on the topic and the unseen task, no guide and no draft: %v", view["candidates"])
 	}
+	// A resource says the minutes it will be set for: its own length, or Maple's usual quarter of an hour.
+	if num(offered[bookRef]["minutes"]) != 15 {
+		t.Errorf("the book's minutes = %v, want 15", offered[bookRef]["minutes"])
+	}
 	if code, _ := fw.plan(fw.outsider, http.MethodGet, attempt, "", nil); code != http.StatusNotFound {
 		t.Errorf("another school's teacher reads the plan = %d, want 404", code)
 	}
@@ -262,5 +266,44 @@ func TestOneItemOfAPlanIsCancelledAndTheRestStands(t *testing.T) {
 	}
 	if want := []string{"submitted", "assessed", "plan_scheduled", "study_cancelled"}; !slices.Equal(kinds, want) {
 		t.Errorf("history = %v, want %v", kinds, want)
+	}
+}
+
+// A follow-up scheduled on its own moves to another day too: it keeps its window and the week it waits after the
+// hand-in, and one that is cancelled does not move.
+func TestAFollowUpScheduledOnItsOwnMovesToAnotherDay(t *testing.T) {
+	fw := newFollowUpWorld(t)
+	attempt := fw.does(t, fw.learner, fw.source)
+	fw.assess(t, attempt, fw.criteria, "developing")
+	if code, out := fw.schedule(attempt, map[string]any{"activity_id": fw.task}); code != http.StatusCreated {
+		t.Fatalf("schedule = %d %v", code, out)
+	}
+	id := num(fw.followUps(t, attempt)[0]["id"])
+	move := func(user int64, on string) (int, map[string]any) {
+		return fw.staff(user, http.MethodPost, fmt.Sprintf("follow-ups/%d/reschedule/", id), map[string]any{"on": on})
+	}
+	code, work := move(fw.teacher2, day(10))
+	if code != http.StatusOK {
+		t.Fatalf("move = %d %v", code, work)
+	}
+	moved := list(work["follow_ups"])[0]
+	opens, _ := time.Parse(time.RFC3339, moved["opens_at"].(string))
+	due, _ := time.Parse(time.RFC3339, moved["due_at"].(string))
+	if got := opens.In(time.FixedZone("EAT", 3*60*60)).Format(time.DateOnly); got != day(10) || due.Sub(opens) != 7*24*time.Hour {
+		t.Errorf("opens on %s for %s, want %s for seven days", got, due.Sub(opens), day(10))
+	}
+	for name, on := range map[string]string{"under a week after the hand-in": day(3), "a day that has passed": day(-1), "no day": "soon", "months away": day(90)} {
+		if code, _ := move(fw.teacher2, on); code != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", name, code)
+		}
+	}
+	if code, _ := move(fw.outsider, day(12)); code != http.StatusNotFound {
+		t.Errorf("another school's teacher moves it = %d, want 404", code)
+	}
+	if code, _ := fw.staff(fw.teacher2, http.MethodPost, fmt.Sprintf("follow-ups/%d/cancel/", id), map[string]any{"reason": "Teacher decision"}); code != http.StatusOK {
+		t.Fatalf("cancel = %d", code)
+	}
+	if code, _ := move(fw.teacher2, day(12)); code != http.StatusBadRequest {
+		t.Errorf("move a cancelled follow-up = %d, want 400", code)
 	}
 }
