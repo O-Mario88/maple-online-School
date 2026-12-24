@@ -6,12 +6,24 @@ and enrichment) with no fixes until the findings and the fix plan were written.
 
 The report is a living document: "Maple academic workflow audit: findings and fix plan",
 https://claude.ai/artifact/3Yvis17ZnbwYeuFaonqxw9. It holds the decision, the workflow box by box, the 55 findings,
-the register of the brief's 25 checks, the nine-stage fix plan and the end-to-end test plan.
+the register of the brief's 25 checks, the fix plan and the end-to-end test plan.
+
+Later on 24 December Edwin replaced the brief and its diagram with an expanded edition that adds Study Squads
+(a Collaborate stage, section 7A, a second journey, checks S01 to S18 and a Study Squad evidence pack). Everything
+else in it is word for word the first brief, so the 55 findings stand. The additions were audited the same way,
+with no fixes: 19 more findings (F-56 to F-74) and the 18 checks (2 pass, 13 fail, 3 blocked for want of a
+Microsoft Teams test tenant). The report holds them in "Study Squads and group work", with stage 1b and stage 10 of
+the fix plan and the second journey as a test.
 
 ## What is here
 
 - `findings-notes.md`: the working notes as they were recorded, finding by finding, with the routes, records and
   code each one rests on. People in them are the design seeder's synthetic accounts.
+- `findings-squads.md`: the Study Squads notes: what exists, findings F-56 to F-74, the second journey as it was run on
+  a project team, the 20-mark fixture, the S01 to S18 register and the records the run left on the audit database.
+- `study-squads/`: the scripts that ran the second journey step by step as seeded people (`journey2_a.py` to
+  `journey2_g.py`; they use a small helper that signs in from a local file and is not kept here), and
+  `message-rule-check.js`, the app's squad message rule run on mathematics and ordinary sentences.
 - `curriculum-matrix.txt`: one row for each class and subject from Primary 4 to Senior 6, counted on a copy of the
   audit database with the three Uganda syllabus sets imported by `api/cmd/curriculum-import`.
 - `open-pages.mjs`: the script that opened the real web app's pages as a seeded person and saved each page's text,
@@ -26,4 +38,7 @@ the register of the brief's 25 checks, the nine-stage fix plan and the end-to-en
   production or a real recipient.
 - Every check was run as a seeded person through the API, and the main pages were then opened in the real web app
   in Chrome at 1280 and 390 pixels wide.
+- The Study Squads part ran on the same database at `db289001`, migration 00374, after the four stop-release fixes
+  of stage 1. Two checks needed a learner to have left a class: the enrolment was changed on the audit database and
+  put back by the same script.
 - Not run: the iPhone and Android apps, offline use, keyboard and screen reader checks, and load testing.
