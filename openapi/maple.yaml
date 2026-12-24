@@ -18881,7 +18881,7 @@ paths:
       responses:
         "201":
           description: Created
-          content: { application/json: { schema: { type: object, required: [id, who, time, text, held], properties: { id: { type: string }, who: { type: string }, time: { type: string }, text: { type: string }, held: { type: boolean, description: "The message carries a link: nobody in the squad sees it until a moderator keeps it" } } } } }
+          content: { application/json: { schema: { type: object, required: [id, who, time, sent, text, held], properties: { id: { type: string }, who: { type: string }, time: { type: string, description: "Its time of day in Uganda" }, sent: { type: string, format: date-time }, text: { type: string }, held: { type: boolean, description: "The message carries a link: nobody in the squad sees it until a moderator keeps it" } } } } }
         "400": { description: "Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, unkind words or over 500 characters (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }

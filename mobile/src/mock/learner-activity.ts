@@ -100,10 +100,10 @@ export const activityPage = {
     members: [
       { name: 'Amina N.', face: a('face-amina'), online: true },
       { name: 'Joel K.', face: a('face-joel'), online: true },
-      { name: 'Ruth A.', face: f('face-grace'), online: false },
+      { name: 'Grace N.', face: photos.teacherHome.grace, online: false },
       // The learner who is signed in, with the photo the top bar shows.
       { name: 'Daniel O.', face: photos.roles['daniel'], online: true },
-      { name: 'Sarah M.', face: f('face-aisha'), online: false },
+      { name: 'Samuel O.', face: f('face-michael'), online: false },
     ],
   },
   partTwo: {

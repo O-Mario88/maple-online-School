@@ -1,6 +1,9 @@
 package classsquads
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestWhyCountsLearnersAndNamesNobody(t *testing.T) {
 	outcome := int64(7)
@@ -17,6 +20,24 @@ func TestWhyCountsLearnersAndNamesNobody(t *testing.T) {
 	} {
 		if got := why(byPython, "recommended", g, outcomes); got != want {
 			t.Errorf("why = %q\nwant  %q", got, want)
+		}
+	}
+}
+
+func TestASquadsNameKeepsItsNumberApartFromTheTopics(t *testing.T) {
+	long := strings.Repeat("a", maxName)
+	for _, c := range []struct {
+		topic  string
+		number int
+		want   string
+	}{
+		{"Business Arithmetic", 2, "Business Arithmetic 2"},
+		{"Algebra 1", 2, "Algebra 1 squad 2"},
+		{long, 10, long[:maxName-3] + " 10"},
+		{long + "1", 3, long[:maxName-8] + " squad 3"},
+	} {
+		if got := squadName(c.topic, c.number); got != c.want {
+			t.Errorf("squadName(%q, %d) = %q, want %q", c.topic, c.number, got, c.want)
 		}
 	}
 }

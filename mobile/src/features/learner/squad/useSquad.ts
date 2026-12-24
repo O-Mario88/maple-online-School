@@ -8,7 +8,8 @@ import type { MockData } from '@/mock';
 export type Room = MockData['learner']['squadRoom'];
 /** A squad; the API also names the mates who are off the leaderboard. */
 export type Squad = Room['squads'][number] & { offBoard?: readonly string[] };
-export type Message = Squad['chat'][number];
+/** A message, and in the real app the moment it was sent. */
+export type Message = Squad['chat'][number] & { readonly sent?: string };
 export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings' | 'Discover Squads';
 export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings', 'Discover Squads'];
 

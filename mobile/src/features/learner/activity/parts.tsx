@@ -145,7 +145,7 @@ export function Face({ face, name, size = 40, square = false }: { face: Picture 
   if (face) return <Image source={face} decorative style={box} contentFit="cover" />;
   return (
     <View style={[styles.initial, box]}>
-      <Text style={styles.initialText}>{name.trim().charAt(0).toUpperCase()}</Text>
+      {name.trim() ? <Text style={styles.initialText}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="person" size={Math.round(size * 0.55)} color={Maple.navy} />}
     </View>
   );
 }
@@ -159,13 +159,13 @@ export function Done({ size = 22 }: { size?: number }) {
   );
 }
 
-/** Faces overlapping in a row, as on the Study Squad card. */
-export function FaceStack({ faces, size = 44 }: { faces: readonly (Picture | null)[]; size?: number }) {
+/** Faces overlapping in a row, as on the Study Squad card. Names, where known, give the letter of a face with no photo. */
+export function FaceStack({ faces, names = [], size = 44 }: { faces: readonly (Picture | null)[]; names?: readonly string[]; size?: number }) {
   return (
     <View style={styles.faces}>
       {faces.map((face, i) => (
         <View key={i} style={[styles.faceRing, { borderRadius: (size + 4) / 2 }, i > 0 && { marginLeft: -size / 4 }]}>
-          <Face face={face} name="" size={size} />
+          <Face face={face} name={names[i] ?? ''} size={size} />
         </View>
       ))}
     </View>

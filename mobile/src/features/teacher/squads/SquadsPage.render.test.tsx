@@ -13,6 +13,7 @@ import type { RoomTab } from './squad-room';
 import type { PageTab } from './squads-page';
 import { useSampleSquads } from './squads-sample';
 import { SquadsPage } from './SquadsPage';
+import { FaceStack } from '@/features/learner/activity/parts';
 
 function Sample({ tab, squad, room }: { tab?: PageTab; squad?: string; room?: RoomTab }) {
   const { view, actions } = useSampleSquads(mock.teacher.studySquads, squad);
@@ -39,6 +40,23 @@ describe('the Study Squads page', () => {
 
     for (const words of ['Class squads', 'Upcoming discussion', 'Needs review', 'Before opening chat', 'Review setup']) expect(screen.getByText(words)).toBeTruthy();
     expect(screen.getByLabelText('Moderation, 3 waiting')).toBeTruthy();
+  });
+
+  it('draws a learner with no photo by the first letter of their name', async () => {
+    await render(<FaceStack faces={[null, null]} names={['Denis O.', 'Fred L.']} size={28} />);
+
+    expect(screen.getByText('D')).toBeTruthy();
+    expect(screen.getByText('F')).toBeTruthy();
+  });
+
+  it('keeps a phone’s contributions to two columns, so no word is cut in half', async () => {
+    const size = { width: 390, height: 844, scale: 1, fontScale: 1 };
+    Dimensions.set({ window: size, screen: size });
+    await draw('work');
+
+    expect(screen.queryByText('Evidence')).toBeNull();
+    expect(screen.getByText('Coordinator')).toBeTruthy();
+    expect(screen.getByText('Project plan')).toBeTruthy();
   });
 
   it('asks for a private note before a message is removed, and keeps the chat paused after', async () => {

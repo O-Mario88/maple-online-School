@@ -4,9 +4,9 @@
  * the follow-up plan and the assessment's history. It is the teacher's side of the learner's activity page
  * (learner-activity.ts), so the activity, its marks and the learner's answers are read from there and cannot drift.
  * The figures agree: 50 learners, 46 handed in (32 marked, 14 waiting) and 4 missing; Daniel's marks add to 16 of 20.
- * The class is the one the development database holds (api/cmd/seed-design): the learner page's squad stands where
- * that page shows each of them (two with both parts handed in, one with the first, one with a draft), and the
- * practice class's own learners are in it.
+ * The class is the one the development database holds (api/cmd/seed-design). Its learners also stand where the learner's
+ * page is drawn: Amina Nakato and Joel Kiggundu with both parts handed in, Brian Ssemakula with the first and Ruth Akello
+ * with a draft. The class's study squads (teacher-squads.ts) are made of the same learners.
  */
 import { activityPage } from './learner-activity';
 import { photos } from './photos';
@@ -16,7 +16,7 @@ const f = (n: string): number => photos.squadRoom[n];
 
 export type MarkingStatus = 'assessed' | 'follow_up' | 'ai_ready' | 'resubmitted' | 'awaiting' | 'returned' | 'missing';
 
-/** A photo for the learners the first page of the queue shows, and for the four the learner's own page names. */
+/** A photo for the learners the first page of the queue shows, and for those the study squads name. */
 const FACES: Readonly<Record<string, number>> = {
   'Daniel Okello': photos.roles['daniel'],
   'Amina Namusoke': f('face-sarah'),
@@ -29,6 +29,7 @@ const FACES: Readonly<Record<string, number>> = {
   'Joel Kiggundu': a('face-joel'),
   'Ruth Akello': f('face-grace'),
   'Sarah Mugisha': f('face-aisha'),
+  'Brian Ssemakula': f('face-james'),
 };
 
 /** The class: name, where the work stands, and the score once it is marked. The queue lists it by name, as the server does. */
@@ -42,9 +43,9 @@ const CLASS: readonly (readonly [name: string, status: MarkingStatus, score: num
   ['David Mugisha', 'missing', null],
   ['Amina Nakato', 'awaiting', null],
   ['Joel Kiggundu', 'awaiting', null],
-  ['Ruth Akello', 'awaiting', null],
-  ['Sarah Mugisha', 'missing', null],
-  ['Brian Ssemakula', 'assessed', 14],
+  ['Ruth Akello', 'missing', null],
+  ['Sarah Mugisha', 'assessed', 14],
+  ['Brian Ssemakula', 'awaiting', null],
   ['Catherine Atim', 'assessed', 19],
   ['Denis Opio', 'assessed', 12],
   ['Doreen Nabirye', 'assessed', 16],

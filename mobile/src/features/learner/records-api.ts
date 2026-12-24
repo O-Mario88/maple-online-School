@@ -210,7 +210,7 @@ export interface ApiLearnerSquadsResponse {
     /** Mates who switched the squad leaderboard off: no points, not on the board. */
     offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
-    chat: { id: string; who: string; time: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
+    chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
     sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string }[];
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
@@ -229,7 +229,8 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
     people,
     squads: (raw.squads ?? []).map((sq) => ({
       ...sq,
-      icon: pic(sq.icon) as unknown as number,
+      // A squad its teacher made has no picture of its own.
+      icon: (sq.icon ? pic(sq.icon) : iconArt('people', 'blue')) as unknown as number,
       chat: sq.chat.map((c) => ({
         ...c,
         image: c.image ? (pic(c.image) as unknown as number) : undefined,
@@ -239,7 +240,7 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
         icon: iconArt('calendar', 'blue') as unknown as number,
       })),
     })),
-    discover: (raw.discover ?? []).map((d) => ({ ...d, icon: pic(d.icon) as unknown as number })),
+    discover: (raw.discover ?? []).map((d) => ({ ...d, icon: (d.icon ? pic(d.icon) : iconArt('people', 'blue')) as unknown as number })),
     // Interface icons are vectors, the ones the design's table (mock/icon-art.ts) names for its crops.
     headerIcon: learnerAsset('sq-squads.png') as unknown as number,
     icons: {

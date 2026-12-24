@@ -157,13 +157,6 @@ func TestTheSquadsPeopleAreNamedAsTheSampleNamesThem(t *testing.T) {
 	if got := squadShortName("Ronald Ochieng"); got != "Ronald O." {
 		t.Errorf("short name = %q", got)
 	}
-	full, err := practiceFullName("Amina N.")
-	if err != nil || full != "Amina Nakato" {
-		t.Errorf("Amina N. = %q, %v", full, err)
-	}
-	if _, err := practiceFullName("Amina X."); err == nil {
-		t.Error("a surname no practice learner has is made up")
-	}
 	// The sample's learner is the squad member its feedback is written to; whoever signs in takes that place.
 	if got := a.markedLearner(); got != "Daniel" {
 		t.Errorf("the learner the feedback is written to = %q", got)
@@ -254,10 +247,14 @@ func TestTheThreadsTimesAreTheLatestThatHavePassed(t *testing.T) {
 }
 
 func TestEachStageHasItsOwnSignIn(t *testing.T) {
-	// The squad's other members in the sample's order: two have handed everything in and write in the thread, one is
-	// answering Part 2 (the discussion is closed to them) and one has a draft begun (the discussion is open).
-	want := []string{"activity_discussion", "activity_submitted", "activity_part2", "activity_started"}
-	if strings.Join(activityStages, " ") != strings.Join(want, " ") {
-		t.Errorf("stages = %v, want %v", activityStages, want)
+	// Two of the squad have handed everything in and write in the thread; two of the class's other squads are answering
+	// Part 2 and have a draft begun, since the marking workspace's mockup has the rest of the squad's work marked.
+	want := "amina:activity_discussion joel:activity_submitted brian:activity_part2 ruth:activity_started"
+	got := make([]string, len(activityStages))
+	for i, s := range activityStages {
+		got[i] = s.learner + ":" + s.account
+	}
+	if strings.Join(got, " ") != want {
+		t.Errorf("stages = %v, want %s", got, want)
 	}
 }

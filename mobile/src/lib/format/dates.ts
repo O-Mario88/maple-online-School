@@ -66,6 +66,14 @@ function dayOffset(d: DateLike, now: Date): number {
   return Math.round((Date.parse(schoolDay(d)) - Date.parse(schoolDay(now))) / DAY_MS);
 }
 
+/** "Today", "Yesterday" or "23 Dec": the day a message or an event is listed under. */
+export function dayName(d: DateLike, now: Date = new Date()): string {
+  const offset = dayOffset(d, now);
+  if (offset === 0) return 'Today';
+  if (offset === -1) return 'Yesterday';
+  return shortDayMonth(d, now);
+}
+
 /** Whether work is past its due time; open-ended work never is. */
 export function isOverdue(due: DateLike | null | undefined, now: Date = new Date()): boolean {
   return due != null && toDate(due).getTime() < now.getTime();

@@ -51,7 +51,7 @@ export const squadRooms: Readonly<Record<string, Room>> = {
       { id: 104, by: 'grace', time: '3:09 PM', text: 'I asked at the market. A bag of beans is UGX 300,000 today.', file: 'Price survey.pdf' },
     ],
     resources: ['book-business', 'video-percentages', 'lesson-costs'],
-    checks: { before: 'Costs and profit check', after: 'Comparing Printing Suppliers', max: 10 },
+    checks: { before: 'Costs and profit check 1', after: 'Costs and profit check 2', max: 10 },
     marks: { daniel: [6, 8], amina: [7, 9], joel: [4, 6], grace: [6, 6], samuel: [5, null] },
   },
   'algebra-lab': {

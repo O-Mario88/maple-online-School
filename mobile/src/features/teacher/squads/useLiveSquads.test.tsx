@@ -109,9 +109,13 @@ describe('the Study Squads page on the Go API', () => {
   it('leaves a squad’s workspace when the squad is ended', async () => {
     const page = await ready(7);
     await waitFor(() => expect(page().view.room?.squad).toBe('7'));
+    mockApi.GET.mockClear();
     await act(async () => page().actions.room.end('The topic is finished.'));
 
     expect(page().view.room).toBeNull();
+    // The server no longer answers for an ended squad, so its room isn't asked for again.
+    expect(mockApi.GET).toHaveBeenCalledWith(ROOT);
+    expect(mockApi.GET.mock.calls.map(([path]) => path)).not.toContain(`${ROOT}{squad}/`);
   });
 
   it('says why it could not load', async () => {

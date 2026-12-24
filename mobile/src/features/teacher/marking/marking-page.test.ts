@@ -53,8 +53,8 @@ describe('the sample’s class', () => {
     expect(sample.learners.find((l) => l.id === sample.opens)?.name).toBe('Daniel Okello');
   });
 
-  it('has the squad of the learner’s own page where that page shows each of them', () => {
-    expect(['Amina Nakato', 'Joel Kiggundu', 'Ruth Akello', 'Sarah Mugisha'].map(standing)).toEqual(['awaiting', 'awaiting', 'awaiting', 'missing']);
+  it('has the learners at the stages of the learner’s own page where that page shows each of them', () => {
+    expect(['Amina Nakato', 'Joel Kiggundu', 'Brian Ssemakula', 'Ruth Akello'].map(standing)).toEqual(['awaiting', 'awaiting', 'awaiting', 'missing']);
   });
 
   it('has the learners the practice class already holds', () => {

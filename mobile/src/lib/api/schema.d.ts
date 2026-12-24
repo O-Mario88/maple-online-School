@@ -54492,7 +54492,10 @@ export interface paths {
                         "application/json": {
                             id: string;
                             who: string;
+                            /** @description Its time of day in Uganda */
                             time: string;
+                            /** Format: date-time */
+                            sent: string;
                             text: string;
                             /** @description The message carries a link: nobody in the squad sees it until a moderator keeps it */
                             held: boolean;

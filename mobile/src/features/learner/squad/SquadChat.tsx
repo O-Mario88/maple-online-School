@@ -1,9 +1,11 @@
 import { Image } from '@/components/picture';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { usePlayback } from '@/features/learner/exam/Walkthrough';
 import { mmss, waveform } from '@/lib/feedback';
+import { dayName } from '@/lib/format/dates';
 
 import type { Message, SquadState } from './useSquad';
 import { Maple } from '@/constants/maple';
@@ -87,14 +89,22 @@ function Bubble({ s, m, phone }: { s: SquadState; m: Message; phone: boolean }) 
   );
 }
 
+/** The day a message is listed under. The sample's messages carry no day: they are today's. */
+function dayOf(m: Message): string {
+  return m.sent ? dayName(m.sent) : 'Today';
+}
+
 /** The moderated squad chat: messages, voice notes, reactions and a composer that checks every message. */
 export function SquadChat({ s, phone = false, onAttach }: { s: SquadState; phone?: boolean; onAttach: () => void }) {
   return (
     <View style={styles.wrap}>
-      <Text style={styles.day}>Today</Text>
       <View style={styles.list}>
-        {s.chat.map((m) => (
-          <Bubble key={m.id} s={s} m={m} phone={phone} />
+        {s.chat.length === 0 ? <Text style={styles.day}>Today</Text> : null}
+        {s.chat.map((m, i) => (
+          <Fragment key={m.id}>
+            {i === 0 || dayOf(m) !== dayOf(s.chat[i - 1]) ? <Text style={styles.day}>{dayOf(m)}</Text> : null}
+            <Bubble s={s} m={m} phone={phone} />
+          </Fragment>
         ))}
       </View>
       {s.held ? (
@@ -125,7 +135,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSelected },
   initialsText: { fontWeight: '700', color: NAVY },
-  day: { alignSelf: 'center', marginBottom: 6, fontSize: 10.5, color: BODY },
+  day: { alignSelf: 'center', marginBottom: -8, fontSize: 10.5, color: BODY },
   list: { flex: 1, gap: 14 },
   msg: { flexDirection: 'row', gap: 12 },
   msgBody: { flex: 1, alignItems: 'flex-start', gap: 6 },

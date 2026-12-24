@@ -14,9 +14,9 @@ const PEOPLE = {
   daniel: { name: 'Daniel O.', face: photos.roles['daniel'] },
   amina: { name: 'Amina N.', face: a('face-amina') },
   joel: { name: 'Joel K.', face: a('face-joel') },
-  grace: { name: 'Grace N.', face: f('face-grace') },
+  grace: { name: 'Grace N.', face: photos.teacherHome.grace },
   samuel: { name: 'Samuel O.', face: f('face-michael') },
-  ruth: { name: 'Ruth A.', face: f('face-aisha') },
+  ruth: { name: 'Ruth A.', face: f('face-grace') },
   brian: { name: 'Brian S.', face: f('face-james') },
 } as const;
 /** Each member's own record in the class list. */

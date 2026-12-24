@@ -105,7 +105,7 @@ function PartRow({ s, task, part, phone }: { s: SquadsPageState; task: GroupTask
   const here = part.evidence !== '';
   const evidence = here ? (
     <View style={ui.row}>
-      {phone ? null : <Icon name="doc" size={18} color={Maple.secondary} />}
+      <Icon name="doc" size={18} color={Maple.secondary} />
       <Text style={[ui.text, ui.grow]}>{part.evidence}</Text>
     </View>
   ) : (
@@ -121,9 +121,10 @@ function PartRow({ s, task, part, phone }: { s: SquadsPageState; task: GroupTask
   const who = (
     <View style={ui.row}>
       <Face face={part.by.face} name={part.by.name} size={32} />
-      <View style={ui.grow}>
+      <View style={[ui.grow, styles.who]}>
         <Text style={ui.strong}>{part.by.name}</Text>
         {phone ? <Text style={ui.quiet}>{part.role}</Text> : null}
+        {phone ? evidence : null}
       </View>
     </View>
   );
@@ -131,7 +132,7 @@ function PartRow({ s, task, part, phone }: { s: SquadsPageState; task: GroupTask
     <View style={[ui.line, styles.part]}>
       <View style={styles.colWho}>{who}</View>
       {phone ? null : <Text style={[ui.text, styles.colRole]}>{part.role}</Text>}
-      <View style={styles.colEvidence}>{evidence}</View>
+      {phone ? null : <View style={styles.colEvidence}>{evidence}</View>}
       <View style={styles.colAct}>{act}</View>
     </View>
   );
@@ -157,7 +158,7 @@ function Parts({ s, task, phone }: { s: SquadsPageState; task: GroupTask; phone:
         <View style={styles.head}>
           <Text style={[styles.headText, styles.colWho]}>Learner</Text>
           {phone ? null : <Text style={[styles.headText, styles.colRole]}>Role</Text>}
-          <Text style={[styles.headText, styles.colEvidence]}>Evidence</Text>
+          {phone ? null : <Text style={[styles.headText, styles.colEvidence]}>Evidence</Text>}
           <Text style={[styles.headText, styles.colAct]}>Action</Text>
         </View>
         {task.parts.map((p) => (
@@ -199,6 +200,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 40, paddingHorizontal: Space.sm, borderRadius: Radii.control, backgroundColor: Maple.blueSelected },
   headText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
   part: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 52, paddingHorizontal: Space.sm, paddingVertical: Space.xs },
+  who: { gap: Space.xxs, alignItems: 'flex-start' },
   colWho: { flex: 5, minWidth: 0 },
   colRole: { flex: 4, minWidth: 0 },
   colEvidence: { flex: 4, minWidth: 0 },

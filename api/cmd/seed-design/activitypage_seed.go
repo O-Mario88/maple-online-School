@@ -10,21 +10,23 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
-// The stages after the marked learner's, in the order the squad's other members take them, and the key each one's
-// sign-in has in the accounts file (DESIGN_ACTIVITY_DISCUSSION_EMAIL and so on): two have handed everything in and
-// write in the discussion, one is answering the second part and one has a draft begun.
-var activityStages = []string{"activity_discussion", "activity_submitted", "activity_part2", "activity_started"}
+// activityStages are the stages after the marked learner's, with the learner of the squads who stands at each and the
+// key their sign-in has in the accounts file (DESIGN_ACTIVITY_DISCUSSION_EMAIL and so on): two of the squad have
+// handed everything in and write in its discussion, one of the class is answering the second part and one has a draft
+// begun. The last two are in other squads of the class: the marking workspace's mockup has the rest of this squad's work marked.
+var activityStages = []struct{ learner, account string }{
+	{"amina", "activity_discussion"}, {"joel", "activity_submitted"}, {"brian", "activity_part2"}, {"ruth", "activity_started"},
+}
 
 const (
 	// The marked learner handed the work in this many days before it was assessed, and the follow-up the teacher
@@ -33,8 +35,7 @@ const (
 	activityFollowUpOpenDays = 1
 	followUpOpensAfterDays   = 14
 
-	// What the class's squad is for, in the teacher's words, and the places the form offers.
-	squadObjective = "Every member can work out a business's costs and profit alone."
+	// The places the form offers.
 	squadUsualSize = 5
 )
 
@@ -50,8 +51,12 @@ type activityPageSeed struct {
 	task, followUp         pilotActivity
 	place                  activityPlace
 	blobs                  media.Blobs
-	// marked is the learner whose work the sample's results are of; others are the squad's other members in the
-	// sample's order.
+	// squads is the teacher's page of the same class, squadIDs each of its squads by its id in the sample, and people
+	// its learners by what the sample's rooms call them.
+	squads   teacherSquadsSample
+	squadIDs map[string]int64
+	people   map[string]pilotLearner
+	// marked is the learner whose work the sample's results are of; others stand at the stages after it.
 	marked pilotLearner
 	others []pilotLearner
 }
@@ -83,7 +88,11 @@ func (s *seeder) seedActivityPage(blobs media.Blobs, appRoot string) error {
 	if err := marking.checkPlan(); err != nil {
 		return err
 	}
-	a := &activityPageSeed{s: s, sample: sample, marking: marking, blobs: blobs}
+	squads, err := teacherSquadsFromExport(s.pages)
+	if err != nil {
+		return err
+	}
+	a := &activityPageSeed{s: s, sample: sample, marking: marking, squads: squads, blobs: blobs, squadIDs: map[string]int64{}, people: map[string]pilotLearner{}}
 	if a.class, a.teacher, a.school, err = s.practiceClassOf(pilotLevel, pilotSubjectCode); err != nil {
 		return err
 	}
@@ -103,18 +112,22 @@ func (s *seeder) seedActivityPage(blobs media.Blobs, appRoot string) error {
 		a.checkDiscussion,
 		func() error { return a.markingClass(appRoot) },
 		a.checkMarkingClass,
+		a.teacherSquads,
 	)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Stored the activity page's sample: %s set by %s for %s's %s Mathematics, its squad %s of %d, and a member at each stage (marked: %s); the class of %d as the marking workspace lists it.\n",
-		sample.Title, sample.Teacher.Name, practiceSchoolName, pilotLevel, sample.Squad.Name, len(sample.Squad.Members), a.marked.name, len(marking.Learners))
+	fmt.Printf("Stored the activity page's sample: %s set by %s for %s's %s Mathematics, its squad %s of %d, and a learner at each stage (marked: %s); the class of %d as the marking workspace lists it, and its %d study squads.\n",
+		sample.Title, sample.Teacher.Name, practiceSchoolName, pilotLevel, sample.Squad.Name, len(sample.Squad.Members), a.marked.name, len(marking.Learners), len(squads.Squads))
 	return nil
 }
 
 func (a *activityPageSeed) pictures(appRoot string) error {
 	return pgx.BeginFunc(a.s.ctx, a.s.pool, func(tx pgx.Tx) error {
-		return storeSiteAssets(a.s.ctx, tx, appRoot, a.sample.pictures())
+		if err := storeSiteAssets(a.s.ctx, tx, appRoot, a.sample.pictures()); err != nil {
+			return err
+		}
+		return storeSiteAssets(a.s.ctx, tx, appRoot, a.marking.pictures())
 	})
 }
 
@@ -139,106 +152,53 @@ func (a *activityPageSeed) teacherPage() error {
 	return nil
 }
 
-// squad makes the class's study squad as the sample names it. The learner who signs in for the level takes the
-// place of the sample's own learner, under their own name; each other member is a new learner of the class, who
-// signs in too.
+// squad makes the class's study squads as the teacher's page draws them (teachersquads_seed.go). The one the
+// learner's page names is the squad the work is discussed in, and the learner who signs in for the level takes the
+// place of the sample's own learner in it, under their own name.
 func (a *activityPageSeed) squad() error {
 	s := a.s
 	signsIn := s.accountEmails["learner_"+strings.ToLower(pilotLevel)]
-	key := fmt.Sprintf("class-%d", a.class)
 	if err := s.pool.QueryRow(s.ctx, `SELECT id, full_name, email FROM accounts_user WHERE email = $1`, signsIn).Scan(&a.marked.id, &a.marked.name, &a.marked.email); err != nil {
 		return fmt.Errorf("the %s learner who signs in: %w", pilotLevel, err)
 	}
-	a.marked.key = key
-	if err := a.findPlace(); err != nil {
-		return err
+	a.marked.key = fmt.Sprintf("class-%d", a.class)
+	return steps(a.findPlace, a.squadLearners, a.makeSquads, a.checkSquadAgrees)
+}
+
+// checkSquadAgrees confirms the learner's page and the teacher's name the same learners in the squad.
+func (a *activityPageSeed) checkSquadAgrees() error {
+	at := slices.IndexFunc(a.squads.Squads, func(q squadDrawn) bool { return q.Name == a.sample.Squad.Name })
+	if at < 0 {
+		return fmt.Errorf("the teacher's page has no squad called %s", a.sample.Squad.Name)
 	}
-	var subject string
-	if err := s.pool.QueryRow(s.ctx, `SELECT name FROM curriculum_subject WHERE code = $1 ORDER BY id LIMIT 1`, pilotSubjectCode).Scan(&subject); err != nil {
-		return fmt.Errorf("the squad's subject: %w", err)
-	}
-	found := false
-	ids, shown := make([]int64, 0, len(a.sample.Squad.Members)), map[int64]string{}
-	for _, m := range a.sample.Squad.Members {
-		member, name := a.marked, m.Name
-		if a.sample.isMarkedLearner(m) {
-			found, name = true, squadShortName(a.marked.name)
-		} else {
-			var err error
-			if member, err = a.newMember(m, key); err != nil {
-				return err
-			}
-			a.others = append(a.others, member)
+	names := func(n int, name func(i int) string) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = name(i)
 		}
-		// The face the squad shows is the learner's own photo, so the page's top bar shows it too.
-		if err := s.exec(`UPDATE accounts_user SET photo_key = $2 WHERE id = $1`, member.id, activityPictureKey(m.Face)); err != nil {
-			return fmt.Errorf("the photo of %s: %w", m.Name, err)
-		}
-		ids, shown[member.id] = append(ids, member.id), name
+		slices.Sort(out)
+		return out
 	}
-	// The class's teacher makes the squad, for the class's one subject, and places the learners in it.
-	made, err := a.p.call(a.teacher, http.MethodPost, "/api/v1/class-squads/", map[string]any{
-		"class_id": a.class, "name": a.sample.Squad.Name, "topic_id": a.place.topics[0], "outcome_ids": a.place.outcomes, "learner_ids": ids,
-		"objective": squadObjective, "max_members": max(len(ids), squadUsualSize), "starts_on": time.Now().Format(time.DateOnly),
-		"rules": classsquads.UsualRules, "allow_group_work": true}, 0, http.StatusCreated)
-	if err != nil {
-		return fmt.Errorf("the squad %s: %w", a.sample.Squad.Name, err)
+	theirs, ours := a.squads.Squads[at].Members, a.sample.Squad.Members
+	if t, o := names(len(theirs), func(i int) string { return theirs[i].Name }), names(len(ours), func(i int) string { return ours[i].Name }); !slices.Equal(t, o) {
+		return fmt.Errorf("the squad %s is %v on the teacher's page and %v on the learner's", a.sample.Squad.Name, t, o)
 	}
-	squad, _ := made["id"].(float64)
-	a.squadID = int64(squad)
-	// Its members write in it, so the teacher does what the chat's set-up asks and opens it.
-	for _, step := range []struct {
-		path string
-		body map[string]any
-	}{{"moderate/", nil}, {"chat/", map[string]any{"chat": "open"}}} {
-		if _, err := a.p.call(a.teacher, http.MethodPost, fmt.Sprintf("/api/v1/class-squads/%d/%s", a.squadID, step.path), step.body, 0, http.StatusOK); err != nil {
-			return fmt.Errorf("open the chat of %s: %w", a.sample.Squad.Name, err)
-		}
-	}
-	if made["subject"] != subject {
-		return fmt.Errorf("the squad %s is for %v, and the sample's class teaches %s", a.sample.Squad.Name, made["subject"], subject)
-	}
-	// The squad lists each learner as the sample does: in its order, by its short name, with its face.
-	rows, err := s.pool.Query(s.ctx, `SELECT user_id, display_name FROM study_squad_members WHERE squad_id = $1 ORDER BY sort_order, user_id`, a.squadID)
-	if err != nil {
-		return fmt.Errorf("the squad's members: %w", err)
-	}
-	defer rows.Close()
-	at := 0
-	for rows.Next() {
-		var id int64
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return fmt.Errorf("the squad's members: %w", err)
-		}
-		if at >= len(ids) || id != ids[at] || name != shown[id] {
-			return fmt.Errorf("the squad's member %d is %q (learner %d), and the sample has %q there", at+1, name, id, shown[ids[min(at, len(ids)-1)]])
-		}
-		at++
-	}
-	if err := rows.Err(); err != nil || at != len(ids) {
-		return fmt.Errorf("the squad has %d members, and the sample %d: %v", at, len(ids), err)
-	}
-	switch {
-	case !found:
+	if !slices.ContainsFunc(ours, a.sample.isMarkedLearner) {
 		return fmt.Errorf("the sample's squad has no %s, the learner its feedback is written to", a.sample.markedLearner())
-	case len(a.others) < len(activityStages):
-		return fmt.Errorf("the sample's squad has %d other members, and %d stages need one each", len(a.others), len(activityStages))
 	}
+	a.squadID = a.squadIDs[a.squads.Squads[at].ID]
 	return nil
 }
 
 // testSquadScore is a class squad member's place on the squad's leaderboard, by their position in the squad: the
-// week's score, the month's, and their part of the weekly goal. Edwin asked for sample data so the leaderboard can
-// be tested (24 December 2026). Nothing feeds a squad's scores yet, so these figures are test data for the
+// week's score and the month's. Edwin asked for sample data so the leaderboard can be tested (24 December 2026). Nothing feeds a squad's scores yet, so these figures are test data for the
 // development database and stand for no learner's work.
-func testSquadScore(position int) (week, month, goal int) {
+func testSquadScore(position int) (week, month int) {
 	const (
 		topWeek, weekStep   = 24, 3
 		topMonth, monthStep = 86, 9
-		topGoal             = 5
 	)
-	return max(topWeek-weekStep*position, 1), max(topMonth-monthStep*position, 4), max(topGoal-position, 1)
+	return max(topWeek-weekStep*position, 1), max(topMonth-monthStep*position, 4)
 }
 
 // leaderboard gives the class squad's members their test scores, so the squad's leaderboard has something to rank.
@@ -262,32 +222,30 @@ func (a *activityPageSeed) leaderboard() error {
 		return fmt.Errorf("the squad's members: %w", err)
 	}
 	for i, id := range members {
-		week, month, goal := testSquadScore(i)
-		if err := s.exec(`UPDATE study_squad_members SET week_score = $3, month_score = $4, goal_contribution = $5 WHERE squad_id = $1 AND user_id = $2`,
-			a.squadID, id, week, month, goal); err != nil {
+		week, month := testSquadScore(i)
+		if err := s.exec(`UPDATE study_squad_members SET week_score = $3, month_score = $4 WHERE squad_id = $1 AND user_id = $2`,
+			a.squadID, id, week, month); err != nil {
 			return fmt.Errorf("a squad member's test scores: %w", err)
 		}
 	}
 	return nil
 }
 
-// newMember makes a squad member the sample names as a learner of the class who signs in. Their sign-in is in the
-// accounts file under the stage they are at.
-func (a *activityPageSeed) newMember(m sampleMember, key string) (pilotLearner, error) {
-	full, err := practiceFullName(m.Name)
-	if err != nil {
-		return pilotLearner{}, err
+// newMember makes a learner of the class who is in its squads. One who stands at a stage of the learner's page signs
+// in, and their sign-in is in the accounts file under that stage; the others are only read by their teacher.
+func (a *activityPageSeed) newMember(m squadMember, stage string) (pilotLearner, error) {
+	first, _, _ := strings.Cut(m.Full, " ")
+	l := pilotLearner{name: m.Full, key: a.marked.key, email: fmt.Sprintf("learner.%s.%s@%s", strings.ToLower(pilotLevel), strings.ToLower(first), designEmailDomain)}
+	password := "!"
+	if stage != "" {
+		password, a.s.accountEmails[stage] = a.s.password, l.email
 	}
-	first, _, _ := strings.Cut(full, " ")
-	l := pilotLearner{name: full, key: key, email: fmt.Sprintf("learner.%s.%s@%s", strings.ToLower(pilotLevel), strings.ToLower(first), designEmailDomain)}
-	if l.id, err = a.s.practiceLearner(full, l.email, a.school); err != nil {
+	var err error
+	if l.id, err = a.s.practiceAccount(l.name, l.email, password, a.school); err != nil {
 		return l, err
 	}
 	if err := a.s.enrolID(a.class, l.id); err != nil {
-		return l, fmt.Errorf("%s joins the class: %w", full, err)
-	}
-	if n := len(a.others); n < len(activityStages) {
-		a.s.accountEmails[activityStages[n]] = l.email
+		return l, fmt.Errorf("%s joins the class: %w", l.name, err)
 	}
 	return l, nil
 }
@@ -515,7 +473,12 @@ func (a *activityPageSeed) check() error {
 		l      pilotLearner
 		status string
 		second bool
-	}{{a.marked, "assessed", true}, {a.others[0], "submitted", true}, {a.others[1], "submitted", true}, {a.others[2], "submitted", false}, {a.others[3], "in_progress", false}}
+		squad  squadDrawn
+	}{{l: a.marked, status: "assessed", second: true}, {l: a.others[0], status: "submitted", second: true}, {l: a.others[1], status: "submitted", second: true},
+		{l: a.others[2], status: "submitted"}, {l: a.others[3], status: "in_progress"}}
+	for i := range want {
+		want[i].squad = a.discussedIn(want[i].l)
+	}
 	var wrong []string
 	for _, w := range want {
 		view, err := a.p.call(w.l.id, http.MethodGet, a.p.learnerPath(w.l, a.task, ""), nil, 0, http.StatusOK)
@@ -534,7 +497,7 @@ func (a *activityPageSeed) check() error {
 			wrong = append(wrong, fmt.Sprintf("%s's second part handed in: %v, want %v", w.l.name, work["second_handed_in_at"] != nil, w.second))
 		case teacher["name"] != a.sample.Teacher.Name || teacher["page"] != handleFor(a.sample.Teacher.Name) || teacher["photo"] != site.AssetURL(a.sample.teacherPictureKey()):
 			wrong = append(wrong, fmt.Sprintf("%s's teacher card is %v", w.l.name, teacher))
-		case squad["name"] != a.sample.Squad.Name || int(members) != len(a.sample.Squad.Members):
+		case squad["name"] != w.squad.Name || int(members) != len(w.squad.Members):
 			wrong = append(wrong, fmt.Sprintf("%s's squad card is %v", w.l.name, squad))
 		case activity["hero_picture"] != pictureURL(a.sample.Art):
 			wrong = append(wrong, fmt.Sprintf("the head's picture is %v", activity["hero_picture"]))

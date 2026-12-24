@@ -42,6 +42,10 @@ func (a *activityPageSeed) storePlanResources() error {
 
 // storePlanItem stores a library item of the school's on the activity's topic. Its description is why it is offered.
 func (a *activityPageSeed) storePlanItem(tx pgx.Tx, r planResource, contentType string, seconds int) (string, error) {
+	return a.storeItem(tx, r, contentType, seconds, a.place.topics[0])
+}
+
+func (a *activityPageSeed) storeItem(tx pgx.Tx, r planResource, contentType string, seconds int, topic int64) (string, error) {
 	var id string
 	err := tx.QueryRow(a.s.ctx, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level,
 		  visibility_scope, publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id,
@@ -49,7 +53,7 @@ func (a *activityPageSeed) storePlanItem(tx pgx.Tx, r planResource, contentType 
 		  owner_institution_id, class_level_id, subject_id, topic_id, duration_seconds)
 		VALUES (gen_random_uuid(), $1, $2, $3, 'institution', '', 'institution', 'published', 'approved', '', '', '', '', 'none', 'en', 1, false,
 		  now(), now(), now(), $4, $5, $6, $7, $8, $9)
-		RETURNING id::text`, r.Title, r.Why, contentType, a.teacher, a.school, a.place.level, a.place.subject, a.place.topics[0], seconds).Scan(&id)
+		RETURNING id::text`, r.Title, r.Why, contentType, a.teacher, a.school, a.place.level, a.place.subject, topic, seconds).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", r.Title, err)
 	}

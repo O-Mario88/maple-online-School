@@ -2,9 +2,11 @@ package account
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -27,6 +29,34 @@ func squadWith(t *testing.T, w *testkit.World, members ...int64) (string, int64)
 		}
 	}
 	return slug, id
+}
+
+// A message carries the moment it was sent, and its time reads as Uganda's clock wherever the server runs.
+func TestASquadMessageSaysWhenItWasSent(t *testing.T) {
+	w := accountWorld(t)
+	me := w.Person("student", "", 0)
+	slug, squad, _ := classSquadWith(t, w, me)
+	code, sent := w.Call(me, http.MethodPost, "/api/v1/learner/squads/"+slug+"/messages/", map[string]any{"body": "A costs less."})
+	if code != http.StatusCreated {
+		t.Fatalf("send: %d %v", code, sent)
+	}
+	at, err := time.Parse(time.RFC3339, fmt.Sprint(sent["sent"]))
+	if err != nil {
+		t.Fatalf("the stored message says when it was sent: %v", sent)
+	}
+	if want := at.In(time.FixedZone("EAT", 3*60*60)).Format("3:04 PM"); sent["time"] != want {
+		t.Errorf("its time is %v, want %s", sent["time"], want)
+	}
+	yesterday := at.Add(-24 * time.Hour)
+	if _, err := w.Pool.Exec(context.Background(), `UPDATE study_squad_messages SET created_at = $2 WHERE squad_id = $1`, squad, yesterday); err != nil {
+		t.Fatal(err)
+	}
+	_, page := w.Call(me, http.MethodGet, "/api/v1/learner/squads/", nil)
+	chat := page["squads"].([]any)[0].(map[string]any)["chat"].([]any)
+	got := chat[0].(map[string]any)
+	if day, err := time.Parse(time.RFC3339, fmt.Sprint(got["sent"])); err != nil || !day.Equal(yesterday.Truncate(time.Second)) {
+		t.Errorf("the page is given the day of a message: %v", got)
+	}
 }
 
 // The academic workflow audit of 24 December posted a phone number, an email address, an outside link, an unkind

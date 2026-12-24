@@ -156,7 +156,7 @@ export function GoalCard({ room, s, phone = false }: { room: Room; s: SquadState
       </View>
       <View style={styles.goalBarRow}>
         <View style={styles.flex}>
-          <Bar value={g.done / g.target} color={Maple.successText} track={Maple.blueSelected} height={phone ? 7 : 12} />
+          <Bar testID="goal-bar" value={g.done / g.target} color={Maple.successText} track={Maple.blueSelected} height={phone ? 7 : 12} />
           {phone ? null : <Text style={styles.goalCount}>{`${g.done} / ${g.target}`}</Text>}
         </View>
         {phone ? (

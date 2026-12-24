@@ -14,7 +14,8 @@ import { paperHref } from '@/features/learner/subjects/topic-workspace';
 import { mock } from '@/mock';
 import { iconArt } from '@/mock/icon-art';
 
-import { Tabs } from './SquadCards';
+import { GoalCard, Tabs } from './SquadCards';
+import { SquadChat } from './SquadChat';
 import { bySubject, NoSquadYet, SquadDiscover } from './SquadDiscover';
 import { SquadSide } from './SquadSide';
 import { resourceHref, type Room, useSquad } from './useSquad';
@@ -174,4 +175,39 @@ test('a shared resource opens itself', () => {
   expect(resourceHref('lesson:12')).toBe('/learn/lesson?id=12');
   expect(resourceHref('paper:uneb-uce/mathematics/2025')).toEqual(paperHref({ board: 'uneb-uce', subject: 'mathematics', year: 2025 }));
   for (const ref of ['r1', 'lesson:', 'lesson:x', 'item:', 'paper:7']) expect(resourceHref(ref)).toBe('/learn/library');
+});
+
+// A squad a teacher has just made: no weekly goal yet, no picture of its own, and messages from earlier days.
+describe('a squad its teacher made', () => {
+  const now = new Date('2026-12-25T08:00:00+03:00');
+  const said = (id: string, sent: string) => ({ id, who: 'daniel', time: '3:01 PM', text: `Message ${id}`, reactions: {}, sent });
+  const { room } = adaptSquadRoom({
+    me: 'daniel',
+    avatar: '',
+    people: { daniel: { name: 'Daniel O.', face: null } },
+    squads: [{ ...sample.squads[0], icon: '', members: ['daniel'], goal: { label: '', done: 0, target: 0, daysLeft: 0, mine: 0 }, sessions: [], chat: [said('1', '2026-12-23T13:05:00Z'), said('2', '2026-12-24T12:01:00Z'), said('3', '2026-12-24T12:04:00Z'), said('4', '2026-12-24T21:30:00Z')] }],
+  } as unknown as ApiLearnerSquadsResponse);
+  function Card() {
+    return <GoalCard room={room} s={useSquad(room, room.squads[0])} />;
+  }
+  function Chat() {
+    return <SquadChat s={useSquad(room, room.squads[0])} onAttach={() => undefined} />;
+  }
+
+  beforeEach(() => jest.useFakeTimers({ now, doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'nextTick'] }));
+  afterEach(() => jest.useRealTimers());
+
+  it('shows an empty bar where no goal is set', async () => {
+    await render(<Card />);
+    expect(screen.getByTestId('goal-bar')).toHaveStyle({ width: '0%' });
+  });
+
+  it('puts each message under the day it was sent', async () => {
+    await render(<Chat />);
+    expect(screen.getAllByText(/^(Today|Yesterday|23 Dec)$/).map((n) => n.props.children)).toEqual(['23 Dec', 'Yesterday', 'Today']);
+  });
+
+  it('is drawn with the squad icon in the list', () => {
+    expect(room.squads[0].icon).toEqual({ art: { icon: 'people', tone: 'blue' } });
+  });
 });

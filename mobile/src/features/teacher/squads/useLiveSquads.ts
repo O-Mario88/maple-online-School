@@ -2,7 +2,7 @@
  * The Study Squads page on real data. Each action settles once the server has stored it and the page has read the
  * result back, and rejects with the server's own words, which the page shows; nothing is shown as done before then.
  */
-import { useQueryClient } from '@tanstack/react-query';
+import { hashKey, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { API_URL } from '@/lib/api/client';
@@ -93,10 +93,12 @@ export function useLiveSquads(startSquad: number | null = null): LiveSquads {
       takeResource: async (ref) => stored(squadWrites.take(here(), ref)),
       save: async (settings) => stored(squadWrites.save(here(), settingsBody(settings, rosterNow, settingsNow()))),
       end: async (reason) => {
-        await squadWrites.end(here(), reason);
-        // The ended squad can no longer be opened: leave it before the page is read again.
+        const ended = here();
+        await squadWrites.end(ended, reason);
+        // The ended squad can no longer be opened: leave it, and read everything again but its room.
         setOpen(null);
-        await client.invalidateQueries({ queryKey: SQUADS_KEY });
+        const room = hashKey(roomQuery(ended).queryKey);
+        await client.invalidateQueries({ queryKey: SQUADS_KEY, predicate: (q) => q.queryHash !== room });
       },
     };
     return {

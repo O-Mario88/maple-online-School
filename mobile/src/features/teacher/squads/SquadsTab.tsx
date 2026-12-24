@@ -24,9 +24,10 @@ const FACE = 28;
 
 function Members({ squad }: { squad: Squad }) {
   const more = squad.members.length - FACES;
+  const shown = squad.members.slice(0, FACES);
   return (
     <View style={styles.members} accessible accessibilityLabel={`${squad.members.length} members`}>
-      <FaceStack faces={squad.members.slice(0, FACES).map((m) => m.face)} size={FACE} />
+      <FaceStack faces={shown.map((m) => m.face)} names={shown.map((m) => m.name)} size={FACE} />
       {more > 0 ? (
         <View style={styles.more}>
           <Text style={styles.moreText}>{`+${more}`}</Text>

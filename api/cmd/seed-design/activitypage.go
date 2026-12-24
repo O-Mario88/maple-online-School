@@ -320,21 +320,6 @@ func squadShortName(full string) string {
 	return first + " " + rest[:1] + "."
 }
 
-// practiceFullName gives a squad member the sample names in short ("Amina N.") a full name, with one of the practice
-// school's surnames that begins with their initial.
-func practiceFullName(short string) (string, error) {
-	first, initial, ok := strings.Cut(strings.TrimSuffix(strings.TrimSpace(short), "."), " ")
-	if !ok || len(initial) != 1 {
-		return "", fmt.Errorf("the squad member %q is not a first name and an initial", short)
-	}
-	for _, last := range practiceLastNames {
-		if strings.HasPrefix(last, initial) {
-			return first + " " + last, nil
-		}
-	}
-	return "", fmt.Errorf("no practice surname begins with %s for the squad member %q", initial, short)
-}
-
 var teacherTitles = map[string]bool{"mr": true, "mrs": true, "ms": true, "miss": true, "dr": true, "tr": true}
 
 // handleFor is the handle of a teacher's public page: their name without its title, in lower case with hyphens.

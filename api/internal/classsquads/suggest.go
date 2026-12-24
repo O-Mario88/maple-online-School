@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 
@@ -253,17 +254,27 @@ func (s *store) freeNames(ctx context.Context, class int64, topic string, n int)
 	if err != nil {
 		return nil, fmt.Errorf("read the class's squads: %w", err)
 	}
-	stem := []rune(topic)
-	if most := maxName - 4; len(stem) > most {
-		stem = []rune(strings.TrimSpace(string(stem[:most])))
-	}
 	out := make([]string, 0, n)
 	for i := 1; len(out) < n; i++ {
-		if name := string(stem) + " " + strconv.Itoa(i); !slices.Contains(taken, strings.ToLower(name)) {
+		if name := squadName(topic, i); !slices.Contains(taken, strings.ToLower(name)) {
 			out = append(out, name)
 		}
 	}
 	return out, nil
+}
+
+// squadName is the topic's name with the squad's number: "Fractions 2", but "Algebra 1 squad 2" for a topic that ends in
+// a number of its own. A long topic is cut so that the number always fits.
+func squadName(topic string, number int) string {
+	end := " " + strconv.Itoa(number)
+	stem := []rune(strings.TrimSpace(topic))
+	if len(stem) > 0 && unicode.IsDigit(stem[len(stem)-1]) {
+		end = " squad" + end
+	}
+	if most := maxName - len(end); len(stem) > most {
+		stem = []rune(strings.TrimSpace(string(stem[:most])))
+	}
+	return string(stem) + end
 }
 
 // why is what the teacher reads about a group: how its assessed work compares, in numbers and never by name.
