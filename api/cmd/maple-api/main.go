@@ -32,6 +32,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/cbepapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/cellmeter"
 	"github.com/O-Mario88/maple-online-School/api/internal/certificates"
+	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/cocurricular"
 	"github.com/O-Mario88/maple-online-School/api/internal/command"
 	careercompass "github.com/O-Mario88/maple-online-School/api/internal/compass"
@@ -260,6 +261,8 @@ func run() error {
 	modules = append(modules, usergrowth.NewHandler(pool, adminLinks, usergrowth.NewAnalytics(cfg.IntelligenceURL), signedIn).Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
+	// A class's study squad, for the teacher and school leaders who look after it, and a member's report to them.
+	modules = append(modules, classsquads.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)
 	// The Roster Manager: a school's CSV and Excel imports of students, teachers and parents, and their parents' claim codes.
 	modules = append(modules, schoolperm.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount)

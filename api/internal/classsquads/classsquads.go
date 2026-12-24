@@ -1,0 +1,290 @@
+// Package classsquads is how a class's study squad is looked after (academic workflow audit of 24 Dec 2026, F-57).
+// The class's teacher and the school's leaders read the squad, take a message out of it, take a learner out of it or
+// put them back, and answer what a member reports; each of those is written to the school's activity log. A member
+// reports a message, or the squad, from the squad itself. Nobody else is told a squad exists: every other caller
+// gets Not found.
+//
+// The squad stays the learners' own: staff do not write in it here, and a report is read only by the people who
+// look after the squad, never by other members. A squad that belongs to no class has nobody to look after it and is
+// not served.
+package classsquads
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+)
+
+const (
+	pathList   = "/api/v1/class-squads/"
+	pathOne    = "/api/v1/class-squads/{squad}/"
+	pathReport = "/api/v1/learner/squads/{slug}/reports/"
+
+	// maxReason is the longest reason or answer a member of staff gives; maxReport the longest report.
+	maxReason = 300
+	maxReport = 500
+	// messagesShown is how many of the squad's latest messages staff are sent.
+	messagesShown = 200
+	reportsShown  = 100
+)
+
+var (
+	errNotFound  = errors.New("not found")
+	errNotMember = errors.New("not a member of the squad")
+)
+
+// Squad is a squad in the list of those a person looks after.
+type Squad struct {
+	ID          int64  `json:"id"`
+	Slug        string `json:"slug"`
+	Name        string `json:"name"`
+	Class       int64  `json:"class_id"`
+	ClassTitle  string `json:"class_title"`
+	Members     int    `json:"members"`
+	Messages    int    `json:"messages"`
+	OpenReports int    `json:"open_reports"`
+}
+
+// Removal is when a message or a member was taken out, by whom and why.
+type Removal struct {
+	At     time.Time `json:"at"`
+	By     string    `json:"by"`
+	Reason string    `json:"reason"`
+}
+
+// Member is a learner who joined the squad. InClass is whether they have a place in the class today.
+type Member struct {
+	Learner int64     `json:"learner_id"`
+	Name    string    `json:"name"`
+	Joined  time.Time `json:"joined_at"`
+	InClass bool      `json:"in_class"`
+	Removed *Removal  `json:"removed"`
+}
+
+// Message is one message in the squad. One that was taken out is still here, with Removed set.
+type Message struct {
+	ID      int64     `json:"id"`
+	Learner *int64    `json:"learner_id"`
+	Name    string    `json:"name"`
+	Sent    time.Time `json:"sent_at"`
+	Text    string    `json:"text"`
+	Removed *Removal  `json:"removed"`
+}
+
+// Answer is how a report was dealt with.
+type Answer struct {
+	At   time.Time `json:"at"`
+	By   string    `json:"by"`
+	Note string    `json:"note"`
+}
+
+// Report is what a member reported: a message, or the squad when Message is null.
+type Report struct {
+	ID       int64     `json:"id"`
+	Message  *int64    `json:"message_id"`
+	Reporter int64     `json:"reporter_id"`
+	Name     string    `json:"reporter"`
+	Reason   string    `json:"reason"`
+	Reported time.Time `json:"reported_at"`
+	Resolved *Answer   `json:"resolved"`
+}
+
+// Detail is one squad as the people who look after it read it.
+type Detail struct {
+	ID         int64     `json:"id"`
+	Slug       string    `json:"slug"`
+	Name       string    `json:"name"`
+	Class      int64     `json:"class_id"`
+	ClassTitle string    `json:"class_title"`
+	Members    []Member  `json:"members"`
+	Messages   []Message `json:"messages"`
+	Reports    []Report  `json:"reports"`
+}
+
+// Handler serves the routes.
+type Handler struct {
+	store       *store
+	requireUser func(http.Handler) http.Handler
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{store: &store{pool: pool}, requireUser: requireUser}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Get(pathList, h.list)
+		r.Get(pathOne, h.one)
+		r.Post(pathOne+"messages/{message}/remove/", h.removeMessage)
+		r.Post(pathOne+"members/{learner}/remove/", h.removeMember)
+		r.Post(pathOne+"members/{learner}/restore/", h.restoreMember)
+		r.Post(pathOne+"reports/{report}/resolve/", h.resolveReport)
+		r.Post(pathReport, h.report)
+	})
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	squads, err := h.store.list(r.Context(), identity.UserFrom(r.Context()).ID)
+	if err != nil {
+		fail(w, "list class squads", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"squads": squads})
+}
+
+func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
+	sq, ok := h.squad(w, r)
+	if !ok {
+		return
+	}
+	out, err := h.store.detail(r.Context(), sq)
+	if err != nil {
+		fail(w, "read a class squad", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) removeMessage(w http.ResponseWriter, r *http.Request) {
+	h.change(w, r, "message", true, h.store.removeMessage)
+}
+
+func (h *Handler) removeMember(w http.ResponseWriter, r *http.Request) {
+	h.change(w, r, "learner", true, h.store.removeMember)
+}
+
+func (h *Handler) restoreMember(w http.ResponseWriter, r *http.Request) {
+	h.change(w, r, "learner", false, h.store.restoreMember)
+}
+
+func (h *Handler) resolveReport(w http.ResponseWriter, r *http.Request) {
+	h.change(w, r, "report", true, h.store.resolveReport)
+}
+
+// change runs one of the things staff do to a squad: it finds the squad the caller looks after, reads the thing's id
+// from the path and, where one is needed, the words that go with it (a reason, or the answer to a report).
+func (h *Handler) change(w http.ResponseWriter, r *http.Request, param string, needsWords bool, do changeFunc) {
+	sq, ok := h.squad(w, r)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, param), 10, 64)
+	if err != nil || id <= 0 {
+		notFound(w)
+		return
+	}
+	words := ""
+	if needsWords {
+		if words, ok = wordsFrom(w, r); !ok {
+			return
+		}
+	}
+	err = do(r.Context(), sq, identity.UserFrom(r.Context()).ID, id, words)
+	if errors.Is(err, errNotFound) {
+		notFound(w)
+		return
+	}
+	if err != nil {
+		fail(w, "change a class squad", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// wordsFrom reads the reason for taking something out, or the answer to a report: a few words, always given.
+func wordsFrom(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var in struct {
+		Reason string `json:"reason"`
+		Note   string `json:"note"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say why, in a few words.")
+		return "", false
+	}
+	words := strings.TrimSpace(in.Reason + in.Note)
+	if words == "" || utf8.RuneCountInString(words) > maxReason {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say why, in a few words (up to 300 characters).")
+		return "", false
+	}
+	return words, true
+}
+
+// squad is the squad in the path, when the caller looks after it; otherwise it answers Not found.
+func (h *Handler) squad(w http.ResponseWriter, r *http.Request) (squadRef, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "squad"), 10, 64)
+	if err != nil || id <= 0 {
+		notFound(w)
+		return squadRef{}, false
+	}
+	sq, err := h.store.lookedAfter(r.Context(), identity.UserFrom(r.Context()).ID, id)
+	if errors.Is(err, errNotFound) {
+		notFound(w)
+		return squadRef{}, false
+	}
+	if err != nil {
+		fail(w, "find a class squad", err)
+		return squadRef{}, false
+	}
+	return sq, true
+}
+
+// report is a member telling the people who look after the squad that something is wrong.
+func (h *Handler) report(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Message string `json:"message_id"`
+		Reason  string `json:"reason"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say what is wrong.")
+		return
+	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" || utf8.RuneCountInString(reason) > maxReport {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say what is wrong, in up to 500 characters.")
+		return
+	}
+	var message int64
+	if in.Message != "" {
+		var err error
+		if message, err = strconv.ParseInt(in.Message, 10, 64); err != nil || message <= 0 {
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "That message isn't in this squad.")
+			return
+		}
+	}
+	id, created, err := h.store.report(r.Context(), identity.UserFrom(r.Context()).ID, strings.TrimSpace(chi.URLParam(r, "slug")), message, reason)
+	switch {
+	case errors.Is(err, errNotMember):
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "You are not a member of this study squad.")
+	case errors.Is(err, errNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "That message isn't in this squad.")
+	case err != nil:
+		fail(w, "report a squad problem", err)
+	case created:
+		httpx.WriteJSON(w, http.StatusCreated, map[string]int64{"id": id})
+	default:
+		httpx.WriteJSON(w, http.StatusOK, map[string]int64{"id": id})
+	}
+}
+
+func notFound(w http.ResponseWriter) {
+	httpx.WriteError(w, http.StatusNotFound, "not_found", "No such study squad.")
+}
+
+func fail(w http.ResponseWriter, what string, err error) {
+	if !errors.Is(err, context.Canceled) {
+		slog.Error(what, "err", err)
+	}
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}

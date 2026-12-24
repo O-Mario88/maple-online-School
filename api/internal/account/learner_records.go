@@ -559,7 +559,8 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 
 	sRows, err := h.pool.Query(ctx, `
 		SELECT s.id, s.slug, s.name, s.level_label, s.subject, s.icon_asset, s.join_code,
-		       s.moderator_name, s.tagline, s.goal_label, s.goal_done, s.goal_target, s.goal_days_left,
+		       COALESCE(NULLIF(s.moderator_name, ''), (SELECT t.full_name FROM classes_class c JOIN accounts_user t ON t.id = c.teacher_id
+		                                               WHERE c.id = s.class_id), ''), s.tagline, s.goal_label, s.goal_done, s.goal_target, s.goal_days_left,
 		       s.streak_days, s.streak_week, s.questions_count, s.sessions_count, s.resources_count, s.messages_count,
 		       my.member_key, my.goal_contribution, my.avatar_asset
 		  FROM study_squads s
@@ -664,7 +665,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		chat := []map[string]any{}
 		cRows, err := h.pool.Query(ctx, `
 			SELECT id, sender_key, time_label, body, image_asset, voice_seconds, reactions_json
-			  FROM study_squad_messages WHERE squad_id = $1 ORDER BY id ASC LIMIT 100`, sr.dbID)
+			  FROM study_squad_messages WHERE squad_id = $1 AND removed_at IS NULL ORDER BY id ASC LIMIT 100`, sr.dbID)
 		if err == nil {
 			for cRows.Next() {
 				var id int64

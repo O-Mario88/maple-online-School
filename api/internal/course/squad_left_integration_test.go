@@ -44,3 +44,27 @@ func TestTheCourseSquadLeavesOutAMemberWhoLeftTheClass(t *testing.T) {
 		t.Errorf("the classmate who left is neither counted nor pictured: %v", got)
 	}
 }
+
+// A learner their teacher took out of the class's squad cannot join it again by themselves.
+func TestALearnerTakenOutOfTheSquadCannotJoinAgain(t *testing.T) {
+	c := newCourseWorld(t)
+	squad := fmt.Sprintf("cohort-out-%d", c.class)
+	c.exec(`INSERT INTO study_squads (slug, name, join_code, class_id) VALUES ($1, 'Cohort Study Squad', $1, $2)`, squad, c.class)
+	t.Cleanup(func() {
+		_, _ = c.w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE slug = $1`, squad)
+	})
+	join := fmt.Sprintf("/api/v1/learner/course/squad/?class=%d", c.class)
+	if code, _ := c.w.Call(c.learner, http.MethodPost, join, nil); code != http.StatusOK {
+		t.Fatalf("join squad = %d", code)
+	}
+	c.exec(`UPDATE study_squad_members SET removed_at = now(), removed_by = $2, removed_reason = 'Unkind messages'
+		WHERE user_id = $1`, c.learner, c.teacher)
+
+	code, body := c.w.Call(c.learner, http.MethodPost, join, nil)
+	if code != http.StatusForbidden || body["code"] != "removed" {
+		t.Errorf("joining again after being taken out: %d %v", code, body)
+	}
+	if _, course := c.get(c.learner, fmt.Sprintf("?class=%d", c.class)); course["cohort"].(map[string]any)["joined"] != false {
+		t.Errorf("the course page no longer says they are in the squad: %v", course["cohort"])
+	}
+}

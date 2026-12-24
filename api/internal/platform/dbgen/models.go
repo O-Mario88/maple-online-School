@@ -7400,6 +7400,9 @@ type StudySquadMember struct {
 	GoalContribution int32
 	SortOrder        int32
 	JoinedAt         pgtype.Timestamptz
+	RemovedAt        pgtype.Timestamptz
+	RemovedBy        pgtype.Int8
+	RemovedReason    string
 }
 
 type StudySquadMessage struct {
@@ -7413,6 +7416,21 @@ type StudySquadMessage struct {
 	VoiceSeconds  int32
 	ReactionsJson []byte
 	CreatedAt     pgtype.Timestamptz
+	RemovedAt     pgtype.Timestamptz
+	RemovedBy     pgtype.Int8
+	RemovedReason string
+}
+
+type StudySquadReport struct {
+	ID         int64
+	SquadID    int64
+	ReporterID int64
+	MessageID  pgtype.Int8
+	Reason     string
+	CreatedAt  pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	ResolvedBy pgtype.Int8
+	Resolution string
 }
 
 type StudySquadResource struct {

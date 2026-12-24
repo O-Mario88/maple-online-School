@@ -274,6 +274,17 @@ func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, "join squad", err)
 		return
 	}
+	// A learner their teacher took out of the squad does not let themselves back in.
+	var removed bool
+	if err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM study_squad_members
+		WHERE squad_id = $1 AND user_id = $2 AND removed_at IS NOT NULL)`, squad, user.ID).Scan(&removed); err != nil {
+		h.fail(w, "join squad", err)
+		return
+	}
+	if removed {
+		httpx.WriteError(w, http.StatusForbidden, "removed", "Your teacher has taken you out of this squad. Ask them to put you back.")
+		return
+	}
 	if _, err := h.pool.Exec(ctx, `
 		INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order)
 		SELECT $1, u.id, 'u' || u.id, $3, COALESCE($4 || NULLIF(u.photo_key, ''), ''),
