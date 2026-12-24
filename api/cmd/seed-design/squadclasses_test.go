@@ -10,8 +10,9 @@ const squadExport = `{"squadRoom": {"squads": [
   {"id": "o-level-maths-crew", "name": "O-Level Maths Crew", "level": "S3", "subject": "Mathematics", "moderator": "Ms. Achieng", "members": ["grace", "daniel", "aisha"]},
   {"id": "science-explorers", "name": "Science Explorers", "level": "S3", "subject": "Biology", "moderator": "Ms. Nambasa", "members": ["aisha", "daniel"]}],
   "discover": [
-  {"id": "o-level-maths-crew", "name": "O-Level Maths Crew", "level": "S3", "subject": "Mathematics", "members": 3, "mine": true},
-  {"id": "science-explorers", "name": "Science Explorers", "level": "S3", "subject": "Biology", "members": 2, "mine": true}]}}`
+  {"id": "o-level-maths-crew", "name": "O-Level Maths Crew", "level": "S3", "subject": "Mathematics", "members": 3, "max": 8, "mine": true},
+  {"id": "science-explorers", "name": "Science Explorers", "level": "S3", "subject": "Biology", "members": 2, "max": 8, "mine": true},
+  {"id": "equation-solvers", "name": "Equation Solvers", "level": "S3", "subject": "Mathematics", "members": 3, "max": 8, "mine": false}]}}`
 
 func squadFixture(export string) (squadSample, error) {
 	return squadSampleFromExport(pagesExport{Pages: map[string]json.RawMessage{"learner": json.RawMessage(export)}})
@@ -27,7 +28,11 @@ func TestTheSampleSquadsAreReadWithTheClassEachBelongsTo(t *testing.T) {
 		s.Squads[1].Moderator != "Ms. Nambasa" || len(s.Squads[1].Members) != 2 {
 		t.Fatalf("the squads: %+v", s.Squads)
 	}
-	if len(s.Discover) != 2 || s.Discover[0].Slug != "o-level-maths-crew" || s.Discover[0].Members != 3 || !s.Discover[0].Mine {
+	if others := s.others(); len(others) != 1 || others[0].Slug != "equation-solvers" || others[0].Members != 3 {
+		t.Fatalf("the class's other squads: %+v", others)
+	}
+	if len(s.Discover) != 3 || s.Discover[0].Slug != "o-level-maths-crew" || s.Discover[0].Members != 3 || !s.Discover[0].Mine ||
+		s.Discover[0].Max != 8 {
 		t.Fatalf("the squads the learner discovers: %+v", s.Discover)
 	}
 }
@@ -48,7 +53,15 @@ func TestASampleSquadThatFitsNoOneClassIsRefused(t *testing.T) {
 		  {"id": "a", "name": "A", "level": "S3", "subject": "Biology", "moderator": "Ms. Nambasa", "members": ["x"]}], "discover": []}}`,
 		"a list with another size": `{"squadRoom": {"squads": [
 		  {"id": "a", "name": "A", "level": "S3", "subject": "Biology", "moderator": "Ms. Nambasa", "members": ["x"]}],
-		  "discover": [{"id": "a", "name": "A", "level": "S3", "subject": "Biology", "members": 4, "mine": true}]}}`,
+		  "discover": [{"id": "a", "name": "A", "level": "S3", "subject": "Biology", "members": 4, "max": 8, "mine": true}]}}`,
+		"a squad larger than it may be": `{"squadRoom": {"squads": [
+		  {"id": "a", "name": "A", "level": "S3", "subject": "Biology", "moderator": "Ms. Nambasa", "members": ["x"]}],
+		  "discover": [{"id": "a", "name": "A", "level": "S3", "subject": "Biology", "members": 1, "max": 0, "mine": true}]}}`,
+		// Another squad of the class is made in that class, so one of the learner's own squads must name it.
+		"another squad of a class the learner has none in": `{"squadRoom": {"squads": [
+		  {"id": "a", "name": "A", "level": "S3", "subject": "Biology", "moderator": "Ms. Nambasa", "members": ["x"]}],
+		  "discover": [{"id": "a", "name": "A", "level": "S3", "subject": "Biology", "members": 1, "max": 8, "mine": true},
+		    {"id": "b", "name": "B", "level": "S3", "subject": "Chemistry", "members": 1, "max": 8, "mine": false}]}}`,
 	} {
 		if _, err := squadFixture(export); err == nil {
 			t.Errorf("%s: stored without complaint", name)

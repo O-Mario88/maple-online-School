@@ -40,7 +40,6 @@ const (
 	maxReport = 500
 	// messagesShown is how many of the squad's latest messages staff are sent.
 	messagesShown = 200
-	reportsShown  = 100
 )
 
 var (
@@ -50,19 +49,19 @@ var (
 
 // Squad is a squad in the list of those a person looks after.
 type Squad struct {
-	ID          int64  `json:"id"`
-	Slug        string `json:"slug"`
-	Name        string `json:"name"`
-	Subject     string `json:"subject"`
-	Class       int64  `json:"class_id"`
-	ClassTitle  string `json:"class_title"`
-	Topic       string `json:"topic"`
-	Members     int    `json:"members"`
-	Messages    int    `json:"messages"`
-	OpenReports int    `json:"open_reports"`
-	Chat        string `json:"chat"`
-	Setup       Setup  `json:"setup"`
-	People      []Face `json:"people"`
+	ID         int64  `json:"id"`
+	Slug       string `json:"slug"`
+	Name       string `json:"name"`
+	Subject    string `json:"subject"`
+	Class      int64  `json:"class_id"`
+	ClassTitle string `json:"class_title"`
+	Topic      string `json:"topic"`
+	Members    int    `json:"members"`
+	Messages   int    `json:"messages"`
+	OpenCases  int    `json:"open_cases"`
+	Chat       string `json:"chat"`
+	Setup      Setup  `json:"setup"`
+	People     []Face `json:"people"`
 }
 
 // Face is a learner in a squad as its card shows them.
@@ -96,32 +95,19 @@ type Member struct {
 // activity whose discussion it belongs to (null for the squad's own room), and Staff marks one the class's teacher
 // wrote there; Learner is whoever wrote it.
 type Message struct {
-	ID       int64     `json:"id"`
-	Learner  *int64    `json:"learner_id"`
-	Name     string    `json:"name"`
-	Sent     time.Time `json:"sent_at"`
-	Text     string    `json:"text"`
-	Activity *int64    `json:"activity_id"`
-	Staff    bool      `json:"staff"`
-	Removed  *Removal  `json:"removed"`
-}
-
-// Answer is how a report was dealt with.
-type Answer struct {
-	At   time.Time `json:"at"`
-	By   string    `json:"by"`
-	Note string    `json:"note"`
-}
-
-// Report is what a member reported: a message, or the squad when Message is null.
-type Report struct {
-	ID       int64     `json:"id"`
-	Message  *int64    `json:"message_id"`
-	Reporter int64     `json:"reporter_id"`
-	Name     string    `json:"reporter"`
-	Reason   string    `json:"reason"`
-	Reported time.Time `json:"reported_at"`
-	Resolved *Answer   `json:"resolved"`
+	ID         int64     `json:"id"`
+	Learner    *int64    `json:"learner_id"`
+	Name       string    `json:"name"`
+	Photo      string    `json:"photo"`
+	Sent       time.Time `json:"sent_at"`
+	Text       string    `json:"text"`
+	Activity   *int64    `json:"activity_id"`
+	Staff      bool      `json:"staff"`
+	State      string    `json:"state"`
+	Pinned     bool      `json:"pinned"`
+	Verified   bool      `json:"verified"`
+	Correction string    `json:"correction"`
+	Removed    *Removal  `json:"removed"`
 }
 
 // Detail is one squad as the people who look after it read it.
@@ -139,7 +125,6 @@ type Detail struct {
 	Outcomes   []string  `json:"outcomes"`
 	Members    []Member  `json:"members"`
 	Messages   []Message `json:"messages"`
-	Reports    []Report  `json:"reports"`
 }
 
 // reported answers a member's report. Notified is whether the squad has a teacher who was told; a squad that
@@ -183,9 +168,16 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pathOne+"members/{learner}/move/", h.move)
 		r.Post(pathOne+"members/", h.addMembers)
 		r.Post(pathOne+"messages/{message}/remove/", h.removeMessage)
+		r.Get(pathList+"cases/", h.cases)
+		r.Post(pathList+"cases/{case}/decide/", h.decide)
+		r.Post(pathOne+"messages/", h.post)
+		r.Post(pathOne+"messages/{message}/restore/", h.restoreMessage)
+		r.Post(pathOne+"messages/{message}/escalate/", h.escalateMessage)
+		r.Post(pathOne+"messages/{message}/pin/", h.pin)
+		r.Post(pathOne+"messages/{message}/verify/", h.verify)
+		r.Post(pathOne+"messages/{message}/correct/", h.correct)
 		r.Post(pathOne+"members/{learner}/remove/", h.removeMember)
 		r.Post(pathOne+"members/{learner}/restore/", h.restoreMember)
-		r.Post(pathOne+"reports/{report}/resolve/", h.resolveReport)
 		r.Post(pathReport, h.report)
 	})
 }
@@ -204,7 +196,7 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out, err := h.store.detail(r.Context(), sq)
+	out, err := h.store.detail(r.Context(), sq, callerOf(r))
 	if err != nil {
 		fail(w, "read a class squad", err)
 		return
@@ -288,20 +280,12 @@ func (h *Handler) made(w http.ResponseWriter, status int, out Detail, err error)
 	}
 }
 
-func (h *Handler) removeMessage(w http.ResponseWriter, r *http.Request) {
-	h.change(w, r, "message", true, h.store.removeMessage)
-}
-
 func (h *Handler) removeMember(w http.ResponseWriter, r *http.Request) {
 	h.change(w, r, "learner", true, h.store.removeMember)
 }
 
 func (h *Handler) restoreMember(w http.ResponseWriter, r *http.Request) {
 	h.change(w, r, "learner", false, h.store.restoreMember)
-}
-
-func (h *Handler) resolveReport(w http.ResponseWriter, r *http.Request) {
-	h.change(w, r, "report", true, h.store.resolveReport)
 }
 
 // change runs one of the things staff do to a squad: it finds the squad the caller looks after, reads the thing's id

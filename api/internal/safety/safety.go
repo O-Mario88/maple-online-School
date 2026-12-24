@@ -55,6 +55,21 @@ func looksLikePhone(run string) bool {
 // ContactHidden is the reason given for a phone number or an email address.
 const ContactHidden = "Phone numbers and email addresses are hidden to keep everyone safe."
 
+const linkRefused = "Share links through Shared Resources so a teacher can check them first."
+
+// CheckSquad is Check for a room with moderators: a message whose only fault is a link is not refused (reason is
+// ""), and held says that a moderator must see it before anybody else does.
+func CheckSquad(raw string) (reason string, held bool) {
+	reason = Check(raw)
+	if reason != linkRefused {
+		return reason, false
+	}
+	if reason = Check(linkPattern.ReplaceAllString(raw, "link")); reason != "" {
+		return reason, false
+	}
+	return "", true
+}
+
 // Check is why a message is held back, worded for the person writing it; "" when it may be sent.
 func Check(raw string) string {
 	text := strings.TrimSpace(raw)
@@ -73,7 +88,7 @@ func Check(raw string) string {
 	case emailPattern.MatchString(text):
 		return ContactHidden
 	case linkPattern.MatchString(text):
-		return "Share links through Shared Resources so a teacher can check them first."
+		return linkRefused
 	case unkindPattern.MatchString(text):
 		return "Please keep it kind. Messages are moderated."
 	}

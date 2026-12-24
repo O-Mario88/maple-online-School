@@ -290,7 +290,7 @@ func (h *Handler) run(w http.ResponseWriter, r *http.Request, in any, ask string
 	}
 	var out Detail
 	if err == nil {
-		out, err = h.store.detail(r.Context(), sq)
+		out, err = h.store.detail(r.Context(), sq, callerOf(r))
 	}
 	h.made(w, http.StatusOK, out, err)
 }

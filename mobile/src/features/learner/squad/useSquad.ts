@@ -7,21 +7,22 @@ export type Room = MockData['learner']['squadRoom'];
 /** A squad; the API also names the mates who are off the leaderboard. */
 export type Squad = Room['squads'][number] & { offBoard?: readonly string[] };
 export type Message = Squad['chat'][number];
-export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings';
-export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings'];
+export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings' | 'Discover Squads';
+export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings', 'Discover Squads'];
 
 /**
  * What the real app's squad page calls. Each answers once the server has done it and rejects with the server's
  * reason when it has not. The design build passes none and keeps its sample behaviour.
  */
 export interface SquadLive {
-  /** Sends a message to the squad; the stored message then arrives with the squad's chat. */
-  send: (text: string) => Promise<void>;
+  /** Sends a message to the squad; the stored message then arrives with the squad's chat, unless it is held for a moderator. */
+  send: (text: string) => Promise<{ held: boolean }>;
   setTask: (id: string, done: boolean) => Promise<void>;
   /** Tells the people who look after the squad; notified is false when the squad has nobody. */
   report: () => Promise<{ notified: boolean }>;
 }
 
+const LINK_WAITS = 'Your teacher looks at links first. The squad sees your message once it is kept.';
 const TOAST_MS = 2600;
 const NOW = '10:32 AM';
 const NOBODY_TO_TELL = REPORT_REACHED_NOBODY;
@@ -70,11 +71,14 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
     held,
     send: (): Promise<void> | void => {
       const m = moderate(draft);
-      if (!m.ok) {
+      // With the server behind it, a link is sent and waits for a moderator.
+      const link = live !== undefined && !m.ok && m.reason === 'link';
+      if (!m.ok && !link) {
         setHeld(MODERATION_HELP[m.reason]);
         return;
       }
       if (!live) {
+        if (!m.ok) return;
         setSent((s) => [...s, { id: `me-${s.length}`, who: room.me, time: NOW, text: m.text, reactions: {} }]);
         setDraft('');
         return;
@@ -82,9 +86,12 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
       if (sending) return;
       setSending(true);
       return live
-        .send(m.text)
+        .send(m.ok ? m.text : draft.trim())
         .then(
-          () => setDraft(''),
+          ({ held: waits }) => {
+            setDraft('');
+            if (waits) toast(LINK_WAITS);
+          },
           (e: unknown) => setHeld(reasonOf(e)),
         )
         .finally(() => setSending(false));

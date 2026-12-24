@@ -86,7 +86,7 @@ func (q *Queries) DiscussionMembers(ctx context.Context, squad int64) ([]Discuss
 const discussionMessage = `-- name: DiscussionMessage :one
 SELECT g.id, coalesce(g.parent_id, 0)::bigint AS parent_id, g.after_hand_in, (g.pinned_at IS NOT NULL)::boolean AS pinned
 FROM study_squad_messages g
-WHERE g.id = $1 AND g.squad_id = $2 AND g.activity_id = $3 AND g.removed_at IS NULL
+WHERE g.id = $1 AND g.squad_id = $2 AND g.activity_id = $3 AND g.removed_at IS NULL AND g.held_at IS NULL
 `
 
 type DiscussionMessageParams struct {
@@ -128,7 +128,7 @@ FROM (
     LEFT JOIN accounts_user u ON u.id = g.sender_user_id
     LEFT JOIN study_squad_members mm ON mm.squad_id = g.squad_id AND mm.user_id = g.sender_user_id
     LEFT JOIN teacher_storefronts sf ON sf.user_id = g.sender_user_id AND sf.published
-    WHERE g.squad_id = $1 AND g.activity_id = $2 AND g.removed_at IS NULL
+    WHERE g.squad_id = $1 AND g.activity_id = $2 AND g.removed_at IS NULL AND g.held_at IS NULL
       AND ($3::bool OR NOT g.after_hand_in)
       AND ($4::bigint = 0 OR g.id = $4::bigint)
     ORDER BY g.id DESC
@@ -159,7 +159,7 @@ type DiscussionMessagesRow struct {
 }
 
 // The discussion's latest messages a reader may be sent, oldest first (only the one named, when one is not 0): none
-// that was taken out, and none written for learners who have handed in unless the reader has. A member is named as
+// that was taken out or waits for a moderator, and none written for learners who have handed in unless the reader has. A member is named as
 // the squad names them, the class's teacher by their own name with the picture kept for them (their published
 // page's, else their account's).
 func (q *Queries) DiscussionMessages(ctx context.Context, arg DiscussionMessagesParams) ([]DiscussionMessagesRow, error) {

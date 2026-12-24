@@ -336,7 +336,7 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   names; a class that teaches no one subject (a stream, say) has no squad. The teacher places more learners later
   (`POST /api/v1/class-squads/{squad}/members/`). Every learner placed has a place in the class today, and may be in
   several squads of the class, as Edwin's mockups draw them (until 00385 a learner had one squad to a class). Only the class's teacher makes a squad or places
-  learners; a school's leaders still read squads, take things out and answer reports. A squad keeps who made it
+  learners; a school's leaders still read squads, take things out and decide what was reported. A squad keeps who made it
   (`created_by`), and both acts go into the school's activity log.
   - **The learner's side.** Where a class has several squads the course page shows the learner their own, and a
     learner in none is shown none and cannot let themselves into one (409 `placed_by_teacher`); a class with one
@@ -348,14 +348,16 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     menu it should be Study Squads)"). The menu keeps My Squad and the list of squads under the label "Study
     Squads"; Join by Code and Create a Squad are gone with their dialogs. `GET /api/v1/learner/squads/` answers
     `discover`: the squads of the classes the learner is actively enrolled in, their own among them, each with its
-    name, level, subject, size and whether it is theirs, and never who is in it. A squad with no class is not
+    name, level, subject, size, limit and whether it is theirs, and never who is in it. The page lists them on its
+    Discover Squads tab, grouped by subject. A squad with no class is not
     listed, and a learner who left a class sees none of its squads. The learner opens a squad that is theirs; a
     class's other squad is named with its size and is not a link, because the teacher places learners. Each of the
     four sample squads belongs to one of the design learner's S3 classes at his school and is made by that class's
     teacher: O-Level Maths Crew (Mathematics, Ms. Achieng), Science Explorers (Biology, Ms. Nambasa), Exam Ready
     2026 (English, Mr. Okello) and STEM Girls (Physics, Ms. Achieng). The seeder (`api/cmd/seed-design/
     squadclasses.go`) ties each to its class, gives the squad's other members a place in the class, and reads the
-    list back through the API. Those stand-in members are picked last for the other samples, which keep the
+    list back through the API. It also makes the two squads he is not in, Equation Solvers and Life Science Circle,
+    from the learners of those classes who are in no squad. Those stand-in members are picked last for the other samples, which keep the
     learners they were written with. Invite and the join code are still drawn where a squad has a code; a code
     opens nothing now, and whether they stay is Edwin's to say.
   - **Not built yet.** No screen makes a squad or places learners: Edwin's Study Squad Management design of 24
@@ -376,14 +378,26 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     when a teacher adds, moves or puts back a learner and when a learner joins by themselves.
   - **The log** (`GET /api/v1/class-squads/log/`) keeps who did what with the reason they gave, for the people who
     look after the squad, 120 days back and with squads that have ended. The school's activity log carries no reason.
-  - **Not built yet:** the moderation queue, messages held for a decision, staff writing in the squad's own room,
-    suggested groups, resources, progress and group work. Live sessions wait for the Microsoft Teams test account.
+  - **The moderation queue** (migration 00386, `cases.go`, `room.go`; `squadchat/cases.go`). One case for a message
+    however many learners report it, each decided once: keep, remove or escalate, the last two with a private note.
+    Staff read what was reported and the messages around it, never who reported it. A message with a link in the
+    squad's own room is stored but held: nobody in the squad sees it until a moderator keeps it. An activity's
+    discussion still refuses links.
+  - **Escalating** hides the message and tells the school's headteacher and deputies, without the message or the
+    note. Maple has no separate safeguarding role, so they stand for the safeguarding lead, and only they decide the
+    case from then on. A school with nobody else to tell gets a refusal that says to speak to the headteacher. A case
+    stays in the queue when its squad ends. A learner's report of what staff wrote goes straight to those leads: its
+    writer is not told, and finds neither the case nor its decision in the queue, the counts, the log or the message.
+  - **The teacher in the room.** The class's teacher and the co-moderator write there, pin, mark an explanation
+    correct and correct a mistake. The API sends learners the pin, the mark and the correction; the learner's Squad
+    page does not draw them yet, since its approved design has no place for them.
+  - **Not built yet:** files, suggested groups, resources, progress and group work. Live sessions wait for the Microsoft Teams test account.
 - **The squad's discussion of an activity** (migration 00379, `api/internal/activities/discussion.go`). The
   Discussion tab is the learner's study squad talking about this one activity, with the class's teacher.
   - **One store.** The messages are the squad's own (`study_squad_messages`), each naming the activity
     (`activity_id`), the message it answers (`parent_id`), whether the class's teacher wrote it (`from_staff`),
     whether it was written for those who have handed in (`after_hand_in`) and when it was pinned (`pinned_at`).
-    There is no second messaging system: the teacher and the school's leaders read, remove and answer reports
+    There is no second messaging system: the teacher and the school's leaders read, remove and decide what was reported
     through the class-squads routes of stage 1b, whose messages now say which activity they belong to. The
     squad's own room does not show them, and they are not in the message count Python reads.
   - **The teacher's collaboration policy** (`learning_activities.discussion`), one of three. `after_hand_in`, the

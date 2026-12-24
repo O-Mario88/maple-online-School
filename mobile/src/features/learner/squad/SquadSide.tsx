@@ -1,37 +1,31 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 
 import { invite } from './SquadCards';
-import type { Room, SquadState } from './useSquad';
+import type { Room, SquadState, SquadTab } from './useSquad';
 import { Maple } from '@/constants/maple';
-import { Overlay } from '@/constants/palette';
 
 const INK = Maple.navy;
 const NAVY = Maple.blueHover;
 const BODY = Maple.body;
 const BLUE = Maple.blue;
 
-export type Dialog = 'discover' | null;
 export const openSquad = (id: string) => router.push({ pathname: '/learn/squads/[id]', params: { id } });
 
 /**
- * The menu holds My Squad and the list of the class's squads, named Study Squads (Edwin, 24 December 2026). A squad is
- * made by the class's teacher, who places the learners, so there is no code to join by and no squad to create.
+ * The menu holds My Squad and Study Squads, which opens the tab of the class's squads (Edwin, 24 December 2026). A
+ * squad is made by the class's teacher, who places the learners, so there is no code to join by and none to create.
  */
-const MENU: readonly { label: string; icon: IconName; dialog: Dialog }[] = [
-  { label: 'My Squad', icon: 'clipboard', dialog: null },
-  { label: 'Study Squads', icon: 'search', dialog: 'discover' },
+const MENU: readonly { label: string; icon: IconName; tab: SquadTab }[] = [
+  { label: 'My Squad', icon: 'clipboard', tab: 'Overview' },
+  { label: 'Study Squads', icon: 'search', tab: 'Discover Squads' },
 ];
 
-/** How many learners a squad holds at most; the list says each squad's size against it. */
-const SQUAD_SIZE = 8;
-const NO_OTHER_SQUADS = 'Your classes have no other study squads yet.';
-
-export function SquadSide({ room, s, onDialog }: { room: Room; s: SquadState; onDialog: (d: Dialog) => void }) {
+export function SquadSide({ room, s }: { room: Room; s: SquadState }) {
   const a = s.squad.activity;
   const stats = [
     { n: a.questions, label: 'Questions Solved', icon: room.activityIcons.questions },
@@ -52,15 +46,18 @@ export function SquadSide({ room, s, onDialog }: { room: Room; s: SquadState; on
           <Image decorative source={room.headerIcon} style={styles.brandIcon} contentFit="contain" />
           <Text style={styles.brandText}>Study Squads</Text>
         </View>
-        {MENU.map((m, i) => (
-          <Pressable key={m.label} style={[styles.menuItem, i === 0 && styles.menuOn]} onPress={() => (m.dialog ? onDialog(m.dialog) : s.setTab('Overview'))} accessibilityRole="button" accessibilityState={{ selected: i === 0 }}>
-            <Icon name={m.icon} size={17} color={i === 0 ? BLUE : Maple.body} />
-            <Text style={[styles.menuText, i === 0 && styles.menuTextOn]}>{m.label}</Text>
-          </Pressable>
-        ))}
+        {MENU.map((m) => {
+          const on = (m.tab === 'Discover Squads') === (s.tab === 'Discover Squads');
+          return (
+            <Pressable key={m.label} style={[styles.menuItem, on && styles.menuOn]} onPress={() => s.setTab(m.tab)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+              <Icon name={m.icon} size={17} color={on ? BLUE : Maple.body} />
+              <Text style={[styles.menuText, on && styles.menuTextOn]}>{m.label}</Text>
+            </Pressable>
+          );
+        })}
         <View style={styles.headRow}>
           <Text style={styles.head}>My Squads</Text>
-          <Pressable onPress={() => onDialog('discover')} accessibilityRole="link" hitSlop={6}>
+          <Pressable onPress={() => s.setTab('Discover Squads')} accessibilityRole="link" hitSlop={6}>
             <Text style={styles.link}>See All</Text>
           </Pressable>
         </View>
@@ -104,63 +101,7 @@ export function SquadSide({ room, s, onDialog }: { room: Room; s: SquadState; on
   );
 }
 
-/**
- * The squads of the classes the learner is in, other than the one that is open. One that is the learner's own opens;
- * the others are named with their size, because a learner reads only the squad their teacher placed them in.
- */
-export function SquadDialogs({ room, s, dialog, onClose }: { room: Room; s: SquadState; dialog: Dialog; onClose: () => void }) {
-  const others = room.discover.filter((q) => q.id !== s.squad.id);
-  return (
-    <Modal visible={dialog != null} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.scrim}>
-        <View style={styles.dialog}>
-          <View style={styles.headRow}>
-            <Text style={styles.headBig}>Discover Squads</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}>
-              <Icon name="close" size={18} color={INK} />
-            </Pressable>
-          </View>
-          {others.length === 0 ? <Text style={styles.dialogText}>{NO_OTHER_SQUADS}</Text> : null}
-          {others.map((q) => {
-            const size = `${q.members} of ${SQUAD_SIZE} members • ${q.level} • ${q.subject}`;
-            const about = (
-              <>
-                <Image decorative source={q.icon} style={styles.squadIcon} contentFit="contain" />
-                <View style={styles.flex}>
-                  <Text style={styles.squadNameOn}>{q.name}</Text>
-                  <Text style={styles.statLabel}>{size}</Text>
-                </View>
-              </>
-            );
-            if (!q.mine)
-              return (
-                <View key={q.id} style={styles.discover}>
-                  {about}
-                </View>
-              );
-            return (
-              <Pressable
-                key={q.id}
-                style={styles.discover}
-                onPress={() => {
-                  onClose();
-                  openSquad(q.id);
-                }}
-                accessibilityRole="link"
-                accessibilityLabel={`${q.name}, ${size}`}>
-                {about}
-                <Icon name="chevronRight" size={14} color={BODY} />
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   side: { gap: 10 },
   panel: { gap: 4, padding: 12, borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
@@ -186,8 +127,4 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 10.5, color: BODY },
   action: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4, paddingHorizontal: 12, borderRadius: 6, backgroundColor: Maple.blueSoft },
   actionText: { fontSize: 12, fontWeight: '500', color: BLUE },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint080C14A50 },
-  dialog: { width: '100%', maxWidth: 420, gap: 10, padding: 18, borderRadius: 14, backgroundColor: Maple.surface },
-  dialogText: { fontSize: 12.5, lineHeight: 18, color: BODY },
-  discover: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: Maple.border },
 });

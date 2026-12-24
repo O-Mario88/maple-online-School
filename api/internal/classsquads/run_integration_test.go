@@ -378,9 +378,14 @@ func TestASquadThatEndsIsKeptAndNoLongerSeen(t *testing.T) {
 func TestANewSquadHasAPurposeFromTheClasssCurriculum(t *testing.T) {
 	r := newRunWorld(t)
 	var elsewhere int64
-	if err := r.w.Pool.QueryRow(context.Background(), `SELECT id FROM curriculum_topic WHERE subject_id <> (SELECT subject_id FROM curriculum_topic WHERE id = $1) LIMIT 1`, r.topic).Scan(&elsewhere); err != nil {
+	if err := r.w.Pool.QueryRow(context.Background(), `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		SELECT 'Elsewhere', 1, t.class_level_id, s.id FROM curriculum_topic t JOIN curriculum_subject s ON s.id <> t.subject_id
+		 WHERE t.id = $1 ORDER BY s.id LIMIT 1 RETURNING id`, r.topic).Scan(&elsewhere); err != nil {
 		t.Fatalf("a topic of another subject: %v", err)
 	}
+	t.Cleanup(func() {
+		_, _ = r.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, elsewhere)
+	})
 	for name, change := range map[string]map[string]any{
 		"no topic":                   {"topic_id": 0},
 		"another subject's topic":    {"topic_id": elsewhere},

@@ -41,7 +41,6 @@ func TestTheServerHoldsBackAnUnsafeSquadMessage(t *testing.T) {
 	for name, text := range map[string]string{
 		"a phone number":    "call me on 0772 123 456",
 		"an email address":  "write to me at daniel@example.com",
-		"an outside link":   "see https://example.com/answers",
 		"an unkind message": "you are stupid",
 		"a long message":    strings.Repeat("a", 3000),
 	} {
@@ -57,6 +56,17 @@ func TestTheServerHoldsBackAnUnsafeSquadMessage(t *testing.T) {
 	}
 	if stored != 0 || counted != 0 {
 		t.Errorf("nothing held back is stored or counted: %d stored, %d counted", stored, counted)
+	}
+	// A link is stored for a moderator to look at, and is no message of the squad's until they keep it.
+	if code, body := w.Call(me, http.MethodPost, path, map[string]any{"body": "see https://example.com/answers"}); code != http.StatusCreated || body["held"] != true {
+		t.Errorf("an outside link waits for a moderator: %d %v", code, body)
+	}
+	if err := w.Pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM study_squad_messages WHERE squad_id = $1 AND held_at IS NOT NULL),
+		(SELECT messages_count FROM study_squads WHERE id = $1)`, squad).Scan(&stored, &counted); err != nil {
+		t.Fatal(err)
+	}
+	if stored != 1 || counted != 0 {
+		t.Errorf("a held link is kept and not counted: %d kept, %d counted", stored, counted)
 	}
 
 	for _, text := range []string{"0.125 - 0.0625 - 0.03125 = 0.03125", "At 120 cards A = 20,000 + 120 x 500 = 80,000 and B = 90,000."} {

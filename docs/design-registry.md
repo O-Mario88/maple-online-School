@@ -579,9 +579,15 @@ The design's controls the live page does not show (first 12), desktop.
   design, and nothing else:
   - The menu has My Squad and "Study Squads" (the design's Discover Squads under his label). Join by Code and Create
     a Squad are gone with their dialogs. On the phone the link under the squad reads "Other squads".
-  - The list (its dialog is still titled "Discover Squads") is the squads of the learner's classes from the Go API
+  - Discover Squads is the last tab, on every width: "discover squad should be one of the tabs with all the study
+    squads created for that class organized and grouped by subjects" (Edwin, on the picture of its dialog, the same
+    day). The dialog is gone; Study Squads, See All and Other squads open the tab. The squads stand under their
+    subjects in alphabetical order, the open one among them, and the learner's own say "My squad". A learner in no
+    squad sees the same list, with the line that their teacher places learners.
+  - The list is the squads of the learner's classes from the Go API
     (`discover` on `GET /api/v1/learner/squads/`). A squad that is the learner's opens; a class's other squad is
-    named with its size and is not a link; with none it says "Your classes have no other study squads yet."
+    named with its size and is not a link; with none it says "Your classes have no study squads yet." The sample has
+    two squads the learner is not in, Equation Solvers (Mathematics) and Life Science Circle (Biology).
   - The sample: every squad's level reads "S3" (it was "O-Level" and, for one, "Senior 4"), Science Explorers is
     moderated by Ms. Nambasa and Exam Ready 2026 is the English class's squad, moderated by Mr. Okello (it was "UCE
     Revision", no one subject), so its sample session, resource and messages name English. The seeder stores each

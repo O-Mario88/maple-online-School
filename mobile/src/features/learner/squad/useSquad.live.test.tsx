@@ -27,7 +27,7 @@ const room = mock.learner.squadRoom;
 const squad = room.squads[0];
 
 const live = (over: Partial<SquadLive> = {}): SquadLive => ({
-  send: jest.fn(async () => undefined),
+  send: jest.fn(async () => ({ held: false })),
   setTask: jest.fn(async () => undefined),
   report: jest.fn(async () => ({ notified: true })),
   ...over,
@@ -77,6 +77,17 @@ describe('the squad page with the API behind it', () => {
 
     expect(api.send).not.toHaveBeenCalled();
     expect(result.current.held).not.toBeNull();
+  });
+
+  it('sends a link for a moderator to look at, and says it waits', async () => {
+    const api = live({ send: jest.fn(async () => ({ held: true })) });
+    const { result } = await renderHook(() => useSquad(room, squad, api));
+    await act(async () => result.current.setDraft('Prices are on example.org/market'));
+    await act(async () => result.current.send());
+
+    expect(api.send).toHaveBeenCalledWith('Prices are on example.org/market');
+    expect(result.current.draft).toBe('');
+    expect(result.current.toastText).toBe('Your teacher looks at links first. The squad sees your message once it is kept.');
   });
 
   it('ticks a task on the server, and unticks it again when the server refuses', async () => {
@@ -166,6 +177,14 @@ describe('the squad page’s calls to the API', () => {
     expect(sent()).toEqual(['POST http://api.test/api/v1/learner/squads/fractions-cohort/messages/']);
     expect(await (mockFetch.mock.calls[0][0] as Request).json()).toEqual({ body: 'Supplier A is cheaper from 81 cards' });
     await waitFor(() => expect(chatOf(qc)).toEqual([{ id: '41', who: 'u1', time: '2:05 PM', text: 'Supplier A is cheaper from 81 cards', reactions: {} }]));
+  });
+
+  it('adds a held message to no chat', async () => {
+    const { qc, wrapper } = setUp();
+    const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
+    answer(201, { id: '42', who: 'u1', time: '2:06 PM', text: 'example.org', held: true });
+    await expect(result.current.send('example.org')).resolves.toEqual({ held: true });
+    expect(chatOf(qc)).toEqual([]);
   });
 
   it('gives the server’s reason when the message is refused, and adds nothing', async () => {

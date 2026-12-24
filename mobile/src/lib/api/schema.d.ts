@@ -23612,7 +23612,7 @@ export interface paths {
         put?: never;
         /**
          * Write, as the class's teacher, in a squad's discussion of an activity
-         * @description Only the teacher of the squad's class writes here, and only where that class reads the activity (its level and subject, and its school's own activity or Maple's) and the activity's discussion is not closed: every other caller gets 404. The text is held to the squads' safety rule (400 held_back). pin puts the message at the top of the discussion in place of the last one pinned for the same learners; a reply cannot be pinned. The message is for learners who have handed in, unless while_working is sent on an activity discussed while it is worked on (open); a reply is read by whoever reads the message it answers. Staff read the discussion, take a message out and answer reports with the class-squads routes.
+         * @description Only the teacher of the squad's class writes here, and only where that class reads the activity (its level and subject, and its school's own activity or Maple's) and the activity's discussion is not closed: every other caller gets 404. The text is held to the squads' safety rule (400 held_back). pin puts the message at the top of the discussion in place of the last one pinned for the same learners; a reply cannot be pinned. The message is for learners who have handed in, unless while_working is sent on an activity discussed while it is worked on (open); a reply is read by whoever reads the message it answers. Staff read the discussion, take a message out and decide what was reported with the class-squads routes.
          */
         post: {
             parameters: {
@@ -54494,10 +54494,12 @@ export interface paths {
                             who: string;
                             time: string;
                             text: string;
+                            /** @description The message carries a link: nobody in the squad sees it until a moderator keeps it */
+                            held: boolean;
                         };
                     };
                 };
-                /** @description Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, an outside link, unkind words or over 500 characters (held_back) */
+                /** @description Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, unkind words or over 500 characters (held_back) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -54876,7 +54878,7 @@ export interface paths {
         };
         /**
          * A class's study squad as the people who look after it read it
-         * @description Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); what members reported, open reports first; what the squad is for, how it runs, and what its chat still needs. Only the class's teacher, the squad's co-moderator and the school's leaders may read it: every other caller, a member of the squad included, gets 404.
+         * @description Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); what the squad is for, how it runs, and what its chat still needs. Only the class's teacher, the squad's co-moderator and the school's leaders may read it: every other caller, a member of the squad included, gets 404.
          */
         get: {
             parameters: {
@@ -55594,7 +55596,7 @@ export interface paths {
         put?: never;
         /**
          * Take a message out of a class study squad
-         * @description Learners no longer see the message; it is kept, with who took it out and why, for the people who look after the squad. Written to the school's activity log without the message or the reason. Asking again changes nothing.
+         * @description Learners no longer see the message; it is kept, with who took it out and why, for the people who look after the squad. Written to the school's activity log without the message or the reason. A case that waits on the message is decided as remove. Asking again changes nothing.
          */
         post: {
             parameters: {
@@ -55625,7 +55627,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Say why, in a few words, up to 300 characters. (invalid) */
+                /** @description Explain your decision in the private note, up to 1,000 characters. (invalid) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -55637,6 +55639,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The headteacher or deputy decides, or has decided, about this message. (conflict) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -55784,7 +55795,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/class-squads/{squad}/reports/{report}/resolve/": {
+    "/api/v1/class-squads/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The moderation queue of the squads a teacher or school leader looks after
+         * @description One case for each message learners reported, however many did, one for the squad itself when no message was named, one for each message held because it carries a link, and one for each message staff escalated. The cases that wait come first, then the latest decided, up to 200, squads that have ended included. Who reported is never sent. A report of what staff wrote goes to the headteacher and deputies, already escalated, and is not listed for its writer. thread is up to ten messages on each side of the one the case is about. Anyone else gets an empty list.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            cases: components["schemas"]["ClassSquadCase"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/cases/{case}/decide/": {
         parameters: {
             query?: never;
             header?: never;
@@ -55794,8 +55847,87 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Answer a member's report
-         * @description Records what was done about the report, with who answered it. Written to the school's activity log without the note.
+         * Decide a case
+         * @description keep shows the message to the squad, remove takes it out, escalate hides it and tells the school's headteacher and deputies, who alone then decide it. remove and escalate need a private note. Written to the school's activity log without the note.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    case: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "keep" | "remove" | "escalate";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description An unknown decision, no private note where one is needed, or a case about the whole squad has no message to remove. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such case among those of the squads the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The case is decided, the headteacher or deputy decides it now, or the school has nobody else to escalate to. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write in a class study squad's own room as staff
+         * @description Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule.
          */
         post: {
             parameters: {
@@ -55803,7 +55935,139 @@ export interface paths {
                 header?: never;
                 path: {
                     squad: number;
-                    report: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                /** @description The message is held back, with the reason. (held_back) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller guides. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a message back
+         * @description The squad sees the message again. A case that waits on it is decided as keep. Asking again changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The headteacher or deputy decides, or has decided, about this message. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/escalate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escalate a message
+         * @description Opens a case about the message, or takes the one that waits, and escalates it as cases/{case}/decide/ does.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
                 };
                 cookie?: never;
             };
@@ -55826,7 +56090,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Say why, in a few words, up to 300 characters. (invalid) */
+                /** @description Explain your decision in the private note. (invalid) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -55836,7 +56100,223 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description No such study squad among those the caller looks after, or no such report in it. (not_found) */
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The case is escalated already, or the school has nobody else to escalate to. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin or unpin a message
+         * @description Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        pinned: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Say what to change. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an explanation as correct, or take the mark away
+         * @description Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. Marking a message correct takes away its correction.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        verified: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Say what to change. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/correct/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a correction under a message
+         * @description Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. An empty text takes the correction away; a correction takes away the mark that the message is correct.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description The correction is held back, with the reason. (held_back) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -58334,7 +58814,8 @@ export interface components {
             topic: string;
             members: number;
             messages: number;
-            open_reports: number;
+            /** @description Cases of the moderation queue that wait for a decision */
+            open_cases: number;
             chat: components["schemas"]["ClassSquadChat"];
             setup: components["schemas"]["ClassSquadSetup"];
             people: components["schemas"]["ClassSquadFace"][];
@@ -58378,6 +58859,67 @@ export interface components {
             from_chat: string;
             to_chat: string;
             reason: string;
+            /**
+             * Format: int64
+             * @description The case a decision was about
+             */
+            case_id: number | null;
+        };
+        /**
+         * @description held: hidden from the squad until a moderator decides
+         * @enum {string}
+         */
+        ClassSquadMessageState: "shown" | "held" | "removed";
+        ClassSquadCase: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            squad_id: number;
+            /**
+             * Format: int64
+             * @description Null for a report about the squad itself
+             */
+            message_id: number | null;
+            /**
+             * @description What opened it: learners' reports, a held link or file, or staff escalating a message
+             * @enum {string}
+             */
+            kind: "report" | "link" | "file" | "staff";
+            /** Format: date-time */
+            opened_at: string;
+            /** @description What the learners who reported it wrote, without who they are */
+            reasons: string[];
+            escalated: {
+                /** Format: date-time */
+                at: string;
+                by: string;
+                note: string;
+            } | null;
+            decided: {
+                /** @enum {string} */
+                decision: "keep" | "remove";
+                /** Format: date-time */
+                at: string;
+                by: string;
+                note: string;
+            } | null;
+            /** @description Whether the caller may decide it now */
+            may_decide: boolean;
+            thread: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                learner_id: number | null;
+                name: string;
+                photo: string;
+                staff: boolean;
+                /** Format: date-time */
+                sent_at: string;
+                text: string;
+                state: components["schemas"]["ClassSquadMessageState"];
+                /** @description The message the case is about */
+                flagged: boolean;
+            }[];
         };
         /** @description A class's study squad as the people who look after it read it */
         ClassSquadDetail: {
@@ -58438,31 +58980,20 @@ export interface components {
                  * @description The activity whose discussion the message belongs to; null for the squad's own room
                  */
                 activity_id: number | null;
-                /** @description Written by the class's teacher in an activity's discussion */
+                /** @description Written by staff */
                 staff: boolean;
+                photo: string;
+                state: components["schemas"]["ClassSquadMessageState"];
+                pinned: boolean;
+                /** @description Marked by the teacher as a correct explanation */
+                verified: boolean;
+                /** @description The teacher's correction, or empty */
+                correction: string;
                 removed: {
                     /** Format: date-time */
                     at: string;
                     by: string;
                     reason: string;
-                } | null;
-            }[];
-            reports: {
-                /** Format: int64 */
-                id: number;
-                /** Format: int64 */
-                message_id: number | null;
-                /** Format: int64 */
-                reporter_id: number;
-                reporter: string;
-                reason: string;
-                /** Format: date-time */
-                reported_at: string;
-                resolved: {
-                    /** Format: date-time */
-                    at: string;
-                    by: string;
-                    note: string;
                 } | null;
             }[];
         };
@@ -61212,6 +61743,8 @@ export interface components {
             /** @description The squad's picture, or "" where it has none */
             icon: string;
             members: number;
+            /** @description How many learners the squad may hold */
+            max: number;
             /** @description Whether the learner is in this squad */
             mine: boolean;
         };

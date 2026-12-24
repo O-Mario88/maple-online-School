@@ -92,7 +92,7 @@ func (s *store) create(ctx context.Context, teacher int64, in NewSquad) (Detail,
 	if err != nil {
 		return Detail{}, err
 	}
-	return s.detail(ctx, sq)
+	return s.detail(ctx, sq, teacher)
 }
 
 // makeIn stores one new squad of the class, whose row the transaction holds.
@@ -178,7 +178,7 @@ func (s *store) addMembers(ctx context.Context, teacher, squad int64, learners [
 	if err != nil {
 		return Detail{}, err
 	}
-	return s.detail(ctx, sq)
+	return s.detail(ctx, sq, teacher)
 }
 
 // joinSquad places learners in a squad that is already running, and writes down those who were not in it.

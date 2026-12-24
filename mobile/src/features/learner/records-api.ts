@@ -216,7 +216,7 @@ export interface ApiLearnerSquadsResponse {
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
   }[];
   /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
-  discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; mine: boolean }[];
+  discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean }[];
 }
 
 export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; avatar: Picture } {
@@ -291,10 +291,12 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
     const base = `/api/v1/learner/squads/${encodeURIComponent(slug)}`;
     return {
       send: async (text) => {
-        const stored = await apiJson<Omit<ApiSquadMessage, 'reactions'>>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text }) });
+        const { held, ...stored } = await apiJson<Omit<ApiSquadMessage, 'reactions'> & { held?: boolean }>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text }) });
+        if (held) return { held: true };
         qc.setQueryData<ApiLearnerSquadsResponse>(['learner', 'squads'], (old) =>
           old ? { ...old, squads: old.squads.map((q) => (q.id === slug ? { ...q, chat: [...q.chat, { ...stored, reactions: {} }] } : q)) } : old,
         );
+        return { held: false };
       },
       setTask: async (id, done) => {
         const record = tasks.find((t) => t.id === id)?.db_id;

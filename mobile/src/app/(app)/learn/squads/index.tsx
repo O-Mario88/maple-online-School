@@ -5,7 +5,8 @@ import { Button, ErrorText, Loading } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { adaptSquadRoom, useLearnerSquads } from '@/features/learner/records-api';
 import { LiveSquadRoom } from '@/features/learner/squad/LiveSquadRoom';
-import { NoSquad, SquadRoom } from '@/features/learner/squad/SquadRoom';
+import { NoSquadYet } from '@/features/learner/squad/SquadDiscover';
+import { SquadRoom } from '@/features/learner/squad/SquadRoom';
 import { mockData } from '@/lib/mock';
 
 function LiveSquadsIndex() {
@@ -22,7 +23,7 @@ function LiveSquadsIndex() {
     );
   }
   const first = adapted.room.squads?.[0];
-  if (!first) return <NoSquad />;
+  if (!first) return <NoSquadYet squads={adapted.room.discover} />;
   return <LiveSquadRoom key={first.id} room={adapted.room} squad={first} avatar={adapted.avatar} />;
 }
 

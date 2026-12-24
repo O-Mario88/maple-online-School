@@ -7471,6 +7471,21 @@ type StudySquad struct {
 	EndedBy        pgtype.Int8
 }
 
+type StudySquadCase struct {
+	ID             int64
+	SquadID        int64
+	MessageID      pgtype.Int8
+	Kind           string
+	OpenedAt       pgtype.Timestamptz
+	EscalatedAt    pgtype.Timestamptz
+	EscalatedBy    pgtype.Int8
+	EscalationNote string
+	Decision       pgtype.Text
+	DecidedAt      pgtype.Timestamptz
+	DecidedBy      pgtype.Int8
+	Note           string
+}
+
 type StudySquadEvent struct {
 	ID        int64
 	SquadID   int64
@@ -7481,6 +7496,7 @@ type StudySquadEvent struct {
 	FromChat  pgtype.Text
 	ToChat    pgtype.Text
 	Reason    string
+	CaseID    pgtype.Int8
 }
 
 type StudySquadMember struct {
@@ -7520,6 +7536,9 @@ type StudySquadMessage struct {
 	FromStaff     bool
 	AfterHandIn   bool
 	PinnedAt      pgtype.Timestamptz
+	HeldAt        pgtype.Timestamptz
+	VerifiedAt    pgtype.Timestamptz
+	Correction    string
 }
 
 type StudySquadOutcome struct {
@@ -7537,6 +7556,7 @@ type StudySquadReport struct {
 	ResolvedAt pgtype.Timestamptz
 	ResolvedBy pgtype.Int8
 	Resolution string
+	CaseID     pgtype.Int8
 }
 
 type StudySquadResource struct {

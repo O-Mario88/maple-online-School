@@ -39,6 +39,7 @@ type discoveredSquad struct {
 	Level   string `json:"level"`
 	Subject string `json:"subject"`
 	Members int    `json:"members"`
+	Max     int    `json:"max"`
 	Mine    bool   `json:"mine"`
 }
 
@@ -47,9 +48,20 @@ type squadSample struct {
 	Discover []discoveredSquad `json:"discover"`
 }
 
+// others are the squads of the learner's classes that the learner is not in.
+func (s squadSample) others() []discoveredSquad {
+	var out []discoveredSquad
+	for _, d := range s.Discover {
+		if !d.Mine {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
 // squadSampleFromExport reads the Squad page's squads and refuses a sample no class could hold: a squad with no
 // level, subject or teacher, two of the learner's squads in one class (a learner stands in one squad of a class at a
-// time), or a list that is not those squads with their sizes.
+// time), or a list that leaves one out, gives it another size, or names another squad of a class none of them is in.
 func squadSampleFromExport(pages pagesExport) (squadSample, error) {
 	var learner struct {
 		SquadRoom *squadSample `json:"squadRoom"`
@@ -80,8 +92,16 @@ func squadSampleFromExport(pages pagesExport) (squadSample, error) {
 			return s, fmt.Errorf("the sample's list of squads must name %q as the learner's own with its %d members", q.Name, len(q.Members))
 		}
 	}
-	if len(s.Discover) != len(s.Squads) {
-		return s, errors.New("the sample's list of squads names a squad that is not the learner's: the seeder makes only the learner's own")
+	for _, d := range s.Discover {
+		if d.Members < 1 || d.Members > d.Max {
+			return s, fmt.Errorf("the sample squad %q lists %d of %d members", d.Name, d.Members, d.Max)
+		}
+		if _, held := classes[d.Level+" "+d.Subject]; !held {
+			return s, fmt.Errorf("the sample squad %q is of a class none of the learner's squads is in", d.Name)
+		}
+	}
+	if len(s.Discover) != len(s.Squads)+len(s.others()) {
+		return s, errors.New("the sample's list of squads marks a squad as the learner's that is not among their squads")
 	}
 	return s, nil
 }
@@ -104,7 +124,54 @@ func (s *seeder) seedSquadClasses() error {
 			return err
 		}
 	}
+	for _, d := range sample.Discover {
+		if _, err := s.pool.Exec(s.ctx, `UPDATE study_squads SET max_members = $2 WHERE slug = $1`, d.Slug, d.Max); err != nil {
+			return fmt.Errorf("the size of the squad %s: %w", d.Name, err)
+		}
+	}
+	for i, d := range sample.others() {
+		if err := s.otherSquad(sample, d, len(sample.Squads)+i+1); err != nil {
+			return err
+		}
+	}
 	return s.checkSquadClasses(learner, sample)
+}
+
+// otherSquad makes a squad of one of the learner's classes that the learner is not in: the class, its teacher and the
+// picture are those of the learner's own squad of that subject, and its members are learners of the class who are in
+// none of its squads.
+func (s *seeder) otherSquad(sample squadSample, d discoveredSquad, order int) error {
+	var own string
+	for _, q := range sample.Squads {
+		if q.Level == d.Level && q.Subject == d.Subject {
+			own = q.Slug
+		}
+	}
+	return pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
+		var squad int64
+		if err := tx.QueryRow(s.ctx, `
+			INSERT INTO study_squads (slug, name, join_code, class_id, subject, level_label, icon_asset, max_members, rules,
+			                          created_by, moderator_id, moderator_name, sort_order)
+			SELECT $1, $2, $1, class_id, subject, level_label, icon_asset, $3, rules, created_by, moderator_id, moderator_name, $4
+			  FROM study_squads WHERE slug = $5
+			ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, class_id = EXCLUDED.class_id, subject = EXCLUDED.subject,
+			   max_members = EXCLUDED.max_members, sort_order = EXCLUDED.sort_order
+			RETURNING id`, d.Slug, d.Name, d.Max, order, own).Scan(&squad); err != nil {
+			return fmt.Errorf("the squad %s: %w", d.Name, err)
+		}
+		if _, err := tx.Exec(s.ctx, `
+			INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, sort_order)
+			SELECT $1, u.id, 'u' || u.id, u.full_name, row_number() OVER (ORDER BY u.id)
+			  FROM study_squads s
+			  JOIN classes_classenrollment e ON e.enrolled_class_id = s.class_id AND e.status = 'active'
+			  JOIN accounts_user u ON u.id = e.student_id
+			 WHERE s.id = $1 AND NOT EXISTS (SELECT 1 FROM study_squad_members m JOIN study_squads o ON o.id = m.squad_id
+			                                  WHERE m.user_id = u.id AND o.class_id = s.class_id)
+			 ORDER BY u.id LIMIT $2`, squad, d.Members); err != nil {
+			return fmt.Errorf("the members of the squad %s: %w", d.Name, err)
+		}
+		return nil
+	})
 }
 
 func (s *seeder) squadClass(learner int64, q sampleSquad) error {
@@ -167,13 +234,15 @@ func (s *seeder) checkSquadClasses(learner int64, sample squadSample) error {
 		discovered[asString(d["id"])] = d
 	}
 	var wrong []string
+	for _, d := range sample.Discover {
+		if g := discovered[d.Slug]; g == nil || asInt(g["members"]) != d.Members || asInt(g["max"]) != d.Max || g["mine"] != d.Mine ||
+			asString(g["level"]) != d.Level || asString(g["subject"]) != d.Subject || asString(g["name"]) != d.Name {
+			wrong = append(wrong, fmt.Sprintf("%s is listed as %v", d.Name, g))
+		}
+	}
 	for _, q := range sample.Squads {
 		if members[q.Slug] != len(q.Members) {
 			wrong = append(wrong, fmt.Sprintf("%s has %d members with a place in its class, the sample %d", q.Name, members[q.Slug], len(q.Members)))
-		}
-		d := discovered[q.Slug]
-		if d == nil || asInt(d["members"]) != len(q.Members) || d["mine"] != true || asString(d["level"]) != q.Level || asString(d["subject"]) != q.Subject {
-			wrong = append(wrong, fmt.Sprintf("%s is listed as %v", q.Name, d))
 		}
 	}
 	if len(discovered) != len(sample.Discover) {
@@ -182,7 +251,7 @@ func (s *seeder) checkSquadClasses(learner int64, sample squadSample) error {
 	if len(wrong) > 0 {
 		return fmt.Errorf("the seeded squads are not the sample's: %s", strings.Join(wrong, "; "))
 	}
-	fmt.Printf("Put the %d sample squads under the design learner's classes; the page's list of squads reads as the sample's.\n", len(sample.Squads))
+	fmt.Printf("Put the %d sample squads, and %d others, under the design learner's classes; the page's list of squads reads as the sample's.\n", len(sample.Squads), len(sample.others()))
 	return nil
 }
 

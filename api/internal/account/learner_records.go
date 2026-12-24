@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"math"
 	"net/http"
 	"regexp"
@@ -665,15 +664,22 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 
 		chat := []map[string]any{}
 		cRows, err := h.pool.Query(ctx, `
-			SELECT id, sender_key, time_label, body, image_asset, voice_seconds, reactions_json
-			  FROM study_squad_messages WHERE squad_id = $1 AND removed_at IS NULL AND activity_id IS NULL ORDER BY id ASC LIMIT 100`, sr.dbID)
+			SELECT * FROM (
+			  SELECT g.id, g.sender_key, COALESCE(NULLIF(g.time_label, ''), to_char(g.created_at AT TIME ZONE 'Africa/Kampala', 'FMHH12:MI AM')),
+			         g.body, g.image_asset, g.voice_seconds, g.reactions_json, g.from_staff, COALESCE(u.full_name, ''),
+			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction
+			    FROM study_squad_messages g LEFT JOIN accounts_user u ON u.id = g.sender_user_id
+			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND g.held_at IS NULL AND g.activity_id IS NULL
+			   ORDER BY g.id DESC LIMIT 100) latest ORDER BY id`, sr.dbID)
 		if err == nil {
 			for cRows.Next() {
 				var id int64
 				var sk, tl, body, img string
 				var vs int
 				var rRaw []byte
-				if cRows.Scan(&id, &sk, &tl, &body, &img, &vs, &rRaw) == nil {
+				var staff, pinned, verified bool
+				var author, correction string
+				if cRows.Scan(&id, &sk, &tl, &body, &img, &vs, &rRaw, &staff, &author, &pinned, &verified, &correction) == nil {
 					reactions := map[string]int{}
 					_ = json.Unmarshal(rRaw, &reactions)
 					msg := map[string]any{
@@ -682,6 +688,15 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 						"time":      tl,
 						"text":      body,
 						"reactions": reactions,
+						"staff":     staff,
+						"pinned":    pinned,
+						"verified":  verified,
+					}
+					if staff {
+						people[sk] = map[string]any{"name": author, "face": nil}
+					}
+					if correction != "" {
+						msg["correction"] = correction
 					}
 					if img != "" {
 						msg["image"] = img
@@ -841,27 +856,38 @@ func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request
 	}
 	// Squads are for children: the server holds every message to the safety rule itself, whatever the app checked.
 	text := strings.TrimSpace(in.Body)
-	if reason := safety.Check(text); reason != "" {
+	reason, held := safety.CheckSquad(text)
+	if reason != "" {
 		httpx.WriteError(w, http.StatusBadRequest, "held_back", reason)
 		return
 	}
 	timeLabel := time.Now().Format("3:04 PM")
 	var msgID int64
-	if err := h.pool.QueryRow(ctx, `
-		INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, time_label, body)
-		VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		squadID, user.ID, memberKey, timeLabel, text).Scan(&msgID); err != nil {
+	if err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
+			INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, time_label, body)
+			VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+			squadID, user.ID, memberKey, timeLabel, text).Scan(&msgID); err != nil {
+			return fmt.Errorf("store the squad message: %w", err)
+		}
+		// A link waits for a moderator; it counts as a message once they keep it.
+		if held {
+			return squadchat.HoldLink(ctx, tx, squadID, msgID)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE study_squads SET messages_count = messages_count + 1 WHERE id = $1`, squadID); err != nil {
+			return fmt.Errorf("count the squad message: %w", err)
+		}
+		return nil
+	}); err != nil {
 		serverError(w, err)
 		return
-	}
-	if _, err := h.pool.Exec(ctx, `UPDATE study_squads SET messages_count = messages_count + 1 WHERE id = $1`, squadID); err != nil {
-		slog.Error("count squad message", "squad", squadID, "err", err)
 	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"id":   strconv.FormatInt(msgID, 10),
 		"who":  memberKey,
 		"time": timeLabel,
 		"text": text,
+		"held": held,
 	})
 }
 

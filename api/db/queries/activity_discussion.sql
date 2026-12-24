@@ -9,7 +9,7 @@ ORDER BY m.sort_order, m.user_id;
 
 -- name: DiscussionMessages :many
 -- The discussion's latest messages a reader may be sent, oldest first (only the one named, when one is not 0): none
--- that was taken out, and none written for learners who have handed in unless the reader has. A member is named as
+-- that was taken out or waits for a moderator, and none written for learners who have handed in unless the reader has. A member is named as
 -- the squad names them, the class's teacher by their own name with the picture kept for them (their published
 -- page's, else their account's).
 SELECT latest.id, latest.parent_id, latest.sender_id, latest.from_staff, latest.pinned_at, latest.body, latest.created_at,
@@ -24,7 +24,7 @@ FROM (
     LEFT JOIN accounts_user u ON u.id = g.sender_user_id
     LEFT JOIN study_squad_members mm ON mm.squad_id = g.squad_id AND mm.user_id = g.sender_user_id
     LEFT JOIN teacher_storefronts sf ON sf.user_id = g.sender_user_id AND sf.published
-    WHERE g.squad_id = sqlc.arg(squad) AND g.activity_id = sqlc.arg(activity) AND g.removed_at IS NULL
+    WHERE g.squad_id = sqlc.arg(squad) AND g.activity_id = sqlc.arg(activity) AND g.removed_at IS NULL AND g.held_at IS NULL
       AND (sqlc.arg(handed_in)::bool OR NOT g.after_hand_in)
       AND (sqlc.arg(one)::bigint = 0 OR g.id = sqlc.arg(one)::bigint)
     ORDER BY g.id DESC
@@ -36,7 +36,7 @@ ORDER BY latest.id;
 -- One message of the discussion that is still there: where its thread began, and whom it was written for.
 SELECT g.id, coalesce(g.parent_id, 0)::bigint AS parent_id, g.after_hand_in, (g.pinned_at IS NOT NULL)::boolean AS pinned
 FROM study_squad_messages g
-WHERE g.id = sqlc.arg(id) AND g.squad_id = sqlc.arg(squad) AND g.activity_id = sqlc.arg(activity) AND g.removed_at IS NULL;
+WHERE g.id = sqlc.arg(id) AND g.squad_id = sqlc.arg(squad) AND g.activity_id = sqlc.arg(activity) AND g.removed_at IS NULL AND g.held_at IS NULL;
 
 -- name: AddDiscussionMessage :one
 INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, time_label, body, activity_id, parent_id, from_staff,

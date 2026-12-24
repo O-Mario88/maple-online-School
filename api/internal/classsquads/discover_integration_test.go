@@ -51,8 +51,8 @@ func TestALearnerDiscoversOnlyTheSquadsOfTheirClasses(t *testing.T) {
 	if _, listed := got[elsewhere]; listed {
 		t.Errorf("a squad of a class Amina is not in is listed: %v", got[elsewhere])
 	}
-	if r := got[mine["slug"].(string)]; r == nil || r["name"] != "Profit and loss" || r["subject"] != m.subject || r["mine"] != true || r["members"] != float64(2) {
-		t.Errorf("her own squad = %v, want its name, the class's subject %q, two members and that it is hers", r, m.subject)
+	if r := got[mine["slug"].(string)]; r == nil || r["name"] != "Profit and loss" || r["subject"] != m.subject || r["mine"] != true || r["members"] != float64(2) || r["max"] != float64(5) {
+		t.Errorf("her own squad = %v, want its name, the class's subject %q, two of five members and that it is hers", r, m.subject)
 	}
 	r := got[theirs["slug"].(string)]
 	if r == nil || r["name"] != "Linear equations" || r["mine"] != false || r["members"] != float64(2) {
@@ -61,7 +61,7 @@ func TestALearnerDiscoversOnlyTheSquadsOfTheirClasses(t *testing.T) {
 	// A squad that is not hers says its size and nothing of who is in it.
 	for key := range r {
 		switch key {
-		case "id", "name", "level", "subject", "icon", "members", "mine":
+		case "id", "name", "level", "subject", "icon", "members", "max", "mine":
 		default:
 			t.Errorf("a squad that is not hers carries %q: %v", key, r[key])
 		}

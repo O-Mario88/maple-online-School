@@ -23,6 +23,9 @@ const (
 // NotOpen is what a learner reads while a squad's chat has not been opened.
 const NotOpen = "Squad chat is not open yet. It opens when your teacher can look after it."
 
+// StaffKey begins the key a teacher's messages in a squad's own room carry; their account's id follows it.
+const StaffKey = "staff-"
+
 const today = `(now() AT TIME ZONE 'Africa/Kampala')::date`
 
 // Columns reads a State from study_squads s left-joined to its classes_class c; scan them into State.Dest. The

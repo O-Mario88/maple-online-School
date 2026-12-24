@@ -9,8 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
-	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolperm"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
@@ -53,7 +51,7 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 		       COALESCE((SELECT t.name FROM curriculum_topic t WHERE t.id = s.topic_id), ''),
 		       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id),
 		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND g.removed_at IS NULL),
-		       (SELECT count(*)::int FROM study_squad_reports r WHERE r.squad_id = s.id AND r.resolved_at IS NULL),
+		       (SELECT count(*)::int FROM study_squad_cases k WHERE k.squad_id = s.id AND k.decided_at IS NULL AND `+notOwn+`),
 		       `+squadchat.Columns+
 		lookedAfterBy+` ORDER BY c.title, s.id`, staff, roles.Leaders)
 	if err != nil {
@@ -62,7 +60,7 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Squad, error) {
 		var q Squad
 		var chat squadchat.State
-		err := r.Scan(append([]any{&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Topic, &q.Members, &q.Messages, &q.OpenReports}, chat.Dest()...)...)
+		err := r.Scan(append([]any{&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Topic, &q.Members, &q.Messages, &q.OpenCases}, chat.Dest()...)...)
 		q.Chat, q.Setup, q.People = chat.Chat, s.setup(chat, q.Members), []Face{}
 		return q, err
 	})
@@ -94,10 +92,19 @@ func (s *store) withPeople(ctx context.Context, squads []Squad) ([]Squad, error)
 	return squads, nil
 }
 
-// lookedAfter is the squad with this id when staff looks after it, or errNotFound.
+// lookedAfter is the squad with this id when staff looks after it, or errNotFound. everLookedAfter finds an ended
+// one too.
 func (s *store) lookedAfter(ctx context.Context, staff, squad int64) (squadRef, error) {
+	return s.squadIn(ctx, lookedAfterBy, staff, squad)
+}
+
+func (s *store) everLookedAfter(ctx context.Context, staff, squad int64) (squadRef, error) {
+	return s.squadIn(ctx, lookedAfterEver, staff, squad)
+}
+
+func (s *store) squadIn(ctx context.Context, scope string, staff, squad int64) (squadRef, error) {
 	var q squadRef
-	err := s.pool.QueryRow(ctx, `SELECT s.id, s.slug, s.name, s.subject, c.id, c.title, c.institution_id`+lookedAfterBy+` AND s.id = $3`,
+	err := s.pool.QueryRow(ctx, `SELECT s.id, s.slug, s.name, s.subject, c.id, c.title, c.institution_id`+scope+` AND s.id = $3`,
 		staff, roles.Leaders, squad).Scan(&q.id, &q.slug, &q.name, &q.subject, &q.class, &q.title, &q.school)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return squadRef{}, errNotFound
@@ -108,7 +115,7 @@ func (s *store) lookedAfter(ctx context.Context, staff, squad int64) (squadRef, 
 	return q, nil
 }
 
-func (s *store) detail(ctx context.Context, sq squadRef) (Detail, error) {
+func (s *store) detail(ctx context.Context, sq squadRef, reader int64) (Detail, error) {
 	out := Detail{ID: sq.id, Slug: sq.slug, Name: sq.name, Subject: sq.subject, Class: sq.class, ClassTitle: sq.title}
 	if err := s.purpose(ctx, sq, &out); err != nil {
 		return Detail{}, err
@@ -117,10 +124,7 @@ func (s *store) detail(ctx context.Context, sq squadRef) (Detail, error) {
 	if out.Members, err = s.members(ctx, sq); err != nil {
 		return Detail{}, err
 	}
-	if out.Messages, err = s.messages(ctx, sq.id); err != nil {
-		return Detail{}, err
-	}
-	if out.Reports, err = s.reports(ctx, sq.id); err != nil {
+	if out.Messages, err = s.messages(ctx, sq.id, reader); err != nil {
 		return Detail{}, err
 	}
 	return out, nil
@@ -163,19 +167,21 @@ func (s *store) members(ctx context.Context, sq squadRef) ([]Member, error) {
 	return out, nil
 }
 
-// messages are the squad's latest messages, oldest first, with the ones taken out.
-func (s *store) messages(ctx context.Context, squad int64) ([]Message, error) {
+// messages are the squad's latest messages, oldest first, with the ones taken out. Why somebody else took out what
+// the reader wrote as staff is not said: a learner may have reported it.
+func (s *store) messages(ctx context.Context, squad, reader int64) ([]Message, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT * FROM (
 		  SELECT g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, g.sender_key) AS name,
-		         g.created_at, g.body, g.activity_id, g.from_staff, g.removed_at, COALESCE(rb.full_name, '') AS removed_by,
-		         g.removed_reason
+		         COALESCE(mm.avatar_asset, '') AS photo, g.created_at, g.body, g.activity_id, g.from_staff,
+		         `+stateOf+` AS state, g.pinned_at IS NOT NULL AS pinned, g.verified_at IS NOT NULL AS verified, g.correction, g.removed_at, COALESCE(rb.full_name, '') AS removed_by,
+		         CASE WHEN g.from_staff AND g.sender_user_id = $3 AND g.removed_by IS DISTINCT FROM $3 THEN '' ELSE g.removed_reason END AS reason
 		    FROM study_squad_messages g
 		    LEFT JOIN accounts_user u ON u.id = g.sender_user_id
 		    LEFT JOIN study_squad_members mm ON mm.squad_id = g.squad_id AND mm.member_key = g.sender_key
 		    LEFT JOIN accounts_user rb ON rb.id = g.removed_by
 		   WHERE g.squad_id = $1 ORDER BY g.id DESC LIMIT $2) latest
-		ORDER BY id`, squad, messagesShown)
+		ORDER BY id`, squad, messagesShown, reader)
 	if err != nil {
 		return nil, fmt.Errorf("read messages: %w", err)
 	}
@@ -183,40 +189,12 @@ func (s *store) messages(ctx context.Context, squad int64) ([]Message, error) {
 		var m Message
 		var at *time.Time
 		var by, reason string
-		err := r.Scan(&m.ID, &m.Learner, &m.Name, &m.Sent, &m.Text, &m.Activity, &m.Staff, &at, &by, &reason)
+		err := r.Scan(&m.ID, &m.Learner, &m.Name, &m.Photo, &m.Sent, &m.Text, &m.Activity, &m.Staff, &m.State, &m.Pinned, &m.Verified, &m.Correction, &at, &by, &reason)
 		m.Removed = removal(at, by, reason)
 		return m, err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read messages: %w", err)
-	}
-	return out, nil
-}
-
-// reports are the squad's reports, the open ones first.
-func (s *store) reports(ctx context.Context, squad int64) ([]Report, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT r.id, r.message_id, r.reporter_id, COALESCE(u.full_name, ''), r.reason, r.created_at,
-		       r.resolved_at, COALESCE(rb.full_name, ''), r.resolution
-		  FROM study_squad_reports r
-		  JOIN accounts_user u ON u.id = r.reporter_id
-		  LEFT JOIN accounts_user rb ON rb.id = r.resolved_by
-		 WHERE r.squad_id = $1 ORDER BY r.resolved_at IS NOT NULL, r.created_at DESC, r.id DESC LIMIT $2`, squad, reportsShown)
-	if err != nil {
-		return nil, fmt.Errorf("read reports: %w", err)
-	}
-	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Report, error) {
-		var p Report
-		var at *time.Time
-		var by, note string
-		err := r.Scan(&p.ID, &p.Message, &p.Reporter, &p.Name, &p.Reason, &p.Reported, &at, &by, &note)
-		if at != nil {
-			p.Resolved = &Answer{At: *at, By: by, Note: note}
-		}
-		return p, err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("read reports: %w", err)
 	}
 	return out, nil
 }
@@ -256,18 +234,6 @@ func (s *store) change(ctx context.Context, sq squadRef, staff int64, action, th
 	})
 }
 
-func (s *store) removeMessage(ctx context.Context, sq squadRef, staff, message int64, reason string) error {
-	return s.change(ctx, sq, staff, "Removed a study squad message", "message", message, event{kind: "message_removed", reason: reason}, `
-		WITH gone AS (
-		  UPDATE study_squad_messages SET removed_at = now(), removed_by = $3, removed_reason = $4
-		   WHERE squad_id = $1 AND id = $2 AND removed_at IS NULL RETURNING id),
-		counted AS (
-		  UPDATE study_squads SET messages_count = GREATEST(messages_count - 1, 0)
-		   WHERE id = $1 AND EXISTS (SELECT 1 FROM gone) RETURNING id)
-		SELECT id FROM gone`,
-		`SELECT EXISTS (SELECT 1 FROM study_squad_messages WHERE squad_id = $1 AND id = $2)`, sq.id, message, staff, reason)
-}
-
 func (s *store) removeMember(ctx context.Context, sq squadRef, staff, learner int64, reason string) error {
 	return s.change(ctx, sq, staff, "Removed a learner from a study squad", "learner", learner, event{kind: "member_removed", learner: learner, reason: reason}, `
 		UPDATE study_squad_members SET removed_at = now(), removed_by = $3, removed_reason = $4
@@ -282,27 +248,21 @@ func (s *store) restoreMember(ctx context.Context, sq squadRef, staff, learner i
 		`SELECT EXISTS (SELECT 1 FROM study_squad_members WHERE squad_id = $1 AND user_id = $2)`, sq.id, learner)
 }
 
-func (s *store) resolveReport(ctx context.Context, sq squadRef, staff, report int64, note string) error {
-	return s.change(ctx, sq, staff, "Answered a study squad report", "report", report, event{kind: "case_decided", reason: note}, `
-		UPDATE study_squad_reports SET resolved_at = now(), resolved_by = $3, resolution = $4
-		 WHERE squad_id = $1 AND id = $2 AND resolved_at IS NULL RETURNING id`,
-		`SELECT EXISTS (SELECT 1 FROM study_squad_reports WHERE squad_id = $1 AND id = $2)`, sq.id, report, staff, note)
-}
-
-// report stores what a member reports (message 0 is the squad itself) and tells the class's teacher that there is
-// something to read; the notice carries neither the report nor the message. A member's second report of the same
-// thing while the first is open is the first: it returns that id and created false. told is whether the squad has a
-// teacher to tell.
+// report stores what a member reports (message 0 is the squad itself) and tells the squad's moderators that
+// there is something to read; the notice carries neither the report nor the message. A report of what staff wrote goes
+// to the school's safeguarding leads instead, and its writer is not told. A member's second report of the same thing
+// while the first is open is the first: it returns that id and created false. told is whether there is somebody to
+// tell.
 func (s *store) report(ctx context.Context, reporter int64, slug string, message int64, reason string) (id int64, created, told bool, err error) {
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var squad, teacher int64
+		var squad, teacher, school, author int64
 		var title string
 		err := tx.QueryRow(ctx, `
-			SELECT s.id, COALESCE(c.teacher_id, 0), COALESCE(c.title, '')
+			SELECT s.id, COALESCE(c.teacher_id, 0), COALESCE(c.title, ''), COALESCE(c.institution_id, 0)
 			  FROM study_squads s
 			  JOIN study_squad_standing_members m ON m.squad_id = s.id AND m.user_id = $2
 			  LEFT JOIN classes_class c ON c.id = s.class_id
-			 WHERE s.slug = $1 FOR UPDATE OF s`, slug, reporter).Scan(&squad, &teacher, &title)
+			 WHERE s.slug = $1 FOR UPDATE OF s`, slug, reporter).Scan(&squad, &teacher, &title, &school)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotMember
 		}
@@ -312,15 +272,22 @@ func (s *store) report(ctx context.Context, reporter int64, slug string, message
 		told = teacher != 0
 		var about *int64
 		if message != 0 {
-			var there bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM study_squad_messages WHERE squad_id = $1 AND id = $2 AND removed_at IS NULL)`,
-				squad, message).Scan(&there); err != nil {
-				return fmt.Errorf("find the reported message: %w", err)
-			}
-			if !there {
+			err := tx.QueryRow(ctx, `SELECT CASE WHEN from_staff THEN COALESCE(sender_user_id, 0) ELSE 0 END FROM study_squad_messages
+				WHERE squad_id = $1 AND id = $2 AND removed_at IS NULL AND held_at IS NULL`, squad, message).Scan(&author)
+			if errors.Is(err, pgx.ErrNoRows) {
 				return errNotFound
 			}
+			if err != nil {
+				return fmt.Errorf("find the reported message: %w", err)
+			}
 			about = &message
+		}
+		var leads []int64
+		if author != 0 {
+			if leads, err = leadsOf(ctx, tx, school, author); err != nil {
+				return err
+			}
+			told = len(leads) > 0
 		}
 		err = tx.QueryRow(ctx, `SELECT id FROM study_squad_reports
 			WHERE squad_id = $1 AND reporter_id = $2 AND message_id IS NOT DISTINCT FROM $3 AND resolved_at IS NULL
@@ -331,17 +298,27 @@ func (s *store) report(ctx context.Context, reporter int64, slug string, message
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("find an open report: %w", err)
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO study_squad_reports (squad_id, reporter_id, message_id, reason)
-			VALUES ($1, $2, $3, $4) RETURNING id`, squad, reporter, about, reason).Scan(&id); err != nil {
+		inCase, err := squadchat.OpenCase(ctx, tx, squad, about, squadchat.CaseReport)
+		if err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO study_squad_reports (squad_id, reporter_id, message_id, reason, case_id)
+			VALUES ($1, $2, $3, $4, $5) RETURNING id`, squad, reporter, about, reason, inCase).Scan(&id); err != nil {
 			return fmt.Errorf("store the report: %w", err)
 		}
 		created = true
-		if teacher == 0 {
+		if !told {
 			return nil
 		}
-		return inbox.Notify(ctx, dbgen.New(tx), teacher, inbox.Note{Kind: "squad_report",
-			Title: "A learner reported a problem in a study squad",
-			Body:  title + ": a member of the class's study squad has asked you to look at something.", Link: "/teach"})
+		if author != 0 {
+			if _, err := tx.Exec(ctx, `UPDATE study_squad_cases SET escalated_at = COALESCE(escalated_at, now()) WHERE id = $1`, inCase); err != nil {
+				return fmt.Errorf("send the report to the safeguarding leads: %w", err)
+			}
+			return tellLeads(ctx, tx, leads, title+": a learner has reported a message that staff wrote.")
+		}
+		_, err = squadchat.TellModerators(ctx, tx, squad, "A learner reported a problem in a study squad",
+			title+": a member of the class's study squad has asked you to look at something.")
+		return err
 	})
 	return id, created, told, err
 }

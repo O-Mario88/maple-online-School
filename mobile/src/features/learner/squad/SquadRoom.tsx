@@ -1,7 +1,6 @@
 import type { Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { pageContentWidth } from '@/lib/layout';
-import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -10,7 +9,8 @@ import { RefScale } from '@/features/public/home/RefScale';
 
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
 import { SquadChat } from './SquadChat';
-import { type Dialog, SquadDialogs, SquadSide } from './SquadSide';
+import { SquadDiscover } from './SquadDiscover';
+import { SquadSide } from './SquadSide';
 import { type Room, type Squad, type SquadLive, type SquadState, useSquad } from './useSquad';
 import { Maple, Space } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
@@ -73,6 +73,8 @@ function DeskContent({ room, s }: { room: Room; s: SquadState }) {
       return <Members s={s} />;
     case 'Settings':
       return <Settings s={s} />;
+    case 'Discover Squads':
+      return <SquadDiscover squads={room.discover} s={s} />;
   }
 }
 
@@ -90,6 +92,8 @@ function PhoneContent({ room, s }: { room: Room; s: SquadState }) {
       return <Resources room={room} s={s} />;
     case 'Settings':
       return <Settings s={s} />;
+    case 'Discover Squads':
+      return <SquadDiscover squads={room.discover} s={s} phone />;
     default:
       return (
         <>
@@ -114,10 +118,8 @@ function Toast({ text }: { text: string | null }) {
 /** The Study Squad room for one squad. Rendered by /learn/squads and /learn/squads/[id]. */
 export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Squad; avatar?: Picture; live?: SquadLive }) {
   const s = useSquad(room, squad, live);
-  const [dialog, setDialog] = useState<Dialog>(null);
   const { wide } = useShell();
   const width = useContentWidth();
-  const dialogs = <SquadDialogs room={room} s={s} dialog={dialog} onClose={() => setDialog(null)} />;
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
@@ -125,13 +127,14 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
           <PhoneContent room={room} s={s} />
-          <Pressable style={styles.otherSquads} onPress={() => setDialog('discover')} accessibilityRole="button">
-            <Text style={styles.otherText}>Other squads</Text>
-            <Icon name="chevronRight" size={14} color={Maple.blue} />
-          </Pressable>
+          {s.tab === 'Discover Squads' ? null : (
+            <Pressable style={styles.otherSquads} onPress={() => s.setTab('Discover Squads')} accessibilityRole="button">
+              <Text style={styles.otherText}>Other squads</Text>
+              <Icon name="chevronRight" size={14} color={Maple.blue} />
+            </Pressable>
+          )}
         </ScrollView>
         <Toast text={s.toastText} />
-        {dialogs}
       </View>
     );
   return (
@@ -140,7 +143,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
         <RefScale width={pageContentWidth(width)} refWidth={SQUAD_REF_WIDTH}>
           <View style={styles.canvas}>
             <View style={styles.left}>
-              <SquadSide room={room} s={s} onDialog={setDialog} />
+              <SquadSide room={room} s={s} />
             </View>
             <View style={styles.main}>
               <Hero room={room} s={s} />
@@ -153,7 +156,6 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
         </RefScale>
       </ScrollView>
       <Toast text={s.toastText} />
-      {dialogs}
     </View>
   );
 }

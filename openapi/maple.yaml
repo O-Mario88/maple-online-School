@@ -8674,7 +8674,7 @@ paths:
         the top of the discussion in place of the last one pinned for the same learners; a reply cannot be pinned.
         The message is for learners who have handed in, unless while_working is sent on an activity discussed while
         it is worked on (open); a reply is read by whoever reads the message it answers. Staff read the discussion,
-        take a message out and answer reports with the class-squads routes.
+        take a message out and decide what was reported with the class-squads routes.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
         - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -18881,8 +18881,8 @@ paths:
       responses:
         "201":
           description: Created
-          content: { application/json: { schema: { type: object, required: [id, who, time, text], properties: { id: { type: string }, who: { type: string }, time: { type: string }, text: { type: string } } } } }
-        "400": { description: "Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, an outside link, unkind words or over 500 characters (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+          content: { application/json: { schema: { type: object, required: [id, who, time, text, held], properties: { id: { type: string }, who: { type: string }, time: { type: string }, text: { type: string }, held: { type: boolean, description: "The message carries a link: nobody in the squad sees it until a moderator keeps it" } } } } }
+        "400": { description: "Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, unkind words or over 500 characters (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/squads/{slug}/tasks/{taskId}/:
@@ -18969,7 +18969,7 @@ paths:
   /api/v1/class-squads/{squad}/:
     get:
       summary: "A class's study squad as the people who look after it read it"
-      description: "Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); what members reported, open reports first; what the squad is for, how it runs, and what its chat still needs. Only the class's teacher, the squad's co-moderator and the school's leaders may read it: every other caller, a member of the squad included, gets 404."
+      description: "Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); what the squad is for, how it runs, and what its chat still needs. Only the class's teacher, the squad's co-moderator and the school's leaders may read it: every other caller, a member of the squad included, gets 404."
       parameters:
         - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
@@ -19114,18 +19114,19 @@ paths:
   /api/v1/class-squads/{squad}/messages/{message}/remove/:
     post:
       summary: "Take a message out of a class study squad"
-      description: "Learners no longer see the message; it is kept, with who took it out and why, for the people who look after the squad. Written to the school's activity log without the message or the reason. Asking again changes nothing."
+      description: "Learners no longer see the message; it is kept, with who took it out and why, for the people who look after the squad. Written to the school's activity log without the message or the reason. A case that waits on the message is decided as remove. Asking again changes nothing."
       parameters:
         - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
         - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 } } } } }
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 1000 } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
-        "400": { description: "Say why, in a few words, up to 300 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "400": { description: "Explain your decision in the private note, up to 1,000 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The headteacher or deputy decides, or has decided, about this message. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/{squad}/members/{learner}/remove/:
     post:
       summary: "Take a learner out of a class study squad"
@@ -19153,21 +19154,115 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such study squad among those the caller looks after, or the learner never joined it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: "The squad holds no more learners. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /api/v1/class-squads/{squad}/reports/{report}/resolve/:
+  /api/v1/class-squads/cases/:
+    get:
+      summary: "The moderation queue of the squads a teacher or school leader looks after"
+      description: "One case for each message learners reported, however many did, one for the squad itself when no message was named, one for each message held because it carries a link, and one for each message staff escalated. The cases that wait come first, then the latest decided, up to 200, squads that have ended included. Who reported is never sent. A report of what staff wrote goes to the headteacher and deputies, already escalated, and is not listed for its writer. thread is up to ten messages on each side of the one the case is about. Anyone else gets an empty list."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [cases], properties: { cases: { type: array, items: { $ref: "#/components/schemas/ClassSquadCase" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/class-squads/cases/{case}/decide/:
     post:
-      summary: "Answer a member's report"
-      description: "Records what was done about the report, with who answered it. Written to the school's activity log without the note."
+      summary: "Decide a case"
+      description: "keep shows the message to the squad, remove takes it out, escalate hides it and tells the school's headteacher and deputies, who alone then decide it. remove and escalate need a private note. Written to the school's activity log without the note."
       parameters:
-        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
-        - { name: report, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: case, in: path, required: true, schema: { type: integer, format: int64 } }
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 300 } } } } }
+        content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [keep, remove, escalate] }, note: { type: string, maxLength: 1000 } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
-        "400": { description: "Say why, in a few words, up to 300 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "400": { description: "An unknown decision, no private note where one is needed, or a case about the whole squad has no message to remove. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { description: "No such study squad among those the caller looks after, or no such report in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "No such case among those of the squads the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The case is decided, the headteacher or deputy decides it now, or the school has nobody else to escalate to. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/:
+    post:
+      summary: "Write in a class study squad's own room as staff"
+      description: "Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 500 } } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
+        "400": { description: "The message is held back, with the reason. (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller guides. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/restore/:
+    post:
+      summary: "Put a message back"
+      description: "The squad sees the message again. A case that waits on it is decided as keep. Asking again changes nothing."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The headteacher or deputy decides, or has decided, about this message. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/escalate/:
+    post:
+      summary: "Escalate a message"
+      description: "Opens a case about the message, or takes the one that waits, and escalates it as cases/{case}/decide/ does."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 1000 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Explain your decision in the private note. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The case is escalated already, or the school has nobody else to escalate to. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/pin/:
+    post:
+      summary: "Pin or unpin a message"
+      description: "Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [pinned], properties: { pinned: { type: boolean } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Say what to change. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/verify/:
+    post:
+      summary: "Mark an explanation as correct, or take the mark away"
+      description: "Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. Marking a message correct takes away its correction."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [verified], properties: { verified: { type: boolean } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Say what to change. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/correct/:
+    post:
+      summary: "Write a correction under a message"
+      description: "Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. An empty text takes the correction away; a correction takes away the mark that the message is correct."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 500 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "The correction is held back, with the reason. (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/shared/classroom/{slug}/:
     get:
       summary: "A live classroom's page: the class, who is in it and its chat"
@@ -19822,7 +19917,7 @@ components:
         allow_group_work: { type: boolean }
     ClassSquad:
       type: object
-      required: [id, slug, name, subject, class_id, class_title, topic, members, messages, open_reports, chat, setup, people]
+      required: [id, slug, name, subject, class_id, class_title, topic, members, messages, open_cases, chat, setup, people]
       properties:
         id: { type: integer, format: int64 }
         slug: { type: string }
@@ -19833,7 +19928,7 @@ components:
         topic: { type: string }
         members: { type: integer }
         messages: { type: integer }
-        open_reports: { type: integer }
+        open_cases: { type: integer, description: "Cases of the moderation queue that wait for a decision" }
         chat: { $ref: "#/components/schemas/ClassSquadChat" }
         setup: { $ref: "#/components/schemas/ClassSquadSetup" }
         people: { type: array, items: { $ref: "#/components/schemas/ClassSquadFace" } }
@@ -19848,7 +19943,7 @@ components:
         rules: { type: string }
     ClassSquadEvent:
       type: object
-      required: [id, squad_id, squad, squad_ended, at, kind, by, by_learner, from_chat, to_chat, reason]
+      required: [id, squad_id, squad, squad_ended, at, kind, by, by_learner, from_chat, to_chat, reason, case_id]
       properties:
         id: { type: integer, format: int64 }
         squad_id: { type: integer, format: int64 }
@@ -19861,10 +19956,29 @@ components:
         from_chat: { type: string }
         to_chat: { type: string }
         reason: { type: string }
+        case_id: { type: integer, format: int64, nullable: true, description: "The case a decision was about" }
+    ClassSquadMessageState:
+      type: string
+      enum: [shown, held, removed]
+      description: "held: hidden from the squad until a moderator decides"
+    ClassSquadCase:
+      type: object
+      required: [id, squad_id, message_id, kind, opened_at, reasons, escalated, decided, may_decide, thread]
+      properties:
+        id: { type: integer, format: int64 }
+        squad_id: { type: integer, format: int64 }
+        message_id: { type: integer, format: int64, nullable: true, description: "Null for a report about the squad itself" }
+        kind: { type: string, enum: [report, link, file, staff], description: "What opened it: learners' reports, a held link or file, or staff escalating a message" }
+        opened_at: { type: string, format: date-time }
+        reasons: { type: array, items: { type: string }, description: "What the learners who reported it wrote, without who they are" }
+        escalated: { type: object, nullable: true, required: [at, by, note], properties: { at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } }
+        decided: { type: object, nullable: true, required: [decision, at, by, note], properties: { decision: { type: string, enum: [keep, remove] }, at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } }
+        may_decide: { type: boolean, description: "Whether the caller may decide it now" }
+        thread: { type: array, items: { type: object, required: [id, learner_id, name, photo, staff, sent_at, text, state, flagged], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true }, name: { type: string }, photo: { type: string }, staff: { type: boolean }, sent_at: { type: string, format: date-time }, text: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, flagged: { type: boolean, description: "The message the case is about" } } } }
     ClassSquadDetail:
       description: "A class's study squad as the people who look after it read it"
       type: object
-      required: [id, slug, name, subject, class_id, class_title, chat, setup, settings, topic, outcomes, members, messages, reports]
+      required: [id, slug, name, subject, class_id, class_title, chat, setup, settings, topic, outcomes, members, messages]
       properties:
         id: { type: integer, format: int64 }
         slug: { type: string }
@@ -19878,8 +19992,7 @@ components:
         topic: { type: object, nullable: true, required: [id, name], description: "Null for a squad made before squads had topics", properties: { id: { type: integer, format: int64 }, name: { type: string } } }
         outcomes: { type: array, items: { type: string } }
         members: { type: array, items: { type: object, required: [learner_id, name, joined_at, in_class, photo, role, muted_until, removed], properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, joined_at: { type: string, format: date-time }, in_class: { type: boolean }, photo: { type: string }, role: { $ref: "#/components/schemas/ClassSquadRole" }, muted_until: { type: string, description: "The last day they may not write, YYYY-MM-DD; empty when they may" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
-        messages: { type: array, items: { type: object, required: [id, learner_id, name, sent_at, text, activity_id, staff, removed], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by the class's teacher in an activity's discussion" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
-        reports: { type: array, items: { type: object, required: [id, message_id, reporter_id, reporter, reason, reported_at, resolved], properties: { id: { type: integer, format: int64 }, message_id: { type: integer, format: int64, nullable: true }, reporter_id: { type: integer, format: int64 }, reporter: { type: string }, reason: { type: string }, reported_at: { type: string, format: date-time }, resolved: { type: object, nullable: true, required: [at, by, note], properties: { at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } } } } }
+        messages: { type: array, items: { type: object, required: [id, learner_id, name, photo, sent_at, text, activity_id, staff, state, pinned, verified, correction, removed], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by staff" }, photo: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, pinned: { type: boolean }, verified: { type: boolean, description: "Marked by the teacher as a correct explanation" }, correction: { type: string, description: "The teacher's correction, or empty" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
     CommandUserAction:
       type: string
       enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, verify-founder, flag, review, make-admin, remove-admin, approve-role, decline-role]
@@ -22477,7 +22590,7 @@ components:
     DiscoverSquad:
       type: object
       description: "One study squad of a class the learner has a place in. It says how many learners are in the squad, never who."
-      required: [id, name, level, subject, icon, members, mine]
+      required: [id, name, level, subject, icon, members, max, mine]
       properties:
         id: { type: string, description: "The squad's slug, as the learner's own squads are named" }
         name: { type: string }
@@ -22485,6 +22598,7 @@ components:
         subject: { type: string }
         icon: { type: string, description: "The squad's picture, or \"\" where it has none" }
         members: { type: integer }
+        max: { type: integer, description: "How many learners the squad may hold" }
         mine: { type: boolean, description: "Whether the learner is in this squad" }
     ActivityQueueRow:
       type: object

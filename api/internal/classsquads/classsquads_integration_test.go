@@ -117,7 +117,7 @@ func TestTheClassTeacherAndTheSchoolsLeadersReadTheClassSquad(t *testing.T) {
 		code, body := s.w.Call(staff, http.MethodGet, "/api/v1/class-squads/", nil)
 		row := byID(body["squads"], "id", s.squad)
 		if code != http.StatusOK || row == nil || row["class_id"] != float64(s.class) || row["members"] != float64(2) ||
-			row["messages"] != float64(2) || row["open_reports"] != float64(0) {
+			row["messages"] != float64(2) || row["open_cases"] != float64(0) {
 			t.Errorf("%s lists the squad with its counts: %d %v", name, code, body)
 		}
 		code, body = s.w.Call(staff, http.MethodGet, s.path(), nil)
@@ -287,30 +287,34 @@ func TestAMembersReportReachesTheTeacherAndNobodyElse(t *testing.T) {
 		t.Errorf("other members are not shown reports: %v", sq["reports"])
 	}
 
-	_, squad := s.w.Call(s.teacher, http.MethodGet, s.path(), nil)
-	row := byID(squad["reports"], "id", id)
-	if row == nil || row["reason"] != "This was unkind to me" || row["message_id"] != float64(s.joelMsg) ||
-		row["reporter_id"] != float64(s.amina) || row["resolved"] != nil {
-		t.Fatalf("the teacher reads the report: %v", squad["reports"])
+	queue := func() map[string]any {
+		_, body := s.w.Call(s.teacher, http.MethodGet, "/api/v1/class-squads/cases/", nil)
+		if list, _ := body["cases"].([]any); len(list) == 1 {
+			return list[0].(map[string]any)
+		}
+		t.Fatalf("the teacher's queue: %v", body)
+		return nil
+	}
+	row := queue()
+	if fmt.Sprint(row["reasons"]) != "[This was unkind to me]" || row["message_id"] != float64(s.joelMsg) || row["decided"] != nil {
+		t.Fatalf("the teacher reads the report: %v", row)
 	}
 	_, list := s.w.Call(s.head, http.MethodGet, "/api/v1/class-squads/", nil)
-	if byID(list["squads"], "id", s.squad)["open_reports"] != float64(1) {
+	if byID(list["squads"], "id", s.squad)["open_cases"] != float64(1) {
 		t.Errorf("the list counts it as open: %v", list)
 	}
 
-	resolve := s.path("reports/", id, "/resolve/")
-	if code, body := s.w.Call(s.amina, http.MethodPost, resolve, map[string]any{"note": "Fine"}); code != http.StatusNotFound {
+	decide := fmt.Sprintf("/api/v1/class-squads/cases/%v/decide/", row["id"])
+	if code, body := s.w.Call(s.amina, http.MethodPost, decide, map[string]any{"decision": "keep", "note": "Fine"}); code != http.StatusNotFound {
 		t.Errorf("a learner cannot answer a report: %d %v", code, body)
 	}
-	if code, body := s.w.Call(s.teacher, http.MethodPost, resolve, map[string]any{"note": "Spoke to both learners"}); code != http.StatusOK {
+	if code, body := s.w.Call(s.teacher, http.MethodPost, decide, map[string]any{"decision": "keep", "note": "Spoke to both learners"}); code != http.StatusOK {
 		t.Fatalf("the teacher answers it: %d %v", code, body)
 	}
-	_, squad = s.w.Call(s.teacher, http.MethodGet, s.path(), nil)
-	resolved, _ := byID(squad["reports"], "id", id)["resolved"].(map[string]any)
-	if resolved == nil || resolved["note"] != "Spoke to both learners" || resolved["by"] == "" {
-		t.Errorf("the answer is kept with who gave it: %v", squad["reports"])
+	if decided, _ := queue()["decided"].(map[string]any); decided == nil || decided["note"] != "Spoke to both learners" || decided["by"] == "" {
+		t.Errorf("the answer is kept with who gave it: %v", decided)
 	}
-	if n, detail := s.logged(t, "Answered a study squad report"); n != 1 || strings.Contains(detail, "Spoke") {
+	if n, detail := s.logged(t, "Decided a study squad case"); n != 1 || strings.Contains(detail, "Spoke") {
 		t.Errorf("recorded once, without the note: %d %q", n, detail)
 	}
 }

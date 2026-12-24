@@ -1,6 +1,6 @@
 import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -20,7 +20,7 @@ const BODY = Maple.body;
 const BLUE = Maple.blue;
 const GREEN = Maple.successText;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-const TAB_ICON: Record<SquadTab, IconName> = { Overview: 'grid', Chat: 'chat', 'Study Sessions': 'calendar', Resources: 'folder', Tasks: 'check', Members: 'people', Settings: 'settings' };
+const TAB_ICON: Record<SquadTab, IconName> = { Overview: 'grid', Chat: 'chat', 'Study Sessions': 'calendar', Resources: 'folder', Tasks: 'check', Members: 'people', Settings: 'settings', 'Discover Squads': 'search' };
 
 export const invite = (s: SquadState) =>
   Share.share({ message: `Join my study squad "${s.squad.name}" on Maple with the code ${s.squad.code}. A teacher moderates the chat.` }).catch(() => undefined);
@@ -117,9 +117,15 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
 }
 
 export function Tabs({ s, phone = false }: { s: SquadState; phone?: boolean }) {
-  const list: readonly SquadTab[] = phone ? ['Overview', 'Chat', 'Tasks', 'Members'] : TABS;
+  const list: readonly SquadTab[] = phone ? ['Overview', 'Chat', 'Tasks', 'Members', 'Discover Squads'] : TABS;
+  const row = useRef<ComponentRef<typeof ScrollView>>(null);
+  const last = s.tab === list[list.length - 1];
+  // The last tab is also opened from the menu and from a link, when it may stand outside a phone's width.
+  useEffect(() => {
+    if (last) row.current?.scrollToEnd({ animated: false });
+  }, [last]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]} style={styles.tabsBar} accessibilityRole="tablist">
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]} style={styles.tabsBar} accessibilityRole="tablist">
       {list.map((t) => {
         const on = s.tab === t;
         return (
