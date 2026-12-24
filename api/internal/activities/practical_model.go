@@ -18,7 +18,7 @@ var verificationMethods = []string{"in_person", "live_lesson"}
 // The evidence each kind of activity may ask for. A practical's record is what learners observe, measure, make of
 // it and conclude.
 var (
-	integrationEvidence = []string{"written_report", "data_calculations", "observations", "recommended_solution"}
+	integrationEvidence = []string{"written_report", "data_calculations", "observations", "recommended_solution", "comparison_table", "research_report"}
 	practicalEvidence   = []string{"observations", "data_calculations", "analysis", "conclusion"}
 )
 
@@ -88,7 +88,7 @@ func publishablePractical(in ActivityInput) error {
 
 // checkEvidenceKinds keeps the evidence to what the activity's kind may ask for.
 func checkEvidenceKinds(kind string, kinds []string) error {
-	allowed, names := integrationEvidence, "written report, data and calculations, observations or a recommended solution"
+	allowed, names := integrationEvidence, "written report, data and calculations, observations, comparison table, research report or a recommended solution"
 	if kind == KindPractical {
 		allowed, names = practicalEvidence, "observations, data and calculations, analysis or a conclusion"
 	}

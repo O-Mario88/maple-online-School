@@ -32,7 +32,7 @@ beforeEach(() => jest.clearAllMocks());
 describe('Guidance', () => {
   it('draws what the mockup draws', async () => {
     await open('guidance');
-    for (const words of ['Starting a School Business', 'Draft', 'Draft saved', 'Senior 1 East   •   Mathematics   •   Business Arithmetic   •   20 marks', 'Guided problem-solving', 'Guidance mode', 'What are you being asked to do?', 'Which costs and limits matter?', 'Transport for beans rises from UGX 10,000 to UGX 15,000 per bag.', 'Unlock after Part 1 submission', 'Independent', '2 marks', 'Comparing printing suppliers', 'Independent reassessment', 'AI Teaching Assistant'])
+    for (const words of ['Starting a School Business', 'Draft', 'Draft saved', 'Senior 1 East   •   Mathematics   •   Business Arithmetic   •   20 marks', 'Guided problem-solving', 'Guidance mode', 'What are you being asked to do?', 'Which costs and limits matter?', 'Transport for beans rises from UGX 10,000 to UGX 15,000 per bag.', 'Unlock after Part 1 submission', 'Independent', '2 marks', 'Comparing Printing Suppliers', 'Independent reassessment', 'AI Teaching Assistant'])
       expect(screen.getByText(words)).toBeTruthy();
     for (const name of ['Preview as learner', 'Review & publish', 'Understand, 3 marks', 'Plan, 4 strategies', 'Solve, 5 tasks', 'Reflect, 2 prompts', 'Back to Scenario & tasks', 'Continue to Part 2', 'Suggest prompts', 'Review activity']) expect(screen.getByRole('button', { name })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Details, complete' })).toBeTruthy();

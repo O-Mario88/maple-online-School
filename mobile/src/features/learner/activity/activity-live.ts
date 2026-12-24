@@ -17,6 +17,15 @@ type ApiWork = components['schemas']['ActivityWork'];
 type ApiQuestion = components['schemas']['ActivityPartQuestion'];
 type ApiDetail = components['schemas']['ActivitySecondPartDetail'];
 
+/** What an Activity of Integration is called where the teacher set it as something else. */
+export const FORMATS: Readonly<Record<Exclude<ActivityDetail['format'], ''>, string>> = {
+  research: 'Research activity',
+  case_study: 'Case study',
+  book_report: 'Book report',
+  video: 'Video-based activity',
+  past_paper: 'Past-paper practice',
+  group_assignment: 'Group assignment',
+};
 const KINDS: Readonly<Record<ActivityDetail['kind'], string>> = { integration: 'Activity of Integration', project: 'Project', practical: 'Practical' };
 const STEP_LABELS: Readonly<Record<WorkStep['key'], string>> = { understand: 'Understand', plan: 'Plan', solve: 'Solve', reflect: 'Reflect' };
 const LEVELS: Readonly<Record<string, string>> = { P: 'Primary', S: 'Senior' };
@@ -156,7 +165,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     ref: String(activity.id),
     subjectKey: key,
     subject: activity.subject_name,
-    kind: KINDS[activity.kind],
+    kind: activity.format ? FORMATS[activity.format] : KINDS[activity.kind],
     level: `${levelName(activity.class_name)} ${activity.subject_name}`.trim(),
     title: activity.title,
     topic: activity.topics[0]?.name ?? '',

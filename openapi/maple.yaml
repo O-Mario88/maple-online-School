@@ -8633,6 +8633,31 @@ paths:
         "200": { description: The activity and its learners, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityClassQueue" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/form/classes/:
+    get:
+      summary: The classes the caller can write an activity for
+      description: "The caller's own classes on a subject, at schools where they teach today. Staff only."
+      responses:
+        "200":
+          description: Their classes, by school, level and subject
+          content:
+            application/json:
+              schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/ActivityFormClass" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activities/form/classes/{id}/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: Everything the activity form offers for one of the caller's classes
+      description: >-
+        The curriculum's topics, outcomes and generic skills for the class and its subject, the class's squads and
+        learners, the library items a task may carry, and the follow-up tasks a rule may name. Each list holds only
+        what saving the activity accepts.
+      responses:
+        "200": { description: The choices, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFormChoices" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/templates/:
     get:
       summary: The signed-in teacher's own activity templates, newest first
@@ -21830,9 +21855,14 @@ components:
     ActivityEvidenceKind:
       type: string
       description: >-
-        An Activity of Integration asks for written_report, data_calculations, observations or recommended_solution;
+        An Activity of Integration asks for written_report, data_calculations, observations, recommended_solution,
+        comparison_table or research_report;
         a practical for observations, data_calculations, analysis or conclusion.
-      enum: [written_report, data_calculations, observations, recommended_solution, analysis, conclusion]
+      enum: [written_report, data_calculations, observations, recommended_solution, analysis, conclusion, comparison_table, research_report]
+    ActivityFormat:
+      type: string
+      description: What an Activity of Integration is set as; it is worked and marked the same whatever it is called. "" is an Activity of Integration by name
+      enum: ["", research, case_study, book_report, video, past_paper, group_assignment]
     PracticalBrief:
       type: object
       description: >-
@@ -21900,9 +21930,10 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule]
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule, format]
       properties:
         id: { type: integer, format: int64 }
+        format: { $ref: "#/components/schemas/ActivityFormat" }
         discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
         guidance_draft:
           nullable: true
@@ -22217,6 +22248,9 @@ components:
             properties:
               competency_id: { type: integer, format: int64, nullable: true }
               resource_id: { type: string, description: "A library item's id, or \"\" for none" }
+        format:
+          description: Only for an Activity of Integration. Left out, an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivityFormat" }]
         form: { type: object, nullable: true, additionalProperties: true, description: The teacher's form as it was left, kept with the draft and never read for any rule }
         follow_up_rule:
           description: What should follow the activity. Left out, an edit keeps what is stored; on false takes it away. A draft may hold one that is not finished
@@ -22830,6 +22864,68 @@ components:
         class_id: { type: integer, format: int64, nullable: true, description: The class, for anything but a whole level }
         squad_ids: { type: array, maxItems: 500, items: { type: integer, format: int64 } }
         learner_ids: { type: array, maxItems: 500, items: { type: integer, format: int64 } }
+    ActivityFormNamed:
+      type: object
+      required: [id, name]
+      properties: { id: { type: integer, format: int64 }, name: { type: string } }
+    ActivityFormClass:
+      type: object
+      required: [id, title, stream, class_level_id, level, education_level, country, institution_id, institution, subject_id, subject, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        stream: { type: string, description: "The one stream all its learners are in; \"\" where they come from several or none" }
+        class_level_id: { type: integer, format: int64 }
+        level: { type: string, description: Such as S1 }
+        education_level: { type: string, description: Such as Lower Secondary }
+        country: { type: string }
+        institution_id: { type: integer, format: int64 }
+        institution: { type: string }
+        subject_id: { type: integer, format: int64 }
+        subject: { type: string }
+        learners: { type: integer }
+    ActivityFormOutcome:
+      type: object
+      required: [id, text, subtopic_id]
+      properties:
+        id: { type: integer, format: int64 }
+        text: { type: string }
+        subtopic_id: { type: integer, format: int64, nullable: true }
+    ActivityFormTopic:
+      type: object
+      required: [id, name, term, verified, skills, subtopics, outcomes]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        term: { type: integer, description: 0 where the curriculum names none }
+        verified: { type: boolean, description: Whether it comes from a syllabus Maple holds }
+        skills: { type: array, items: { type: integer, format: int64 }, description: The generic skills the syllabus builds with it }
+        subtopics: { type: array, items: { $ref: "#/components/schemas/ActivityFormNamed" } }
+        outcomes: { type: array, items: { $ref: "#/components/schemas/ActivityFormOutcome" } }
+    ActivityFormTask:
+      type: object
+      required: [id, title, minutes, marks, outcomes]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        minutes: { type: integer, nullable: true }
+        marks: { type: integer, nullable: true, description: Null where it is marked by level alone }
+        outcomes: { type: array, items: { type: integer, format: int64 }, description: The outcomes it is marked on; a rule needs one the activity is marked on too }
+    ActivityFormChoices:
+      type: object
+      required: [class, topics, skills, squads, learners, resources, follow_up_tasks]
+      properties:
+        class: { $ref: "#/components/schemas/ActivityFormClass" }
+        topics: { type: array, items: { $ref: "#/components/schemas/ActivityFormTopic" } }
+        skills: { type: array, items: { $ref: "#/components/schemas/ActivityFormNamed" } }
+        squads: { type: array, items: { $ref: "#/components/schemas/ActivityFormNamed" } }
+        learners:
+          type: array
+          items: { type: object, required: [id, name, photo], properties: { id: { type: integer, format: int64 }, name: { type: string }, photo: { type: string } } }
+        resources:
+          type: array
+          items: { type: object, required: [id, title, kind], properties: { id: { type: string, format: uuid }, title: { type: string }, kind: { type: string } } }
+        follow_up_tasks: { type: array, items: { $ref: "#/components/schemas/ActivityFormTask" } }
     ActivitySettings:
       type: object
       required: [purpose, difficulty, participation, opens_at, audience]

@@ -116,6 +116,12 @@ function dueOn(year: number, month: number, day: number): string {
   return new Date(Date.UTC(year, month - 1, day, SCHOOL_DUE_HOUR - KAMPALA_UTC_OFFSET_HOURS)).toISOString();
 }
 
+/** A school-time hour on a day written YYYY-MM-DD, as an ISO time: work opens at 0 and falls due at SCHOOL_DUE_HOUR. */
+export function schoolTime(day: string, hour: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hour - KAMPALA_UTC_OFFSET_HOURS)).toISOString();
+}
+
 /** 17:00 school time, n school-calendar days from today: the quick picks on the new-assignment form. */
 export function dueInDays(n: number, now: Date = new Date()): string {
   const [y, m, d] = schoolDay(now).split('-').map(Number);

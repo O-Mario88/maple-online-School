@@ -39,7 +39,9 @@ var (
 	purposes       = []string{"regular", "diagnostic", "practice", "follow_up", "reassessment", "retention", "extension", "examination"}
 	difficulties   = []string{"", "foundation", "intermediate", "advanced"}
 	participations = []string{"individual", "group"}
-	uuidText       = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+	// formats are the kinds of written work worked and marked as an Activity of Integration.
+	formats  = []string{"", "research", "case_study", "book_report", "video", "past_paper", "group_assignment"}
+	uuidText = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 )
 
 // Audience is whom an activity is given to. ClassID is the class for anything but a whole level.
@@ -217,6 +219,9 @@ func checkForm(in ActivityInput) (ActivityInput, error) {
 	if in.Form, err = checkFormText(in.Form); err != nil {
 		return in, err
 	}
+	if in.Format != nil && (!slices.Contains(formats, *in.Format) || (*in.Format != "" && in.Kind != KindIntegration)) {
+		return in, bad("Choose the type of activity from the list.")
+	}
 	if in.FollowUpRule, err = checkFollowUpRule(in.FollowUpRule, in.Kind, in.followUpOnly(), in.Publish); err != nil {
 		return in, err
 	}
@@ -259,7 +264,7 @@ func saveForm(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInput,
 			return err
 		}
 	}
-	if err := q.SaveActivityForm(ctx, dbgen.SaveActivityFormParams{ID: id, Form: in.Form}); err != nil {
+	if err := q.SaveActivityForm(ctx, dbgen.SaveActivityFormParams{ID: id, Form: in.Form, Format: optionalText(in.Format)}); err != nil {
 		return fmt.Errorf("save the form: %w", err)
 	}
 	if in.FollowUpRule != nil {
@@ -325,6 +330,14 @@ func saveTaskDetails(ctx context.Context, q *dbgen.Queries, id int64, in Activit
 		return fmt.Errorf("save the task details: %w", err)
 	}
 	return nil
+}
+
+// optionalText is a value an edit may leave out.
+func optionalText(s *string) pgtype.Text {
+	if s == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: *s, Valid: true}
 }
 
 // withoutTeachersForm is the activity without what only its teachers read: their notes, and what their form says of

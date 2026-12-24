@@ -5,7 +5,7 @@
  */
 import type { Picture } from '@/components/picture';
 import type { CheckKey, StrategyKey } from '@/features/learner/activity/activity-page';
-import { parseDay } from '@/lib/format/dates';
+import { parseDay, schoolDay } from '@/lib/format/dates';
 
 export const TABS = [
   { key: 'details', label: 'Details' },
@@ -220,6 +220,8 @@ export interface FormSource {
   readonly art: Picture | null;
   readonly status: 'draft' | 'published';
   readonly saved: SaveState;
+  /** Why the last save was refused, in the server's words. */
+  readonly why?: string | null;
   readonly actions: {
     readonly publish: () => Promise<void>;
     readonly template: () => Promise<void>;
@@ -375,11 +377,14 @@ export const partMarks = (d: Draft, part: Criterion['part']): number => counted(
 
 const several = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
+/** The tasks with something written: a blank one is left out of the activity. */
+const written = (d: Draft): readonly FormTask[] => d.tasks.filter((t) => t.text.trim());
+
 /** What a folded step says at its right edge. */
 export function stepAside(d: Draft, step: StepKey): string {
   if (step === 'understand') return several(partMarks(d, 'understand'), 'mark');
   if (step === 'plan') return several(d.guidance.strategies.length, 'strategy', 'strategies');
-  if (step === 'solve') return several(d.tasks.length, 'task');
+  if (step === 'solve') return several(written(d).length, 'task');
   return several(d.guidance.steps.reflect.prompts.length, 'prompt');
 }
 
@@ -515,10 +520,10 @@ export function checklist(d: Draft): readonly Check[] {
   };
   const should = (name: string, tab: FormTab, ok: boolean, done: string, advice: string): Check => ({ name, tab, state: ok ? 'done' : 'advice', says: ok ? done : advice });
   const deep = thinkingOf(d.tasks.map((t) => t.text)).some((k) => ['Analyse', 'Evaluate', 'Create'].includes(k.name));
-  const unlinked = d.tasks.filter((t) => !t.outcome).length;
+  const unlinked = written(d).filter((t) => !t.outcome).length;
   return [
     must('Curriculum', 'details', several(d.outcomes.length, 'learning outcome')),
-    must('Situation and tasks', 'scenario', several(d.tasks.length, 'task')),
+    must('Situation and tasks', 'scenario', several(written(d).length, 'task')),
     should('Tasks linked to outcomes', 'scenario', unlinked === 0, 'Every task', `${several(unlinked, 'task')} not linked`),
     should('Critical thinking', 'scenario', deep, 'Included', 'No task asks learners to compare, judge or design'),
     should('Expected responses', 'guidance', d.guidance.mode === 'none' || d.guidance.steps.understand.expected.trim() !== '', 'Written', 'Write what a good answer shows'),
@@ -528,6 +533,12 @@ export function checklist(d: Draft): readonly Check[] {
     must('Assignment', 'settings', d.settings.due.trim() ? `Due ${d.settings.due.trim()}` : 'No due date'),
     should('Follow-up', 'settings', d.followUp.on, 'Included', 'Nothing checks this again later'),
   ];
+}
+
+/** What the teacher is told once the activity is published: when learners see it. */
+export function publishedSays(opens: string, now = new Date()): string {
+  const read = parseDay(opens);
+  return 'day' in read && read.day > schoolDay(now) ? `Published. Learners see it from ${opens.trim()}.` : 'Published. Learners can see it now.';
 }
 
 export const setMode = (g: Guidance, mode: Mode): Guidance => ({ ...g, mode });

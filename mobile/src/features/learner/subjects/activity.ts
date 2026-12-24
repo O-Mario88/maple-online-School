@@ -29,6 +29,8 @@ export const EVIDENCE_LABELS: Readonly<Record<EvidenceKind, string>> = {
   recommended_solution: 'Recommended solution',
   analysis: 'Analysis',
   conclusion: 'Conclusion',
+  comparison_table: 'Comparison table',
+  research_report: 'Research report',
 };
 
 /** What each kind of evidence asks the learner to write. */
@@ -39,6 +41,8 @@ export const EVIDENCE_PROMPTS: Readonly<Record<EvidenceKind, string>> = {
   recommended_solution: 'Say what should be done and why it solves the problem.',
   analysis: 'Explain what your results show and why.',
   conclusion: 'Answer the aim: what did you find out?',
+  comparison_table: 'Set the options side by side, one fact on each line.',
+  research_report: 'Say what you looked into, where you looked, and what you found.',
 };
 
 const SEEN: Readonly<Record<PracticalVerification['method'], string>> = { in_person: 'in person', live_lesson: 'in a live lesson' };

@@ -31,10 +31,12 @@ var evidenceNames = map[string]string{
 	"recommended_solution": "recommended solution",
 	"analysis":             "analysis",
 	"conclusion":           "conclusion",
+	"comparison_table":     "comparison table",
+	"research_report":      "research report",
 }
 
 // evidenceOrder is the order the kinds are shown in.
-var evidenceOrder = []string{"written_report", "observations", "data_calculations", "analysis", "conclusion", "recommended_solution"}
+var evidenceOrder = []string{"written_report", "observations", "data_calculations", "comparison_table", "analysis", "conclusion", "research_report", "recommended_solution"}
 
 const (
 	maxTitle        = 200
@@ -153,6 +155,9 @@ type ActivityInput struct {
 	TeacherGuide *TeacherGuide     `json:"teacher_guide"`
 	TaskDetails  []TaskDetailInput `json:"task_details"`
 	Form         json.RawMessage   `json:"form"`
+	// Format is what an Activity of Integration is set as (formats in form.go); "" is an Activity of Integration by
+	// name. Left out, an edit keeps what is stored.
+	Format *string `json:"format"`
 	// FollowUpRule is what should follow the activity once it is marked (follow_up_rule.go).
 	FollowUpRule *FollowUpRule `json:"follow_up_rule"`
 	Publish      bool          `json:"publish"`

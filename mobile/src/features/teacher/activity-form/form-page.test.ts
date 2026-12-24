@@ -1,7 +1,7 @@
 /** The teacher's activity form: what it adds up, what it still asks for, and what changing one part does to another. */
 import { mock } from '@/mock';
 
-import { addPrompt, changeSays, changeWords, checklist, copyTask, dropTask, type Draft, editPrompt, emptyDraft, movePrompt, moveTask, nextTab, problemsOf, setMode, stepAside, thinkingOf, totalMarks, weights } from './form-page';
+import { addPrompt, changeSays, changeWords, checklist, copyTask, dropTask, type Draft, editPrompt, emptyDraft, movePrompt, moveTask, nextTab, problemsOf, publishedSays, setMode, stepAside, thinkingOf, totalMarks, weights } from './form-page';
 
 const sample = mock.teacher.activityForm.draft as Draft;
 
@@ -86,7 +86,28 @@ describe('guidance', () => {
   });
 });
 
+describe('once it is published', () => {
+  const now = new Date('2026-12-25T09:00:00+03:00');
+
+  test.each([
+    ['', 'Published. Learners can see it now.'],
+    ['21/12/2026', 'Published. Learners can see it now.'],
+    ['25/12/2026', 'Published. Learners can see it now.'],
+    ['04/01/2027', 'Published. Learners see it from 04/01/2027.'],
+  ])('opening "%s" says when learners see it', (opens, says) => {
+    expect(publishedSays(opens, now)).toBe(says);
+  });
+});
+
 describe('tasks', () => {
+  test('a task with nothing written yet is not counted', () => {
+    const d: Draft = { ...emptyDraft(), tasks: [{ id: 't1', text: 'Compare the two.', outcome: 'o1', prompt: '', resource: '' }, { id: 't2', text: ' ', outcome: '', prompt: '', resource: '' }] };
+    const says = (name: string) => checklist(d).find((c) => c.name === name)?.says;
+
+    expect(says('Tasks linked to outcomes')).toBe('Every task');
+    expect(stepAside(d, 'solve')).toBe('1 task');
+  });
+
   it('copies, moves and removes a task', () => {
     const copied = copyTask(sample.tasks, 0);
     expect(copied).toHaveLength(6);

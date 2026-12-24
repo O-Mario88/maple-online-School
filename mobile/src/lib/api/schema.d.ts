@@ -23526,6 +23526,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/form/classes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The classes the caller can write an activity for
+         * @description The caller's own classes on a subject, at schools where they teach today. Staff only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their classes, by school, level and subject */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityFormClass"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/form/classes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Everything the activity form offers for one of the caller's classes
+         * @description The curriculum's topics, outcomes and generic skills for the class and its subject, the class's squads and learners, the library items a task may carry, and the follow-up tasks a rule may name. Each list holds only what saving the activity accepts.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The choices */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFormChoices"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/templates/": {
         parameters: {
             query?: never;
@@ -61672,10 +61761,15 @@ export interface components {
          */
         ActivityLevel: "further_practice" | "developing" | "demonstrating";
         /**
-         * @description An Activity of Integration asks for written_report, data_calculations, observations or recommended_solution; a practical for observations, data_calculations, analysis or conclusion.
+         * @description An Activity of Integration asks for written_report, data_calculations, observations, recommended_solution, comparison_table or research_report; a practical for observations, data_calculations, analysis or conclusion.
          * @enum {string}
          */
-        ActivityEvidenceKind: "written_report" | "data_calculations" | "observations" | "recommended_solution" | "analysis" | "conclusion";
+        ActivityEvidenceKind: "written_report" | "data_calculations" | "observations" | "recommended_solution" | "analysis" | "conclusion" | "comparison_table" | "research_report";
+        /**
+         * @description What an Activity of Integration is set as; it is worked and marked the same whatever it is called. "" is an Activity of Integration by name
+         * @enum {string}
+         */
+        ActivityFormat: "" | "research" | "case_study" | "book_report" | "video" | "past_paper" | "group_assignment";
         /** @description A practical's brief (§30). On the activity, tasks are the procedure and materials what learners need. A supervised practical is assessed only once a teacher records how they saw it done. */
         PracticalBrief: {
             objectives: string[];
@@ -61738,6 +61832,7 @@ export interface components {
         Activity: {
             /** Format: int64 */
             id: number;
+            format: components["schemas"]["ActivityFormat"];
             discussion: components["schemas"]["ActivityDiscussionPolicy"];
             /** @description The guidance as the teacher's form last held it, for staff; always null in a learner's page */
             guidance_draft: components["schemas"]["ActivityGuidanceInput"] | null;
@@ -61985,6 +62080,8 @@ export interface components {
                 /** @description A library item's id, or "" for none */
                 resource_id?: string;
             }[];
+            /** @description Only for an Activity of Integration. Left out, an edit keeps what is stored */
+            format?: components["schemas"]["ActivityFormat"];
             /** @description The teacher's form as it was left */
             form?: {
                 [key: string]: unknown;
@@ -62630,6 +62727,81 @@ export interface components {
             class_id: number | null;
             squad_ids: number[];
             learner_ids: number[];
+        };
+        ActivityFormNamed: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        ActivityFormClass: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @description The one stream all its learners are in; "" where they come from several or none */
+            stream: string;
+            /** Format: int64 */
+            class_level_id: number;
+            /** @description Such as S1 */
+            level: string;
+            /** @description Such as Lower Secondary */
+            education_level: string;
+            country: string;
+            /** Format: int64 */
+            institution_id: number;
+            institution: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject: string;
+            learners: number;
+        };
+        ActivityFormOutcome: {
+            /** Format: int64 */
+            id: number;
+            text: string;
+            /** Format: int64 */
+            subtopic_id: number | null;
+        };
+        ActivityFormTopic: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description 0 where the curriculum names none */
+            term: number;
+            /** @description Whether it comes from a syllabus Maple holds */
+            verified: boolean;
+            /** @description The generic skills the syllabus builds with it */
+            skills: number[];
+            subtopics: components["schemas"]["ActivityFormNamed"][];
+            outcomes: components["schemas"]["ActivityFormOutcome"][];
+        };
+        ActivityFormTask: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            minutes: number | null;
+            /** @description Null where it is marked by level alone */
+            marks: number | null;
+            /** @description The outcomes it is marked on; a rule needs one the activity is marked on too */
+            outcomes: number[];
+        };
+        ActivityFormChoices: {
+            class: components["schemas"]["ActivityFormClass"];
+            topics: components["schemas"]["ActivityFormTopic"][];
+            skills: components["schemas"]["ActivityFormNamed"][];
+            squads: components["schemas"]["ActivityFormNamed"][];
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                photo: string;
+            }[];
+            resources: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                kind: string;
+            }[];
+            follow_up_tasks: components["schemas"]["ActivityFormTask"][];
         };
         ActivitySettings: {
             /** @enum {string} */

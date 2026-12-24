@@ -116,6 +116,8 @@ type Activity struct {
 	// the head of the learner's activity page ("" for none).
 	Situation   *Situation `json:"situation"`
 	HeroPicture string     `json:"hero_picture"`
+	// Format is what an Activity of Integration is set as, such as case_study; "" for one by name.
+	Format string `json:"format"`
 	// LearningGoals are what the learner will learn, in the teacher's own words; empty where the teacher wrote none.
 	LearningGoals []string `json:"learning_goals"`
 	// Discussion is when the activity's study squads may discuss it: after_hand_in, open or closed.
@@ -409,7 +411,7 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 		out.Construct = &Construct{ID: a.ConstructID.Int64, Number: a.ConstructNumber, Name: a.ConstructName}
 	}
 	out.FollowUpOnly = a.FollowUpOnly
-	out.HeroPicture = a.HeroPicture
+	out.HeroPicture, out.Format = a.HeroPicture, a.Format
 	out.Discussion = a.Discussion
 	if out.LearningGoals = a.LearningGoals; out.LearningGoals == nil {
 		out.LearningGoals = []string{}

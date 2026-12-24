@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 
-import { type Draft, type FormSource, type FormTab, type Guidance, type PartTwo, type FollowUp, type Settings, problemsOf, type StepKey, type Step, type Suggesting, type Suggestion, TABS } from './form-page';
+import { type Draft, type FormSource, type FormTab, type Guidance, type PartTwo, type FollowUp, type Settings, problemsOf, publishedSays, type StepKey, type Step, type Suggesting, type Suggestion, TABS } from './form-page';
 
 export type OpenDrawer = 'preview' | 'rules' | 'assistant' | null;
 
@@ -90,7 +90,7 @@ export function useActivityForm(source: FormSource, startTab: FormTab): FormStat
     setDrawer,
     problem,
     said,
-    publish: () => run(actions.publish, 'Published. Learners see it from the day it opens.'),
+    publish: () => run(actions.publish, publishedSays(draft.settings.opens)),
     template: () => run(actions.template, 'Saved as a template.'),
     assistant,
     ask: (what) => {

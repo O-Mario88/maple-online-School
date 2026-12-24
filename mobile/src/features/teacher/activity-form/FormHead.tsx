@@ -52,12 +52,14 @@ const SAVED: Readonly<Record<SaveState, { readonly says: string; readonly color:
 };
 
 function SaveBar({ s, stacked }: { s: FormState; stacked: boolean }) {
-  const { says, color } = SAVED[s.source.saved];
+  const { color } = SAVED[s.source.saved];
+  // A published activity has no draft: what is saved is what learners see.
+  const says = s.source.saved === 'saved' && s.source.status !== 'draft' ? 'Saved' : SAVED[s.source.saved].says;
   return (
     <View style={[ui.card, styles.bar, stacked && styles.barStacked]}>
       <View style={[ui.row, ui.grow]} accessibilityLiveRegion="polite">
         <Icon name={s.source.saved === 'failed' ? 'alert' : 'cloud'} size={26} color={color} />
-        <Text style={[styles.saved, { color }]}>{says}</Text>
+        <Text style={[styles.saved, { color }]}>{s.source.saved === 'failed' && s.source.why ? `${says}: ${s.source.why}` : says}</Text>
         {s.source.saved === 'failed' ? <PageButton look="quiet" label="Try again" onPress={s.source.actions.retry} /> : null}
       </View>
       <View style={[ui.wrap, styles.buttons]}>

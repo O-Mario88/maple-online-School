@@ -3616,6 +3616,7 @@ type LearningActivity struct {
 	TeacherGuide        []byte
 	TaskDetails         []byte
 	Form                []byte
+	Format              string
 }
 
 type LearningActivityCompetency struct {

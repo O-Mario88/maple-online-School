@@ -58,7 +58,9 @@ export function DetailsTab({ s }: { s: FormState }) {
         ) : (
           <Text style={ui.text}>Choose a topic to see its learning outcomes.</Text>
         )}
-        <TickGrid label="Generic skills" options={lists.skills.map((k) => ({ ...k, detail: k.suggested ? 'Suggested for this activity' : undefined }))} chosen={draft.skills} onToggle={(key) => change({ skills: toggled(draft.skills, key) })} />
+        {lists.skills.length > 0 ? (
+          <TickGrid label="Generic skills" options={lists.skills.map((k) => ({ ...k, detail: k.suggested ? 'Suggested for this activity' : undefined }))} chosen={draft.skills} onToggle={(key) => change({ skills: toggled(draft.skills, key) })} />
+        ) : null}
       </FormCard>
     </>
   );

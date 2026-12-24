@@ -68,11 +68,10 @@ export const activityForm = {
     outcomes: OUTCOMES,
     skills: [
       { key: 'thinking', label: 'Critical thinking and problem-solving', suggested: true },
-      { key: 'maths', label: 'Mathematical computation', suggested: true },
-      { key: 'communication', label: 'Communication', suggested: true },
       { key: 'creativity', label: 'Creativity and innovation', suggested: false },
-      { key: 'cooperation', label: 'Cooperation', suggested: false },
-      { key: 'self-directed', label: 'Self-directed learning', suggested: true },
+      { key: 'communication', label: 'Communication', suggested: true },
+      { key: 'self-directed', label: 'Co-operation and self-directed learning', suggested: false },
+      { key: 'maths', label: 'Mathematical computations and ICT proficiency', suggested: true },
     ],
     evidence: [
       { key: 'written_report', label: 'Written explanation' },
@@ -88,13 +87,10 @@ export const activityForm = {
     squads: studySquads.squads.map((s) => ({ key: s.id, label: s.name })),
     learners: markingWorkspace.learners.map((l) => ({ key: l.id, label: l.name, face: l.face })),
     resources: [
-      { key: 'notes', label: 'Business arithmetic notes' },
-      { key: 'video', label: 'Profit and loss revision (video)' },
+      { key: 'notes', label: 'Business Arithmetic, pages 42–47' },
+      { key: 'video', label: 'Understanding Percentage Profit (video)' },
     ],
-    followUpTasks: [
-      { key: 'printing', label: 'Comparing printing suppliers', meta: '15 minutes · 10 marks · no guidance' },
-      { key: 'canteen', label: 'Choosing a canteen supplier', meta: '20 minutes · 10 marks · no guidance' },
-    ],
+    followUpTasks: [{ key: 'printing', label: 'Comparing Printing Suppliers', meta: '15 minutes · 10 marks · no guidance' }],
   },
   draft: {
     title: activityPage.title,
@@ -107,7 +103,7 @@ export const activityForm = {
     difficulty: 'intermediate',
     participation: 'individual',
     outcomes: ['o1', 'o2', 'o3', 'o4'],
-    skills: ['thinking', 'maths', 'communication', 'self-directed'],
+    skills: ['thinking', 'communication', 'maths'],
     situation: activityPage.situation.text,
     table: { columns: table.columns.map((c) => c.label), rows: table.rows.map((r) => ({ label: r.label, cells: r.cells.map(ugx) })) },
     tasks: activityPage.tasks.map((text, i) => ({ id: `t${i + 1}`, text, ...TASKS[i], resource: i === 3 ? 'notes' : '' })),

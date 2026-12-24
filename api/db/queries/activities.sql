@@ -136,7 +136,7 @@ UPDATE learning_activities SET teacher_guide = sqlc.arg(guide) WHERE id = sqlc.a
 UPDATE learning_activities SET task_details = sqlc.arg(details) WHERE id = sqlc.arg(id);
 
 -- name: SaveActivityForm :exec
-UPDATE learning_activities SET form = sqlc.narg(form) WHERE id = sqlc.arg(id);
+UPDATE learning_activities SET form = sqlc.narg(form), format = coalesce(sqlc.narg(format), format) WHERE id = sqlc.arg(id);
 
 -- name: TaskResources :many
 -- Library items a task may carry: published, still in the library, and open to the learners of the activity's school
@@ -187,7 +187,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
        a.learning_goals, a.discussion, a.guidance_draft, a.purpose, a.difficulty, a.participation, a.opens_at, a.audience,
-       a.audience_class_id, a.teacher_guide, a.task_details, a.form,
+       a.audience_class_id, a.teacher_guide, a.task_details, a.form, a.format,
        coalesce((SELECT array_agg(r.squad_id ORDER BY r.squad_id) FROM learning_activity_squads r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_squads,
        coalesce((SELECT array_agg(r.learner_id ORDER BY r.learner_id) FROM learning_activity_learners r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_learners
 FROM learning_activities a

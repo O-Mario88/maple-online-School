@@ -89,6 +89,8 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Post(staffPrefix+"templates/", s.addTemplate)
 	r.Get(staffPrefix+"templates/{id}/", s.template)
 	r.Delete(staffPrefix+"templates/{id}/", s.removeTemplate)
+	r.Get(staffPrefix+"form/classes/", s.formClasses)
+	r.Get(staffPrefix+"form/classes/{id}/", s.formChoices)
 	r.Get(staffPrefix+"{id}/", s.get)
 	r.Put(staffPrefix+"{id}/", s.replace)
 	r.Post(staffPrefix+"{id}/archive/", s.archive)

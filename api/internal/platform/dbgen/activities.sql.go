@@ -23,7 +23,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
        a.learning_goals, a.discussion, a.guidance_draft, a.purpose, a.difficulty, a.participation, a.opens_at, a.audience,
-       a.audience_class_id, a.teacher_guide, a.task_details, a.form,
+       a.audience_class_id, a.teacher_guide, a.task_details, a.form, a.format,
        coalesce((SELECT array_agg(r.squad_id ORDER BY r.squad_id) FROM learning_activity_squads r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_squads,
        coalesce((SELECT array_agg(r.learner_id ORDER BY r.learner_id) FROM learning_activity_learners r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_learners
 FROM learning_activities a
@@ -96,6 +96,7 @@ type ActivityByIDRow struct {
 	TeacherGuide        []byte
 	TaskDetails         []byte
 	Form                []byte
+	Format              string
 	AudienceSquads      []int64
 	AudienceLearners    []int64
 }
@@ -162,6 +163,7 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.TeacherGuide,
 		&i.TaskDetails,
 		&i.Form,
+		&i.Format,
 		&i.AudienceSquads,
 		&i.AudienceLearners,
 	)
@@ -1891,16 +1893,17 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 }
 
 const saveActivityForm = `-- name: SaveActivityForm :exec
-UPDATE learning_activities SET form = $1 WHERE id = $2
+UPDATE learning_activities SET form = $1, format = coalesce($2, format) WHERE id = $3
 `
 
 type SaveActivityFormParams struct {
-	Form []byte
-	ID   int64
+	Form   []byte
+	Format pgtype.Text
+	ID     int64
 }
 
 func (q *Queries) SaveActivityForm(ctx context.Context, arg SaveActivityFormParams) error {
-	_, err := q.db.Exec(ctx, saveActivityForm, arg.Form, arg.ID)
+	_, err := q.db.Exec(ctx, saveActivityForm, arg.Form, arg.Format, arg.ID)
 	return err
 }
 

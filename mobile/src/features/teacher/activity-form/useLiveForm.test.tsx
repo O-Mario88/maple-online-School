@@ -1,0 +1,115 @@
+/** The activity form with the Go API behind it: when it saves, what it sends, and what a refusal leaves on the page. */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+const mockApi = { GET: jest.fn(), POST: jest.fn(), PUT: jest.fn() };
+jest.mock('@/lib/api/client', () => ({
+  get api() {
+    return mockApi;
+  },
+  API_URL: 'http://api.test',
+}));
+
+// eslint-disable-next-line import/first -- load after the mocks
+import type { StaffActivity } from '../activities/activity-form';
+// eslint-disable-next-line import/first -- load after the mocks
+import { CHOICES, DRAFT, EAST, PHYSICS } from './form-live.fixtures';
+// eslint-disable-next-line import/first -- load after the mocks
+import { formOf } from './form-live';
+// eslint-disable-next-line import/first -- load after the mocks
+import { SAVE_AFTER_MS, useLiveForm } from './useLiveForm';
+
+const onStored = jest.fn();
+const onOtherForm = jest.fn();
+const stored = (body: { form: unknown; publish: boolean }, id = 12) => ({ id, status: body.publish ? 'published' : 'draft', form: body.form, settings: { audience: { class_id: 49 } }, hero_picture: '', learning_goals: [] });
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const existing = (status: 'draft' | 'published') => ({ ...stored({ form: JSON.parse(JSON.stringify(formOf(DRAFT))), publish: status === 'published' }), title: DRAFT.title }) as unknown as StaffActivity;
+const CLASSES = [EAST, PHYSICS];
+async function open(editing: StaffActivity | null = null) {
+  const hook = await renderHook(() => useLiveForm({ classes: CLASSES, editing, onStored, onOtherForm }), { wrapper });
+  const page = () => hook.result.current;
+  const change = (patch: Parameters<ReturnType<typeof page>['change']>[0]) => act(async () => page().change(patch));
+  const pause = () => act(async () => { await jest.advanceTimersByTimeAsync(SAVE_AFTER_MS); });
+  return { hook, page, change, pause };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.useFakeTimers({ now: new Date('2026-12-25T08:00:00Z') });
+  mockApi.GET.mockResolvedValue({ data: CHOICES });
+  mockApi.POST.mockImplementation(async (_path: string, { body }) => ({ data: stored(body) }));
+  mockApi.PUT.mockImplementation(async (_path: string, { body }) => ({ data: stored(body) }));
+});
+afterEach(() => jest.useRealTimers());
+
+it('stores a new activity once it can be, then rewrites that one', async () => {
+  const { page, change, pause } = await open();
+  await change({ title: 'Soil' });
+  await pause();
+  expect(mockApi.POST).not.toHaveBeenCalled();
+  expect(page().saved).toBe('changed');
+  await change({ classId: '5:Senior 1 East' });
+  await change({ subject: '3' });
+  await pause();
+  expect(mockApi.POST).toHaveBeenCalledTimes(1);
+  expect(mockApi.POST.mock.calls[0][1].body).toMatchObject({ title: 'Soil', class_level_id: 8, publish: false });
+  expect(onStored).toHaveBeenCalledWith(12);
+  expect(page().saved).toBe('saved');
+  await waitFor(() => expect(page().lists.topics).toHaveLength(2));
+  await change({ topic: '11' });
+  await pause();
+  expect(mockApi.POST).toHaveBeenCalledTimes(1);
+  expect(mockApi.PUT.mock.calls[0][1]).toMatchObject({ params: { path: { id: 12 } }, body: { topic_ids: [11] } });
+  expect(onStored).toHaveBeenCalledTimes(1);
+});
+
+it('says why a draft was refused and tries again when asked', async () => {
+  mockApi.PUT.mockResolvedValueOnce({ error: { code: 'invalid', detail: 'Keep each task under 400 characters.' } });
+  const { page, change, pause } = await open(existing('draft'));
+  expect(page().draft.title).toBe('Starting a School Business');
+  await change({ minutes: '60' });
+  await pause();
+  expect([page().saved, page().why]).toEqual(['failed', 'Keep each task under 400 characters.']);
+  await act(async () => page().actions.retry());
+  await waitFor(() => expect(page().saved).toBe('saved'));
+});
+
+it('changes a published activity only when its changes are published', async () => {
+  const { page, change, pause } = await open(existing('published'));
+  await change({ title: 'Starting a Farm' });
+  await pause();
+  expect(mockApi.PUT).not.toHaveBeenCalled();
+  expect([page().status, page().saved]).toEqual(['published', 'changed']);
+  await act(async () => page().actions.publish());
+  expect(mockApi.PUT.mock.calls[0][1].body).toMatchObject({ title: 'Starting a Farm', publish: true });
+  expect(page().saved).toBe('saved');
+});
+
+it('publishes nothing with a part left unfinished', async () => {
+  const { page, change } = await open(existing('draft'));
+  await change({ settings: { ...DRAFT.settings, due: '01/12/2026' } });
+  await act(async () => { await expect(page().actions.publish()).rejects.toThrow('The due date has passed.'); });
+  expect(mockApi.PUT).not.toHaveBeenCalled();
+});
+
+it('saves the last words when the teacher leaves', async () => {
+  const { hook, change } = await open(existing('draft'));
+  await change({ title: 'Starting a Farm' });
+  await act(async () => { await hook.unmount(); });
+  await waitFor(() => expect(mockApi.PUT).toHaveBeenCalledTimes(1));
+});
+
+it('keeps the whole form as a template, and opens another type’s own form', async () => {
+  const { page, change } = await open(existing('draft'));
+  await act(async () => page().actions.template());
+  expect(mockApi.POST).toHaveBeenCalledWith('/api/v1/activities/templates/', { body: { title: DRAFT.title, kind: 'integration', form: formOf(DRAFT) } });
+  await change({ type: 'project' });
+  expect(onOtherForm).toHaveBeenCalledWith('/teach/assignments/new?type=project');
+  expect(page().draft.type).toBe('integration');
+});

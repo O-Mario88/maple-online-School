@@ -106,6 +106,7 @@ func (s *seeder) seedActivityPage(blobs media.Blobs, appRoot string) error {
 		a.leaderboard,
 		a.activities,
 		a.storePlanResources,
+		a.formDraft,
 		a.journeys,
 		a.discussion,
 		a.check,
