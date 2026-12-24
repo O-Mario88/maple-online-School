@@ -138,11 +138,37 @@ describe('the activity page with the API behind it', () => {
     expect(mockApi.POST).not.toHaveBeenCalled();
   });
 
+  it('reads the learner’s follow-ups once the work is assessed, and not before', async () => {
+    const FOLLOW = '/api/v1/learner/subjects/{key}/follow-ups/';
+    const assessment = { outcome: 'assessed' as const, corrected: false, feedback: 'Check the transport.', assessed_at: '2026-12-22T09:00:00Z', assessor_name: 'Mr Kato', criteria: [{ criterion_id: 1, level: 'developing' as const, marks: 4, comment: '' }], scores: null, basis_scores: [], bases: null };
+    const task = { id: 5, purpose: 'transfer', activity: { id: 32, title: 'Which printer?', kind: 'integration' }, source: { id: 31, title: 'Starting a School Business', kind: 'integration' }, opens_at: '2026-12-23T05:00:00Z', due_at: '2026-12-30T05:00:00Z', status: 'open', completed_at: null, result: null };
+    mockApi.GET.mockImplementation(async (path: string) => (path === FOLLOW ? { data: { results: [task] } } : { data: answer({ attempt: { status: 'assessed', submissions: 1, assessment } }) }));
+    const hook = await renderHook(() => useLiveActivity('class-49', 31), { wrapper });
+
+    await waitFor(() => expect(hook.result.current.state).toBe('ready'));
+    const page = hook.result.current;
+    expect(page.state === 'ready' && page.view.results).toMatchObject({ score: 4, max: 6, feedback: 'Check the transport.' });
+    expect(page.state === 'ready' && page.view.followUp?.items.map((i) => i.title)).toEqual(['Which printer?']);
+
+    mockApi.GET.mockClear();
+    await ready(answer({ attempt: { revision: 4 } }));
+    expect(callsTo(mockApi.GET, '/follow-ups/')).toHaveLength(0);
+  });
+
+  it('says so when the follow-ups of assessed work cannot be read, and does not show the page as if there were none', async () => {
+    const assessment = { outcome: 'assessed' as const, corrected: false, feedback: '', assessed_at: '2026-12-22T09:00:00Z', assessor_name: 'Mr Kato', criteria: [], scores: null, basis_scores: [], bases: null };
+    mockApi.GET.mockImplementation(async (path: string) => (path === READ ? { data: answer({ attempt: { status: 'assessed', submissions: 1, assessment } }) } : { error: { detail: 'Try again in a moment.' } }));
+    const hook = await renderHook(() => useLiveActivity('class-49', 31), { wrapper });
+
+    await waitFor(() => expect(hook.result.current.state).toBe('failed'));
+    expect(hook.result.current).toMatchObject({ message: 'Try again in a moment.' });
+  });
+
   it('leaves a practical to its own page', async () => {
     mockApi.GET.mockResolvedValue({ data: answer({ kind: 'practical' }) });
     const hook = await renderHook(() => useLiveActivity('class-49', 31), { wrapper });
 
-    await waitFor(() => expect(hook.result.current.state).toBe('elsewhere'));
+    await waitFor(() => expect(hook.result.current).toEqual({ state: 'elsewhere', kind: 'practical' }));
   });
 
   it('says why when the activity cannot be read', async () => {

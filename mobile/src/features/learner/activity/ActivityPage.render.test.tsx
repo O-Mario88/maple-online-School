@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { mock } from '@/mock';
 
-import type { PageTab } from './activity-page';
+import type { ActivityView, PageTab } from './activity-page';
 import { type SampleStage, useSampleActivity } from './activity-sample';
 import { ActivityPage } from './ActivityPage';
 
@@ -19,6 +19,19 @@ function Sample({ stage, tab }: { stage: SampleStage; tab?: PageTab }) {
   const { view, actions } = useSampleActivity(mock.learner.activityPage, stage);
   return <ActivityPage view={view} actions={actions} startTab={tab} />;
 }
+
+/** The sample once marked, changed the way a real activity can differ from the mockup's. */
+function Changed({ change, tab }: { change: (view: ActivityView) => ActivityView; tab: PageTab }) {
+  const { view, actions } = useSampleActivity(mock.learner.activityPage, 'assessed');
+  return <ActivityPage view={change(view)} actions={actions} startTab={tab} />;
+}
+
+const drawChanged = (change: (view: ActivityView) => ActivityView, tab: PageTab) =>
+  render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <Changed change={change} tab={tab} />
+    </SafeAreaProvider>,
+  );
 
 const draw = (stage: SampleStage, tab?: PageTab) =>
   render(
@@ -117,6 +130,40 @@ describe('the activity page', () => {
     expect(screen.getByText('Opens after practice')).toBeTruthy();
     expect(screen.getByText('Original score')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'I can’t access a resource' })).toBeTruthy();
+  });
+
+  it('shows the level reached and no score where the work was marked by level alone', async () => {
+    const byLevel = (view: ActivityView): ActivityView => ({
+      ...view,
+      marks: null,
+      results: view.results && { ...view.results, score: null, max: null, breakdown: view.results.breakdown.map((row, i) => ({ ...row, marks: null, max: null, level: i === 0 ? 'Demonstrating competency' : 'Developing' })) },
+    });
+    await drawChanged(byLevel, 'results');
+
+    expect(screen.queryByText('Your score')).toBeNull();
+    expect(screen.queryByText(/\/ 20|null/)).toBeNull();
+    expect(screen.getByText('Level')).toBeTruthy();
+    expect(screen.getByText('Demonstrating competency')).toBeTruthy();
+    expect(screen.getAllByText('Developing').length).toBe(5);
+    expect(screen.getByText('Use total cost to find percentage profit.')).toBeTruthy();
+
+    await fireEvent.press(tab(/^Follow-up/));
+    expect(screen.queryByText('Original score')).toBeNull();
+    expect(screen.getByText('Your progress')).toBeTruthy();
+  });
+
+  it('heads the teacher’s card Teacher guidance only where the teacher wrote some', async () => {
+    await drawChanged((view) => ({ ...view, followUp: view.followUp && { ...view.followUp, guidance: '' } }), 'followup');
+
+    expect(screen.queryByText('Teacher guidance')).toBeNull();
+    expect(screen.getByText('Your teacher')).toBeTruthy();
+  });
+
+  it('says the teacher has set no follow-up where the work is assessed and there is none', async () => {
+    await drawChanged((view) => ({ ...view, followUp: null }), 'followup');
+
+    expect(screen.getByText('Your teacher has not set a follow-up for this activity.')).toBeTruthy();
+    expect(screen.queryByText('Your follow-up opens once your teacher has marked your work.')).toBeNull();
   });
 
   it('opens the teacher’s messages from Ask teacher', async () => {

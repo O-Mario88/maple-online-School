@@ -7,8 +7,6 @@
 export const UNBUILT: readonly string[] = [
   // Old addresses that only redirect into a held page.
   '/design-system',
-  // The learner's activity page (Edwin's design of 24 Dec 2026): drawn with the sample until the Go API carries it.
-  '/learn/assignments/activity/[subject]/[activity]',
 ];
 
 function matches(pattern: string, path: string): boolean {

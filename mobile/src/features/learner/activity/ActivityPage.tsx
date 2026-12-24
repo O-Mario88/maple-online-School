@@ -37,6 +37,9 @@ const LOCKED: Readonly<Record<PageTab, string>> = {
   followup: 'Your follow-up opens once your teacher has marked your work.',
 };
 
+/** The work is assessed and the teacher scheduled nothing to follow it. */
+const NO_FOLLOW_UP = 'Your teacher has not set a follow-up for this activity.';
+
 function Locked({ why }: { why: string }) {
   return (
     <View style={[ui.card, styles.locked]}>
@@ -71,8 +74,8 @@ function columns(s: ActivityPageState, write: number, onWrite: () => void): { ma
     return { main: <ResultsTab s={s} results={view.results} />, side: <ResultsSide s={s} results={view.results} teacher={<TeacherCard s={s} title="Teacher feedback" words={view.results.feedback} />} /> };
   }
   if (tab === 'followup') {
-    if (!view.followUp || state === 'locked') return { main: <Locked why={LOCKED.followup} />, side: teacher };
-    return { main: <FollowUpTab s={s} plan={view.followUp} />, side: <FollowUpSide s={s} plan={view.followUp} teacher={<TeacherCard s={s} title="Teacher guidance" words={view.followUp.guidance} showRole={false} />} squad={squad} /> };
+    if (!view.followUp || state === 'locked') return { main: <Locked why={view.status === 'assessed' ? NO_FOLLOW_UP : LOCKED.followup} />, side: teacher };
+    return { main: <FollowUpTab s={s} plan={view.followUp} />, side: <FollowUpSide s={s} plan={view.followUp} teacher={view.followUp.guidance ? <TeacherCard s={s} title="Teacher guidance" words={view.followUp.guidance} showRole={false} /> : teacher} squad={squad} /> };
   }
   const side = (
     <>

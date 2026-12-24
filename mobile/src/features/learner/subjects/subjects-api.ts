@@ -17,7 +17,7 @@ import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 
-import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type LearnerActivity, type SecondPartInput } from './activity';
+import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
@@ -87,6 +87,22 @@ export function useLearnerActivity(key: string, activity: number) {
  * The learner's work on an activity: start, save, hand in and reflect. Each answers with the activity and the work
  * as they now stand, which replace the cached read; the subject's list is refetched for its status badges.
  */
+/**
+ * The follow-ups a teacher scheduled for the learner in the subject that have opened: the task to do, the activity
+ * whose work it follows, its window and how it went.
+ */
+export function useActivityFollowUps(key: string, enabled = true) {
+  return useQuery({
+    queryKey: ['learner', 'subjects', key, 'follow-ups'],
+    enabled: enabled && key !== '',
+    queryFn: async (): Promise<ActivityFollowUp[]> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/follow-ups/', { params: { path: { key } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load your follow-ups.'));
+      return data.results;
+    },
+  });
+}
+
 export function useActivityWork(key: string, activity: number) {
   const client = useQueryClient();
   const path = { key, activity };

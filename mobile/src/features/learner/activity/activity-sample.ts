@@ -73,7 +73,7 @@ function viewOf(sample: Sample, kept: Kept): ActivityView {
       resources: talk.resources.map((r, i) => ({ ...r, href: [`${here}?tab=activity`, '/learn/library', '/learn/lessons'][i] ?? '' })),
       nextStep: allIn ? talk.nextStep : '',
     },
-    results: assessed ? { ...sample.results, reflection: kept.reflection } : null,
+    results: assessed ? { ...sample.results, breakdown: sample.results.breakdown.map((row) => ({ ...row, level: '' })), reflection: kept.reflection } : null,
     followUp: assessed
       ? {
           ...sample.followUp,

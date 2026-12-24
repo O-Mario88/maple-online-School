@@ -7,12 +7,9 @@ import { stageOf, useSampleActivity } from '@/features/learner/activity/activity
 import { ActivityPage } from '@/features/learner/activity/ActivityPage';
 import { LiveActivity } from '@/features/learner/activity/LiveActivity';
 import { mockData } from '@/lib/mock';
-import { isServed } from '@/lib/served';
 
 type Sample = NonNullable<ReturnType<typeof mockData>>;
 
-/** This route as the held list names it. */
-const HERE = '/learn/assignments/activity/[subject]/[activity]';
 const TABS: readonly PageTab[] = ['activity', 'part2', 'discussion', 'results', 'followup'];
 const tabOf = (text: string | undefined): PageTab | undefined => TABS.find((t) => t === text);
 
@@ -22,7 +19,7 @@ function DesignActivity({ sample, stage, tab }: { sample: Sample; stage: string 
   return <ActivityPage view={view} actions={actions} startTab={tab} />;
 }
 
-/** A real build serves the page only once it is off the held list (src/lib/unbuilt.ts); until then, and for an address that names no activity, it is not found. */
+/** An address that names no activity. */
 function NotFound() {
   return (
     <Screen back title="Page not found">
@@ -37,6 +34,6 @@ export default function LearnerActivityScreen() {
   const { subject, activity, stage, tab } = useLocalSearchParams<{ subject: string; activity: string; stage?: string; tab?: string }>();
   if (mock) return <DesignActivity sample={mock} stage={stage} tab={tabOf(tab)} />;
   const id = /^[1-9]\d*$/.test(activity ?? '') ? Number(activity) : null;
-  if (!subject || id === null || !isServed(HERE)) return <NotFound />;
+  if (!subject || id === null) return <NotFound />;
   return <LiveActivity subject={subject} activity={id} startTab={tabOf(tab)} />;
 }

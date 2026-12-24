@@ -303,13 +303,27 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   the shape the design draws and `useLiveActivity.ts` saves through the same calls as the earlier workspace: a save
   starts the work when there is none, a hand-in saves first, and the second part goes to its own address under its
   own hand-in key. Work begun as plain text is carried into the first boxes. The page is for an Activity of
-  Integration with tasks; projects and practicals keep their own pages. Until the marked result and the follow-up
-  are on real data the route stays on the held list (`mobile/src/lib/unbuilt.ts`) and a real build answers "Page
-  not found".
-- **Not built yet.** The marked result and follow-up on real data, attachments on an attempt ("Attach working"), a
-  discussion tied to an activity (the squad's discussion shows closed), and the teacher's controls to write the
-  table and the questions, which need a design. The confidence a learner states is not stored: the design's rule is
-  that it never sets a level.
+  Integration with tasks. A real build serves the route, and the subject page's workspace sends such an activity
+  there wherever it was opened from. A practical, or an Activity of Integration with no tasks, is done at the same
+  address in the workspace that takes it today (so a follow-up task of that kind, which is in no list, still
+  opens); a project keeps its own page.
+- **The marked result and the follow-up.** `activity-live-results.ts` maps the teacher's assessment on the attempt
+  and the learner's follow-ups (`GET /api/v1/learner/subjects/{key}/follow-ups/`, those whose source is this
+  activity) onto the Results & Feedback and Follow-up tabs. The score is the sum of the marks the teacher gave out
+  of the marks the criteria carry; where a criterion that carries marks was given none, or the activity is marked
+  by level alone (most are), there is no score and each criterion shows the level the teacher gave. A criterion's
+  note is the teacher's comment, or the rubric's words for the level reached. Returned work shows the teacher's
+  feedback too. The reflection's question is the teacher's Reflect prompt, or "What would you do differently next
+  time?". Each follow-up is a row of the improvement plan (open, handed in, or closed when missed); the independent
+  check reads Pending, Handed in or Assessed, and the focus names the criterion the assessed work was weakest on
+  (the lowest level, then the smallest share of its marks). Nothing is invented where the API has no source: the
+  worked correction ("Review your calculation"), the teacher's guidance for the follow-up, the extra resources and
+  the skill chip stay empty and the page does not draw them. With no follow-up set, the tab says so. A read of the
+  follow-ups that fails is said, never drawn as "none set".
+- **Not built yet.** Attachments on an attempt ("Attach working"), a discussion tied to an activity (the squad's
+  discussion shows closed), a source for the worked correction, the teacher's follow-up guidance and extra
+  resources, and the teacher's controls to write the table and the questions, which need a design. The confidence a
+  learner states is not stored: the design's rule is that it never sets a level.
 
 ### Step 7: events to Python and the independence measures
 

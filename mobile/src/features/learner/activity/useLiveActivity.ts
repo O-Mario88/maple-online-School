@@ -6,8 +6,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import type { LearnerActivity } from '@/features/learner/subjects/activity';
-import { useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
+import type { ActivityDetail, LearnerActivity } from '@/features/learner/subjects/activity';
+import { useActivityFollowUps, useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 
 import { attemptBody, DISCUSSION_NOT_OPEN, pageFits, secondPartBody, teacherHref, viewFromApi } from './activity-live';
@@ -16,12 +16,15 @@ import type { ActivityActions, ActivityView } from './activity-page';
 export type LiveActivity =
   | { readonly state: 'loading' }
   | { readonly state: 'failed'; readonly message: string; readonly retry: () => void }
-  /** Not an activity this page draws (a project or a practical, which keep their own pages). */
-  | { readonly state: 'elsewhere' }
+  /** Not an activity this page draws: a project, a practical, or an Activity of Integration with no tasks. */
+  | { readonly state: 'elsewhere'; readonly kind: ActivityDetail['kind'] }
   | { readonly state: 'ready'; readonly view: ActivityView; readonly actions: ActivityActions };
 
 export function useLiveActivity(key: string, activity: number): LiveActivity {
   const read = useLearnerActivity(key, activity);
+  // What follows the work is read only once there is assessed work for it to follow.
+  const assessed = read.data?.attempt?.status === 'assessed';
+  const follow = useActivityFollowUps(key, assessed);
   const work = useActivityWork(key, activity);
   const client = useQueryClient();
   const { start, save, submit, reflect, saveSecond, submitSecond } = work;
@@ -72,10 +75,13 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
     };
   }, [client, key, activity, askTeacher, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers]);
 
-  const view = useMemo(() => (read.data && pageFits(read.data.activity) ? viewFromApi(key, read.data, API_URL) : null), [key, read.data]);
+  const view = useMemo(() => (read.data && pageFits(read.data.activity) ? viewFromApi(key, read.data, API_URL, follow.data ?? []) : null), [key, read.data, follow.data]);
 
   if (read.isPending) return { state: 'loading' };
   if (read.isError) return { state: 'failed', message: read.error.message, retry: () => void read.refetch() };
-  if (!view) return { state: 'elsewhere' };
+  // A failed read of the follow-ups is said, never drawn as "your teacher has set none".
+  if (assessed && follow.isPending) return { state: 'loading' };
+  if (assessed && follow.isError) return { state: 'failed', message: follow.error.message, retry: () => void follow.refetch() };
+  if (!view) return { state: 'elsewhere', kind: read.data.activity.kind };
   return { state: 'ready', view, actions };
 }

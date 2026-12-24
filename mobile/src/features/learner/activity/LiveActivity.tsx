@@ -1,8 +1,13 @@
 /**
  * The activity page in a real build: the learner's own activity from the Go API in the approved design. While it
- * loads, when it cannot be read and when the address names something this page does not draw, it says so plainly.
+ * loads and when it cannot be read, it says so plainly. A practical, or an Activity of Integration with no tasks,
+ * is not drawn in the design's four steps: it is done here in the workspace that takes it today, so a follow-up
+ * task of that kind (which is in no list on the subject's page) still opens. A project is not found here.
  */
+import { router } from 'expo-router';
+
 import { Button, EmptyState, Loading, Screen } from '@/components/ui';
+import { ActivityWorkspace } from '@/features/learner/subjects/ActivityWorkspace';
 
 import type { PageTab } from './activity-page';
 import { ActivityPage } from './ActivityPage';
@@ -22,6 +27,14 @@ export function LiveActivity({ subject, activity, startTab }: Props) {
     return (
       <Screen back title="Activity">
         <EmptyState icon="alert" title="This activity could not be loaded" body={page.message} action={<Button label="Try again" variant="secondary" compact onPress={page.retry} />} />
+      </Screen>
+    );
+  }
+  if (page.state === 'elsewhere' && page.kind !== 'project') {
+    const practical = page.kind === 'practical';
+    return (
+      <Screen back width="wide">
+        <ActivityWorkspace subjectKey={subject} activity={activity} practical={practical} onLeave={() => router.replace(`/learn/subjects/${subject}`)} />
       </Screen>
     );
   }

@@ -10,7 +10,7 @@ import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
-import { markTone, percentOf, type Results } from './activity-page';
+import { type Results, rowChip, scoreOf } from './activity-page';
 import { ui } from './page-style';
 import { Chip, PageButton, PageCard, Ring, TextBox, useNarrow } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -18,9 +18,9 @@ import type { ActivityPageState } from './useActivityPage';
 const RING = 132;
 const RING_LINE = 12;
 
-function Score({ s, results }: { s: ActivityPageState; results: Results }) {
-  const percent = percentOf(results.score, results.max);
-  const left = results.max - results.score;
+function Score({ s, total }: { s: ActivityPageState; total: { score: number; max: number; percent: number } }) {
+  const { percent } = total;
+  const left = total.max - total.score;
   const narrow = useNarrow();
   return (
     <View style={[ui.card, ui.cardWide, styles.score]}>
@@ -30,7 +30,7 @@ function Score({ s, results }: { s: ActivityPageState; results: Results }) {
       {narrow ? null : <View style={styles.scoreRule} />}
       <View style={[ui.stackTight, styles.scoreText]}>
         <Text style={ui.text}>Your score</Text>
-        <Text style={styles.marks}>{`${results.score} / ${results.max}`}</Text>
+        <Text style={styles.marks}>{`${total.score} / ${total.max}`}</Text>
         <View style={[ui.line, styles.scoreLine]} />
         <Text style={ui.text}>{left > 0 ? `${left} ${left === 1 ? 'mark' : 'marks'} to improve` : 'Full marks'}</Text>
         <View style={styles.marked}>
@@ -43,19 +43,26 @@ function Score({ s, results }: { s: ActivityPageState; results: Results }) {
 
 function Breakdown({ s, results }: { s: ActivityPageState; results: Results }) {
   const narrow = useNarrow();
+  // A criterion with no marks shows the level the teacher gave, which needs the wider column; where the work was
+  // marked by level alone the column is headed for what it holds.
+  const byLevel = results.breakdown.some((row) => row.marks === null);
+  const heading = results.breakdown.every((row) => row.marks === null) ? 'Level' : 'Marks';
+  // On a phone a level is too wide to sit beside the criterion's name, so it takes the line under it.
+  const stacked = narrow && byLevel;
+  const column = stacked ? styles.levelStacked : byLevel ? styles.level : styles.mark;
   return (
     <PageCard title="Mark breakdown" icon="clipboard" wide>
       <View style={styles.table} accessibilityRole="summary" accessibilityLabel="Mark breakdown">
         <View style={[styles.tr, styles.headRow]}>
           <Text style={[styles.th, styles.name]}>Criterion</Text>
-          <Text style={[styles.th, styles.mark]}>Marks</Text>
+          <Text style={[styles.th, column]}>{heading}</Text>
           {narrow ? null : <Text style={[styles.th, styles.note]}>Teacher’s notes</Text>}
         </View>
         {results.breakdown.map((row) => (
           <View key={row.name} style={[styles.tr, ui.line, narrow && styles.trNarrow]}>
-            <Text style={[ui.label, styles.name]}>{row.name}</Text>
-            <View style={styles.mark}>
-              <Chip label={`${row.marks}/${row.max}`} tone={markTone(row.marks, row.max)} />
+            <Text style={[ui.label, stacked ? styles.noteNarrow : styles.name]}>{row.name}</Text>
+            <View style={column}>
+              <Chip {...rowChip(row)} />
             </View>
             <Text style={[ui.text, narrow ? styles.noteNarrow : styles.note]}>{row.note}</Text>
           </View>
@@ -86,9 +93,10 @@ function Breakdown({ s, results }: { s: ActivityPageState; results: Results }) {
 }
 
 export function ResultsTab({ s, results }: { s: ActivityPageState; results: Results }) {
+  const total = scoreOf(results);
   return (
     <>
-      <Score s={s} results={results} />
+      {total ? <Score s={s} total={total} /> : null}
       <Breakdown s={s} results={results} />
     </>
   );
@@ -182,6 +190,9 @@ const styles = StyleSheet.create({
   noteNarrow: { flexBasis: '100%' },
   reviewText: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
   mark: { width: 72, alignItems: 'flex-start' },
+  // Wide enough for "Demonstrating competency" on one line.
+  level: { width: 232, alignItems: 'flex-start' },
+  levelStacked: { alignItems: 'flex-start' },
   note: { flex: 2, minWidth: 0 },
   review: { gap: Space.xs, padding: Space.md, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.blueSoft },
   reviewLine: { ...TypeScale.body, fontWeight: '700', color: Maple.navy },

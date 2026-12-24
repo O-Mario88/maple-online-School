@@ -158,9 +158,11 @@ export interface Discussion {
 }
 
 export interface Results {
-  readonly score: number;
-  readonly max: number;
-  readonly breakdown: readonly { readonly name: string; readonly marks: number; readonly max: number; readonly note: string }[];
+  /** The marks given out of the marks carried; both null where the work was marked by level alone. */
+  readonly score: number | null;
+  readonly max: number | null;
+  /** Each criterion: its marks where it carries them and was given them, the level reached, and the teacher's note. */
+  readonly breakdown: readonly { readonly name: string; readonly marks: number | null; readonly max: number | null; readonly level: string; readonly note: string }[];
   readonly review: { readonly title: string; readonly context: string; readonly line: string } | null;
   readonly feedback: string;
   readonly reflectionPrompt: string;
@@ -328,6 +330,28 @@ export function percentOf(score: number, max: number): number {
 
 export function markTone(marks: number, max: number): Tone {
   return marks >= max ? 'good' : 'warning';
+}
+
+/** The address of a learner's activity page: the subject as the API names it ("class-49") and the activity's id. */
+export function activityPageHref(subject: string, activity: number): string {
+  return `/learn/assignments/activity/${subject}/${activity}`;
+}
+
+/** The score as it is drawn, or nothing where the work carries no score (marked by level alone). */
+export function scoreOf(results: Pick<Results, 'score' | 'max'>): { score: number; max: number; percent: number } | null {
+  const { score, max } = results;
+  return score === null || max === null ? null : { score, max, percent: percentOf(score, max) };
+}
+
+/** A criterion's chip: its marks where it was given them, otherwise the level the teacher gave. */
+export function rowChip(row: Results['breakdown'][number]): { label: string; tone: Tone } {
+  if (row.marks !== null && row.max !== null) return { label: `${row.marks}/${row.max}`, tone: markTone(row.marks, row.max) };
+  return { label: row.level, tone: levelTone(row.level) };
+}
+
+/** Green only for the top level; "Developing" and "Further practice recommended" are still to be worked on. */
+export function levelTone(level: string): Tone {
+  return /^(developing|further)/i.test(level) ? 'warning' : 'good';
 }
 
 export function planCount(items: readonly Pick<PlanItem, 'state'>[]): { done: number; total: number; percent: number } {

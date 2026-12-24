@@ -2,13 +2,15 @@
  * The activity page on real data: a learner's activity as the Go API answers it
  * (GET /api/v1/learner/subjects/{key}/activities/{activity}/) in the shape the design draws, and what the page's
  * saves send back. Nothing here is sample data; where the API has nothing yet (files on the work, the squad's
- * thread, the marked result) the view says so and the page shows that part closed.
+ * thread) the view says so and the page shows that part closed. The marked result and the follow-up are mapped in
+ * activity-live-results.ts.
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 import { type ActivityAttemptInput, type ActivityDetail, canChange, type LearnerActivity, type SecondPartInput } from '@/features/learner/subjects/activity';
 
-import { type ActivityView, type Answer, type Cell, type Discussion, emptyDraft, type PartTwo, type Question, type SituationTable, STEP_KEYS, type WorkDraft, type WorkStep } from './activity-page';
+import { type ApiFollowUp, followUpOf, resultsOf } from './activity-live-results';
+import { activityPageHref, type ActivityView, type Answer, type Cell, type Discussion, emptyDraft, type PartTwo, type Question, type SituationTable, STEP_KEYS, type WorkDraft, type WorkStep } from './activity-page';
 
 type ApiWork = components['schemas']['ActivityWork'];
 type ApiQuestion = components['schemas']['ActivityPartQuestion'];
@@ -24,6 +26,11 @@ export const DISCUSSION_NOT_OPEN = 'Your teacher has not opened this discussion 
 /** The page is for an Activity of Integration answered task by task; projects and practicals keep their own pages. */
 export function pageFits(activity: Pick<ActivityDetail, 'kind' | 'tasks'>): boolean {
   return activity.kind === 'integration' && activity.tasks.length > 0;
+}
+
+/** Where an activity opens when it is drawn on the activity page, or null where it is done elsewhere. */
+export function pageFor(key: string, activity: Pick<ActivityDetail, 'id' | 'kind' | 'tasks'>): string | null {
+  return pageFits(activity) ? activityPageHref(key, activity.id) : null;
 }
 
 /** "S1" as the design writes it, "Senior 1"; a level named any other way is left as it is. */
@@ -125,8 +132,13 @@ function partTwoOf(api: LearnerActivity, pic: (path: string) => Picture | null):
 
 const closedDiscussion: Discussion = { closed: DISCUSSION_NOT_OPEN, online: 0, pinned: null, messages: [], members: [], live: null, resources: [], nextStep: '' };
 
-/** The learner's activity as the page draws it; pictures are served from base. */
-export function viewFromApi(key: string, api: LearnerActivity, base: string): ActivityView {
+export type { ApiFollowUp };
+
+/**
+ * The learner's activity as the page draws it; pictures are served from base. The follow-ups are the learner's in
+ * this subject, and dates are written as of now.
+ */
+export function viewFromApi(key: string, api: LearnerActivity, base: string, followUps: readonly ApiFollowUp[] = [], now: Date = new Date()): ActivityView {
   const { activity, attempt } = api;
   const pic = pictureAt(base);
   const status = attempt?.status ?? 'not_started';
@@ -158,8 +170,8 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string): Ac
     teacher: api.teacher ? { name: api.teacher.name, role: activity.subject_name, face: pic(api.teacher.photo) } : null,
     squad: api.squad ? { slug: api.squad.slug, name: api.squad.name, members: api.squad.members, faces: api.squad.faces.map(pic), optional: status === 'assessed' } : null,
     discussion: api.squad ? closedDiscussion : null,
-    results: null,
-    followUp: null,
+    results: resultsOf(api, followUps, now),
+    followUp: followUpOf(key, api, followUps, now),
   };
 }
 

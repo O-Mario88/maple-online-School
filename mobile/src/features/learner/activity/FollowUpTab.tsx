@@ -12,7 +12,7 @@ import { Image } from '@/components/picture';
 import { Tap } from '@/components/ui';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
-import { type FollowUp, percentOf, planCount, type PlanItem } from './activity-page';
+import { type FollowUp, levelTone, planCount, type PlanItem, scoreOf } from './activity-page';
 import { ui } from './page-style';
 import { Chip, PageButton, PageCard, Ring, TextBox, useNarrow } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -161,16 +161,16 @@ export function FollowUpTab({ s, plan }: { s: ActivityPageState; plan: FollowUp 
 }
 
 export function FollowUpSide({ s, plan, teacher, squad }: { s: ActivityPageState; plan: FollowUp; teacher: ReactNode; squad: ReactNode }) {
-  const results = s.view.results;
+  const total = s.view.results ? scoreOf(s.view.results) : null;
   return (
     <>
       <PageCard title="Your progress" icon="barsUp">
-        {results ? (
+        {total ? (
           <View style={[ui.row, styles.progress]}>
-            <Ring percent={percentOf(results.score, results.max)} size={RING} line={RING_LINE} color={Maple.success} says={`${percentOf(results.score, results.max)} percent`} />
+            <Ring percent={total.percent} size={RING} line={RING_LINE} color={Maple.success} says={`${total.percent} percent`} />
             <View style={styles.itemRule} />
             <View style={ui.stackTight}>
-              <Text style={styles.score}>{`${results.score}/${results.max}`}</Text>
+              <Text style={styles.score}>{`${total.score}/${total.max}`}</Text>
               <Text style={ui.text}>Original score</Text>
             </View>
           </View>
@@ -183,7 +183,7 @@ export function FollowUpSide({ s, plan, teacher, squad }: { s: ActivityPageState
           {plan.skill ? (
             <View style={[ui.between, ui.line, styles.fact]}>
               <Text style={ui.text}>{plan.skill.name}</Text>
-              <Chip label={plan.skill.level} tone={plan.skill.level === 'Developing' ? 'warning' : 'good'} />
+              <Chip label={plan.skill.level} tone={levelTone(plan.skill.level)} />
             </View>
           ) : null}
         </View>

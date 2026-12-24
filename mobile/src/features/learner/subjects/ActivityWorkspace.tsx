@@ -12,14 +12,16 @@
  * learner records their observations, data, analysis and conclusion. A teacher who saw it done verifies it, and
  * the learner reads how and by whom.
  */
-import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type Href, router } from 'expo-router';
+import { type ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge, Banner, Button, ErrorText, Field, Loading, Tap, Type } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { pageFor } from '@/features/learner/activity/activity-live';
 import { rubricNote } from '@/lib/curriculum/score-grid';
 import { dayMonthYear, timeOfDay } from '@/lib/format/dates';
+import { mockData } from '@/lib/mock';
 
 import {
   type ActivityAttempt,
@@ -44,16 +46,30 @@ import { GridGuide, GridScoresView } from './ScoreGridParts';
 import { Heading } from './SubjectParts';
 import { useActivityWork, useLearnerActivity } from './subjects-api';
 
+/** A build on the Go API, not the design build with its sample. */
+const REAL_BUILD = mockData() === null;
+
 interface ActivityWorkspaceProps {
   subjectKey: string;
   activity: number;
   /** Opened from the Practicals tab (?practical=) rather than Activities of Integration (?activity=). */
   practical?: boolean;
+  /** Where the back button goes when the workspace is not inside the subject page's lists. */
+  onLeave?: () => void;
 }
 
-export function ActivityWorkspace({ subjectKey, activity, practical = false }: ActivityWorkspaceProps) {
+export function ActivityWorkspace({ subjectKey, activity, practical = false, onLeave }: ActivityWorkspaceProps) {
   const view = useLearnerActivity(subjectKey, activity);
-  const leave = () => router.setParams(practical ? { practical: undefined } : { activity: undefined });
+  const leave = onLeave ?? (() => router.setParams(practical ? { practical: undefined } : { activity: undefined }));
+  // An Activity of Integration answered task by task has its own page (Edwin's design of 24 Dec 2026), wherever on
+  // the subject page it was opened from. The design build keeps this workspace's sample.
+  const page = REAL_BUILD && !practical && view.data ? pageFor(subjectKey, view.data.activity) : null;
+  useEffect(() => {
+    if (!page) return;
+    // Closed here first, so going back shows the subject's list and does not send the learner away again.
+    router.setParams({ activity: undefined });
+    router.push(page as Href);
+  }, [page]);
   const back = <Button label={practical ? 'All practicals' : 'All activities'} variant="tertiary" size="compact" onPress={leave} />;
   const icon = practical ? 'flask' : 'bulb';
   if (view.isPending) return <Loading label={practical ? 'Loading the practical' : 'Loading the activity'} />;
@@ -68,6 +84,7 @@ export function ActivityWorkspace({ subjectKey, activity, practical = false }: A
       </View>
     );
   }
+  if (page) return <Loading label="Loading the activity" />;
   const { activity: a, attempt } = view.data;
   return (
     <View style={st.stack}>

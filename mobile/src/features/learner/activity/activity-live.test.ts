@@ -5,10 +5,11 @@
  */
 import { type ActivityAttempt, type ActivityDetail, type LearnerActivity, secondHandInKey } from '@/features/learner/subjects/activity';
 
-import { attemptBody, pageFits, secondPartBody, teacherHref, viewFromApi } from './activity-live';
+import { attemptBody, type ApiFollowUp, pageFits, pageFor, secondPartBody, teacherHref, viewFromApi } from './activity-live';
 import { emptyDraft, tabsOf, type WorkDraft } from './activity-page';
 
 const BASE = 'http://api.test';
+const NOW = new Date('2026-12-24T09:00:00Z');
 
 const criterion = (id: number, name: string, max_marks: number, second_part = false) => ({
   id,
@@ -349,3 +350,157 @@ describe('which activities the page is for', () => {
     expect(pageFits(activity({ kind: 'project' }))).toBe(false);
   });
 });
+
+const marked = (criteria: { criterion_id: number; level: 'further_practice' | 'developing' | 'demonstrating'; marks: number | null; comment: string }[], outcome: 'assessed' | 'returned' = 'assessed') =>
+  attempt({
+    status: outcome,
+    submissions: 1,
+    work,
+    reflection: 'Add transport before dividing.',
+    assessment: { outcome, corrected: false, feedback: 'Divide by the full cost, including transport.', assessed_at: '2026-12-22T09:00:00Z', assessor_name: 'Mr Daniel Kato', criteria, scores: null, basis_scores: [], bases: null },
+  });
+
+const followUp = (over: Partial<ApiFollowUp> = {}): ApiFollowUp => ({
+  id: 5,
+  purpose: 'transfer',
+  activity: { id: 32, title: 'Which printer for the programmes?', kind: 'integration' },
+  source: { id: 31, title: 'Starting a School Business', kind: 'integration' },
+  opens_at: '2026-12-23T05:00:00Z',
+  due_at: '2026-12-30T05:00:00Z',
+  status: 'open',
+  completed_at: null,
+  result: null,
+  ...over,
+});
+
+describe('the marked result, as the Results & Feedback tab draws it', () => {
+  const both = [
+    { criterion_id: 1, level: 'demonstrating' as const, marks: 3, comment: 'You identified all the constraints.' },
+    { criterion_id: 2, level: 'developing' as const, marks: 4, comment: '' },
+  ];
+
+  it('adds up the marks and gives each criterion the teacher’s note, or the words of the level reached', () => {
+    const view = viewFromApi('class-49', read({ attempt: marked(both) }), BASE);
+
+    expect(view.results).toMatchObject({ score: 7, max: 9, feedback: 'Divide by the full cost, including transport.', reflection: 'Add transport before dividing.', review: null });
+    expect(view.results?.breakdown).toEqual([
+      { name: 'Understanding', marks: 3, max: 3, level: 'Demonstrating competency', note: 'You identified all the constraints.' },
+      { name: 'Calculations', marks: 4, max: 6, level: 'Developing', note: 'For one product' },
+    ]);
+    expect(tabsOf(view).find((t) => t.key === 'results')?.state).toBe('open');
+  });
+
+  it('asks the teacher’s question after marking, and a plain one where the teacher wrote none', () => {
+    const steps = [{ key: 'reflect' as const, label: 'Reflect', prompt: 'What would you check first next time?', availability: 'after_return_or_assessment' as const }];
+    const guidance = { binding_version: 1, framework: 'maple-think', framework_version: 1, mode: 'guided' as const, steps, playbook_allowed: false, published_at: '2026-12-01T08:00:00Z' };
+
+    expect(viewFromApi('class-49', read({ attempt: marked(both), guidance }), BASE).results?.reflectionPrompt).toBe('What would you check first next time?');
+    expect(viewFromApi('class-49', read({ attempt: marked(both) }), BASE).results?.reflectionPrompt).toBe('What would you do differently next time?');
+  });
+
+  it('gives no score where a criterion that carries marks was given none, and still shows its level', () => {
+    const view = viewFromApi('class-49', read({ attempt: marked([both[0], { ...both[1], marks: null }]) }), BASE);
+
+    expect(view.results).toMatchObject({ score: null, max: null });
+    expect(view.results?.breakdown[1]).toEqual({ name: 'Calculations', marks: null, max: 6, level: 'Developing', note: 'For one product' });
+  });
+
+  it('gives no score for an activity marked by level alone', () => {
+    const levels = activity({ total_marks: null, rubric: { ...activity().rubric, criteria: activity().rubric.criteria.map((c) => ({ ...c, max_marks: null })) } });
+    const view = viewFromApi('class-49', read({ activity: levels, attempt: marked(both.map((c) => ({ ...c, marks: null }))) }), BASE);
+
+    expect(view.results).toMatchObject({ score: null, max: null });
+    expect(view.results?.breakdown[0]).toEqual({ name: 'Understanding', marks: null, max: null, level: 'Demonstrating competency', note: 'You identified all the constraints.' });
+  });
+
+  it('shows the teacher’s feedback on returned work, and nothing before the teacher has marked', () => {
+    const returned = viewFromApi('class-49', read({ attempt: marked(both, 'returned') }), BASE);
+    const waiting = viewFromApi('class-49', read({ attempt: attempt({ status: 'submitted', submissions: 1, work }) }), BASE);
+
+    expect(returned.results?.feedback).toBe('Divide by the full cost, including transport.');
+    expect(tabsOf(returned).find((t) => t.key === 'results')?.state).toBe('open');
+    expect(returned.followUp).toBeNull();
+    expect(waiting.results).toBeNull();
+    expect(tabsOf(waiting).find((t) => t.key === 'results')?.state).toBe('locked');
+  });
+});
+
+describe('the follow-up, as its tab draws it', () => {
+  const done = [
+    { criterion_id: 1, level: 'demonstrating' as const, marks: 3, comment: '' },
+    { criterion_id: 2, level: 'developing' as const, marks: 4, comment: '' },
+  ];
+
+  it('lists the tasks that follow this activity’s work and no other’s, the open one next', () => {
+    const others = followUp({ id: 6, source: { id: 77, title: 'Another activity', kind: 'integration' } });
+    const view = viewFromApi('class-49', read({ attempt: marked(done) }), BASE, [followUp(), others], NOW);
+
+    expect(view.followUp?.items).toEqual([
+      { id: 5, icon: 'clipboardCheck', thumb: null, title: 'Which printer for the programmes?', meta: 'New scenario · due 30 Dec', note: '', state: 'next', action: 'Open task', lockedText: '', href: '/learn/assignments/activity/class-49/32' },
+    ]);
+    expect(view.followUp).toMatchObject({ independentCheck: 'Pending', extras: [], guidance: '' });
+    expect(view.results?.upNext).toEqual({ title: 'Which printer for the programmes?', meta: 'New scenario · due 30 Dec' });
+    expect(tabsOf(view).find((t) => t.key === 'followup')?.state).toBe('open');
+  });
+
+  it('ticks a task that was handed in and says when one was missed', () => {
+    const view = viewFromApi('class-49', read({ attempt: marked(done) }), BASE, [followUp({ id: 5, status: 'completed', completed_at: '2026-12-27T09:00:00Z' }), followUp({ id: 6, status: 'missed' })], NOW);
+
+    expect(view.followUp?.items.map((i) => [i.state, i.meta, i.lockedText, i.href])).toEqual([
+      ['completed', 'New scenario · handed in 27 Dec', '', '/learn/assignments/activity/class-49/32'],
+      ['locked', 'New scenario · due 30 Dec', 'Closed on 30 Dec', ''],
+    ]);
+    expect(view.followUp?.independentCheck).toBe('Handed in');
+    expect(view.results?.upNext).toBeNull();
+  });
+
+  it('says the independent check is assessed only once the teacher has assessed it', () => {
+    const result = { assessed_at: '2026-12-29T09:00:00Z', outcomes: [] };
+    const view = viewFromApi('class-49', read({ attempt: marked(done) }), BASE, [followUp({ status: 'completed', completed_at: '2026-12-27T09:00:00Z', result })], NOW);
+
+    expect(view.followUp?.independentCheck).toBe('Assessed');
+  });
+
+  it('names what to work on from the criterion the assessed work was weakest on', () => {
+    const view = viewFromApi('class-49', read({ attempt: marked(done) }), BASE, [followUp()], NOW);
+
+    expect(view.followUp?.focus).toBe('Work on: Calculations.');
+    expect(view.followUp?.skill).toBeNull();
+  });
+
+  it('takes the criterion with the smallest share of its marks where two stand at the same level', () => {
+    const three = activity({ rubric: { ...activity().rubric, criteria: [criterion(1, 'Understanding', 3), criterion(2, 'Calculations', 6), criterion(3, 'Justification', 4)] } });
+    const levels = [
+      { criterion_id: 1, level: 'developing' as const, marks: 2, comment: '' },
+      { criterion_id: 2, level: 'demonstrating' as const, marks: 6, comment: '' },
+      { criterion_id: 3, level: 'developing' as const, marks: 2, comment: '' },
+    ];
+    const view = viewFromApi('class-49', read({ activity: three, attempt: marked(levels) }), BASE, [followUp()], NOW);
+
+    expect(view.followUp?.focus).toBe('Work on: Justification.');
+  });
+
+  it('has no follow-up while the teacher has set none, and none before the work is assessed', () => {
+    expect(viewFromApi('class-49', read({ attempt: marked(done) }), BASE, [], NOW).followUp).toBeNull();
+    expect(viewFromApi('class-49', read({ attempt: attempt({ status: 'submitted', submissions: 1, work }) }), BASE, [followUp()], NOW).followUp).toBeNull();
+  });
+
+  it('opens a practical at the same address, where it is done in the workspace that takes practicals', () => {
+    const view = viewFromApi('class-49', read({ attempt: marked(done) }), BASE, [followUp({ activity: { id: 40, title: 'Measure the plot', kind: 'practical' } })], NOW);
+
+    expect(view.followUp?.items[0].href).toBe('/learn/assignments/activity/class-49/40');
+  });
+});
+
+describe('where an activity opens', () => {
+  it('opens an Activity of Integration with tasks on the activity page', () => {
+    expect(pageFor('class-49', activity())).toBe('/learn/assignments/activity/class-49/31');
+  });
+
+  it('leaves a practical, a project and an activity with no tasks where they are done today', () => {
+    expect(pageFor('class-49', activity({ kind: 'practical' }))).toBeNull();
+    expect(pageFor('class-49', activity({ kind: 'project' }))).toBeNull();
+    expect(pageFor('class-49', activity({ tasks: [] }))).toBeNull();
+  });
+});
+
