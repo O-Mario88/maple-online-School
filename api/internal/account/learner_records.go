@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"net/http"
 	"regexp"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 )
 
 const (
@@ -814,21 +816,29 @@ func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request
 		serverError(w, err)
 		return
 	}
+	// Squads are for children: the server holds every message to the safety rule itself, whatever the app checked.
+	text := strings.TrimSpace(in.Body)
+	if reason := safety.Check(text); reason != "" {
+		httpx.WriteError(w, http.StatusBadRequest, "held_back", reason)
+		return
+	}
 	timeLabel := time.Now().Format("3:04 PM")
 	var msgID int64
 	if err := h.pool.QueryRow(ctx, `
 		INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, time_label, body)
 		VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		squadID, user.ID, memberKey, timeLabel, strings.TrimSpace(in.Body)).Scan(&msgID); err != nil {
+		squadID, user.ID, memberKey, timeLabel, text).Scan(&msgID); err != nil {
 		serverError(w, err)
 		return
 	}
-	_, _ = h.pool.Exec(ctx, `UPDATE study_squads SET messages_count = messages_count + 1 WHERE id = $1`, squadID)
+	if _, err := h.pool.Exec(ctx, `UPDATE study_squads SET messages_count = messages_count + 1 WHERE id = $1`, squadID); err != nil {
+		slog.Error("count squad message", "squad", squadID, "err", err)
+	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"id":   strconv.FormatInt(msgID, 10),
 		"who":  memberKey,
 		"time": timeLabel,
-		"text": strings.TrimSpace(in.Body),
+		"text": text,
 	})
 }
 

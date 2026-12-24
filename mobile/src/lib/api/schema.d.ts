@@ -53853,7 +53853,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Message body is required. (missing_body) */
+                /** @description Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, an outside link, unkind words or over 500 characters (held_back) */
                 400: {
                     headers: {
                         [name: string]: unknown;

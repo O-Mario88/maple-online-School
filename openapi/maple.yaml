@@ -18580,7 +18580,7 @@ paths:
         "201":
           description: Created
           content: { application/json: { schema: { type: object, required: [id, who, time, text], properties: { id: { type: string }, who: { type: string }, time: { type: string }, text: { type: string } } } } }
-        "400": { description: "Message body is required. (missing_body)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "400": { description: "Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, an outside link, unkind words or over 500 characters (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "You are not a member of this study squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/squads/{slug}/tasks/{taskId}/:

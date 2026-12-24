@@ -5,7 +5,7 @@
  */
 
 export const MAX_MESSAGE = 500;
-/** Fewer digits than this in a row is maths or a date, not a phone number. */
+/** Fewer digits than this in a run is maths or a date, not a phone number. */
 const PHONE_DIGITS = 9;
 
 export type ModerationReason = 'empty' | 'long' | 'contact' | 'link' | 'unkind';
@@ -25,12 +25,32 @@ const PHONE_RUN = /\+?\d[\d\s().-]{6,}\d/g;
 const LINK = /(https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(com|org|net|co|ug|io|me|ly)(\/\S*)?\b/i;
 const UNKIND = /\b(stupid|idiot|dumb|loser|ugly|shut up|hate you)\b/i;
 
+/** A hyphen with space on both sides is a subtraction, unless the run starts the way a phone number does. */
+const SUBTRACTION = /\s+-\s+/;
+const PHONE_START = /^\(?(\+|0\d)/;
+/** A decimal such as 3.14159265 or 0.03125 is a number, however many digits follow the point. */
+const DECIMAL = /^(0|[1-9]\d{0,2})\.\d+$/;
+
+/**
+ * Whether a run of digits and separators is a phone number and not arithmetic. Each side of a subtraction is
+ * judged on its own, and a decimal is never one; a run that starts with + or a zero and a digit is judged whole,
+ * since a sum does not start that way. The server's copy is api/internal/safety/safety.go.
+ */
+function looksLikePhone(run: string): boolean {
+  const whole = run.trim();
+  const pieces = PHONE_START.test(whole) ? [whole] : whole.split(SUBTRACTION);
+  return pieces.some((piece) => {
+    const bare = piece.replace(/^[\s()]+|[\s()]+$/g, '');
+    return !DECIMAL.test(bare) && bare.replace(/\D/g, '').length >= PHONE_DIGITS;
+  });
+}
+
 /** Checks a chat message before it is posted. */
 export function moderate(raw: string): Moderation {
   const text = raw.trim();
   if (text === '') return { ok: false, reason: 'empty' };
   if (text.length > MAX_MESSAGE) return { ok: false, reason: 'long' };
-  const phone = (text.match(PHONE_RUN) ?? []).some((run) => run.replace(/\D/g, '').length >= PHONE_DIGITS);
+  const phone = (text.match(PHONE_RUN) ?? []).some(looksLikePhone);
   if (phone || EMAIL.test(text)) return { ok: false, reason: 'contact' };
   if (LINK.test(text)) return { ok: false, reason: 'link' };
   if (UNKIND.test(text)) return { ok: false, reason: 'unkind' };

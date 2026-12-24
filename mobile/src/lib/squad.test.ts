@@ -1,5 +1,8 @@
 import { MAX_MESSAGE, moderate, onTheBoard, rankMembers } from './squad';
 
+/** The cases the Go rule (api/internal/safety) is tested on too, so the two copies cannot drift. */
+const messageCases: { text: string; held: string }[] = require('../../../api/internal/safety/testdata/message_cases.json');
+
 describe('moderate', () => {
   it('lets ordinary study talk through, maths included', () => {
     expect(moderate('Solve 3(x - 2) = 2x + 7, then check with x = 13')).toEqual({ ok: true, text: 'Solve 3(x - 2) = 2x + 7, then check with x = 13' });
@@ -25,6 +28,13 @@ describe('moderate', () => {
   it('blocks unkind words, whatever the case', () => {
     expect(moderate('you are so STUPID')).toEqual({ ok: false, reason: 'unkind' });
     expect(moderate('Shut up')).toEqual({ ok: false, reason: 'unkind' });
+  });
+
+  it('agrees with the server on every shared case, arithmetic included', () => {
+    for (const c of messageCases) {
+      const result = moderate(c.text);
+      expect([c.text, result.ok ? '' : result.reason]).toEqual([c.text, c.held]);
+    }
   });
 
   it('refuses messages that are too long', () => {
