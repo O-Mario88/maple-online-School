@@ -5,12 +5,13 @@
  */
 import { useMemo, useState } from 'react';
 
+import type { RoomTab } from './squad-room';
 import { type CaseFilter, type CaseView, type ChatFilter, type Decision, findCases, findEvents, findSquads, findTasks, type GroupTask, LOG_PAGE, type LogEvent, type LogQuery, type ModerationCase, type PageTab, type Squad, type SquadsActions, type SquadsView, type TaskFilter } from './squads-page';
 
 export type OpenDrawer =
   | { readonly kind: 'create' }
   | { readonly kind: 'group' }
-  | { readonly kind: 'setup' | 'manage'; readonly squad: string }
+  | { readonly kind: 'setup' | 'chat'; readonly squad: string }
   | { readonly kind: 'thread' | 'decide'; readonly case: string }
   | { readonly kind: 'submission'; readonly task: string }
   | null;
@@ -50,6 +51,11 @@ export interface SquadsPageState {
   /** Open one case, whichever tab the teacher is on. */
   readonly openCase: (id: string) => void;
   readonly openTask: (id: string) => void;
+  readonly roomTab: RoomTab;
+  readonly setRoomTab: (tab: RoomTab) => void;
+  /** Open one squad's workspace on a tab. */
+  readonly openSquad: (id: string, tab?: RoomTab) => void;
+  readonly leaveSquad: () => void;
 }
 
 /** The actions, each telling the page why it was refused before it rejects. */
@@ -80,11 +86,30 @@ function told(actions: SquadsActions, tell: (why: string | null) => void): Squad
     acknowledge: wrap(actions.acknowledge),
     say: wrap(actions.say),
     attach: actions.attach ? wrap(actions.attach) : null,
+    openRoom: wrap(actions.openRoom),
+    room: {
+      post: wrap(actions.room.post),
+      pin: wrap(actions.room.pin),
+      verify: wrap(actions.room.verify),
+      correct: wrap(actions.room.correct),
+      remove: wrap(actions.room.remove),
+      escalate: wrap(actions.room.escalate),
+      restore: wrap(actions.room.restore),
+      mute: wrap(actions.room.mute),
+      setRole: wrap(actions.room.setRole),
+      add: wrap(actions.room.add),
+      drop: wrap(actions.room.drop),
+      transfer: wrap(actions.room.transfer),
+      giveResource: wrap(actions.room.giveResource),
+      takeResource: wrap(actions.room.takeResource),
+      save: wrap(actions.room.save),
+      end: wrap(actions.room.end),
+    },
     exportLog: wrap(actions.exportLog),
   };
 }
 
-export function useSquadsPage(view: SquadsView, given: SquadsActions, startTab: PageTab = 'squads'): SquadsPageState {
+export function useSquadsPage(view: SquadsView, given: SquadsActions, startTab: PageTab = 'squads', startRoomTab: RoomTab = 'overview'): SquadsPageState {
   const [tab, setTab] = useState<PageTab>(startTab);
   const [drawer, openDrawer] = useState<OpenDrawer>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -101,12 +126,14 @@ export function useSquadsPage(view: SquadsView, given: SquadsActions, startTab: 
   const [query, setQuery] = useState<LogQuery>(FIRST_LOG);
   const [page, setPage] = useState(1);
   const [eventId, setEventId] = useState<string | null>(null);
+  const [roomTab, setRoomTab] = useState<RoomTab>(startRoomTab);
 
   const actions = useMemo(() => told(given, setProblem), [given]);
   const setDrawer = (next: OpenDrawer) => {
     setProblem(null);
     openDrawer(next);
   };
+  const leaveSquad = () => void actions.openRoom(null).catch(() => undefined);
   const cases = findCases(view.cases, view.squads, show, kind, caseWords);
   const openCase = cases.find((c) => c.id === caseId) ?? cases[0] ?? null;
   const tasks = findTasks(view.tasks, view.squads, status, taskWords);
@@ -159,6 +186,7 @@ export function useSquadsPage(view: SquadsView, given: SquadsActions, startTab: 
     openCase: (id) => {
       const asked = view.cases.find((c) => c.id === id);
       setDrawer(null);
+      leaveSquad();
       setShow(asked?.decided ? 'resolved' : 'waiting');
       setKind('all');
       setCaseWords('');
@@ -167,10 +195,22 @@ export function useSquadsPage(view: SquadsView, given: SquadsActions, startTab: 
     },
     openTask: (id) => {
       setDrawer(null);
+      leaveSquad();
       setStatus('all');
       setTaskWords('');
       setTaskId(id);
       setTab('work');
     },
+    roomTab,
+    setRoomTab: (next) => {
+      setProblem(null);
+      setRoomTab(next);
+    },
+    openSquad: (id, next = 'overview') => {
+      setDrawer(null);
+      setRoomTab(next);
+      void actions.openRoom(id).catch(() => undefined);
+    },
+    leaveSquad,
   };
 }

@@ -9,19 +9,20 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { mock } from '@/mock';
 
+import type { RoomTab } from './squad-room';
 import type { PageTab } from './squads-page';
 import { useSampleSquads } from './squads-sample';
 import { SquadsPage } from './SquadsPage';
 
-function Sample({ tab }: { tab?: PageTab }) {
-  const { view, actions } = useSampleSquads(mock.teacher.studySquads);
-  return <SquadsPage view={view} actions={actions} startTab={tab} />;
+function Sample({ tab, squad, room }: { tab?: PageTab; squad?: string; room?: RoomTab }) {
+  const { view, actions } = useSampleSquads(mock.teacher.studySquads, squad);
+  return <SquadsPage view={view} actions={actions} startTab={tab} startRoomTab={room} />;
 }
 
-const draw = (tab?: PageTab) =>
+const draw = (tab?: PageTab, squad?: string, room?: RoomTab) =>
   render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <Sample tab={tab} />
+      <Sample tab={tab} squad={squad} room={room} />
     </SafeAreaProvider>,
   );
 const press = (name: string) => fireEvent.press(screen.getByLabelText(name));
@@ -96,5 +97,78 @@ describe('the Study Squads page', () => {
     expect(screen.queryByText('Check the squads')).toBeNull();
     // A new squad's chat is closed until its own set-up is finished.
     expect(screen.getAllByText('Closed')).toHaveLength(11);
+  });
+});
+
+describe('one squad’s workspace', () => {
+  const open = (room: RoomTab, squad = 'business-arithmetic') => draw('squads', squad, room);
+
+  it('opens from the squad’s row and goes back to the list', async () => {
+    await draw();
+    await press('Manage Business Arithmetic');
+    expect(screen.getByText('What this squad is for')).toBeTruthy();
+
+    await press('Back to Study Squads');
+    expect(screen.getByText('Class squads')).toBeTruthy();
+  });
+
+  it('corrects a mistake in the thread and takes the correct mark off it', async () => {
+    await open('discussion');
+    await press('Actions for Joel K.’s message at 4:18 PM');
+    await press('Correct a mistake');
+    expect(isOff('Save correction')).toBe(true);
+
+    await fireEvent.changeText(screen.getByLabelText('Correction'), 'Rent counts too.');
+    await press('Save correction');
+    expect(await screen.findByText('Rent counts too.')).toBeTruthy();
+    expect(screen.queryByText('Checked: correct')).toBeNull();
+  });
+
+  it('removes a message only with a private note, and can restore it', async () => {
+    await open('discussion');
+    await press('Actions for Amina N.’s message at 3:01 PM');
+    await press('Remove');
+    expect(isOff('Remove message')).toBe(true);
+
+    await fireEvent.changeText(screen.getByLabelText('Private note'), 'Off the topic.');
+    await press('Remove message');
+    await press('Restore message');
+    expect(screen.queryByText('Removed')).toBeNull();
+    expect(screen.queryByText('Off the topic.')).toBeNull();
+  });
+
+  it('mutes a learner for some days and lets them write again', async () => {
+    await open('members');
+    await press('Manage Joel K.');
+    await press('Mute for 3 days');
+    expect(await screen.findByText('Can’t write until 27/12/2026')).toBeTruthy();
+
+    await press('Let them write again');
+    expect(screen.queryByText('Can’t write until 27/12/2026')).toBeNull();
+  });
+
+  it('shows who did better alone, and leaves out what was done with help', async () => {
+    await open('progress', 'number-sense');
+
+    expect(screen.getByText('2 of 3 learners did better')).toBeTruthy();
+    expect(screen.getByText('Can’t compare')).toBeTruthy();
+    expect(screen.getByText('1 learner left out: one piece of work was done with help.')).toBeTruthy();
+  });
+
+  it('keeps the settings until they can be saved, and ends a squad only with a reason', async () => {
+    await open('settings');
+    await fireEvent.changeText(screen.getByLabelText('Squad name'), 'Algebra Lab');
+    expect(isOff('Save settings')).toBe(true);
+
+    await fireEvent.changeText(screen.getByLabelText('Squad name'), 'Market Maths');
+    await press('Save settings');
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+
+    await press('End squad');
+    expect(isOff('End Market Maths')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Reason'), 'The term is over.');
+    await press('End Market Maths');
+    expect(await screen.findByText('Class squads')).toBeTruthy();
+    expect(screen.queryByText('Market Maths')).toBeNull();
   });
 });

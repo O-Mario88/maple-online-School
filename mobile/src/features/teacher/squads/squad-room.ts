@@ -1,0 +1,162 @@
+/**
+ * One squad's own workspace as data (Edwin's specification of 24 Dec 2026, screens 04, 05, 09 and 10, which have no
+ * picture): what the squad is for, its discussion, its members, what it studies from, whether its learners now do
+ * better on their own, and its settings. Pure: no colours, no fetching.
+ */
+import { type NewSquad, type RosterLearner, SQUAD_MAX, SQUAD_MIN } from './squad-forms';
+import type { Person } from './squads-page';
+
+export const ROOM_TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'discussion', label: 'Discussion' },
+  { key: 'members', label: 'Members' },
+  { key: 'resources', label: 'Resources' },
+  { key: 'progress', label: 'Progress' },
+  { key: 'settings', label: 'Settings' },
+] as const;
+export type RoomTab = (typeof ROOM_TABS)[number]['key'];
+export const roomTabOf = (raw: string | string[] | undefined): RoomTab => ROOM_TABS.find((t) => t.key === raw)?.key ?? 'overview';
+
+export interface RoomMessage {
+  readonly id: number;
+  readonly by: Person;
+  readonly teacher: boolean;
+  /** YYYY-MM-DD. */
+  readonly day: string;
+  readonly time: string;
+  readonly text: string;
+  readonly file: string;
+  /** Held messages wait for a moderator; removed ones stay readable to moderators and can be restored. */
+  readonly state: 'shown' | 'held' | 'removed';
+  readonly pinned: boolean;
+  /** The teacher says the explanation is right. */
+  readonly verified: boolean;
+  /** What the teacher wrote to put a mistake right; '' where there is none. */
+  readonly correction: string;
+}
+
+/** The thread as the teacher reads it: pinned messages first, then the rest in the order they were said. */
+export function shownThread(messages: readonly RoomMessage[]): readonly RoomMessage[] {
+  const top = (m: RoomMessage) => m.pinned && m.state === 'shown';
+  return [...messages.filter(top), ...messages.filter((m) => !top(m))];
+}
+
+export const ROLES = ['Coordinator', 'Researcher', 'Analyst', 'Presenter', 'Reviewer'] as const;
+export const MUTE_DAYS = [1, 3, 7] as const;
+
+export interface RoomMember extends RosterLearner {
+  /** What the learner looks after in the squad; '' for none. */
+  readonly role: string;
+  /** The last day the learner can't write, YYYY-MM-DD; '' when not muted. */
+  readonly mutedUntil: string;
+}
+
+export const isMuted = (m: Pick<RoomMember, 'mutedUntil'>, today: string): boolean => m.mutedUntil !== '' && m.mutedUntil >= today;
+
+/** Who can still join: learners of the class outside the squad, and nobody once it is full. */
+export function addable(roster: readonly RosterLearner[], members: readonly Pick<RoomMember, 'id'>[], max: number): readonly RosterLearner[] {
+  if (members.length >= max) return [];
+  return roster.filter((l) => !members.some((m) => m.id === l.id));
+}
+
+export type ResourceKind = 'book' | 'video' | 'lesson' | 'paper';
+export const RESOURCE_LABEL: Readonly<Record<ResourceKind, string>> = { book: 'Book', video: 'Video', lesson: 'Previous lesson', paper: 'Past paper' };
+
+export interface Resource {
+  readonly id: string;
+  readonly kind: ResourceKind;
+  readonly title: string;
+  readonly detail: string;
+}
+
+/** A piece of work one learner did, and how much help they had: only work done alone shows what they can do. */
+export interface IndependentMark {
+  readonly task: string;
+  readonly marks: number;
+  readonly max: number;
+  readonly support: 'alone' | 'helped' | 'unknown';
+}
+
+export interface ProgressRow extends Person {
+  readonly id: string;
+  /** The last work on the squad's topic before it began, and the latest since; null while there is none. */
+  readonly before: IndependentMark | null;
+  readonly after: IndependentMark | null;
+}
+
+export interface Change {
+  /** `waiting`: one of the two is missing. `unlike`: one was not done alone, so they can't be compared. */
+  readonly kind: 'up' | 'same' | 'down' | 'waiting' | 'unlike';
+  /** Percentage points gained or lost. */
+  readonly points: number | null;
+}
+
+export const shareOf = (m: IndependentMark): number => Math.round((m.marks / m.max) * 100);
+
+export function changeOf({ before, after }: ProgressRow): Change {
+  if (!before || !after) return { kind: 'waiting', points: null };
+  if (before.support !== 'alone' || after.support !== 'alone') return { kind: 'unlike', points: null };
+  const points = shareOf(after) - shareOf(before);
+  return { kind: points > 0 ? 'up' : points < 0 ? 'down' : 'same', points };
+}
+
+/** How many did better among those who can be compared; the others are counted apart, never as no progress. */
+export function progressSummary(rows: readonly ProgressRow[]): { readonly better: number; readonly compared: number; readonly waiting: number; readonly unlike: number } {
+  const kinds = rows.map((r) => changeOf(r).kind);
+  const count = (...of: readonly Change['kind'][]) => kinds.filter((k) => of.includes(k)).length;
+  return { better: count('up'), compared: count('up', 'same', 'down'), waiting: count('waiting'), unlike: count('unlike') };
+}
+
+export interface RoomSettings extends Pick<NewSquad, 'name' | 'description' | 'objective' | 'max' | 'start' | 'end' | 'coModerator' | 'rules' | 'video' | 'groupWork'> {
+  /** Whether learners may attach files. */
+  readonly attachments: boolean;
+}
+
+/** The first thing wrong with the settings; '' when they can be saved. `taken` is the other squads' names. */
+export function settingsProblem(s: RoomSettings, members: number, taken: readonly string[]): string {
+  const name = s.name.trim();
+  if (!name) return 'Give the squad a name.';
+  if (taken.some((t) => t.toLowerCase() === name.toLowerCase())) return `There is already a squad called ${name}.`;
+  if (!s.objective.trim()) return 'Say what the squad is for.';
+  if (s.max === null) return `A squad has from ${SQUAD_MIN} to ${SQUAD_MAX} learners.`;
+  if (s.max < members) return `The squad has ${members} learners. Its maximum can’t be less.`;
+  if (!s.start) return 'Give the day the squad starts.';
+  if (s.end && s.end <= s.start) return 'The squad ends after it starts.';
+  if (!s.rules.trim()) return 'Write the discussion rules.';
+  return '';
+}
+
+export interface SquadRoom {
+  readonly squad: string;
+  readonly settings: RoomSettings;
+  readonly outcomes: readonly string[];
+  readonly members: readonly RoomMember[];
+  readonly messages: readonly RoomMessage[];
+  readonly resources: readonly Resource[];
+  /** What the teacher can still give the squad. */
+  readonly library: readonly Resource[];
+  readonly progress: readonly ProgressRow[];
+}
+
+/** What the teacher does in one squad. Each settles when it is stored, and rejects with why where it is refused. */
+export interface RoomActions {
+  readonly post: (text: string, pinned: boolean) => Promise<void>;
+  readonly pin: (message: number, on: boolean) => Promise<void>;
+  readonly verify: (message: number, on: boolean) => Promise<void>;
+  readonly correct: (message: number, correction: string) => Promise<void>;
+  /** Hide a message from the squad, or send it to the school's safeguarding lead, with the private note that says why. */
+  readonly remove: (message: number, note: string) => Promise<void>;
+  readonly escalate: (message: number, note: string) => Promise<void>;
+  readonly restore: (message: number) => Promise<void>;
+  /** Stop a learner writing for some days; 0 lets them write again. */
+  readonly mute: (member: string, days: number) => Promise<void>;
+  readonly setRole: (member: string, role: string) => Promise<void>;
+  readonly add: (learners: readonly string[]) => Promise<void>;
+  readonly drop: (member: string) => Promise<void>;
+  readonly transfer: (member: string, to: string) => Promise<void>;
+  readonly giveResource: (id: string) => Promise<void>;
+  readonly takeResource: (id: string) => Promise<void>;
+  readonly save: (settings: RoomSettings) => Promise<void>;
+  /** End the squad: the chat closes, learners no longer see it, and its record is kept. */
+  readonly end: (reason: string) => Promise<void>;
+}

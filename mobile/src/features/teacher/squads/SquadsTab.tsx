@@ -44,7 +44,7 @@ function SquadRow({ s, squad, phone }: { s: SquadsPageState; squad: Squad; phone
       look="quiet"
       label={closed ? 'Review setup' : 'Manage'}
       says={closed ? `Review setup of ${squad.name}` : `Manage ${squad.name}`}
-      onPress={() => s.setDrawer({ kind: closed ? 'setup' : 'manage', squad: squad.id })}
+      onPress={() => (closed ? s.setDrawer({ kind: 'setup', squad: squad.id }) : s.openSquad(squad.id))}
     />
   );
   const name = (

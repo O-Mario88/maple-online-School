@@ -6,6 +6,7 @@
 import type { Picture } from '@/components/picture';
 import { designClock, MONTH_SHORT } from '@/lib/format/dates';
 
+import type { RoomActions, SquadRoom } from './squad-room';
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
 
 export const PAGE_TABS = [
@@ -229,7 +230,7 @@ export function initialsOf(name: string): string {
   return words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
 }
 
-export type LogKind = 'session_ended' | 'file_shared' | 'chat_paused' | 'chat_opened' | 'chat_closed' | 'task_submitted' | 'task_assigned' | 'member_added' | 'member_removed' | 'squad_created' | 'case_decided';
+export type LogKind = 'session_ended' | 'file_shared' | 'chat_paused' | 'chat_opened' | 'chat_closed' | 'task_submitted' | 'task_assigned' | 'member_added' | 'member_removed' | 'squad_created' | 'case_decided' | 'message_removed' | 'message_restored' | 'member_muted' | 'member_unmuted' | 'settings_changed' | 'squad_ended';
 export type LogGroup = 'moderation' | 'members' | 'work' | 'sessions' | 'files';
 
 export const LOG_LABEL: Readonly<Record<LogKind, string>> = {
@@ -244,6 +245,12 @@ export const LOG_LABEL: Readonly<Record<LogKind, string>> = {
   member_removed: 'Member removed',
   squad_created: 'Squad created',
   case_decided: 'Case decided',
+  message_removed: 'Message removed',
+  message_restored: 'Message restored',
+  member_muted: 'Member muted',
+  member_unmuted: 'Member unmuted',
+  settings_changed: 'Settings changed',
+  squad_ended: 'Squad ended',
 };
 
 export const LOG_GROUP: Readonly<Record<LogKind, LogGroup>> = {
@@ -258,6 +265,12 @@ export const LOG_GROUP: Readonly<Record<LogKind, LogGroup>> = {
   member_removed: 'members',
   squad_created: 'members',
   case_decided: 'moderation',
+  message_removed: 'moderation',
+  message_restored: 'moderation',
+  member_muted: 'moderation',
+  member_unmuted: 'moderation',
+  settings_changed: 'members',
+  squad_ended: 'members',
 };
 
 export const LOG_GROUP_LABEL: Readonly<Record<LogGroup, string>> = { moderation: 'Moderation', members: 'Membership', work: 'Group work', sessions: 'Live sessions', files: 'Files' };
@@ -355,6 +368,8 @@ export interface SquadsView {
   readonly tasks: readonly GroupTask[];
   readonly live: LiveSession | null;
   readonly log: readonly LogEvent[];
+  /** The squad whose workspace is open; null while none is. */
+  readonly room: SquadRoom | null;
 }
 
 /** What the teacher can do. Each settles when it is stored, and rejects with why where it is refused. */
@@ -376,5 +391,8 @@ export interface SquadsActions {
   readonly say: (text: string) => Promise<void>;
   /** Share a file with the squad in the session; null where files can't be sent. */
   readonly attach: (() => Promise<void>) | null;
+  /** Open one squad's workspace, or none. */
+  readonly openRoom: (squad: string | null) => Promise<void>;
+  readonly room: RoomActions;
   readonly exportLog: (events: readonly LogEvent[]) => Promise<void>;
 }

@@ -5,6 +5,7 @@
  */
 import { photos } from './photos';
 import { markingWorkspace } from './teacher-marking';
+import { squadLibrary, squadRooms } from './teacher-squad-rooms';
 
 const a = (n: string): number => photos.activity[n];
 const f = (n: string): number => photos.squadRoom[n];
@@ -18,6 +19,8 @@ const PEOPLE = {
   ruth: { name: 'Ruth A.', face: f('face-aisha') },
   brian: { name: 'Brian S.', face: f('face-james') },
 } as const;
+/** Each member's own record in the class list. */
+const FULL: Readonly<Record<keyof typeof PEOPLE, string>> = { daniel: 'Daniel Okello', amina: 'Amina Nakato', joel: 'Joel Kiggundu', grace: 'Grace Nakato', samuel: 'Samuel Ouma', ruth: 'Ruth Akello', brian: 'Brian Ssemakula' };
 const { daniel, amina, joel, grace, samuel, ruth, brian } = PEOPLE;
 
 const teacher = { name: 'Mr Daniel Kato', short: 'Daniel Kato', face: a('face-kato') };
@@ -211,6 +214,9 @@ const ROSTER = {
   rules: 'Be kind. Ask any question.\nExplain how you got your answer; do not only give it.\nDo not share phone numbers, addresses or photos of people.\nTell your teacher if something worries you.',
 };
 
+/** The learners of the squads, each with their id in the class list. */
+const MEMBERS = (Object.keys(PEOPLE) as (keyof typeof PEOPLE)[]).map((key) => ({ key, id: markingWorkspace.learners.find((l) => l.name === FULL[key])?.id ?? key, ...PEOPLE[key] }));
+
 export const studySquads = {
   roster: ROSTER,
   /** The day the sample is drawn on: the mockups' "Today, 24 Dec". */
@@ -224,4 +230,7 @@ export const studySquads = {
   tasks: TASKS,
   live: LIVE,
   log: LOG,
+  members: MEMBERS,
+  rooms: squadRooms,
+  library: squadLibrary,
 } as const;

@@ -1,10 +1,10 @@
-/** The panels that open over the Study Squads page: a squad's set-up, its management, a full thread, a decision to confirm and a submission. */
+/** The panels that open over the Study Squads page: a squad's set-up, a full thread, a decision to confirm and a submission. */
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Space } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
-import { Face, PageButton, TextBox } from '@/features/learner/activity/parts';
+import { PageButton, TextBox } from '@/features/learner/activity/parts';
 import { Drawer, Facts, Part } from '@/features/teacher/marking/marking-parts';
 
 import { NOTE_MAX, ThreadLine } from './ModerationTab';
@@ -35,35 +35,28 @@ function Setup({ s, squad, onClose }: { s: SquadsPageState; squad: Squad; onClos
   );
 }
 
-function Manage({ s, squad, onClose }: { s: SquadsPageState; squad: Squad; onClose: () => void }) {
+/** Pausing or closing a chat, with the reason the log keeps. */
+function Chat({ s, squad, onClose }: { s: SquadsPageState; squad: Squad; onClose: () => void }) {
   const [reason, setReason] = useState('');
-  const turn = (chat: ChatState) => s.actions.setChat(squad.id, chat, reason.trim()).then(onClose).catch(quietly);
-  const why = reason.trim() === '';
+  const why = reason.trim();
+  const turn = (chat: ChatState) => s.actions.setChat(squad.id, chat, why).then(onClose).catch(quietly);
   return (
     <Drawer
       visible
-      title={squad.name}
-      subtitle={squad.topic}
+      title="Pause or close the chat"
+      subtitle={squad.name}
       onClose={onClose}
       footer={
         <>
-          {squad.chat === 'closed' ? null : <PageButton look="quiet" icon="lock" label="Close chat" disabled={why} onPress={() => turn('closed')} />}
-          {squad.chat === 'open' ? <PageButton icon="pause" label="Pause chat" disabled={why} onPress={() => turn('paused')} /> : null}
-          {squad.chat === 'paused' ? <PageButton icon="chat" label="Reopen chat" onPress={() => turn('open')} /> : null}
+          <PageButton look="quiet" icon="lock" label="Close chat" disabled={why === ''} onPress={() => turn('closed')} />
+          {squad.chat === 'open' ? <PageButton icon="pause" label="Pause chat" disabled={why === ''} onPress={() => turn('paused')} /> : null}
         </>
       }>
       <Part title="Chat">
         <ChatDot chat={squad.chat} />
+        <Text style={ui.text}>While the chat is paused or closed, the squad can read it and nobody but you can write.</Text>
         <TextBox label="Reason" placeholder="Why are you pausing or closing the chat?" value={reason} onChangeText={setReason} maxLength={NOTE_MAX} tall />
-        <Text style={ui.quiet}>A reason is needed to pause or close the chat. It is kept in the activity log for moderators.</Text>
-      </Part>
-      <Part title={`Members (${squad.members.length})`}>
-        {squad.members.map((m) => (
-          <View key={m.name} style={ui.row}>
-            <Face face={m.face} name={m.name} size={36} />
-            <Text style={ui.strong}>{m.name}</Text>
-          </View>
-        ))}
+        <Text style={ui.quiet}>A reason is needed. It is kept in the activity log for moderators.</Text>
       </Part>
     </Drawer>
   );
@@ -112,7 +105,7 @@ export function SquadsDrawers({ s }: { s: SquadsPageState }) {
   if ('squad' in d) {
     const squad = squadOf(s.view.squads, d.squad);
     if (!squad) return null;
-    return d.kind === 'setup' ? <Setup s={s} squad={squad} onClose={close} /> : <Manage s={s} squad={squad} onClose={close} />;
+    return d.kind === 'chat' ? <Chat s={s} squad={squad} onClose={close} /> : <Setup s={s} squad={squad} onClose={close} />;
   }
   if ('task' in d) {
     const task = s.view.tasks.find((t) => t.id === d.task);

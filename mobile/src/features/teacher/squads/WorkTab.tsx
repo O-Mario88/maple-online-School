@@ -85,7 +85,7 @@ function TaskCard({ s, task }: { s: SquadsPageState; task: GroupTask }) {
       </View>
       {open ? (
         <View style={styles.more}>
-          {squad ? <PageButton look="quiet" icon="people" label="Manage squad" onPress={() => s.setDrawer({ kind: 'manage', squad: squad.id })} /> : null}
+          {squad ? <PageButton look="quiet" icon="people" label="Manage squad" onPress={() => s.openSquad(squad.id)} /> : null}
           <PageButton look="quiet" trailing="external" label="Open in Marking" onPress={() => router.push(PROJECTS)} />
         </View>
       ) : null}
@@ -165,7 +165,7 @@ function Parts({ s, task, phone }: { s: SquadsPageState; task: GroupTask; phone:
         ))}
       </View>
       <View style={[ui.wrap, styles.foot]}>
-        {squad ? <PageButton look="quiet" icon="chat" label="Open discussion" onPress={() => s.setDrawer({ kind: squad.chat === 'closed' ? 'setup' : 'manage', squad: squad.id })} /> : null}
+        {squad ? <PageButton look="quiet" icon="chat" label="Open discussion" onPress={() => (squad.chat === 'closed' ? s.setDrawer({ kind: 'setup', squad: squad.id }) : s.openSquad(squad.id, 'discussion'))} /> : null}
         {task.status === 'submitted' ? <PageButton forward label="Review & mark" onPress={() => router.push(PROJECTS)} /> : null}
       </View>
     </PageCard>

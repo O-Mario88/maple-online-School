@@ -25,6 +25,12 @@ const TILES: Readonly<Record<LogKind, readonly [TileTone, IconName]>> = {
   member_removed: ['blue', 'person'],
   squad_created: ['green', 'people'],
   case_decided: ['gold', 'shield'],
+  message_removed: ['red', 'trash'],
+  message_restored: ['green', 'undo'],
+  member_muted: ['gold', 'person'],
+  member_unmuted: ['green', 'person'],
+  settings_changed: ['blue', 'settings'],
+  squad_ended: ['blue', 'lock'],
 };
 
 const EVENTS: readonly { readonly key: 'all' | LogGroup; readonly label: string }[] = [{ key: 'all', label: 'All events' }, ...(Object.keys(LOG_GROUP_LABEL) as LogGroup[]).map((key) => ({ key, label: LOG_GROUP_LABEL[key] }))];

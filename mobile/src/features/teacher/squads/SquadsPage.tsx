@@ -16,8 +16,10 @@ import { LogDetails, LogFilters, LogList } from './LogTab';
 import { ModerationCaseView, ModerationQueue } from './ModerationTab';
 import { SquadsDrawers } from './SquadsDrawers';
 import { SquadsHead } from './SquadsHead';
-import type { PageTab, SquadsActions, SquadsView } from './squads-page';
+import { type PageTab, squadOf, type SquadsActions, type SquadsView } from './squads-page';
+import type { RoomTab } from './squad-room';
 import { Columns } from './squads-parts';
+import { SquadWorkspace } from './SquadWorkspace';
 import { SquadsMain, SquadsSide } from './SquadsTab';
 import { type SquadsPageState, useSquadsPage } from './useSquadsPage';
 import { TaskList, TaskView } from './WorkTab';
@@ -60,17 +62,19 @@ interface SquadsPageProps {
   readonly actions: SquadsActions;
   /** The tab to open on, when the address names one. */
   readonly startTab?: PageTab;
+  readonly startRoomTab?: RoomTab;
 }
 
-export function SquadsPage({ view, actions, startTab }: SquadsPageProps) {
+export function SquadsPage({ view, actions, startTab, startRoomTab }: SquadsPageProps) {
   const { width } = useWindowDimensions();
-  const s = useSquadsPage(view, actions, startTab);
+  const s = useSquadsPage(view, actions, startTab, startRoomTab);
   const phone = width < PHONE;
+  const squad = view.room ? squadOf(view.squads, view.room.squad) : undefined;
   return (
     <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
-      <SquadsHead s={s} stacked={width < TWO_COLUMNS} />
+      {squad && view.room ? null : <SquadsHead s={s} stacked={width < TWO_COLUMNS} />}
       {s.drawer === null ? <Problem says={s.problem} /> : null}
-      <Body s={s} two={width >= TWO_COLUMNS} phone={phone} />
+      {squad && view.room ? <SquadWorkspace s={s} squad={squad} room={view.room} two={width >= TWO_COLUMNS} phone={phone} /> : <Body s={s} two={width >= TWO_COLUMNS} phone={phone} />}
       <ProblemContext.Provider value={s.problem}>
         <SquadsDrawers s={s} />
       </ProblemContext.Provider>
