@@ -467,6 +467,47 @@ rubric, evidence verified afterwards, a moderation adjustment, a wrong competenc
 explanation stays required. Each assessment on record says the marks it gave out of what the activity carries, so
 the work's history reads its figures from the record.
 
+**The follow-up plan (migration 00382).** From assessed work the teacher plans what the learner does next
+(section 10 of the design). The plan stores nothing a second time: each thing to study is a study recommendation
+(`api/internal/studyrecs`) and the unseen task is the work's independent follow-up (step 6c), and both name the
+plan they belong to (`activity_follow_up_plans`).
+
+- `GET /api/v1/activities/attempts/{id}/follow-up-plan/` answers the gap, the candidates and the plan that stands.
+  The gap is read from the assessment: the learner, the subject and topics, the marks as a percentage, and the
+  outcome assessed lowest. The difficulty and the intervention are the teacher's own words, kept on the plan.
+- The candidates are what fits the gap and this learner may use: library items on a topic of the activity or
+  aligned to an outcome its rubric assesses (published, Maple's or of a school the learner is in; never a teacher's
+  guide), exercises on them, the learner's own squad for the subject, and the unseen tasks the work could take.
+  They come in the server's order, outcome-aligned items first; Python does not rank them yet.
+- `PUT` on the same address keeps a draft, which reaches nobody. `POST …/follow-up-plan/schedule/` sets it going in
+  one transaction: a recommendation for each resource (required where the plan is compulsory, due on the deadline,
+  carrying the success criteria, the message to the learner and the guidance for the parent) and the follow-up
+  for the task, opening on the reassessment day in East Africa Time for the usual seven days.
+- The days come in order: start, deadline, the reassessment on or after the deadline, the retention review last.
+  A follow-up scheduled on its own still waits a week after the hand-in; inside a plan the learner studies first,
+  so the task may open from the day after the hand-in. Whether a task counts as a delayed check stays Python's
+  rule, by the days between the two hand-ins (step 7).
+- The rules of a study recommendation hold unchanged: only a teacher of a class the learner is in sets study. A
+  colleague who may assess the work but does not teach the learner is refused, in that rule's words.
+- `POST /api/v1/activities/follow-up-plans/{id}/cancel/` calls off one item (`ref`) or everything still to be
+  done, always with a reason; the cancelled plan and its items are kept, and nothing cancelled is counted against
+  the learner. `POST …/reschedule/` moves one item to another day; the task keeps its window and cannot move once
+  the learner has started it.
+- The retention review is a day on the plan, shown as upcoming, until the teacher schedules a task for it.
+- Of the notices the design lists, telling the learner and adding the study to their plan are acted on. The
+  learner's calendar, the teacher's follow-up queue, the parent's notice and a squad session are stored with the
+  plan and not yet acted on.
+
+The teacher's read of the work carries the plan (`follow_up_plan`) with its items and where each stands, read from the records it
+set: scheduled, in progress, submitted, completed, assessed, cancelled, upcoming, or overdue (a window that closed
+with nothing handed in, which is not a failed assessment).
+
+**The work's history.** The same read carries `history`, worked out from the records on every read and never
+written by hand: each hand-in, the second part, each assessment and correction with its marks, a plan scheduled or
+cancelled, a follow-up scheduled or cancelled on its own, study done or cancelled, and the unseen task handed in
+and assessed. The design's "Feedback released" has no event of its own: feedback is released with the assessment.
+Nothing makes a marking suggestion or recalculates recommendations yet, so the history has no such lines.
+
 ### Step 7: events to Python and the independence measures
 
 The brief keeps three outputs apart: the official grade, the Skill Tree, and a teaching view that suggests what to

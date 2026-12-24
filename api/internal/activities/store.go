@@ -499,8 +499,15 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
+	plan, err := planOf(ctx, q, r.ID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
 	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
-		Assessments: record, FollowUps: followUps, Working: lines}
+		Assessments: record, FollowUps: followUps, Working: lines, FollowUpPlan: plan}
+	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record); err != nil {
+		return StaffAttempt{}, err
+	}
 	if activity.FollowUpOnly {
 		of, err := loadFollowUps(ctx, q, dbgen.FollowUpsParams{WorkAttemptID: int8Of(r.ID)})
 		if err != nil {

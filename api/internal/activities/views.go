@@ -288,6 +288,11 @@ type StaffAttempt struct {
 	// Working is the working of the current hand-in line by line, with the teacher's marks on it; empty for work
 	// never handed in. No learner is sent it.
 	Working []WorkingLine `json:"working"`
+	// FollowUpPlan is the teacher's follow-up plan for the work: the one that stands, else the last one cancelled;
+	// null where it never had one. (plan is the learner's own plan for the work, in Attempt.)
+	FollowUpPlan *FollowUpPlan `json:"follow_up_plan"`
+	// History is what happened to the work, the first event first, read from the records.
+	History []HistoryEvent `json:"history"`
 }
 
 func int64Ptr(v pgtype.Int8) *int64 {

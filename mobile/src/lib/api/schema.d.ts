@@ -23037,6 +23037,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/attempts/{id}/follow-up-plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the Schedule follow-up panel opens with, for a piece of assessed work
+         * @description For whoever may assess the work. The gap is read from the assessment that stands: the learner, the subject and topics, the marks as a percentage, and the outcome assessed lowest. The candidates are what fits the gap and this learner may use, in the server's order: library items on a topic of the activity or aligned to an outcome its rubric assesses (published, Maple's or of a school the learner is in; a teacher's guide is never offered), exercises on them, the learner's own squad for the subject, and the unseen follow-up tasks the work could take. plan is the plan that stands, a draft or a scheduled one. 400 for work not yet assessed, for work that is itself a follow-up and for a kind of work that takes no follow-up. 404 for anyone who may not assess the work, the learner included.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The gap */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpPlanView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Keep a follow-up plan as a draft
+         * @description Nothing reaches the learner. A draft may be unfinished: only its lengths, its choices and its dates are checked. 400 where the work already has a scheduled plan.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpPlanInput"];
+                };
+            };
+            responses: {
+                /** @description The gap */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpPlanView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/follow-up-plan/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule a follow-up plan
+         * @description In one step: each resource chosen is set in the learner's study plan as a study recommendation (required where the plan is compulsory, due on the deadline, with the success criteria, the message to the learner and the guidance for the parent), and the unseen task, if one is chosen, becomes the work's independent follow-up, opening on the reassessment day for seven days. The retention review is a day on the plan. The rules of a study recommendation hold: only a teacher of a class the learner is in sets study, so a colleague who may assess the work but does not teach the learner is refused with 400. 400 too for no resource, no success criterion, days out of order (start, deadline, reassessment on or after the deadline and at least a day after the hand-in, retention review last), a resource not among the candidates, and a second plan while one stands. The learner is told only where notices has notify_learner.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpPlanInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its plan and follow-ups */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-up-plans/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a scheduled follow-up plan, or one item of it
+         * @description With ref, the one item still to be done is called off and the rest of the plan stands; without it, everything still to be done is called off and the plan is kept as cancelled with the reason. What the learner has done stays on record and nothing cancelled is counted against them. 400 without a reason, for a draft, for a plan already cancelled, and for an item the plan does not have or that is no longer to be done.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        /** @description One item to cancel; left out */
+                        ref?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The work with its plan and follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-up-plans/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move one item of a scheduled follow-up plan to another day
+         * @description A study item's day to be done by, the day the unseen task opens (its window keeps its length; refused once the learner has started it), or the retention review. 400 for a day that has passed, a cancelled or finished item, and a plan that is not scheduled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ref: string;
+                        /** Format: date */
+                        on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The work with its plan and follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/": {
         parameters: {
             query?: never;
@@ -60118,6 +60346,10 @@ export interface components {
             text: string;
         };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** @description The teacher's follow-up plan for the work, the one that stands, else the last one cancelled; null where it never had one */
+            follow_up_plan: components["schemas"]["ActivityFollowUpPlan"] | null;
+            /** @description What happened to the work, the first event first, read from the records */
+            history: components["schemas"]["ActivityHistoryEvent"][];
             /** @description The working of the current hand-in line by line, with the teacher's marks on it; empty for work never handed in. No learner is sent it. */
             working: components["schemas"]["ActivityWorkingLine"][];
             /** @description The follow-ups scheduled for this work, cancelled ones too, the first one first */
@@ -60132,6 +60364,101 @@ export interface components {
             guidance: components["schemas"]["ActivityGuidance"] | null;
             /** @description Every assessment made of the work, the first one first; never sent to the learner */
             assessments: components["schemas"]["ActivityAssessmentRecord"][];
+        };
+        ActivityHistoryEvent: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "submitted" | "resubmitted" | "second_part" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed";
+            /** @description Who did it */
+            by: string;
+            /** @description The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise */
+            title: string;
+            /** @description The marks an assessment or correction gave */
+            score: number | null;
+            max: number | null;
+        };
+        ActivityFollowUpPlanInput: {
+            subtopic?: string;
+            /** @description The difficulty the teacher identified */
+            difficulty?: string;
+            intervention?: string;
+            kinds?: ("video_lesson" | "recorded_lesson" | "book" | "exercise" | "assignment" | "past_paper" | "practical" | "study_squad" | "individual_tutoring" | "oral_assessment" | "independent_reassessment" | "retention_assessment" | "real_life_challenge")[];
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            compulsory?: boolean;
+            /** @description The candidates chosen, each by its ref; at most one task */
+            resources?: string[];
+            /** Format: date */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description The completion deadline of the study
+             */
+            due_on?: string | null;
+            /**
+             * Format: date
+             * @description The day the unseen task opens; needed with a task and only with one
+             */
+            reassess_on?: string | null;
+            /** Format: date */
+            retention_on?: string | null;
+            success_criteria?: string[];
+            learner_message?: string;
+            parent_guidance?: string;
+            notices?: ("notify_learner" | "learner_calendar" | "learning_plan" | "teacher_queue" | "notify_parent" | "squad_session")[];
+        };
+        ActivityFollowUpPlan: components["schemas"]["ActivityFollowUpPlanInput"] & {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "draft" | "scheduled" | "cancelled";
+            /** @description What the plan set once scheduled, in the plan's order; empty for a draft */
+            items: {
+                /** @description The ref of the candidate, or "retention" for the retention review */
+                ref: string;
+                /** @enum {string} */
+                kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";
+                title: string;
+                /** @description The day it is to be done by, or the day the task opens; "" where it has none */
+                on: string;
+                /** @enum {string} */
+                status: "scheduled" | "in_progress" | "submitted" | "completed" | "assessed" | "cancelled" | "upcoming" | "overdue";
+                minutes: number | null;
+            }[];
+            /** Format: date-time */
+            scheduled_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancel_reason: string;
+        };
+        ActivityFollowUpPlanView: {
+            gap: {
+                learner_name: string;
+                subject: string;
+                topics: string[];
+                /** @description The marks the standing assessment gave */
+                percent: number | null;
+                /** @description The outcome the work was assessed lowest on */
+                outcome: {
+                    /** Format: int64 */
+                    competency_id: number;
+                    description: string;
+                    /** @enum {string} */
+                    level: "further_practice" | "developing" | "demonstrating";
+                } | null;
+            };
+            candidates: {
+                /** @description item:<uuid>, exercise:<id>, squad:<id> or task:<id> */
+                ref: string;
+                /** @enum {string} */
+                kind: "video" | "book" | "exercise" | "squad" | "task";
+                title: string;
+                minutes: number | null;
+                /** @description What ties it to the gap */
+                why: string;
+            }[];
+            plan: components["schemas"]["ActivityFollowUpPlan"] | null;
         };
         ActivityIndependence: {
             /** @description The rules the measures were worked out with, or "" before the first time */

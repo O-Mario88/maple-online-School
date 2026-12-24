@@ -112,6 +112,12 @@ type StaffFollowUp struct {
 
 // CheckFollowUp cleans a follow-up and settles its window. handedIn is when the first work was handed in.
 func CheckFollowUp(in FollowUpInput, handedIn, now time.Time) (FollowUpInput, error) {
+	return checkFollowUp(in, handedIn, now, followUpMinGap)
+}
+
+// checkFollowUp is CheckFollowUp with the soonest the task may open after the first hand-in. A follow-up scheduled
+// on its own waits a week; one inside a teacher's plan follows the plan's study, so it may come sooner.
+func checkFollowUp(in FollowUpInput, handedIn, now time.Time, minGap time.Duration) (FollowUpInput, error) {
 	if in.Purpose = strings.TrimSpace(in.Purpose); in.Purpose == "" {
 		in.Purpose = PurposeTransfer
 	}
@@ -133,8 +139,10 @@ func CheckFollowUp(in FollowUpInput, handedIn, now time.Time) (FollowUpInput, er
 		due = *in.DueAt
 	}
 	switch gap, window := opens.Sub(handedIn), due.Sub(opens); {
-	case gap < followUpMinGap:
-		return in, bad("A follow-up opens at least %d days after the work was handed in.", int(followUpMinGap/day))
+	case gap < minGap && minGap < followUpMinGap:
+		return in, bad("The reassessment comes at least a day after the work was handed in.")
+	case gap < minGap:
+		return in, bad("A follow-up opens at least %d days after the work was handed in.", int(minGap/day))
 	case gap > followUpMaxGap:
 		return in, bad("A follow-up opens within %d days of the work being handed in.", int(followUpMaxGap/day))
 	case window < followUpMinWindow || window > followUpMaxWindow:
@@ -249,40 +257,51 @@ func (s *store) scheduleFollowUp(ctx context.Context, user identity.User, attemp
 		if err != nil {
 			return fmt.Errorf("follow-up source: %w", err)
 		}
-		switch {
-		case !slices.Contains(workKinds, src.Kind):
-			return bad("A follow-up is for an Activity of Integration or a practical.")
-		case src.FollowUpOnly:
-			return bad("This work is itself a follow-up. Schedule one for the work it follows.")
-		case src.Status != followUpAssessed:
-			return bad("A follow-up is for assessed work. Assess this work first.")
-		}
-		in, err := CheckFollowUp(in, src.SubmittedAt.Time, time.Now())
-		if err != nil {
+		if _, err := placeFollowUp(ctx, q, user, schools, src, in, followUpMinGap); err != nil {
 			return err
-		}
-		if live, err := q.LiveFollowUp(ctx, dbgen.LiveFollowUpParams{SourceAttemptID: attempt, Purpose: in.Purpose}); err != nil {
-			return fmt.Errorf("live follow-up: %w", err)
-		} else if live {
-			return bad("This work already has a follow-up. Cancel it to schedule another.")
-		}
-		if err := fitsAsFollowUp(ctx, q, src, in.ActivityID, schools); err != nil {
-			return err
-		}
-		if _, err := q.AddFollowUp(ctx, dbgen.AddFollowUpParams{SourceAttemptID: attempt, LearnerID: src.LearnerID, Purpose: in.Purpose,
-			ActivityID: in.ActivityID, OpensAt: pgtype.Timestamptz{Time: *in.OpensAt, Valid: true},
-			DueAt: pgtype.Timestamptz{Time: *in.DueAt, Valid: true}, ScheduledBy: int8Of(user.ID)}); err != nil {
-			// Two teachers giving the learner the same task at the same moment for different work: one stands.
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-				return bad("The learner has just been given this task. Choose another.")
-			}
-			return fmt.Errorf("add follow-up: %w", err)
 		}
 		out, err = staffAttempt(ctx, q, attempt, schools, user.ID)
 		return err
 	})
 	return out, err
+}
+
+// placeFollowUp gives assessed work a follow-up and answers its id. minGap is the soonest the task may open after
+// the work was handed in.
+func placeFollowUp(ctx context.Context, q *dbgen.Queries, user identity.User, schools []int64, src dbgen.FollowUpSourceRow, in FollowUpInput,
+	minGap time.Duration) (int64, error) {
+	switch {
+	case !slices.Contains(workKinds, src.Kind):
+		return 0, bad("A follow-up is for an Activity of Integration or a practical.")
+	case src.FollowUpOnly:
+		return 0, bad("This work is itself a follow-up. Schedule one for the work it follows.")
+	case src.Status != followUpAssessed:
+		return 0, bad("A follow-up is for assessed work. Assess this work first.")
+	}
+	in, err := checkFollowUp(in, src.SubmittedAt.Time, time.Now(), minGap)
+	if err != nil {
+		return 0, err
+	}
+	if live, err := q.LiveFollowUp(ctx, dbgen.LiveFollowUpParams{SourceAttemptID: src.ID, Purpose: in.Purpose}); err != nil {
+		return 0, fmt.Errorf("live follow-up: %w", err)
+	} else if live {
+		return 0, bad("This work already has a follow-up. Cancel it to schedule another.")
+	}
+	if err := fitsAsFollowUp(ctx, q, src, in.ActivityID, schools); err != nil {
+		return 0, err
+	}
+	id, err := q.AddFollowUp(ctx, dbgen.AddFollowUpParams{SourceAttemptID: src.ID, LearnerID: src.LearnerID, Purpose: in.Purpose,
+		ActivityID: in.ActivityID, OpensAt: pgtype.Timestamptz{Time: *in.OpensAt, Valid: true},
+		DueAt: pgtype.Timestamptz{Time: *in.DueAt, Valid: true}, ScheduledBy: int8Of(user.ID)})
+	if err != nil {
+		// Two teachers giving the learner the same task at the same moment for different work: one stands.
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
+			return 0, bad("The learner has just been given this task. Choose another.")
+		}
+		return 0, fmt.Errorf("add follow-up: %w", err)
+	}
+	return id, nil
 }
 
 // fitsAsFollowUp checks a task against the work it would follow and the learner who would do it.

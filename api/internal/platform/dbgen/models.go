@@ -296,6 +296,36 @@ type ActivityFollowUp struct {
 	CancelledBy     pgtype.Int8
 	CancelledAt     pgtype.Timestamptz
 	CancelReason    string
+	PlanID          pgtype.Int8
+}
+
+type ActivityFollowUpPlan struct {
+	ID              int64
+	SourceAttemptID int64
+	LearnerID       int64
+	Status          string
+	Subtopic        string
+	Difficulty      string
+	Intervention    string
+	Kinds           []string
+	Priority        string
+	Compulsory      bool
+	Resources       []string
+	StartsOn        pgtype.Date
+	DueOn           pgtype.Date
+	ReassessOn      pgtype.Date
+	RetentionOn     pgtype.Date
+	SuccessCriteria []string
+	LearnerMessage  string
+	ParentGuidance  string
+	Notices         []string
+	CreatedBy       pgtype.Int8
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	ScheduledAt     pgtype.Timestamptz
+	CancelledBy     pgtype.Int8
+	CancelledAt     pgtype.Timestamptz
+	CancelReason    string
 }
 
 type ActivityGuidance struct {
@@ -7331,35 +7361,37 @@ type StudyCreditTopup struct {
 }
 
 type StudyRecommendation struct {
-	ID             int64
-	AuthorID       int64
-	SchoolID       pgtype.Int8
-	IdempotencyKey string
-	Version        int32
-	Status         string
-	ReplacedBy     pgtype.Int8
-	Exam           string
-	Subject        string
-	Skill          string
-	Misconception  string
-	Goal           string
-	Criterion      string
-	Purpose        string
-	Required       bool
-	ResourceKind   string
-	ContentItemID  pgtype.UUID
-	ResourceRef    string
-	ResourceTitle  string
-	Segment        []byte
-	Steps          []byte
-	EffortMinutes  int32
-	DueOn          pgtype.Date
-	ReviewOn       pgtype.Date
-	Fallback       string
-	ParentPrompt   string
-	TeacherNote    string
-	CreatedAt      pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
+	ID              int64
+	AuthorID        int64
+	SchoolID        pgtype.Int8
+	IdempotencyKey  string
+	Version         int32
+	Status          string
+	ReplacedBy      pgtype.Int8
+	Exam            string
+	Subject         string
+	Skill           string
+	Misconception   string
+	Goal            string
+	Criterion       string
+	Purpose         string
+	Required        bool
+	ResourceKind    string
+	ContentItemID   pgtype.UUID
+	ResourceRef     string
+	ResourceTitle   string
+	Segment         []byte
+	Steps           []byte
+	EffortMinutes   int32
+	DueOn           pgtype.Date
+	ReviewOn        pgtype.Date
+	Fallback        string
+	ParentPrompt    string
+	TeacherNote     string
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	FollowUpPlanID  pgtype.Int8
+	WithdrawnReason string
 }
 
 type StudyRecommendationEvent struct {

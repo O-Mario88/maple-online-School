@@ -249,7 +249,7 @@ func (q *Queries) FollowUpTask(ctx context.Context, arg FollowUpTaskParams) (Fol
 }
 
 const followUpTasks = `-- name: FollowUpTasks :many
-SELECT a.id, a.title, a.kind, a.origin
+SELECT a.id, a.title, a.kind, a.origin, a.minutes
 FROM learning_activities a
 JOIN activity_attempts src ON src.id = $1
 JOIN learning_activities sa ON sa.id = src.activity_id
@@ -274,10 +274,11 @@ type FollowUpTasksParams struct {
 }
 
 type FollowUpTasksRow struct {
-	ID     int64
-	Title  string
-	Kind   string
-	Origin string
+	ID      int64
+	Title   string
+	Kind    string
+	Origin  string
+	Minutes pgtype.Int4
 }
 
 // The follow-up tasks a piece of work could take: published, of its class and subject, Maple's or one of the
@@ -296,6 +297,7 @@ func (q *Queries) FollowUpTasks(ctx context.Context, arg FollowUpTasksParams) ([
 			&i.Title,
 			&i.Kind,
 			&i.Origin,
+			&i.Minutes,
 		); err != nil {
 			return nil, err
 		}

@@ -101,7 +101,7 @@ ORDER BY x.attempt_id, c.competency_id;
 -- name: FollowUpTasks :many
 -- The follow-up tasks a piece of work could take: published, of its class and subject, Maple's or one of the
 -- teacher's schools the learner is in, assessing an outcome its rubric assesses, and new to the learner.
-SELECT a.id, a.title, a.kind, a.origin
+SELECT a.id, a.title, a.kind, a.origin, a.minutes
 FROM learning_activities a
 JOIN activity_attempts src ON src.id = sqlc.arg(source_attempt_id)
 JOIN learning_activities sa ON sa.id = src.activity_id

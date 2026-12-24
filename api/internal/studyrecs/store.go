@@ -311,51 +311,9 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 	}
 	var out published
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		title, err := resolveTitle(ctx, tx, in.Resource)
-		if err != nil {
-			return err
-		}
-		ok, excluded, err := eligibility(ctx, tx, teacher, in)
-		if err != nil {
-			return err
-		}
-		if len(ok) == 0 {
-			out.Excluded = excluded
-			return errNobody
-		}
-		seg, err := in.Resource.segment()
-		if err != nil {
-			return fmt.Errorf("segment: %w", err)
-		}
-		steps, err := json.Marshal(nonNil(in.Steps))
-		if err != nil {
-			return fmt.Errorf("steps: %w", err)
-		}
-		var item any
-		if in.Resource.Kind == "library_item" {
-			item = in.Resource.ContentItem
-		}
-		err = tx.QueryRow(ctx, `
-			INSERT INTO study_recommendations (author_id, school_id, idempotency_key, exam, subject, skill, misconception, goal,
-			    criterion, purpose, required, resource_kind, content_item_id, resource_ref, resource_title, segment, steps,
-			    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note)
-			VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23)
-			ON CONFLICT (author_id, idempotency_key) DO NOTHING
-			RETURNING id`,
-			teacher, ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
-			in.Required, in.Resource.Kind, item, in.Resource.Ref, title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
-			dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote).Scan(&out.ID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return errRetried
-		}
-		if err != nil {
-			return fmt.Errorf("recommendation: %w", err)
-		}
-		out.Version, out.Recipients, out.Excluded = 1, len(ok), nonNil(excluded)
-		if err := snapshot(ctx, tx, out.ID, teacher); err != nil {
-			return err
-		}
-		return deliver(ctx, tx, teacher, teacherName, out.ID, title, in, ok)
+		var err error
+		out, err = publishIn(ctx, tx, teacher, teacherName, key, nil, true, in)
+		return err
 	})
 	if errors.Is(err, errRetried) {
 		p, _, err := s.existing(ctx, s.pool, teacher, key)
@@ -364,10 +322,61 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 	return out, err
 }
 
+// publishIn sets the recommendation inside a transaction: the row, its first version, and each learner's copy. plan
+// is the follow-up plan it belongs to, or nil; notify is whether each learner is told.
+func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, plan any, notify bool, in Input) (published, error) {
+	var out published
+	title, err := resolveTitle(ctx, tx, in.Resource)
+	if err != nil {
+		return out, err
+	}
+	ok, excluded, err := eligibility(ctx, tx, teacher, in)
+	if err != nil {
+		return out, err
+	}
+	if len(ok) == 0 {
+		out.Excluded = excluded
+		return out, errNobody
+	}
+	seg, err := in.Resource.segment()
+	if err != nil {
+		return out, fmt.Errorf("segment: %w", err)
+	}
+	steps, err := json.Marshal(nonNil(in.Steps))
+	if err != nil {
+		return out, fmt.Errorf("steps: %w", err)
+	}
+	var item any
+	if in.Resource.Kind == "library_item" {
+		item = in.Resource.ContentItem
+	}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO study_recommendations (author_id, school_id, idempotency_key, exam, subject, skill, misconception, goal,
+		    criterion, purpose, required, resource_kind, content_item_id, resource_ref, resource_title, segment, steps,
+		    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note, follow_up_plan_id)
+		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24)
+		ON CONFLICT (author_id, idempotency_key) DO NOTHING
+		RETURNING id`,
+		teacher, ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
+		in.Required, in.Resource.Kind, item, in.Resource.Ref, title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
+		dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote, plan).Scan(&out.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, errRetried
+	}
+	if err != nil {
+		return out, fmt.Errorf("recommendation: %w", err)
+	}
+	out.Version, out.Recipients, out.Excluded = 1, len(ok), nonNil(excluded)
+	if err := snapshot(ctx, tx, out.ID, teacher); err != nil {
+		return out, err
+	}
+	return out, deliver(ctx, tx, teacher, teacherName, out.ID, title, in, ok, notify)
+}
+
 var errRetried = errors.New("studyrecs: published by a concurrent retry")
 
 // deliver adds each learner as a recipient, puts a book in their library under this teacher's name, and tells them.
-func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, id int64, title string, in Input, to []recipient) error {
+func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, id int64, title string, in Input, to []recipient, notify bool) error {
 	q := dbgen.New(tx)
 	kind := "Suggested"
 	if in.Required {
@@ -395,6 +404,9 @@ func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, 
 			}); err != nil {
 				return fmt.Errorf("attribution: %w", err)
 			}
+		}
+		if !notify {
+			continue
 		}
 		if err := inbox.Notify(ctx, q, r.Learner, inbox.Note{
 			Kind: noteKind, Title: kind + " study: " + in.Skill, Link: learnerLink,
