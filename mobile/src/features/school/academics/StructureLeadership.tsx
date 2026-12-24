@@ -52,7 +52,7 @@ function Delivery({ d, onClass }: { d: SchoolDelivery; onClass: (id: number) => 
   const [all, setAll] = useState(false);
   const byClass = view === BY_CLASS;
   const every = byClass
-    ? deliveryClassRows(d).map((cells, i) => ({ key: String(d.classes[i].class.id), cells, label: `Open ${d.classes[i].class.name}’s curriculum delivery`, onPress: () => onClass(d.classes[i].class.id) }))
+    ? deliveryClassRows(d).map((cells, i) => ({ key: String(d.classes[i].class.id), cells, hint: `Open ${d.classes[i].class.name}’s curriculum delivery`, onPress: () => onClass(d.classes[i].class.id) }))
     : deliverySubjectRows(d).map((cells, i) => ({ key: String(d.subjects[i].subject.id), cells }));
   const rows = all ? every : every.slice(0, ROWS_SHOWN);
   const kind = byClass ? 'classes' : 'subjects';

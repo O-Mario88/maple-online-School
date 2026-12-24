@@ -11,8 +11,8 @@ import { type Tone, TONES } from '@/features/portal/tokens';
 import { type CellStatus, type LevelChoice, type Standing, type Structure, type TabKey, TABS, type Tile, type TileKey } from './structure';
 
 const TILE_TONES: Readonly<Record<TileKey, Tone>> = { campuses: 'blue', years: 'green', terms: 'purple', streams: 'green', subjects: 'blue', scales: 'blue', frameworks: 'orange' };
-/** A scale's bands from the top one down: green, teal, blue, amber, then red. */
-const BAND_COLOURS = [Maple.success, Categorical.teal, Maple.blue, Maple.warning, Maple.error, Categorical.slate, Categorical.navy] as const;
+/** A scale's bands from the top one down: green, teal, blue, amber, then red. The green is the darker one, which white words can be read on. */
+const BAND_COLOURS = [Maple.successText, Categorical.teal, Maple.blue, Maple.warning, Maple.error, Categorical.slate, Categorical.navy] as const;
 const TABLE_MIN = 640;
 /** What a tile gives up of its share of the row for the gaps between tiles: more on a phone, where a gap is a bigger part of the row. */
 const TILE_GAP_SHARE = 2;
@@ -21,12 +21,13 @@ const TILE_GAP_SHARE_NARROW = 5;
 /** The seven counts over the page; each opens its tab, and the open tab's tiles are marked. */
 export function Tiles({ tiles, tab, onOpen, columns }: { tiles: readonly Tile[]; tab: TabKey; onOpen: (t: Tile) => void; columns: number }) {
   const picked = tiles.find((t) => t.tab === tab && (tab !== 'calendar' || t.key === 'campuses'));
+  // A tile has no name of its own: a screen reader reads the three lines it shows, so its name cannot leave any out.
   return (
     <View style={s.tiles}>
       {tiles.map((t) => {
         const on = t.key === picked?.key;
         return (
-          <Tap key={t.key} label={`${t.label}: ${t.count}. ${t.caption}`} selected={on} onPress={() => onOpen(t)} style={[s.tile, { flexBasis: `${Math.floor(100 / columns) - (columns <= 2 ? TILE_GAP_SHARE_NARROW : TILE_GAP_SHARE)}%` }, on && s.tileOn]} hoverStyle={s.tileHover}>
+          <Tap key={t.key} selected={on} onPress={() => onOpen(t)} style={[s.tile, { flexBasis: `${Math.floor(100 / columns) - (columns <= 2 ? TILE_GAP_SHARE_NARROW : TILE_GAP_SHARE)}%` }, on && s.tileOn]} hoverStyle={s.tileHover}>
             <Icon name={t.icon} size={28} color={TONES[TILE_TONES[t.key]].solid} />
             <Text style={[s.tileLabel, on && s.blueText]} numberOfLines={2}>
               {t.label}
@@ -139,9 +140,9 @@ export interface GridColumn {
 export interface GridRow {
   key: string;
   cells: ReactNode[];
-  /** What opens when the row is pressed, and its name for a screen reader. */
+  /** What opens when the row is pressed, and what a screen reader says pressing it does. The row's name is its own words. */
   onPress?: () => void;
-  label?: string;
+  hint?: string;
 }
 
 /** A plain table: a grey heading row and a line under each row. A narrow window scrolls it sideways. */
@@ -164,8 +165,10 @@ export function Grid({ columns, rows, empty, minWidth = TABLE_MIN, fit = false }
         )}
       </View>
     ));
+  // A table with nothing to press in it still has to be reachable from the keyboard, to scroll it sideways.
+  const reachable = rows.some((r) => r.onPress) ? undefined : 0;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.gridScroll}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.gridScroll} tabIndex={reachable} testID="grid-scroll">
       <View style={[s.grid, { minWidth }]}>
         <View style={s.gridHead}>
           {columns.map((c) => (
@@ -179,7 +182,7 @@ export function Grid({ columns, rows, empty, minWidth = TABLE_MIN, fit = false }
         {rows.length === 0 ? <Text style={s.empty}>{empty}</Text> : null}
         {rows.map((r) =>
           r.onPress ? (
-            <Tap key={r.key} label={r.label} onPress={r.onPress} style={s.gridRow} hoverStyle={s.rowHover}>
+            <Tap key={r.key} hint={r.hint} onPress={r.onPress} style={s.gridRow} hoverStyle={s.rowHover}>
               {cells(r)}
             </Tap>
           ) : (
