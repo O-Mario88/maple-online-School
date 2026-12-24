@@ -42,7 +42,7 @@ own resume rule.
 
 | The brief asks for | Already there | Missing |
 |---|---|---|
-| Curriculum reference with source, edition and pages | `curriculum_curriculumversion`, `curriculum_topic.source_document_id` and `source_pages`, `curriculum_source_documents`, the syllabus importer (`api/internal/curriculum/syllabus`) | **Senior 1 Mathematics is not verified.** The database has four unsourced S1 Mathematics topics and no "Business Arithmetic". The NCDC Lower Secondary Mathematics syllabus is not in the source library (`docs/curriculum-ncdc.md`, "What the library does not hold"); the Mathematics file that is held is the Accelerated Education Programme's. The pilot's anchor cannot be published as verified until that syllabus is held and imported. |
+| Curriculum reference with source, edition and pages | `curriculum_curriculumversion`, `curriculum_topic.source_document_id` and `source_pages`, `curriculum_source_documents`, the syllabus importer (`api/internal/curriculum/syllabus`) | Senior 1 Mathematics was not verified when this was written: the design database has four unsourced S1 Mathematics topics and no "Business Arithmetic", and only the Accelerated Education Programme's Mathematics was held. **Settled 24 Dec 2026:** the NCDC Lower Secondary Mathematics Syllabus (2019) was taken from NCDC's website, registered as `ncdc-lsc-mathematics-2019` (migration 00370) and Senior One imported from it (`api/internal/curriculum/syllabus/data/ug-lower-secondary/s1/mathematics.yaml`): 14 topics and 69 outcomes with their terms, periods and pages. Business Arithmetic is `s1-math-13`, Term 3, 12 periods, page 27, and its Activity of Integration is the pilot's task. The four unsourced topics in the design database are still to be retired when the pilot is seeded. |
 | Task mapped to a primary and supporting outcomes; each criterion to the outcome it measures | `learning_activity_competencies`, `assessment_rubric_criteria.competency_id`, `learning_activity_outcomes_verified()` | A primary outcome is not told apart from supporting ones. |
 | Generic reasoning skills kept apart from subject outcomes | `curriculum_framework_elements` (generic skills; values are never assessed), `learning_activity_elements` | Nothing. |
 | Draft, reviewed, published, retired, with an immutable version | `status` draft, published, archived; an activity cannot be rewritten once a learner has started | No reviewed stage or reviewer on an activity (books have a four-stage review to copy from). No version number on the task: a changed task is a new activity. Guidance has versions and work is pinned to its own (steps 4 and 5, section 3). |
@@ -155,6 +155,29 @@ The tests are `TestAnActivitysGuidanceIsPublishedInVersionsAndWorkStaysOnItsOwn`
   project team; an endpoint for a school's own framework. Evidence is not yet marked with the level of support it
   was earned under; that comes with the independence measures (step 7).
 
+### Step 5a: Senior 1 Mathematics from the syllabus
+
+The pilot's anchor had to be verified before the activity could be built on it. Edwin said on 24 Dec 2026 to take
+the syllabus from NCDC's website if it was not stored. It was not: twelve Lower Secondary subjects were imported and
+Mathematics was listed as awaited.
+
+- **Source.** "Lower Secondary Curriculum: Mathematics Syllabus", NCDC 2019, ISBN 978-9970-00-111-8, 70 pages, from
+  ncdc.go.ug. Migration 00370 turns the awaited source row into `ncdc-lsc-mathematics-2019`, verified, with its year
+  and ISBN. The file is kept with the other NCDC books, outside the repository.
+- **Senior One.** `s1/mathematics.yaml` holds the 14 topics of pages 16–28 with their terms, periods (180 in all, as
+  the programme planner sets them), themes, competencies and 69 learning outcomes with their kinds. The header of the
+  file records where the book prints two different things and which was kept. The suggested activities and
+  assessment strategies are Maple's short summaries; nothing of the book's prose is stored.
+- **Maple's items.** Each topic has an Activity of Integration and the subject has two projects, written by Maple in
+  the Lower Secondary item format (score grid and criteria tied to outcomes). They are Maple's own and are marked so.
+- **The pilot's task.** Business Arithmetic (`s1-math-13`, Term 3, 12 periods, page 27) carries "Maize or beans?",
+  the brief's task, assessing outcomes a (profit including all expenses) and b (profit as a percentage). The key is
+  in the teacher's notes, which a learner's payload never carries. Its five criteria are the brief's Constraints,
+  Method, Calculation, Judgement and Assumptions; the sixth, Changed condition, belongs to the locked second part
+  (step 6), as do the marks out of 20.
+- **Not done.** Senior Two to Senior Four Mathematics, which follow the pilot. English, Geography and CRE are still
+  awaited (NR1).
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.
@@ -166,7 +189,8 @@ The tests are `TestAnActivitysGuidanceIsPublishedInVersionsAndWorkStaysOnItsOwn`
    API and contract; the controls wait for a design.
 6. The changed condition as a locked second part, then the independent follow-up and its own report line.
 7. Events to Python and the independence indicators, with the golden fixture.
-8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner, once the Mathematics
-   syllabus is held and its Business Arithmetic outcomes are imported and verified.
+8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner. The Mathematics syllabus
+   is held and Senior One is imported with Business Arithmetic's outcomes verified (step 5a below); the seeding
+   remains.
 
 Screens follow the approved designs. A new visible control waits for Edwin's approval; the API work does not.
