@@ -149,10 +149,15 @@ interface ContributionProps {
 }
 
 /** What the learner did themselves, and where they think they are on each criterion; each member is assessed alone. */
+/**
+ * What the learner did themselves. A part still missing when the team hands in stays open until their teacher
+ * assesses them; one that was handed in can only be read.
+ */
 export function Contribution({ activity: a, attempt, contribution, work }: ContributionProps) {
   const [text, setText] = useState(contribution);
   const [views, setViews] = useState(attempt.self_assessment);
-  if (!canChange(a, attempt)) {
+  const open = canChange(a, attempt);
+  if (!open && (contribution || attempt.status !== 'submitted')) {
     return contribution ? (
       <Block title="Your contribution">
         <Type role="body">{contribution}</Type>
@@ -162,7 +167,7 @@ export function Contribution({ activity: a, attempt, contribution, work }: Contr
   return (
     <Block title="Your contribution">
       <Field label="What did you do yourself?" hint="Your teacher assesses each member on their own part." value={text} onChangeText={setText} multiline maxLength={4000} />
-      <OwnView activity={a} views={views} onChange={setViews} />
+      {open ? <OwnView activity={a} views={views} onChange={setViews} /> : null}
       <ErrorText message={work.saveContribution.error?.message} />
       <View style={st.actions}>
         <Button label="Save" variant="secondary" icon="check" busyLabel="Saving…" onPress={() => work.saveContribution.mutateAsync({ contribution: text.trim(), self_assessment: views })} />

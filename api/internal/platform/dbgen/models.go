@@ -6085,6 +6085,7 @@ type ProjectTeamMember struct {
 	Responsibility string
 	Contribution   string
 	JoinedAt       pgtype.Timestamptz
+	RemindedAt     pgtype.Timestamptz
 }
 
 type PublicHoliday struct {
@@ -7546,6 +7547,14 @@ type StudySquadOutcome struct {
 	CompetencyID int64
 }
 
+type StudySquadProject struct {
+	SquadID    int64
+	ActivityID int64
+	TeamID     pgtype.Int8
+	GivenBy    pgtype.Int8
+	GivenAt    pgtype.Timestamptz
+}
+
 type StudySquadReport struct {
 	ID         int64
 	SquadID    int64
@@ -7568,6 +7577,8 @@ type StudySquadResource struct {
 	AuthorKey string
 	Kind      string
 	SortOrder int32
+	GivenBy   pgtype.Int8
+	GivenAt   pgtype.Timestamptz
 }
 
 type StudySquadSession struct {

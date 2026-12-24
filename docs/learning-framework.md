@@ -403,7 +403,13 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     otherwise the same difficulty goes together. With work for fewer than half the class it says so and shares out
     evenly. A learner with no assessed work is never counted as needing practice. The teacher reads why, changes it and
     confirms; nothing is stored before that, and learners are never told.
-  - **Not built yet:** files and group work. Live sessions wait for the Microsoft Teams test account.
+  - **Group work** (`classsquads/tasks.go`, `activities/squad_tasks.go`, migration 00388). A squad is given one of its
+    class's group projects and becomes one of that project's teams, so nothing is handed in or marked in a second
+    place. A draft may be set aside for a squad; the team is made, and its learners told, when it is published. The team
+    is the squad's learners of that day: a late joiner is given no credit for work already under way. Each learner's
+    own part is asked for and assessed apart from the squad's report, and one that is missing can be written until
+    they are assessed.
+  - **Not built yet:** files, and one shared mark that is corrected for the whole team at once (audit section 7A.6). Live sessions wait for the Microsoft Teams test account.
 - **The squad's discussion of an activity** (migration 00379, `api/internal/activities/discussion.go`). The
   Discussion tab is the learner's study squad talking about this one activity, with the class's teacher.
   - **One store.** The messages are the squad's own (`study_squad_messages`), each naming the activity

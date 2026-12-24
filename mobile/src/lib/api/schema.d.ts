@@ -22194,7 +22194,7 @@ export interface paths {
         get?: never;
         /**
          * Keep the learner's own contribution and their view of each criterion
-         * @description Each member's own; the view is never competency evidence.
+         * @description Each member's own; the view is never competency evidence. One still missing when the team hands in may be written until the learner is assessed; one that was handed in can't be changed.
          */
         put: {
             parameters: {
@@ -55842,6 +55842,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/class-squads/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group work of the study squads a teacher or school leader looks after
+         * @description Each is a class group project given to a squad, which is one of the project's teams, so it is marked where every project is. A draft has no team and its learners see nothing of it. The team is the squad's learners on the day it was given or published; who joins later is not in it. The first due comes first.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tasks: components["schemas"]["ClassSquadTask"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group projects a study squad may still be given
+         * @description Those written at the class's school for its subject and level, drafts too, that the squad doesn't have.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            projects: {
+                                /** Format: int64 */
+                                id: number;
+                                title: string;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                group_size: number;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * The class's teacher gives a study squad a group project
+         * @description The squad's learners who are in the class that day become a team, with the responsibilities they have in the squad, and are told; for a draft, that happens when it is published. While a squad has it the project stays group work for the same class and subject. Only the class's teacher may. Written to the squad's log and the school's.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        activity_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description Not a group project of the class, or the squad does not fit it, with the reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad has it already, or its settings switch group work off. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/tasks/{activity}/remind/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher asks a learner for their own part of the group work
+         * @description The learner alone is told, at most once a day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        learner_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No learner was named. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a learner of this work, or not a squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Their part is in, they were reminded in the last day, or they have left the class. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/class-squads/log/": {
         parameters: {
             query?: never;
@@ -59094,6 +59333,37 @@ export interface components {
              */
             support: "alone" | "helped" | "unknown";
         } | null;
+        ClassSquadTask: {
+            /** Format: int64 */
+            squad_id: number;
+            /** Format: int64 */
+            activity_id: number;
+            /**
+             * Format: int64
+             * @description The project's team; 0 for a draft
+             */
+            team_id: number;
+            title: string;
+            brief: string;
+            /**
+             * @description marked: every learner has been assessed
+             * @enum {string}
+             */
+            status: "draft" | "in_progress" | "submitted" | "marked";
+            /** Format: date-time */
+            due_at: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** @description The squad's own report; empty until it is handed in */
+            report: string;
+            parts: (components["schemas"]["ClassSquadFace"] & {
+                role: string;
+                /** @description What the learner says they did; empty while it is missing */
+                contribution: string;
+                /** @description Reminded in the last day */
+                reminded: boolean;
+            })[];
+        };
         ClassSquadProgress: components["schemas"]["ClassSquadFace"] & {
             before: components["schemas"]["ClassSquadWork"];
             after: components["schemas"]["ClassSquadWork"];

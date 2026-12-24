@@ -250,7 +250,17 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 		if cur.Started {
 			return bad("Learners have started this activity, so it can't be rewritten. Archive it and write a new one.")
 		}
+		before, err := loadActivity(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if err := keepsSquads(ctx, q, before, in); err != nil {
+			return err
+		}
 		if err := rewriteActivity(ctx, q, id, cur, in); err != nil {
+			return err
+		}
+		if err := formSquadTeams(ctx, q, id); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)

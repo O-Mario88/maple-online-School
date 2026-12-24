@@ -231,7 +231,7 @@ func TestOneItemOfAPlanIsCancelledAndTheRestStands(t *testing.T) {
 	}
 	planPath := fmt.Sprintf("follow-up-plans/%d/", num(work["follow_up_plan"].(map[string]any)["id"]))
 
-	if code, _ := fw.staff(planner, http.MethodPost, planPath+"cancel/", map[string]any{"ref": "item:" + book[:35] + "0", "reason": "Wrong one"}); code != http.StatusBadRequest {
+	if code, _ := fw.staff(planner, http.MethodPost, planPath+"cancel/", map[string]any{"ref": "item:00000000-0000-4000-8000-000000000000", "reason": "Wrong one"}); code != http.StatusBadRequest {
 		t.Errorf("cancel something the plan does not have = %d, want 400", code)
 	}
 	code, work = fw.staff(planner, http.MethodPost, planPath+"cancel/", map[string]any{"ref": bookRef, "reason": "Incorrect resource assigned"})

@@ -311,12 +311,12 @@ func (s *store) addJournal(ctx context.Context, p Place, id int64, text string) 
 // saveContribution keeps the learner's own record of what they did and their view of each criterion.
 func (s *store) saveContribution(ctx context.Context, p Place, id int64, in ContributionInput) (ProjectView, error) {
 	return s.changeTeam(ctx, p, id, func(w teamWork) error {
-		if err := editable(w.me); err != nil {
-			return err
-		}
 		in, err := CheckContribution(in, criterionIDs(w.activity.Rubric.Criteria))
 		if err != nil {
 			return err
+		}
+		if editable(w.me) != nil {
+			return missingPart(ctx, w, in)
 		}
 		views, err := marshal(in.SelfAssessment)
 		if err != nil {
@@ -382,7 +382,7 @@ func (s *store) sendFinal(ctx context.Context, p Place, id int64, text string) (
 		if err := w.q.SetTeamAttempts(ctx, dbgen.SetTeamAttemptsParams{TeamID: w.team.ID, Status: "submitted"}); err != nil {
 			return fmt.Errorf("hand in attempts: %w", err)
 		}
-		return nil
+		return logHandIn(ctx, w)
 	})
 }
 

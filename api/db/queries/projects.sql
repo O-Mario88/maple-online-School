@@ -242,3 +242,33 @@ ORDER BY name, u.id;
 
 -- name: AttemptByID :one
 SELECT * FROM activity_attempts WHERE id = $1;
+
+-- name: SquadsGiven :one
+-- How many study squads a project was given to.
+SELECT count(*)::int FROM study_squad_projects WHERE activity_id = $1;
+
+-- name: SquadsWithoutTeam :many
+-- The study squads a project was given to that have no team on it yet.
+SELECT k.squad_id, s.name, s.class_id::bigint AS class_id, k.given_by FROM study_squad_projects k JOIN study_squads s ON s.id = k.squad_id
+WHERE k.activity_id = $1 AND k.team_id IS NULL AND s.ended_at IS NULL AND s.class_id IS NOT NULL
+ORDER BY k.squad_id
+FOR UPDATE OF k;
+
+-- name: SquadLearners :many
+-- A study squad's learners who are in its class today, with the responsibility their teacher gave them.
+SELECT m.user_id::bigint AS learner_id, sm.role
+FROM study_squad_standing_members m
+JOIN study_squad_members sm ON sm.squad_id = m.squad_id AND sm.user_id = m.user_id
+WHERE m.squad_id = $1 AND m.user_id IS NOT NULL
+ORDER BY m.user_id;
+
+-- name: SetSquadTeam :exec
+UPDATE study_squad_projects SET team_id = sqlc.arg(team_id)::bigint
+WHERE squad_id = sqlc.arg(squad_id) AND activity_id = sqlc.arg(activity_id);
+
+-- name: LogSquadWork :exec
+-- A line in the log of the study squad whose team this is; nothing for a team that is no squad's.
+INSERT INTO study_squad_events (squad_id, actor_id, kind, reason)
+SELECT k.squad_id, sqlc.narg(actor_id)::bigint, sqlc.arg(kind)::text, left(a.title, 300)
+FROM study_squad_projects k JOIN learning_activities a ON a.id = k.activity_id
+WHERE k.team_id = sqlc.arg(team_id)::bigint;

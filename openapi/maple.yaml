@@ -8060,7 +8060,7 @@ paths:
   /api/v1/learner/subjects/{key}/projects/{activity}/contribution/:
     put:
       summary: Keep the learner's own contribution and their view of each criterion
-      description: Each member's own; the view is never competency evidence.
+      description: Each member's own; the view is never competency evidence. One still missing when the team hands in may be written until the learner is assessed; one that was handed in can't be changed.
       parameters:
         - { $ref: "#/components/parameters/SubjectKey" }
         - { $ref: "#/components/parameters/ProjectActivity" }
@@ -19162,6 +19162,53 @@ paths:
         "400": { description: "The method, topic or size does not fit the class, with the reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "Not a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/tasks/:
+    get:
+      summary: "The group work of the study squads a teacher or school leader looks after"
+      description: "Each is a class group project given to a squad, which is one of the project's teams, so it is marked where every project is. A draft has no team and its learners see nothing of it. The team is the squad's learners on the day it was given or published; who joins later is not in it. The first due comes first."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [tasks], properties: { tasks: { type: array, items: { $ref: "#/components/schemas/ClassSquadTask" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/class-squads/{squad}/tasks/:
+    get:
+      summary: "The group projects a study squad may still be given"
+      description: "Those written at the class's school for its subject and level, drafts too, that the squad doesn't have."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [projects], properties: { projects: { type: array, items: { type: object, required: [id, title, status, group_size], properties: { id: { type: integer, format: int64 }, title: { type: string }, status: { type: string, enum: [draft, published] }, group_size: { type: integer } } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: "The class's teacher gives a study squad a group project"
+      description: "The squad's learners who are in the class that day become a team, with the responsibilities they have in the squad, and are told; for a draft, that happens when it is published. While a squad has it the project stays group work for the same class and subject. Only the class's teacher may. Written to the squad's log and the school's."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [activity_id], properties: { activity_id: { type: integer, format: int64 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "Not a group project of the class, or the squad does not fit it, with the reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a study squad of a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The squad has it already, or its settings switch group work off. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/tasks/{activity}/remind/:
+    post:
+      summary: "The class's teacher asks a learner for their own part of the group work"
+      description: "The learner alone is told, at most once a day."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [learner_id], properties: { learner_id: { type: integer, format: int64 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "No learner was named. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a learner of this work, or not a squad of a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Their part is in, they were reminded in the last day, or they have left the class. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/log/:
     get:
       summary: "What happened in the study squads a teacher or school leader looks after"
@@ -19960,6 +20007,23 @@ components:
       nullable: true
       required: [task, marks, max, support]
       properties: { task: { type: string }, marks: { type: integer }, max: { type: integer }, support: { type: string, enum: [alone, helped, unknown], description: "Work whose discussion was open while it was done counts as helped" } }
+    ClassSquadTask:
+      type: object
+      required: [squad_id, activity_id, team_id, title, brief, status, due_at, submitted_at, report, parts]
+      properties:
+        squad_id: { type: integer, format: int64 }
+        activity_id: { type: integer, format: int64 }
+        team_id: { type: integer, format: int64, description: The project's team; 0 for a draft }
+        title: { type: string }
+        brief: { type: string }
+        status: { type: string, enum: [draft, in_progress, submitted, marked], description: "marked: every learner has been assessed" }
+        due_at: { type: [string, "null"], format: date-time }
+        submitted_at: { type: [string, "null"], format: date-time }
+        report: { type: string, description: The squad's own report; empty until it is handed in }
+        parts:
+          type: array
+          items:
+            allOf: [{ $ref: "#/components/schemas/ClassSquadFace" }, { type: object, required: [role, contribution, reminded], properties: { role: { type: string }, contribution: { type: string, description: What the learner says they did; empty while it is missing }, reminded: { type: boolean, description: Reminded in the last day } } }]
     ClassSquadProgress:
       allOf: [{ $ref: "#/components/schemas/ClassSquadFace" }, { type: object, required: [before, after], properties: { before: { $ref: "#/components/schemas/ClassSquadWork" }, after: { $ref: "#/components/schemas/ClassSquadWork" } } }]
     ClassSquadSetup:
