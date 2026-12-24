@@ -20658,7 +20658,7 @@ export interface paths {
         };
         /**
          * An Activity of Integration in one of the signed-in learner's subjects
-         * @description A published Activity of Integration of the learner's class and subject (docs/curriculum-cbc.md §9, part 5a), Maple's or their school's, without the teacher's notes, with the learner's attempt (null before they start) and its latest assessment once a teacher has returned or assessed it. An archived activity opens only to a learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only.
+         * @description A published Activity of Integration of the learner's class and subject (docs/curriculum-cbc.md §9, part 5a), Maple's or their school's, without the teacher's notes, with the learner's attempt (null before they start) and its latest assessment once a teacher has returned or assessed it. An archived activity opens only to a learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only. A follow-up task opens only to a learner it is scheduled for, once its window has opened (404 before that and to anyone else). While a learner is doing a follow-up inside its window, the work it follows is put away: this and the attempt endpoints of that work answer 409 follow_up_in_progress until the task is handed in.
          */
         get: {
             parameters: {
@@ -20679,6 +20679,60 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The learner is doing a follow-up of this work (follow_up_in_progress) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/follow-ups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's follow-ups in one of their subjects
+         * @description The follow-ups scheduled for the learner in the subject that have opened and are not cancelled, the oldest first: the task to do, the activity whose work it follows, the window, whether it is open, completed, completed late or missed, and its result once the task is assessed. A follow-up that has not opened is not listed. The task is opened and done through the activity endpoints. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityFollowUp"][];
+                        };
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -22589,6 +22643,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/attempts/{id}/follow-ups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule an independent follow-up for a piece of assessed work
+         * @description Some days after a piece of work is assessed, its learner does a different task on an outcome it was assessed on, on their own, and the result is reported apart from the first work (docs/learning-framework.md). Whoever may assess the work may schedule it. The work must be an assessed Activity of Integration or practical that is not itself a follow-up. The task (activity_id) must be a published follow-up task (follow_up_only) of the same class and subject, Maple's or the learner's school's, that assesses an outcome the work's rubric assesses, that the learner has neither started nor been given, and whose guidance is not guided. The window is counted from the day the work was handed in: it opens on day 14 unless opens_at says otherwise (at once when that day has passed), never before day 7 or after day 60, and is due 7 days after it opens unless due_at says otherwise, between 1 and 14 days. One follow-up of a purpose stands for a piece of work; a cancelled one leaves room for another. The learner is told nothing until it opens.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its follow-ups */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/follow-ups/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The follow-up tasks a piece of work could take
+         * @description The published follow-up tasks of the work's class and subject that assess an outcome its rubric assesses and are new to its learner, for whoever may assess the work.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tasks, by title */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityFollowUpRef"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-ups/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a follow-up that is still to be done
+         * @description Whoever may assess the first work may cancel its follow-up, saying why. 400 without a reason, and once the follow-up is completed or cancelled. The learner no longer finds it; work they had started on the task stays theirs to read. Another follow-up may then be scheduled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The first work with its follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/": {
         parameters: {
             query?: never;
@@ -22672,7 +22869,7 @@ export interface paths {
         put?: never;
         /**
          * Archive an Activity of Integration
-         * @description Closes it to new work; learners who started keep their work to read.
+         * @description Closes it to new work; learners who started keep their work to read. 400 for a follow-up task a learner still has to do: cancel that follow-up first.
          */
         post: {
             parameters: {
@@ -22694,6 +22891,7 @@ export interface paths {
                         "application/json": components["schemas"]["Activity"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
             };
@@ -22742,7 +22940,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a new version of an activity's guidance
-         * @description How much support the work has (guided, independent or exam) and, for guided work, a prompt for any of the four steps Understand, Plan, Solve and Reflect. Each publication is a new version and earlier ones never change: a learner who has started stays on the version they started with, and a learner who starts later gets the newest. Only guided work has prompts, and work under exam conditions is done without notes. For an Activity of Integration or a practical that is not archived, by whoever may manage it.
+         * @description How much support the work has (guided, independent or exam) and, for guided work, a prompt for any of the four steps Understand, Plan, Solve and Reflect. Each publication is a new version and earlier ones never change: a learner who has started stays on the version they started with, and a learner who starts later gets the newest. Only guided work has prompts, and work under exam conditions is done without notes. For an Activity of Integration or a practical that is not archived, by whoever may manage it. A follow-up task takes independent or exam, never guided.
          */
         post: {
             parameters: {
@@ -58001,6 +58199,8 @@ export interface components {
         Activity: {
             /** Format: int64 */
             id: number;
+            /** @description A follow-up task: in no learner's list, met only by a learner a teacher schedules it for */
+            follow_up_only: boolean;
             /** @enum {string} */
             kind: "integration" | "project" | "practical";
             /** @description A changed condition the learner meets after handing in their first answer. Null for an activity without one, and in a learner's page until their first answer is handed in; a learner never gets its teacher_notes. */
@@ -58093,6 +58293,8 @@ export interface components {
             teacher_notes: string;
         };
         ActivityInput: {
+            /** @description Writes a follow-up task: an Activity of Integration or a practical kept out of learners' lists, which a teacher schedules for a learner whose work is assessed. Settled when the activity is written: left out, a new activity is a class activity and a rewrite keeps what is stored; a rewrite that changes it is refused. */
+            follow_up_only?: boolean;
             /** @description A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner starts, as the task is. */
             second_part?: {
                 prompt: string;
@@ -58163,6 +58365,8 @@ export interface components {
         ActivitySummary: {
             /** Format: int64 */
             id: number;
+            /** @description A follow-up task, which learners do not find in their lists */
+            follow_up_only: boolean;
             /** @enum {string} */
             kind: "integration" | "project" | "practical";
             title: string;
@@ -58635,6 +58839,10 @@ export interface components {
             submissions: number;
         };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** @description The follow-ups scheduled for this work, cancelled ones too, the first one first */
+            follow_ups: components["schemas"]["StaffActivityFollowUp"][];
+            /** @description The follow-up this work was done for; null for work that follows nothing */
+            follow_up_of: components["schemas"]["StaffActivityFollowUp"] | null;
             /** Format: int64 */
             learner: number;
             learner_name: string;
@@ -58643,6 +58851,93 @@ export interface components {
             guidance: components["schemas"]["ActivityGuidance"] | null;
             /** @description Every assessment made of the work, the first one first; never sent to the learner */
             assessments: components["schemas"]["ActivityAssessmentRecord"][];
+        };
+        ActivityFollowUpInput: {
+            /**
+             * Format: int64
+             * @description The follow-up task
+             */
+            activity_id: number;
+            /**
+             * @description Left out
+             * @enum {string}
+             */
+            purpose?: "transfer";
+            /**
+             * Format: date-time
+             * @description Left out, 14 days after the work was handed in, or now when that has passed
+             */
+            opens_at?: string;
+            /**
+             * Format: date-time
+             * @description Left out, 7 days after it opens
+             */
+            due_at?: string;
+        };
+        ActivityFollowUpRef: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            kind: "integration" | "practical";
+        };
+        /** @description A follow-up as its learner reads it once it has opened */
+        ActivityFollowUp: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            purpose: "transfer";
+            /** @description The task to do */
+            activity: components["schemas"]["ActivityFollowUpRef"];
+            /** @description The activity whose work it follows */
+            source: components["schemas"]["ActivityFollowUpRef"];
+            /** Format: date-time */
+            opens_at: string;
+            /** Format: date-time */
+            due_at: string;
+            /**
+             * @description scheduled before its window opens, open inside it, missed once it has passed with nothing handed in, completed when the task was handed in inside the window and completed_late when after it, cancelled when a teacher called it off. A learner is never sent a scheduled or cancelled one.
+             * @enum {string}
+             */
+            status: "scheduled" | "open" | "completed" | "completed_late" | "missed" | "cancelled";
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @description How the task was assessed, apart from the first work; null until it is */
+            result: {
+                /** Format: date-time */
+                assessed_at: string;
+                /** @description Each outcome both pieces of work assessed */
+                outcomes: {
+                    /** Format: int64 */
+                    competency_id: number;
+                    description: string;
+                    /**
+                     * @description On the follow-up task
+                     * @enum {string}
+                     */
+                    level: "further_practice" | "developing" | "demonstrating";
+                    /**
+                     * @description On the first work
+                     * @enum {string}
+                     */
+                    first_level: "further_practice" | "developing" | "demonstrating";
+                }[];
+            } | null;
+        };
+        StaffActivityFollowUp: components["schemas"]["ActivityFollowUp"] & {
+            /**
+             * Format: int64
+             * @description The work it follows
+             */
+            source_attempt_id: number;
+            /**
+             * Format: int64
+             * @description The learner's work on the task, once they start it
+             */
+            attempt_id: number | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancel_reason: string;
         };
         ActivityAssessmentRecord: {
             /** Format: int64 */

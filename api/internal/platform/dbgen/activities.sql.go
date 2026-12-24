@@ -21,7 +21,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
-       a.second_part_prompt, a.second_part_notes
+       a.second_part_prompt, a.second_part_notes, a.follow_up_only
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -76,6 +76,7 @@ type ActivityByIDRow struct {
 	ConstructName       string
 	SecondPartPrompt    string
 	SecondPartNotes     string
+	FollowUpOnly        bool
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -124,6 +125,7 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.ConstructName,
 		&i.SecondPartPrompt,
 		&i.SecondPartNotes,
+		&i.FollowUpOnly,
 	)
 	return i, err
 }
@@ -834,13 +836,13 @@ func (q *Queries) CountActivityTopicsFit(ctx context.Context, arg CountActivityT
 const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
-    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes)
+    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     $17, $18, $19, $20, $21,
     CASE WHEN $21::text = 'published' THEN now() END, $22, $23,
-    $24, $25)
+    $24, $25, $26)
 RETURNING id
 `
 
@@ -870,6 +872,7 @@ type CreateActivityParams struct {
 	ConstructID      pgtype.Int8
 	SecondPartPrompt string
 	SecondPartNotes  string
+	FollowUpOnly     bool
 }
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
@@ -899,6 +902,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.ConstructID,
 		arg.SecondPartPrompt,
 		arg.SecondPartNotes,
+		arg.FollowUpOnly,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -1076,6 +1080,7 @@ LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = $1
 WHERE a.kind = $2 AND a.class_level_id = $3 AND a.subject_id = $4
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY($5::bigint[]))
+  AND NOT a.follow_up_only
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC
 `
 
@@ -1101,6 +1106,7 @@ type LearnerActivitiesRow struct {
 }
 
 // A class and subject's activities of one kind the learner may see, with their attempt's status (” before they start).
+// A follow-up task is never among them: a learner meets one through their follow-ups (follow_ups.sql).
 func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesParams) ([]LearnerActivitiesRow, error) {
 	rows, err := q.db.Query(ctx, learnerActivities,
 		arg.LearnerID,
@@ -1180,6 +1186,10 @@ SELECT EXISTS (
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5)))
       AND (a.origin = 'maple' OR a.institution_id = ANY($6::bigint[]))
+      AND (NOT a.follow_up_only
+           OR EXISTS (SELECT 1 FROM activity_follow_ups f WHERE f.activity_id = a.id AND f.learner_id = $5
+                        AND f.status <> 'cancelled' AND f.opens_at <= now())
+           OR EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5))
 )::bool
 `
 
@@ -1192,6 +1202,8 @@ type LearnerMayOpenParams struct {
 	Schools      []int64
 }
 
+// A follow-up task opens only to a learner it is scheduled for, once its window has opened; a learner who started
+// one keeps reading their work if the follow-up is cancelled afterwards.
 func (q *Queries) LearnerMayOpen(ctx context.Context, arg LearnerMayOpenParams) (bool, error) {
 	row := q.db.QueryRow(ctx, learnerMayOpen,
 		arg.ID,
@@ -1231,7 +1243,7 @@ func (q *Queries) LearnerSchoolIDs(ctx context.Context, userID int64) ([]int64, 
 }
 
 const lockActivity = `-- name: LockActivity :one
-SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id,
+SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id, a.follow_up_only,
        EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
 FROM learning_activities a WHERE a.id = $1 FOR UPDATE
 `
@@ -1242,6 +1254,7 @@ type LockActivityRow struct {
 	Origin        string
 	InstitutionID pgtype.Int8
 	RubricID      int64
+	FollowUpOnly  bool
 	Started       bool
 }
 
@@ -1254,6 +1267,7 @@ func (q *Queries) LockActivity(ctx context.Context, id int64) (LockActivityRow, 
 		&i.Origin,
 		&i.InstitutionID,
 		&i.RubricID,
+		&i.FollowUpOnly,
 		&i.Started,
 	)
 	return i, err
@@ -1588,7 +1602,7 @@ func (q *Queries) SetAttemptStatus(ctx context.Context, arg SetAttemptStatusPara
 
 const staffActivities = `-- name: StaffActivities :many
 SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
-       coalesce(i.name, '')::text AS school_name, a.updated_at,
+       coalesce(i.name, '')::text AS school_name, a.updated_at, a.follow_up_only,
        (CASE a.kind WHEN 'project' THEN
             (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
                AND (t.status IN ('proposal_submitted', 'final_submitted')
@@ -1610,16 +1624,17 @@ type StaffActivitiesParams struct {
 }
 
 type StaffActivitiesRow struct {
-	ID          int64
-	Kind        string
-	Title       string
-	Status      string
-	Origin      string
-	ClassName   string
-	SubjectName string
-	SchoolName  string
-	UpdatedAt   pgtype.Timestamptz
-	Waiting     int64
+	ID           int64
+	Kind         string
+	Title        string
+	Status       string
+	Origin       string
+	ClassName    string
+	SubjectName  string
+	SchoolName   string
+	UpdatedAt    pgtype.Timestamptz
+	FollowUpOnly bool
+	Waiting      int64
 }
 
 // A school's activities and projects for its teaching staff, Maple's for platform admins, newest first, with how
@@ -1644,6 +1659,7 @@ func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams
 			&i.SubjectName,
 			&i.SchoolName,
 			&i.UpdatedAt,
+			&i.FollowUpOnly,
 			&i.Waiting,
 		); err != nil {
 			return nil, err

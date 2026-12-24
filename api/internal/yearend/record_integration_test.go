@@ -252,3 +252,26 @@ func TestAKenyanYearFollowsItsCalendarAndKNECsLevels(t *testing.T) {
 		t.Errorf("the certificate's line: %q", line)
 	}
 }
+
+// A follow-up task is reported with the work it follows (docs/learning-framework.md, step 6b), so its assessment is
+// not one more entry in the year's result.
+func TestAFollowUpTaskIsNotPartOfTheYearsResult(t *testing.T) {
+	y := newYearWorld(t)
+	ctx := context.Background()
+	y.marked("quiz", 12, "2026-03-10")
+	y.activity("demonstrating", "2026-04-02")
+	before, err := Year(ctx, y.w.Pool, y.learner, y.level, 2026, "2026-12-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	y.activity("further_practice", "2026-04-20")
+	y.exec(`UPDATE learning_activities SET follow_up_only = true WHERE id = (SELECT max(id) FROM learning_activities WHERE subject_id = $1)`, y.subject)
+	after, err := Year(ctx, y.w.Pool, y.learner, y.level, 2026, "2026-12-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	was, is := y.subjectIn(before).Result, y.subjectIn(after).Result
+	if was == nil || is == nil || *was != *is {
+		t.Errorf("a follow-up task changed the year's result: %+v, then %+v", was, is)
+	}
+}

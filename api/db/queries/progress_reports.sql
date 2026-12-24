@@ -67,6 +67,7 @@ SELECT a.id, a.kind, a.title, a.subject_id, a.due_at, (a.origin <> 'maple')::boo
        COALESCE((SELECT array_agg(t.topic_id ORDER BY t.topic_id) FROM learning_activity_topics t WHERE t.activity_id = a.id), '{}')::bigint[] AS topic_ids
 FROM learning_activities a
 WHERE a.class_level_id = sqlc.arg(class_level_id) AND a.status = 'published' AND a.kind IN ('integration', 'project', 'practical')
+  AND NOT a.follow_up_only
   AND (sqlc.narg(subject_id)::bigint IS NULL OR a.subject_id = sqlc.narg(subject_id))
   AND (a.origin = 'maple' OR a.institution_id = sqlc.arg(school_id))
 ORDER BY a.due_at NULLS LAST, a.id;

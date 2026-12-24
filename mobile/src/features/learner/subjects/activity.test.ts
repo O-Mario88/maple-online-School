@@ -30,6 +30,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   kind: 'integration',
   construct: null,
   second_part: null,
+  follow_up_only: false,
   project: null,
   practical: null,
   title: 'Sharing water fairly',

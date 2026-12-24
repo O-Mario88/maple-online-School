@@ -14,6 +14,8 @@
 #   - Values and attitudes are printed as "v/a", read as v.
 # Business Arithmetic's item is the pilot of docs/learning-framework.md: its criteria carry marks (20 in all) and it
 # has a second part, which a learner meets only after handing in the first answer.
+# It also has a transfer task, Which printer for the programmes?: a follow-up task on the same two outcomes that no
+# learner finds in their lists until a teacher schedules it for them.
 # Pages are printed pages.
 level: Lower Secondary
 version: Framework 2019
@@ -1026,6 +1028,60 @@ topics:
       second_part:
         prompt: The transport of beans has gone up to UGX 15,000 a bag. Everything else is as it was. Work out what changes, then say whether you keep your recommendation or change it, and why.
         teacher_notes: "Only beans change. Three bags now cost UGX 345,000 (115,000 a bag), still bring UGX 390,000, and the profit falls to UGX 45,000, a return of about 13.04%. Maize is unchanged at UGX 60,000 and 17.65%, so maize now gives both the higher profit and the higher return. Full credit revises the bean figures and explains the decision; a learner who first chose maize keeps it and says why it is now clearly the better choice. Do not penalise again an error carried forward from the first answer. The first answer stays as it was handed in."
+    transfer:
+      title: Which printer for the programmes?
+      situation: Your school's drama club will sell printed programmes at its show for UGX 2,000 each, and expects to sell 120. Two printers have offered to print them, and the club pays the printer before the show.
+      support: "Printer A charges UGX 30,000 to set up the job and then UGX 1,000 for each programme. Printer B charges UGX 1,300 for each programme and nothing to set up."
+      tasks:
+        - Decide which printer the club should use for 120 programmes if it sells them all, and show how you decided.
+        - The club now thinks it will print and sell only 80. Say whether your choice changes, and show why.
+        - Write what the club should find out before it orders.
+      output: Your working for both printers at each number of programmes, your choice each time, and what the club should find out.
+      materials: Paper and pencil; a calculator may be used for the percentages.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s1-math-13-a, s1-math-13-b]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Chooses between two ways of meeting a cost by profit and by percentage return, and sees that the choice depends on the number sold.
+      teacher_notes: "This task follows Maize or beans? and is done alone: give no hints on method and do not let the learner look at their earlier work. Return is profit divided by the money spent, times 100. At 120 programmes the club receives UGX 240,000. Printer A costs UGX 150,000: profit UGX 90,000, return 60%. Printer B costs UGX 156,000: profit UGX 84,000, return 53.85%. A is better on both. At 80 programmes the club receives UGX 160,000. Printer A costs UGX 110,000: profit UGX 50,000, return 45.45%. Printer B costs UGX 104,000: profit UGX 56,000, return 53.85%. B is now better on both, and B's return is the same at any number. The two cost the same at 100 programmes; a learner who finds this has gone beyond what is asked. Do not penalise the same carried-forward error twice."
+      grid:
+        relevance:
+          three: "Compares both printers at both numbers and chooses each time."
+          two: "Compares both printers at one number only, or chooses without comparing."
+          one: "Compares the prices per programme without working out a cost."
+        accuracy:
+          three: "Costs, profits and percentages are correct for both printers at both numbers."
+          two: "One value is wrong, or a correct method carries one earlier error."
+          one: "The setting-up charge is left out, or most values are wrong."
+        coherence:
+          three: "The same method is used throughout and each choice follows from the figures."
+          two: "The figures are right but a choice does not refer to them."
+          one: "Figures and choices are unconnected."
+        excellence: "Explains why the better printer changes with the number sold."
+      criteria:
+        - name: Calculates cost and profit for each printer
+          outcome: s1-math-13-a
+          evidence: The calculations for each printer
+          further_practice: The setting-up charge is left out, or only a cost per programme is compared.
+          developing: Cost and profit are right for one printer, or at one number of programmes.
+          demonstrating: Cost, money received and profit are right for both printers at both numbers.
+        - name: Compares by percentage return
+          outcome: s1-math-13-b
+          evidence: The percentages and the choice
+          further_practice: No percentage is worked out.
+          developing: A percentage is worked out for one printer, or the choice does not use it.
+          demonstrating: Profit as a percentage of the money spent is right for both and the choice uses it.
+        - name: Sees that the choice depends on the number sold
+          evidence: The answer for 80 programmes
+          further_practice: The first choice is repeated without new working.
+          developing: The figures for 80 are worked out but the choice is not reconsidered.
+          demonstrating: The figures for 80 are worked out and the change of choice is explained.
+        - name: Says what the club should find out
+          evidence: What the club should find out
+          further_practice: Nothing is named, or a fact is invented.
+          developing: Something relevant is named without saying why it matters.
+          demonstrating: Something relevant is named, such as how many will really sell, with why it matters to the choice.
 
   - code: s1-math-14
     name: Time and Time Tables

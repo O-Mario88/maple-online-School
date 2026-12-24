@@ -129,7 +129,10 @@ type ActivityInput struct {
 	Rubric      RubricInput `json:"rubric"`
 	// SecondPart is a changed condition the learner meets after handing in their first answer; none is null.
 	SecondPart *SecondPartInput `json:"second_part"`
-	Publish    bool             `json:"publish"`
+	// FollowUpOnly makes this a follow-up task: kept out of learners' lists, met only by a learner a teacher
+	// schedules it for. It is settled when the activity is written; left out, an edit keeps what is stored.
+	FollowUpOnly *bool `json:"follow_up_only"`
+	Publish      bool  `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
@@ -178,6 +181,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 	in.Rubric = rubric
 	if in, err = checkSecondPart(in, kind); err != nil {
 		return in, err
+	}
+	if in.followUpOnly() && kind == KindProject {
+		return in, bad("Only an Activity of Integration or a practical can be a follow-up task.")
 	}
 	if kind == KindProject {
 		project, err := checkProject(*in.Project)
@@ -479,3 +485,6 @@ func uniqueIDs(ids []int64) []int64 {
 	slices.Sort(out)
 	return slices.Compact(out)
 }
+
+// followUpOnly says whether the input asks for a follow-up task.
+func (in ActivityInput) followUpOnly() bool { return in.FollowUpOnly != nil && *in.FollowUpOnly }

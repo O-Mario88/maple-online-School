@@ -78,13 +78,13 @@ WHERE c.rubric_id = $1 ORDER BY c.position;
 -- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
-    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes)
+    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only)
 VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
     sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
     sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
     sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(allow_revision), sqlc.narg(due_at), sqlc.arg(status),
     CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by), sqlc.narg(construct_id),
-    sqlc.arg(second_part_prompt), sqlc.arg(second_part_notes))
+    sqlc.arg(second_part_prompt), sqlc.arg(second_part_notes), sqlc.arg(follow_up_only))
 RETURNING id;
 
 -- name: UpdateActivity :exec
@@ -122,7 +122,7 @@ INSERT INTO learning_activity_competencies (activity_id, competency_id) SELECT s
 INSERT INTO learning_activity_elements (activity_id, element_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
 
 -- name: LockActivity :one
-SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id,
+SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id, a.follow_up_only,
        EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
 FROM learning_activities a WHERE a.id = $1 FOR UPDATE;
 
@@ -136,7 +136,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
-       a.second_part_prompt, a.second_part_notes
+       a.second_part_prompt, a.second_part_notes, a.follow_up_only
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -167,7 +167,7 @@ WHERE le.activity_id = $1 ORDER BY e.kind, e.position;
 -- much waits for a teacher: an activity's handed-in attempts; a project's teams with a proposal, milestones or a final
 -- report waiting.
 SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
-       coalesce(i.name, '')::text AS school_name, a.updated_at,
+       coalesce(i.name, '')::text AS school_name, a.updated_at, a.follow_up_only,
        (CASE a.kind WHEN 'project' THEN
             (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
                AND (t.status IN ('proposal_submitted', 'final_submitted')
@@ -184,6 +184,7 @@ LIMIT 200;
 
 -- name: LearnerActivities :many
 -- A class and subject's activities of one kind the learner may see, with their attempt's status ('' before they start).
+-- A follow-up task is never among them: a learner meets one through their follow-ups (follow_ups.sql).
 SELECT a.id, a.title, a.framing, a.origin, a.status, a.due_at, a.published_at, cardinality(a.tasks)::int AS steps,
        coalesce(at.status, '')::text AS attempt_status, learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified
 FROM learning_activities a
@@ -191,15 +192,22 @@ LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = sqlc
 WHERE a.kind = sqlc.arg(kind) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+  AND NOT a.follow_up_only
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC;
 
 -- name: LearnerMayOpen :one
+-- A follow-up task opens only to a learner it is scheduled for, once its window has opened; a learner who started
+-- one keeps reading their work if the follow-up is cancelled afterwards.
 SELECT EXISTS (
     SELECT 1 FROM learning_activities a
     WHERE a.id = sqlc.arg(id) AND a.kind = ANY(sqlc.arg(kinds)::text[]) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id))))
       AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+      AND (NOT a.follow_up_only
+           OR EXISTS (SELECT 1 FROM activity_follow_ups f WHERE f.activity_id = a.id AND f.learner_id = sqlc.arg(learner_id)
+                        AND f.status <> 'cancelled' AND f.opens_at <= now())
+           OR EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id)))
 )::bool;
 
 -- name: LearnerAttempt :one

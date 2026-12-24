@@ -249,6 +249,7 @@ SELECT a.id::text AS ref, a.title, a.kind AS detail
 FROM learning_activities a
 WHERE a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id) AND a.status = 'published'
   AND (a.origin = 'maple' OR a.institution_id = sqlc.arg(institution_id))
+  AND NOT a.follow_up_only
 ORDER BY a.kind, a.title
 LIMIT 100;
 

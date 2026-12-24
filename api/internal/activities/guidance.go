@@ -151,6 +151,8 @@ func (s *store) publishGuidance(ctx context.Context, user identity.User, id int6
 			return bad("Guidance is for an Activity of Integration or a practical.")
 		case cur.Status == "archived":
 			return bad("This activity is archived.")
+		case cur.FollowUpOnly && in.Mode == ModeGuided:
+			return bad("A follow-up task is done without prompts. Choose independent or exam.")
 		}
 		framework, err := q.PublishedFramework(ctx)
 		if err != nil {

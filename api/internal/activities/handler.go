@@ -45,6 +45,9 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Get(staffPrefix+"attempts/{id}/", s.attempt)
 	r.Post(staffPrefix+"attempts/{id}/assessment/", s.assess)
 	r.Post(staffPrefix+"attempts/{id}/assessment/correction/", s.correct)
+	r.Get(staffPrefix+"attempts/{id}/follow-ups/tasks/", s.followUpTasks)
+	r.Post(staffPrefix+"attempts/{id}/follow-ups/", s.scheduleFollowUp)
+	r.Post(staffPrefix+"follow-ups/{id}/cancel/", s.cancelFollowUp)
 	r.Get(staffPrefix+"{id}/", s.get)
 	r.Put(staffPrefix+"{id}/", s.replace)
 	r.Post(staffPrefix+"{id}/archive/", s.archive)
@@ -97,6 +100,7 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 		}
 		return s.store.reflect(r.Context(), p, id, in.Reflection)
 	}))
+	r.Get(prefix+"follow-ups/", s.learnerFollowUps(resolve))
 	s.mountProjectLearner(r, prefix, resolve)
 	s.mountExerciseLearner(r, prefix, resolve)
 }
@@ -244,6 +248,8 @@ func write(w http.ResponseWriter, status int, v any, err error) {
 		notFound(w)
 	case errors.Is(err, errStale):
 		httpx.WriteError(w, http.StatusPreconditionFailed, "stale_revision", "You changed this work on another device. Reload it, then save again.")
+	case errors.Is(err, errHeld):
+		httpx.WriteError(w, http.StatusConflict, "follow_up_in_progress", "You're doing a follow-up task on this work. It opens again when you hand the task in.")
 	case errors.Is(err, errBadRevision):
 		httpx.WriteError(w, http.StatusBadRequest, "revision_required", "Send the revision you last read in If-Match.")
 	case errors.Is(err, errForbidden):

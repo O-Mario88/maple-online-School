@@ -186,8 +186,12 @@ type Topic struct {
 	Values      []string     `yaml:"values"` // value codes
 	Issues      []string     `yaml:"issues"` // cross-cutting issue codes
 	Integration *Integration `yaml:"integration"`
-	Choice      string       `yaml:"choice"`     // the code of the choice the topic is one option of, if any
-	Constructs  []int        `yaml:"constructs"` // the numbers of the assessment constructs the topic belongs to (N5b)
+	// Transfer is a follow-up task on the topic: outcomes its Activity of Integration assesses, in a new setting. No
+	// learner finds it in their lists; a teacher schedules it for a learner whose activity is assessed
+	// (docs/learning-framework.md, step 6b). Most topics have none.
+	Transfer   *Integration `yaml:"transfer"`
+	Choice     string       `yaml:"choice"`     // the code of the choice the topic is one option of, if any
+	Constructs []int        `yaml:"constructs"` // the numbers of the assessment constructs the topic belongs to (N5b)
 }
 
 // Subtopic is a named part of a topic. An optional subtopic is one of those the school picks one of (NR10).

@@ -55,7 +55,7 @@ own resume rule.
 | Assess once; one effective record per attempt, criterion and outcome | The attempt is locked and must be `submitted`, so two teachers cannot both assess | Nothing in the database stops two effective evidence rows; it relies on the lock. |
 | Correct an assessment with a reason; supersede the earlier evidence | Every assessment is kept | **No correction.** An assessed attempt could not be assessed again, and `competency_evidence` had no superseded marker. Closed in step 3 (section 3). |
 | A changed condition as a separately locked part | None when this was written. **Built 24 Dec 2026** as an activity's second part (step 6a below) | Its control on the learner's page, which waits for a design. |
-| An unseen independent follow-up (day 14), reported apart | None for activities. `studyrecs` and `learnerplan` recommend study | Follow-up record, item family, due window, support condition, and its own report line. |
+| An unseen independent follow-up (day 14), reported apart | None when this was written. **Built 24 Dec 2026** (step 6b below) | Its controls for the teacher and the learner, which wait for a design, and its line in a parent's report. |
 | Misconception observations | None | The whole of it. |
 | Learning Playbook | None (`worknotes` tells people when work is set, handed in and marked; it is not a learner's notebook) | The whole of it: notes by subject and outcome with a source, and closing them during restricted work. |
 | Outbox and analytics | `analytics_processing_events` with `mastery.OutboxDispatcher` (pending, retried, quarantined) feeds Python; `teachergrading` writes to it | An activity's assessment writes no event, so Python never hears of it. The independence indicators and the golden fixture are not built. |
@@ -210,6 +210,54 @@ response. An activity had one response and nothing that opens later.
   carries them; today a criterion's marks may be left out, as before, because requiring them would refuse
   assessments that existing screens send. That is a decision for Edwin.
 
+### Step 6b: the independent follow-up
+
+The brief asks that, about two weeks after the first work, the learner meets a different task on the same outcomes
+with no strategy prompts and no sight of their earlier solution, and that its result is reported apart from the first
+mark. Maple had nothing that schedules work for one learner or reports one piece of work against another.
+
+- **A follow-up task.** An Activity of Integration or a practical may be written as a follow-up task
+  (`learning_activities.follow_up_only`, migration `00372`). It is settled when the activity is written and never
+  changes. No learner finds one in their lists, and it is left out of the class's activity counts in progress, the
+  subject page's practice counts, a support plan's suggestions, a scheme of work's activities and the year's
+  results. It takes independent or exam guidance, never guided.
+- **Scheduling.** `POST /api/v1/activities/attempts/{id}/follow-ups/`, by whoever may assess the work. Go checks
+  that the work is an assessed Activity of Integration or practical and not itself a follow-up; that the task is a
+  published follow-up task of the same class and subject, Maple's or of a school the teacher teaches at and the
+  learner is in; that one of its criteria assesses an outcome one of the work's criteria assesses; that the learner
+  has neither started it nor been given it (item novelty); and that its guidance is not guided. One follow-up of a
+  purpose stands for a piece of work (`activity_follow_ups`, unique by source and purpose among those not
+  cancelled), and a learner is given a task once. `GET …/follow-ups/tasks/` lists the tasks that fit.
+- **The window.** Counted from the day the first work was handed in. It opens on day 14 unless the teacher says
+  otherwise, or at once when day 14 has passed; never before day 7 or after day 60. It is due 7 days after it opens
+  unless the teacher says otherwise, between 1 and 14 days. Day 14 is the brief's; the other limits are Maple's
+  first choice and are for Edwin to confirm.
+- **What the learner meets.** Nothing until the window opens: the task answers not found and their follow-up list
+  (`GET /api/v1/learner/subjects/{key}/follow-ups/`) is empty, so nothing says one is coming. Once it opens the list
+  carries it and the task opens through the ordinary activity endpoints, with whatever guidance the task has. While
+  the learner is doing it inside its window, the first work is put away: its page and attempt endpoints answer 409
+  `follow_up_in_progress` until the task is handed in, so the earlier solution is not at hand. The first work was
+  open to them for the days before, which Maple cannot undo; the task being a different one is what makes it unseen.
+- **How it ends.** Handing the task in completes the follow-up: `completed` inside the window, `completed_late`
+  after it, with the time. A follow-up still scheduled after its window reads as `missed`; it is not stored, so a
+  learner who hands in afterwards is recorded as late, not missed. A teacher may cancel one that is still to be done,
+  with a reason (`POST /api/v1/activities/follow-ups/{id}/cancel/`); the cancelled one is kept, and another may then
+  be scheduled. A task a learner still has to do cannot be archived.
+- **Its own report.** The task is assessed as any activity is, so its competency evidence counts as evidence. It is
+  not a second mark for the first work: the follow-up carries its own result, the level on each outcome both pieces
+  of work assessed beside the level on the first, and the teacher reads the follow-ups with the first work
+  (`follow_ups`) and the follow-up on the task's work (`follow_up_of`). The learner's list carries the same result
+  without the teacher's reasons.
+- **The pilot.** A syllabus topic may carry a transfer task beside its Activity of Integration (`transfer`,
+  imported as `<topic>-transfer`); it must assess an outcome the activity assesses. Senior One Business Arithmetic
+  carries Which printer for the programmes?: 120 programmes at UGX 2,000, one printer with a setting-up charge and
+  one without, then 80 programmes. Its key (60% and 53.85% at 120, 45.45% and 53.85% at 80, equal cost at 100) is
+  in notes a learner never receives.
+- **Not built.** The controls: scheduling and cancelling on the marking screen, the learner's follow-up list and
+  result, and a way to write a follow-up task in the teacher's form. All are new visible controls and need a design.
+  A parent's report does not yet show the follow-up line. No reminder is sent when a follow-up opens. A project has
+  no follow-up.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.
@@ -219,8 +267,8 @@ response. An activity had one response and nothing that opens later.
    already fixed once a learner starts.
 5. Steps and prompts (Understand, Plan, Solve, Reflect) and the support level, in the contract first. Done in the
    API and contract; the controls wait for a design.
-6. The changed condition as a locked second part. Done in the API and contract (step 6a); its controls wait for a
-   design. Then the independent follow-up and its own report line.
+6. The changed condition as a locked second part (step 6a) and the independent follow-up with its own result
+   (step 6b). Done in the API and contract; their controls wait for a design.
 7. Events to Python and the independence indicators, with the golden fixture.
 8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner. The Mathematics syllabus
    is held and Senior One is imported with Business Arithmetic's outcomes verified (step 5a below); the seeding

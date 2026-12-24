@@ -48,7 +48,7 @@ const yearWork = `
 	       avg(CASE c.level WHEN 'further_practice' THEN 1 WHEN 'developing' THEN 2 ELSE 3 END) / 3.0,
 	       to_char(at.submitted_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
 	FROM activity_attempts at
-	JOIN learning_activities la ON la.id = at.activity_id AND la.class_level_id = $2
+	JOIN learning_activities la ON la.id = at.activity_id AND la.class_level_id = $2 AND NOT la.follow_up_only
 	JOIN curriculum_subject s ON s.id = la.subject_id
 	JOIN LATERAL (SELECT id, outcome, assessed_at FROM activity_assessments WHERE attempt_id = at.id
 	              ORDER BY assessed_at DESC, id DESC LIMIT 1) x ON x.outcome = 'assessed'
@@ -168,7 +168,7 @@ const constructWork = `
 	SELECT a.construct_id, count(*)::int, sum(x.total)::int, sum(cardinality(x.basis_scores))::int
 	FROM activity_attempts at
 	JOIN learning_activities a ON a.id = at.activity_id AND a.kind = 'integration' AND a.construct_id IS NOT NULL
-	  AND a.class_level_id = $2 AND a.subject_id = $3
+	  AND a.class_level_id = $2 AND a.subject_id = $3 AND NOT a.follow_up_only
 	JOIN LATERAL (SELECT y.outcome, y.basis_scores, (SELECT sum(v) FROM unnest(y.basis_scores) v)::int AS total
 	              FROM activity_assessments y WHERE y.attempt_id = at.id ORDER BY y.assessed_at DESC, y.id DESC LIMIT 1) x
 	  ON x.outcome = 'assessed' AND cardinality(x.basis_scores) > 0

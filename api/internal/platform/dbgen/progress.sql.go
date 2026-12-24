@@ -24,6 +24,8 @@ JOIN (SELECT unnest($1::bigint[]) AS level_id, unnest($2::bigint[]) AS subject_i
   ON p.level_id = a.class_level_id AND p.subject_id = a.subject_id
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = $3
 WHERE a.kind IN ('integration', 'project', 'practical')
+  -- A follow-up task is reported with the work it follows, never among the class's activities.
+  AND NOT a.follow_up_only
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY($4::bigint[]))
 ORDER BY a.id

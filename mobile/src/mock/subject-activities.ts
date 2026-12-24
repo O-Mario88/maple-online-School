@@ -21,6 +21,7 @@ const activity: Activity = {
   kind: 'integration',
   construct: null,
   second_part: null,
+  follow_up_only: false,
   project: null,
   practical: null,
   title: 'Sharing the borehole water fairly',

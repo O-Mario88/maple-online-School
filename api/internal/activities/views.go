@@ -106,6 +106,8 @@ type Activity struct {
 	// SecondPart is a changed condition the learner meets after handing in their first answer; null for an activity
 	// without one, and in a learner's page until their first answer is handed in.
 	SecondPart *SecondPart `json:"second_part"`
+	// FollowUpOnly marks a follow-up task: in no learner's list, met only when a teacher schedules it for them.
+	FollowUpOnly bool `json:"follow_up_only"`
 	// Project is a project's brief and milestones; null for any other kind.
 	Project *ProjectBrief `json:"project"`
 	// Practical is a practical's brief; null for any other kind.
@@ -225,6 +227,8 @@ type StaffSummary struct {
 	SchoolName  string    `json:"school_name"`
 	UpdatedAt   time.Time `json:"updated_at"`
 	Waiting     int64     `json:"waiting"`
+	// FollowUpOnly marks a follow-up task, which learners do not find in their lists.
+	FollowUpOnly bool `json:"follow_up_only"`
 }
 
 // WaitingAttempt is submitted work a teacher may assess: an Activity of Integration or a practical.
@@ -251,6 +255,10 @@ type StaffAttempt struct {
 	Guidance *Guidance `json:"guidance"`
 	// Assessments is the record of every assessment made of the work, the first one first.
 	Assessments []AssessmentRecord `json:"assessments"`
+	// FollowUps are the follow-ups scheduled for this work, cancelled ones too, the first one first. FollowUpOf is
+	// the follow-up this work was done for; null for work that follows nothing.
+	FollowUps  []StaffFollowUp `json:"follow_ups"`
+	FollowUpOf *StaffFollowUp  `json:"follow_up_of"`
 }
 
 func int64Ptr(v pgtype.Int8) *int64 {
@@ -340,6 +348,7 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	if a.ConstructID.Valid {
 		out.Construct = &Construct{ID: a.ConstructID.Int64, Number: a.ConstructNumber, Name: a.ConstructName}
 	}
+	out.FollowUpOnly = a.FollowUpOnly
 	if a.SecondPartPrompt != "" {
 		out.SecondPart = &SecondPart{Prompt: a.SecondPartPrompt, TeacherNotes: a.SecondPartNotes}
 	}

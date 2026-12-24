@@ -277,6 +277,24 @@ type ActivityAttempt struct {
 	SecondSubmittedAt pgtype.Timestamptz
 }
 
+type ActivityFollowUp struct {
+	ID              int64
+	SourceAttemptID int64
+	LearnerID       int64
+	Purpose         string
+	ActivityID      int64
+	OpensAt         pgtype.Timestamptz
+	DueAt           pgtype.Timestamptz
+	Status          string
+	AttemptID       pgtype.Int8
+	CompletedAt     pgtype.Timestamptz
+	ScheduledBy     pgtype.Int8
+	CreatedAt       pgtype.Timestamptz
+	CancelledBy     pgtype.Int8
+	CancelledAt     pgtype.Timestamptz
+	CancelReason    string
+}
+
 type ActivityGuidance struct {
 	ID               int64
 	ActivityID       int64
@@ -3482,6 +3500,7 @@ type LearningActivity struct {
 	ConstructID         pgtype.Int8
 	SecondPartPrompt    string
 	SecondPartNotes     string
+	FollowUpOnly        bool
 }
 
 type LearningActivityCompetency struct {

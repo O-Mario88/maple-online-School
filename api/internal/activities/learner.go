@@ -61,6 +61,14 @@ func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64
 	if !ok {
 		return errNotFound
 	}
+	// Work a learner is in the middle of a follow-up of is put away until they hand the task in.
+	held, err := q.FollowUpHolds(ctx, dbgen.FollowUpHoldsParams{LearnerID: p.Learner, ActivityID: id})
+	if err != nil {
+		return fmt.Errorf("follow-up holds: %w", err)
+	}
+	if held {
+		return errHeld
+	}
 	return nil
 }
 
@@ -197,6 +205,10 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		}
 		if err := q.KeepSubmission(ctx, work.ID); err != nil {
 			return fmt.Errorf("keep the hand-in: %w", err)
+		}
+		// A follow-up's task handed in completes the follow-up, late if its window has passed.
+		if err := q.CompleteFollowUp(ctx, dbgen.CompleteFollowUpParams{AttemptID: int8Of(work.ID), LearnerID: p.Learner, ActivityID: id}); err != nil {
+			return fmt.Errorf("complete follow-up: %w", err)
 		}
 		return nil
 	})

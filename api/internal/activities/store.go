@@ -216,7 +216,8 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
 		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
-		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID), SecondPartPrompt: prompt, SecondPartNotes: notes})
+		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID), SecondPartPrompt: prompt, SecondPartNotes: notes,
+		FollowUpOnly: in.followUpOnly()})
 	if err != nil {
 		return 0, fmt.Errorf("create activity: %w", err)
 	}
@@ -252,6 +253,9 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.LockActivityRow, in ActivityInput) error {
 	if cur.Kind != in.Kind {
 		return bad("An activity keeps its kind. Write a new one instead.")
+	}
+	if in.FollowUpOnly != nil && *in.FollowUpOnly != cur.FollowUpOnly {
+		return bad("A follow-up task stays one, and a class activity stays one. Write a new activity instead.")
 	}
 	who := owner{origin: cur.Origin, school: cur.InstitutionID.Int64}
 	if err := groupsNeedASchool(in, who); err != nil {
@@ -304,6 +308,12 @@ func (s *store) archive(ctx context.Context, user identity.User, id int64) (Acti
 		q := dbgen.New(tx)
 		if _, err := s.lockManaged(ctx, q, user, id); err != nil {
 			return err
+		}
+		// A learner who has the task still to do as a follow-up could no longer open it.
+		if waiting, err := q.FollowUpsToDo(ctx, id); err != nil {
+			return fmt.Errorf("follow-ups to do: %w", err)
+		} else if waiting {
+			return bad("A learner still has this task to do as a follow-up. Cancel that follow-up first.")
 		}
 		if err := q.SetActivityStatus(ctx, dbgen.SetActivityStatusParams{ID: id, Status: "archived"}); err != nil {
 			return fmt.Errorf("archive activity: %w", err)
@@ -405,7 +415,7 @@ func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, e
 	out := make([]StaffSummary, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, StaffSummary{ID: r.ID, Kind: r.Kind, Title: r.Title, Status: r.Status, Origin: r.Origin, ClassName: r.ClassName,
-			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting})
+			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting, FollowUpOnly: r.FollowUpOnly})
 	}
 	return out, nil
 }
@@ -464,8 +474,22 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
-	return StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
-		Assessments: record}, nil
+	followUps, err := loadFollowUps(ctx, q, dbgen.FollowUpsParams{SourceAttemptID: int8Of(r.ID)})
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
+		Assessments: record, FollowUps: followUps}
+	if activity.FollowUpOnly {
+		of, err := loadFollowUps(ctx, q, dbgen.FollowUpsParams{WorkAttemptID: int8Of(r.ID)})
+		if err != nil {
+			return StaffAttempt{}, err
+		}
+		if len(of) > 0 {
+			out.FollowUpOf = &of[0]
+		}
+	}
+	return out, nil
 }
 
 // assess records a teacher's assessment of submitted work. Assessed work records competency evidence for each
