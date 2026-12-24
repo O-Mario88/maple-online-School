@@ -281,8 +281,10 @@ WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1;
 -- name: AttemptAssessments :many
 -- Every assessment made of an attempt, the first one first: work returned, work assessed, and each correction with
 -- its reason. superseded marks one a correction replaced.
+-- score is the marks it gave, or -1 where it gave none (work returned, or assessed by level alone).
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
-       x.correction_reason, (x.superseded_at IS NOT NULL)::boolean AS superseded
+       x.correction_reason, x.correction_kind, (x.superseded_at IS NOT NULL)::boolean AS superseded,
+       COALESCE((SELECT sum(ac.marks) FROM activity_assessment_criteria ac WHERE ac.assessment_id = x.id AND x.outcome = 'assessed'), -1)::int AS score
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at, x.id;
 
@@ -354,11 +356,12 @@ SELECT status FROM activity_attempts WHERE id = $1 FOR UPDATE;
 
 -- name: AddAssessment :one
 INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
-                                  score_coherence, score_excellence, basis_scores, supersedes_id, correction_reason)
+                                  score_coherence, score_excellence, basis_scores, supersedes_id, correction_reason,
+                                  correction_kind)
 VALUES (sqlc.arg(attempt_id), sqlc.arg(assessor_id), sqlc.arg(outcome), sqlc.arg(feedback), sqlc.narg(score_relevance),
         sqlc.narg(score_accuracy), sqlc.narg(score_coherence), sqlc.narg(score_excellence),
         CASE WHEN cardinality(sqlc.arg(basis_scores)::smallint[]) > 0 THEN sqlc.arg(basis_scores)::smallint[] END,
-        sqlc.narg(supersedes_id), sqlc.arg(correction_reason))
+        sqlc.narg(supersedes_id), sqlc.arg(correction_reason), sqlc.arg(correction_kind))
 RETURNING id;
 
 -- name: AddAssessmentCriterion :exec
@@ -486,3 +489,30 @@ WHERE c.institution_id = ANY(sqlc.arg(schools)::bigint[])
   AND c.class_level_id = sqlc.arg(class_level) AND offered.subject_id = sqlc.arg(subject)
 ORDER BY u.id, c.id
 LIMIT 1000;
+
+-- name: WorkMarks :many
+-- The teacher's marks on the lines of one hand-in of an attempt.
+SELECT part, line, highlighted, mark FROM activity_work_marks
+WHERE attempt_id = sqlc.arg(attempt_id) AND submission = sqlc.arg(submission);
+
+-- name: WorkComments :many
+-- The teacher's comments on the lines of one hand-in of an attempt, the first written first.
+SELECT c.id, c.part, c.line, c.body, COALESCE(u.full_name, '')::text AS author_name, c.created_at
+FROM activity_work_comments c LEFT JOIN accounts_user u ON u.id = c.author_id
+WHERE c.attempt_id = sqlc.arg(attempt_id) AND c.submission = sqlc.arg(submission)
+ORDER BY c.id;
+
+-- name: SetWorkMark :exec
+-- Marks a line of a hand-in, replacing what the line carried.
+INSERT INTO activity_work_marks (attempt_id, submission, part, line, highlighted, mark, marked_by)
+VALUES (sqlc.arg(attempt_id), sqlc.arg(submission), sqlc.arg(part), sqlc.arg(line), sqlc.arg(highlighted), sqlc.narg(mark), sqlc.arg(marked_by))
+ON CONFLICT (attempt_id, submission, part, line)
+DO UPDATE SET highlighted = EXCLUDED.highlighted, mark = EXCLUDED.mark, marked_by = EXCLUDED.marked_by, marked_at = now();
+
+-- name: CountWorkComments :one
+SELECT count(*)::int FROM activity_work_comments
+WHERE attempt_id = sqlc.arg(attempt_id) AND submission = sqlc.arg(submission) AND part = sqlc.arg(part) AND line = sqlc.arg(line);
+
+-- name: AddWorkComment :exec
+INSERT INTO activity_work_comments (attempt_id, submission, part, line, author_id, body)
+VALUES (sqlc.arg(attempt_id), sqlc.arg(submission), sqlc.arg(part), sqlc.arg(line), sqlc.arg(author_id), sqlc.arg(body));

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,6 +21,8 @@ const maxCorrectionReason = 500
 
 // CorrectionInput is a corrected assessment of work already assessed, and why it is corrected.
 type CorrectionInput struct {
+	// Kind is what kind of error is corrected, from CorrectionKinds; "" for one of no named kind.
+	Kind        string            `json:"kind"`
 	Reason      string            `json:"reason"`
 	Feedback    string            `json:"feedback"`
 	Criteria    []CriterionResult `json:"criteria"`
@@ -36,8 +39,19 @@ type AssessmentRecord struct {
 	AssessedAt       time.Time `json:"assessed_at"`
 	AssessorName     string    `json:"assessor_name"`
 	CorrectionReason string    `json:"correction_reason"`
-	Superseded       bool      `json:"superseded"`
+	// CorrectionKind is what kind of error a correction corrects; "" unless it is a correction that named one.
+	CorrectionKind string `json:"correction_kind"`
+	Superseded     bool   `json:"superseded"`
+	// Score is the marks it gave and Max what the activity is marked out of; both null where it gave no marks.
+	Score *int32 `json:"score"`
+	Max   *int32 `json:"max"`
 }
+
+// CorrectionKinds are the kinds of error a correction may name, as the teacher's marking workspace lists them:
+// a marking error, a wrong total, a valid alternative solution overlooked, a wrong reading of the rubric, evidence
+// verified afterwards, a moderation adjustment, a wrong competency level, or another.
+var CorrectionKinds = []string{"marking_error", "total_miscalculated", "valid_alternative", "rubric_interpretation",
+	"missing_evidence", "moderation", "competency_level", "other"}
 
 // CheckReason needs words for why an assessment is corrected.
 func CheckReason(reason string) (string, error) {
@@ -52,15 +66,20 @@ func CheckReason(reason string) (string, error) {
 }
 
 // assessmentRecords reads every assessment made of an attempt, the first one first.
-func assessmentRecords(ctx context.Context, q *dbgen.Queries, attempt int64) ([]AssessmentRecord, error) {
+func assessmentRecords(ctx context.Context, q *dbgen.Queries, attempt int64, max *int32) ([]AssessmentRecord, error) {
 	rows, err := q.AttemptAssessments(ctx, attempt)
 	if err != nil {
 		return nil, fmt.Errorf("attempt assessments: %w", err)
 	}
 	out := make([]AssessmentRecord, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, AssessmentRecord{ID: r.ID, Outcome: r.Outcome, Feedback: r.Feedback, AssessedAt: r.AssessedAt.Time,
-			AssessorName: r.AssessorName, CorrectionReason: r.CorrectionReason, Superseded: r.Superseded})
+		record := AssessmentRecord{ID: r.ID, Outcome: r.Outcome, Feedback: r.Feedback, AssessedAt: r.AssessedAt.Time,
+			AssessorName: r.AssessorName, CorrectionReason: r.CorrectionReason, CorrectionKind: r.CorrectionKind, Superseded: r.Superseded}
+		if r.Score >= 0 && max != nil {
+			score := r.Score
+			record.Score, record.Max = &score, max
+		}
+		out = append(out, record)
 	}
 	return out, nil
 }
@@ -92,6 +111,9 @@ func (s *store) correct(ctx context.Context, user identity.User, id int64, in Co
 		if err != nil {
 			return err
 		}
+		if in.Kind != "" && !slices.Contains(CorrectionKinds, in.Kind) {
+			return bad("Choose the kind of correction from the list.")
+		}
 		corrected, err := CheckAssessment(AssessmentInput{Outcome: "assessed", Feedback: in.Feedback, Criteria: in.Criteria, Scores: in.Scores,
 			BasisScores: in.BasisScores}, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, work.Activity.Rubric.ScoreGrid != nil)
 		if err != nil {
@@ -118,7 +140,7 @@ func (s *store) correct(ctx context.Context, user identity.User, id int64, in Co
 		scores := scoreColumns(corrected.Scores)
 		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: corrected.Outcome,
 			Feedback: corrected.Feedback, ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3],
-			BasisScores: corrected.BasisScores, SupersedesID: pgtype.Int8{Int64: earlier.ID, Valid: true}, CorrectionReason: reason})
+			BasisScores: corrected.BasisScores, SupersedesID: pgtype.Int8{Int64: earlier.ID, Valid: true}, CorrectionReason: reason, CorrectionKind: in.Kind})
 		if err != nil {
 			return fmt.Errorf("add corrected assessment: %w", err)
 		}

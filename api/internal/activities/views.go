@@ -285,6 +285,9 @@ type StaffAttempt struct {
 	// the follow-up this work was done for; null for work that follows nothing.
 	FollowUps  []StaffFollowUp `json:"follow_ups"`
 	FollowUpOf *StaffFollowUp  `json:"follow_up_of"`
+	// Working is the working of the current hand-in line by line, with the teacher's marks on it; empty for work
+	// never handed in. No learner is sent it.
+	Working []WorkingLine `json:"working"`
 }
 
 func int64Ptr(v pgtype.Int8) *int64 {

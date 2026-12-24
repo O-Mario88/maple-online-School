@@ -580,11 +580,12 @@ func (q *Queries) AddActivityTopics(ctx context.Context, arg AddActivityTopicsPa
 
 const addAssessment = `-- name: AddAssessment :one
 INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
-                                  score_coherence, score_excellence, basis_scores, supersedes_id, correction_reason)
+                                  score_coherence, score_excellence, basis_scores, supersedes_id, correction_reason,
+                                  correction_kind)
 VALUES ($1, $2, $3, $4, $5,
         $6, $7, $8,
         CASE WHEN cardinality($9::smallint[]) > 0 THEN $9::smallint[] END,
-        $10, $11)
+        $10, $11, $12)
 RETURNING id
 `
 
@@ -600,6 +601,7 @@ type AddAssessmentParams struct {
 	BasisScores      []int16
 	SupersedesID     pgtype.Int8
 	CorrectionReason string
+	CorrectionKind   string
 }
 
 func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (int64, error) {
@@ -615,6 +617,7 @@ func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (i
 		arg.BasisScores,
 		arg.SupersedesID,
 		arg.CorrectionReason,
+		arg.CorrectionKind,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -750,6 +753,32 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 	return err
 }
 
+const addWorkComment = `-- name: AddWorkComment :exec
+INSERT INTO activity_work_comments (attempt_id, submission, part, line, author_id, body)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type AddWorkCommentParams struct {
+	AttemptID  int64
+	Submission int32
+	Part       string
+	Line       int16
+	AuthorID   pgtype.Int8
+	Body       string
+}
+
+func (q *Queries) AddWorkComment(ctx context.Context, arg AddWorkCommentParams) error {
+	_, err := q.db.Exec(ctx, addWorkComment,
+		arg.AttemptID,
+		arg.Submission,
+		arg.Part,
+		arg.Line,
+		arg.AuthorID,
+		arg.Body,
+	)
+	return err
+}
+
 const assessableAttempt = `-- name: AssessableAttempt :one
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
        at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
@@ -869,7 +898,8 @@ func (q *Queries) AssessmentCriteria(ctx context.Context, assessmentID int64) ([
 
 const attemptAssessments = `-- name: AttemptAssessments :many
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
-       x.correction_reason, (x.superseded_at IS NOT NULL)::boolean AS superseded
+       x.correction_reason, x.correction_kind, (x.superseded_at IS NOT NULL)::boolean AS superseded,
+       COALESCE((SELECT sum(ac.marks) FROM activity_assessment_criteria ac WHERE ac.assessment_id = x.id AND x.outcome = 'assessed'), -1)::int AS score
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at, x.id
 `
@@ -881,11 +911,14 @@ type AttemptAssessmentsRow struct {
 	AssessedAt       pgtype.Timestamptz
 	AssessorName     string
 	CorrectionReason string
+	CorrectionKind   string
 	Superseded       bool
+	Score            int32
 }
 
 // Every assessment made of an attempt, the first one first: work returned, work assessed, and each correction with
 // its reason. superseded marks one a correction replaced.
+// score is the marks it gave, or -1 where it gave none (work returned, or assessed by level alone).
 func (q *Queries) AttemptAssessments(ctx context.Context, attemptID int64) ([]AttemptAssessmentsRow, error) {
 	rows, err := q.db.Query(ctx, attemptAssessments, attemptID)
 	if err != nil {
@@ -902,7 +935,9 @@ func (q *Queries) AttemptAssessments(ctx context.Context, attemptID int64) ([]At
 			&i.AssessedAt,
 			&i.AssessorName,
 			&i.CorrectionReason,
+			&i.CorrectionKind,
 			&i.Superseded,
+			&i.Score,
 		); err != nil {
 			return nil, err
 		}
@@ -1038,6 +1073,30 @@ type CountActivityTopicsFitParams struct {
 func (q *Queries) CountActivityTopicsFit(ctx context.Context, arg CountActivityTopicsFitParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countActivityTopicsFit, arg.Ids, arg.ClassLevelID, arg.SubjectID)
 	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countWorkComments = `-- name: CountWorkComments :one
+SELECT count(*)::int FROM activity_work_comments
+WHERE attempt_id = $1 AND submission = $2 AND part = $3 AND line = $4
+`
+
+type CountWorkCommentsParams struct {
+	AttemptID  int64
+	Submission int32
+	Part       string
+	Line       int16
+}
+
+func (q *Queries) CountWorkComments(ctx context.Context, arg CountWorkCommentsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countWorkComments,
+		arg.AttemptID,
+		arg.Submission,
+		arg.Part,
+		arg.Line,
+	)
+	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
 }
@@ -1833,6 +1892,37 @@ func (q *Queries) SetAttemptStatus(ctx context.Context, arg SetAttemptStatusPara
 	return err
 }
 
+const setWorkMark = `-- name: SetWorkMark :exec
+INSERT INTO activity_work_marks (attempt_id, submission, part, line, highlighted, mark, marked_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (attempt_id, submission, part, line)
+DO UPDATE SET highlighted = EXCLUDED.highlighted, mark = EXCLUDED.mark, marked_by = EXCLUDED.marked_by, marked_at = now()
+`
+
+type SetWorkMarkParams struct {
+	AttemptID   int64
+	Submission  int32
+	Part        string
+	Line        int16
+	Highlighted bool
+	Mark        pgtype.Text
+	MarkedBy    pgtype.Int8
+}
+
+// Marks a line of a hand-in, replacing what the line carried.
+func (q *Queries) SetWorkMark(ctx context.Context, arg SetWorkMarkParams) error {
+	_, err := q.db.Exec(ctx, setWorkMark,
+		arg.AttemptID,
+		arg.Submission,
+		arg.Part,
+		arg.Line,
+		arg.Highlighted,
+		arg.Mark,
+		arg.MarkedBy,
+	)
+	return err
+}
+
 const staffActivities = `-- name: StaffActivities :many
 SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce(i.name, '')::text AS school_name, a.updated_at, a.follow_up_only,
@@ -2181,6 +2271,98 @@ func (q *Queries) WaitingAttempts(ctx context.Context, arg WaitingAttemptsParams
 			&i.LearnerName,
 			&i.SubmittedAt,
 			&i.Submissions,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workComments = `-- name: WorkComments :many
+SELECT c.id, c.part, c.line, c.body, COALESCE(u.full_name, '')::text AS author_name, c.created_at
+FROM activity_work_comments c LEFT JOIN accounts_user u ON u.id = c.author_id
+WHERE c.attempt_id = $1 AND c.submission = $2
+ORDER BY c.id
+`
+
+type WorkCommentsParams struct {
+	AttemptID  int64
+	Submission int32
+}
+
+type WorkCommentsRow struct {
+	ID         int64
+	Part       string
+	Line       int16
+	Body       string
+	AuthorName string
+	CreatedAt  pgtype.Timestamptz
+}
+
+// The teacher's comments on the lines of one hand-in of an attempt, the first written first.
+func (q *Queries) WorkComments(ctx context.Context, arg WorkCommentsParams) ([]WorkCommentsRow, error) {
+	rows, err := q.db.Query(ctx, workComments, arg.AttemptID, arg.Submission)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkCommentsRow{}
+	for rows.Next() {
+		var i WorkCommentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Part,
+			&i.Line,
+			&i.Body,
+			&i.AuthorName,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workMarks = `-- name: WorkMarks :many
+SELECT part, line, highlighted, mark FROM activity_work_marks
+WHERE attempt_id = $1 AND submission = $2
+`
+
+type WorkMarksParams struct {
+	AttemptID  int64
+	Submission int32
+}
+
+type WorkMarksRow struct {
+	Part        string
+	Line        int16
+	Highlighted bool
+	Mark        pgtype.Text
+}
+
+// The teacher's marks on the lines of one hand-in of an attempt.
+func (q *Queries) WorkMarks(ctx context.Context, arg WorkMarksParams) ([]WorkMarksRow, error) {
+	rows, err := q.db.Query(ctx, workMarks, arg.AttemptID, arg.Submission)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkMarksRow{}
+	for rows.Next() {
+		var i WorkMarksRow
+		if err := rows.Scan(
+			&i.Part,
+			&i.Line,
+			&i.Highlighted,
+			&i.Mark,
 		); err != nil {
 			return nil, err
 		}

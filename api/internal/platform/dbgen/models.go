@@ -246,6 +246,7 @@ type ActivityAssessment struct {
 	SupersedesID     pgtype.Int8
 	CorrectionReason string
 	SupersededAt     pgtype.Timestamptz
+	CorrectionKind   string
 }
 
 type ActivityAssessmentCriterium struct {
@@ -324,6 +325,28 @@ type ActivitySubmission struct {
 	SubmittedAt    pgtype.Timestamptz
 	Understanding  string
 	Work           []byte
+}
+
+type ActivityWorkComment struct {
+	ID         int64
+	AttemptID  int64
+	Submission int32
+	Part       string
+	Line       int16
+	AuthorID   pgtype.Int8
+	Body       string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type ActivityWorkMark struct {
+	AttemptID   int64
+	Submission  int32
+	Part        string
+	Line        int16
+	Highlighted bool
+	Mark        pgtype.Text
+	MarkedBy    pgtype.Int8
+	MarkedAt    pgtype.Timestamptz
 }
 
 type AdminRoleRequest struct {

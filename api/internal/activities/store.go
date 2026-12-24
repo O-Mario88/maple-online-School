@@ -483,7 +483,7 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
-	record, err := assessmentRecords(ctx, q, r.ID)
+	record, err := assessmentRecords(ctx, q, r.ID, activity.TotalMarks)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -495,8 +495,12 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
+	lines, err := working(ctx, q, work)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
 	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
-		Assessments: record, FollowUps: followUps}
+		Assessments: record, FollowUps: followUps, Working: lines}
 	if activity.FollowUpOnly {
 		of, err := loadFollowUps(ctx, q, dbgen.FollowUpsParams{WorkAttemptID: int8Of(r.ID)})
 		if err != nil {

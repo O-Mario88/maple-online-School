@@ -22755,6 +22755,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/attempts/{id}/working/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a line of a learner's working
+         * @description Highlights a line of the working of handed-in work, and ticks or crosses it, or clears either; what is sent replaces what the line carried. The marks are stored apart from the learner's work, which is never changed, and belong to the hand-in they were made on: work handed in again starts unmarked and the earlier marks stay on record. Whoever may assess the work may mark it. No learner is sent the marks. 400 for a draft and for a line the working does not have.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityLineMarkInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its marks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/working/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comment on a line of a learner's working
+         * @description Adds a teacher's comment to a line of the working of handed-in work, up to 20 to a line. Kept as the marks are: apart from the learner's work, with the hand-in it was made on, and sent to no learner.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityLineCommentInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its marks */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/attempts/{id}/follow-ups/": {
         parameters: {
             query?: never;
@@ -59988,7 +60084,42 @@ export interface components {
             /** @description What the activity is marked out of; null wherever score is */
             max: number | null;
         };
+        /** @description One line of a learner's working, with the teacher's marks on it. The line's text is the learner's and is never changed. */
+        ActivityWorkingLine: {
+            /** @description Where the line is: the answer to one of the activity's tasks (solve.0, solve.1, …) or the plain-text answer (response) */
+            part: string;
+            /** @description Counts the part's lines that are not blank */
+            line: number;
+            /** @description The place of the task answered among the activity's tasks */
+            task: number | null;
+            text: string;
+            highlighted: boolean;
+            /** @enum {string|null} */
+            mark: "tick" | "cross" | null;
+            comments: {
+                /** Format: int64 */
+                id: number;
+                text: string;
+                author_name: string;
+                /** Format: date-time */
+                written_at: string;
+            }[];
+        };
+        ActivityLineMarkInput: {
+            part: string;
+            line: number;
+            highlighted: boolean;
+            /** @enum {string|null} */
+            mark: "tick" | "cross" | null;
+        };
+        ActivityLineCommentInput: {
+            part: string;
+            line: number;
+            text: string;
+        };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** @description The working of the current hand-in line by line, with the teacher's marks on it; empty for work never handed in. No learner is sent it. */
+            working: components["schemas"]["ActivityWorkingLine"][];
             /** @description The follow-ups scheduled for this work, cancelled ones too, the first one first */
             follow_ups: components["schemas"]["StaffActivityFollowUp"][];
             /** @description The follow-up this work was done for; null for work that follows nothing */
@@ -60145,6 +60276,11 @@ export interface components {
             cancel_reason: string;
         };
         ActivityAssessmentRecord: {
+            correction_kind: components["schemas"]["ActivityCorrectionKind"];
+            /** @description The marks it gave; null where it gave none (work returned */
+            score: number | null;
+            /** @description What the activity is marked out of; null wherever score is */
+            max: number | null;
             /** Format: int64 */
             id: number;
             /** @enum {string} */
@@ -60158,7 +60294,14 @@ export interface components {
             /** @description True once a correction has replaced it */
             superseded: boolean;
         };
+        /**
+         * @description What kind of error a correction corrects, as the teacher's marking workspace lists them: a marking error, a wrong total, a valid alternative solution overlooked, a wrong reading of the rubric, evidence verified afterwards, a moderation adjustment, a wrong competency level, or another. "" for one of no named kind.
+         * @enum {string}
+         */
+        ActivityCorrectionKind: "" | "marking_error" | "total_miscalculated" | "valid_alternative" | "rubric_interpretation" | "missing_evidence" | "moderation" | "competency_level" | "other";
         ActivityCorrectionInput: {
+            kind?: components["schemas"]["ActivityCorrectionKind"];
+            /** @description The teacher's explanation of the correction */
             reason: string;
             feedback?: string;
             criteria: components["schemas"]["ActivityCriterionResult"][];

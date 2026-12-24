@@ -451,6 +451,22 @@ that stands gives out of what the activity carries, so a corrected assessment sh
 activity is read by that school's teachers; Maple's by the teachers of any school, each for their own learners;
 anyone else is told Not found. The design's "AI review ready" has no standing yet: nothing makes a suggestion.
 
+**Marks on the working (migration 00381).** A teacher highlights a line of a learner's working, ticks or crosses
+it, and comments on it: `PUT /api/v1/activities/attempts/{id}/working/` and
+`POST /api/v1/activities/attempts/{id}/working/comments/`. The server names the lines (`activities.WorkingLines`):
+each answer of step-by-step work (`solve.0`, `solve.1`, …) or the plain-text answer (`response`), split into its
+lines that are not blank. The marks are stored in their own tables, so the learner's words are never changed, and
+each is tied to the hand-in it was made on: work handed in again starts unmarked and the earlier marks stay on
+record. Whoever may assess the work may mark it; a draft has no working to mark. The teacher's read of the work
+carries the lines with their marks (`working`); no learner is sent them, because the learner's page has no design
+for them yet.
+
+**A correction's kind, and each assessment's marks.** A correction may name what kind of error it corrects, from
+the design's list (`kind`: a marking error, a wrong total, a valid alternative overlooked, a wrong reading of the
+rubric, evidence verified afterwards, a moderation adjustment, a wrong competency level, or another); the
+explanation stays required. Each assessment on record says the marks it gave out of what the activity carries, so
+the work's history reads its figures from the record.
+
 ### Step 7: events to Python and the independence measures
 
 The brief keeps three outputs apart: the official grade, the Skill Tree, and a teaching view that suggests what to
