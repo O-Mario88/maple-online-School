@@ -297,6 +297,9 @@ type ActivityFollowUp struct {
 	CancelledAt     pgtype.Timestamptz
 	CancelReason    string
 	PlanID          pgtype.Int8
+	Decision        string
+	DecidedBy       pgtype.Int8
+	DecidedAt       pgtype.Timestamptz
 }
 
 type ActivityFollowUpPlan struct {

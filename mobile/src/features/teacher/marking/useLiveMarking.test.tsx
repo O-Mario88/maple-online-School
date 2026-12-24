@@ -17,7 +17,7 @@ jest.mock('@/lib/api/client', () => ({
 }));
 
 // eslint-disable-next-line import/first -- load after the mocks
-import { activity, type ApiAttempt, type ApiIndependence, type ApiPlanView, type ApiQueue, assessed, attempt, BOOK, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
+import { activity, type ApiAttempt, type ApiIndependence, type ApiPlanView, type ApiQueue, assessed, attempt, BOOK, comparison, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
 // eslint-disable-next-line import/first -- load after the mocks
 import { useLiveMarking } from './useLiveMarking';
 
@@ -270,6 +270,30 @@ describe('the marking workspace with the API behind it', () => {
       expect(page().view.open?.submission).not.toBeNull();
       expect(page().view.open?.independence).toBeNull();
       expect(page().actions.assess).toEqual(expect.any(Function));
+    });
+  });
+
+  describe('the improvement results', () => {
+    const compared = (more: Record<string, unknown> = {}) =>
+      assessed([3, 5], { id: 31, learner: 1, follow_ups: [followUp(6, 'completed', { comparison: comparison([8, 9, 89, 'exam'], [9, 9, 100, 'exam']), ...more })] } as unknown as Partial<ApiAttempt>);
+
+    it('records the teacher’s decision on the follow-up that was compared, by the server’s name for it', async () => {
+      mockApi.POST.mockResolvedValue({ data: compared({ decision: 'continue_intervention', decided_at: '2026-12-31T10:00:00+03:00' }) });
+      const { page } = await ready(queue(rows()), { 31: compared() }, '1', { 31: planView() });
+      expect(page().view.open?.improvement?.overall).toEqual({ original: 89, followUp: 100 });
+      expect(page().view.open?.decision).toBe('');
+
+      await act(async () => page().actions.decide?.('Continue intervention'));
+
+      expect(callsTo(mockApi.POST, 'follow-ups/{id}/decision/').map(([, init]) => init)).toEqual([{ params: { path: { id: 6 } }, body: { decision: 'continue_intervention' } }]);
+      await waitFor(() => expect(page().view.open?.decision).toBe('Continue intervention'));
+    });
+
+    it('says what the server refuses in the server’s words', async () => {
+      mockApi.POST.mockResolvedValue({ error: { code: 'invalid', detail: 'A decision is already recorded for this follow-up.' } });
+      const { page } = await ready(queue(rows()), { 31: compared() }, '1', { 31: planView() });
+
+      await expect(act(async () => page().actions.decide?.('Confirm proficiency'))).rejects.toThrow('A decision is already recorded for this follow-up.');
     });
   });
 });

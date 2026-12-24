@@ -39,7 +39,7 @@ VALUES (sqlc.arg(source_attempt_id), sqlc.arg(learner_id), sqlc.arg(purpose), sq
 RETURNING id;
 
 -- name: LockFollowUp :one
-SELECT id, source_attempt_id, status FROM activity_follow_ups WHERE id = $1 FOR UPDATE;
+SELECT id, source_attempt_id, status, decision FROM activity_follow_ups WHERE id = $1 FOR UPDATE;
 
 -- name: CancelFollowUp :exec
 UPDATE activity_follow_ups SET status = 'cancelled', cancelled_at = now(), cancelled_by = sqlc.narg(cancelled_by),
@@ -68,7 +68,7 @@ SELECT EXISTS (
 -- id, or a learner's in one class and subject; the oldest first. A learner's are those that have opened and are not
 -- cancelled. work_id and work_status are the learner's work on the task, 0 and '' before they start.
 SELECT f.id, f.purpose, f.source_attempt_id, f.learner_id, f.opens_at, f.due_at, f.status, f.completed_at,
-       f.cancelled_at, f.cancel_reason, f.created_at, (f.plan_id IS NOT NULL)::bool AS planned,
+       f.cancelled_at, f.cancel_reason, f.created_at, (f.plan_id IS NOT NULL)::bool AS planned, f.decision, f.decided_at,
        ta.id AS task_id, ta.title AS task_title, ta.kind AS task_kind, ta.rubric_id AS task_rubric_id,
        sa.id AS source_id, sa.title AS source_title, sa.kind AS source_kind, sa.rubric_id AS source_rubric_id,
        coalesce(w.id, 0)::bigint AS work_id, coalesce(w.status, '')::text AS work_status,
@@ -97,6 +97,27 @@ JOIN curriculum_topiccompetency k ON k.id = c.competency_id
 WHERE x.attempt_id = ANY(sqlc.arg(attempt_ids)::bigint[]) AND x.outcome = 'assessed' AND x.superseded_at IS NULL
 GROUP BY x.attempt_id, c.competency_id, k.description, x.assessed_at
 ORDER BY x.attempt_id, c.competency_id;
+
+-- name: FollowUpMarks :many
+-- The marks the assessment that stands gave each criterion of pieces of work, with the marks the criterion carries
+-- and the support the work was done with (as the event to the analytics says it), for reading a follow-up beside
+-- its first work. Marks are -1 where the criterion was given none, and the marks carried 0 where it carries none.
+SELECT at.id AS attempt_id, c.name::text AS name, coalesce(r.marks, -1)::int AS marks, coalesce(c.max_marks, 0)::int AS max_marks,
+       coalesce(g.mode, CASE WHEN a.follow_up_only THEN 'independent' ELSE 'unknown' END)::text AS support
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN activity_assessments x ON x.attempt_id = at.id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
+JOIN assessment_rubric_criteria c ON c.rubric_id = a.rubric_id
+LEFT JOIN activity_assessment_criteria r ON r.assessment_id = x.id AND r.criterion_id = c.id
+LEFT JOIN activity_guidance g ON g.id = at.guidance_id
+WHERE at.id = ANY(sqlc.arg(attempt_ids)::bigint[])
+ORDER BY at.id, c.position, c.id;
+
+-- name: DecideFollowUp :execrows
+-- Records the teacher's decision on a follow-up whose task is assessed. It is made once.
+UPDATE activity_follow_ups f SET decision = sqlc.arg(decision), decided_by = sqlc.narg(decided_by), decided_at = now()
+WHERE f.id = sqlc.arg(id) AND f.decision = '' AND f.status <> 'cancelled'
+  AND EXISTS (SELECT 1 FROM activity_attempts w WHERE w.id = f.attempt_id AND w.status = 'assessed');
 
 -- name: FollowUpTasks :many
 -- The follow-up tasks a piece of work could take: published, of its class and subject, Maple's or one of the

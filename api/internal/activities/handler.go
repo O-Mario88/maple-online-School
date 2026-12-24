@@ -79,6 +79,7 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Post(staffPrefix+"attempts/{id}/follow-ups/", s.scheduleFollowUp)
 	r.Post(staffPrefix+"follow-ups/{id}/cancel/", s.cancelFollowUp)
 	r.Post(staffPrefix+"follow-ups/{id}/reschedule/", s.rescheduleFollowUp)
+	r.Post(staffPrefix+"follow-ups/{id}/decision/", s.decideFollowUp)
 	r.Get(staffPrefix+"attempts/{id}/follow-up-plan/", s.plan)
 	r.Put(staffPrefix+"attempts/{id}/follow-up-plan/", s.savePlan)
 	r.Post(staffPrefix+"attempts/{id}/follow-up-plan/schedule/", s.schedulePlan)

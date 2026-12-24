@@ -14,12 +14,13 @@ import (
 type HistoryEvent struct {
 	At time.Time `json:"at"`
 	// Kind is submitted, resubmitted, second_part, returned, assessed, corrected, plan_scheduled, plan_cancelled,
-	// follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed or
-	// follow_up_assessed.
+	// follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed,
+	// follow_up_assessed or follow_up_decided.
 	Kind string `json:"kind"`
 	// By is who did it: the learner or the teacher.
 	By string `json:"by"`
-	// Title is what it was about: the task or resource, or the reason a correction or a cancelled plan gave.
+	// Title is what it was about: the task or resource, the reason a correction or a cancelled plan gave, or the
+	// decision made.
 	Title string `json:"title"`
 	// Score and Max are the marks an assessment or correction gave; null where it gave none.
 	Score *int32 `json:"score"`

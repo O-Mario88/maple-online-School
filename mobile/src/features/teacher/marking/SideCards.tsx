@@ -68,9 +68,13 @@ export function ImprovementCard({ s, results, decision }: { s: MarkingPageState;
         total={['Overall', percent(results.overall.original), percent(results.overall.followUp), changeOf(results.overall.original, results.overall.followUp)]}
       />
       <View style={ui.stackTight}>
-        <Text style={ui.strong}>Intervention summary</Text>
-        <Text style={[ui.text, styles.ink]}>{results.summary}</Text>
-        <Text style={ui.quiet}>The two assessments are compared only where their difficulty and the support given were alike.</Text>
+        {results.summary ? (
+          <>
+            <Text style={ui.strong}>Intervention summary</Text>
+            <Text style={[ui.text, styles.ink]}>{results.summary}</Text>
+          </>
+        ) : null}
+        <Text style={ui.quiet}>{results.conditions ?? 'The two assessments are compared only where their difficulty and the support given were alike.'}</Text>
       </View>
       {decision ? (
         <View style={ui.row}>

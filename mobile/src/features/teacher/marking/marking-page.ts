@@ -421,7 +421,10 @@ export function planDaysProblem(days: PlanDays, reassesses: boolean): string {
 export interface ImprovementView {
   readonly rows: readonly { readonly name: string; readonly original: number; readonly followUp: number }[];
   readonly overall: { readonly original: number; readonly followUp: number };
+  /** The intervention summary; empty where nothing has written one, and then it is not drawn. */
   readonly summary: string;
+  /** On real data, the support each piece of work was done with, in place of the sample's note. */
+  readonly conditions?: string;
 }
 
 /** What a teacher may decide from the improvement results, as the design lists them. */

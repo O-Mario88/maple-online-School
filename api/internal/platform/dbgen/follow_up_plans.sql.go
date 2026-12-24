@@ -590,6 +590,10 @@ FROM (
     JOIN activity_assessments x ON x.attempt_id = f.attempt_id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
     LEFT JOIN accounts_user u ON u.id = x.assessor_id
     WHERE f.source_attempt_id = $1
+    UNION ALL
+    SELECT f.decided_at, 'follow_up_decided', coalesce(u.full_name, ''), f.decision
+    FROM activity_follow_ups f LEFT JOIN accounts_user u ON u.id = f.decided_by
+    WHERE f.source_attempt_id = $1 AND f.decided_at IS NOT NULL
 ) e
 ORDER BY e.at, e.kind
 `
@@ -602,8 +606,8 @@ type WorkFollowUpEventsRow struct {
 }
 
 // What happened after a piece of work was assessed, for its history: its plans scheduled and cancelled, a follow-up
-// scheduled or cancelled on its own, the study done, and the unseen task handed in and assessed. A follow-up set or
-// called off with its plan is told once, by the plan.
+// scheduled or cancelled on its own, the study done, the unseen task handed in and assessed, and what the teacher
+// then decided. A follow-up set or called off with its plan is told once, by the plan.
 func (q *Queries) WorkFollowUpEvents(ctx context.Context, attemptID int64) ([]WorkFollowUpEventsRow, error) {
 	rows, err := q.db.Query(ctx, workFollowUpEvents, attemptID)
 	if err != nil {

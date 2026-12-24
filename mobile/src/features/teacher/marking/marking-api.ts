@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
-import type { ApiAttempt, ApiIndependence, ApiPlanView, ApiQueue, PlanBody } from './marking-live';
+import type { ApiAttempt, ApiIndependence, ApiPlanView, ApiQueue, DecisionCode, PlanBody } from './marking-live';
 
 type ApiError = components['schemas']['Error'] | undefined;
 type AssessmentBody = components['schemas']['ActivityAssessmentInput'];
@@ -178,5 +178,13 @@ export function useMarkingWrites(activity: number) {
     },
     onSuccess: keep,
   });
-  return { assess, correct, markLine, commentLine, cancelFollowUp, savePlan, schedulePlan, cancelPlan, movePlanItem, moveFollowUp };
+  const decide = useMutation({
+    mutationFn: async ({ followUp, decision }: { followUp: number; decision: DecisionCode }): Promise<ApiAttempt> => {
+      const { data, error } = await api.POST('/api/v1/activities/follow-ups/{id}/decision/', { params: { path: { id: followUp } }, body: { decision } });
+      if (error || !data) fail(error, 'Could not record the decision.');
+      return data;
+    },
+    onSuccess: keep,
+  });
+  return { assess, correct, markLine, commentLine, cancelFollowUp, savePlan, schedulePlan, cancelPlan, movePlanItem, moveFollowUp, decide };
 }

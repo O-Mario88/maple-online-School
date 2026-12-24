@@ -23088,6 +23088,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/follow-ups/{id}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record what the teacher decides once a follow-up task is assessed
+         * @description Whoever may assess the first work may decide. The decision is kept with who made it and when, and the work's history tells it. It is made once. 400 for a decision that is not one of the six, a follow-up whose task is not yet assessed, a cancelled follow-up, and a follow-up already decided.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "confirm_proficiency" | "schedule_retention" | "continue_intervention" | "assign_advanced" | "individual_support" | "request_evidence";
+                    };
+                };
+            };
+            responses: {
+                /** @description The first work with its follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/attempts/{id}/follow-up-plan/": {
         parameters: {
             query?: never;
@@ -60420,7 +60471,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string} */
-            kind: "submitted" | "resubmitted" | "second_part" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed";
+            kind: "submitted" | "resubmitted" | "second_part" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed" | "follow_up_decided";
             /** @description Who did it */
             by: string;
             /** @description The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise */
@@ -60664,6 +60715,23 @@ export interface components {
             } | null;
         };
         StaffActivityFollowUp: components["schemas"]["ActivityFollowUp"] & {
+            /** @description The task read beside the first work once the task is assessed: the marks each assessment that stands gave, with the support each was done with, and each criterion both rubrics name. Null until then and where either assessment gave no marks. The two are like for like only where the support was alike. */
+            comparison: {
+                first: components["schemas"]["ActivityComparedWork"];
+                follow_up: components["schemas"]["ActivityComparedWork"];
+                criteria: {
+                    name: string;
+                    first_percent: number;
+                    follow_up_percent: number;
+                }[];
+            } | null;
+            /**
+             * @description What the teacher decided once the task was assessed; empty until they decide
+             * @enum {string}
+             */
+            decision: "" | "confirm_proficiency" | "schedule_retention" | "continue_intervention" | "assign_advanced" | "individual_support" | "request_evidence";
+            /** Format: date-time */
+            decided_at: string | null;
             /** @description True where a teacher's follow-up plan set it; the plan lists it among its items */
             planned: boolean;
             /**
@@ -60679,6 +60747,17 @@ export interface components {
             /** Format: date-time */
             cancelled_at: string | null;
             cancel_reason: string;
+        };
+        /** @description One side of a follow-up's comparison */
+        ActivityComparedWork: {
+            marks: number;
+            max: number;
+            percent: number;
+            /**
+             * @description The support the work was done with
+             * @enum {string}
+             */
+            support: "guided" | "independent" | "exam" | "unknown";
         };
         ActivityAssessmentRecord: {
             correction_kind: components["schemas"]["ActivityCorrectionKind"];

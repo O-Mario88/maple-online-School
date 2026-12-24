@@ -20,6 +20,7 @@ import {
   type FollowUpPlanView,
   type FollowUpStatus,
   type HistoryEvent,
+  type ImprovementView,
   INDEPENDENCE_DIMENSIONS,
   type IndependenceView,
   type LearnerWork,
@@ -28,6 +29,7 @@ import {
   type MarkingView,
   type QueueRow,
   REASSESSMENT_KIND,
+  TEACHER_DECISIONS,
   type SubmissionView,
   type WorkingLine,
 } from './marking-page';
@@ -267,6 +269,45 @@ function followUpsOf(attempt: ApiAttempt): FollowUp[] {
   ];
 }
 
+/** The server's name for each decision, in the order the design lists them (TEACHER_DECISIONS). */
+const DECISION_CODES = ['confirm_proficiency', 'schedule_retention', 'continue_intervention', 'assign_advanced', 'individual_support', 'request_evidence'] as const;
+export type DecisionCode = (typeof DECISION_CODES)[number];
+
+const decisionLabel = (code: string): string => TEACHER_DECISIONS[DECISION_CODES.indexOf(code as DecisionCode)] ?? '';
+
+/** What the server calls the decision a button names. */
+export function decisionCode(label: string): DecisionCode {
+  const code = DECISION_CODES[TEACHER_DECISIONS.indexOf(label)];
+  if (!code) throw new Error('Choose one of the decisions.');
+  return code;
+}
+
+/** The follow-up the improvement results are read from: the newest one compared with the first work. */
+export function improvementFollowUp(attempt: ApiAttempt): ApiFollowUp | null {
+  return [...attempt.follow_ups].reverse().find((f) => f.status !== 'cancelled' && f.comparison !== null) ?? null;
+}
+
+const DONE_WITH: Readonly<Record<string, string>> = { guided: 'with guidance', independent: 'independently', exam: 'under exam conditions', unknown: 'with support that was not recorded' };
+
+/**
+ * The follow-up beside the first work: each criterion both rubrics name, and overall. The support each was done
+ * with is always said, because the two are like for like only where it was alike. Nothing writes an intervention
+ * summary yet, so there is none.
+ */
+function improvementOf(attempt: ApiAttempt): ImprovementView | null {
+  const seen = improvementFollowUp(attempt)?.comparison;
+  if (!seen) return null;
+  const first = DONE_WITH[seen.first.support] ?? DONE_WITH.unknown;
+  const after = DONE_WITH[seen.follow_up.support] ?? DONE_WITH.unknown;
+  const alike = seen.first.support === seen.follow_up.support && seen.first.support !== 'unknown';
+  return {
+    rows: seen.criteria.map((c) => ({ name: c.name, original: c.first_percent, followUp: c.follow_up_percent })),
+    overall: { original: seen.first.percent, followUp: seen.follow_up.percent },
+    summary: '',
+    conditions: alike ? `Both were done ${first}.` : `The support differed: the first work was done ${first}, the follow-up ${after}. Read the change with that in mind.`,
+  };
+}
+
 const scored = (words: string, e: ApiEvent): string => (e.score === null || e.max === null ? words : `${words} — ${e.score}/${e.max}`);
 
 /** What each thing that happened to the work is called in the History tab; one the app does not know is left out. */
@@ -285,6 +326,7 @@ const EVENTS: Readonly<Record<string, (e: ApiEvent) => string>> = {
   study_cancelled: (e) => `${e.title} cancelled`,
   follow_up_completed: () => `${REASSESSMENT_KIND} completed`,
   follow_up_assessed: (e) => scored('Reassessment marked', e),
+  follow_up_decided: (e) => `Decision: ${decisionLabel(e.title)}`,
 };
 
 /** The work's history from the records, oldest first as the server sends it, on the school's day. */
@@ -383,8 +425,8 @@ export function workOf(row: QueueRow, attempt: ApiAttempt | null, plan: ApiPlanV
     independence: independenceOf(independence, attempt),
     followUps: followUpsOf(attempt),
     plan: plan && assessment ? planOf(plan) : null,
-    improvement: null,
-    decision: '',
+    improvement: improvementOf(attempt),
+    decision: decisionLabel(improvementFollowUp(attempt)?.decision ?? ''),
     history: historyOf(attempt),
   };
 }

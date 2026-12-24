@@ -169,6 +169,9 @@ export const followUp = (id: number, status: string, more: Record<string, unknow
   cancelled_at: null,
   cancel_reason: '',
   planned: false,
+  comparison: null,
+  decision: '',
+  decided_at: null,
   ...more,
 });
 
@@ -209,4 +212,11 @@ export const independence = (outcomes: ApiOutcome[], work: ApiIndependence['work
   awaiting: false,
   outcomes,
   work,
+});
+
+/** A follow-up's comparison as the server sends it: each side as [marks, max, percent, support]. */
+export const comparison = (first: [number, number, number, string], after: [number, number, number, string], criteria: [string, number, number][] = []) => ({
+  first: { marks: first[0], max: first[1], percent: first[2], support: first[3] },
+  follow_up: { marks: after[0], max: after[1], percent: after[2], support: after[3] },
+  criteria: criteria.map(([name, first_percent, follow_up_percent]) => ({ name, first_percent, follow_up_percent })),
 });

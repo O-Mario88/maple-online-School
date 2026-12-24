@@ -110,6 +110,84 @@ type StaffFollowUp struct {
 	CancelReason string     `json:"cancel_reason"`
 	// Planned is true where a teacher's follow-up plan set it: the plan lists it among its items.
 	Planned bool `json:"planned"`
+	// Comparison sets the task's marks beside the first work's once the task is assessed; null until then and
+	// where either assessment gave no marks.
+	Comparison *FollowUpComparison `json:"comparison"`
+	// Decision is what the teacher decided from the comparison: confirm_proficiency, schedule_retention,
+	// continue_intervention, assign_advanced, individual_support or request_evidence; empty until they decide.
+	Decision  string     `json:"decision"`
+	DecidedAt *time.Time `json:"decided_at"`
+}
+
+// FollowUpComparison is a follow-up task read beside the work it follows: each side's marks as the assessment that
+// stands gave them, with the support the work was done with, and each criterion both rubrics name. The two are only
+// like for like where the support was alike, so the support is always said.
+type FollowUpComparison struct {
+	First    ComparedWork        `json:"first"`
+	FollowUp ComparedWork        `json:"follow_up"`
+	Criteria []ComparedCriterion `json:"criteria"`
+}
+
+// ComparedWork is one side of a comparison. Support is guided, independent, exam or unknown.
+type ComparedWork struct {
+	Marks   int32  `json:"marks"`
+	Max     int32  `json:"max"`
+	Percent int32  `json:"percent"`
+	Support string `json:"support"`
+}
+
+// ComparedCriterion is a criterion of the same name in both rubrics, each side as a percentage of its marks.
+type ComparedCriterion struct {
+	Name            string `json:"name"`
+	FirstPercent    int32  `json:"first_percent"`
+	FollowUpPercent int32  `json:"follow_up_percent"`
+}
+
+// Decisions are what a teacher may decide once a follow-up task is assessed.
+var Decisions = []string{"confirm_proficiency", "schedule_retention", "continue_intervention", "assign_advanced", "individual_support", "request_evidence"}
+
+// comparedWork totals one side. It is no comparison where a criterion that carries marks was given none, or where
+// the rubric carries no marks at all.
+func comparedWork(rows []dbgen.FollowUpMarksRow) (ComparedWork, bool) {
+	var out ComparedWork
+	for _, r := range rows {
+		if r.MaxMarks <= 0 {
+			continue
+		}
+		if r.Marks < 0 {
+			return out, false
+		}
+		out.Marks, out.Max, out.Support = out.Marks+r.Marks, out.Max+r.MaxMarks, r.Support
+	}
+	if out.Max <= 0 {
+		return out, false
+	}
+	out.Percent = *percentOf(out.Marks, out.Max)
+	return out, true
+}
+
+// followUpComparison sets the task's marks beside the first work's: nil unless both assessments gave marks.
+func followUpComparison(first, task []dbgen.FollowUpMarksRow) *FollowUpComparison {
+	before, ok := comparedWork(first)
+	if !ok {
+		return nil
+	}
+	after, ok := comparedWork(task)
+	if !ok {
+		return nil
+	}
+	out := &FollowUpComparison{First: before, FollowUp: after, Criteria: []ComparedCriterion{}}
+	for _, f := range first {
+		at := slices.IndexFunc(task, func(t dbgen.FollowUpMarksRow) bool {
+			return strings.EqualFold(strings.TrimSpace(t.Name), strings.TrimSpace(f.Name))
+		})
+		if at < 0 || f.MaxMarks <= 0 || task[at].MaxMarks <= 0 {
+			continue
+		}
+		out.Criteria = append(out.Criteria, ComparedCriterion{Name: f.Name,
+			FirstPercent: *percentOf(f.Marks, f.MaxMarks), FollowUpPercent: *percentOf(task[at].Marks, task[at].MaxMarks)})
+	}
+	return out
 }
 
 // CheckFollowUp cleans a follow-up and settles its window. handedIn is when the first work was handed in.
@@ -196,6 +274,7 @@ func loadFollowUps(ctx context.Context, q *dbgen.Queries, filter dbgen.FollowUps
 		}
 	}
 	levels := map[int64][]dbgen.FollowUpLevelsRow{}
+	marks := map[int64][]dbgen.FollowUpMarksRow{}
 	if len(assessed) > 0 {
 		found, err := q.FollowUpLevels(ctx, assessed)
 		if err != nil {
@@ -204,10 +283,18 @@ func loadFollowUps(ctx context.Context, q *dbgen.Queries, filter dbgen.FollowUps
 		for _, l := range found {
 			levels[l.AttemptID] = append(levels[l.AttemptID], l)
 		}
+		given, err := q.FollowUpMarks(ctx, assessed)
+		if err != nil {
+			return nil, fmt.Errorf("follow-up marks: %w", err)
+		}
+		for _, m := range given {
+			marks[m.AttemptID] = append(marks[m.AttemptID], m)
+		}
 	}
 	out := make([]StaffFollowUp, 0, len(rows))
 	for _, r := range rows {
 		f := StaffFollowUp{SourceAttemptID: r.SourceAttemptID, CancelledAt: timePtr(r.CancelledAt), CancelReason: r.CancelReason, Planned: r.Planned,
+			Decision: r.Decision, DecidedAt: timePtr(r.DecidedAt),
 			FollowUp: FollowUp{ID: r.ID, Purpose: r.Purpose, Activity: FollowUpRef{ID: r.TaskID, Title: r.TaskTitle, Kind: r.TaskKind},
 				Source: FollowUpRef{ID: r.SourceID, Title: r.SourceTitle, Kind: r.SourceKind}, OpensAt: r.OpensAt.Time, DueAt: r.DueAt.Time,
 				Status: followUpStatus(r.Status, r.Opened, r.PastDue), CompletedAt: timePtr(r.CompletedAt)}}
@@ -216,6 +303,7 @@ func loadFollowUps(ctx context.Context, q *dbgen.Queries, filter dbgen.FollowUps
 		}
 		if r.WorkStatus == followUpAssessed {
 			f.Result = followUpResult(levels[r.WorkID], levels[r.SourceAttemptID])
+			f.Comparison = followUpComparison(marks[r.SourceAttemptID], marks[r.WorkID])
 		}
 		out = append(out, f)
 	}
@@ -437,6 +525,45 @@ func (s *store) rescheduleFollowUp(ctx context.Context, user identity.User, id i
 	return out, err
 }
 
+// decideFollowUp records what the teacher decides once a follow-up task is assessed, for whoever may assess the
+// first work. It is made once, so the history says what was decided and by whom.
+func (s *store) decideFollowUp(ctx context.Context, user identity.User, id int64, decision string) (StaffAttempt, error) {
+	schools, err := s.teachingSchools(ctx, user.ID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	var out StaffAttempt
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		f, err := q.LockFollowUp(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock follow-up: %w", err)
+		}
+		if _, err := staffAttempt(ctx, q, f.SourceAttemptID, schools, user.ID); err != nil {
+			return err
+		}
+		switch {
+		case !slices.Contains(Decisions, decision):
+			return bad("Choose one of the decisions.")
+		case f.Decision != "":
+			return bad("A decision is already recorded for this follow-up.")
+		}
+		made, err := q.DecideFollowUp(ctx, dbgen.DecideFollowUpParams{ID: id, Decision: decision, DecidedBy: int8Of(user.ID)})
+		if err != nil {
+			return fmt.Errorf("decide follow-up: %w", err)
+		}
+		if made == 0 {
+			return bad("A decision is made once the follow-up task is assessed.")
+		}
+		out, err = staffAttempt(ctx, q, f.SourceAttemptID, schools, user.ID)
+		return err
+	})
+	return out, err
+}
+
 // followUpTasks are the tasks a piece of work could take as its follow-up, for whoever may assess it.
 func (s *store) followUpTasks(ctx context.Context, user identity.User, attempt int64) ([]FollowUpRef, error) {
 	schools, err := s.teachingSchools(ctx, user.ID)
@@ -501,6 +628,23 @@ func (s *Service) cancelFollowUp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := s.store.cancelFollowUp(r.Context(), identity.UserFrom(r.Context()), id, in.Reason)
+	write(w, http.StatusOK, out, err)
+}
+
+func (s *Service) decideFollowUp(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		notFound(w)
+		return
+	}
+	var in struct {
+		Decision string `json:"decision"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the decision.")
+		return
+	}
+	out, err := s.store.decideFollowUp(r.Context(), identity.UserFrom(r.Context()), id, strings.TrimSpace(in.Decision))
 	write(w, http.StatusOK, out, err)
 }
 

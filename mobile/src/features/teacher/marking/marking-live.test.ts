@@ -2,8 +2,8 @@
  * The marking workspace on real data: the Go API's answers in the shape the design draws, and what the page's
  * controls send back. The server says where each learner's work stands; the app never works it out.
  */
-import { assessmentBody, correctionBody, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
-import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, criterion, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
+import { assessmentBody, correctionBody, decisionCode, improvementFollowUp, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
+import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, comparison, criterion, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
 import type { FollowUpInput } from './marking-page';
 
 describe('the queue', () => {
@@ -442,5 +442,63 @@ describe('learning independence', () => {
   it('is on the open learner’s work once it is read', () => {
     expect(workOf(row({}) as never, work, null, independence([first, gap])).independence?.outcome).toBe('Calculate profit and loss.');
     expect(workOf(row({}) as never, work).independence).toBeNull();
+  });
+});
+
+describe('the improvement results', () => {
+  const compared = comparison([16, 20, 80, 'guided'], [19, 20, 95, 'exam'], [['Calculations', 67, 83], ['Reflection', 50, 100]]);
+  const withFollowUp = (more: Record<string, unknown>) => assessed([3, 4], { follow_ups: [followUp(6, 'completed', more)] } as unknown as Partial<ApiAttempt>);
+
+  it('sets the follow-up beside the first work, for each criterion both name and overall', () => {
+    const seen = workOf(row({}) as never, withFollowUp({ comparison: compared })).improvement;
+
+    expect(seen?.rows).toEqual([
+      { name: 'Calculations', original: 67, followUp: 83 },
+      { name: 'Reflection', original: 50, followUp: 100 },
+    ]);
+    expect(seen?.overall).toEqual({ original: 80, followUp: 95 });
+  });
+
+  it('says the support each was done with where it differed, and writes no summary of its own', () => {
+    const seen = workOf(row({}) as never, withFollowUp({ comparison: compared })).improvement;
+
+    expect(seen?.summary).toBe('');
+    expect(seen?.conditions).toBe('The support differed: the first work was done with guidance, the follow-up under exam conditions. Read the change with that in mind.');
+  });
+
+  it('says so where the support was alike, and where it was not recorded', () => {
+    const alike = workOf(row({}) as never, withFollowUp({ comparison: comparison([8, 10, 80, 'independent'], [9, 10, 90, 'independent']) })).improvement;
+    const unknown = workOf(row({}) as never, withFollowUp({ comparison: comparison([8, 10, 80, 'unknown'], [9, 10, 90, 'independent']) })).improvement;
+
+    expect(alike?.conditions).toBe('Both were done independently.');
+    expect(unknown?.conditions).toBe('The support differed: the first work was done with support that was not recorded, the follow-up independently. Read the change with that in mind.');
+  });
+
+  it('is nothing until a follow-up is assessed with marks on both sides', () => {
+    expect(workOf(row({}) as never, withFollowUp({})).improvement).toBeNull();
+    expect(workOf(row({}) as never, assessed([3, 4])).improvement).toBeNull();
+  });
+
+  it('reads the newest follow-up that was compared, and never a cancelled one', () => {
+    const work = assessed([3, 4], {
+      follow_ups: [followUp(6, 'cancelled', { comparison: compared }), followUp(7, 'completed', { comparison: comparison([8, 10, 80, 'exam'], [9, 10, 90, 'exam']) })],
+    } as unknown as Partial<ApiAttempt>);
+
+    expect(improvementFollowUp(work)?.id).toBe(7);
+    expect(workOf(row({}) as never, work).improvement?.overall).toEqual({ original: 80, followUp: 90 });
+  });
+
+  it('shows the decision the teacher recorded, in the design’s words, and sends a decision by its code', () => {
+    expect(workOf(row({}) as never, withFollowUp({ comparison: compared, decision: 'schedule_retention', decided_at: '2026-12-31T10:00:00+03:00' })).decision).toBe('Schedule retention assessment');
+    expect(workOf(row({}) as never, withFollowUp({ comparison: compared })).decision).toBe('');
+    expect(decisionCode('Confirm proficiency')).toBe('confirm_proficiency');
+    expect(decisionCode('Request further evidence')).toBe('request_evidence');
+    expect(() => decisionCode('Promote')).toThrow();
+  });
+
+  it('tells the decision in the history', () => {
+    const work = assessed([3, 4], { history: [{ at: '2026-12-31T10:00:00+03:00', kind: 'follow_up_decided', by: 'Mr Daniel Kato', title: 'continue_intervention', score: null, max: null }] } as unknown as Partial<ApiAttempt>);
+
+    expect(workOf(row({}) as never, work).history).toEqual([{ date: '2026-12-31', event: 'Decision: Continue intervention', by: 'Mr Daniel Kato' }]);
   });
 });

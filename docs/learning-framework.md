@@ -570,6 +570,17 @@ handing in, marking or reading a report.
   a percentage of the marks carried; then each follow-up still to be done, as scheduled. Go reads it from the
   records, so it is there before the first refresh and while Python is down. A draft and a cancelled follow-up
   are not listed.
+- **The follow-up beside the first work, and the teacher's decision** (Edwin's marking workspace, section 12;
+  migration 00384). Once a follow-up task is assessed, the teacher's read of the first work carries a
+  `comparison` on that follow-up: each side's marks as the assessment that stands gave them, as a percentage of
+  the marks carried, with the support each was done with, and each criterion both rubrics name. It is null
+  where either assessment gave no marks. The support is always said, because the two are like for like only
+  where it was alike; Go does not adjust or hide a comparison whose support differed, it says so.
+  `POST /api/v1/activities/follow-ups/{id}/decision/` records one of six decisions (confirm proficiency,
+  schedule a retention assessment, continue the intervention, assign an advanced activity, schedule individual
+  support, request further evidence) for whoever may assess the first work, once, with who decided and when;
+  the work's history tells it. Recording a decision sets nothing else in motion yet. Neither is sent to the
+  learner.
 - **Tested.** The brief's golden fixture runs from the API through the outbox to the real Python service and
   back (`activity_independence_integration_test.go`; skipped where `python3` is absent): two successes and one
   not are 2/3; a guided success, a draft and a second delivery leave it there; a correction makes it 3/3; the

@@ -11,7 +11,7 @@ import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
 import { planKey, useClassQueue, useFollowUpPlan, useIndependence, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
-import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, followUpStatus, lineRef, markingFits, planBody, planRef, queueOf, viewOf } from './marking-live';
+import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, decisionCode, followUpStatus, improvementFollowUp, lineRef, markingFits, planBody, planRef, queueOf, viewOf } from './marking-live';
 import { cancelRule, type MarkingActions, type MarkingView, nextMark, statusOf } from './marking-page';
 
 export type LiveMarking =
@@ -54,6 +54,7 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
   const cancelPlanIt = writes.cancelPlan.mutateAsync;
   const movePlanItemIt = writes.movePlanItem.mutateAsync;
   const moveFollowUpIt = writes.moveFollowUp.mutateAsync;
+  const decideIt = writes.decide.mutateAsync;
 
   const actions = useMemo<MarkingActions>(() => {
     /** The open work as the server last answered it: every action reads it fresh, so one never sends another's stale copy. */
@@ -128,9 +129,13 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
         ? () => saveCsv(`${queue.activity.title}-results.csv`, csv([['Learner', 'Status', 'Score', 'Out of'], ...queueOf(queue, API_URL).map((r) => [r.name, statusOf(r.status).label, r.score ?? '', r.max])]))
         : null,
       draftFeedback: null,
-      decide: null,
+      decide: async (decision) => {
+        const followUp = improvementFollowUp(latest());
+        if (!followUp) throw new Error('There is no assessed follow-up to decide from. Reload the page.');
+        await decideIt({ followUp: followUp.id, decision: decisionCode(decision) });
+      },
     };
-  }, [attemptId, client, queue, assessIt, correctIt, markIt, commentIt, cancelIt, savePlanIt, schedulePlanIt, cancelPlanIt, movePlanItemIt, moveFollowUpIt]);
+  }, [attemptId, client, queue, assessIt, correctIt, markIt, commentIt, cancelIt, savePlanIt, schedulePlanIt, cancelPlanIt, movePlanItemIt, moveFollowUpIt, decideIt]);
 
   if (read.isPending) return { state: 'loading' };
   if (read.error || !queue) return { state: 'failed', message: read.error?.message ?? 'Could not load this activity’s submissions.', retry: () => void read.refetch() };

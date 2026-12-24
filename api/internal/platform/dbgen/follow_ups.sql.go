@@ -78,6 +78,27 @@ func (q *Queries) CompleteFollowUp(ctx context.Context, arg CompleteFollowUpPara
 	return err
 }
 
+const decideFollowUp = `-- name: DecideFollowUp :execrows
+UPDATE activity_follow_ups f SET decision = $1, decided_by = $2, decided_at = now()
+WHERE f.id = $3 AND f.decision = '' AND f.status <> 'cancelled'
+  AND EXISTS (SELECT 1 FROM activity_attempts w WHERE w.id = f.attempt_id AND w.status = 'assessed')
+`
+
+type DecideFollowUpParams struct {
+	Decision  string
+	DecidedBy pgtype.Int8
+	ID        int64
+}
+
+// Records the teacher's decision on a follow-up whose task is assessed. It is made once.
+func (q *Queries) DecideFollowUp(ctx context.Context, arg DecideFollowUpParams) (int64, error) {
+	result, err := q.db.Exec(ctx, decideFollowUp, arg.Decision, arg.DecidedBy, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const followUpHolds = `-- name: FollowUpHolds :one
 SELECT EXISTS (
     SELECT 1 FROM activity_follow_ups f
@@ -138,6 +159,56 @@ func (q *Queries) FollowUpLevels(ctx context.Context, attemptIds []int64) ([]Fol
 			&i.Description,
 			&i.AssessedAt,
 			&i.Level,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const followUpMarks = `-- name: FollowUpMarks :many
+SELECT at.id AS attempt_id, c.name::text AS name, coalesce(r.marks, -1)::int AS marks, coalesce(c.max_marks, 0)::int AS max_marks,
+       coalesce(g.mode, CASE WHEN a.follow_up_only THEN 'independent' ELSE 'unknown' END)::text AS support
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN activity_assessments x ON x.attempt_id = at.id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
+JOIN assessment_rubric_criteria c ON c.rubric_id = a.rubric_id
+LEFT JOIN activity_assessment_criteria r ON r.assessment_id = x.id AND r.criterion_id = c.id
+LEFT JOIN activity_guidance g ON g.id = at.guidance_id
+WHERE at.id = ANY($1::bigint[])
+ORDER BY at.id, c.position, c.id
+`
+
+type FollowUpMarksRow struct {
+	AttemptID int64
+	Name      string
+	Marks     int32
+	MaxMarks  int32
+	Support   string
+}
+
+// The marks the assessment that stands gave each criterion of pieces of work, with the marks the criterion carries
+// and the support the work was done with (as the event to the analytics says it), for reading a follow-up beside
+// its first work. Marks are -1 where the criterion was given none, and the marks carried 0 where it carries none.
+func (q *Queries) FollowUpMarks(ctx context.Context, attemptIds []int64) ([]FollowUpMarksRow, error) {
+	rows, err := q.db.Query(ctx, followUpMarks, attemptIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FollowUpMarksRow{}
+	for rows.Next() {
+		var i FollowUpMarksRow
+		if err := rows.Scan(
+			&i.AttemptID,
+			&i.Name,
+			&i.Marks,
+			&i.MaxMarks,
+			&i.Support,
 		); err != nil {
 			return nil, err
 		}
@@ -347,7 +418,7 @@ func (q *Queries) FollowUpToMove(ctx context.Context, id int64) (FollowUpToMoveR
 
 const followUps = `-- name: FollowUps :many
 SELECT f.id, f.purpose, f.source_attempt_id, f.learner_id, f.opens_at, f.due_at, f.status, f.completed_at,
-       f.cancelled_at, f.cancel_reason, f.created_at, (f.plan_id IS NOT NULL)::bool AS planned,
+       f.cancelled_at, f.cancel_reason, f.created_at, (f.plan_id IS NOT NULL)::bool AS planned, f.decision, f.decided_at,
        ta.id AS task_id, ta.title AS task_title, ta.kind AS task_kind, ta.rubric_id AS task_rubric_id,
        sa.id AS source_id, sa.title AS source_title, sa.kind AS source_kind, sa.rubric_id AS source_rubric_id,
        coalesce(w.id, 0)::bigint AS work_id, coalesce(w.status, '')::text AS work_status,
@@ -388,6 +459,8 @@ type FollowUpsRow struct {
 	CancelReason    string
 	CreatedAt       pgtype.Timestamptz
 	Planned         bool
+	Decision        string
+	DecidedAt       pgtype.Timestamptz
 	TaskID          int64
 	TaskTitle       string
 	TaskKind        string
@@ -434,6 +507,8 @@ func (q *Queries) FollowUps(ctx context.Context, arg FollowUpsParams) ([]FollowU
 			&i.CancelReason,
 			&i.CreatedAt,
 			&i.Planned,
+			&i.Decision,
+			&i.DecidedAt,
 			&i.TaskID,
 			&i.TaskTitle,
 			&i.TaskKind,
@@ -488,18 +563,24 @@ func (q *Queries) LiveFollowUp(ctx context.Context, arg LiveFollowUpParams) (boo
 }
 
 const lockFollowUp = `-- name: LockFollowUp :one
-SELECT id, source_attempt_id, status FROM activity_follow_ups WHERE id = $1 FOR UPDATE
+SELECT id, source_attempt_id, status, decision FROM activity_follow_ups WHERE id = $1 FOR UPDATE
 `
 
 type LockFollowUpRow struct {
 	ID              int64
 	SourceAttemptID int64
 	Status          string
+	Decision        string
 }
 
 func (q *Queries) LockFollowUp(ctx context.Context, id int64) (LockFollowUpRow, error) {
 	row := q.db.QueryRow(ctx, lockFollowUp, id)
 	var i LockFollowUpRow
-	err := row.Scan(&i.ID, &i.SourceAttemptID, &i.Status)
+	err := row.Scan(
+		&i.ID,
+		&i.SourceAttemptID,
+		&i.Status,
+		&i.Decision,
+	)
 	return i, err
 }

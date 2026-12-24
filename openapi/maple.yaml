@@ -8448,6 +8448,31 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/follow-ups/{id}/decision/:
+    post:
+      summary: Record what the teacher decides once a follow-up task is assessed
+      description: >-
+        Whoever may assess the first work may decide. The decision is kept with who made it and when, and the work's
+        history tells it. It is made once. 400 for a decision that is not one of the six, a follow-up whose task is
+        not yet assessed, a cancelled follow-up, and a follow-up already decided.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [confirm_proficiency, schedule_retention, continue_intervention, assign_advanced, individual_support, request_evidence]
+      responses:
+        "200": { description: The first work with its follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/attempts/{id}/follow-up-plan/:
     get:
       summary: What the Schedule follow-up panel opens with, for a piece of assessed work
@@ -22295,7 +22320,7 @@ components:
         at: { type: string, format: date-time }
         kind:
           type: string
-          enum: [submitted, resubmitted, second_part, returned, assessed, corrected, plan_scheduled, plan_cancelled, follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed, follow_up_assessed]
+          enum: [submitted, resubmitted, second_part, returned, assessed, corrected, plan_scheduled, plan_cancelled, follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed, follow_up_assessed, follow_up_decided]
         by: { type: string, description: Who did it, the learner or the teacher }
         title: { type: string, description: 'The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise' }
         score: { type: integer, nullable: true, description: The marks an assessment or correction gave }
@@ -22514,13 +22539,47 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ActivityFollowUp" }
         - type: object
-          required: [source_attempt_id, attempt_id, cancelled_at, cancel_reason, planned]
+          required: [source_attempt_id, attempt_id, cancelled_at, cancel_reason, planned, comparison, decision, decided_at]
           properties:
+            comparison:
+              nullable: true
+              description: >-
+                The task read beside the first work once the task is assessed: the marks each assessment that stands
+                gave, with the support each was done with, and each criterion both rubrics name. Null until then and
+                where either assessment gave no marks. The two are like for like only where the support was alike.
+              type: object
+              required: [first, follow_up, criteria]
+              properties:
+                first: { $ref: "#/components/schemas/ActivityComparedWork" }
+                follow_up: { $ref: "#/components/schemas/ActivityComparedWork" }
+                criteria:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, first_percent, follow_up_percent]
+                    properties:
+                      name: { type: string }
+                      first_percent: { type: integer }
+                      follow_up_percent: { type: integer }
+            decision:
+              type: string
+              enum: ["", confirm_proficiency, schedule_retention, continue_intervention, assign_advanced, individual_support, request_evidence]
+              description: What the teacher decided once the task was assessed; empty until they decide
+            decided_at: { type: string, format: date-time, nullable: true }
             planned: { type: boolean, description: "True where a teacher's follow-up plan set it; the plan lists it among its items" }
             source_attempt_id: { type: integer, format: int64, description: The work it follows }
             attempt_id: { type: integer, format: int64, nullable: true, description: "The learner's work on the task, once they start it" }
             cancelled_at: { type: string, format: date-time, nullable: true }
             cancel_reason: { type: string }
+    ActivityComparedWork:
+      type: object
+      description: One side of a follow-up's comparison
+      required: [marks, max, percent, support]
+      properties:
+        marks: { type: integer }
+        max: { type: integer }
+        percent: { type: integer }
+        support: { type: string, enum: [guided, independent, exam, unknown], description: The support the work was done with }
     ActivityAssessmentRecord:
       type: object
       required: [id, outcome, feedback, assessed_at, assessor_name, correction_reason, correction_kind, superseded, score, max]

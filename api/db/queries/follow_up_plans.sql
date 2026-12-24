@@ -137,8 +137,8 @@ LIMIT 10;
 
 -- name: WorkFollowUpEvents :many
 -- What happened after a piece of work was assessed, for its history: its plans scheduled and cancelled, a follow-up
--- scheduled or cancelled on its own, the study done, and the unseen task handed in and assessed. A follow-up set or
--- called off with its plan is told once, by the plan.
+-- scheduled or cancelled on its own, the study done, the unseen task handed in and assessed, and what the teacher
+-- then decided. A follow-up set or called off with its plan is told once, by the plan.
 SELECT e.at::timestamptz AS at, e.kind::text AS kind, e.by_name::text AS by_name, e.title::text AS title
 FROM (
     SELECT p.scheduled_at AS at, 'plan_scheduled' AS kind, coalesce(u.full_name, '') AS by_name, '' AS title
@@ -178,5 +178,9 @@ FROM (
     JOIN activity_assessments x ON x.attempt_id = f.attempt_id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
     LEFT JOIN accounts_user u ON u.id = x.assessor_id
     WHERE f.source_attempt_id = sqlc.arg(attempt_id)
+    UNION ALL
+    SELECT f.decided_at, 'follow_up_decided', coalesce(u.full_name, ''), f.decision
+    FROM activity_follow_ups f LEFT JOIN accounts_user u ON u.id = f.decided_by
+    WHERE f.source_attempt_id = sqlc.arg(attempt_id) AND f.decided_at IS NOT NULL
 ) e
 ORDER BY e.at, e.kind;
