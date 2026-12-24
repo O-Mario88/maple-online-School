@@ -28,6 +28,7 @@ const lookedAfterBy = `
 type squadRef struct {
 	id, class, school int64
 	slug, name, title string
+	subject           string
 }
 
 // changeFunc is one thing staff do to a squad: sq is the squad, staff who does it, id the message, learner or report
@@ -38,7 +39,7 @@ type store struct{ pool *pgxpool.Pool }
 
 func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT s.id, s.slug, s.name, c.id, c.title,
+		SELECT s.id, s.slug, s.name, s.subject, c.id, c.title,
 		       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id),
 		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND g.removed_at IS NULL),
 		       (SELECT count(*)::int FROM study_squad_reports r WHERE r.squad_id = s.id AND r.resolved_at IS NULL)`+
@@ -48,7 +49,7 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Squad, error) {
 		var q Squad
-		return q, r.Scan(&q.ID, &q.Slug, &q.Name, &q.Class, &q.ClassTitle, &q.Members, &q.Messages, &q.OpenReports)
+		return q, r.Scan(&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Members, &q.Messages, &q.OpenReports)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list squads: %w", err)
@@ -59,8 +60,8 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 // lookedAfter is the squad with this id when staff looks after it, or errNotFound.
 func (s *store) lookedAfter(ctx context.Context, staff, squad int64) (squadRef, error) {
 	var q squadRef
-	err := s.pool.QueryRow(ctx, `SELECT s.id, s.slug, s.name, c.id, c.title, c.institution_id`+lookedAfterBy+` AND s.id = $3`,
-		staff, roles.Leaders, squad).Scan(&q.id, &q.slug, &q.name, &q.class, &q.title, &q.school)
+	err := s.pool.QueryRow(ctx, `SELECT s.id, s.slug, s.name, s.subject, c.id, c.title, c.institution_id`+lookedAfterBy+` AND s.id = $3`,
+		staff, roles.Leaders, squad).Scan(&q.id, &q.slug, &q.name, &q.subject, &q.class, &q.title, &q.school)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return squadRef{}, errNotFound
 	}
@@ -71,7 +72,7 @@ func (s *store) lookedAfter(ctx context.Context, staff, squad int64) (squadRef, 
 }
 
 func (s *store) detail(ctx context.Context, sq squadRef) (Detail, error) {
-	out := Detail{ID: sq.id, Slug: sq.slug, Name: sq.name, Class: sq.class, ClassTitle: sq.title}
+	out := Detail{ID: sq.id, Slug: sq.slug, Name: sq.name, Subject: sq.subject, Class: sq.class, ClassTitle: sq.title}
 	var err error
 	if out.Members, err = s.members(ctx, sq); err != nil {
 		return Detail{}, err

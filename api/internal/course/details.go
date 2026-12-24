@@ -188,10 +188,15 @@ func (h *Handler) cohort(ctx context.Context, learner int64, c *Course) error {
 	}
 	var squad int64
 	var slug string
+	// The learner's own squad in the class; where they are in none, the class's squad when it has just one. Where
+	// the teacher made several, the teacher places the learners, so a learner in none is shown none.
 	err := h.pool.QueryRow(ctx, `
-		SELECT s.id, s.slug, EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2),
-		       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id <> $2)
-		FROM study_squads s WHERE s.class_id = $1 ORDER BY s.id LIMIT 1`, c.ID, learner).Scan(&squad, &slug, &out.Joined, &out.Members)
+		SELECT q.id, q.slug, q.mine, q.others FROM (
+		  SELECT s.id, s.slug, EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2) AS mine,
+		         (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id <> $2) AS others,
+		         count(*) OVER () AS squads
+		    FROM study_squads s WHERE s.class_id = $1) q
+		 WHERE q.mine OR q.squads = 1 ORDER BY q.mine DESC, q.id LIMIT 1`, c.ID, learner).Scan(&squad, &slug, &out.Joined, &out.Members)
 	if errors.Is(err, pgx.ErrNoRows) {
 		c.Cohort = out
 		return nil
@@ -242,7 +247,7 @@ func (h *Handler) badges(ctx context.Context, learner int64, c *Course) error {
 	return rows.Err()
 }
 
-// joinSquad adds the learner to their class's study squad; joining again changes nothing.
+// joinSquad adds the learner to their class's study squad, where the class has one; joining again changes nothing.
 func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
 	if user.Role != learnerRole {
@@ -265,13 +270,19 @@ func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var squad int64
-	err = h.pool.QueryRow(ctx, `SELECT id FROM study_squads WHERE class_id = $1 ORDER BY id LIMIT 1`, class).Scan(&squad)
+	var squads int
+	err = h.pool.QueryRow(ctx, `SELECT min(id), count(*)::int FROM study_squads WHERE class_id = $1 HAVING count(*) > 0`, class).Scan(&squad, &squads)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Your class has no study squad yet.")
 		return
 	}
 	if err != nil {
 		h.fail(w, "join squad", err)
+		return
+	}
+	// Where the teacher made several squads, the teacher decides who is in which.
+	if squads > 1 {
+		httpx.WriteError(w, http.StatusConflict, "placed_by_teacher", "Your teacher places learners in this class's study squads. Ask them which one is yours.")
 		return
 	}
 	// A learner their teacher took out of the squad does not let themselves back in.

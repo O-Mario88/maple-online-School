@@ -68,3 +68,39 @@ func TestALearnerTakenOutOfTheSquadCannotJoinAgain(t *testing.T) {
 		t.Errorf("the course page no longer says they are in the squad: %v", course["cohort"])
 	}
 }
+
+// A class's teacher may make several study squads and places the learners in them (Edwin, 24 December 2026: "class
+// squad is created by the teacher"). The course page then shows the learner's own squad, and a learner in none of
+// them does not let themselves into one.
+func TestALearnerSeesTheirOwnSquadWhereTheTeacherMadeSeveral(t *testing.T) {
+	c := newCourseWorld(t)
+	first, second := fmt.Sprintf("groups-a-%d", c.class), fmt.Sprintf("groups-b-%d", c.class)
+	for _, slug := range []string{first, second} {
+		c.exec(`INSERT INTO study_squads (slug, name, class_id) VALUES ($1, 'Group', $2)`, slug, c.class)
+	}
+	t.Cleanup(func() {
+		_, _ = c.w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE class_id = $1`, c.class)
+	})
+	cohort := func() map[string]any {
+		t.Helper()
+		code, body := c.get(c.learner, fmt.Sprintf("?class=%d", c.class))
+		if code != http.StatusOK {
+			t.Fatalf("GET course = %d %v", code, body)
+		}
+		return body["cohort"].(map[string]any)
+	}
+
+	if got := cohort(); got["squad"] != nil || got["joined"] != false {
+		t.Errorf("a learner placed in none of the class's squads is shown none: %v", got)
+	}
+	code, body := c.w.Call(c.learner, http.MethodPost, fmt.Sprintf("/api/v1/learner/course/squad/?class=%d", c.class), nil)
+	if code != http.StatusConflict || body["code"] != "placed_by_teacher" {
+		t.Errorf("joining where the teacher made several squads = %d %v, want 409 placed_by_teacher", code, body)
+	}
+
+	c.exec(`INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name)
+		SELECT id, $2, 'u' || $2::bigint, 'Me' FROM study_squads WHERE slug = $1`, second, c.learner)
+	if got := cohort(); got["squad"] != second || got["joined"] != true {
+		t.Errorf("the learner's own squad is the one shown: %v, want %s", got, second)
+	}
+}

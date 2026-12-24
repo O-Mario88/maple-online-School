@@ -28,6 +28,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/syllabus"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
@@ -167,6 +168,8 @@ func newPilot(s *seeder) (*pilot, error) {
 	// Squad chat is open in the seeder's own API, so the sample's squad members write their discussion through it. A
 	// real API keeps its own switch (SQUAD_CHAT_OPEN): with it off, learners read what is stored and cannot write.
 	subjects.NewHandler(s.pool, library.NewPostgresStore(s.pool), auth.RequireUser).WithSquadChat(true).Mount(r)
+	// The class's teacher makes the class's study squad there too.
+	classsquads.NewHandler(s.pool, auth.RequireUser).Mount(r)
 	p := &pilot{s: s, api: r, tokens: tokens, assessor: map[int64]int64{}}
 	var err error
 	for code, a := range map[string]*pilotActivity{pilotTaskCode: &p.task, pilotTransferCode: &p.transfer, pilotEarlierCode: &p.earlier} {

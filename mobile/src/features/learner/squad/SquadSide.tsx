@@ -38,7 +38,7 @@ export function SquadSide({ room, s, onDialog }: { room: Room; s: SquadState; on
     { label: 'Start Study Session', icon: 'video', go: () => router.push('/learn/live-room') },
     { label: 'Share Resource', icon: 'upload', go: () => s.setTab('Resources') },
     { label: 'Create Squad Task', icon: 'check', go: () => s.setTab('Tasks') },
-    { label: 'Invite Members', icon: 'people', go: () => invite(s) },
+    ...(s.canInvite ? [{ label: 'Invite Members', icon: 'people' as const, go: () => invite(s) }] : []),
   ];
   return (
     <View style={styles.side}>
@@ -150,7 +150,7 @@ export function SquadDialogs({ room, s, dialog, onClose }: { room: Room; s: Squa
                 style={[styles.primary, !name.trim() && styles.disabled]}
                 disabled={!name.trim()}
                 onPress={() => {
-                  s.toast(`“${name.trim()}” sent to your teacher for approval`);
+                  s.askForSquad(name);
                   close();
                 }}
                 accessibilityRole="button">

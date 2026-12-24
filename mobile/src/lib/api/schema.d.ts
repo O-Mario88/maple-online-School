@@ -19720,7 +19720,7 @@ export interface paths {
         put?: never;
         /**
          * Join the study squad of one of the learner's classes
-         * @description Adds the learner to the class's study squad (?class=); joining again changes nothing. Learners only; 404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the class's teacher or a school leader took the learner out of the squad, until they put them back.
+         * @description Adds the learner to the class's study squad (?class=) where the class has one; joining again changes nothing. Learners only; 404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the class's teacher or a school leader took the learner out of the squad, until they put them back; 409 (placed_by_teacher) where the class's teacher made several squads, because the teacher places the learners.
          */
         post: {
             parameters: {
@@ -19748,6 +19748,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The class has several study squads and its teacher places the learners. (placed_by_teacher) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -54241,6 +54250,7 @@ export interface paths {
                                 id: number;
                                 slug: string;
                                 name: string;
+                                subject: string;
                                 /** Format: int64 */
                                 class_id: number;
                                 class_title: string;
@@ -54255,7 +54265,142 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /**
+         * The class's teacher makes a study squad for the class's one subject
+         * @description A study squad is made by the teacher of a class, for the one subject that class teaches: the subject is the class's (the school's own name for it, else the curriculum's, else the one a teacher's own class space names) and is never sent. The teacher names the squad and may place learners in it at once, in the order sent; each must have a place in the class today and be in no other squad of the class. The name passes the squads' safety rule. Only the class's teacher may: every other caller, a school's leader included, gets 404. Written to the school's activity log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id: number;
+                        name: string;
+                        learner_ids?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as made */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No name or one too long or unsafe, a learner sent twice or without a place in the class, or a class that teaches no one subject. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such class among those the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description A learner is already in another study squad of the class. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher places more of the class's learners in one of its study squads
+         * @description Each learner must have a place in the class today and be in no other squad of the class; one already in this squad stays as they are (a learner who was taken out is put back with the restore route). Only the class's teacher may: every other caller gets 404. Written to the school's activity log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learner_ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad with its learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No learner, one sent twice, or one without a place in the class. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those of the caller's classes. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description A learner is already in another study squad of the class. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -54290,73 +54435,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            /** Format: int64 */
-                            id: number;
-                            slug: string;
-                            name: string;
-                            /** Format: int64 */
-                            class_id: number;
-                            class_title: string;
-                            members: {
-                                /** Format: int64 */
-                                learner_id: number;
-                                name: string;
-                                /** Format: date-time */
-                                joined_at: string;
-                                in_class: boolean;
-                                removed: {
-                                    /** Format: date-time */
-                                    at: string;
-                                    by: string;
-                                    reason: string;
-                                } | null;
-                            }[];
-                            messages: {
-                                /** Format: int64 */
-                                id: number;
-                                /**
-                                 * Format: int64
-                                 * @description Whoever wrote it
-                                 */
-                                learner_id: number | null;
-                                name: string;
-                                /** Format: date-time */
-                                sent_at: string;
-                                text: string;
-                                /**
-                                 * Format: int64
-                                 * @description The activity whose discussion the message belongs to; null for the squad's own room
-                                 */
-                                activity_id: number | null;
-                                /** @description Written by the class's teacher in an activity's discussion */
-                                staff: boolean;
-                                removed: {
-                                    /** Format: date-time */
-                                    at: string;
-                                    by: string;
-                                    reason: string;
-                                } | null;
-                            }[];
-                            reports: {
-                                /** Format: int64 */
-                                id: number;
-                                /** Format: int64 */
-                                message_id: number | null;
-                                /** Format: int64 */
-                                reporter_id: number;
-                                reporter: string;
-                                reason: string;
-                                /** Format: date-time */
-                                reported_at: string;
-                                resolved: {
-                                    /** Format: date-time */
-                                    at: string;
-                                    by: string;
-                                    note: string;
-                                } | null;
-                            }[];
-                        };
+                        "application/json": components["schemas"]["ClassSquadDetail"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -57069,6 +57148,76 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A class's study squad as the people who look after it read it */
+        ClassSquadDetail: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            /** @description The one subject the squad's class teaches */
+            subject: string;
+            /** Format: int64 */
+            class_id: number;
+            class_title: string;
+            members: {
+                /** Format: int64 */
+                learner_id: number;
+                name: string;
+                /** Format: date-time */
+                joined_at: string;
+                in_class: boolean;
+                removed: {
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                    reason: string;
+                } | null;
+            }[];
+            messages: {
+                /** Format: int64 */
+                id: number;
+                /**
+                 * Format: int64
+                 * @description Whoever wrote it
+                 */
+                learner_id: number | null;
+                name: string;
+                /** Format: date-time */
+                sent_at: string;
+                text: string;
+                /**
+                 * Format: int64
+                 * @description The activity whose discussion the message belongs to; null for the squad's own room
+                 */
+                activity_id: number | null;
+                /** @description Written by the class's teacher in an activity's discussion */
+                staff: boolean;
+                removed: {
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                    reason: string;
+                } | null;
+            }[];
+            reports: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                message_id: number | null;
+                /** Format: int64 */
+                reporter_id: number;
+                reporter: string;
+                reason: string;
+                /** Format: date-time */
+                reported_at: string;
+                resolved: {
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                    note: string;
+                } | null;
+            }[];
+        };
         /** @enum {string} */
         CommandUserAction: "suspend" | "reactivate" | "reset-password" | "sign-out" | "resend-verification" | "verify-email" | "verify-founder" | "flag" | "review" | "make-admin" | "remove-admin" | "approve-role" | "decline-role";
         CommandUserRow: {

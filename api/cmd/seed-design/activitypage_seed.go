@@ -132,31 +132,55 @@ func (a *activityPageSeed) squad() error {
 	if err := s.pool.QueryRow(s.ctx, `SELECT name FROM curriculum_subject WHERE code = $1 ORDER BY id LIMIT 1`, pilotSubjectCode).Scan(&subject); err != nil {
 		return fmt.Errorf("the squad's subject: %w", err)
 	}
-	squad, err := s.scalar(`INSERT INTO study_squads (slug, name, join_code, class_id, subject, level_label, moderator_name) VALUES ($1, $2, $1, $3, $4, $5, $6) RETURNING id`,
-		a.sample.Squad.Slug, a.sample.Squad.Name, a.class, subject, pilotLevel, a.sample.Teacher.Name)
-	if err != nil {
-		return fmt.Errorf("the squad %s: %w", a.sample.Squad.Name, err)
-	}
-	a.squadID = squad
 	found := false
-	for i, m := range a.sample.Squad.Members {
-		member, shown := a.marked, m.Name
+	ids, shown := make([]int64, 0, len(a.sample.Squad.Members)), map[int64]string{}
+	for _, m := range a.sample.Squad.Members {
+		member, name := a.marked, m.Name
 		if a.sample.isMarkedLearner(m) {
-			found, shown = true, squadShortName(a.marked.name)
+			found, name = true, squadShortName(a.marked.name)
 		} else {
+			var err error
 			if member, err = a.newMember(m, key); err != nil {
 				return err
 			}
 			a.others = append(a.others, member)
 		}
-		if err := s.exec(`INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order) VALUES ($1, $2, $3, $4, $5, $6)`,
-			squad, member.id, fmt.Sprintf("u%d", member.id), shown, pictureURL(m.Face), i); err != nil {
-			return fmt.Errorf("the squad member %s: %w", m.Name, err)
-		}
 		// The face the squad shows is the learner's own photo, so the page's top bar shows it too.
 		if err := s.exec(`UPDATE accounts_user SET photo_key = $2 WHERE id = $1`, member.id, activityPictureKey(m.Face)); err != nil {
 			return fmt.Errorf("the photo of %s: %w", m.Name, err)
 		}
+		ids, shown[member.id] = append(ids, member.id), name
+	}
+	// The class's teacher makes the squad, for the class's one subject, and places the learners in it.
+	made, err := a.p.call(a.teacher, http.MethodPost, "/api/v1/class-squads/", map[string]any{"class_id": a.class, "name": a.sample.Squad.Name, "learner_ids": ids}, 0, http.StatusCreated)
+	if err != nil {
+		return fmt.Errorf("the squad %s: %w", a.sample.Squad.Name, err)
+	}
+	squad, _ := made["id"].(float64)
+	a.squadID = int64(squad)
+	if made["subject"] != subject {
+		return fmt.Errorf("the squad %s is for %v, and the sample's class teaches %s", a.sample.Squad.Name, made["subject"], subject)
+	}
+	// The squad lists each learner as the sample does: in its order, by its short name, with its face.
+	rows, err := s.pool.Query(s.ctx, `SELECT user_id, display_name FROM study_squad_members WHERE squad_id = $1 ORDER BY sort_order, user_id`, a.squadID)
+	if err != nil {
+		return fmt.Errorf("the squad's members: %w", err)
+	}
+	defer rows.Close()
+	at := 0
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return fmt.Errorf("the squad's members: %w", err)
+		}
+		if at >= len(ids) || id != ids[at] || name != shown[id] {
+			return fmt.Errorf("the squad's member %d is %q (learner %d), and the sample has %q there", at+1, name, id, shown[ids[min(at, len(ids)-1)]])
+		}
+		at++
+	}
+	if err := rows.Err(); err != nil || at != len(ids) {
+		return fmt.Errorf("the squad has %d members, and the sample %d: %v", at, len(ids), err)
 	}
 	switch {
 	case !found:

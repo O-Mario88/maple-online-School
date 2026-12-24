@@ -36,6 +36,28 @@ const live = (over: Partial<SquadLive> = {}): SquadLive => ({
 afterEach(() => mockFetch.mockReset());
 
 describe('the squad page with the API behind it', () => {
+  it('offers no invitation where the teacher made the squad, which has no join code', async () => {
+    const made = await renderHook(() => useSquad(room, { ...squad, code: '' }, live()));
+    expect(made.result.current.canInvite).toBe(false);
+  });
+
+  it('does not say a new squad was sent to the teacher, because nothing is sent: the teacher makes squads', async () => {
+    const { result } = await renderHook(() => useSquad(room, squad, live()));
+    await act(async () => result.current.askForSquad('Biology Buddies'));
+    expect(result.current.toastText).toBe('Your teacher makes the study squads for each class. Ask them to set one up.');
+  });
+
+  it('keeps the sample’s answer in the design build', async () => {
+    const { result } = await renderHook(() => useSquad(room, squad));
+    await act(async () => result.current.askForSquad('Biology Buddies'));
+    expect(result.current.toastText).toBe('“Biology Buddies” sent to your teacher for approval');
+  });
+
+  it('keeps the invitation for a squad that has a join code', async () => {
+    const coded = await renderHook(() => useSquad(room, squad, live()));
+    expect(coded.result.current.canInvite).toBe(true);
+  });
+
   it('sends the message to the server and adds nothing of its own to the chat', async () => {
     const api = live();
     const { result } = await renderHook(() => useSquad(room, squad, api));

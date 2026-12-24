@@ -7100,9 +7100,10 @@ paths:
     post:
       summary: Join the study squad of one of the learner's classes
       description: >-
-        Adds the learner to the class's study squad (?class=); joining again changes nothing. Learners only;
-        404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the class's teacher
-        or a school leader took the learner out of the squad, until they put them back.
+        Adds the learner to the class's study squad (?class=) where the class has one; joining again changes nothing.
+        Learners only; 404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the
+        class's teacher or a school leader took the learner out of the squad, until they put them back; 409
+        (placed_by_teacher) where the class's teacher made several squads, because the teacher places the learners.
       parameters:
         - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
       responses:
@@ -7115,6 +7116,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The class has several study squads and its teacher places the learners. (placed_by_teacher)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/work/:
     get:
       summary: The signed-in learner's Assignments list
@@ -18711,8 +18713,45 @@ paths:
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: object, required: [squads], properties: { squads: { type: array, items: { type: object, required: [id, slug, name, class_id, class_title, members, messages, open_reports], properties: { id: { type: integer, format: int64 }, slug: { type: string }, name: { type: string }, class_id: { type: integer, format: int64 }, class_title: { type: string }, members: { type: integer }, messages: { type: integer }, open_reports: { type: integer } } } } } } } }
+          content: { application/json: { schema: { type: object, required: [squads], properties: { squads: { type: array, items: { type: object, required: [id, slug, name, subject, class_id, class_title, members, messages, open_reports], properties: { id: { type: integer, format: int64 }, slug: { type: string }, name: { type: string }, subject: { type: string }, class_id: { type: integer, format: int64 }, class_title: { type: string }, members: { type: integer }, messages: { type: integer }, open_reports: { type: integer } } } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: "The class's teacher makes a study squad for the class's one subject"
+      description: "A study squad is made by the teacher of a class, for the one subject that class teaches: the subject is the class's (the school's own name for it, else the curriculum's, else the one a teacher's own class space names) and is never sent. The teacher names the squad and may place learners in it at once, in the order sent; each must have a place in the class today and be in no other squad of the class. The name passes the squads' safety rule. Only the class's teacher may: every other caller, a school's leader included, gets 404. Written to the school's activity log."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class_id, name]
+              properties:
+                class_id: { type: integer, format: int64 }
+                name: { type: string, maxLength: 80 }
+                learner_ids: { type: array, maxItems: 60, items: { type: integer, format: int64 } }
+      responses:
+        "201": { description: The squad as made, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "No name or one too long or unsafe, a learner sent twice or without a place in the class, or a class that teaches no one subject. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "A learner is already in another study squad of the class. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/members/:
+    post:
+      summary: "The class's teacher places more of the class's learners in one of its study squads"
+      description: "Each learner must have a place in the class today and be in no other squad of the class; one already in this squad stays as they are (a learner who was taken out is put back with the restore route). Only the class's teacher may: every other caller gets 404. Written to the school's activity log."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [learner_ids], properties: { learner_ids: { type: array, minItems: 1, maxItems: 60, items: { type: integer, format: int64 } } } }
+      responses:
+        "200": { description: The squad with its learners, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "No learner, one sent twice, or one without a place in the class. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those of the caller's classes. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "A learner is already in another study squad of the class. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/{squad}/:
     get:
       summary: "A class's study squad as the people who look after it read it"
@@ -18724,18 +18763,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
-                type: object
-                required: [id, slug, name, class_id, class_title, members, messages, reports]
-                properties:
-                  id: { type: integer, format: int64 }
-                  slug: { type: string }
-                  name: { type: string }
-                  class_id: { type: integer, format: int64 }
-                  class_title: { type: string }
-                  members: { type: array, items: { type: object, required: [learner_id, name, joined_at, in_class, removed], properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, joined_at: { type: string, format: date-time }, in_class: { type: boolean }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
-                  messages: { type: array, items: { type: object, required: [id, learner_id, name, sent_at, text, activity_id, staff, removed], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by the class's teacher in an activity's discussion" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
-                  reports: { type: array, items: { type: object, required: [id, message_id, reporter_id, reporter, reason, reported_at, resolved], properties: { id: { type: integer, format: int64 }, message_id: { type: integer, format: int64, nullable: true }, reporter_id: { type: integer, format: int64 }, reporter: { type: string }, reason: { type: string }, reported_at: { type: string, format: date-time }, resolved: { type: object, nullable: true, required: [at, by, note], properties: { at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } } } } }
+              schema: { $ref: "#/components/schemas/ClassSquadDetail" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/{squad}/messages/{message}/remove/:
@@ -19409,6 +19437,20 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    ClassSquadDetail:
+      description: "A class's study squad as the people who look after it read it"
+      type: object
+      required: [id, slug, name, subject, class_id, class_title, members, messages, reports]
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        subject: { type: string, description: "The one subject the squad's class teaches" }
+        class_id: { type: integer, format: int64 }
+        class_title: { type: string }
+        members: { type: array, items: { type: object, required: [learner_id, name, joined_at, in_class, removed], properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, joined_at: { type: string, format: date-time }, in_class: { type: boolean }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
+        messages: { type: array, items: { type: object, required: [id, learner_id, name, sent_at, text, activity_id, staff, removed], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by the class's teacher in an activity's discussion" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
+        reports: { type: array, items: { type: object, required: [id, message_id, reporter_id, reporter, reason, reported_at, resolved], properties: { id: { type: integer, format: int64 }, message_id: { type: integer, format: int64, nullable: true }, reporter_id: { type: integer, format: int64 }, reporter: { type: string }, reason: { type: string }, reported_at: { type: string, format: date-time }, resolved: { type: object, nullable: true, required: [at, by, note], properties: { at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } } } } }
     CommandUserAction:
       type: string
       enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, verify-founder, flag, review, make-admin, remove-admin, approve-role, decline-role]

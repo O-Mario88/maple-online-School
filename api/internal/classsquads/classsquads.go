@@ -4,6 +4,10 @@
 // reports a message, or the squad, from the squad itself. Nobody else is told a squad exists: every other caller
 // gets Not found.
 //
+// A squad is made by the teacher of a class, for the one subject that class teaches (Edwin, 24 December 2026): the
+// teacher names it and places the class's learners in it, and a learner is in one squad of a class at a time
+// (make.go). A school's leaders look after squads and do not make them.
+//
 // The squad stays the learners' own: staff do not write in it here, and a report is read only by the people who
 // look after the squad, never by other members. A squad that belongs to no class has nobody to look after it and is
 // not served.
@@ -24,6 +28,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 )
 
 const (
@@ -49,6 +54,7 @@ type Squad struct {
 	ID          int64  `json:"id"`
 	Slug        string `json:"slug"`
 	Name        string `json:"name"`
+	Subject     string `json:"subject"`
 	Class       int64  `json:"class_id"`
 	ClassTitle  string `json:"class_title"`
 	Members     int    `json:"members"`
@@ -109,6 +115,7 @@ type Detail struct {
 	ID         int64     `json:"id"`
 	Slug       string    `json:"slug"`
 	Name       string    `json:"name"`
+	Subject    string    `json:"subject"`
 	Class      int64     `json:"class_id"`
 	ClassTitle string    `json:"class_title"`
 	Members    []Member  `json:"members"`
@@ -137,7 +144,9 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathList, h.list)
+		r.Post(pathList, h.create)
 		r.Get(pathOne, h.one)
+		r.Post(pathOne+"members/", h.addMembers)
 		r.Post(pathOne+"messages/{message}/remove/", h.removeMessage)
 		r.Post(pathOne+"members/{learner}/remove/", h.removeMember)
 		r.Post(pathOne+"members/{learner}/restore/", h.restoreMember)
@@ -166,6 +175,86 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// create is the class's teacher making a study squad for the one subject their class teaches.
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	var in NewSquad
+	if err := httpx.DecodeJSON(r, &in); err != nil || in.Class <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the class, the squad's name and its learners.")
+		return
+	}
+	in.Name = strings.Join(strings.Fields(in.Name), " ")
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > maxName {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give the squad a name of up to 80 characters.")
+		return
+	}
+	if why := safety.Check(in.Name); why != "" {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", why)
+		return
+	}
+	if !learnersOK(w, in.Learners) {
+		return
+	}
+	out, err := h.store.create(r.Context(), identity.UserFrom(r.Context()).ID, in)
+	h.made(w, http.StatusCreated, out, err)
+}
+
+// addMembers is the class's teacher placing more of the class's learners in one of its squads.
+func (h *Handler) addMembers(w http.ResponseWriter, r *http.Request) {
+	squad, err := strconv.ParseInt(chi.URLParam(r, "squad"), 10, 64)
+	if err != nil || squad <= 0 {
+		notFound(w)
+		return
+	}
+	var in struct {
+		Learners []int64 `json:"learner_ids"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil || len(in.Learners) == 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose the learners to add.")
+		return
+	}
+	if !learnersOK(w, in.Learners) {
+		return
+	}
+	out, err := h.store.addMembers(r.Context(), identity.UserFrom(r.Context()).ID, squad, in.Learners)
+	h.made(w, http.StatusOK, out, err)
+}
+
+// learnersOK is whether the learners a teacher chose can be read as a list: each once, and not too many.
+func learnersOK(w http.ResponseWriter, learners []int64) bool {
+	seen := make(map[int64]bool, len(learners))
+	for _, id := range learners {
+		if id <= 0 || seen[id] {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose each learner once.")
+			return false
+		}
+		seen[id] = true
+	}
+	if len(learners) > maxPlaced {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Add up to 60 learners at a time.")
+		return false
+	}
+	return true
+}
+
+// made answers a teacher who made a squad or placed learners in one.
+func (h *Handler) made(w http.ResponseWriter, status int, out Detail, err error) {
+	var elsewhere errElsewhere
+	switch {
+	case errors.Is(err, errNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class or study squad of yours.")
+	case errors.Is(err, errNoSubject):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "A study squad is for one subject. Choose a class that teaches one subject.")
+	case errors.Is(err, errNotInClass):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Every learner in a study squad must have a place in its class.")
+	case errors.As(err, &elsewhere):
+		httpx.WriteError(w, http.StatusConflict, "conflict", elsewhere.Error())
+	case err != nil:
+		fail(w, "make a class squad", err)
+	default:
+		httpx.WriteJSON(w, status, out)
+	}
 }
 
 func (h *Handler) removeMessage(w http.ResponseWriter, r *http.Request) {

@@ -55,10 +55,12 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
         </View>
         {phone ? null : (
           <View style={styles.heroBtns}>
-            <Pressable style={styles.inviteBtn} onPress={() => invite(s)} accessibilityRole="button">
-              <Icon name="people" size={15} color={BLUE} />
-              <Text style={styles.inviteText}>Invite</Text>
-            </Pressable>
+            {s.canInvite ? (
+              <Pressable style={styles.inviteBtn} onPress={() => invite(s)} accessibilityRole="button">
+                <Icon name="people" size={15} color={BLUE} />
+                <Text style={styles.inviteText}>Invite</Text>
+              </Pressable>
+            ) : null}
             <View>
               <Pressable style={styles.moreBtn} onPress={() => setMenu(!menu)} accessibilityRole="button" accessibilityLabel="Squad options" accessibilityState={{ expanded: menu }}>
                 <Icon name="more" size={16} color={INK} />
@@ -102,10 +104,12 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
             ))}
             {s.squad.members.length > 4 ? <Text style={styles.morePeople}>{`+${s.squad.members.length - 4}`}</Text> : null}
           </View>
-          <Pressable style={styles.inviteBtnP} onPress={() => invite(s)} accessibilityRole="button">
-            <Icon name="people" size={15} color={Maple.surface} />
-            <Text style={styles.inviteTextP}>Invite</Text>
-          </Pressable>
+          {s.canInvite ? (
+            <Pressable style={styles.inviteBtnP} onPress={() => invite(s)} accessibilityRole="button">
+              <Icon name="people" size={15} color={Maple.surface} />
+              <Text style={styles.inviteTextP}>Invite</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -360,7 +364,7 @@ export function Tasks({ s }: { s: SquadState }) {
 export function Members({ s }: { s: SquadState }) {
   return (
     <View style={[styles.card, styles.pad]}>
-      <CardHead title={`Members (${s.members.length} of 8)`} right={<Pill label="Invite" onPress={() => invite(s)} />} />
+      <CardHead title={`Members (${s.members.length} of 8)`} right={s.canInvite ? <Pill label="Invite" onPress={() => invite(s)} /> : undefined} />
       <View style={styles.memberGrid}>
         {s.members.map((m) => (
           <View key={m.id} style={styles.member}>
@@ -403,7 +407,7 @@ export function Settings({ s }: { s: SquadState }) {
         <Icon name="shield" size={16} color={GREEN} />
         <Text style={styles.safetyText}>{`Chat is moderated by ${s.squad.moderator}. Phone numbers, email addresses, outside links and unkind words are held back before they are posted.`}</Text>
       </View>
-      <Text style={styles.small}>{`Join code: ${s.squad.code}`}</Text>
+      {s.canInvite ? <Text style={styles.small}>{`Join code: ${s.squad.code}`}</Text> : null}
     </View>
   );
 }
