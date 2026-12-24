@@ -50,7 +50,7 @@ own resume rule.
 | Rubric with criterion, evidence, maximum mark, descriptors, linked outcome | `assessment_rubrics`, `assessment_rubric_criteria` with Maple's three levels and optional marks; NCDC's score grid; bases of assessment for S5–S6 | Nothing for the pilot's 20-mark rubric. |
 | Teacher-only key kept from learners | `teacher_notes` is removed from the learner's view (`store.view`) | No separate scoring key or model answer field, and no test that the learner's payload never carries one. |
 | Save draft with an expected revision; a stale write is refused, never silently overwritten | Saves lock the row | **No revision.** Two devices overwrite each other in silence. This is the first missing behaviour (section 3). |
-| Submit once, with an idempotency key and a receipt | `api/internal/idempotency` exists for other writes; a second submit is refused because the work is no longer editable | No key or receipt on an activity's submit. No snapshot of what was handed in: a returned attempt is edited in place, so the earlier submission is not kept. |
+| Submit once, with an idempotency key and a receipt | `api/internal/idempotency` guards every signed-in POST in the server; a second submit without a key is refused because the work is no longer editable | The app sent no key on an activity's hand-in. No snapshot of what was handed in: a returned attempt is edited in place, so the earlier submission is not kept. Both closed in step 2 (section 3). |
 | Return for improvement creates no evidence and needs feedback | Done: `CheckAssessment` needs words for returned work, `recordResults` writes no evidence | Nothing. |
 | Assess once; one effective record per attempt, criterion and outcome | The attempt is locked and must be `submitted`, so two teachers cannot both assess | Nothing in the database stops two effective evidence rows; it relies on the lock. |
 | Correct an assessment with a reason; supersede the earlier evidence | Every assessment is kept | **No correction.** An assessed attempt cannot be assessed again, and `competency_evidence` has no superseded marker. |
@@ -82,10 +82,27 @@ The test is `TestASecondDeviceCannotOverwriteALearnersNewerDraft` in
   already shows, and what the learner typed stays on the screen. No control was added. Showing the two versions side
   by side would be a new control and needs a design.
 
+### Step 2: each hand-in is kept, and a retried hand-in lands once
+
+The test is `TestEachHandInIsKeptAndARetriedHandInIsKeptOnce` in
+`api/internal/subjects/activity_submissions_integration_test.go`.
+
+- `activity_submissions` (migration `00367`) holds the work as it was at each hand-in: its number, the attempt's
+  revision, plan, response, evidence and the learner's own view. The attempt in every answer lists them as
+  `handed_in`, for the learner and for the teacher who may assess the work. Work that was waiting or assessed when
+  the table was added got one row for its last hand-in; returned work got none, because it may have been edited since.
+- The server already answers a repeated `Idempotency-Key` with its first answer on every signed-in POST
+  (`internal/idempotency`, wired in `cmd/maple-api`), and refuses a key reused for a different request. The hand-in
+  is now written into the contract with that key, and the app sends one for each hand-in of the work
+  (`handInKey`: the attempt and which hand-in it is), so a retry after a lost answer hands in once.
+- After a failed hand-in the app reads the work again, so the page shows what Maple holds.
+- Not covered: a project team's hand-in. Its artifact is the team's final report on `project_teams`, which is kept
+  there; the members' attempts get no copy.
+
 ## 4. Order of work after this
 
-1. Revision on a draft and a conflict for a stale save (this change).
-2. Keep what was handed in each time, and a receipt for a repeated submit.
+1. Revision on a draft and a conflict for a stale save. Done.
+2. Keep what was handed in each time, and a receipt for a repeated submit. Done.
 3. Correct an assessment with a reason, superseding its evidence.
 4. Version an activity, so an attempt stays on the version it started.
 5. Steps and prompts (Understand, Plan, Solve, Reflect) and the support level, in the contract first.

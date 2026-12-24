@@ -20794,12 +20794,15 @@ export interface paths {
         put?: never;
         /**
          * Hand in the learner's work on an Activity of Integration
-         * @description Hands in the saved work once it holds every expected kind of evidence.
+         * @description Hands in the saved work once it holds every expected kind of evidence, and keeps a copy of it as handed in (handed_in). Sent again with the same Idempotency-Key, as a retry after a lost answer is, it answers as it first did and hands in nothing more.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
                 path: {
                     key: string;
                     activity: number;
@@ -58224,6 +58227,8 @@ export interface components {
             status: "in_progress" | "submitted" | "returned" | "assessed";
             /** @description Counts the learner's changes to this work; sent back in If-Match when saving */
             revision: number;
+            /** @description The work as it was each time it was handed in, the first time first. Improving returned work changes the attempt, never these. Work handed in and returned before these were kept has none for those times. */
+            handed_in: components["schemas"]["ActivitySubmission"][];
             /** @description How a teacher saw a practical done; null until one is recorded, and for any other kind */
             verification: components["schemas"]["PracticalVerification"] | null;
             plan: string;
@@ -58265,6 +58270,27 @@ export interface components {
         LearnerActivity: {
             activity: components["schemas"]["Activity"];
             attempt: components["schemas"]["ActivityAttempt"] | null;
+        };
+        /** @description One hand-in of an attempt, kept as the learner made it */
+        ActivitySubmission: {
+            /** @description 1 for the first hand-in, 2 for the next */
+            number: number;
+            /** @description The attempt's revision when it was handed in */
+            revision: number;
+            plan: string;
+            response: string;
+            /** @description Keyed by evidence kind */
+            evidence: {
+                [key: string]: {
+                    text: string;
+                };
+            };
+            /** @description The learner's own view, keyed by criterion id; never competency evidence */
+            self_assessment: {
+                [key: string]: components["schemas"]["ActivityLevel"];
+            };
+            /** Format: date-time */
+            submitted_at: string;
         };
         ActivityAttemptInput: {
             plan?: string;

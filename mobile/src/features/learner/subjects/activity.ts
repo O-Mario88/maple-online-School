@@ -109,6 +109,16 @@ export function readRevision(view: Pick<LearnerActivity, 'attempt'> | undefined)
   return revision === undefined ? {} : { 'If-Match': `"${revision}"` };
 }
 
+/**
+ * The Idempotency-Key a hand-in is sent with: one for each hand-in of the work (its first, its second after being
+ * returned), so every try at the same hand-in carries the same key and the API hands it in once. A try whose answer
+ * was lost gets the first answer back. None before the work has been read.
+ */
+export function handInKey(view: Pick<LearnerActivity, 'attempt'> | undefined): string | null {
+  const attempt = view?.attempt;
+  return attempt ? `hand-in-${attempt.id}-${attempt.submissions + 1}` : null;
+}
+
 /** The learner's work as they edit it: evidence as plain text by kind, and their own view of each criterion. */
 export interface ActivityDraft {
   plan: string;

@@ -184,6 +184,9 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		if err := q.SubmitAttempt(ctx, work.ID); err != nil {
 			return fmt.Errorf("submit attempt: %w", err)
 		}
+		if err := q.KeepSubmission(ctx, work.ID); err != nil {
+			return fmt.Errorf("keep the hand-in: %w", err)
+		}
 		return nil
 	})
 }

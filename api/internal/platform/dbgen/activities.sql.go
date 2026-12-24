@@ -594,6 +594,50 @@ func (q *Queries) AssessmentCriteria(ctx context.Context, assessmentID int64) ([
 	return items, nil
 }
 
+const attemptSubmissions = `-- name: AttemptSubmissions :many
+SELECT number, revision, plan, response, evidence, self_assessment, submitted_at
+FROM activity_submissions WHERE attempt_id = $1 ORDER BY number
+`
+
+type AttemptSubmissionsRow struct {
+	Number         int32
+	Revision       int32
+	Plan           string
+	Response       string
+	Evidence       []byte
+	SelfAssessment []byte
+	SubmittedAt    pgtype.Timestamptz
+}
+
+// Every hand-in of an attempt, the first one first.
+func (q *Queries) AttemptSubmissions(ctx context.Context, attemptID int64) ([]AttemptSubmissionsRow, error) {
+	rows, err := q.db.Query(ctx, attemptSubmissions, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AttemptSubmissionsRow{}
+	for rows.Next() {
+		var i AttemptSubmissionsRow
+		if err := rows.Scan(
+			&i.Number,
+			&i.Revision,
+			&i.Plan,
+			&i.Response,
+			&i.Evidence,
+			&i.SelfAssessment,
+			&i.SubmittedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const clearActivityCompetencies = `-- name: ClearActivityCompetencies :exec
 DELETE FROM learning_activity_competencies WHERE activity_id = $1
 `
@@ -781,6 +825,19 @@ DELETE FROM assessment_rubric_criteria WHERE rubric_id = $1
 
 func (q *Queries) DeleteRubricCriteria(ctx context.Context, rubricID int64) error {
 	_, err := q.db.Exec(ctx, deleteRubricCriteria, rubricID)
+	return err
+}
+
+const keepSubmission = `-- name: KeepSubmission :exec
+INSERT INTO activity_submissions (attempt_id, number, revision, plan, response, evidence, self_assessment, submitted_at)
+SELECT at.id, at.submissions, at.revision, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at
+FROM activity_attempts at WHERE at.id = $1
+`
+
+// Keeps the work as it was just handed in (SubmitAttempt first): the hand-in's number, the attempt's revision and
+// everything the learner wrote.
+func (q *Queries) KeepSubmission(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, keepSubmission, id)
 	return err
 }
 

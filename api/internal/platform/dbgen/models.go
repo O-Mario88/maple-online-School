@@ -270,6 +270,18 @@ type ActivityAttempt struct {
 	Revision       int32
 }
 
+type ActivitySubmission struct {
+	ID             int64
+	AttemptID      int64
+	Number         int32
+	Revision       int32
+	Plan           string
+	Response       string
+	Evidence       []byte
+	SelfAssessment []byte
+	SubmittedAt    pgtype.Timestamptz
+}
+
 type AdminRoleRequest struct {
 	ID          int64
 	UserID      int64

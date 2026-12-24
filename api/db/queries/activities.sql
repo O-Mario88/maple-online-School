@@ -220,6 +220,18 @@ UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_a
     revision = revision + 1
 WHERE id = $1;
 
+-- name: KeepSubmission :exec
+-- Keeps the work as it was just handed in (SubmitAttempt first): the hand-in's number, the attempt's revision and
+-- everything the learner wrote.
+INSERT INTO activity_submissions (attempt_id, number, revision, plan, response, evidence, self_assessment, submitted_at)
+SELECT at.id, at.submissions, at.revision, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at
+FROM activity_attempts at WHERE at.id = $1;
+
+-- name: AttemptSubmissions :many
+-- Every hand-in of an attempt, the first one first.
+SELECT number, revision, plan, response, evidence, self_assessment, submitted_at
+FROM activity_submissions WHERE attempt_id = $1 ORDER BY number;
+
 -- name: SaveReflection :exec
 UPDATE activity_attempts SET reflection = sqlc.arg(reflection), saved_at = now(), revision = revision + 1 WHERE id = sqlc.arg(id);
 

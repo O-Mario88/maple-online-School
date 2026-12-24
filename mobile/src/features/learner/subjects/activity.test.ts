@@ -1,4 +1,4 @@
-import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, missingEvidence, parseActivity, readRevision, toAttemptInput, type ActivitySummary, verificationLine } from './activity';
+import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, handInKey, missingEvidence, parseActivity, readRevision, toAttemptInput, type ActivitySummary, verificationLine } from './activity';
 
 const summary = (over: Partial<ActivitySummary> = {}): ActivitySummary => ({
   id: 7,
@@ -78,6 +78,7 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   saved_at: '2026-12-02T08:00:00Z',
   submitted_at: null,
   assessment: null,
+  handed_in: [],
   ...over,
 });
 
@@ -201,5 +202,22 @@ describe('the revision a save names', () => {
   it('is left out when this device has not read the work yet', () => {
     expect(readRevision(undefined)).toEqual({});
     expect(readRevision({ attempt: null })).toEqual({});
+  });
+});
+
+describe('the key a hand-in is sent with', () => {
+  it('is the same for every try at the same hand-in, so a retry after a lost answer hands in once', () => {
+    expect(handInKey({ attempt: attempt({ id: 3, submissions: 0 }) })).toBe('hand-in-3-1');
+    expect(handInKey({ attempt: attempt({ id: 3, submissions: 0 }) })).toBe(handInKey({ attempt: attempt({ id: 3, submissions: 0 }) }));
+  });
+
+  it('changes for the next hand-in of returned work, and for another learner’s or activity’s work', () => {
+    expect(handInKey({ attempt: attempt({ id: 3, submissions: 1, status: 'returned' }) })).toBe('hand-in-3-2');
+    expect(handInKey({ attempt: attempt({ id: 4, submissions: 0 }) })).toBe('hand-in-4-1');
+  });
+
+  it('is none before the work has been read', () => {
+    expect(handInKey(undefined)).toBeNull();
+    expect(handInKey({ attempt: null })).toBeNull();
   });
 });

@@ -155,6 +155,40 @@ type Attempt struct {
 	Assessment  *Assessment `json:"assessment"`
 	// Verification is how a teacher saw a practical done; null until one is recorded, and for any other kind.
 	Verification *Verification `json:"verification"`
+	// HandedIn is the work as it was each time it was handed in, the first time first. Improving returned work
+	// changes the attempt, never these.
+	HandedIn []Submission `json:"handed_in"`
+}
+
+// Submission is one hand-in of an attempt, kept as the learner made it.
+type Submission struct {
+	Number         int32                    `json:"number"`
+	Revision       int32                    `json:"revision"`
+	Plan           string                   `json:"plan"`
+	Response       string                   `json:"response"`
+	Evidence       map[string]EvidenceEntry `json:"evidence"`
+	SelfAssessment map[string]string        `json:"self_assessment"`
+	SubmittedAt    time.Time                `json:"submitted_at"`
+}
+
+// loadSubmissions reads every hand-in of an attempt, the first one first.
+func loadSubmissions(ctx context.Context, q *dbgen.Queries, attempt int64) ([]Submission, error) {
+	rows, err := q.AttemptSubmissions(ctx, attempt)
+	if err != nil {
+		return nil, fmt.Errorf("attempt submissions: %w", err)
+	}
+	out := make([]Submission, 0, len(rows))
+	for _, r := range rows {
+		s := Submission{Number: r.Number, Revision: r.Revision, Plan: r.Plan, Response: r.Response, SubmittedAt: r.SubmittedAt.Time}
+		if err := json.Unmarshal(r.Evidence, &s.Evidence); err != nil {
+			return nil, fmt.Errorf("submission evidence: %w", err)
+		}
+		if err := json.Unmarshal(r.SelfAssessment, &s.SelfAssessment); err != nil {
+			return nil, fmt.Errorf("submission self-assessment: %w", err)
+		}
+		out = append(out, s)
+	}
+	return out, nil
 }
 
 // LearnerView is an activity as a learner opens it, with their attempt (null before they start).
@@ -369,6 +403,9 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 		return Attempt{}, err
 	}
 	out.Verification = verification
+	if out.HandedIn, err = loadSubmissions(ctx, q, a.ID); err != nil {
+		return Attempt{}, err
+	}
 	if a.Status != "returned" && a.Status != "assessed" {
 		return out, nil
 	}

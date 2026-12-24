@@ -17,7 +17,7 @@ import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 
-import { readRevision, type ActivityAttemptInput, type LearnerActivity } from './activity';
+import { handInKey, readRevision, type ActivityAttemptInput, type LearnerActivity } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
@@ -90,8 +90,9 @@ export function useLearnerActivity(key: string, activity: number) {
 export function useActivityWork(key: string, activity: number) {
   const client = useQueryClient();
   const path = { key, activity };
+  const read = ['learner', 'subjects', key, 'activities', activity];
   const settle = (view: LearnerActivity) => {
-    client.setQueryData(['learner', 'subjects', key, 'activities', activity], view);
+    client.setQueryData(read, view);
     return client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true });
   };
   const start = useMutation({
@@ -104,7 +105,7 @@ export function useActivityWork(key: string, activity: number) {
   });
   const save = useMutation({
     mutationFn: async (body: ActivityAttemptInput): Promise<LearnerActivity> => {
-      const header = readRevision(client.getQueryData<LearnerActivity>(['learner', 'subjects', key, 'activities', activity]));
+      const header = readRevision(client.getQueryData<LearnerActivity>(read));
       const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path, header }, body });
       if (error || !data) throw new Error(problem(error, 'Could not save your work.'));
       return data;
@@ -113,11 +114,15 @@ export function useActivityWork(key: string, activity: number) {
   });
   const submit = useMutation({
     mutationFn: async (): Promise<LearnerActivity> => {
-      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/', { params: { path } });
+      const handIn = handInKey(client.getQueryData<LearnerActivity>(read));
+      const header = handIn ? { 'Idempotency-Key': handIn } : {};
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/', { params: { path, header } });
       if (error || !data) throw new Error(problem(error, 'Could not hand in your work.'));
       return data;
     },
     onSuccess: settle,
+    // A hand-in whose answer was lost may have landed: read the work again, so the page shows what Maple holds.
+    onError: () => client.invalidateQueries({ queryKey: read }),
   });
   const reflect = useMutation({
     mutationFn: async (reflection: string): Promise<LearnerActivity> => {
