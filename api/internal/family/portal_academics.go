@@ -358,9 +358,9 @@ func storedCardPath(id int64) string {
 func (s *PostgresStore) ReportCardFile(ctx context.Context, userID, reportID int64) (ReportCardDownload, error) {
 	var childKey, termLbl, title, year, status, pubDate string
 	err := s.pool.QueryRow(ctx, `
-		SELECT child_key, term_label, title, academic_year, status, published_date
-		  FROM parent_child_report_cards
-		 WHERE id = $1 AND parent_user_id = $2`, reportID, userID).
+		SELECT r.child_key, r.term_label, r.title, r.academic_year, r.status, r.published_date
+		  FROM parent_child_report_cards r
+		 WHERE r.id = $1 AND r.parent_user_id = $2 AND `+childKeyStands, reportID, userID).
 		Scan(&childKey, &termLbl, &title, &year, &status, &pubDate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ReportCardDownload{}, ErrNotFound

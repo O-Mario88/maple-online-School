@@ -13,6 +13,10 @@ const frameURL = "/api/v1/family/frame/"
 func TestParentFrameNamesTheParentAndTheirChildren(t *testing.T) {
 	f := newFamilies(t)
 	ctx := context.Background()
+	// The school has approved the parent's link: a learner is in the portal only while that stands.
+	if code, body := f.decide(f.registrar, f.link, "approve"); code != http.StatusOK {
+		t.Fatalf("approve the link: %d %v", code, body)
+	}
 	if _, err := f.w.Pool.Exec(ctx, `
 		INSERT INTO parent_portal_children (parent_user_id, child_key, student_user_id, display_name, level_label, school_name, avatar_asset, active_term, sort_order)
 		VALUES ($1, 'daniel', $2, 'Daniel', 'O-Level', 'Maple Online School', 'parent/pp-daniel.png', 'Term 2, 2026', 1)`,

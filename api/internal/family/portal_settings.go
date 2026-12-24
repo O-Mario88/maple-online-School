@@ -193,12 +193,27 @@ func (s *PostgresStore) loadPortalMeAndPrefs(ctx context.Context, userID int64) 
 	return me, prefs, nil
 }
 
+// portalChildStands is true of a parent_portal_children row c while the parent may still see that child: a stored child
+// with no learner behind them (the sample family, a claimed sample profile), or a learner the parent has an approved
+// link to. A link that was declined, or never approved, takes the learner off every page of the portal, with the
+// rows stored for them (audit of 24 Dec 2026, F-38).
+const portalChildStands = `(c.student_user_id IS NULL OR EXISTS (
+		SELECT 1 FROM parent_portal_parentstudentlink l
+		  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		 WHERE pp.user_id = c.parent_user_id AND sp.user_id = c.student_user_id AND l.consent_status = 'approved'))`
+
+// childKeyStands is true of a row r stored under a parent and a child key (a home profile, a report card) unless the
+// key names a portal child whose link no longer stands.
+const childKeyStands = `NOT EXISTS (SELECT 1 FROM parent_portal_children c
+		 WHERE c.parent_user_id = r.parent_user_id AND c.child_key = r.child_key AND NOT ` + portalChildStands + `)`
+
 func (s *PostgresStore) loadPortalChildren(ctx context.Context, userID int64) ([]PortalChild, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT child_key, student_user_id, display_name, level_label, school_name, avatar_asset, active_term
-		  FROM parent_portal_children
-		 WHERE parent_user_id = $1
-		 ORDER BY sort_order, id`, userID)
+		SELECT c.child_key, c.student_user_id, c.display_name, c.level_label, c.school_name, c.avatar_asset, c.active_term
+		  FROM parent_portal_children c
+		 WHERE c.parent_user_id = $1 AND `+portalChildStands+`
+		 ORDER BY c.sort_order, c.id`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("load portal children: %w", err)
 	}
