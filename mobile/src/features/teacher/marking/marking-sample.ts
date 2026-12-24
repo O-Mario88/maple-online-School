@@ -112,7 +112,8 @@ function workOf(sample: Sample, kept: Kept, stage: MarkingStage, queue: readonly
         table: { columns: s.working.table.columns, rows: s.working.table.rows },
         lines: s.working.lines.map((l) => {
           const now = kept.lines[`${row.id}:${l.id}`];
-          return { id: l.id, label: `${row.name.split(' ')[0]}’s ${l.label}`, text: l.text, highlighted: now ? now.highlighted : first, mark: now?.mark ?? null, comments: now ? now.comments : first ? l.comments : [] };
+          const label = `${row.name.split(' ')[0]}’s ${l.label}`;
+          return { id: l.id, heading: label, label, text: l.text, highlighted: now ? now.highlighted : first, mark: now?.mark ?? null, comments: now ? now.comments : first ? l.comments : [] };
         }),
         notebook: s.working.notebook,
       },

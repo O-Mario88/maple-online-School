@@ -1,5 +1,5 @@
 /** Small pieces the marking workspace's cards and drawers share: a status pill, a mark pill, a select, a table, a bar and the side drawer. */
-import { type ReactNode, useState } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -217,11 +217,25 @@ interface DrawerProps {
 
 const DRAWER_WIDTH = 640;
 
+/** Why the page's last action was refused; a drawer shows it beside its buttons. */
+export const ProblemContext = createContext<string | null>(null);
+
+/** A refused action in the server's words, read out when it appears. */
+export function Problem({ says }: { says: string | null }) {
+  if (!says) return null;
+  return (
+    <Text style={ui.error} accessibilityLiveRegion="polite" accessibilityRole="alert">
+      {says}
+    </Text>
+  );
+}
+
 /** A panel that opens from the right over the page, so the teacher never leaves the learner's submission. */
 export function Drawer({ visible, title, subtitle, onClose, footer, children }: DrawerProps) {
   const { width } = useWindowDimensions();
   // Where the panel fills the screen its buttons follow the content, so they never crowd out what they act on.
   const full = width <= DRAWER_WIDTH;
+  const problem = useContext(ProblemContext);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
@@ -244,6 +258,7 @@ export function Drawer({ visible, title, subtitle, onClose, footer, children }: 
           </View>
           <ScrollView style={ui.grow} contentContainerStyle={styles.drawerBody} keyboardShouldPersistTaps="handled">
             {children}
+            <Problem says={problem} />
             {footer && full ? <View style={styles.drawerFootInline}>{footer}</View> : null}
           </ScrollView>
           {footer && !full ? <View style={styles.drawerFoot}>{footer}</View> : null}

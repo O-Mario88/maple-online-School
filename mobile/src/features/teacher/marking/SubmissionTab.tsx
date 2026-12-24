@@ -54,8 +54,9 @@ function Line({ line, s }: { line: WorkingLine; s: MarkingPageState }) {
   const [text, setText] = useState('');
   const tool = TOOLS.find((t) => t.key === s.tool) ?? TOOLS[0];
   const press = () => {
-    if (s.tool === 'highlight') return void s.actions.highlight(line.id);
-    if (s.tool === 'pen') return void s.actions.mark(line.id);
+    // A refused mark is said on the page; nothing else is left to do with it here.
+    if (s.tool === 'highlight') return void Promise.resolve(s.actions.highlight(line.id)).catch(() => undefined);
+    if (s.tool === 'pen') return void Promise.resolve(s.actions.mark(line.id)).catch(() => undefined);
     setWriting(true);
   };
   const send = async () => {
@@ -65,7 +66,7 @@ function Line({ line, s }: { line: WorkingLine; s: MarkingPageState }) {
   };
   return (
     <View style={ui.stack}>
-      <Text style={ui.strong}>{line.label}</Text>
+      {line.heading ? <Text style={ui.strong}>{line.heading}</Text> : null}
       <Tap onPress={press} label={`${line.text}. Press to ${tool.does}`} style={[styles.line, line.highlighted && styles.lineOn]} hoverStyle={styles.lineHover}>
         {line.mark ? (
           <View style={[styles.sign, line.mark === 'tick' ? styles.signTick : styles.signCross]} accessibilityLabel={line.mark === 'tick' ? 'Marked correct' : 'Marked as an error'}>
@@ -121,10 +122,14 @@ export function SubmissionTab({ s, work, stacked }: { s: MarkingPageState; work:
       ))}
       {work.evidence.length > 0 ? <LinkButton lead icon="paperclip" label="View notebook page" onPress={() => s.setTab('evidence')} /> : null}
       <View style={ui.line} />
-      <Answer label="Recommendation" stacked={stacked}>
-        {work.plan.conclusion}
-      </Answer>
-      <View style={ui.line} />
+      {work.plan.conclusion ? (
+        <>
+          <Answer label="Recommendation" stacked={stacked}>
+            {work.plan.conclusion}
+          </Answer>
+          <View style={ui.line} />
+        </>
+      ) : null}
       <Answer label="Reflection" stacked={stacked}>
         {[work.reflection.answer, work.reflection.assumptions].filter(Boolean).join(' ')}
       </Answer>

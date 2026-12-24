@@ -315,6 +315,9 @@ export interface FollowUp {
 /** A line of the learner's working the teacher may mark: highlighted, ticked or crossed, and commented on. */
 export interface WorkingLine {
   readonly id: string;
+  /** Shown above the line where it opens a part of the working (the task it answers); '' on the lines after it. */
+  readonly heading: string;
+  /** Names the line to a screen reader and on its comment box. */
   readonly label: string;
   readonly text: string;
   readonly highlighted: boolean;

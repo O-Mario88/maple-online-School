@@ -37,7 +37,10 @@ export interface MarkingDraft {
 
 export interface MarkingPageState {
   readonly view: MarkingView;
+  /** The page's actions. One that is refused says why in `problem` and rejects, so nothing closes or clears. */
   readonly actions: MarkingActions;
+  /** Why the last action was refused, in the server's words; null once another is tried. */
+  readonly problem: string | null;
   readonly filter: QueueFilter;
   readonly setFilter: (filter: QueueFilter) => void;
   readonly search: string;
@@ -63,6 +66,40 @@ export interface MarkingPageState {
   readonly setPlan: (plan: FollowUpInput | null) => void;
 }
 
+const messageOf = (e: unknown): string => (e instanceof Error && e.message ? e.message : 'That did not go through. Check your connection and try again.');
+
+/** Each action keeps its failure to show and still rejects, so the control that ran it stays as it was. */
+function guarded(actions: MarkingActions, setProblem: (problem: string | null) => void): MarkingActions {
+  const run = <A extends unknown[], R>(action: (...args: A) => R) => async (...args: A): Promise<Awaited<R>> => {
+    setProblem(null);
+    try {
+      return await action(...args);
+    } catch (e) {
+      setProblem(messageOf(e));
+      throw e;
+    }
+  };
+  const { draftFeedback, decide } = actions;
+  return {
+    ...actions,
+    // Another learner's work is opened without the last learner's refusal over it.
+    open: (learner) => {
+      setProblem(null);
+      actions.open(learner);
+    },
+    highlight: run(actions.highlight),
+    mark: run(actions.mark),
+    comment: run(actions.comment),
+    assess: run(actions.assess),
+    correct: run(actions.correct),
+    schedule: run(actions.schedule),
+    reschedule: run(actions.reschedule),
+    cancel: run(actions.cancel),
+    draftFeedback: draftFeedback ? run(draftFeedback) : null,
+    decide: decide ? run(decide) : null,
+  };
+}
+
 const empty = (criteria: number): MarkingDraft => ({ marks: Array.from({ length: criteria }, () => ''), levels: Array.from({ length: criteria }, () => null), feedback: '', rejected: false });
 
 export function useMarkingPage(view: MarkingView, actions: MarkingActions, startTab: WorkTab = 'submission'): MarkingPageState {
@@ -74,6 +111,8 @@ export function useMarkingPage(view: MarkingView, actions: MarkingActions, start
   const [drawer, setDrawer] = useState<OpenDrawer>(null);
   const [drafts, setDrafts] = useState<Readonly<Record<string, MarkingDraft>>>({});
   const [plans, setPlans] = useState<Readonly<Record<string, FollowUpInput | null>>>({});
+  const [problem, setProblem] = useState<string | null>(null);
+  const safe = useMemo(() => guarded(actions, setProblem), [actions]);
 
   const found = useMemo(() => filterQueue(view.queue, filter, search), [view.queue, filter, search]);
   const pages = pagesOf(found);
@@ -84,7 +123,8 @@ export function useMarkingPage(view: MarkingView, actions: MarkingActions, start
 
   return {
     view,
-    actions,
+    actions: safe,
+    problem,
     filter,
     setFilter: (f) => {
       setFilterRaw(f);

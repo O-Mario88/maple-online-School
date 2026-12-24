@@ -9,6 +9,8 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';
 import { useWindowDimensions } from '@/lib/window-size';
 
+import { Problem, ProblemContext } from './marking-parts';
+
 import { AssessmentCard } from './AssessmentCard';
 import { MarkingDrawers } from './MarkingDrawers';
 import { MarkingHead } from './MarkingHead';
@@ -56,6 +58,7 @@ export function MarkingPage({ view, actions, startTab }: MarkingPageProps) {
   return (
     <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
       <MarkingHead view={view} phone={phone} drawn={width >= DRAWN} stacked={one} onGuide={() => s.setDrawer({ kind: 'guide' })} onExport={actions.exportResults} />
+      {s.drawer === null ? <Problem says={s.problem} /> : null}
       {three ? (
         <View style={styles.columns}>
           <View style={styles.queue}>
@@ -81,7 +84,9 @@ export function MarkingPage({ view, actions, startTab }: MarkingPageProps) {
           </View>
         </View>
       )}
-      <MarkingDrawers s={s} />
+      <ProblemContext.Provider value={s.problem}>
+        <MarkingDrawers s={s} />
+      </ProblemContext.Provider>
     </PageScroll>
   );
 }

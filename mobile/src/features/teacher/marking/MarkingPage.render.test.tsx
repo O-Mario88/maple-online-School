@@ -19,6 +19,22 @@ function Sample({ stage, tab }: { stage: MarkingStage; tab?: WorkTab }) {
   return <MarkingPage view={view} actions={actions} startTab={tab} />;
 }
 
+/** The sample with some actions refused, as a server may refuse them. */
+function Refusing({ refused }: { refused: string }) {
+  const { view, actions } = useSampleMarking(mock.teacher.markingWorkspace, 'assessed');
+  const no = async () => {
+    throw new Error(refused);
+  };
+  return <MarkingPage view={view} actions={{ ...actions, correct: no, highlight: no, assess: no }} />;
+}
+
+const drawRefusing = (refused: string) =>
+  render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <Refusing refused={refused} />
+    </SafeAreaProvider>,
+  );
+
 const draw = (stage: MarkingStage = 'assessed', tab?: WorkTab) =>
   render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
@@ -86,6 +102,28 @@ describe('the marking workspace', () => {
     await press('Calculations: Demonstrating competency');
 
     expect(screen.getByLabelText('Preview Changes').props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('says why a correction was refused, in the server’s words, and keeps the drawer open with what was typed', async () => {
+    await drawRefusing('Only assessed work can be corrected.');
+    await press('Correct assessment');
+    await fireEvent.changeText(screen.getByLabelText('Corrected marks for Calculations'), '5');
+    await press('Reason for correction: none chosen');
+    await press('Marking error');
+    await fireEvent.changeText(screen.getByLabelText('Teacher’s explanation'), 'Miscounted.');
+    await press('Preview Changes');
+    await fireEvent.press(screen.getByLabelText('Confirm Correction'));
+
+    expect(await screen.findByText('Only assessed work can be corrected.')).toBeTruthy();
+    expect(screen.getByLabelText('Confirm Correction')).toBeTruthy();
+    expect(screen.queryByText('Version 2. Every earlier version is kept in History.')).toBeNull();
+  });
+
+  it('says why a mark on a line was refused, on the page', async () => {
+    await drawRefusing('That line is not in the learner’s working.');
+    await press('60,000 ÷ 390,000 × 100 = 15.38%. Press to highlight it');
+
+    expect(await screen.findByText('That line is not in the learner’s working.')).toBeTruthy();
   });
 
   it('records a correction as a new version and keeps the first in the history', async () => {

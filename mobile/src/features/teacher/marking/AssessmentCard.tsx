@@ -85,6 +85,7 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
   const levels = criteria.map((_, i) => draft.levels[i] ?? null);
   const setLevel = (i: number, level: Level) => s.setDraft({ ...draft, levels: levels.map((l, at) => (at === i ? level : l)) });
   const ready = canAssess({ marks: typed, levels });
+  const returnable = draft.feedback.trim() !== '' && levels.every((l) => l !== null);
   const send = (outcome: 'assessed' | 'returned') => s.actions.assess({ marks: typed.map((m) => m ?? 0), levels: levels.map((l) => l ?? 'further_practice'), feedback: draft.feedback.trim(), outcome });
   const draftFeedback = s.actions.draftFeedback;
   const columns = suggested ? ['Criterion', 'Maximum', 'AI suggestion', 'Teacher mark'] : ['Criterion', 'Maximum', 'Teacher mark'];
@@ -133,8 +134,8 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
       {draftFeedback ? <PageButton look="quiet" icon="sparkle" label="Generate feedback draft" onPress={async () => s.setDraft({ ...draft, feedback: await draftFeedback() })} /> : null}
       <PageButton block label="Mark as assessed" disabled={!ready} onPress={() => send('assessed')} />
       {total !== null && !ready ? <Text style={ui.quiet}>Choose a level for every criterion to mark the work.</Text> : null}
-      <PageButton block look="quiet" label="Return for improvement" disabled={draft.feedback.trim() === ''} onPress={() => send('returned')} />
-      {draft.feedback.trim() === '' ? <Text style={ui.quiet}>To return the work, first say what the learner should improve.</Text> : null}
+      <PageButton block look="quiet" label="Return for improvement" disabled={!returnable} onPress={() => send('returned')} />
+      {returnable ? null : <Text style={ui.quiet}>To return the work, say what the learner should improve and give a level on each criterion. Returned work carries no marks.</Text>}
     </>
   );
 }
