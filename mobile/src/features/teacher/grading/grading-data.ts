@@ -48,8 +48,8 @@ export const RUBRIC_DEFS: readonly RubricCriterionDef[] = [
 /** RACE, for work done in the Assignment Workspace: the learner is shown these four before they submit. */
 export const RACE_DEFS: readonly RubricCriterionDef[] = RACE.map((r) => ({ key: r.key, title: r.label, description: `${r.hint}.`, weight: 1 / RACE.length }));
 
-/** Where an unmarked rubric starts, as the design draws it. */
-const STARTING_SHARE = 0.78;
+/** Where the sample's unmarked paper starts, as the design draws it. Real work nobody has marked starts at nothing. */
+const SAMPLE_STARTING_SHARE = 0.78;
 
 export const QUICK_COMMENTS = [
   'Great effort!',
@@ -149,14 +149,10 @@ export function criterionMaxes(maxScore: number, defs: readonly RubricCriterionD
   return Object.fromEntries([...rounded, [defs[defs.length - 1].key, Math.max(0, total - used)]]);
 }
 
-export function initialRubricFor(sub: GradingSubmission): Record<string, number> {
-  const defs = rubricFor(sub);
-  const maxes = criterionMaxes(sub.maxScore, defs);
-  if (typeof sub.rubricScores[defs[0].key] === 'number' && typeof sub.rubricScores[defs[1].key] === 'number')
-    return Object.fromEntries(defs.map((d) => [d.key, Math.min(maxes[d.key], Math.max(0, sub.rubricScores[d.key] ?? 0))]));
-  const target = sub.score ?? sub.suggestedScore ?? Math.round(sub.maxScore * STARTING_SHARE);
-  const ratio = sub.maxScore > 0 ? Math.min(1, Math.max(0, target / sub.maxScore)) : STARTING_SHARE;
-  // Each takes its share of the mark, the later ones making up what rounding left out.
+/** A mark shared out over the criteria: each takes its share, the later ones making up what rounding left out. */
+function shareOut(target: number, maxScore: number, defs: readonly RubricCriterionDef[]): Record<string, number> {
+  const maxes = criterionMaxes(maxScore, defs);
+  const ratio = maxScore > 0 ? Math.min(1, Math.max(0, target / maxScore)) : 0;
   const last = defs.length - 1;
   return defs.reduce<Record<string, number>>((marks, d, i) => {
     const left = Math.max(0, target - sumRubric(marks));
@@ -164,7 +160,32 @@ export function initialRubricFor(sub: GradingSubmission): Record<string, number>
   }, {});
 }
 
+const hasRubricScores = (sub: Pick<GradingSubmission, 'rubricScores'>, defs: readonly RubricCriterionDef[]): boolean =>
+  typeof sub.rubricScores[defs[0].key] === 'number' && typeof sub.rubricScores[defs[1].key] === 'number';
+
+/**
+ * Whether the page opens this work with a score on it: one the teacher gave, or a suggestion the server
+ * holds for the teacher to keep or change. Work with neither has no score until the teacher gives one,
+ * and cannot be saved before then.
+ */
+export function startsScored(sub: GradingSubmission): boolean {
+  return sub.score !== null || sub.suggestedScore !== null || hasRubricScores(sub, rubricFor(sub));
+}
+
+export function initialRubricFor(sub: GradingSubmission): Record<string, number> {
+  const defs = rubricFor(sub);
+  if (hasRubricScores(sub, defs)) {
+    const maxes = criterionMaxes(sub.maxScore, defs);
+    return Object.fromEntries(defs.map((d) => [d.key, Math.min(maxes[d.key], Math.max(0, sub.rubricScores[d.key] ?? 0))]));
+  }
+  // Nothing marked and nothing suggested: every criterion waits at nothing for the teacher.
+  return shareOut(sub.score ?? sub.suggestedScore ?? 0, sub.maxScore, defs);
+}
+
 export const sumRubric = (rubric: Readonly<Record<string, number>>): number => Object.values(rubric).reduce((sum, marks) => sum + marks, 0);
+
+/** What stands where the band goes while work has no score. */
+export const UNSCORED_BAND = { label: 'Not scored yet', tone: 'neutral' } as const;
 
 export function gradeBand(score: number, maxScore: number): { label: string; tone: 'good' | 'warning' | 'danger' } {
   const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
@@ -315,7 +336,8 @@ export function fromMock(g: SpeedGrader, dueAt: string = g.dueAt): GradingViewMo
       maxScore: s.maxScore,
       feedback: status === 'graded' ? 'Solid factorisation on Q1 and Q2. Double-check Q3 sign.' : '',
       gradedAt: status === 'graded' ? '2026-10-28T12:00:00Z' : null,
-      rubricScores: {},
+      // The design draws the paper waiting for review part-scored; that is the sample's own figure.
+      rubricScores: s.score === null ? shareOut(Math.round(s.maxScore * SAMPLE_STARTING_SHARE), s.maxScore, RUBRIC_DEFS) : {},
       quickComments: status === 'graded' ? ['Great effort!'] : [],
     };
   });
