@@ -7,7 +7,7 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { FaceStack, PageButton, PageCard } from '@/features/learner/activity/parts';
 
-import { CASE_LABEL, type ChatFilter, type ModerationCase, type Squad, setupSummary, squadOf, toSetUp, waiting } from './squads-page';
+import { CASE_LABEL, type ChatFilter, type ModerationCase, type Squad, setupSummary, squadNameOf, squadOf, toSetUp, waiting } from './squads-page';
 import { CaseTile, ChatDot, Count, FilterButton, FilterChoices, ListRow, MarkOf, StepMark, useFold } from './squads-parts';
 import type { SquadsPageState } from './useSquadsPage';
 
@@ -137,7 +137,7 @@ function Upcoming({ s }: { s: SquadsPageState }) {
 }
 
 function ReviewRow({ s, item }: { s: SquadsPageState; item: ModerationCase }) {
-  const squad = squadOf(s.view.squads, item.squad)?.name ?? '';
+  const squad = squadNameOf(s.view.squads, item);
   return (
     <ListRow says={`Review: ${CASE_LABEL[item.kind]}, ${squad}`} on={false} onPress={() => s.openCase(item.id)} tile={<CaseTile kind={item.kind} />} aside={<Icon name="chevronRight" size={18} color={Maple.secondary} />}>
       <Text style={ui.strong}>{CASE_LABEL[item.kind]}</Text>

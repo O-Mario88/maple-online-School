@@ -50,7 +50,7 @@ export interface Squad {
   readonly name: string;
   readonly topic: string;
   readonly mark: SquadMark;
-  readonly members: readonly Person[];
+  readonly members: readonly (Person & { readonly id?: string })[];
   readonly chat: ChatState;
   readonly setup: ChatSetup;
 }
@@ -119,6 +119,8 @@ export interface ModerationCase {
   readonly id: string;
   readonly kind: CaseKind;
   readonly squad: string;
+  /** The squad's name, for one that has ended and is no longer listed. */
+  readonly squadName?: string;
   /** What was reported or held: "Unkind language", "External link", a file's name. */
   readonly about: string;
   readonly ago: string;
@@ -133,7 +135,7 @@ export type CaseFilter = 'all' | CaseKind;
 export const waiting = (cases: readonly ModerationCase[]): readonly ModerationCase[] => cases.filter((c) => c.decided === null);
 
 export function findCases(cases: readonly ModerationCase[], squads: readonly Squad[], view: CaseView, kind: CaseFilter, words: string): readonly ModerationCase[] {
-  return cases.filter((c) => (c.decided === null) === (view === 'waiting') && (kind === 'all' || c.kind === kind) && has(words, CASE_LABEL[c.kind], c.about, squadOf(squads, c.squad)?.name ?? ''));
+  return cases.filter((c) => (c.decided === null) === (view === 'waiting') && (kind === 'all' || c.kind === kind) && has(words, CASE_LABEL[c.kind], c.about, squadNameOf(squads, c)));
 }
 
 /** Messages before and after the one a case is about; the whole thread opens on its own. */
@@ -162,10 +164,14 @@ export type TaskStatus = 'draft' | 'in_progress' | 'submitted' | 'marked';
 export const TASK_LABEL: Readonly<Record<TaskStatus, string>> = { draft: 'Draft', in_progress: 'In progress', submitted: 'Submitted', marked: 'Marked' };
 
 export interface Contribution {
+  /** The learner's id, where the names of a squad can be alike. */
+  readonly learner?: string;
   readonly by: Person;
   readonly role: string;
   /** What the learner handed in as their own part; '' while it is awaited. */
   readonly evidence: string;
+  /** Everything the learner wrote about their part, where `evidence` is the start of it. */
+  readonly words?: string;
   readonly reminded: boolean;
 }
 
@@ -180,6 +186,8 @@ export interface GroupTask {
   readonly brief: string;
   /** The squad's one submission; '' until it is handed in. */
   readonly file: string;
+  /** What the squad wrote in it, where it was written in Maple. */
+  readonly report?: string;
   readonly parts: readonly Contribution[];
 }
 
@@ -280,6 +288,7 @@ export interface LogEvent {
   readonly at: string;
   readonly kind: LogKind;
   readonly squad: string;
+  readonly squadName?: string;
   readonly by: Person & { readonly short: string; readonly learner: boolean };
   /** The chat's state before and after, where the event changed it. */
   readonly from: ChatState | null;
@@ -312,7 +321,7 @@ const dayOf = (at: string): string => new Date(new Date(at).getTime() + 3 * 3_60
 
 export function findEvents(log: readonly LogEvent[], squads: readonly Squad[], q: LogQuery, today: string): readonly LogEvent[] {
   const from = q.span === 'all' ? '' : new Date(new Date(`${today}T00:00:00Z`).getTime() - (Number(q.span) - 1) * DAY_MS).toISOString().slice(0, 10);
-  const found = log.filter((e) => (q.squad === 'all' || e.squad === q.squad) && (q.group === 'all' || LOG_GROUP[e.kind] === q.group) && dayOf(e.at) >= from && has(q.words, LOG_LABEL[e.kind], squadOf(squads, e.squad)?.name ?? '', e.by.name));
+  const found = log.filter((e) => (q.squad === 'all' || e.squad === q.squad) && (q.group === 'all' || LOG_GROUP[e.kind] === q.group) && dayOf(e.at) >= from && has(q.words, LOG_LABEL[e.kind], squadNameOf(squads, e), e.by.name));
   return [...found].sort((x, y) => (q.newestFirst ? y.at.localeCompare(x.at) : x.at.localeCompare(y.at)));
 }
 
@@ -349,8 +358,11 @@ export function pagerOf(page: number, pages: number, shown = 3): readonly number
  * neither a reason nor what was said leaves the page: the log's names and private notes stay with the moderators.
  */
 export function logRows(events: readonly LogEvent[], squads: readonly Squad[]): readonly (readonly string[])[] {
-  return [['When', 'Activity', 'Squad', 'By'], ...events.map((e) => [eventWhen(e), LOG_LABEL[e.kind], squadOf(squads, e.squad)?.name ?? '', e.by.learner ? 'A learner' : e.by.name])];
+  return [['When', 'Activity', 'Squad', 'By'], ...events.map((e) => [eventWhen(e), LOG_LABEL[e.kind], squadNameOf(squads, e), e.by.learner ? 'A learner' : e.by.name])];
 }
+
+/** The name of the squad a case or an event belongs to. */
+export const squadNameOf = (squads: readonly Squad[], of: { readonly squad: string; readonly squadName?: string }): string => squadOf(squads, of.squad)?.name ?? of.squadName ?? '';
 
 export const squadOf = (squads: readonly Squad[], id: string): Squad | undefined => squads.find((s) => s.id === id);
 
@@ -377,13 +389,15 @@ export interface SquadsActions {
   readonly create: (squad: NewSquad) => Promise<void>;
   /** Groups to look at; nothing is stored. */
   readonly suggest: (method: GroupMethod, topic: string, size: number) => Promise<readonly ProposedGroup[]>;
-  readonly makeGroups: (groups: readonly ProposedGroup[]) => Promise<void>;
+  /** `size` is the most learners each squad may hold. */
+  readonly makeGroups: (groups: readonly ProposedGroup[], size: number) => Promise<void>;
   readonly pickClass: (name: string) => void;
   readonly pickSubject: (name: string) => void;
   /** Make the signed-in teacher the squad's moderator. */
   readonly moderate: (squad: string) => Promise<void>;
   readonly setChat: (squad: string, chat: ChatState, reason: string) => Promise<void>;
   readonly decide: (id: string, decision: Decision, note: string) => Promise<void>;
+  /** `learner` is their id, or their name where the page has no id for them. */
   readonly remind: (task: string, learner: string) => Promise<void>;
   readonly startSession: () => Promise<void>;
   readonly endSession: () => Promise<void>;

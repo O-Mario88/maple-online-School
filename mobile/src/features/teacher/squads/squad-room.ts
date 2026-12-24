@@ -19,6 +19,8 @@ export const roomTabOf = (raw: string | string[] | undefined): RoomTab => ROOM_T
 
 export interface RoomMessage {
   readonly id: number;
+  /** The id of the learner who wrote it, where the names of a squad can be alike. */
+  readonly learner?: string;
   readonly by: Person;
   readonly teacher: boolean;
   /** YYYY-MM-DD. */

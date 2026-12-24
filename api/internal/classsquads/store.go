@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolperm"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 )
 
@@ -173,7 +174,7 @@ func (s *store) messages(ctx context.Context, squad, reader int64) ([]Message, e
 	rows, err := s.pool.Query(ctx, `
 		SELECT * FROM (
 		  SELECT g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, g.sender_key) AS name,
-		         COALESCE(mm.avatar_asset, '') AS photo, g.created_at, g.body, g.activity_id, g.from_staff,
+		         COALESCE(NULLIF(mm.avatar_asset, ''), $4 || NULLIF(u.photo_key, ''), '') AS photo, g.created_at, g.body, g.activity_id, g.from_staff,
 		         `+stateOf+` AS state, g.pinned_at IS NOT NULL AS pinned, g.verified_at IS NOT NULL AS verified, g.correction, g.removed_at, COALESCE(rb.full_name, '') AS removed_by,
 		         CASE WHEN g.from_staff AND g.sender_user_id = $3 AND g.removed_by IS DISTINCT FROM $3 THEN '' ELSE g.removed_reason END AS reason
 		    FROM study_squad_messages g
@@ -181,7 +182,7 @@ func (s *store) messages(ctx context.Context, squad, reader int64) ([]Message, e
 		    LEFT JOIN study_squad_members mm ON mm.squad_id = g.squad_id AND mm.member_key = g.sender_key
 		    LEFT JOIN accounts_user rb ON rb.id = g.removed_by
 		   WHERE g.squad_id = $1 ORDER BY g.id DESC LIMIT $2) latest
-		ORDER BY id`, squad, messagesShown, reader)
+		ORDER BY id`, squad, messagesShown, reader, site.AssetPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("read messages: %w", err)
 	}

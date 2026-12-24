@@ -54699,7 +54699,7 @@ export interface paths {
         };
         /**
          * The study squads a teacher or school leader looks after
-         * @description The running squads of the classes the caller teaches, of those a teacher made them the co-moderator of and, for a school's leaders, of every class at their school: each with its topic, the learners in it today, its messages, its open reports, the state of its chat and what the chat still needs. Anyone else gets an empty list.
+         * @description The running squads of the classes the caller teaches, of those a teacher made them the co-moderator of and, for a school's leaders, of every class at their school: each with its topic, the learners in it today, its messages, its open reports, the state of its chat and what the chat still needs. classes are the ones to choose from: those the caller teaches one subject to, and those whose squads they look after, the ones with squads first. Anyone else gets empty lists.
          */
         get: {
             parameters: {
@@ -54718,6 +54718,17 @@ export interface paths {
                     content: {
                         "application/json": {
                             squads: components["schemas"]["ClassSquad"][];
+                            classes: {
+                                /** Format: int64 */
+                                id: number;
+                                /** @description The stream all its learners are in, else its level */
+                                name: string;
+                                subject: string;
+                                /** @description Whether the caller teaches it, and so may make squads of it */
+                                own: boolean;
+                                /** @description The class's teacher */
+                                teacher: string;
+                            }[];
                         };
                     };
                 };
@@ -59445,12 +59456,15 @@ export interface components {
             /** Format: int64 */
             squad_id: number;
             squad: string;
+            /** Format: int64 */
+            class_id: number;
             squad_ended: boolean;
             /** Format: date-time */
             at: string;
             /** @enum {string} */
             kind: "squad_created" | "squad_ended" | "settings_changed" | "member_added" | "member_removed" | "member_muted" | "member_unmuted" | "chat_opened" | "chat_paused" | "chat_closed" | "message_removed" | "message_restored" | "case_decided" | "file_shared" | "task_assigned" | "task_submitted" | "session_ended";
             by: string;
+            photo: string;
             by_learner: boolean;
             from_chat: string;
             to_chat: string;
@@ -59471,6 +59485,9 @@ export interface components {
             id: number;
             /** Format: int64 */
             squad_id: number;
+            squad: string;
+            /** Format: int64 */
+            class_id: number;
             /**
              * Format: int64
              * @description Null for a report about the squad itself

@@ -116,7 +116,7 @@ function PartRow({ s, task, part, phone }: { s: SquadsPageState; task: GroupTask
   ) : part.reminded ? (
     <Text style={ui.quiet}>Reminded</Text>
   ) : (
-    <PageButton look="quiet" block label="Remind" says={`Remind ${part.by.name}`} onPress={() => s.actions.remind(task.id, part.by.name)} />
+    <PageButton look="quiet" block label="Remind" says={`Remind ${part.by.name}`} onPress={() => s.actions.remind(task.id, part.learner ?? part.by.name)} />
   );
   const who = (
     <View style={ui.row}>
@@ -161,7 +161,7 @@ function Parts({ s, task, phone }: { s: SquadsPageState; task: GroupTask; phone:
           <Text style={[styles.headText, styles.colAct]}>Action</Text>
         </View>
         {task.parts.map((p) => (
-          <PartRow key={p.by.name} s={s} task={task} part={p} phone={phone} />
+          <PartRow key={p.learner ?? p.by.name} s={s} task={task} part={p} phone={phone} />
         ))}
       </View>
       <View style={[ui.wrap, styles.foot]}>

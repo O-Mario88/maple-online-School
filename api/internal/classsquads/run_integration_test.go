@@ -119,9 +119,13 @@ func TestASquadsChatOpensOnlyOnceItsSetupIsDone(t *testing.T) {
 	}
 
 	// The people who look after the squad read its log, with the reason; a learner is sent none of it.
+	if _, err := r.w.Pool.Exec(context.Background(), `UPDATE accounts_user SET photo_key = 'people/kato.jpg' WHERE id = $1`, r.head); err != nil {
+		t.Fatal(err)
+	}
 	_, log := r.w.Call(r.teacher, http.MethodGet, "/api/v1/class-squads/log/", nil)
 	events, _ := log["events"].([]any)
 	if len(events) == 0 || events[0].(map[string]any)["kind"] != "chat_paused" || events[0].(map[string]any)["reason"] != "Two learners are arguing." ||
+		events[0].(map[string]any)["photo"] != "/api/v1/site/assets/people/kato.jpg" || events[0].(map[string]any)["class_id"] != float64(r.class) ||
 		events[0].(map[string]any)["from_chat"] != "open" || events[0].(map[string]any)["squad"] != "Business Arithmetic" {
 		t.Errorf("the log = %v, want the pause first", events)
 	}

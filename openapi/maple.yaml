@@ -18920,11 +18920,11 @@ paths:
   /api/v1/class-squads/:
     get:
       summary: "The study squads a teacher or school leader looks after"
-      description: "The running squads of the classes the caller teaches, of those a teacher made them the co-moderator of and, for a school's leaders, of every class at their school: each with its topic, the learners in it today, its messages, its open reports, the state of its chat and what the chat still needs. Anyone else gets an empty list."
+      description: "The running squads of the classes the caller teaches, of those a teacher made them the co-moderator of and, for a school's leaders, of every class at their school: each with its topic, the learners in it today, its messages, its open reports, the state of its chat and what the chat still needs. classes are the ones to choose from: those the caller teaches one subject to, and those whose squads they look after, the ones with squads first. Anyone else gets empty lists."
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: object, required: [squads], properties: { squads: { type: array, items: { $ref: "#/components/schemas/ClassSquad" } } } } } }
+          content: { application/json: { schema: { type: object, required: [squads, classes], properties: { squads: { type: array, items: { $ref: "#/components/schemas/ClassSquad" } }, classes: { type: array, items: { type: object, required: [id, name, subject, own, teacher], properties: { id: { type: integer, format: int64 }, name: { type: string, description: "The stream all its learners are in, else its level" }, subject: { type: string }, own: { type: boolean, description: "Whether the caller teaches it, and so may make squads of it" }, teacher: { type: string, description: "The class's teacher" } } } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       summary: "The class's teacher makes a study squad for the class's one subject"
@@ -20081,15 +20081,17 @@ components:
         rules: { type: string }
     ClassSquadEvent:
       type: object
-      required: [id, squad_id, squad, squad_ended, at, kind, by, by_learner, from_chat, to_chat, reason, case_id]
+      required: [id, squad_id, squad, class_id, squad_ended, at, kind, by, photo, by_learner, from_chat, to_chat, reason, case_id]
       properties:
         id: { type: integer, format: int64 }
         squad_id: { type: integer, format: int64 }
         squad: { type: string }
+        class_id: { type: integer, format: int64 }
         squad_ended: { type: boolean }
         at: { type: string, format: date-time }
         kind: { type: string, enum: [squad_created, squad_ended, settings_changed, member_added, member_removed, member_muted, member_unmuted, chat_opened, chat_paused, chat_closed, message_removed, message_restored, case_decided, file_shared, task_assigned, task_submitted, session_ended] }
         by: { type: string }
+        photo: { type: string }
         by_learner: { type: boolean }
         from_chat: { type: string }
         to_chat: { type: string }
@@ -20101,10 +20103,12 @@ components:
       description: "held: hidden from the squad until a moderator decides"
     ClassSquadCase:
       type: object
-      required: [id, squad_id, message_id, kind, opened_at, reasons, escalated, decided, may_decide, thread]
+      required: [id, squad_id, squad, class_id, message_id, kind, opened_at, reasons, escalated, decided, may_decide, thread]
       properties:
         id: { type: integer, format: int64 }
         squad_id: { type: integer, format: int64 }
+        squad: { type: string }
+        class_id: { type: integer, format: int64 }
         message_id: { type: integer, format: int64, nullable: true, description: "Null for a report about the squad itself" }
         kind: { type: string, enum: [report, link, file, staff], description: "What opened it: learners' reports, a held link or file, or staff escalating a message" }
         opened_at: { type: string, format: date-time }

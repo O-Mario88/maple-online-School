@@ -80,7 +80,7 @@ func TestAReportedMessageIsOneCaseTheTeacherDecides(t *testing.T) {
 	reasons, _ := c["reasons"].([]any)
 	thread, _ := c["thread"].([]any)
 	if c["kind"] != "report" || c["message_id"] != float64(unkind) || len(reasons) != 2 || reasons[0] != "Unkind language" || c["decided"] != nil ||
-		c["may_decide"] != true || len(thread) != 3 || byID(thread, "id", before)["flagged"] != false || byID(thread, "id", unkind)["flagged"] != true ||
+		c["may_decide"] != true || c["squad"] != "Business Arithmetic" || c["class_id"] != float64(r.class) || len(thread) != 3 || byID(thread, "id", before)["flagged"] != false || byID(thread, "id", unkind)["flagged"] != true ||
 		byID(thread, "id", after) == nil {
 		t.Fatalf("the case = %v", c)
 	}

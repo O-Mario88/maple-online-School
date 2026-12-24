@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
-import { EmptyState, Screen } from '@/components/ui';
+import { LiveSquads } from '@/features/teacher/squads/LiveSquads';
 import { roomTabOf } from '@/features/teacher/squads/squad-room';
 import { tabOf } from '@/features/teacher/squads/squads-page';
 import { useSampleSquads } from '@/features/teacher/squads/squads-sample';
@@ -16,14 +16,10 @@ function DesignSquads({ sample, tab, squad }: { sample: Sample; tab?: string; sq
   return <SquadsPage key={tab} view={view} actions={actions} startTab={tabOf(tab)} startRoomTab={roomTabOf(tab)} />;
 }
 
-/** Study Squads, to Edwin's design of 24 December 2026. A real build does not serve it until the Go API is behind it (lib/unbuilt.ts). */
+/** Study Squads, to Edwin's design of 24 December 2026. A real build reads the Go API, and does not serve it until its screens are approved (lib/unbuilt.ts). */
 export default function StudySquadsScreen() {
   const mock = useMemo(() => mockData(), []);
   const { tab, squad } = useLocalSearchParams<{ tab?: string; squad?: string }>();
   if (mock) return <DesignSquads sample={mock} tab={tab} squad={squad} />;
-  return (
-    <Screen back title="Page not found">
-      <EmptyState icon="alert" title="Page not found" body="This page isn’t available." />
-    </Screen>
-  );
+  return <LiveSquads squad={/^\d+$/.test(squad ?? '') ? Number(squad) : null} tab={tab} />;
 }

@@ -54,14 +54,12 @@ type taught struct {
 }
 
 // classTaughtBy is the class when teacher teaches it, held for the rest of the transaction so two requests cannot
-// place one learner in two of its squads. The subject is the school's own name for it, then the curriculum's, then
-// the one a teacher's own class space names.
+// make two of its squads by one name.
 func classTaughtBy(ctx context.Context, tx pgx.Tx, class, teacher int64) (taught, error) {
 	var c taught
 	err := tx.QueryRow(ctx, `
 		SELECT c.id, COALESCE(c.institution_id, 0), c.title, COALESCE(u.full_name, ''), COALESCE(l.name, ''),
-		       COALESCE(NULLIF(i.custom_name, ''), cs.name,
-		                (SELECT NULLIF(sp.subject, '') FROM teacher_class_spaces sp WHERE sp.class_id = c.id ORDER BY sp.id LIMIT 1), '')
+		       `+subjectName+`
 		  FROM classes_class c
 		  JOIN accounts_user u ON u.id = c.teacher_id
 		  LEFT JOIN curriculum_classlevel l ON l.id = c.class_level_id

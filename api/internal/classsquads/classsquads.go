@@ -193,12 +193,17 @@ func (h *Handler) Mount(r chi.Router) {
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	squads, err := h.store.list(r.Context(), identity.UserFrom(r.Context()).ID)
+	squads, err := h.store.list(r.Context(), callerOf(r))
 	if err != nil {
 		fail(w, "list class squads", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"squads": squads})
+	classes, err := h.store.choices(r.Context(), callerOf(r))
+	if err != nil {
+		fail(w, "list class squads", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"squads": squads, "classes": classes})
 }
 
 func (h *Handler) one(w http.ResponseWriter, r *http.Request) {

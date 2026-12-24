@@ -7,7 +7,7 @@
 export const UNBUILT: readonly string[] = [
   // Old addresses that only redirect into a held page.
   '/design-system',
-  // Study Squads is drawn with the sample until the Go API is behind it (Edwin's mockups of 24 Dec 2026).
+  // Study Squads runs on the Go API; it is served once Edwin approves the screens that had no mockup (24 Dec 2026).
   '/teach/squads',
 ];
 

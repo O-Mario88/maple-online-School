@@ -8,7 +8,7 @@ import { ui } from '@/features/learner/activity/page-style';
 import { Face, LinkButton, PageButton, PageCard, TextBox } from '@/features/learner/activity/parts';
 import { SelectBox } from '@/features/teacher/marking/marking-parts';
 
-import { CASE_LABEL, type CaseFilter, type CaseKind, type CaseView, contextOf, DECISIONS, decisionLabel, type ModerationCase, squadOf, type ThreadMessage } from './squads-page';
+import { CASE_LABEL, type CaseFilter, type CaseKind, type CaseView, contextOf, DECISIONS, decisionLabel, type ModerationCase, squadNameOf, squadOf, type ThreadMessage } from './squads-page';
 import { Badge, CaseTile, FilterButton, FilterChoices, ListRow, MarkOf, Quietly, Tile, useFold } from './squads-parts';
 import type { SquadsPageState } from './useSquadsPage';
 
@@ -39,7 +39,7 @@ export function ModerationQueue({ s }: { s: SquadsPageState }) {
       <SearchField label="Search reports" value={q.words} onChangeText={q.setWords} />
       <View>
         {q.shown.map((c, i) => {
-          const squad = squadOf(s.view.squads, c.squad)?.name ?? '';
+          const squad = squadNameOf(s.view.squads, c);
           return (
             <View key={c.id} style={i > 0 && ui.line}>
               <ListRow says={`${CASE_LABEL[c.kind]}, ${squad}, ${c.about}, ${c.ago}`} on={c.id === q.open?.id} onPress={() => q.pick(c.id)} tile={c.kind === 'report' ? <Tile tone="gold" icon="flag" /> : <CaseTile kind={c.kind} />} aside={<Text style={ui.quiet}>{c.ago}</Text>}>
@@ -96,7 +96,7 @@ function Context({ s, item }: { s: SquadsPageState; item: ModerationCase }) {
           <View style={[ui.grow, ui.stackTight]}>
             <View style={ui.wrap}>
               <Text style={ui.title} accessibilityRole="header">
-                {squad?.name ?? ''}
+                {squadNameOf(s.view.squads, item)}
               </Text>
               {squad ? <Badge label={CHAT_SAYS[squad.chat]} /> : null}
             </View>

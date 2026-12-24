@@ -22,7 +22,7 @@ function Member({ s, room, squad, m, phone }: RoomProps & { m: RoomMember }) {
   const [open, setOpen] = useState(false);
   const act = s.actions.room;
   const muted = isMuted(m, s.view.today);
-  const others = s.view.squads.filter((q) => q.id !== squad.id && !q.members.some((p) => p.name === m.name)).map((q) => ({ key: q.id, label: q.name }));
+  const others = s.view.squads.filter((q) => q.id !== squad.id && !q.members.some((p) => (p.id === undefined ? p.name === m.name : p.id === m.id))).map((q) => ({ key: q.id, label: q.name }));
   const least = room.members.length <= SQUAD_MIN;
   const role = <SelectBox label={`Role of ${m.name}`} value={m.role || NO_ROLE} options={[NO_ROLE, ...ROLES].map((r) => ({ key: r, label: r }))} onChange={(r) => act.setRole(m.id, r === NO_ROLE ? '' : r).catch(quietly)} />;
   return (

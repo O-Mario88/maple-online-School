@@ -15,7 +15,7 @@ import { Badge, Quietly } from './squads-parts';
 import type { RoomProps } from './SquadWorkspace';
 
 const quietly = () => undefined;
-const MESSAGE_MAX = 1000;
+const MESSAGE_MAX = 500;
 
 /** What needs words before it is done. */
 type Writing = 'correct' | 'remove' | 'escalate';
@@ -30,7 +30,7 @@ function Actions({ s, room, m, onDone }: Pick<RoomProps, 's' | 'room'> & { m: Ro
   const [words, setWords] = useState('');
   const { room: act } = s.actions;
   const run = (done: Promise<void>) => done.then(onDone).catch(quietly);
-  const by = room.members.find((p) => p.name === m.by.name);
+  const by = room.members.find((p) => (m.learner === undefined ? p.name === m.by.name : p.id === m.learner));
   if (writing) {
     const w = WRITING[writing];
     return (

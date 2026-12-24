@@ -161,7 +161,7 @@ export function GroupLearners({ s, onClose }: FormProps) {
   const suggest = () => (each === null ? undefined : s.actions.suggest(method, topic, each).then(setGroups).catch(quietly));
   const problem = groups && each !== null ? groupsProblem(groups, each, s.view.squads.map((q) => q.name)) : '';
   if (groups) {
-    const make = () => s.actions.makeGroups(groups).then(onClose).catch(quietly);
+    const make = () => s.actions.makeGroups(groups, each ?? USUAL_SIZE).then(onClose).catch(quietly);
     return (
       <Drawer
         visible

@@ -15,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 )
 
@@ -63,6 +64,8 @@ type ThreadMessage struct {
 type Case struct {
 	ID        int64           `json:"id"`
 	Squad     int64           `json:"squad_id"`
+	SquadName string          `json:"squad"`
+	Class     int64           `json:"class_id"`
 	Message   *int64          `json:"message_id"`
 	Kind      string          `json:"kind"`
 	Opened    time.Time       `json:"opened_at"`
@@ -97,12 +100,12 @@ func (h *Handler) cases(w http.ResponseWriter, r *http.Request) {
 // that wait first, then the latest decided.
 func (s *store) cases(ctx context.Context, staff int64) ([]Case, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT k.id, k.squad_id, k.message_id, k.kind, k.opened_at,
+		SELECT k.id, k.squad_id, q.name, q.class, k.message_id, k.kind, k.opened_at,
 		       COALESCE((SELECT array_agg(r.reason ORDER BY r.id) FROM study_squad_reports r WHERE r.case_id = k.id), '{}')::text[],
 		       k.escalated_at, COALESCE(eb.full_name, ''), k.escalation_note,
 		       k.decided_at, COALESCE(k.decision, ''), COALESCE(db.full_name, ''), k.note,
 		       k.decided_at IS NULL AND (k.escalated_at IS NULL OR q.leads)
-		  FROM (SELECT s.id, EXISTS (SELECT 1 FROM institutions_institutionmembership sg WHERE sg.user_id = $1
+		  FROM (SELECT s.id, s.name, c.id AS class, EXISTS (SELECT 1 FROM institutions_institutionmembership sg WHERE sg.user_id = $1
 		                AND sg.institution_id = c.institution_id AND sg.status = 'active' AND sg.role = ANY($3)) AS leads`+lookedAfterEver+`) q
 		  JOIN study_squad_cases k ON k.squad_id = q.id
 		  LEFT JOIN accounts_user eb ON eb.id = k.escalated_by
@@ -117,7 +120,7 @@ func (s *store) cases(ctx context.Context, staff int64) ([]Case, error) {
 		c := Case{Thread: []ThreadMessage{}}
 		var escalatedAt, decidedAt *time.Time
 		var e, d Ruling
-		err := r.Scan(&c.ID, &c.Squad, &c.Message, &c.Kind, &c.Opened, &c.Reasons, &escalatedAt, &e.By, &e.Note,
+		err := r.Scan(&c.ID, &c.Squad, &c.SquadName, &c.Class, &c.Message, &c.Kind, &c.Opened, &c.Reasons, &escalatedAt, &e.By, &e.Note,
 			&decidedAt, &d.Decision, &d.By, &d.Note, &c.MayDecide)
 		if escalatedAt != nil {
 			e.At, c.Escalated = *escalatedAt, &e
@@ -141,7 +144,7 @@ func (s *store) withThreads(ctx context.Context, cases []Case) ([]Case, error) {
 		at[c.ID], ids[i] = i, c.ID
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT k.id, g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, 'Learner'), COALESCE(mm.avatar_asset, ''),
+		SELECT k.id, g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, 'Learner'), COALESCE(NULLIF(mm.avatar_asset, ''), $3 || NULLIF(u.photo_key, ''), ''),
 		       g.from_staff, g.created_at, g.body, `+stateOf+`, k.message_id IS NOT NULL AND g.id = k.message_id
 		  FROM study_squad_cases k
 		  LEFT JOIN study_squad_messages about ON about.id = k.message_id
@@ -153,7 +156,7 @@ func (s *store) withThreads(ctx context.Context, cases []Case) ([]Case, error) {
 		        AND b.id > k.message_id ORDER BY b.id LIMIT $2)) g
 		  LEFT JOIN accounts_user u ON u.id = g.sender_user_id
 		  LEFT JOIN study_squad_members mm ON mm.squad_id = g.squad_id AND mm.member_key = g.sender_key
-		 WHERE k.id = ANY($1) ORDER BY k.id, g.id`, ids, caseContext)
+		 WHERE k.id = ANY($1) ORDER BY k.id, g.id`, ids, caseContext, site.AssetPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("read the conversations: %w", err)
 	}

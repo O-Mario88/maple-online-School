@@ -9,7 +9,7 @@ import { Drawer, Facts, Part } from '@/features/teacher/marking/marking-parts';
 
 import { NOTE_MAX, ThreadLine } from './ModerationTab';
 import { CreateSquad, GroupLearners } from './SquadForms';
-import { CASE_LABEL, type ChatState, decisionEffect, decisionLabel, type GroupTask, type ModerationCase, readyToOpen, setupSteps, type Squad, squadOf } from './squads-page';
+import { CASE_LABEL, type ChatState, decisionEffect, decisionLabel, type GroupTask, type ModerationCase, readyToOpen, setupSteps, type Squad, squadNameOf, squadOf } from './squads-page';
 import { ChatDot, StepMark } from './squads-parts';
 import type { SquadsPageState } from './useSquadsPage';
 
@@ -70,7 +70,7 @@ function Decide({ s, item, onClose }: { s: SquadsPageState; item: ModerationCase
   const label = decisionLabel(decision, item.kind);
   const confirm = () => s.actions.decide(item.id, decision, words).then(onClose).catch(quietly);
   return (
-    <Drawer visible title="Review decision" subtitle={`${squadOf(s.view.squads, item.squad)?.name ?? ''} · ${CASE_LABEL[item.kind]}`} onClose={onClose} footer={<PageButton label={label} disabled={needsNote} onPress={confirm} />}>
+    <Drawer visible title="Review decision" subtitle={`${squadNameOf(s.view.squads, item)} · ${CASE_LABEL[item.kind]}`} onClose={onClose} footer={<PageButton label={label} disabled={needsNote} onPress={confirm} />}>
       <Part title={label}>
         <Text style={ui.text}>{decisionEffect(decision, item.kind)}</Text>
         {item.thread.filter((m) => m.reported).map((m) => <ThreadLine key={m.id} m={m} kind={item.kind} />)}
@@ -88,9 +88,10 @@ function Submission({ s, task, onClose }: { s: SquadsPageState; task: GroupTask;
       <Part title="The squad’s submission">
         <Text style={ui.text}>{task.brief}</Text>
         <Text style={ui.strong}>{task.file || 'Not handed in yet.'}</Text>
+        {task.report ? <Text style={ui.text}>{task.report}</Text> : null}
       </Part>
       <Part title="Individual contributions" note="Each learner’s own part is assessed apart from the squad’s submission.">
-        <Facts items={task.parts.map((p) => [`${p.by.name} · ${p.role}`, p.evidence || 'Pending'] as const)} />
+        <Facts items={task.parts.map((p) => [`${p.by.name} · ${p.role}`, p.words || p.evidence || 'Pending'] as const)} />
       </Part>
     </Drawer>
   );
@@ -115,7 +116,7 @@ export function SquadsDrawers({ s }: { s: SquadsPageState }) {
   if (!item) return null;
   if (d.kind === 'decide') return <Decide s={s} item={item} onClose={close} />;
   return (
-    <Drawer visible title={squadOf(s.view.squads, item.squad)?.name ?? ''} subtitle="Full thread" onClose={close}>
+    <Drawer visible title={squadNameOf(s.view.squads, item)} subtitle="Full thread" onClose={close}>
       <View style={ui.stack}>
         {item.thread.map((m) => (
           <ThreadLine key={m.id} m={m} kind={item.kind} />

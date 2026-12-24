@@ -9,7 +9,7 @@ import { Face, IconTap, PageButton, PageCard } from '@/features/learner/activity
 import { SelectBox } from '@/features/teacher/marking/marking-parts';
 import type { IconName } from '@/lib/icons';
 
-import { byDay, eventTime, eventWhen, LOG_GROUP, LOG_GROUP_LABEL, LOG_LABEL, LOG_PAGE, LOG_SPANS, type LogEvent, type LogGroup, type LogKind, pagerOf, squadOf } from './squads-page';
+import { byDay, eventTime, eventWhen, LOG_GROUP, LOG_GROUP_LABEL, LOG_LABEL, LOG_PAGE, LOG_SPANS, type LogEvent, type LogGroup, type LogKind, pagerOf, squadNameOf } from './squads-page';
 import { Badge, ChatDot, Quietly, Tile, type TileTone } from './squads-parts';
 import type { SquadsPageState } from './useSquadsPage';
 
@@ -61,7 +61,7 @@ export function LogFilters({ s, stacked }: { s: SquadsPageState; stacked: boolea
 function EventRow({ s, event, phone }: { s: SquadsPageState; event: LogEvent; phone: boolean }) {
   const on = s.log.open?.id === event.id;
   const [tone, icon] = TILES[event.kind];
-  const squad = squadOf(s.view.squads, event.squad)?.name ?? '';
+  const squad = squadNameOf(s.view.squads, event);
   return (
     <Tap onPress={() => s.log.pick(event.id)} selected={on} label={`${eventTime(event)}, ${LOG_LABEL[event.kind]}, ${squad}, by ${event.by.short}`} style={[styles.row, on && styles.rowOn]} hoverStyle={styles.rowHover}>
       {on ? <View style={styles.rowBar} /> : null}
@@ -161,7 +161,7 @@ export function LogDetails({ s, event }: { s: SquadsPageState; event: LogEvent }
       </View>
       <View style={[ui.line, styles.fact]}>
         <Text style={[ui.strong, styles.factName]}>Squad</Text>
-        <Text style={[ui.text, ui.grow]}>{squadOf(s.view.squads, event.squad)?.name ?? ''}</Text>
+        <Text style={[ui.text, ui.grow]}>{squadNameOf(s.view.squads, event)}</Text>
       </View>
       <View style={[ui.line, styles.fact]}>
         <Text style={[ui.strong, styles.factName]}>Action by</Text>
