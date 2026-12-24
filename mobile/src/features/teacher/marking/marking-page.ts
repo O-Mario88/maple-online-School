@@ -363,10 +363,38 @@ export interface IndependenceView {
 export interface FollowUpPlanView {
   readonly gap: { readonly subtopic: string; readonly competency: string; readonly difficulty: string; readonly intervention: string };
   readonly resources: readonly { readonly id: string; readonly title: string; readonly kind: string; readonly minutes: number; readonly why: string }[];
-  readonly schedule: { readonly start: string; readonly deadline: string; readonly reassessment: string; readonly retention: string };
+  readonly schedule: PlanDays;
   readonly criteria: readonly string[];
   readonly toLearner: string;
   readonly toParent: string;
+  /**
+   * What the drawer opens with on real data: the draft the server keeps, or a plan with nothing chosen yet.
+   * Left out by the sample, whose proposed plan opens with every resource ticked.
+   */
+  readonly kept?: FollowUpInput | null;
+}
+
+/** A plan's four days as dates (2026-12-26); a day not given is empty. */
+export interface PlanDays {
+  readonly start: string;
+  readonly deadline: string;
+  readonly reassessment: string;
+  readonly retention: string;
+}
+
+/** The kind an unseen task for independent reassessment is listed under. */
+export const REASSESSMENT_KIND = 'Independent reassessment';
+
+/**
+ * What is wrong with a plan's days, or nothing. The start and the deadline are always given; the reassessment day
+ * belongs to an independent reassessment and is given exactly when one is chosen; the retention review may wait.
+ */
+export function planDaysProblem(days: PlanDays, reassesses: boolean): string {
+  if (days.start === '' || days.deadline === '') return 'Give the start date and the completion deadline.';
+  if (reassesses && days.reassessment === '') return 'Give the reassessment date for the independent reassessment.';
+  if (!reassesses && days.reassessment !== '') return 'A reassessment date needs an independent reassessment among the resources: choose one, or clear the date.';
+  const given = [days.start, days.deadline, days.reassessment, days.retention].filter((d) => d !== '');
+  return given.every((d, i) => i === 0 || given[i - 1] <= d) ? '' : 'The dates must run in order: start, deadline, reassessment, retention review.';
 }
 
 export interface ImprovementView {
@@ -469,6 +497,8 @@ export interface MarkingActions {
   readonly assess: (input: AssessInput) => Promise<void>;
   readonly correct: (input: CorrectionInput) => Promise<void>;
   readonly schedule: (input: FollowUpInput) => Promise<void>;
+  /** Keeps the plan as a draft where the work is kept, reaching nobody. Null where the page itself keeps it. */
+  readonly saveDraft: ((input: FollowUpInput) => Promise<void>) | null;
   readonly reschedule: (followUp: string, due: string) => Promise<void>;
   readonly cancel: (followUp: string, input: CancelInput) => Promise<void>;
   readonly exportResults: (() => void | Promise<void>) | null;

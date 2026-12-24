@@ -11,7 +11,7 @@ import { ui } from '@/features/learner/activity/page-style';
 import { PageButton, TextBox } from '@/features/learner/activity/parts';
 import { parseDay, shortDayMonth, typedDay } from '@/lib/format/dates';
 
-import { FOLLOW_UP_KINDS, FOLLOW_UP_NOTICES, type FollowUpInput, type FollowUpPlanView, type LearnerWork, percentOf, totalOf, workloadOf } from './marking-page';
+import { FOLLOW_UP_KINDS, FOLLOW_UP_NOTICES, type FollowUpInput, type FollowUpPlanView, type LearnerWork, percentOf, planDaysProblem, REASSESSMENT_KIND, totalOf, workloadOf } from './marking-page';
 import { CheckRow, DataTable, Drawer, Facts, Inner, Part, SelectBox } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
@@ -32,7 +32,7 @@ const DATES: readonly { readonly key: DateKey; readonly label: string }[] = [
 ];
 
 /** What the drawer opens with: a draft the teacher kept, or the plan proposed for this learner's gap. */
-function startOf(plan: FollowUpPlanView, kept: FollowUpInput | null): FollowUpInput {
+function startOf(plan: FollowUpPlanView, kept: FollowUpInput | null | undefined): FollowUpInput {
   if (kept) return kept;
   return {
     intervention: plan.gap.intervention,
@@ -47,6 +47,9 @@ function startOf(plan: FollowUpPlanView, kept: FollowUpInput | null): FollowUpIn
     notify: FOLLOW_UP_NOTICES.filter((n) => n.on).map((n) => n.key),
   };
 }
+
+/** A day as the DD/MM/YYYY a person types; empty where no day is given. */
+const typedOf = (day: string): string => (day ? typedDay(day) : '');
 
 const toggled = (list: readonly string[], item: string): readonly string[] => (list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
 
@@ -72,25 +75,29 @@ interface ScheduleDrawerProps {
 }
 
 export function ScheduleDrawer({ s, work, plan }: ScheduleDrawerProps) {
-  const [draft, setDraft] = useState<FollowUpInput>(() => startOf(plan, s.plan));
-  const [typed, setTyped] = useState<Readonly<Record<DateKey, string>>>(() => ({ start: typedDay(draft.start), deadline: typedDay(draft.deadline), reassessment: typedDay(draft.reassessment), retention: typedDay(draft.retention) }));
+  const [draft, setDraft] = useState<FollowUpInput>(() => startOf(plan, s.plan ?? plan.kept));
+  const [typed, setTyped] = useState<Readonly<Record<DateKey, string>>>(() => ({ start: typedOf(draft.start), deadline: typedOf(draft.deadline), reassessment: typedOf(draft.reassessment), retention: typedOf(draft.retention) }));
   const [previewing, setPreviewing] = useState(false);
   const set = (change: Partial<FollowUpInput>) => setDraft((d) => ({ ...d, ...change }));
   const first = work.row.name.split(' ')[0];
   const a = work.assessment;
   const percent = a ? percentOf(totalOf(a.criteria.map((c) => c.marks)), a.criteria.reduce((sum, c) => sum + c.max, 0)) : null;
   const chosen = plan.resources.filter((r) => draft.resources.includes(r.id));
-  const days = DATES.map((d) => ({ ...d, read: parseDay(typed[d.key]) }));
+  // A day left empty is a day not given; one that is typed must read as a day.
+  const days = DATES.filter((d) => typed[d.key].trim() !== '').map((d) => ({ ...d, read: parseDay(typed[d.key]) }));
   const wrongDay = days.find((d) => 'error' in d.read);
-  const inOrder = !wrongDay && draft.start <= draft.deadline && draft.deadline <= draft.reassessment && draft.reassessment <= draft.retention;
-  const problem = chosen.length === 0 ? 'Choose at least one resource.' : wrongDay && 'error' in wrongDay.read ? `${wrongDay.label}: ${wrongDay.read.error}` : !inOrder ? 'The dates must run in order: start, deadline, reassessment, retention review.' : draft.toLearner.trim() === '' ? 'Write the message to the learner.' : '';
+  const daysProblem = planDaysProblem(draft, chosen.some((r) => r.kind === REASSESSMENT_KIND));
+  const problem = chosen.length === 0 ? 'Choose at least one resource.' : wrongDay && 'error' in wrongDay.read ? `${wrongDay.label}: ${wrongDay.read.error}` : daysProblem ? daysProblem : draft.toLearner.trim() === '' ? 'Write the message to the learner.' : '';
   const setDay = (key: DateKey, text: string) => {
     setTyped((t) => ({ ...t, [key]: text }));
     const read = parseDay(text);
-    if ('day' in read) set({ [key]: read.day });
+    if (text.trim() === '') set({ [key]: '' });
+    else if ('day' in read) set({ [key]: read.day });
   };
   const close = () => s.setDrawer(null);
-  const keep = () => {
+  const keep = async () => {
+    // On real data the draft is kept with the work, so it is there on any device; it reaches nobody.
+    if (s.actions.saveDraft) await s.actions.saveDraft(draft);
     s.setPlan(draft);
     close();
   };
@@ -121,7 +128,7 @@ export function ScheduleDrawer({ s, work, plan }: ScheduleDrawerProps) {
           </Inner>
         </Part>
         <Part title="What to do" note={`${draft.compulsory ? 'Compulsory' : 'Optional'}  ·  ${workloadOf(chosen)} minutes of study and practice`}>
-          <DataTable says="Each activity of the follow-up and when it is due" columns={['Activity', 'Kind', 'Due']} flex={[3, 2, 1]} rows={chosen.map((r) => [r.title, r.kind, shortDayMonth(r.kind === 'Independent reassessment' ? draft.reassessment : draft.deadline)])} />
+          <DataTable says="Each activity of the follow-up and when it is due" columns={['Activity', 'Kind', 'Due']} flex={[3, 2, 1]} rows={chosen.map((r) => [r.title, r.kind, shortDayMonth(r.kind === REASSESSMENT_KIND ? draft.reassessment : draft.deadline)])} />
         </Part>
         <Part title="You will have improved when you can">
           <Inner>
@@ -159,7 +166,7 @@ export function ScheduleDrawer({ s, work, plan }: ScheduleDrawerProps) {
       <Part title="B. Follow-up type" note="Choose one or more.">
         <KindChips chosen={draft.kinds} onToggle={(kind) => set({ kinds: toggled(draft.kinds, kind) })} />
       </Part>
-      <Part title="C. Recommended resources" note="Ranked for this learning gap. Untick any you do not want to set.">
+      <Part title="C. Recommended resources" note={plan.kept ? 'These fit this learning gap. Tick the ones to set.' : 'Ranked for this learning gap. Untick any you do not want to set.'}>
         <Inner flush>
           {plan.resources.map((r, i) => (
             <View key={r.id} style={[styles.resource, i > 0 && ui.line]}>

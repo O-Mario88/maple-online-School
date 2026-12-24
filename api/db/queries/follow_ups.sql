@@ -68,7 +68,7 @@ SELECT EXISTS (
 -- id, or a learner's in one class and subject; the oldest first. A learner's are those that have opened and are not
 -- cancelled. work_id and work_status are the learner's work on the task, 0 and '' before they start.
 SELECT f.id, f.purpose, f.source_attempt_id, f.learner_id, f.opens_at, f.due_at, f.status, f.completed_at,
-       f.cancelled_at, f.cancel_reason, f.created_at,
+       f.cancelled_at, f.cancel_reason, f.created_at, (f.plan_id IS NOT NULL)::bool AS planned,
        ta.id AS task_id, ta.title AS task_title, ta.kind AS task_kind, ta.rubric_id AS task_rubric_id,
        sa.id AS source_id, sa.title AS source_title, sa.kind AS source_kind, sa.rubric_id AS source_rubric_id,
        coalesce(w.id, 0)::bigint AS work_id, coalesce(w.status, '')::text AS work_status,

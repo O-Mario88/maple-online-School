@@ -77,6 +77,8 @@ export const attempt = (over: Partial<ApiAttempt> = {}): ApiAttempt =>
     assessments: [],
     follow_ups: [],
     follow_up_of: null,
+    follow_up_plan: null,
+    history: [],
     working: [
       { part: 'solve.0', line: 0, task: 0, text: 'Maize: 85,000.', highlighted: false, mark: null, comments: [] },
       { part: 'solve.0', line: 1, task: 0, text: 'Beans: 110,000.', highlighted: true, mark: 'cross', comments: [{ id: 1, text: 'Add transport.', author_name: 'Mr Kato', written_at: '2026-12-25T09:00:00+03:00' }] },
@@ -105,3 +107,67 @@ export const assessed = (marks: [number, number], more: Partial<ApiAttempt> = {}
     assessments: [{ id: 1, outcome: 'assessed', feedback: '', assessed_at: '2026-12-25T10:00:00+03:00', assessor_name: 'Mr Daniel Kato', correction_reason: '', correction_kind: '', superseded: false, score: marks[0] + marks[1], max: 9 }],
     ...more,
   } as Partial<ApiAttempt>);
+
+export type ApiPlanView = components['schemas']['ActivityFollowUpPlanView'];
+export type ApiPlan = components['schemas']['ActivityFollowUpPlan'];
+
+export const BOOK = 'item:0b2f6a1e-6f0c-4f55-9a0e-0d6a8d1f0c11';
+export const TASK = 'task:19';
+
+/** A follow-up plan as the API keeps it; a draft unless told otherwise. */
+export const plan = (over: Partial<ApiPlan> = {}): ApiPlan => ({
+  id: 5,
+  status: 'draft',
+  subtopic: 'Percentage profit',
+  difficulty: 'Divides by sales, not by cost.',
+  intervention: 'Targeted revision and independent practice',
+  kinds: ['book', 'independent_reassessment'],
+  priority: 'high',
+  compulsory: false,
+  resources: [BOOK, TASK],
+  starts_on: '2026-12-26',
+  due_on: '2026-12-29',
+  reassess_on: '2026-12-30',
+  retention_on: null,
+  success_criteria: ['Use the cost as the denominator.'],
+  learner_message: 'Read pages 42 to 47, then try the task.',
+  parent_guidance: 'Ask how transport changes profit.',
+  notices: ['notify_learner', 'learning_plan', 'notify_parent'],
+  items: [],
+  scheduled_at: null,
+  cancelled_at: null,
+  cancel_reason: '',
+  ...over,
+});
+
+/** What the API answers for a piece of assessed work: the gap, what fits it, and the plan that stands. */
+export const planView = (over: Partial<ApiPlanView> = {}): ApiPlanView => ({
+  gap: { learner_name: 'Ronald Ochieng', subject: 'Mathematics', topics: ['Business Arithmetic'], percent: 78, outcome: { competency_id: 55, description: 'Calculate profit and loss.', level: 'developing' } },
+  candidates: [
+    { ref: BOOK, kind: 'book', title: 'Business Arithmetic, pages 42–47', minutes: 15, why: 'Explains expenditure.' },
+    { ref: 'exercise:7', kind: 'exercise', title: 'Profit and Loss Exercise', minutes: 15, why: 'On Business Arithmetic.' },
+    { ref: 'squad:5', kind: 'squad', title: 'Business Arithmetic 5', minutes: 15, why: 'The class’s squad for Mathematics.' },
+    { ref: TASK, kind: 'task', title: 'Stocking the school canteen', minutes: null, why: 'An unseen task on the same outcome.' },
+  ],
+  plan: null,
+  ...over,
+});
+
+/** A follow-up of the work as staff read it. */
+export const followUp = (id: number, status: string, more: Record<string, unknown> = {}) => ({
+  id,
+  purpose: 'transfer',
+  activity: { id: 19, title: 'Stocking the school canteen', kind: 'integration' },
+  source: { id: 18, title: 'Starting a School Business', kind: 'integration' },
+  opens_at: '2026-12-30T00:00:00+03:00',
+  due_at: '2027-01-06T00:00:00+03:00',
+  status,
+  completed_at: null,
+  result: null,
+  source_attempt_id: 36,
+  attempt_id: null,
+  cancelled_at: null,
+  cancel_reason: '',
+  planned: false,
+  ...more,
+});

@@ -224,6 +224,7 @@ export function useSampleMarking(sample: Sample, stage: MarkingStage): { view: M
           followUps: k.followUps.map((f) => (f.id === id || (scope === 'plan' && (f.status === 'scheduled' || f.status === 'upcoming' || f.status === 'in_progress')) ? { ...f, status: 'cancelled' } : f)),
           history: log(k, `Follow-up cancelled: ${reason}`),
         })),
+      saveDraft: null,
       draftFeedback: async () => {
         const seen = sample.assessment.observations;
         return `You did well here: ${seen.strengths[0].toLowerCase().replace(/\.$/, '')}. Next, work on this: ${seen.difficulties[0].toLowerCase().replace(/\.$/, '')}.`;

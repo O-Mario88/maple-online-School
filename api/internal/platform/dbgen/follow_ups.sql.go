@@ -347,7 +347,7 @@ func (q *Queries) FollowUpToMove(ctx context.Context, id int64) (FollowUpToMoveR
 
 const followUps = `-- name: FollowUps :many
 SELECT f.id, f.purpose, f.source_attempt_id, f.learner_id, f.opens_at, f.due_at, f.status, f.completed_at,
-       f.cancelled_at, f.cancel_reason, f.created_at,
+       f.cancelled_at, f.cancel_reason, f.created_at, (f.plan_id IS NOT NULL)::bool AS planned,
        ta.id AS task_id, ta.title AS task_title, ta.kind AS task_kind, ta.rubric_id AS task_rubric_id,
        sa.id AS source_id, sa.title AS source_title, sa.kind AS source_kind, sa.rubric_id AS source_rubric_id,
        coalesce(w.id, 0)::bigint AS work_id, coalesce(w.status, '')::text AS work_status,
@@ -387,6 +387,7 @@ type FollowUpsRow struct {
 	CancelledAt     pgtype.Timestamptz
 	CancelReason    string
 	CreatedAt       pgtype.Timestamptz
+	Planned         bool
 	TaskID          int64
 	TaskTitle       string
 	TaskKind        string
@@ -432,6 +433,7 @@ func (q *Queries) FollowUps(ctx context.Context, arg FollowUpsParams) ([]FollowU
 			&i.CancelledAt,
 			&i.CancelReason,
 			&i.CreatedAt,
+			&i.Planned,
 			&i.TaskID,
 			&i.TaskTitle,
 			&i.TaskKind,

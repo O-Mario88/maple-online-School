@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
-import type { ApiAttempt, ApiQueue } from './marking-live';
+import type { ApiAttempt, ApiPlanView, ApiQueue, PlanBody } from './marking-live';
 
 type ApiError = components['schemas']['Error'] | undefined;
 type AssessmentBody = components['schemas']['ActivityAssessmentInput'];
@@ -23,6 +23,22 @@ export const workKey = (attempt: number | null) => [...KEY, 'work', attempt] as 
 
 function fail(error: ApiError, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
+}
+
+/** What fits the gap in a piece of assessed work, with the plan that stands. */
+export const planKey = (attempt: number | null) => [...KEY, 'follow-up-plan', attempt] as const;
+
+/** The gap, what fits it and the plan that stands, for assessed work; `attempt` is null for any other work. */
+export function useFollowUpPlan(attempt: number | null) {
+  return useQuery({
+    queryKey: planKey(attempt),
+    enabled: attempt !== null,
+    queryFn: async (): Promise<ApiPlanView> => {
+      const { data, error } = await api.GET('/api/v1/activities/attempts/{id}/follow-up-plan/', { params: { path: { id: attempt ?? 0 } } });
+      if (error || !data) fail(error, 'Could not load what fits this learner’s gap.');
+      return data;
+    },
+  });
 }
 
 export function useClassQueue(activity: number) {
@@ -97,5 +113,47 @@ export function useMarkingWrites(activity: number) {
     },
     onSuccess: moved,
   });
-  return { assess, correct, markLine, commentLine, cancelFollowUp };
+  /** A write on the work's follow-up plan: what fits the gap and the plan that stands are read again. */
+  const planned = (work: ApiAttempt) => Promise.all([moved(work), client.invalidateQueries({ queryKey: planKey(work.id) })]);
+  const savePlan = useMutation({
+    mutationFn: async ({ attempt, body }: { attempt: number; body: PlanBody }): Promise<{ attempt: number; view: ApiPlanView }> => {
+      const { data, error } = await api.PUT('/api/v1/activities/attempts/{id}/follow-up-plan/', { params: { path: { id: attempt } }, body });
+      if (error || !data) fail(error, 'Could not keep the draft.');
+      return { attempt, view: data };
+    },
+    onSuccess: ({ attempt, view }) => client.setQueryData(planKey(attempt), view),
+  });
+  const schedulePlan = useMutation({
+    mutationFn: async ({ attempt, body }: { attempt: number; body: PlanBody }): Promise<ApiAttempt> => {
+      const { data, error } = await api.POST('/api/v1/activities/attempts/{id}/follow-up-plan/schedule/', { params: { path: { id: attempt } }, body });
+      if (error || !data) fail(error, 'Could not schedule the follow-up.');
+      return data;
+    },
+    onSuccess: planned,
+  });
+  const cancelPlan = useMutation({
+    mutationFn: async ({ plan, reason, ref }: { plan: number; reason: string; ref?: string }): Promise<ApiAttempt> => {
+      const { data, error } = await api.POST('/api/v1/activities/follow-up-plans/{id}/cancel/', { params: { path: { id: plan } }, body: ref === undefined ? { reason } : { reason, ref } });
+      if (error || !data) fail(error, 'Could not cancel the follow-up.');
+      return data;
+    },
+    onSuccess: planned,
+  });
+  const movePlanItem = useMutation({
+    mutationFn: async ({ plan, ref, on }: { plan: number; ref: string; on: string }): Promise<ApiAttempt> => {
+      const { data, error } = await api.POST('/api/v1/activities/follow-up-plans/{id}/reschedule/', { params: { path: { id: plan } }, body: { ref, on } });
+      if (error || !data) fail(error, 'Could not move the follow-up.');
+      return data;
+    },
+    onSuccess: keep,
+  });
+  const moveFollowUp = useMutation({
+    mutationFn: async ({ followUp, on }: { followUp: number; on: string }): Promise<ApiAttempt> => {
+      const { data, error } = await api.POST('/api/v1/activities/follow-ups/{id}/reschedule/', { params: { path: { id: followUp } }, body: { on } });
+      if (error || !data) fail(error, 'Could not move the follow-up.');
+      return data;
+    },
+    onSuccess: keep,
+  });
+  return { assess, correct, markLine, commentLine, cancelFollowUp, savePlan, schedulePlan, cancelPlan, movePlanItem, moveFollowUp };
 }

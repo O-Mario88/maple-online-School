@@ -17,12 +17,13 @@ jest.mock('@/lib/api/client', () => ({
 }));
 
 // eslint-disable-next-line import/first -- load after the mocks
-import { activity, type ApiAttempt, type ApiQueue, assessed, attempt, queue, row } from './marking-live.fixtures';
+import { activity, type ApiAttempt, type ApiPlanView, type ApiQueue, assessed, attempt, BOOK, followUp, plan, planView, queue, row, TASK } from './marking-live.fixtures';
 // eslint-disable-next-line import/first -- load after the mocks
 import { useLiveMarking } from './useLiveMarking';
 
 const QUEUE = '/api/v1/activities/{id}/submissions/';
 const WORK = '/api/v1/activities/attempts/{id}/';
+const PLAN = '/api/v1/activities/attempts/{id}/follow-up-plan/';
 
 const rows = () => [
   row({ learner: 1, name: 'Amina', status: 'assessed', attempt_id: 31, score: 8, max: 9 }),
@@ -36,16 +37,17 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 /** The API answering the queue and each learner's work by the attempt asked for. */
-function serve(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>) {
+function serve(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>, plans: Readonly<Record<number, ApiPlanView>> = {}) {
   mockApi.GET.mockImplementation(async (path: string, init: { params: { path: { id: number } } }) => {
     if (path === QUEUE) return { data: q };
+    if (path === PLAN) return plans[init.params.path.id] ? { data: plans[init.params.path.id] } : { error: { code: 'invalid', detail: 'A follow-up is planned from assessed work.' } };
     if (path === WORK) return works[init.params.path.id] ? { data: works[init.params.path.id] } : { error: { code: 'not_found', detail: 'Not found.' } };
     return { data: {} };
   });
 }
 
-async function ready(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>, learner?: string) {
-  serve(q, works);
+async function ready(q: ApiQueue, works: Readonly<Record<number, ApiAttempt>>, learner?: string, plans: Readonly<Record<number, ApiPlanView>> = {}) {
+  serve(q, works, plans);
   const hook = await renderHook(() => useLiveMarking(18, learner), { wrapper });
   await waitFor(() => {
     const now = hook.result.current;
@@ -164,5 +166,87 @@ describe('the marking workspace with the API behind it', () => {
     mockApi.POST.mockClear();
     await act(async () => page().actions.cancel('7', { reason: 'Teacher decision', scope: 'plan' }));
     expect(callsTo(mockApi.POST, 'follow-ups/{id}/cancel/').map(([, init]) => init.params.path.id)).toEqual([7, 9]);
+  });
+
+  describe('the follow-up plan', () => {
+    const input = {
+      intervention: 'Targeted revision',
+      kinds: ['Book or textbook', 'Independent reassessment'],
+      priority: 'Normal',
+      resources: [BOOK, TASK],
+      start: '2026-12-26',
+      deadline: '2026-12-29',
+      reassessment: '2026-12-30',
+      retention: '',
+      compulsory: true,
+      criteria: ['Use the cost as the denominator.'],
+      toLearner: 'Read pages 42 to 47.',
+      toParent: '',
+      notify: ['learner', 'plan'],
+    };
+    const scheduled = plan({
+      status: 'scheduled',
+      items: [
+        { ref: BOOK, kind: 'book', title: 'Business Arithmetic, pages 42–47', on: '2026-12-29', status: 'scheduled', minutes: 15 },
+        { ref: TASK, kind: 'task', title: 'Stocking the school canteen', on: '2026-12-30', status: 'scheduled', minutes: null },
+      ],
+    });
+    const planned = () => assessed([3, 4], { id: 31, learner: 1, follow_up_plan: scheduled, follow_ups: [followUp(9, 'scheduled', { planned: true }), followUp(4, 'scheduled')] } as unknown as Partial<ApiAttempt>);
+
+    it('reads what fits the gap for assessed work only, and offers it on the page', async () => {
+      const { page } = await ready(queue(rows()), { 31: assessed([3, 4], { id: 31, learner: 1 } as Partial<ApiAttempt>), 32: attempt({ id: 32, learner: 2 } as Partial<ApiAttempt>) }, '1', { 31: planView() });
+
+      await waitFor(() => expect(page().view.open?.plan?.resources.map((r) => r.id)).toEqual([BOOK, 'exercise:7', 'squad:5', TASK]));
+
+      await act(async () => page().actions.open('2'));
+      await waitFor(() => expect(page().view.open?.row.id).toBe('2'));
+      expect(callsTo(mockApi.GET, 'follow-up-plan/').map(([, init]) => init.params.path.id)).toEqual([31]);
+      expect(page().view.open?.plan).toBeNull();
+    });
+
+    it('keeps a draft with the server, which reaches nobody, and schedules the plan at its own address', async () => {
+      const work = assessed([3, 4], { id: 31, learner: 1 } as Partial<ApiAttempt>);
+      mockApi.PUT.mockResolvedValue({ data: planView({ plan: plan() }) });
+      mockApi.POST.mockResolvedValue({ data: { ...work, follow_up_plan: scheduled } });
+      const { page } = await ready(queue(rows()), { 31: work }, '1', { 31: planView() });
+      await waitFor(() => expect(page().view.open?.plan).not.toBeNull());
+
+      await act(async () => page().actions.saveDraft?.(input));
+      const [, kept] = callsTo(mockApi.PUT, 'follow-up-plan/')[0];
+      expect(kept.params.path.id).toBe(31);
+      expect(kept.body).toMatchObject({ resources: [BOOK, TASK], starts_on: '2026-12-26', retention_on: null, notices: ['notify_learner', 'learning_plan'] });
+      await waitFor(() => expect(page().view.open?.plan?.kept?.priority).toBe('High'));
+
+      await act(async () => page().actions.schedule(input));
+      const [, sent] = callsTo(mockApi.POST, 'follow-up-plan/schedule/')[0];
+      expect(sent.params.path.id).toBe(31);
+      expect(sent.body).toMatchObject({ subtopic: 'Percentage profit', kinds: ['book', 'independent_reassessment'], reassess_on: '2026-12-30' });
+      await waitFor(() => expect(page().view.open?.followUps.map((f) => f.id)).toEqual([`plan:${BOOK}`, `plan:${TASK}`]));
+    });
+
+    it('moves an item of the plan by its name in the plan, and a follow-up scheduled on its own at its own address', async () => {
+      mockApi.POST.mockResolvedValue({ data: planned() });
+      const { page } = await ready(queue(rows()), { 31: planned() }, '1', { 31: planView({ plan: scheduled }) });
+
+      await act(async () => page().actions.reschedule(`plan:${BOOK}`, '2026-12-31'));
+      expect(callsTo(mockApi.POST, 'follow-up-plans/{id}/reschedule/').map(([, init]) => init)).toEqual([{ params: { path: { id: 5 } }, body: { ref: BOOK, on: '2026-12-31' } }]);
+
+      await act(async () => page().actions.reschedule('4', '2027-01-08'));
+      expect(callsTo(mockApi.POST, 'follow-ups/{id}/reschedule/').map(([, init]) => init)).toEqual([{ params: { path: { id: 4 } }, body: { on: '2027-01-08' } }]);
+    });
+
+    it('cancels one item of the plan, or the whole plan with every other follow-up still outstanding', async () => {
+      mockApi.POST.mockResolvedValue({ data: planned() });
+      const { page } = await ready(queue(rows()), { 31: planned() }, '1', { 31: planView({ plan: scheduled }) });
+
+      await act(async () => page().actions.cancel(`plan:${TASK}`, { reason: 'Incorrect resource assigned', scope: 'one' }));
+      expect(callsTo(mockApi.POST, 'follow-up-plans/{id}/cancel/').map(([, init]) => init)).toEqual([{ params: { path: { id: 5 } }, body: { reason: 'Incorrect resource assigned', ref: TASK } }]);
+      expect(callsTo(mockApi.POST, 'follow-ups/{id}/cancel/')).toEqual([]);
+
+      mockApi.POST.mockClear();
+      await act(async () => page().actions.cancel(`plan:${BOOK}`, { reason: 'Teacher decision', scope: 'plan' }));
+      expect(callsTo(mockApi.POST, 'follow-up-plans/{id}/cancel/').map(([, init]) => init)).toEqual([{ params: { path: { id: 5 } }, body: { reason: 'Teacher decision' } }]);
+      expect(callsTo(mockApi.POST, 'follow-ups/{id}/cancel/').map(([, init]) => init.params.path.id)).toEqual([4]);
+    });
   });
 });

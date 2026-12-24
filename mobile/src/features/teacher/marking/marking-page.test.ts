@@ -17,6 +17,7 @@ import {
   pageOf,
   pagesOf,
   percentOf,
+  planDaysProblem,
   type QueueRow,
   statusOf,
   totalOf,
@@ -197,5 +198,33 @@ describe('the level on each criterion', () => {
 describe('an overdue follow-up', () => {
   it('can still be cancelled, and is never a failed assessment', () => {
     expect(cancelRule('overdue')).toEqual({ can: true, says: 'Cancel outstanding activity' });
+  });
+});
+
+describe('the days of a follow-up plan', () => {
+  const days = { start: '2026-12-26', deadline: '2026-12-29', reassessment: '2026-12-30', retention: '2027-01-13' };
+
+  it('accepts the design’s four days in order, and a plan with no retention review', () => {
+    expect(planDaysProblem(days, true)).toBe('');
+    expect(planDaysProblem({ ...days, retention: '' }, true)).toBe('');
+  });
+
+  it('needs a start and a deadline', () => {
+    expect(planDaysProblem({ ...days, start: '' }, true)).toBe('Give the start date and the completion deadline.');
+    expect(planDaysProblem({ ...days, deadline: '' }, true)).toBe('Give the start date and the completion deadline.');
+  });
+
+  it('needs a reassessment date for an independent reassessment, and takes none without one', () => {
+    expect(planDaysProblem({ ...days, reassessment: '' }, true)).toBe('Give the reassessment date for the independent reassessment.');
+    expect(planDaysProblem(days, false)).toBe('A reassessment date needs an independent reassessment among the resources: choose one, or clear the date.');
+    expect(planDaysProblem({ ...days, reassessment: '' }, false)).toBe('');
+  });
+
+  it('keeps the days that are given in order', () => {
+    const order = 'The dates must run in order: start, deadline, reassessment, retention review.';
+    expect(planDaysProblem({ ...days, deadline: '2026-12-25' }, true)).toBe(order);
+    expect(planDaysProblem({ ...days, reassessment: '2026-12-28' }, true)).toBe(order);
+    expect(planDaysProblem({ ...days, retention: '2026-12-29' }, true)).toBe(order);
+    expect(planDaysProblem({ ...days, reassessment: '', retention: '2026-12-28' }, false)).toBe(order);
   });
 });

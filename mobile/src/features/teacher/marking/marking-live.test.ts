@@ -2,8 +2,9 @@
  * The marking workspace on real data: the Go API's answers in the shape the design draws, and what the page's
  * controls send back. The server says where each learner's work stands; the app never works it out.
  */
-import { assessmentBody, correctionBody, lineRef, markingFits, queueOf, viewOf, workOf } from './marking-live';
-import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, queue, row } from './marking-live.fixtures';
+import { assessmentBody, correctionBody, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
+import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, followUp, plan, planView, queue, row, TASK } from './marking-live.fixtures';
+import type { FollowUpInput } from './marking-page';
 
 describe('the queue', () => {
   it('takes where each learner stands from the server, with the day the work came in and the marks that stand', () => {
@@ -139,11 +140,11 @@ describe('a learner’s work', () => {
     expect(workOf(rows[0], corrected).assessment?.version).toBe(2);
   });
 
-  it('lists the independent follow-up with the day it is due and where it stands', () => {
+  it('lists the independent follow-up with the day it opens and where it stands', () => {
     const followUp = (status: string, more = {}) => ({ id: 9, purpose: 'transfer', activity: { id: 19, title: 'Stocking the school canteen', kind: 'integration' }, source: 'teacher', opens_at: '2026-12-26T08:00:00+03:00', due_at: '2026-12-30T23:59:00+03:00', status, completed_at: null, result: null, source_attempt_id: 36, attempt_id: null, cancelled_at: null, cancel_reason: '', ...more });
     const of = (status: string, more = {}) => workOf(rows[0], assessed([3, 4], { follow_ups: [followUp(status, more)] } as unknown as Partial<ApiAttempt>)).followUps[0];
 
-    expect(of('scheduled')).toEqual({ id: '9', title: 'Stocking the school canteen', kind: 'Independent reassessment', due: '2026-12-30', status: 'scheduled' });
+    expect(of('scheduled')).toEqual({ id: '9', title: 'Stocking the school canteen', kind: 'Independent reassessment', due: '2026-12-26', status: 'scheduled' });
     expect(of('open').status).toBe('scheduled');
     expect(of('open', { attempt_id: 70 }).status).toBe('in_progress');
     expect(of('completed').status).toBe('submitted');
@@ -193,5 +194,168 @@ describe('what the controls send', () => {
     expect(lineRef('solve.3:12')).toEqual({ part: 'solve.3', line: 12 });
     expect(lineRef('response:0')).toEqual({ part: 'response', line: 0 });
     expect(lineRef('nonsense')).toBeNull();
+  });
+});
+
+describe('the follow-up plan', () => {
+  const rows = queueOf(queue([row({ status: 'assessed', score: 7 })]), BASE);
+  const work = (more: Record<string, unknown> = {}) => assessed([3, 4], more as Partial<ApiAttempt>);
+
+  it('has no plan to draw until the server has said what fits the gap', () => {
+    expect(workOf(rows[0], work()).plan).toBeNull();
+    expect(workOf(rows[0], work(), null).plan).toBeNull();
+  });
+
+  it('shows the gap from the assessment that stands and offers what fits it, with nothing chosen for the teacher', () => {
+    const drawn = workOf(rows[0], work(), planView()).plan;
+
+    expect(drawn?.gap).toEqual({ subtopic: 'Calculate profit and loss.', competency: 'Developing', difficulty: '–', intervention: '' });
+    expect(drawn?.resources).toEqual([
+      { id: BOOK, title: 'Business Arithmetic, pages 42–47', kind: 'Book or textbook', minutes: 15, why: 'Explains expenditure.' },
+      { id: 'exercise:7', title: 'Profit and Loss Exercise', kind: 'Exercise', minutes: 15, why: 'On Business Arithmetic.' },
+      { id: 'squad:5', title: 'Business Arithmetic 5', kind: 'Study Squad', minutes: 15, why: 'The class’s squad for Mathematics.' },
+      { id: TASK, title: 'Stocking the school canteen', kind: 'Independent reassessment', minutes: 0, why: 'An unseen task on the same outcome.' },
+    ]);
+    expect(drawn?.kept).toEqual({ intervention: '', kinds: [], priority: 'Normal', resources: [], start: '', deadline: '', reassessment: '', retention: '', compulsory: true, criteria: [], toLearner: '', toParent: '', notify: ['learner', 'calendar', 'plan', 'queue'] });
+  });
+
+  it('names the topic where no outcome was assessed lowest', () => {
+    const view = planView();
+    expect(workOf(rows[0], work(), { ...view, gap: { ...view.gap, outcome: null } }).plan?.gap).toMatchObject({ subtopic: 'Business Arithmetic', competency: '–' });
+  });
+
+  it('opens on the draft the server keeps, in the page’s own words for kinds, priority and notices', () => {
+    const drawn = workOf(rows[0], work(), planView({ plan: plan() })).plan;
+
+    expect(drawn?.gap).toEqual({ subtopic: 'Percentage profit', competency: 'Developing', difficulty: 'Divides by sales, not by cost.', intervention: 'Targeted revision and independent practice' });
+    expect(drawn?.kept).toEqual({
+      intervention: 'Targeted revision and independent practice',
+      kinds: ['Book or textbook', 'Independent reassessment'],
+      priority: 'High',
+      resources: [BOOK, TASK],
+      start: '2026-12-26',
+      deadline: '2026-12-29',
+      reassessment: '2026-12-30',
+      retention: '',
+      compulsory: false,
+      criteria: ['Use the cost as the denominator.'],
+      toLearner: 'Read pages 42 to 47, then try the task.',
+      toParent: 'Ask how transport changes profit.',
+      notify: ['learner', 'plan', 'parent'],
+    });
+  });
+
+  it('starts a new plan clean where the plan that stands is already scheduled', () => {
+    const drawn = workOf(rows[0], work(), planView({ plan: plan({ status: 'scheduled' }) })).plan;
+    expect(drawn?.kept?.resources).toEqual([]);
+    expect(drawn?.gap.intervention).toBe('');
+  });
+
+  const input: FollowUpInput = {
+    intervention: 'Targeted revision',
+    kinds: ['Book or textbook', 'Independent reassessment', 'Real-life challenge'],
+    priority: 'High',
+    resources: [BOOK, TASK],
+    start: '2026-12-26',
+    deadline: '2026-12-29',
+    reassessment: '2026-12-30',
+    retention: '',
+    compulsory: true,
+    criteria: ['Use the cost as the denominator.'],
+    toLearner: 'Read pages 42 to 47.',
+    toParent: '',
+    notify: ['learner', 'calendar', 'squad'],
+  };
+
+  it('sends the plan as the server names its parts, with the gap’s outcome as the subtopic', () => {
+    expect(planBody(input, planView())).toEqual({
+      subtopic: 'Calculate profit and loss.',
+      difficulty: '',
+      intervention: 'Targeted revision',
+      kinds: ['book', 'independent_reassessment', 'real_life_challenge'],
+      priority: 'high',
+      compulsory: true,
+      resources: [BOOK, TASK],
+      starts_on: '2026-12-26',
+      due_on: '2026-12-29',
+      reassess_on: '2026-12-30',
+      retention_on: null,
+      success_criteria: ['Use the cost as the denominator.'],
+      learner_message: 'Read pages 42 to 47.',
+      parent_guidance: '',
+      notices: ['notify_learner', 'learner_calendar', 'squad_session'],
+    });
+  });
+
+  it('keeps the draft’s subtopic and difficulty, and sends a day that was left empty as none', () => {
+    const body = planBody({ ...input, start: '', reassessment: '', resources: [BOOK] }, planView({ plan: plan() }));
+    expect(body).toMatchObject({ subtopic: 'Percentage profit', difficulty: 'Divides by sales, not by cost.', starts_on: null, reassess_on: null, resources: [BOOK] });
+  });
+
+  it('lists a scheduled plan’s items on the Follow-up card, then any follow-up scheduled on its own', () => {
+    const scheduled = plan({
+      status: 'scheduled',
+      items: [
+        { ref: BOOK, kind: 'book', title: 'Business Arithmetic, pages 42–47', on: '2026-12-29', status: 'in_progress', minutes: 15 },
+        { ref: TASK, kind: 'task', title: 'Stocking the school canteen', on: '2026-12-30', status: 'scheduled', minutes: null },
+        { ref: 'retention', kind: 'retention', title: 'Retention review', on: '2027-01-13', status: 'upcoming', minutes: null },
+      ],
+    });
+    const drawn = workOf(rows[0], work({ follow_up_plan: scheduled, follow_ups: [followUp(9, 'scheduled', { planned: true }), followUp(4, 'cancelled', { activity: { id: 20, title: 'Selling at the market', kind: 'integration' } })] })).followUps;
+
+    expect(drawn).toEqual([
+      { id: `plan:${BOOK}`, title: 'Business Arithmetic, pages 42–47', kind: 'Book or textbook', due: '2026-12-29', status: 'in_progress' },
+      { id: `plan:${TASK}`, title: 'Stocking the school canteen', kind: 'Independent reassessment', due: '2026-12-30', status: 'scheduled' },
+      { id: 'plan:retention', title: 'Retention review', kind: 'Retention assessment', due: '2027-01-13', status: 'upcoming' },
+      { id: '4', title: 'Selling at the market', kind: 'Independent reassessment', due: '2026-12-30', status: 'cancelled' },
+    ]);
+    expect(planRef(drawn[0].id)).toBe(BOOK);
+    expect(planRef('4')).toBeNull();
+  });
+
+  it('lists nothing of a draft, which has reached nobody', () => {
+    expect(workOf(rows[0], work({ follow_up_plan: plan() })).followUps).toEqual([]);
+  });
+});
+
+describe('the work’s history', () => {
+  const rows = queueOf(queue([row({ status: 'assessed', score: 7 })]), BASE);
+
+  it('says what happened in the design’s words, oldest first, with who did it and the marks an assessment gave', () => {
+    const event = (kind: string, at: string, by: string, more: Record<string, unknown> = {}) => ({ at, kind, by, title: '', score: null, max: null, ...more });
+    const history = [
+      event('submitted', '2026-12-24T17:10:52+03:00', 'Ronald Ochieng'),
+      event('second_part', '2026-12-24T18:00:00+03:00', 'Ronald Ochieng'),
+      event('returned', '2026-12-24T19:00:00+03:00', 'Mr Daniel Kato'),
+      event('resubmitted', '2026-12-24T20:00:00+03:00', 'Ronald Ochieng'),
+      event('assessed', '2026-12-25T10:00:00+03:00', 'Mr Daniel Kato', { score: 16, max: 20 }),
+      event('corrected', '2026-12-25T11:00:00+03:00', 'Mr Daniel Kato', { score: 18, max: 20, title: 'A valid method was overlooked.' }),
+      event('plan_scheduled', '2026-12-26T09:00:00+03:00', 'Mr Daniel Kato'),
+      event('study_done', '2026-12-27T16:00:00+03:00', 'Ronald Ochieng', { title: 'Profit and Loss Exercise' }),
+      event('study_cancelled', '2026-12-27T17:00:00+03:00', 'Mr Daniel Kato', { title: 'Business Arithmetic 5' }),
+      event('follow_up_completed', '2026-12-30T12:00:00+03:00', 'Ronald Ochieng', { title: 'Stocking the school canteen' }),
+      event('follow_up_assessed', '2026-12-30T15:00:00+03:00', 'Mr Daniel Kato', { title: 'Stocking the school canteen' }),
+      event('plan_cancelled', '2026-12-31T09:00:00+03:00', 'Mr Daniel Kato', { title: 'Competency already demonstrated' }),
+      event('follow_up_scheduled', '2027-01-02T09:00:00+03:00', 'Mr Daniel Kato', { title: 'Selling at the market' }),
+      event('follow_up_cancelled', '2027-01-03T09:00:00+03:00', 'Mr Daniel Kato', { title: 'Selling at the market' }),
+      event('something_new', '2027-01-04T09:00:00+03:00', 'Maple'),
+    ];
+
+    expect(workOf(rows[0], assessed([3, 4], { history } as unknown as Partial<ApiAttempt>)).history).toEqual([
+      { date: '2026-12-24', event: 'Assignment submitted', by: 'Ronald Ochieng' },
+      { date: '2026-12-24', event: 'Part 2 submitted', by: 'Ronald Ochieng' },
+      { date: '2026-12-24', event: 'Returned for improvement', by: 'Mr Daniel Kato' },
+      { date: '2026-12-24', event: 'Assignment resubmitted', by: 'Ronald Ochieng' },
+      { date: '2026-12-25', event: 'Assessment confirmed — 16/20', by: 'Mr Daniel Kato' },
+      { date: '2026-12-25', event: 'Assessment corrected — 18/20', by: 'Mr Daniel Kato' },
+      { date: '2026-12-26', event: 'Follow-up assigned', by: 'Mr Daniel Kato' },
+      { date: '2026-12-27', event: 'Profit and Loss Exercise completed', by: 'Ronald Ochieng' },
+      { date: '2026-12-27', event: 'Business Arithmetic 5 cancelled', by: 'Mr Daniel Kato' },
+      { date: '2026-12-30', event: 'Independent reassessment completed', by: 'Ronald Ochieng' },
+      { date: '2026-12-30', event: 'Reassessment marked', by: 'Mr Daniel Kato' },
+      { date: '2026-12-31', event: 'Follow-up plan cancelled', by: 'Mr Daniel Kato' },
+      { date: '2027-01-02', event: 'Independent reassessment scheduled', by: 'Mr Daniel Kato' },
+      { date: '2027-01-03', event: 'Independent reassessment cancelled', by: 'Mr Daniel Kato' },
+    ]);
   });
 });

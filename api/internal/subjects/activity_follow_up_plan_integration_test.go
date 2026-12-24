@@ -142,8 +142,8 @@ func TestATeacherPlansAFollowUpFromTheLearningGap(t *testing.T) {
 	if it := items["retention"]; it["status"] != "upcoming" || it["on"] != day(18) {
 		t.Errorf("the retention review, upcoming: %v", it)
 	}
-	if ups := list(work["follow_ups"]); len(ups) != 1 || num(ups[0]["activity"].(map[string]any)["id"]) != fw.task {
-		t.Errorf("the task is the work's independent follow-up: %v", work["follow_ups"])
+	if ups := list(work["follow_ups"]); len(ups) != 1 || num(ups[0]["activity"].(map[string]any)["id"]) != fw.task || ups[0]["planned"] != true {
+		t.Errorf("the task is the work's independent follow-up, set by the plan: %v", work["follow_ups"])
 	}
 	// The study is in the learner's plan, required, with the teacher's words; the task stays unseen until it opens.
 	var skill, note string
@@ -287,6 +287,9 @@ func TestAFollowUpScheduledOnItsOwnMovesToAnotherDay(t *testing.T) {
 		t.Fatalf("move = %d %v", code, work)
 	}
 	moved := list(work["follow_ups"])[0]
+	if moved["planned"] != false {
+		t.Errorf("a follow-up scheduled on its own says no plan set it: %v", moved["planned"])
+	}
 	opens, _ := time.Parse(time.RFC3339, moved["opens_at"].(string))
 	due, _ := time.Parse(time.RFC3339, moved["due_at"].(string))
 	if got := opens.In(time.FixedZone("EAT", 3*60*60)).Format(time.DateOnly); got != day(10) || due.Sub(opens) != 7*24*time.Hour {

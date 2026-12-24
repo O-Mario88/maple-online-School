@@ -6,19 +6,26 @@
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
+import { schoolDay } from '@/lib/format/dates';
 
 import {
   type AssessInput,
   type AssessmentView,
   CORRECTION_REASONS,
   type CorrectionInput,
+  FOLLOW_UP_KINDS,
+  FOLLOW_UP_NOTICES,
   type FollowUp,
+  type FollowUpInput,
+  type FollowUpPlanView,
   type FollowUpStatus,
+  type HistoryEvent,
   type LearnerWork,
   levelLabel,
   type MarkingStatus,
   type MarkingView,
   type QueueRow,
+  REASSESSMENT_KIND,
   type SubmissionView,
   type WorkingLine,
 } from './marking-page';
@@ -30,6 +37,12 @@ type ApiFollowUp = ApiAttempt['follow_ups'][number];
 type AssessmentBody = components['schemas']['ActivityAssessmentInput'];
 type CorrectionBody = components['schemas']['ActivityCorrectionInput'];
 type CorrectionKind = NonNullable<CorrectionBody['kind']>;
+export type ApiPlanView = components['schemas']['ActivityFollowUpPlanView'];
+type ApiPlan = components['schemas']['ActivityFollowUpPlan'];
+export type PlanBody = components['schemas']['ActivityFollowUpPlanInput'];
+type PlanKind = NonNullable<PlanBody['kinds']>[number];
+type PlanNotice = NonNullable<PlanBody['notices']>[number];
+type ApiEvent = ApiAttempt['history'][number];
 
 const KINDS: Readonly<Record<string, string>> = { integration: 'Activity of Integration', project: 'Project', practical: 'Practical' };
 
@@ -146,10 +159,142 @@ export function followUpStatus(f: ApiFollowUp): FollowUpStatus {
   }
 }
 
-const followUpOf = (f: ApiFollowUp): FollowUp => ({ id: String(f.id), title: f.activity.title, kind: 'Independent reassessment', due: dayOf(f.due_at) ?? '', status: followUpStatus(f) });
+/** A follow-up scheduled on its own. Its day is the day the task opens, as a plan's reassessment day is: moving it moves that day. */
+const followUpOf = (f: ApiFollowUp): FollowUp => ({ id: String(f.id), title: f.activity.title, kind: REASSESSMENT_KIND, due: schoolDay(f.opens_at), status: followUpStatus(f) });
 
-/** The open learner's work. `attempt` is null for a learner who has handed nothing in, and while the work loads. */
-export function workOf(row: QueueRow, attempt: ApiAttempt | null): LearnerWork {
+/** The design's kinds of follow-up, in its order (FOLLOW_UP_KINDS), as the API names them. */
+const PLAN_KINDS: readonly PlanKind[] = ['video_lesson', 'recorded_lesson', 'book', 'exercise', 'assignment', 'past_paper', 'practical', 'study_squad', 'individual_tutoring', 'oral_assessment', 'independent_reassessment', 'retention_assessment', 'real_life_challenge'];
+
+/** The design's notices, by the key the page keeps them under, as the API names them. */
+const NOTICES: Readonly<Record<string, PlanNotice>> = { learner: 'notify_learner', calendar: 'learner_calendar', plan: 'learning_plan', queue: 'teacher_queue', parent: 'notify_parent', squad: 'squad_session' };
+
+/** What each thing a plan offers or lists is called on the page. */
+const ITEM_KINDS: Readonly<Record<string, string>> = { video: 'Video lesson', book: 'Book or textbook', exercise: 'Exercise', squad: 'Study Squad', task: REASSESSMENT_KIND, retention: 'Retention assessment' };
+
+const PLAN_ITEM = 'plan:';
+
+/** The name a row of the Follow-up card has in the plan that set it; null for a follow-up scheduled on its own. */
+export function planRef(id: string): string | null {
+  return id.startsWith(PLAN_ITEM) ? id.slice(PLAN_ITEM.length) : null;
+}
+
+/** A plan with nothing chosen for the teacher: the notices the design starts with, and compulsory, as it draws. */
+const BLANK_PLAN: FollowUpInput = { intervention: '', kinds: [], priority: 'Normal', resources: [], start: '', deadline: '', reassessment: '', retention: '', compulsory: true, criteria: [], toLearner: '', toParent: '', notify: FOLLOW_UP_NOTICES.filter((n) => n.on).map((n) => n.key) };
+
+/** A draft the server keeps, in the words the page uses for kinds, priority and notices. */
+function keptOf(draft: ApiPlan): FollowUpInput {
+  const noticeKeys = Object.keys(NOTICES);
+  return {
+    intervention: draft.intervention ?? '',
+    kinds: (draft.kinds ?? []).flatMap((k) => FOLLOW_UP_KINDS[PLAN_KINDS.indexOf(k)]?.kind ?? []),
+    priority: draft.priority === 'high' ? 'High' : 'Normal',
+    resources: draft.resources ?? [],
+    start: draft.starts_on ?? '',
+    deadline: draft.due_on ?? '',
+    reassessment: draft.reassess_on ?? '',
+    retention: draft.retention_on ?? '',
+    compulsory: draft.compulsory ?? true,
+    criteria: draft.success_criteria ?? [],
+    toLearner: draft.learner_message ?? '',
+    toParent: draft.parent_guidance ?? '',
+    notify: (draft.notices ?? []).flatMap((n) => noticeKeys.find((key) => NOTICES[key] === n) ?? []),
+  };
+}
+
+/** The draft among what the server answered; a plan already scheduled is not one to write over. */
+const draftOf = (view: ApiPlanView): ApiPlan | null => (view.plan?.status === 'draft' ? view.plan : null);
+
+/** What the gap is about: the draft's own words, else the outcome assessed lowest, else the activity's first topic. */
+const subtopicOf = (view: ApiPlanView): string => draftOf(view)?.subtopic || view.gap.outcome?.description || view.gap.topics[0] || '';
+
+/**
+ * The gap and what fits it, as the Schedule follow-up drawer draws them. Nothing is chosen for the teacher: the
+ * drawer opens on the draft the server keeps, or clean. No record names the difficulty yet, so it shows as a dash.
+ */
+export function planOf(view: ApiPlanView): FollowUpPlanView {
+  const draft = draftOf(view);
+  const kept = draft ? keptOf(draft) : BLANK_PLAN;
+  const outcome = view.gap.outcome;
+  return {
+    gap: { subtopic: subtopicOf(view), competency: outcome ? levelLabel(outcome.level) : '–', difficulty: draft?.difficulty || '–', intervention: kept.intervention },
+    resources: view.candidates.map((c) => ({ id: c.ref, title: c.title, kind: ITEM_KINDS[c.kind] ?? c.kind, minutes: c.minutes ?? 0, why: c.why })),
+    schedule: { start: kept.start, deadline: kept.deadline, reassessment: kept.reassessment, retention: kept.retention },
+    criteria: kept.criteria,
+    toLearner: kept.toLearner,
+    toParent: kept.toParent,
+    kept,
+  };
+}
+
+const dayOrNone = (day: string): string | null => (day === '' ? null : day);
+
+/** What keeping or scheduling a plan sends. The gap's subtopic and difficulty are the draft's, which the drawer does not edit. */
+export function planBody(input: FollowUpInput, view: ApiPlanView): PlanBody {
+  return {
+    subtopic: subtopicOf(view),
+    difficulty: draftOf(view)?.difficulty ?? '',
+    intervention: input.intervention.trim(),
+    kinds: input.kinds.flatMap((label) => PLAN_KINDS[FOLLOW_UP_KINDS.findIndex((k) => k.kind === label)] ?? []),
+    priority: input.priority === 'High' ? 'high' : 'normal',
+    compulsory: input.compulsory,
+    resources: [...input.resources],
+    starts_on: dayOrNone(input.start),
+    due_on: dayOrNone(input.deadline),
+    reassess_on: dayOrNone(input.reassessment),
+    retention_on: dayOrNone(input.retention),
+    success_criteria: input.criteria.map((c) => c.trim()).filter(Boolean),
+    learner_message: input.toLearner.trim(),
+    parent_guidance: input.toParent.trim(),
+    notices: input.notify.flatMap((key) => NOTICES[key] ?? []),
+  };
+}
+
+/**
+ * The Follow-up card's rows: each item of the plan that was scheduled, as the server says it stands, then any
+ * follow-up scheduled on its own. A draft has reached nobody, so it lists nothing.
+ */
+function followUpsOf(attempt: ApiAttempt): FollowUp[] {
+  const plan = attempt.follow_up_plan;
+  const items = plan && plan.status !== 'draft' ? plan.items : [];
+  return [
+    ...items.map((i) => ({ id: `${PLAN_ITEM}${i.ref}`, title: i.title, kind: ITEM_KINDS[i.kind] ?? i.kind, due: i.on, status: i.status })),
+    ...attempt.follow_ups.filter((f) => !f.planned).map(followUpOf),
+  ];
+}
+
+const scored = (words: string, e: ApiEvent): string => (e.score === null || e.max === null ? words : `${words} — ${e.score}/${e.max}`);
+
+/** What each thing that happened to the work is called in the History tab; one the app does not know is left out. */
+const EVENTS: Readonly<Record<string, (e: ApiEvent) => string>> = {
+  submitted: () => 'Assignment submitted',
+  resubmitted: () => 'Assignment resubmitted',
+  second_part: () => 'Part 2 submitted',
+  returned: () => 'Returned for improvement',
+  assessed: (e) => scored('Assessment confirmed', e),
+  corrected: (e) => scored('Assessment corrected', e),
+  plan_scheduled: () => 'Follow-up assigned',
+  plan_cancelled: () => 'Follow-up plan cancelled',
+  follow_up_scheduled: () => `${REASSESSMENT_KIND} scheduled`,
+  follow_up_cancelled: () => `${REASSESSMENT_KIND} cancelled`,
+  study_done: (e) => `${e.title} completed`,
+  study_cancelled: (e) => `${e.title} cancelled`,
+  follow_up_completed: () => `${REASSESSMENT_KIND} completed`,
+  follow_up_assessed: (e) => scored('Reassessment marked', e),
+};
+
+/** The work's history from the records, oldest first as the server sends it, on the school's day. */
+function historyOf(attempt: ApiAttempt): HistoryEvent[] {
+  return attempt.history.flatMap((e) => {
+    const words = EVENTS[e.kind];
+    return words ? [{ date: schoolDay(e.at), event: words(e), by: e.by }] : [];
+  });
+}
+
+/**
+ * The open learner's work. `attempt` is null for a learner who has handed nothing in, and while the work loads;
+ * `plan` is what the server says fits the gap, null until it has answered and for work that is not assessed.
+ */
+export function workOf(row: QueueRow, attempt: ApiAttempt | null, plan: ApiPlanView | null = null): LearnerWork {
   if (!attempt) return { row, submission: null, assessment: null, competencies: [], skills: [], independence: null, followUps: [], plan: null, improvement: null, decision: '', history: [] };
   const assessment = assessmentOf(attempt);
   const seen = new Set<string>();
@@ -164,16 +309,16 @@ export function workOf(row: QueueRow, attempt: ApiAttempt | null): LearnerWork {
     competencies,
     skills: [],
     independence: null,
-    followUps: attempt.follow_ups.map(followUpOf),
-    plan: null,
+    followUps: followUpsOf(attempt),
+    plan: plan && assessment ? planOf(plan) : null,
     improvement: null,
     decision: '',
-    history: [],
+    history: historyOf(attempt),
   };
 }
 
 /** The whole page: the activity's head, the marking guide, the queue and the open learner's work. */
-export function viewOf(queue: ApiQueue, openLearner: string | null, attempt: ApiAttempt | null, base: string): MarkingView {
+export function viewOf(queue: ApiQueue, openLearner: string | null, attempt: ApiAttempt | null, base: string, plan: ApiPlanView | null = null): MarkingView {
   const a = queue.activity;
   const rows = queueOf(queue, base);
   const row = rows.find((r) => r.id === openLearner) ?? null;
@@ -190,7 +335,7 @@ export function viewOf(queue: ApiQueue, openLearner: string | null, attempt: Api
     art: picture(base, a.hero_picture),
     guide: a.rubric.criteria.map((c) => ({ name: c.name, marks: c.max_marks ?? 0, look: c.evidence, outcome: c.competency })),
     queue: rows,
-    open: row ? workOf(row, attempt && String(attempt.learner) === row.id ? attempt : null) : null,
+    open: row ? workOf(row, attempt && String(attempt.learner) === row.id ? attempt : null, plan) : null,
   };
 }
 

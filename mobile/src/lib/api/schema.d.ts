@@ -60640,6 +60640,8 @@ export interface components {
             } | null;
         };
         StaffActivityFollowUp: components["schemas"]["ActivityFollowUp"] & {
+            /** @description True where a teacher's follow-up plan set it; the plan lists it among its items */
+            planned: boolean;
             /**
              * Format: int64
              * @description The work it follows

@@ -22497,8 +22497,9 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ActivityFollowUp" }
         - type: object
-          required: [source_attempt_id, attempt_id, cancelled_at, cancel_reason]
+          required: [source_attempt_id, attempt_id, cancelled_at, cancel_reason, planned]
           properties:
+            planned: { type: boolean, description: "True where a teacher's follow-up plan set it; the plan lists it among its items" }
             source_attempt_id: { type: integer, format: int64, description: The work it follows }
             attempt_id: { type: integer, format: int64, nullable: true, description: "The learner's work on the task, once they start it" }
             cancelled_at: { type: string, format: date-time, nullable: true }

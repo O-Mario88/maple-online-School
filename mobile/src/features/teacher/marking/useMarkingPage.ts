@@ -79,7 +79,7 @@ function guarded(actions: MarkingActions, setProblem: (problem: string | null) =
       throw e;
     }
   };
-  const { draftFeedback, decide } = actions;
+  const { draftFeedback, decide, saveDraft } = actions;
   return {
     ...actions,
     // Another learner's work is opened without the last learner's refusal over it.
@@ -93,6 +93,7 @@ function guarded(actions: MarkingActions, setProblem: (problem: string | null) =
     assess: run(actions.assess),
     correct: run(actions.correct),
     schedule: run(actions.schedule),
+    saveDraft: saveDraft ? run(saveDraft) : null,
     reschedule: run(actions.reschedule),
     cancel: run(actions.cancel),
     draftFeedback: draftFeedback ? run(draftFeedback) : null,

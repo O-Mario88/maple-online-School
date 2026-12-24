@@ -108,6 +108,8 @@ type StaffFollowUp struct {
 	AttemptID    *int64     `json:"attempt_id"`
 	CancelledAt  *time.Time `json:"cancelled_at"`
 	CancelReason string     `json:"cancel_reason"`
+	// Planned is true where a teacher's follow-up plan set it: the plan lists it among its items.
+	Planned bool `json:"planned"`
 }
 
 // CheckFollowUp cleans a follow-up and settles its window. handedIn is when the first work was handed in.
@@ -205,7 +207,7 @@ func loadFollowUps(ctx context.Context, q *dbgen.Queries, filter dbgen.FollowUps
 	}
 	out := make([]StaffFollowUp, 0, len(rows))
 	for _, r := range rows {
-		f := StaffFollowUp{SourceAttemptID: r.SourceAttemptID, CancelledAt: timePtr(r.CancelledAt), CancelReason: r.CancelReason,
+		f := StaffFollowUp{SourceAttemptID: r.SourceAttemptID, CancelledAt: timePtr(r.CancelledAt), CancelReason: r.CancelReason, Planned: r.Planned,
 			FollowUp: FollowUp{ID: r.ID, Purpose: r.Purpose, Activity: FollowUpRef{ID: r.TaskID, Title: r.TaskTitle, Kind: r.TaskKind},
 				Source: FollowUpRef{ID: r.SourceID, Title: r.SourceTitle, Kind: r.SourceKind}, OpensAt: r.OpensAt.Time, DueAt: r.DueAt.Time,
 				Status: followUpStatus(r.Status, r.Opened, r.PastDue), CompletedAt: timePtr(r.CompletedAt)}}

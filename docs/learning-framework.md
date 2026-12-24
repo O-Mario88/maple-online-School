@@ -494,6 +494,8 @@ plan they belong to (`activity_follow_up_plans`).
   done, always with a reason; the cancelled plan and its items are kept, and nothing cancelled is counted against
   the learner. `POST …/reschedule/` moves one item to another day; the task keeps its window and cannot move once
   the learner has started it.
+- The teacher's read of the work says of each follow-up whether a plan set it (`planned`), so a screen lists a
+  plan's task once, among the plan's items.
 - A follow-up scheduled on its own moves the same way (`POST /api/v1/activities/follow-ups/{id}/reschedule/`) and
   keeps the week it waits after the hand-in.
 - The retention review is a day on the plan, shown as upcoming, until the teacher schedules a task for it.

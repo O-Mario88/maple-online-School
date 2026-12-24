@@ -10,8 +10,8 @@ import { API_URL } from '@/lib/api/client';
 import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
-import { useClassQueue, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
-import { type ApiAttempt, type ApiQueue, assessmentBody, correctionBody, followUpStatus, lineRef, markingFits, queueOf, viewOf } from './marking-live';
+import { planKey, useClassQueue, useFollowUpPlan, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
+import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, followUpStatus, lineRef, markingFits, planBody, planRef, queueOf, viewOf } from './marking-live';
 import { cancelRule, type MarkingActions, type MarkingView, nextMark, statusOf } from './marking-page';
 
 export type LiveMarking =
@@ -22,7 +22,6 @@ export type LiveMarking =
   | { readonly state: 'ready'; readonly view: MarkingView; readonly actions: MarkingActions };
 
 const WAITING: readonly string[] = ['awaiting', 'resubmitted'];
-const NOT_YET = 'This is not available yet.';
 
 /** Who the page opens on: the first learner whose work waits to be marked, else the first with work, else the first. */
 function firstToOpen(queue: ApiQueue): string | null {
@@ -39,6 +38,9 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
   const open = queue ? (known ? chosen : firstToOpen(queue)) : null;
   const attemptId = queue?.results.find((r) => String(r.learner) === open)?.attempt_id ?? null;
   const work = useLearnerWork(attemptId);
+  // A follow-up is planned from assessed work, and never from work that is itself a follow-up.
+  const plannable = work.data?.id === attemptId && work.data?.status === 'assessed' && !work.data.follow_up_of;
+  const plan = useFollowUpPlan(plannable ? attemptId : null);
   const writes = useMarkingWrites(activity);
   const client = useQueryClient();
   const assessIt = writes.assess.mutateAsync;
@@ -46,6 +48,11 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
   const markIt = writes.markLine.mutateAsync;
   const commentIt = writes.commentLine.mutateAsync;
   const cancelIt = writes.cancelFollowUp.mutateAsync;
+  const savePlanIt = writes.savePlan.mutateAsync;
+  const schedulePlanIt = writes.schedulePlan.mutateAsync;
+  const cancelPlanIt = writes.cancelPlan.mutateAsync;
+  const movePlanItemIt = writes.movePlanItem.mutateAsync;
+  const moveFollowUpIt = writes.moveFollowUp.mutateAsync;
 
   const actions = useMemo<MarkingActions>(() => {
     /** The open work as the server last answered it: every action reads it fresh, so one never sends another's stale copy. */
@@ -53,6 +60,18 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
       const now = attemptId === null ? undefined : client.getQueryData<ApiAttempt>(workKey(attemptId));
       if (!now) throw new Error('Could not load this work.');
       return now;
+    };
+    /** What the server last said fits the gap, with the draft it keeps. */
+    const fits = (): ApiPlanView => {
+      const now = attemptId === null ? undefined : client.getQueryData<ApiPlanView>(planKey(attemptId));
+      if (!now) throw new Error('Could not load what fits this learner’s gap.');
+      return now;
+    };
+    /** The plan a row of the Follow-up card belongs to. */
+    const planOfRow = (): number => {
+      const standing = latest().follow_up_plan;
+      if (!standing) throw new Error('That follow-up is no longer part of a plan. Reload the page.');
+      return standing.id;
     };
     const lineOf = (id: string) => {
       const ref = lineRef(id);
@@ -80,17 +99,29 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
       correct: async (input) => {
         await correctIt({ attempt: latest().id, body: correctionBody(latest(), input) });
       },
-      // The follow-up plan and moving a follow-up's day are not on the API yet; the page is not served until they are.
-      schedule: async () => {
-        throw new Error(NOT_YET);
+      schedule: async (input) => {
+        await schedulePlanIt({ attempt: latest().id, body: planBody(input, fits()) });
       },
-      reschedule: async () => {
-        throw new Error(NOT_YET);
+      saveDraft: async (input) => {
+        await savePlanIt({ attempt: latest().id, body: planBody(input, fits()) });
+      },
+      reschedule: async (id, due) => {
+        const ref = planRef(id);
+        if (ref === null) await moveFollowUpIt({ followUp: Number(id), on: due });
+        else await movePlanItemIt({ plan: planOfRow(), ref, on: due });
       },
       cancel: async (id, { reason, scope }) => {
-        // The whole plan is every follow-up of the work that can still be cancelled; what is done or handed in stays.
-        const which = scope === 'plan' ? latest().follow_ups.filter((f) => cancelRule(followUpStatus(f)).can).map((f) => f.id) : [Number(id)];
-        for (const followUp of which) await cancelIt({ followUp, reason });
+        const ref = planRef(id);
+        if (scope === 'one') {
+          if (ref === null) await cancelIt({ followUp: Number(id), reason });
+          else await cancelPlanIt({ plan: planOfRow(), reason, ref });
+          return;
+        }
+        // Everything still outstanding: the plan that stands, then each follow-up scheduled on its own that can
+        // still be cancelled. What is done or handed in stays.
+        const standing = latest().follow_up_plan;
+        if (standing?.status === 'scheduled') await cancelPlanIt({ plan: standing.id, reason });
+        for (const f of latest().follow_ups.filter((x) => !x.planned && cancelRule(followUpStatus(x)).can)) await cancelIt({ followUp: f.id, reason });
       },
       exportResults: queue
         ? () => saveCsv(`${queue.activity.title}-results.csv`, csv([['Learner', 'Status', 'Score', 'Out of'], ...queueOf(queue, API_URL).map((r) => [r.name, statusOf(r.status).label, r.score ?? '', r.max])]))
@@ -98,10 +129,10 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
       draftFeedback: null,
       decide: null,
     };
-  }, [attemptId, client, queue, assessIt, correctIt, markIt, commentIt, cancelIt]);
+  }, [attemptId, client, queue, assessIt, correctIt, markIt, commentIt, cancelIt, savePlanIt, schedulePlanIt, cancelPlanIt, movePlanItemIt, moveFollowUpIt]);
 
   if (read.isPending) return { state: 'loading' };
   if (read.error || !queue) return { state: 'failed', message: read.error?.message ?? 'Could not load this activity’s submissions.', retry: () => void read.refetch() };
   if (!markingFits(queue.activity)) return { state: 'elsewhere' };
-  return { state: 'ready', view: viewOf(queue, open, work.data ?? null, API_URL), actions };
+  return { state: 'ready', view: viewOf(queue, open, work.data ?? null, API_URL, plan.data ?? null), actions };
 }
