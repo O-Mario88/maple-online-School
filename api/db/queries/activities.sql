@@ -451,13 +451,14 @@ WHERE c.id = sqlc.arg(class)
 LIMIT 1;
 
 -- name: ActivityClassSquad :one
--- The class's study squad, for a learner who is in it today (00375's rule of who is in a squad).
+-- The class's study squad that takes up an activity, for a learner who is in it today (00375's rule of who is in a
+-- squad). A learner may be in several of the class's: the one that studies a topic of the activity comes first.
 SELECT s.id, s.slug, s.name,
        (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id) AS members
 FROM study_squads s
 WHERE s.class_id = sqlc.arg(class)
   AND EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = sqlc.arg(learner))
-ORDER BY s.id
+ORDER BY EXISTS (SELECT 1 FROM learning_activity_topics t WHERE t.activity_id = sqlc.arg(activity) AND t.topic_id = s.topic_id) DESC, s.id
 LIMIT 1;
 
 -- name: ActivitySquadFaces :many

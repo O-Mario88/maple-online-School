@@ -269,13 +269,14 @@ SELECT s.id, s.slug, s.name,
 FROM study_squads s
 WHERE s.class_id = $1
   AND EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2)
-ORDER BY s.id
+ORDER BY EXISTS (SELECT 1 FROM learning_activity_topics t WHERE t.activity_id = $3 AND t.topic_id = s.topic_id) DESC, s.id
 LIMIT 1
 `
 
 type ActivityClassSquadParams struct {
-	Class   pgtype.Int8
-	Learner int64
+	Class    pgtype.Int8
+	Learner  int64
+	Activity int64
 }
 
 type ActivityClassSquadRow struct {
@@ -285,9 +286,10 @@ type ActivityClassSquadRow struct {
 	Members int32
 }
 
-// The class's study squad, for a learner who is in it today (00375's rule of who is in a squad).
+// The class's study squad that takes up an activity, for a learner who is in it today (00375's rule of who is in a
+// squad). A learner may be in several of the class's: the one that studies a topic of the activity comes first.
 func (q *Queries) ActivityClassSquad(ctx context.Context, arg ActivityClassSquadParams) (ActivityClassSquadRow, error) {
-	row := q.db.QueryRow(ctx, activityClassSquad, arg.Class, arg.Learner)
+	row := q.db.QueryRow(ctx, activityClassSquad, arg.Class, arg.Learner, arg.Activity)
 	var i ActivityClassSquadRow
 	err := row.Scan(
 		&i.ID,

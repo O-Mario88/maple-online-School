@@ -426,3 +426,31 @@ func TestOnePersonCannotFloodADiscussion(t *testing.T) {
 		t.Errorf("the thread holds %d messages, want %d", got, activities.DiscussionPosts+1)
 	}
 }
+
+// A learner may be in several of their class's squads (Edwin's mockups of 24 December 2026). An activity is taken up by
+// the one that studies its topic, whichever was made first; with none on the topic, by the first.
+func TestAnActivityIsDiscussedInTheSquadThatStudiesItsTopic(t *testing.T) {
+	d := newDiscussionWorld(t)
+	mate := d.classmate(t)
+	d.join(mate, "Joel O.")
+	code, made := d.staff(d.teacher2, http.MethodPost, "", d.water(true))
+	if code != http.StatusCreated {
+		t.Fatalf("create = %d %v", code, made)
+	}
+	id := int64(made["id"].(float64))
+	d.handIn(mate, id)
+	if squad := d.talk(mate, id)["squad"].(map[string]any); squad["name"] != "Fractions squad" {
+		t.Fatalf("the learner's one squad is %v", squad)
+	}
+
+	onTopic := d.scalar(`INSERT INTO study_squads (slug, name, class_id, topic_id) VALUES ('topic-squad-' || $1::bigint, 'On the topic', $1, $2) RETURNING id`, d.class, d.topics[0])
+	t.Cleanup(func() { _, _ = d.w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE id = $1`, onTopic) })
+	d.exec(`INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name) VALUES ($1, $2, 'u' || $2::bigint, 'Joel O.')`, onTopic, mate)
+	if squad := d.talk(mate, id)["squad"].(map[string]any); squad["name"] != "On the topic" {
+		t.Errorf("the discussion is %v's, want the squad on the activity's topic", squad)
+	}
+	_, view := d.w.Call(mate, http.MethodGet, d.path(id, ""), nil)
+	if squad, _ := view["squad"].(map[string]any); squad["name"] != "On the topic" {
+		t.Errorf("the page's squad card is %v, want the squad on the activity's topic", squad)
+	}
+}

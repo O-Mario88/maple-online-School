@@ -68,7 +68,7 @@ func (s *store) people(ctx context.Context, q *dbgen.Queries, p Place, out *Lear
 			}
 		}
 	}
-	squad, err := q.ActivityClassSquad(ctx, dbgen.ActivityClassSquadParams{Class: pgtype.Int8{Int64: p.Class, Valid: true}, Learner: p.Learner})
+	squad, err := q.ActivityClassSquad(ctx, dbgen.ActivityClassSquadParams{Class: pgtype.Int8{Int64: p.Class, Valid: true}, Learner: p.Learner, Activity: out.Activity.ID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

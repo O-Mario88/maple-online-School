@@ -193,7 +193,7 @@ func (s *store) talk(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 	if p.Class == 0 {
 		return talk{}, errNotFound
 	}
-	squad, err := q.ActivityClassSquad(ctx, dbgen.ActivityClassSquadParams{Class: pgtype.Int8{Int64: p.Class, Valid: true}, Learner: p.Learner})
+	squad, err := q.ActivityClassSquad(ctx, dbgen.ActivityClassSquadParams{Class: pgtype.Int8{Int64: p.Class, Valid: true}, Learner: p.Learner, Activity: id})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return talk{}, errNotFound
 	}
