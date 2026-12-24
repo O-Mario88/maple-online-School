@@ -71,12 +71,12 @@ export const activityPage = {
   work: {
     step: 'reflect',
     understand: {
-      task: 'Work out whether maize or beans earns the club more from UGX 400,000, and recommend one.',
+      task: 'I need to compare maize and beans within our UGX 400,000 budget, including transport.',
       information: 'UGX 400,000 for stock and transport; whole bags only; demand of 5 bags of maize and 3 of beans.',
     },
     plan: {
       strategies: ['table', 'compare'],
-      why: 'A table keeps the two businesses side by side.',
+      why: 'I’ll compare costs, sales and profit in a table.',
       steps: ['Find the cost of one bag with transport.', 'Find how many bags the budget and the demand allow.', 'Compare profit and percentage profit.'],
       prediction: 'Beans earn more per bag, so beans may win.',
     },
@@ -85,7 +85,7 @@ export const activityPage = {
         'Maize: 85,000 per bag. Beans: 110,000 per bag.',
         'Maize: 4 bags (340,000). Beans: 3 bags (330,000).',
         'Maize: 400,000 − 340,000 = 60,000. Beans: 390,000 − 330,000 = 60,000.',
-        'Maize: 60,000 ÷ 340,000 = 17.6%. Beans: 60,000 ÷ 330,000 = 18.2%.',
+        'Maize: 60,000 ÷ 400,000 × 100 = 15%. Beans: 60,000 ÷ 390,000 × 100 = 15.38%.',
         'Beans: the same profit from less money spent.',
       ],
       changes: [],

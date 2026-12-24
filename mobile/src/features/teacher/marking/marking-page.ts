@@ -1,0 +1,436 @@
+/**
+ * What the teacher's marking workspace draws, to Edwin's design of 24 December 2026, and the figures it works out
+ * from it. One shape serves the sample in the design build and the Go API's answer in the real one. Every count,
+ * total and percentage on the page is worked out here from the submissions and the marks; none is typed.
+ */
+import type { Picture } from '@/components/picture';
+
+export type MarkingStatus = 'assessed' | 'follow_up' | 'ai_ready' | 'resubmitted' | 'awaiting' | 'returned' | 'missing';
+export type Tone = 'good' | 'bad' | 'info' | 'warning' | 'quiet';
+
+/** One learner of the class in the queue. `submitted` is the day the work came in, or null where none has. */
+export interface QueueRow {
+  readonly id: string;
+  readonly name: string;
+  readonly face: Picture | null;
+  readonly status: MarkingStatus;
+  readonly score: number | null;
+  readonly max: number;
+  readonly submitted: string | null;
+}
+
+export type QueueFilter = 'all' | 'awaiting' | 'ai_ready' | 'marked' | 'returned' | 'resubmitted' | 'follow_up' | 'missing';
+
+/** The queue's filters, in the order Edwin's design lists them. */
+export const QUEUE_FILTERS: readonly { readonly key: QueueFilter; readonly label: string }[] = [
+  { key: 'all', label: 'All submissions' },
+  { key: 'awaiting', label: 'Awaiting marking' },
+  { key: 'ai_ready', label: 'AI review ready' },
+  { key: 'marked', label: 'Marked' },
+  { key: 'returned', label: 'Returned for improvement' },
+  { key: 'resubmitted', label: 'Resubmitted' },
+  { key: 'follow_up', label: 'Follow-up required' },
+  { key: 'missing', label: 'Missing submissions' },
+];
+
+const MARKED: readonly MarkingStatus[] = ['assessed', 'follow_up'];
+/** Handed in and waiting for the teacher: not yet looked at, with a suggestion ready, or handed in again. */
+const WAITING: readonly MarkingStatus[] = ['awaiting', 'ai_ready', 'resubmitted'];
+
+const IN_FILTER: Readonly<Record<QueueFilter, (status: MarkingStatus) => boolean>> = {
+  all: () => true,
+  awaiting: (s) => WAITING.includes(s),
+  ai_ready: (s) => s === 'ai_ready',
+  marked: (s) => MARKED.includes(s),
+  returned: (s) => s === 'returned',
+  resubmitted: (s) => s === 'resubmitted',
+  follow_up: (s) => s === 'follow_up',
+  missing: (s) => s === 'missing',
+};
+
+const STATUS: Readonly<Record<MarkingStatus, { readonly label: string; readonly tone: Tone }>> = {
+  assessed: { label: 'Assessed', tone: 'good' },
+  follow_up: { label: 'Follow-up due', tone: 'bad' },
+  ai_ready: { label: 'AI review ready', tone: 'info' },
+  resubmitted: { label: 'Resubmitted', tone: 'info' },
+  awaiting: { label: 'Awaiting marking', tone: 'quiet' },
+  returned: { label: 'Returned for improvement', tone: 'warning' },
+  missing: { label: 'Missing', tone: 'bad' },
+};
+
+export function statusOf(status: MarkingStatus): { readonly label: string; readonly tone: Tone } {
+  return STATUS[status];
+}
+
+export interface ClassCounts {
+  readonly learners: number;
+  readonly submitted: number;
+  readonly marked: number;
+  readonly awaiting: number;
+  readonly missing: number;
+  /** Marked work as a share of what was handed in, to the nearest whole. */
+  readonly percent: number;
+}
+
+export function countsOf(rows: readonly QueueRow[]): ClassCounts {
+  const count = (among: readonly MarkingStatus[]) => rows.filter((r) => among.includes(r.status)).length;
+  const missing = count(['missing']);
+  const submitted = rows.length - missing;
+  const marked = count(MARKED);
+  return { learners: rows.length, submitted, marked, awaiting: count(WAITING), missing, percent: submitted ? Math.round((marked / submitted) * 100) : 0 };
+}
+
+export function filterQueue(rows: readonly QueueRow[], filter: QueueFilter, search: string): readonly QueueRow[] {
+  const words = search.trim().toLowerCase();
+  return rows.filter((r) => IN_FILTER[filter](r.status) && (!words || r.name.toLowerCase().includes(words)));
+}
+
+export const QUEUE_PAGE = 10;
+
+export function pagesOf(rows: readonly unknown[]): number {
+  return Math.max(1, Math.ceil(rows.length / QUEUE_PAGE));
+}
+
+/** One page of the queue. A page past either end is the nearest page there is. */
+export function pageOf<T>(rows: readonly T[], page: number): readonly T[] {
+  const at = Math.min(Math.max(1, page), pagesOf(rows));
+  return rows.slice((at - 1) * QUEUE_PAGE, at * QUEUE_PAGE);
+}
+
+/** The marks given, added up; null while any criterion has none. */
+export function totalOf(marks: readonly (number | null)[]): number | null {
+  if (marks.length === 0 || marks.some((m) => m === null)) return null;
+  return marks.reduce<number>((sum, m) => sum + (m ?? 0), 0);
+}
+
+export function percentOf(marks: number | null, max: number): number | null {
+  if (marks === null || max <= 0) return null;
+  return Math.round((marks / max) * 100);
+}
+
+export interface MarkedCriterion {
+  readonly name: string;
+  readonly max: number;
+  readonly marks: number | null;
+}
+
+export interface CorrectionPreview {
+  readonly rows: readonly { readonly name: string; readonly max: number; readonly original: number | null; readonly corrected: number | null; readonly difference: number }[];
+  readonly original: { readonly marks: number | null; readonly percent: number | null };
+  readonly revised: { readonly marks: number | null; readonly percent: number | null };
+  readonly max: number;
+  /** The change in percentage points. */
+  readonly points: number;
+  readonly changed: boolean;
+}
+
+/** What a correction changes, criterion by criterion and in total. `corrected` runs in the criteria's order. */
+export function correctionOf(original: readonly MarkedCriterion[], corrected: readonly (number | null)[]): CorrectionPreview {
+  const rows = original.map((c, i) => {
+    const now = corrected[i] ?? null;
+    return { name: c.name, max: c.max, original: c.marks, corrected: now, difference: (now ?? 0) - (c.marks ?? 0) };
+  });
+  const max = original.reduce((sum, c) => sum + c.max, 0);
+  const before = totalOf(original.map((c) => c.marks));
+  const after = totalOf(rows.map((r) => r.corrected));
+  const was = percentOf(before, max);
+  const is = percentOf(after, max);
+  return {
+    rows,
+    original: { marks: before, percent: was },
+    revised: { marks: after, percent: is },
+    max,
+    points: (is ?? 0) - (was ?? 0),
+    changed: rows.some((r) => r.corrected !== r.original),
+  };
+}
+
+/** Edwin's rule: "Require an explanation for every correction." A correction also names its reason and changes a mark. */
+export function canConfirmCorrection(c: { readonly reason: string; readonly explanation: string; readonly changed: boolean }): boolean {
+  return c.changed && c.reason.trim() !== '' && c.explanation.trim() !== '';
+}
+
+/** The reasons a correction may give, as the design lists them. */
+export const CORRECTION_REASONS: readonly string[] = [
+  'Marking error',
+  'Incorrect calculation of total marks',
+  'Valid alternative solution overlooked',
+  'Incorrect rubric interpretation',
+  'Missing evidence subsequently verified',
+  'Moderation adjustment',
+  'Incorrect competency level',
+  'Other',
+];
+
+/** The records a correction recalculates, shown before it is confirmed. */
+export const AFFECTED_RECORDS: readonly string[] = [
+  'Student gradebook',
+  'Subject performance',
+  'Term assessment totals',
+  'Competency evidence',
+  'Skill Tree',
+  'Python learning analytics',
+  'Personalised recommendations',
+  'Existing follow-up activities',
+  'Learner progress report',
+  'Parent progress report',
+];
+
+/** A signed difference in marks: "+1", "−1", or a dash for none. */
+export function signed(n: number, unit = ''): string {
+  if (n === 0) return '—';
+  return `${n > 0 ? '+' : '−'}${Math.abs(n)}${unit}`;
+}
+
+/** The change between two percentages, in percentage points. */
+export function changeOf(original: number, followUp: number): string {
+  return signed(followUp - original, ' pp');
+}
+
+export type FollowUpStatus = 'scheduled' | 'upcoming' | 'in_progress' | 'submitted' | 'completed' | 'assessed' | 'cancelled';
+
+export const FOLLOW_UP_STATUS: Readonly<Record<FollowUpStatus, string>> = {
+  scheduled: 'Scheduled',
+  upcoming: 'Upcoming',
+  in_progress: 'In progress',
+  submitted: 'Submitted',
+  completed: 'Completed',
+  assessed: 'Assessed',
+  cancelled: 'Cancelled',
+};
+
+const CANCEL_RULES: Readonly<Record<FollowUpStatus, { readonly can: boolean; readonly says: string }>> = {
+  scheduled: { can: true, says: 'Cancel outstanding activity' },
+  upcoming: { can: true, says: 'Cancel outstanding activity' },
+  in_progress: { can: true, says: 'Cancel requirement and preserve learner work' },
+  submitted: { can: false, says: 'Preserve submission and route for review' },
+  completed: { can: false, says: 'Retain historical record' },
+  assessed: { can: false, says: 'Correct or amend through assessment procedures' },
+  cancelled: { can: false, says: 'Read-only history with option to create a replacement' },
+};
+
+/** What cancelling a follow-up does at each state. A cancelled follow-up is never counted as a failed assessment. */
+export function cancelRule(status: FollowUpStatus): { readonly can: boolean; readonly says: string } {
+  return CANCEL_RULES[status];
+}
+
+export const CANCEL_REASONS: readonly string[] = [
+  'Competency already demonstrated',
+  'Original assessment corrected',
+  'Duplicate intervention',
+  'Incorrect resource assigned',
+  'Alternative intervention selected',
+  'Learner transferred',
+  'Scheduling conflict',
+  'Teacher decision',
+  'Other',
+];
+
+/** The kinds of follow-up a teacher may set, with what each is for. */
+export const FOLLOW_UP_KINDS: readonly { readonly kind: string; readonly purpose: string }[] = [
+  { kind: 'Video lesson', purpose: 'Revisit a difficult concept' },
+  { kind: 'Recorded lesson', purpose: 'Review previous teaching' },
+  { kind: 'Book or textbook', purpose: 'Strengthen theoretical understanding' },
+  { kind: 'Exercise', purpose: 'Practise a specific procedure' },
+  { kind: 'Assignment', purpose: 'Demonstrate understanding' },
+  { kind: 'Past paper', purpose: 'Improve examination readiness' },
+  { kind: 'Practical', purpose: 'Demonstrate application' },
+  { kind: 'Study Squad', purpose: 'Discuss and compare approaches' },
+  { kind: 'Individual tutoring', purpose: 'Receive targeted teacher support' },
+  { kind: 'Oral assessment', purpose: 'Explain reasoning independently' },
+  { kind: 'Independent reassessment', purpose: 'Verify improvement' },
+  { kind: 'Retention assessment', purpose: 'Verify sustained understanding' },
+  { kind: 'Real-life challenge', purpose: 'Apply learning in an unfamiliar situation' },
+];
+
+/** Kinds that are a session or an assessment with its own time, not study the learner fits into their week. */
+const TIMETABLED: readonly string[] = ['Study Squad', 'Individual tutoring', 'Oral assessment', 'Independent reassessment', 'Retention assessment'];
+
+/** The minutes of study and practice a plan asks of the learner on their own. Sessions and assessments are timetabled apart. */
+export function workloadOf(resources: readonly { readonly kind: string; readonly minutes: number }[]): number {
+  return resources.filter((r) => !TIMETABLED.includes(r.kind)).reduce((sum, r) => sum + r.minutes, 0);
+}
+
+/** Who and what a new follow-up tells, in the design's order; the first four are on to begin with. */
+export const FOLLOW_UP_NOTICES: readonly { readonly key: string; readonly label: string; readonly on: boolean }[] = [
+  { key: 'learner', label: 'Notify learner', on: true },
+  { key: 'calendar', label: 'Add to learner’s calendar', on: true },
+  { key: 'plan', label: 'Add to personalised learning plan', on: true },
+  { key: 'queue', label: 'Add to teacher’s follow-up queue', on: true },
+  { key: 'parent', label: 'Notify authorised parent or guardian', on: false },
+  { key: 'squad', label: 'Schedule Study Squad session', on: false },
+];
+
+export interface FollowUp {
+  readonly id: string;
+  readonly title: string;
+  readonly kind: string;
+  /** The day it is due, as a date (2026-12-29). */
+  readonly due: string;
+  readonly status: FollowUpStatus;
+}
+
+/** A line of the learner's working the teacher may mark: highlighted, ticked or crossed, and commented on. */
+export interface WorkingLine {
+  readonly id: string;
+  readonly label: string;
+  readonly text: string;
+  readonly highlighted: boolean;
+  readonly mark: 'tick' | 'cross' | null;
+  readonly comments: readonly string[];
+}
+
+export interface SubmissionView {
+  readonly attempt: number;
+  readonly understanding: { readonly question: string; readonly answer: string };
+  readonly plan: { readonly strategy: string; readonly why: string; readonly prediction: string; readonly changes: number; readonly conclusion: string };
+  readonly working: {
+    readonly table: { readonly columns: readonly string[]; readonly rows: readonly (readonly string[])[] } | null;
+    readonly lines: readonly WorkingLine[];
+    readonly notebook: string;
+  };
+  readonly reflection: { readonly prompt: string; readonly answer: string; readonly assumptions: string };
+  readonly partTwo: { readonly change: string; readonly answers: readonly { readonly prompt: string; readonly answer: string }[] } | null;
+  readonly evidence: readonly { readonly id: string; readonly kind: 'image' | 'doc'; readonly title: string; readonly meta: string }[];
+}
+
+export interface AssessmentView {
+  readonly version: number;
+  readonly released: boolean;
+  /** The marks began as a suggestion the teacher reviewed. Suggestions are for teachers only. */
+  readonly aiReviewed: boolean;
+  readonly criteria: readonly (MarkedCriterion & { readonly suggested: number | null })[];
+  readonly feedback: string;
+  readonly assessedBy: string;
+  readonly observations: { readonly strengths: readonly string[]; readonly difficulties: readonly string[]; readonly interventions: readonly string[] } | null;
+}
+
+export interface IndependenceView {
+  readonly level: string;
+  /** Counts of what was seen, each on its own. Edwin's rule: no single independence percentage. */
+  readonly measures: readonly { readonly label: string; readonly short: string; readonly done: number; readonly of: number; readonly unit: string; readonly onCard: boolean }[];
+  readonly retention: string;
+  readonly latestSupport: string;
+  readonly dimensions: readonly { readonly name: string; readonly asks: string; readonly evidence: string }[];
+  readonly history: readonly { readonly activity: string; readonly support: string; readonly result: string }[];
+}
+
+export interface FollowUpPlanView {
+  readonly gap: { readonly subtopic: string; readonly competency: string; readonly difficulty: string; readonly intervention: string };
+  readonly resources: readonly { readonly id: string; readonly title: string; readonly kind: string; readonly minutes: number; readonly why: string }[];
+  readonly schedule: { readonly start: string; readonly deadline: string; readonly reassessment: string; readonly retention: string };
+  readonly criteria: readonly string[];
+  readonly toLearner: string;
+  readonly toParent: string;
+}
+
+export interface ImprovementView {
+  readonly rows: readonly { readonly name: string; readonly original: number; readonly followUp: number }[];
+  readonly overall: { readonly original: number; readonly followUp: number };
+  readonly summary: string;
+}
+
+/** What a teacher may decide from the improvement results, as the design lists them. */
+export const TEACHER_DECISIONS: readonly string[] = ['Confirm proficiency', 'Schedule retention assessment', 'Continue intervention', 'Assign advanced activity', 'Schedule individual support', 'Request further evidence'];
+
+export interface HistoryEvent {
+  readonly date: string;
+  readonly event: string;
+  readonly by: string;
+}
+
+/** The learner whose work is open, with everything the middle and right columns show. */
+export interface LearnerWork {
+  readonly row: QueueRow;
+  readonly submission: SubmissionView | null;
+  readonly assessment: AssessmentView | null;
+  readonly competencies: readonly { readonly outcome: string; readonly level: string }[];
+  readonly skills: readonly { readonly skill: string; readonly evidence: string }[];
+  readonly independence: IndependenceView | null;
+  readonly followUps: readonly FollowUp[];
+  readonly plan: FollowUpPlanView | null;
+  readonly improvement: ImprovementView | null;
+  /** What the teacher decided from the improvement results; empty until they do. */
+  readonly decision: string;
+  readonly history: readonly HistoryEvent[];
+}
+
+export interface MarkingView {
+  readonly id: string;
+  readonly title: string;
+  readonly classLabel: string;
+  readonly subject: string;
+  readonly topic: string;
+  readonly kind: string;
+  readonly marks: number;
+  readonly mode: string;
+  readonly guidance: string;
+  readonly art: Picture | null;
+  readonly guide: readonly { readonly name: string; readonly marks: number; readonly look: string }[];
+  readonly queue: readonly QueueRow[];
+  /** The work that is open; null while none is chosen or it is loading. */
+  readonly open: LearnerWork | null;
+}
+
+export interface CorrectionInput {
+  readonly reason: string;
+  readonly explanation: string;
+  /** The corrected marks, in the criteria's order. */
+  readonly marks: readonly number[];
+}
+
+export interface AssessInput {
+  /** A mark for every criterion, in the criteria's order. */
+  readonly marks: readonly number[];
+  readonly feedback: string;
+  /** Released to the learner as assessed, or sent back to be improved. */
+  readonly outcome: 'assessed' | 'returned';
+}
+
+export interface FollowUpInput {
+  readonly intervention: string;
+  readonly kinds: readonly string[];
+  readonly priority: string;
+  readonly resources: readonly string[];
+  readonly start: string;
+  readonly deadline: string;
+  readonly reassessment: string;
+  readonly retention: string;
+  readonly compulsory: boolean;
+  readonly criteria: readonly string[];
+  readonly toLearner: string;
+  readonly toParent: string;
+  readonly notify: readonly string[];
+}
+
+export interface CancelInput {
+  readonly reason: string;
+  /** Cancel this one activity, or everything of the plan still outstanding. */
+  readonly scope: 'one' | 'plan';
+}
+
+export type LineTool = 'highlight' | 'pen' | 'comment';
+
+/** What the page's controls do. A control whose action is null is not drawn: nothing supplies it yet. */
+export interface MarkingActions {
+  readonly open: (learner: string) => void;
+  readonly highlight: (line: string) => Promise<void> | void;
+  readonly mark: (line: string) => Promise<void> | void;
+  readonly comment: (line: string, text: string) => Promise<void>;
+  readonly assess: (input: AssessInput) => Promise<void>;
+  readonly correct: (input: CorrectionInput) => Promise<void>;
+  readonly schedule: (input: FollowUpInput) => Promise<void>;
+  readonly reschedule: (followUp: string, due: string) => Promise<void>;
+  readonly cancel: (followUp: string, input: CancelInput) => Promise<void>;
+  readonly exportResults: (() => void | Promise<void>) | null;
+  /** A first draft of the feedback, for the teacher to rewrite. Teachers only; null where no assistant is set up. */
+  readonly draftFeedback: (() => Promise<string>) | null;
+  /** What the teacher decides once a reassessment is in. */
+  readonly decide: ((decision: string) => Promise<void>) | null;
+}
+
+/** The next mark the pen leaves on a line: a tick, then a cross, then none. */
+export function nextMark(mark: WorkingLine['mark']): WorkingLine['mark'] {
+  if (mark === null) return 'tick';
+  return mark === 'tick' ? 'cross' : null;
+}
