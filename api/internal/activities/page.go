@@ -273,7 +273,7 @@ func checkAnswers(questions []PartQuestion, answers []PartAnswer) ([]PartAnswer,
 			for key, value := range answers[i].Figures {
 				value = strings.TrimSpace(value)
 				if !slices.ContainsFunc(q.Fields, func(f PartField) bool { return f.Key == key }) || len(value) > maxFigure {
-					return nil, bad("PartQuestion %d asks only for its own figures, each under %d characters.", i+1, maxFigure)
+					return nil, bad("Question %d asks only for its own figures, each under %d characters.", i+1, maxFigure)
 				}
 				if value != "" {
 					a.Figures[key] = value
@@ -305,7 +305,7 @@ func answersReady(questions []PartQuestion, answers []PartAnswer) error {
 			done = a.Choice != "" && a.Text != ""
 		}
 		if !done {
-			return bad("PartAnswer question %d before you hand in the second part.", i+1)
+			return bad("Answer question %d before you hand in the second part.", i+1)
 		}
 	}
 	return nil
@@ -461,7 +461,7 @@ func checkWork(w Work, tasks int) (Work, error) {
 	}
 	for key, text := range w.Reflect {
 		if _, ok := labelOf(workReflect, key); !ok {
-			return out, bad("PartAnswer the questions the Reflect step asks.")
+			return out, bad("Answer the questions the Reflect step asks.")
 		}
 		if text = strings.TrimSpace(text); text != "" {
 			out.Reflect[key] = text

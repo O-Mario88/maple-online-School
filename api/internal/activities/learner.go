@@ -15,6 +15,8 @@ type Place struct {
 	Learner    int64
 	ClassLevel int64
 	Subject    int64
+	// Class is the learner's class the subject is read through; 0 for a subject no class of theirs covers.
+	Class int64
 }
 
 func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, error) {
@@ -80,6 +82,9 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 		return LearnerView{}, err
 	}
 	out := LearnerView{Activity: forLearner(a, false)}
+	if err := s.people(ctx, q, p, &out); err != nil {
+		return LearnerView{}, err
+	}
 	row, err := q.LearnerAttempt(ctx, dbgen.LearnerAttemptParams{ActivityID: id, LearnerID: p.Learner})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not started: the guidance the work would start on.

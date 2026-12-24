@@ -119,6 +119,14 @@ export function handInKey(view: Pick<LearnerActivity, 'attempt'> | undefined): s
   return attempt ? `hand-in-${attempt.id}-${attempt.submissions + 1}` : null;
 }
 
+/** The Idempotency-Key of the second part's hand-in: it is handed in once, so every try carries the same key. */
+export function secondHandInKey(view: Pick<LearnerActivity, 'attempt'> | undefined): string | null {
+  return view?.attempt ? `hand-in-${view.attempt.id}-part-2` : null;
+}
+
+/** What a save of the second part sends: an answer for each question it asks, or words where it is a prompt alone. */
+export type SecondPartInput = { response: string } | { answers: components['schemas']['ActivityPartAnswer'][] };
+
 /** The learner's work as they edit it: evidence as plain text by kind, and their own view of each criterion. */
 export interface ActivityDraft {
   plan: string;

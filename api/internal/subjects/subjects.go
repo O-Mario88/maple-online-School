@@ -173,6 +173,9 @@ func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.H
 // WithMedia lets the handler sign links to uploads and people's photos.
 func (h *Handler) WithMedia(files *media.PhotoLinks) *Handler {
 	h.files = files
+	if files != nil {
+		h.activities.WithPhotos(files.Links)
+	}
 	return h
 }
 
@@ -317,7 +320,11 @@ func (h *Handler) place(w http.ResponseWriter, r *http.Request) (activities.Plac
 		notFound(w)
 		return activities.Place{}, false
 	}
-	return activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}, true
+	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
+	if s.Class != nil {
+		place.Class = *s.Class
+	}
+	return place, true
 }
 
 // build is the learner's context and subjects; with counts, each subject's catalogue items they may see.

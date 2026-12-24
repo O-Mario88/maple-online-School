@@ -231,3 +231,19 @@ func TestTheFullestPlanAndUnderstandingFitTheirLimits(t *testing.T) {
 		t.Errorf("the fullest plan is %d characters and understanding %d; each may be %d", len(plan), len(understanding), maxPlan)
 	}
 }
+
+// What the page refuses is read by a learner, so each refusal is a plain sentence about their work.
+func TestTheSecondPartsRefusalsAreWrittenForTheLearner(t *testing.T) {
+	questions := []PartQuestion{{Kind: QuestionFigures, Prompt: "Recalculate.", Fields: []PartField{{Key: "profit", Label: "Profit"}}}}
+	_, err := checkAnswers(questions, []PartAnswer{{Figures: map[string]string{"loss": "1"}}})
+	if err == nil || err.Error() != "Question 1 asks only for its own figures, each under 40 characters." {
+		t.Errorf("a figure the question does not ask for is refused with %v", err)
+	}
+	if err := answersReady(questions, []PartAnswer{{}}); err == nil || err.Error() != "Answer question 1 before you hand in the second part." {
+		t.Errorf("an open question at hand-in is refused with %v", err)
+	}
+	_, err = checkWork(Work{Reflect: map[string]string{"mood": "Fine"}}, 1)
+	if err == nil || err.Error() != "Answer the questions the Reflect step asks." {
+		t.Errorf("a look-back answer to a question that is not asked is refused with %v", err)
+	}
+}

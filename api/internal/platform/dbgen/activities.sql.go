@@ -165,6 +165,71 @@ func (q *Queries) ActivityClassFit(ctx context.Context, arg ActivityClassFitPara
 	return i, err
 }
 
+const activityClassSquad = `-- name: ActivityClassSquad :one
+SELECT s.id, s.slug, s.name,
+       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id) AS members
+FROM study_squads s
+WHERE s.class_id = $1
+  AND EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2)
+ORDER BY s.id
+LIMIT 1
+`
+
+type ActivityClassSquadParams struct {
+	Class   pgtype.Int8
+	Learner int64
+}
+
+type ActivityClassSquadRow struct {
+	ID      int64
+	Slug    string
+	Name    string
+	Members int32
+}
+
+// The class's study squad, for a learner who is in it today (00375's rule of who is in a squad).
+func (q *Queries) ActivityClassSquad(ctx context.Context, arg ActivityClassSquadParams) (ActivityClassSquadRow, error) {
+	row := q.db.QueryRow(ctx, activityClassSquad, arg.Class, arg.Learner)
+	var i ActivityClassSquadRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Members,
+	)
+	return i, err
+}
+
+const activityClassTeacher = `-- name: ActivityClassTeacher :one
+SELECT u.id, u.full_name::text AS name, COALESCE(s.handle, '')::text AS page
+FROM classes_class c
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = $1 AND e.status = 'active'
+JOIN accounts_user u ON u.id = c.teacher_id
+LEFT JOIN teacher_storefronts s ON s.user_id = u.id AND s.published
+WHERE c.id = $2
+LIMIT 1
+`
+
+type ActivityClassTeacherParams struct {
+	Learner int64
+	Class   int64
+}
+
+type ActivityClassTeacherRow struct {
+	ID   int64
+	Name string
+	Page string
+}
+
+// The teacher of a class the learner has an active place in, for the activity page's teacher card: their name, and
+// the handle of their public page when it is published (where a learner may write to them).
+func (q *Queries) ActivityClassTeacher(ctx context.Context, arg ActivityClassTeacherParams) (ActivityClassTeacherRow, error) {
+	row := q.db.QueryRow(ctx, activityClassTeacher, arg.Learner, arg.Class)
+	var i ActivityClassTeacherRow
+	err := row.Scan(&i.ID, &i.Name, &i.Page)
+	return i, err
+}
+
 const activityCompetenciesOf = `-- name: ActivityCompetenciesOf :many
 SELECT tc.id, tc.description::text AS description, tc.topic_id FROM learning_activity_competencies lc
 JOIN curriculum_topiccompetency tc ON tc.id = lc.competency_id WHERE lc.activity_id = $1 ORDER BY tc.topic_id, tc.id
@@ -286,6 +351,40 @@ func (q *Queries) ActivityIDsOnTopic(ctx context.Context, topicID int64) ([]int6
 			return nil, err
 		}
 		items = append(items, activity_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const activitySquadFaces = `-- name: ActivitySquadFaces :many
+SELECT m.avatar_asset::text AS face
+FROM study_squad_standing_members m
+WHERE m.squad_id = $1 AND m.avatar_asset <> ''
+ORDER BY m.sort_order, m.user_id
+LIMIT $2
+`
+
+type ActivitySquadFacesParams struct {
+	Squad int64
+	Faces int32
+}
+
+// The pictures of a squad's members, for the faces on the activity page's squad card.
+func (q *Queries) ActivitySquadFaces(ctx context.Context, arg ActivitySquadFacesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, activitySquadFaces, arg.Squad, arg.Faces)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var face string
+		if err := rows.Scan(&face); err != nil {
+			return nil, err
+		}
+		items = append(items, face)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

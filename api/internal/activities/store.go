@@ -32,7 +32,11 @@ var (
 // assessorRoles are the school roles that write and assess activities: leaders and teachers, not the registrar.
 var assessorRoles = append(append([]string{}, roles.Leaders...), roles.Teachers...)
 
-type store struct{ pool *pgxpool.Pool }
+type store struct {
+	pool *pgxpool.Pool
+	// photos links people to their pictures; nil where the service signs none.
+	photos PhotoLinks
+}
 
 func (s *store) teachingSchools(ctx context.Context, user int64) ([]int64, error) {
 	ids, err := dbgen.New(s.pool).TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: assessorRoles})

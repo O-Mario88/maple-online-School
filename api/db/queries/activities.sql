@@ -426,3 +426,32 @@ WHERE g.id = $1;
 -- The activity's newest guidance, with how many versions there have been.
 SELECT g.id, (SELECT count(*) FROM activity_guidance x WHERE x.activity_id = g.activity_id)::int AS versions
 FROM activity_guidance g WHERE g.activity_id = $1 ORDER BY g.version DESC LIMIT 1;
+
+-- name: ActivityClassTeacher :one
+-- The teacher of a class the learner has an active place in, for the activity page's teacher card: their name, and
+-- the handle of their public page when it is published (where a learner may write to them).
+SELECT u.id, u.full_name::text AS name, COALESCE(s.handle, '')::text AS page
+FROM classes_class c
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = sqlc.arg(learner) AND e.status = 'active'
+JOIN accounts_user u ON u.id = c.teacher_id
+LEFT JOIN teacher_storefronts s ON s.user_id = u.id AND s.published
+WHERE c.id = sqlc.arg(class)
+LIMIT 1;
+
+-- name: ActivityClassSquad :one
+-- The class's study squad, for a learner who is in it today (00375's rule of who is in a squad).
+SELECT s.id, s.slug, s.name,
+       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id) AS members
+FROM study_squads s
+WHERE s.class_id = sqlc.arg(class)
+  AND EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = sqlc.arg(learner))
+ORDER BY s.id
+LIMIT 1;
+
+-- name: ActivitySquadFaces :many
+-- The pictures of a squad's members, for the faces on the activity page's squad card.
+SELECT m.avatar_asset::text AS face
+FROM study_squad_standing_members m
+WHERE m.squad_id = sqlc.arg(squad) AND m.avatar_asset <> ''
+ORDER BY m.sort_order, m.user_id
+LIMIT sqlc.arg(faces);

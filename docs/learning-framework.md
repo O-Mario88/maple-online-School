@@ -294,9 +294,22 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   API. Both are tested on `api/internal/activities/testdata/work_keys.json`.
 - **The teacher's form.** It has no control for the table, the picture or the questions yet; it carries them through
   an edit untouched.
-- **Not built yet.** The page on real data in a real build, attachments on an attempt ("Attach working"), a
-  discussion tied to an activity, and the teacher's controls to write the table and the questions, which need a
-  design. The confidence a learner states is not stored: the design's rule is that it never sets a level.
+- **The people beside the work.** A learner's read of an activity names the teacher of the class they read it
+  through (`teacher`: name, a link to their picture, and the handle of their published public page, where a learner
+  may write to them) and their study squad in that class (`squad`: its name, how many are in it today and up to six
+  faces). Both follow the learner's place in the class on that request: a subject no class covers has neither, and
+  the squad is sent only to a learner who is in it (migration 00375's rule). The teacher's account id is not sent.
+- **The page in a real build.** `mobile/src/features/learner/activity/activity-live.ts` turns the API's answer into
+  the shape the design draws and `useLiveActivity.ts` saves through the same calls as the earlier workspace: a save
+  starts the work when there is none, a hand-in saves first, and the second part goes to its own address under its
+  own hand-in key. Work begun as plain text is carried into the first boxes. The page is for an Activity of
+  Integration with tasks; projects and practicals keep their own pages. Until the marked result and the follow-up
+  are on real data the route stays on the held list (`mobile/src/lib/unbuilt.ts`) and a real build answers "Page
+  not found".
+- **Not built yet.** The marked result and follow-up on real data, attachments on an attempt ("Attach working"), a
+  discussion tied to an activity (the squad's discussion shows closed), and the teacher's controls to write the
+  table and the questions, which need a design. The confidence a learner states is not stored: the design's rule is
+  that it never sets a level.
 
 ### Step 7: events to Python and the independence measures
 

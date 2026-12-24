@@ -17,7 +17,7 @@ import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 
-import { handInKey, readRevision, type ActivityAttemptInput, type LearnerActivity } from './activity';
+import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type LearnerActivity, type SecondPartInput } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
@@ -132,7 +132,28 @@ export function useActivityWork(key: string, activity: number) {
     },
     onSuccess: settle,
   });
-  return { start, save, submit, reflect };
+  const saveSecond = useMutation({
+    mutationFn: async (body: SecondPartInput): Promise<LearnerActivity> => {
+      const header = readRevision(client.getQueryData<LearnerActivity>(read));
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/', { params: { path, header }, body });
+      if (error || !data) throw new Error(problem(error, 'Could not save your answer to the second part.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  const submitSecond = useMutation({
+    mutationFn: async (): Promise<LearnerActivity> => {
+      const handIn = secondHandInKey(client.getQueryData<LearnerActivity>(read));
+      const header = handIn ? { 'Idempotency-Key': handIn } : {};
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/submit/', { params: { path, header } });
+      if (error || !data) throw new Error(problem(error, 'Could not hand in the second part.'));
+      return data;
+    },
+    onSuccess: settle,
+    // As for the first part: a hand-in whose answer was lost may have landed, so read the work again.
+    onError: () => client.invalidateQueries({ queryKey: read }),
+  });
+  return { start, save, submit, reflect, saveSecond, submitSecond };
 }
 
 export function useLearnerExercise(key: string, exercise: number) {

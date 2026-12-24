@@ -21,6 +21,12 @@ const staffPrefix = "/api/v1/activities/"
 // first checks that the subject is the learner's.
 type Service struct{ store *store }
 
+// WithPhotos gives the service links to people's pictures, for the teacher on a learner's activity page.
+func (s *Service) WithPhotos(links PhotoLinks) *Service {
+	s.store.photos = links
+	return s
+}
+
 // New wires the service to the database.
 func New(pool *pgxpool.Pool) *Service { return &Service{store: &store{pool: pool}} }
 

@@ -231,6 +231,10 @@ type LearnerView struct {
 	// Guidance is the support for this work: the version the learner started on, or before they start the one
 	// they would start on. Null for an activity without guidance, and for work started before it had any.
 	Guidance *Guidance `json:"guidance"`
+	// Teacher is the teacher of the class the learner reads the activity through, and Squad their study squad in it;
+	// each is null where there is none (a subject no class covers, a class with no squad, a learner not in it).
+	Teacher *PageTeacher `json:"teacher"`
+	Squad   *PageSquad   `json:"squad"`
 }
 
 // StaffSummary is an activity in a teacher's or platform admin's list.

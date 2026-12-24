@@ -21672,7 +21672,7 @@ components:
               allOf: [{ $ref: "#/components/schemas/ActivityBasesResult" }]
     LearnerActivity:
       type: object
-      required: [activity, attempt, guidance]
+      required: [activity, attempt, guidance, teacher, squad]
       properties:
         activity: { $ref: "#/components/schemas/Activity" }
         attempt:
@@ -21684,6 +21684,33 @@ components:
             The support for this work: the version the learner started on or, before they start, the one they would
             start on. Null for an activity without guidance and for work started before it had any.
           allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
+        teacher:
+          nullable: true
+          description: >-
+            The teacher of the class the learner reads the activity through, for the page's teacher card. Null for a
+            subject no class of theirs covers.
+          allOf: [{ $ref: "#/components/schemas/ActivityPageTeacher" }]
+        squad:
+          nullable: true
+          description: >-
+            The class's study squad, for a learner who is in it today. Null where the class has none or the learner is
+            not in it.
+          allOf: [{ $ref: "#/components/schemas/ActivityPageSquad" }]
+    ActivityPageTeacher:
+      type: object
+      required: [name, photo, page]
+      properties:
+        name: { type: string }
+        photo: { type: string, description: A link to the teacher's picture, or "" when they have none. }
+        page: { type: string, description: The handle of the teacher's published public page, where a learner may write to them, or "". }
+    ActivityPageSquad:
+      type: object
+      required: [slug, name, members, faces]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        members: { type: integer, description: "Everyone in the squad today, the learner included." }
+        faces: { type: array, items: { type: string }, description: Pictures of up to six members. }
     ActivityGuidance:
       type: object
       description: One published version of an activity's guidance. It holds nothing a learner may not read.

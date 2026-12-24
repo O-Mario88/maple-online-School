@@ -58934,7 +58934,7 @@ export interface components {
             };
             choice: string;
         };
-        /** @description A learner's first answer step by step, as the activity page takes it. The server writes the same work into the attempt's understanding, plan and response in words, so the teacher's marking page and each kept hand-in read it as text. Each box is at most 2,000 characters. A change of approach is recorded, never marked down. Every part is sent and every part is answered, an empty one as "" or an empty list. */
+        /** @description A learner's first answer step by step, as the activity page takes it. The server writes the same work into the attempt's understanding, plan and response in words, so the teacher's marking page and each kept hand-in read it as text. A change of approach is recorded, never marked down. The boxes are bounded (Understand 1,500 characters each; why and prediction 1,000 each; a plan step 150, up to 10 of them; an answer 2,000; a note on a change 500; a look-back answer 600). Every part is sent and every part is answered, an empty one as "" or an empty list. */
         ActivityWork: {
             /**
              * @description The step the learner is on
@@ -59425,6 +59425,25 @@ export interface components {
             attempt: components["schemas"]["ActivityAttempt"] | null;
             /** @description The support for this work: the version the learner started on or, before they start, the one they would start on. Null for an activity without guidance and for work started before it had any. */
             guidance: components["schemas"]["ActivityGuidance"] | null;
+            /** @description The teacher of the class the learner reads the activity through, for the page's teacher card. Null for a subject no class of theirs covers. */
+            teacher: components["schemas"]["ActivityPageTeacher"] | null;
+            /** @description The class's study squad, for a learner who is in it today. Null where the class has none or the learner is not in it. */
+            squad: components["schemas"]["ActivityPageSquad"] | null;
+        };
+        ActivityPageTeacher: {
+            name: string;
+            /** @description A link to the teacher's picture */
+            photo: string;
+            /** @description The handle of the teacher's published public page */
+            page: string;
+        };
+        ActivityPageSquad: {
+            slug: string;
+            name: string;
+            /** @description Everyone in the squad today, the learner included. */
+            members: number;
+            /** @description Pictures of up to six members. */
+            faces: string[];
         };
         /** @description One published version of an activity's guidance. It holds nothing a learner may not read. */
         ActivityGuidance: {
