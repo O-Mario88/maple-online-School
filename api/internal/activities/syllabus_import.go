@@ -49,7 +49,7 @@ func ImportMaple(ctx context.Context, tx pgx.Tx, code string, in ActivityInput) 
 	if cur.Started || cur.Status == "archived" {
 		return id, ImportKept, nil
 	}
-	if err := rewriteActivity(ctx, q, id, cur, in); err != nil {
+	if err := rewriteActivity(ctx, q, id, cur, in, pgtype.Int8{}); err != nil {
 		return 0, "", err
 	}
 	return id, ImportUpdated, nil

@@ -217,6 +217,9 @@ func checkForm(in ActivityInput) (ActivityInput, error) {
 	if in.Form, err = checkFormText(in.Form); err != nil {
 		return in, err
 	}
+	if in.FollowUpRule, err = checkFollowUpRule(in.FollowUpRule, in.Kind, in.followUpOnly(), in.Publish); err != nil {
+		return in, err
+	}
 	return in, nil
 }
 
@@ -236,7 +239,7 @@ func checkFormText(form json.RawMessage) (json.RawMessage, error) {
 
 // saveForm writes what the form says of a stored activity. What it leaves out stays as it is, except the form
 // itself, which would no longer say what the activity does.
-func saveForm(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInput, who owner) error {
+func saveForm(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInput, who owner, by pgtype.Int8) error {
 	if in.Settings != nil {
 		if err := saveSettings(ctx, q, id, in, who); err != nil {
 			return err
@@ -258,6 +261,9 @@ func saveForm(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInput,
 	}
 	if err := q.SaveActivityForm(ctx, dbgen.SaveActivityFormParams{ID: id, Form: in.Form}); err != nil {
 		return fmt.Errorf("save the form: %w", err)
+	}
+	if in.FollowUpRule != nil {
+		return saveFollowUpRule(ctx, q, id, in.FollowUpRule, in.Publish, by)
 	}
 	return nil
 }
@@ -324,7 +330,7 @@ func saveTaskDetails(ctx context.Context, q *dbgen.Queries, id int64, in Activit
 // withoutTeachersForm is the activity without what only its teachers read: their notes, and what their form says of
 // the marking and of whom it was given to.
 func withoutTeachersForm(a Activity) Activity {
-	a.TeacherNotes, a.GuidanceDraft, a.TeacherGuide, a.Settings, a.Form = "", nil, nil, nil, nil
+	a.TeacherNotes, a.GuidanceDraft, a.TeacherGuide, a.Settings, a.Form, a.FollowUpRule = "", nil, nil, nil, nil, nil
 	return a
 }
 
@@ -341,6 +347,11 @@ func loadForm(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityByIDRow, ou
 	if len(a.Form) > 0 {
 		out.Form = a.Form
 	}
+	rule, _, err := loadFollowUpRule(ctx, q, a.ID)
+	if err != nil {
+		return err
+	}
+	out.FollowUpRule = rule
 	return loadTaskDetails(ctx, q, a, out)
 }
 

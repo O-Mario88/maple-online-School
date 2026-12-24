@@ -23526,6 +23526,265 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in teacher's own activity templates, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The templates, without their forms */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityTemplate"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Keep an activity form as a template
+         * @description A template is no activity. Nobody but its teacher reads it, and it is checked when an activity is written from it. For a school's teachers and Maple's platform admins, up to 200 each.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityTemplateInput"];
+                };
+            };
+            responses: {
+                /** @description The template */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityTemplate"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one of your own templates with its form */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The template */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityTemplate"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Remove one of your own templates */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            removed: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/follow-up-rule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set what should follow an activity
+         * @description For whoever may manage the activity, also once learners have started it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpRuleInput"];
+                };
+            };
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Activity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/follow-up-candidates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who an activity's follow-up rule proposes, and why
+         * @description For whoever reads the activity's submissions. Every learner whose work is assessed, with the reasons the rule proposes them and how much work they have to do. Reading it schedules nothing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpCandidates"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Confirm the learners who receive the follow-up
+         * @description Schedules the rule's task for the work of every learner named, or for none of them: the first who cannot take it is named with why. The same checks as scheduling one follow-up apply, and the first mark never changes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpConfirm"];
+                };
+            };
+            responses: {
+                /** @description The learners as they now stand */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpCandidates"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/guidance/": {
         parameters: {
             query?: never;
@@ -61492,6 +61751,8 @@ export interface components {
             } | null;
             /** @description What each task in order asks for and carries; empty where no task has any */
             task_details: components["schemas"]["ActivityTaskDetail"][];
+            /** @description What the teacher says should follow the activity, for staff; null for nothing, and always null in a learner's page */
+            follow_up_rule: components["schemas"]["ActivityFollowUpRule"] | null;
             /** @description Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in */
             has_second_part: boolean;
             /** @description What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then */
@@ -61728,6 +61989,8 @@ export interface components {
             form?: {
                 [key: string]: unknown;
             } | null;
+            /** @description What should follow the activity. Left out, an edit keeps what is stored; on false takes it away. A draft may hold one that is not finished */
+            follow_up_rule?: components["schemas"]["ActivityFollowUpRuleInput"];
             /** @description Writes a follow-up task: an Activity of Integration or a practical kept out of learners' lists, which a teacher schedules for a learner whose work is assessed. Settled when the activity is written: left out, a new activity is a class activity and a rewrite keeps what is stored; a rewrite that changes it is refused. */
             follow_up_only?: boolean;
             /** @description A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner starts, as the task is. */
@@ -62409,6 +62672,148 @@ export interface components {
                 kind: string;
             } | null;
         };
+        /**
+         * @description Whether the learner can use it in a new setting, can now do it alone, or still can after a time
+         * @enum {string}
+         */
+        ActivityFollowUpPurpose: "transfer" | "reassessment" | "retention";
+        ActivityFollowUpRuleInput: {
+            /** @description False takes the rule away */
+            on: boolean;
+            /**
+             * Format: int64
+             * @description A follow-up task (follow_up_only) of the same class and subject, on an outcome the activity is marked on. Needed, and published, once the activity is
+             */
+            task_id?: number | null;
+            /** @description Left out, reassessment */
+            purpose?: components["schemas"]["ActivityFollowUpPurpose"];
+            /** @description Left out, independent */
+            category?: components["schemas"]["ActivityFollowUpCategory"];
+            /** @description Left out, manual */
+            receivers?: components["schemas"]["ActivityFollowUpReceivers"];
+            /** @description Proposes a learner whose marks are under this percentage; null for no such rule */
+            below?: number | null;
+            rules?: components["schemas"]["ActivityFollowUpRuleKey"][];
+            /** @description Whether a follow-up done well proposes a check again later */
+            retention?: boolean;
+        };
+        /** @enum {string} */
+        ActivityFollowUpCategory: "remedial" | "reinforcement" | "corrective" | "independent" | "transfer" | "retention" | "enrichment" | "collaborative";
+        /**
+         * @description How learners come to be proposed: the teacher picks them, their marked work on this activity meets below or one of rules, or all their assessed work on its outcomes says so
+         * @enum {string}
+         */
+        ActivityFollowUpReceivers: "manual" | "performance" | "recommended";
+        /** @enum {string} */
+        ActivityFollowUpRuleKey: "understanding" | "strategy" | "calculation" | "reflection" | "part2" | "independent" | "repeated" | "proficient";
+        /** @description What should follow the activity once it is marked. It proposes learners; it never assigns */
+        ActivityFollowUpRule: {
+            /** @description Always true where there is a rule */
+            on: boolean;
+            /**
+             * Format: int64
+             * @description The follow-up task it proposes; null while none is chosen
+             */
+            task_id: number | null;
+            purpose: components["schemas"]["ActivityFollowUpPurpose"];
+            category: components["schemas"]["ActivityFollowUpCategory"];
+            receivers: components["schemas"]["ActivityFollowUpReceivers"];
+            /** @description Proposes a learner whose marks are under this percentage; null for no such rule */
+            below: number | null;
+            rules: components["schemas"]["ActivityFollowUpRuleKey"][];
+            /** @description Whether a follow-up done well proposes a check again later */
+            retention: boolean;
+        };
+        ActivityFollowUpCandidates: {
+            rule: components["schemas"]["ActivityFollowUpRule"] | null;
+            /** @description The task the rule proposes; null while none is chosen */
+            task: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                kind: string;
+                minutes: number | null;
+            } | null;
+            /** @description How many learners' work is assessed */
+            assessed: number;
+            /** @description How many learners' work waits to be assessed */
+            to_assess: number;
+            /** @description Every learner whose work is assessed, those the rule proposes first */
+            candidates: components["schemas"]["ActivityFollowUpCandidate"][];
+            /** @description Criteria at least half of five or more assessed pieces of work were low on. A sign to look at the question, the marking guide and the teaching first */
+            shared: {
+                criterion: string;
+                learners: number;
+                of: number;
+            }[];
+        };
+        ActivityFollowUpCandidate: {
+            /** Format: int64 */
+            attempt_id: number;
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            photo: string;
+            class_name: string;
+            stream: string;
+            /** @description Null where the work was assessed by level alone */
+            score: number | null;
+            max: number | null;
+            /** @description Why the rule proposes the learner; empty for one it does not */
+            reasons: {
+                /** @enum {string} */
+                rule: "below" | "understanding" | "strategy" | "calculation" | "reflection" | "part2" | "independent" | "repeated" | "latest" | "proficient" | "retention";
+                detail: string;
+                /** @description What Maple suggests the teacher does */
+                action: string;
+            }[];
+            /** @description Whether a follow-up of the rule's purpose already stands for the work */
+            scheduled: boolean;
+            /** @description How many pieces of work with a day still to come the learner has to do: follow-ups, activities, assignments and study set by a teacher */
+            open_work: number;
+        };
+        ActivityFollowUpConfirm: {
+            attempt_ids: number[];
+            /**
+             * Format: int64
+             * @description Left out, the rule's task
+             */
+            activity_id?: number;
+            /** @description Left out, the rule's purpose */
+            purpose?: components["schemas"]["ActivityFollowUpPurpose"];
+            /**
+             * Format: date-time
+             * @description Left out, 14 days after the work was handed in, or now when that has passed
+             */
+            opens_at?: string;
+            /**
+             * Format: date-time
+             * @description Left out, 7 days after it opens
+             */
+            due_at?: string;
+        };
+        ActivityTemplateInput: {
+            title: string;
+            /** @enum {string} */
+            kind: "integration" | "project" | "practical";
+            /** @description The teacher's form as they left it */
+            form: {
+                [key: string]: unknown;
+            };
+        };
+        ActivityTemplate: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            kind: "integration" | "project" | "practical";
+            /** Format: date-time */
+            created_at: string;
+            /** @description Left out of the list */
+            form?: {
+                [key: string]: unknown;
+            };
+        };
         ActivityGuidanceInput: {
             mode: components["schemas"]["ActivitySupportMode"];
             /** @description A prompt for any of understand, plan, solve and reflect; only for work with prompts, and not beside detail */
@@ -62768,11 +63173,8 @@ export interface components {
              * @description The follow-up task
              */
             activity_id: number;
-            /**
-             * @description Left out
-             * @enum {string}
-             */
-            purpose?: "transfer";
+            /** @description Left out, transfer */
+            purpose?: components["schemas"]["ActivityFollowUpPurpose"];
             /**
              * Format: date-time
              * @description Left out, 14 days after the work was handed in, or now when that has passed
@@ -62795,8 +63197,7 @@ export interface components {
         ActivityFollowUp: {
             /** Format: int64 */
             id: number;
-            /** @enum {string} */
-            purpose: "transfer";
+            purpose: components["schemas"]["ActivityFollowUpPurpose"];
             /** @description The task to do */
             activity: components["schemas"]["ActivityFollowUpRef"];
             /** @description The activity whose work it follows */

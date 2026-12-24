@@ -242,7 +242,7 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := linkCurriculum(ctx, q, id, in); err != nil {
 		return 0, err
 	}
-	if err := saveForm(ctx, q, id, in, who); err != nil {
+	if err := saveForm(ctx, q, id, in, who, author); err != nil {
 		return 0, err
 	}
 	return id, writeBrief(ctx, q, id, in)
@@ -267,7 +267,7 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 		if err := keepsSquads(ctx, q, before, in); err != nil {
 			return err
 		}
-		if err := rewriteActivity(ctx, q, id, cur, in); err != nil {
+		if err := rewriteActivity(ctx, q, id, cur, in, int8Of(user.ID)); err != nil {
 			return err
 		}
 		if err := publishWith(ctx, q, id, in, pgtype.Int8{Int64: user.ID, Valid: true}); err != nil {
@@ -284,7 +284,7 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 
 // rewriteActivity replaces a locked activity's content, rubric criteria and curriculum mapping; it keeps its kind and
 // owner.
-func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.LockActivityRow, in ActivityInput) error {
+func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.LockActivityRow, in ActivityInput, by pgtype.Int8) error {
 	if cur.Kind != in.Kind {
 		return bad("An activity keeps its kind. Write a new one instead.")
 	}
@@ -344,7 +344,7 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := linkCurriculum(ctx, q, id, in); err != nil {
 		return err
 	}
-	if err := saveForm(ctx, q, id, in, who); err != nil {
+	if err := saveForm(ctx, q, id, in, who, by); err != nil {
 		return err
 	}
 	return writeBrief(ctx, q, id, in)

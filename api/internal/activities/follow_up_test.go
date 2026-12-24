@@ -36,7 +36,7 @@ func TestCheckFollowUpSettlesTheWindow(t *testing.T) {
 
 	for want, in := range map[string]FollowUpInput{
 		"Choose the follow-up task.":                                {},
-		"A follow-up asks the learner to use what they learned":     {ActivityID: 7, Purpose: "retest"},
+		"Choose what the follow-up is for":                          {ActivityID: 7, Purpose: "retest"},
 		"A follow-up opens at least 7 days after":                   {ActivityID: 7, OpensAt: at(6)},
 		"A follow-up opens within 60 days":                          {ActivityID: 7, OpensAt: at(61)},
 		"A follow-up stays open for between 1 and 14 days.":         {ActivityID: 7, OpensAt: at(14), DueAt: at(29)},

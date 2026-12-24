@@ -153,7 +153,9 @@ type ActivityInput struct {
 	TeacherGuide *TeacherGuide     `json:"teacher_guide"`
 	TaskDetails  []TaskDetailInput `json:"task_details"`
 	Form         json.RawMessage   `json:"form"`
-	Publish      bool              `json:"publish"`
+	// FollowUpRule is what should follow the activity once it is marked (follow_up_rule.go).
+	FollowUpRule *FollowUpRule `json:"follow_up_rule"`
+	Publish      bool          `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.

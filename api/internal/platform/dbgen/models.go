@@ -331,6 +331,19 @@ type ActivityFollowUpPlan struct {
 	CancelReason    string
 }
 
+type ActivityFollowUpRule struct {
+	ActivityID int64
+	TaskID     pgtype.Int8
+	Purpose    string
+	Category   string
+	Receivers  string
+	Below      pgtype.Int2
+	Rules      []string
+	Retention  bool
+	UpdatedBy  pgtype.Int8
+	UpdatedAt  pgtype.Timestamptz
+}
+
 type ActivityGuidance struct {
 	ID               int64
 	ActivityID       int64
@@ -359,6 +372,15 @@ type ActivitySubmission struct {
 	SubmittedAt    pgtype.Timestamptz
 	Understanding  string
 	Work           []byte
+}
+
+type ActivityTemplate struct {
+	ID        int64
+	OwnerID   int64
+	Title     string
+	Kind      string
+	Form      []byte
+	CreatedAt pgtype.Timestamptz
 }
 
 type ActivityWorkComment struct {

@@ -8633,6 +8633,98 @@ paths:
         "200": { description: The activity and its learners, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityClassQueue" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/templates/:
+    get:
+      summary: The signed-in teacher's own activity templates, newest first
+      responses:
+        "200":
+          description: The templates, without their forms
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ActivityTemplate" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Keep an activity form as a template
+      description: A template is no activity. Nobody but its teacher reads it, and it is checked when an activity is written from it. For a school's teachers and Maple's platform admins, up to 200 each.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityTemplateInput" }
+      responses:
+        "201": { description: The template, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityTemplate" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activities/templates/{id}/:
+    get:
+      summary: Read one of your own templates with its form
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The template, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityTemplate" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Remove one of your own templates
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: Removed
+          content: { application/json: { schema: { type: object, required: [removed], properties: { removed: { type: boolean } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/follow-up-rule/:
+    put:
+      summary: Set what should follow an activity
+      description: For whoever may manage the activity, also once learners have started it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityFollowUpRuleInput" }
+      responses:
+        "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/follow-up-candidates/:
+    get:
+      summary: Who an activity's follow-up rule proposes, and why
+      description: >-
+        For whoever reads the activity's submissions. Every learner whose work is assessed, with the reasons the rule
+        proposes them and how much work they have to do. Reading it schedules nothing.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The learners, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpCandidates" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Confirm the learners who receive the follow-up
+      description: >-
+        Schedules the rule's task for the work of every learner named, or for none of them: the first who cannot take
+        it is named with why. The same checks as scheduling one follow-up apply, and the first mark never changes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityFollowUpConfirm" }
+      responses:
+        "201": { description: The learners as they now stand, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpCandidates" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/{id}/guidance/:
     get:
       summary: Read an activity's guidance
@@ -21808,7 +21900,7 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details]
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule]
       properties:
         id: { type: integer, format: int64 }
         discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
@@ -21829,6 +21921,10 @@ components:
           type: array
           description: What each task in order asks for and carries; empty where no task has any
           items: { $ref: "#/components/schemas/ActivityTaskDetail" }
+        follow_up_rule:
+          nullable: true
+          description: What the teacher says should follow the activity, for staff; null for nothing, and always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRule" }]
         has_second_part: { type: boolean, description: "Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in" }
         total_marks: { type: integer, nullable: true, description: "What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then" }
         situation:
@@ -22122,6 +22218,9 @@ components:
               competency_id: { type: integer, format: int64, nullable: true }
               resource_id: { type: string, description: "A library item's id, or \"\" for none" }
         form: { type: object, nullable: true, additionalProperties: true, description: The teacher's form as it was left, kept with the draft and never read for any rule }
+        follow_up_rule:
+          description: What should follow the activity. Left out, an edit keeps what is stored; on false takes it away. A draft may hold one that is not finished
+          allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRuleInput" }]
         follow_up_only:
           type: boolean
           description: >-
@@ -22776,6 +22875,125 @@ components:
             id: { type: string }
             title: { type: string }
             kind: { type: string }
+    ActivityFollowUpPurpose:
+      type: string
+      enum: [transfer, reassessment, retention]
+      description: Whether the learner can use it in a new setting, can now do it alone, or still can after a time
+    ActivityFollowUpRuleInput:
+      type: object
+      required: [on]
+      properties:
+        on: { type: boolean, description: False takes the rule away }
+        task_id: { type: integer, format: int64, nullable: true, description: "A follow-up task (follow_up_only) of the same class and subject, on an outcome the activity is marked on. Needed, and published, once the activity is" }
+        purpose: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPurpose" }], description: "Left out, reassessment" }
+        category: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpCategory" }], description: "Left out, independent" }
+        receivers: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpReceivers" }], description: "Left out, manual" }
+        below: { type: integer, minimum: 1, maximum: 100, nullable: true, description: Proposes a learner whose marks are under this percentage; null for no such rule }
+        rules: { type: array, items: { $ref: "#/components/schemas/ActivityFollowUpRuleKey" } }
+        retention: { type: boolean, description: Whether a follow-up done well proposes a check again later }
+    ActivityFollowUpCategory:
+      type: string
+      enum: [remedial, reinforcement, corrective, independent, transfer, retention, enrichment, collaborative]
+    ActivityFollowUpReceivers:
+      type: string
+      enum: [manual, performance, recommended]
+      description: "How learners come to be proposed: the teacher picks them, their marked work on this activity meets below or one of rules, or all their assessed work on its outcomes says so"
+    ActivityFollowUpRuleKey:
+      type: string
+      enum: [understanding, strategy, calculation, reflection, part2, independent, repeated, proficient]
+    ActivityFollowUpRule:
+      type: object
+      description: What should follow the activity once it is marked. It proposes learners; it never assigns
+      required: [on, task_id, purpose, category, receivers, below, rules, retention]
+      properties:
+        on: { type: boolean, description: Always true where there is a rule }
+        task_id: { type: integer, format: int64, nullable: true, description: The follow-up task it proposes; null while none is chosen }
+        purpose: { $ref: "#/components/schemas/ActivityFollowUpPurpose" }
+        category: { $ref: "#/components/schemas/ActivityFollowUpCategory" }
+        receivers: { $ref: "#/components/schemas/ActivityFollowUpReceivers" }
+        below: { type: integer, nullable: true, description: Proposes a learner whose marks are under this percentage; null for no such rule }
+        rules: { type: array, items: { $ref: "#/components/schemas/ActivityFollowUpRuleKey" } }
+        retention: { type: boolean, description: Whether a follow-up done well proposes a check again later }
+    ActivityFollowUpCandidates:
+      type: object
+      required: [rule, task, assessed, to_assess, candidates, shared]
+      properties:
+        rule: { nullable: true, allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRule" }] }
+        task:
+          type: object
+          nullable: true
+          description: The task the rule proposes; null while none is chosen
+          required: [id, title, kind, minutes]
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            kind: { type: string }
+            minutes: { type: integer, nullable: true }
+        assessed: { type: integer, description: How many learners' work is assessed }
+        to_assess: { type: integer, description: How many learners' work waits to be assessed }
+        candidates:
+          type: array
+          description: Every learner whose work is assessed, those the rule proposes first
+          items: { $ref: "#/components/schemas/ActivityFollowUpCandidate" }
+        shared:
+          type: array
+          description: Criteria at least half of five or more assessed pieces of work were low on. A sign to look at the question, the marking guide and the teaching first
+          items:
+            type: object
+            required: [criterion, learners, of]
+            properties:
+              criterion: { type: string }
+              learners: { type: integer }
+              of: { type: integer }
+    ActivityFollowUpCandidate:
+      type: object
+      required: [attempt_id, learner, name, photo, class_name, stream, score, max, reasons, scheduled, open_work]
+      properties:
+        attempt_id: { type: integer, format: int64 }
+        learner: { type: integer, format: int64 }
+        name: { type: string }
+        photo: { type: string }
+        class_name: { type: string }
+        stream: { type: string }
+        score: { type: integer, nullable: true, description: Null where the work was assessed by level alone }
+        max: { type: integer, nullable: true }
+        reasons:
+          type: array
+          description: Why the rule proposes the learner; empty for one it does not
+          items:
+            type: object
+            required: [rule, detail, action]
+            properties:
+              rule: { type: string, enum: [below, understanding, strategy, calculation, reflection, part2, independent, repeated, latest, proficient, retention] }
+              detail: { type: string }
+              action: { type: string, description: What Maple suggests the teacher does }
+        scheduled: { type: boolean, description: Whether a follow-up of the rule's purpose already stands for the work }
+        open_work: { type: integer, description: "How many pieces of work with a day still to come the learner has to do: follow-ups, activities, assignments and study set by a teacher" }
+    ActivityFollowUpConfirm:
+      type: object
+      required: [attempt_ids]
+      properties:
+        attempt_ids: { type: array, minItems: 1, maxItems: 200, items: { type: integer, format: int64 } }
+        activity_id: { type: integer, format: int64, description: "Left out, the rule's task" }
+        purpose: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPurpose" }], description: "Left out, the rule's purpose" }
+        opens_at: { type: string, format: date-time, description: "Left out, 14 days after the work was handed in, or now when that has passed" }
+        due_at: { type: string, format: date-time, description: "Left out, 7 days after it opens" }
+    ActivityTemplateInput:
+      type: object
+      required: [title, kind, form]
+      properties:
+        title: { type: string, maxLength: 200 }
+        kind: { type: string, enum: [integration, project, practical] }
+        form: { type: object, additionalProperties: true, description: The teacher's form as they left it }
+    ActivityTemplate:
+      type: object
+      required: [id, title, kind, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        kind: { type: string, enum: [integration, project, practical] }
+        created_at: { type: string, format: date-time }
+        form: { type: object, additionalProperties: true, description: Left out of the list }
     ActivityGuidanceInput:
       type: object
       required: [mode]
@@ -23157,7 +23375,7 @@ components:
       required: [activity_id]
       properties:
         activity_id: { type: integer, format: int64, description: The follow-up task }
-        purpose: { type: string, enum: [transfer], description: Left out, transfer }
+        purpose: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPurpose" }], description: "Left out, transfer" }
         opens_at: { type: string, format: date-time, description: "Left out, 14 days after the work was handed in, or now when that has passed" }
         due_at: { type: string, format: date-time, description: "Left out, 7 days after it opens" }
     ActivityFollowUpRef:
@@ -23173,7 +23391,7 @@ components:
       required: [id, purpose, activity, source, opens_at, due_at, status, completed_at, result]
       properties:
         id: { type: integer, format: int64 }
-        purpose: { type: string, enum: [transfer] }
+        purpose: { $ref: "#/components/schemas/ActivityFollowUpPurpose" }
         activity: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRef" }], description: The task to do }
         source: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRef" }], description: The activity whose work it follows }
         opens_at: { type: string, format: date-time }

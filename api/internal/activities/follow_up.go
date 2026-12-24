@@ -204,8 +204,8 @@ func checkFollowUp(in FollowUpInput, handedIn, now time.Time, minGap time.Durati
 	switch {
 	case in.ActivityID <= 0:
 		return in, bad("Choose the follow-up task.")
-	case in.Purpose != PurposeTransfer:
-		return in, bad("A follow-up asks the learner to use what they learned in a new setting (transfer).")
+	case !slices.Contains(followUpPurposes, in.Purpose):
+		return in, bad("Choose what the follow-up is for: independent reassessment, knowledge transfer or a retention check.")
 	}
 	opens := handedIn.Add(followUpGap)
 	if opens.Before(now) {

@@ -130,6 +130,8 @@ type Activity struct {
 	TeacherGuide *TeacherGuide   `json:"teacher_guide"`
 	Form         json.RawMessage `json:"form"`
 	TaskDetails  []TaskDetail    `json:"task_details"`
+	// FollowUpRule is what the teacher says should follow it, null for nothing and in a learner's page.
+	FollowUpRule *FollowUpRule `json:"follow_up_rule"`
 	// Project is a project's brief and milestones; null for any other kind.
 	Project *ProjectBrief `json:"project"`
 	// Practical is a practical's brief; null for any other kind.
