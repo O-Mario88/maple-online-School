@@ -148,10 +148,15 @@ export interface Message {
 export interface Discussion {
   /** Why the squad's discussion is closed for this learner, or nothing when it is open. */
   readonly closed: string;
+  /** Why the learner may read the discussion but not write in it, or nothing when they may write. */
+  readonly writeClosed: string;
+  /** Said in place of an open thread that is not read yet, or could not be read (then with a way to try again). */
+  readonly waiting: { readonly text: string; readonly retry: (() => void) | null } | null;
   readonly online: number;
   readonly pinned: { readonly by: string; readonly face: Picture | null; readonly text: string } | null;
   readonly messages: readonly Message[];
-  readonly members: readonly { readonly name: string; readonly face: Picture | null; readonly online: boolean }[];
+  /** online is null where nobody can say whether a member is online. */
+  readonly members: readonly { readonly name: string; readonly face: Picture | null; readonly online: boolean | null }[];
   readonly live: { readonly provider: string; readonly state: string; readonly title: string; readonly time: string; readonly href: string } | null;
   readonly resources: readonly { readonly icon: IconName; readonly title: string; readonly href: string }[];
   readonly nextStep: string;

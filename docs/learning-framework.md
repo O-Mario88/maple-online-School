@@ -326,6 +326,44 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   worked correction ("Review your calculation"), the teacher's guidance for the follow-up, the extra resources and
   the skill chip stay empty and the page does not draw them. With no follow-up set, the tab says so. A read of the
   follow-ups that fails is said, never drawn as "none set".
+- **The squad's discussion of an activity** (migration 00379, `api/internal/activities/discussion.go`). The
+  Discussion tab is the learner's study squad talking about this one activity, with the class's teacher.
+  - **One store.** The messages are the squad's own (`study_squad_messages`), each naming the activity
+    (`activity_id`), the message it answers (`parent_id`), whether the class's teacher wrote it (`from_staff`),
+    whether it was written for those who have handed in (`after_hand_in`) and when it was pinned (`pinned_at`).
+    There is no second messaging system: the teacher and the school's leaders read, remove and answer reports
+    through the class-squads routes of stage 1b, whose messages now say which activity they belong to. The
+    squad's own room does not show them, and they are not in the message count Python reads.
+  - **The teacher's collaboration policy** (`learning_activities.discussion`), one of three. `after_hand_in`, the
+    default: the work is done alone and discussed only once everything it asks is handed in. `open`: the squad
+    talks while the first answer is worked on, not while a second part is answered, and again once that is handed
+    in. `closed`: no discussion. A follow-up task is done alone and has none. An activity learners have started
+    cannot be rewritten, so the policy is set before they begin.
+  - **What a learner is sent.** The server decides on every request from the learner's own work, and a learner
+    not in the class's squad today is not found. While it is closed nothing of the thread is sent, only the
+    reason (`squad.discussion_closed` on the activity's read, so the page asks for nothing more). What was written
+    after hand-in, and a question pinned for those who have handed in, is never sent to a learner still working:
+    it may give the answer away or say what the second part asks. Members are named as the squad shows them,
+    without account ids.
+  - **Writing.** `POST …/activities/{activity}/discussion/messages/` takes the words and the message answered. A
+    reply to a reply joins the thread of the message that began it; a reply cannot cross activities or answer a
+    message the learner may not read. Every message, the teacher's too, passes the squads' safety rule
+    (`safety.Check`: no phone numbers, email addresses, outside links or unkind words, 500 characters). Learners
+    write only where squad chat is switched on (`SQUAD_CHAT_OPEN`, off by default as in stage 1b); with it off
+    they read the thread and are told why they cannot write (`write_closed`).
+  - **The teacher.** Only the class's teacher writes as staff, at
+    `POST /api/v1/activities/{id}/discussions/{squad}/messages/`: a message, a reply, or a pinned question, for
+    those who have handed in or (`while_working`) for those still working. One question is pinned for each; a
+    pinned question is not also in the thread. The teacher has no screen for this yet (finding F-57): the API
+    only.
+  - **The page.** `activity-live-discussion.ts` redraws the answer; `useLiveActivity.ts` reads the discussion only
+    while the server says it is open, every 20 seconds, sends a message and shows it only as the server stored
+    it, and sends "Report a problem" to the squad's reports. The work stays on the page while the discussion
+    loads, and a read that fails is said with a way to try again, never drawn as an empty thread. A message's
+    time is written in the device's time: the time alone for today, with the day for an earlier one.
+  - **Without a source, so not drawn.** Who is online (only teachers report presence), the Microsoft Teams live
+    card (no test tenant), a file on a message (attachments are next), and shared resources beyond the
+    activity's own brief.
 - **The sample in the design database.** The design seeder stores the page's sample, "Starting a School
   Business" (`api/cmd/seed-design/activitypage.go` and `activitypage_seed.go`, run after the learning pilot), so the
   real build shows what the design build shows. It reads the sample the app exports (`learner.activityPage`), which
@@ -344,15 +382,23 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     the words for each level are not on a learner's page, so the seeder writes them: sample content, like the rest.
   - **A learner at each stage the mockups show.** Ronald: both parts handed in fifteen days ago, assessed two days
     later with the sample's marks and notes (16 of 20), and a follow-up that opened yesterday (sign-in
-    `DESIGN_LEARNER_S1_EMAIL`). Amina: Part 1 handed in (`DESIGN_ACTIVITY_PART2_EMAIL`). Joel: both parts handed in
-    (`DESIGN_ACTIVITY_SUBMITTED_EMAIL`). Ruth: a draft just begun (`DESIGN_ACTIVITY_STARTED_EMAIL`). Sarah: not
-    begun (`DESIGN_ACTIVITY_NEW_EMAIL`). The seeder checks each through the API before it finishes.
+    `DESIGN_LEARNER_S1_EMAIL`). Amina and Joel: both parts handed in, so they read and write the discussion
+    (`DESIGN_ACTIVITY_DISCUSSION_EMAIL`, `DESIGN_ACTIVITY_SUBMITTED_EMAIL`). Ruth: Part 1 handed in, answering
+    Part 2, the discussion closed to her (`DESIGN_ACTIVITY_PART2_EMAIL`). Sarah: a draft just begun, the
+    discussion open and empty (`DESIGN_ACTIVITY_STARTED_EMAIL`). The seeder checks each through the API before it
+    finishes.
+  - **The discussion** (`activitypage_discussion.go`). The activity's policy is `open`, which is what mockups 1, 2
+    and 3 show between them. The teacher pins the sample's question for those who have handed in, and Amina, Joel
+    and the teacher write the sample's thread through the API as themselves, so each message passes the rules a
+    real one does; only the times are then set to the sample's, on the latest day they have all passed. The
+    seeder's own API has squad chat on for this. A real API keeps its own switch.
   - **Criteria and outcomes.** Calculations and Justification are tied to the topic's two outcomes (profit with
     every expense; profit as a percentage), so the work is competency evidence and a follow-up can be set; the
     other criteria are Maple's own. The activity is marked on its criteria, not on NCDC's score grid.
-- **Not built yet.** Attachments on an attempt ("Attach working"), a discussion tied to an activity (the squad's
-  discussion shows closed), a source for the worked correction, the teacher's follow-up guidance and extra
-  resources, and the teacher's controls to write the table and the questions, which need a design. The confidence a
+- **Not built yet.** Attachments on an attempt and on a message ("Attach working", the paperclip and the camera),
+  a source for the worked correction, the teacher's follow-up guidance and extra resources, who is online, the
+  live session beside the discussion, and the teacher's controls to write the table, the questions and the
+  discussion's policy and to pin and reply, which need a design. The confidence a
   learner states is not stored: the design's rule is that it never sets a level.
 
 ### Step 7: events to Python and the independence measures

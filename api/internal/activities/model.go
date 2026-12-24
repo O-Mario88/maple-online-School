@@ -136,6 +136,9 @@ type ActivityInput struct {
 	// LearningGoals are what the learner will learn, a few short lines in the teacher's own words for the activity
 	// page's card; an edit keeps only what it sends.
 	LearningGoals []string `json:"learning_goals"`
+	// Discussion is the collaboration policy: when the activity's study squads may discuss it (after_hand_in, open
+	// or closed). Left out, a new activity is discussed after hand-in and an edit keeps what is stored.
+	Discussion string `json:"discussion"`
 	// FollowUpOnly makes this a follow-up task: kept out of learners' lists, met only by a learner a teacher
 	// schedules it for. It is settled when the activity is written; left out, an edit keeps what is stored.
 	FollowUpOnly *bool `json:"follow_up_only"`
@@ -196,6 +199,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, err
 	}
 	if in.LearningGoals, err = checkLearningGoals(in.LearningGoals); err != nil {
+		return in, err
+	}
+	if in.Discussion, err = checkDiscussion(in.Discussion); err != nil {
 		return in, err
 	}
 	if in.followUpOnly() && kind == KindProject {

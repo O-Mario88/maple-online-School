@@ -3525,6 +3525,7 @@ type LearningActivity struct {
 	HeroPicture         string
 	SecondPartDetail    []byte
 	LearningGoals       []string
+	Discussion          string
 }
 
 type LearningActivityCompetency struct {
@@ -7426,6 +7427,11 @@ type StudySquadMessage struct {
 	RemovedAt     pgtype.Timestamptz
 	RemovedBy     pgtype.Int8
 	RemovedReason string
+	ActivityID    pgtype.Int8
+	ParentID      pgtype.Int8
+	FromStaff     bool
+	AfterHandIn   bool
+	PinnedAt      pgtype.Timestamptz
 }
 
 type StudySquadReport struct {

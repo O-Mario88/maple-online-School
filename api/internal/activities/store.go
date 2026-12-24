@@ -36,6 +36,8 @@ type store struct {
 	pool *pgxpool.Pool
 	// photos links people to their pictures; nil where the service signs none.
 	photos PhotoLinks
+	// squadChat is whether learners may write in a squad's discussion; it starts closed (see WithSquadChat).
+	squadChat bool
 }
 
 func (s *store) teachingSchools(ctx context.Context, user int64) ([]int64, error) {
@@ -226,7 +228,7 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
 		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID), SecondPartPrompt: prompt, SecondPartNotes: notes,
 		FollowUpOnly: in.followUpOnly(), SituationTable: situation, HeroPicture: in.HeroPicture, SecondPartDetail: detail,
-		LearningGoals: in.LearningGoals})
+		LearningGoals: in.LearningGoals, Discussion: in.Discussion})
 	if err != nil {
 		return 0, fmt.Errorf("create activity: %w", err)
 	}
@@ -303,7 +305,7 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
 		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID),
 		SecondPartPrompt: prompt, SecondPartNotes: notes, SituationTable: situation, HeroPicture: in.HeroPicture, LearningGoals: in.LearningGoals,
-		SecondPartDetail: detail}); err != nil {
+		SecondPartDetail: detail, Discussion: in.Discussion}); err != nil {
 		return fmt.Errorf("update activity: %w", err)
 	}
 	if err := clearCurriculum(ctx, q, id); err != nil {

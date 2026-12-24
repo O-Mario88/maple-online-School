@@ -27,6 +27,14 @@ func (s *Service) WithPhotos(links PhotoLinks) *Service {
 	return s
 }
 
+// WithSquadChat opens (or keeps closed) writing in a study squad's discussion of an activity. It starts closed, as
+// a squad's own chat does: children write to each other there, so it opens only where the people who look after a
+// squad can read it. A learner still reads what their teacher wrote.
+func (s *Service) WithSquadChat(open bool) *Service {
+	s.store.squadChat = open
+	return s
+}
+
 // New wires the service to the database.
 func New(pool *pgxpool.Pool) *Service { return &Service{store: &store{pool: pool}} }
 
@@ -60,6 +68,7 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Post(staffPrefix+"{id}/archive/", s.archive)
 	r.Get(staffPrefix+"{id}/guidance/", s.guidance)
 	r.Post(staffPrefix+"{id}/guidance/", s.publishGuidance)
+	r.Post(staffPrefix+"{id}/discussions/{squad}/messages/", s.teacherSays)
 	s.mountProjectStaff(r)
 	s.mountExerciseStaff(r)
 }
@@ -109,6 +118,16 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 		}
 		return s.store.reflect(r.Context(), p, id, in.Reflection)
 	}))
+	r.Get(base+"discussion/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		return s.store.discussion(r.Context(), p, id)
+	}))
+	r.Post(base+"discussion/messages/", s.learnerDoes(http.StatusCreated, resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		var in MessageInput
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send your message.")
+		}
+		return s.store.say(r.Context(), p, id, in)
+	}))
 	r.Get(prefix+"follow-ups/", s.learnerFollowUps(resolve))
 	s.mountProjectLearner(r, prefix, resolve)
 	s.mountExerciseLearner(r, prefix, resolve)
@@ -130,6 +149,11 @@ func readRevision(r *http.Request) (*int32, error) {
 }
 
 func (s *Service) learner(resolve Resolve, fn func(*http.Request, Place, int64) (any, error)) http.HandlerFunc {
+	return s.learnerDoes(http.StatusOK, resolve, fn)
+}
+
+// learnerDoes answers a learner's request on one of their activities with status when fn succeeds.
+func (s *Service) learnerDoes(status int, resolve Resolve, fn func(*http.Request, Place, int64) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, ok := pathID(r, "activity")
 		if !ok {
@@ -141,8 +165,25 @@ func (s *Service) learner(resolve Resolve, fn func(*http.Request, Place, int64) 
 			return
 		}
 		out, err := fn(r, p, id)
-		write(w, http.StatusOK, out, err)
+		write(w, status, out, err)
 	}
+}
+
+// teacherSays takes the class teacher's message in a squad's discussion of an activity.
+func (s *Service) teacherSays(w http.ResponseWriter, r *http.Request) {
+	activity, ok := pathID(r, "id")
+	squad, ok2 := pathID(r, "squad")
+	if !ok || !ok2 {
+		notFound(w)
+		return
+	}
+	var in StaffMessageInput
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the message's text.")
+		return
+	}
+	out, err := s.store.teacherSays(r.Context(), identity.UserFrom(r.Context()), activity, squad, in)
+	write(w, http.StatusCreated, out, err)
 }
 
 func pathID(r *http.Request, name string) (int64, bool) {
@@ -250,9 +291,12 @@ func notFound(w http.ResponseWriter) {
 // write sends v with status, or the error's response.
 func write(w http.ResponseWriter, status int, v any, err error) {
 	var refused ErrBad
+	var turned turnedDown
 	switch {
 	case errors.As(err, &refused):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", refused.Msg)
+	case errors.As(err, &turned):
+		httpx.WriteError(w, turned.status, turned.code, turned.msg)
 	case errors.Is(err, errNotFound):
 		notFound(w)
 	case errors.Is(err, errStale):

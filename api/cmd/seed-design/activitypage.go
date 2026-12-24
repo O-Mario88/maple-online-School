@@ -99,6 +99,7 @@ type activityPageSample struct {
 		Pinned struct {
 			Text string `json:"text"`
 		} `json:"pinned"`
+		Messages []sampleMessage `json:"messages"`
 	} `json:"discussion"`
 	Results struct {
 		Feedback  string       `json:"feedback"`
@@ -125,6 +126,8 @@ func activityPageFromExport(pages pagesExport) (activityPageSample, error) {
 		return a, errors.New("the activity page's sample has no work, or no second part with its answers")
 	case a.Teacher.Name == "" || a.Squad.Slug == "" || len(a.Squad.Members) == 0:
 		return a, errors.New("the activity page's sample has no teacher or no squad")
+	case a.Discussion.Pinned.Text == "" || len(a.Discussion.Messages) == 0:
+		return a, errors.New("the activity page's sample has no pinned question or no thread in its discussion")
 	case len(a.Results.Breakdown) != len(a.Criteria):
 		return a, fmt.Errorf("the activity page's sample marks %d criteria of %d", len(a.Results.Breakdown), len(a.Criteria))
 	}
@@ -218,7 +221,7 @@ func (a activityPageSample) activityBody(at activityPlace) map[string]any {
 		"expected_output": "Your calculations for both businesses and a recommendation.", "materials": "Paper, a pencil and a calculator.",
 		"evidence_kinds": []string{"data_calculations", "recommended_solution"},
 		"teacher_notes":  "Maize: 4 bags, UGX 340,000 spent, UGX 60,000 profit, 17.65%. Beans: 3 bags, UGX 330,000 spent, UGX 60,000 profit, 18.18%. Both answers can be defended: look for the figures behind the choice.",
-		"hero_picture":   pictureURL(a.Art), "learning_goals": a.Outcomes,
+		"hero_picture":   pictureURL(a.Art), "learning_goals": a.Outcomes, "discussion": sampleDiscussionPolicy,
 		"situation": map[string]any{"title": table.Title, "columns": columns, "rows": rows},
 		"rubric":    rubric("Compares two businesses by profit and percentage profit and justifies a choice.", a.Criteria, at.outcomes),
 		"second_part": map[string]any{

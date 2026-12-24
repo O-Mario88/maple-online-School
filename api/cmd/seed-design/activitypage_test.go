@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 )
 
 // A cut of the activity page's sample as the app exports it.
@@ -27,7 +30,12 @@ const activityPageExport = `{"activityPage": {
     "change": {"picture": {"$asset": "assets/images/mock/act-beans.png"}, "label": "Transport per bag of beans", "currency": "UGX", "from": 10000, "to": 15000},
     "questions": [{"kind": "text", "prompt": "Which calculations will change?", "placeholder": "Explain..."}],
     "answers": [{"text": "Only the beans change."}]},
-  "discussion": {"pinned": {"text": "Transport now costs UGX 15,000 per bag of beans. Would you change your recommendation? Why?"}},
+  "discussion": {"pinned": {"text": "Transport now costs UGX 15,000 per bag of beans. Would you change your recommendation? Why?"},
+    "messages": [
+      {"id": 1, "author": "Amina N.", "teacher": false, "time": "3:12 PM", "text": "I’d switch to maize. I got UGX 60,000 profit for maize and UGX 45,000 for beans.", "file": "My calculations.pdf", "replies": []},
+      {"id": 2, "author": "Joel K.", "teacher": false, "time": "3:14 PM", "text": "How did you get UGX 45,000 for beans?", "file": "", "replies": [
+        {"id": 3, "author": "Amina N.", "teacher": false, "time": "3:16 PM", "text": "Each bag costs 115,000 including transport. We earn 15,000 per bag and sell three bags.", "file": "", "replies": []}]},
+      {"id": 4, "author": "Mr Daniel Kato", "teacher": true, "time": "3:18 PM", "text": "Good reasoning. What if the club sells only two of the three bags?", "file": "", "replies": []}]},
   "results": {"score": 9, "max": 12, "feedback": "Daniel, you made a strong case for maize.",
     "breakdown": [{"name": "Calculations", "marks": 4, "max": 6, "note": "Use total cost."}, {"name": "Justification", "marks": 4, "max": 4, "note": "Your figures support your choice."},
                   {"name": "Part 2 · Changed costs", "marks": 0, "max": 2, "note": "Recheck the new transport cost."}]}
@@ -168,5 +176,88 @@ func TestTheSquadsPeopleAreNamedAsTheSampleNamesThem(t *testing.T) {
 	}
 	if got := handleFor("Mr Daniel Kato"); got != "daniel-kato" {
 		t.Errorf("the teacher's page = %q", got)
+	}
+}
+
+func TestTheSampleOpensItsDiscussionWhileTheFirstAnswerIsWorkedOn(t *testing.T) {
+	a := activityPageFixture(t)
+	body := a.activityBody(activityPlace{level: 5, subject: 7, topics: []int64{13}, outcomes: []int64{64, 65}})
+	// Mockup 1 shows "Open discussion" beside work in progress and mockup 2 a lock until Part 2 is in: the "open" policy.
+	if body["discussion"] != "open" {
+		t.Errorf("the discussion policy = %v, want open", body["discussion"])
+	}
+	// The follow-up task is done alone; it names no policy and the API gives it none to talk in.
+	if got := a.followUpTaskBody(activityPlace{level: 5, subject: 7, topics: []int64{13}, outcomes: []int64{64, 65}})["discussion"]; got != nil {
+		t.Errorf("the follow-up task's discussion policy = %v", got)
+	}
+}
+
+func TestTheSamplesThreadIsWrittenInTheOrderItReads(t *testing.T) {
+	a := activityPageFixture(t)
+	got := a.thread()
+	want := []threadPost{
+		{author: "Amina N.", clock: "3:12 PM", answers: -1},
+		{author: "Joel K.", clock: "3:14 PM", answers: -1},
+		{author: "Amina N.", clock: "3:16 PM", answers: 1},
+		{author: "Mr Daniel Kato", teacher: true, clock: "3:18 PM", answers: -1},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("thread = %+v", got)
+	}
+	for i, w := range want {
+		g := got[i]
+		if g.author != w.author || g.teacher != w.teacher || g.clock != w.clock || g.answers != w.answers || g.text == "" {
+			t.Errorf("post %d = %+v, want %+v", i, g, w)
+		}
+		// Every message goes through the API, which holds each to the safety rule: the sample's own must pass it.
+		if why := safety.Check(g.text); why != "" {
+			t.Errorf("post %d would be held back: %s", i, why)
+		}
+	}
+	if why := safety.Check(a.Discussion.Pinned.Text); why != "" {
+		t.Errorf("the pinned question would be held back: %s", why)
+	}
+}
+
+func TestASampleWithNoThreadIsRefused(t *testing.T) {
+	cut := strings.Replace(activityPageExport, `"messages": [`, `"messages_": [`, 1)
+	if _, err := activityPageFromExport(pagesExport{Pages: map[string]json.RawMessage{"learner": json.RawMessage(cut)}}); err == nil {
+		t.Error("a sample with no thread is stored without one")
+	}
+}
+
+func TestTheThreadsTimesAreTheLatestThatHavePassed(t *testing.T) {
+	zone, err := time.LoadLocation("Africa/Kampala")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clocks := []string{"3:12 PM", "3:18 PM"}
+	// Seeded in the evening, the thread is this afternoon's.
+	got, err := threadTimes(clocks, time.Date(2026, 12, 24, 19, 0, 0, 0, zone))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got[0].Equal(time.Date(2026, 12, 24, 15, 12, 0, 0, zone)) || !got[1].Equal(time.Date(2026, 12, 24, 15, 18, 0, 0, zone)) {
+		t.Errorf("evening: %v", got)
+	}
+	// Seeded before the last message's time, the whole thread is yesterday's: no message is in the future and none is split from the rest.
+	got, err = threadTimes(clocks, time.Date(2026, 12, 24, 15, 15, 0, 0, zone))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got[0].Equal(time.Date(2026, 12, 23, 15, 12, 0, 0, zone)) || !got[1].Equal(time.Date(2026, 12, 23, 15, 18, 0, 0, zone)) {
+		t.Errorf("afternoon: %v", got)
+	}
+	if _, err := threadTimes([]string{"quarter past three"}, time.Date(2026, 12, 24, 19, 0, 0, 0, zone)); err == nil {
+		t.Error("a time that is not a clock time is accepted")
+	}
+}
+
+func TestEachStageHasItsOwnSignIn(t *testing.T) {
+	// The squad's other members in the sample's order: two have handed everything in and write in the thread, one is
+	// answering Part 2 (the discussion is closed to them) and one has a draft begun (the discussion is open).
+	want := []string{"activity_discussion", "activity_submitted", "activity_part2", "activity_started"}
+	if strings.Join(activityStages, " ") != strings.Join(want, " ") {
+		t.Errorf("stages = %v, want %v", activityStages, want)
 	}
 }

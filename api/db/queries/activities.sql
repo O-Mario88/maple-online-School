@@ -79,14 +79,15 @@ WHERE c.rubric_id = $1 ORDER BY c.position;
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
-    situation_table, hero_picture, second_part_detail, learning_goals)
+    situation_table, hero_picture, second_part_detail, learning_goals, discussion)
 VALUES (sqlc.arg(kind), sqlc.arg(title), sqlc.arg(framing), sqlc.arg(version_id), sqlc.arg(class_level_id), sqlc.arg(subject_id),
     sqlc.narg(term_id), sqlc.arg(scenario), sqlc.arg(supporting_info), sqlc.arg(tasks), sqlc.arg(expected_output),
     sqlc.arg(materials), sqlc.narg(minutes), sqlc.arg(evidence_kinds), sqlc.arg(teacher_notes), sqlc.arg(rubric_id),
     sqlc.arg(origin), sqlc.narg(institution_id), sqlc.arg(allow_revision), sqlc.narg(due_at), sqlc.arg(status),
     CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END, sqlc.arg(created_by), sqlc.narg(construct_id),
     sqlc.arg(second_part_prompt), sqlc.arg(second_part_notes), sqlc.arg(follow_up_only),
-    sqlc.narg(situation_table), sqlc.arg(hero_picture), sqlc.narg(second_part_detail), sqlc.arg(learning_goals))
+    sqlc.narg(situation_table), sqlc.arg(hero_picture), sqlc.narg(second_part_detail), sqlc.arg(learning_goals),
+    coalesce(NULLIF(sqlc.arg(discussion)::text, ''), 'after_hand_in'))
 RETURNING id;
 
 -- name: UpdateActivity :exec
@@ -99,6 +100,7 @@ UPDATE learning_activities SET title = sqlc.arg(title), framing = sqlc.arg(frami
     second_part_prompt = sqlc.arg(second_part_prompt), second_part_notes = sqlc.arg(second_part_notes),
     situation_table = sqlc.narg(situation_table), hero_picture = sqlc.arg(hero_picture),
     second_part_detail = sqlc.narg(second_part_detail), learning_goals = sqlc.arg(learning_goals),
+    discussion = coalesce(NULLIF(sqlc.arg(discussion)::text, ''), discussion),
     published_at = CASE WHEN sqlc.arg(status)::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
 WHERE id = sqlc.arg(id);
 
@@ -141,7 +143,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
-       a.learning_goals
+       a.learning_goals, a.discussion
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id

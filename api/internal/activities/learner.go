@@ -88,12 +88,14 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 	row, err := q.LearnerAttempt(ctx, dbgen.LearnerAttemptParams{ActivityID: id, LearnerID: p.Learner})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not started: the guidance the work would start on.
+		out.Squad = squadCard(out.Squad, a, nil)
 		out.Guidance, _, err = latestGuidance(ctx, q, id)
 		return out, err
 	}
 	if err != nil {
 		return LearnerView{}, fmt.Errorf("learner attempt: %w", err)
 	}
+	out.Squad = squadCard(out.Squad, a, &row)
 	out.Activity = forLearner(a, row.Submissions >= 1)
 	// Started: the guidance the work started on, whatever has been published since.
 	if out.Guidance, err = loadGuidance(ctx, q, row.GuidanceID); err != nil {

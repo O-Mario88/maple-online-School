@@ -16,8 +16,9 @@ import { useMemo } from 'react';
 import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
+import { REPORT_REACHED_NOBODY } from '@/lib/squad';
 
-import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
+import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type ActivityDiscussion, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
@@ -101,6 +102,54 @@ export function useActivityFollowUps(key: string, enabled = true) {
       return data.results;
     },
   });
+}
+
+/** How often an open discussion is read again, so a learner sees what their squad and teacher wrote. */
+const DISCUSSION_REFRESH_MS = 20_000;
+
+const discussionKey = (key: string, activity: number) => ['learner', 'subjects', key, 'activities', activity, 'discussion'];
+
+/**
+ * The learner's study squad's discussion of an activity. It is asked for only while the activity's own read says
+ * the discussion is open to the learner: the server decides that on every request, and sends nothing of a closed one.
+ */
+export function useActivityDiscussion(key: string, activity: number, enabled: boolean) {
+  return useQuery({
+    queryKey: discussionKey(key, activity),
+    enabled: enabled && key !== '',
+    queryFn: async (): Promise<ActivityDiscussion> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/activities/{activity}/discussion/', { params: { path: { key, activity } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load the discussion.'));
+      return data;
+    },
+    // Read afresh whenever it opens again (after a hand-in there is more to read), then on the interval.
+    staleTime: 0,
+    refetchInterval: DISCUSSION_REFRESH_MS,
+  });
+}
+
+/**
+ * Writing in the discussion and reporting a problem in it. A message is shown only as the server stored it: the
+ * discussion is read again once it is taken. A report goes to the squad's reports, which the class's teacher and
+ * the school's leaders read; it rejects with what to do next when the squad has nobody who was told.
+ */
+export function useActivityDiscussionActions(key: string, activity: number) {
+  const client = useQueryClient();
+  const say = useMutation({
+    mutationFn: async (body: { text: string; reply_to: number | null }): Promise<void> => {
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/discussion/messages/', { params: { path: { key, activity } }, body });
+      if (error || !data) throw new Error(problem(error, 'Not sent. Check your connection and try again.'));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: discussionKey(key, activity) }),
+  });
+  const report = useMutation({
+    mutationFn: async (told: { slug: string; reason: string }): Promise<void> => {
+      const { data, error } = await api.POST('/api/v1/learner/squads/{slug}/reports/', { params: { path: { slug: told.slug } }, body: { reason: told.reason } });
+      if (error || !data) throw new Error(problem(error, 'Not sent. Check your connection and try again.'));
+      if (!data.notified) throw new Error(REPORT_REACHED_NOBODY);
+    },
+  });
+  return { say, report };
 }
 
 export function useActivityWork(key: string, activity: number) {

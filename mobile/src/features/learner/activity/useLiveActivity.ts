@@ -7,10 +7,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import type { ActivityDetail, LearnerActivity } from '@/features/learner/subjects/activity';
-import { useActivityFollowUps, useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
+import { useActivityDiscussion, useActivityDiscussionActions, useActivityFollowUps, useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 
-import { attemptBody, DISCUSSION_NOT_OPEN, pageFits, secondPartBody, teacherHref, viewFromApi } from './activity-live';
+import { attemptBody, pageFits, secondPartBody, teacherHref, viewFromApi } from './activity-live';
+import { messageBody, waitingFor } from './activity-live-discussion';
 import type { ActivityActions, ActivityView } from './activity-page';
 
 export type LiveActivity =
@@ -20,11 +21,25 @@ export type LiveActivity =
   | { readonly state: 'elsewhere'; readonly kind: ActivityDetail['kind'] }
   | { readonly state: 'ready'; readonly view: ActivityView; readonly actions: ActivityActions };
 
+/** What a message is refused with where the learner has no squad to discuss the activity with. */
+const NO_DISCUSSION = 'This activity has no discussion.';
+
 export function useLiveActivity(key: string, activity: number): LiveActivity {
   const read = useLearnerActivity(key, activity);
   // What follows the work is read only once there is assessed work for it to follow.
   const assessed = read.data?.attempt?.status === 'assessed';
   const follow = useActivityFollowUps(key, assessed);
+  // The squad's discussion is read only while the server says it is open to this learner, and what was read while
+  // it was open is not drawn once the server closes it (the second part is answered alone).
+  const fits = read.data ? pageFits(read.data.activity) : false;
+  const squadSlug = read.data?.squad?.slug ?? '';
+  const closedWhy = read.data?.squad?.discussion_closed ?? '';
+  const talking = fits && read.data?.squad != null && closedWhy === '';
+  const talk = useActivityDiscussion(key, activity, talking);
+  const thread = talking ? (talk.data ?? null) : null;
+  const { say, report } = useActivityDiscussionActions(key, activity);
+  const sayIt = say.mutateAsync;
+  const reportIt = report.mutateAsync;
   const work = useActivityWork(key, activity);
   const client = useQueryClient();
   const { start, save, submit, reflect, saveSecond, submitSecond } = work;
@@ -64,18 +79,32 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
       reflect: async (text) => {
         await saveReflection(text);
       },
-      post: async () => {
-        throw new Error(DISCUSSION_NOT_OPEN);
+      post: async (text, replyTo) => {
+        // Nothing is sent to a discussion the server has not opened to this learner.
+        if (!talking) throw new Error(closedWhy || NO_DISCUSSION);
+        await sayIt(messageBody(text, replyTo));
       },
       attach: null,
       removeFile: async () => undefined,
-      reportProblem: null,
+      reportProblem: talking && squadSlug ? async (reason) => reportIt({ slug: squadSlug, reason: reason.trim() }) : null,
       reportResource: null,
       teacherHref: askTeacher,
     };
-  }, [client, key, activity, askTeacher, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers]);
+  }, [client, key, activity, askTeacher, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers, sayIt, reportIt, talking, closedWhy, squadSlug]);
 
-  const view = useMemo(() => (read.data && pageFits(read.data.activity) ? viewFromApi(key, read.data, API_URL, follow.data ?? []) : null), [key, read.data, follow.data]);
+  // An open discussion not read yet, or one that could not be read, is said in the discussion itself: the work stays
+  // on the page (a learner who has just handed in is not sent back to a loading page). A later read that fails keeps
+  // what the last one showed.
+  const talkFailed = talking && !talk.data && talk.isError ? talk.error.message : '';
+  const talkPending = talking && !talk.data && !talk.isError;
+  const readTalkAgain = talk.refetch;
+  const view = useMemo(() => {
+    if (!read.data || !pageFits(read.data.activity)) return null;
+    const drawn = viewFromApi(key, read.data, API_URL, follow.data ?? [], new Date(), thread);
+    if (!drawn.discussion || (!talkFailed && !talkPending)) return drawn;
+    const waiting = talkFailed ? waitingFor(drawn.discussion, talkFailed, () => void readTalkAgain()) : waitingFor(drawn.discussion, 'Loading the discussion', null);
+    return { ...drawn, discussion: waiting };
+  }, [key, read.data, follow.data, thread, talkFailed, talkPending, readTalkAgain]);
 
   if (read.isPending) return { state: 'loading' };
   if (read.isError) return { state: 'failed', message: read.error.message, retry: () => void read.refetch() };

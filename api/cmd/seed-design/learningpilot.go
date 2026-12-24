@@ -164,7 +164,9 @@ func newPilot(s *seeder) (*pilot, error) {
 	tokens := &identity.TokenIssuer{SigningKey: key, AccessTTL: time.Hour, RefreshTTL: time.Hour}
 	auth := identity.NewHandler(ids, ids, ids, tokens, false)
 	r := chi.NewRouter()
-	subjects.NewHandler(s.pool, library.NewPostgresStore(s.pool), auth.RequireUser).Mount(r)
+	// Squad chat is open in the seeder's own API, so the sample's squad members write their discussion through it. A
+	// real API keeps its own switch (SQUAD_CHAT_OPEN): with it off, learners read what is stored and cannot write.
+	subjects.NewHandler(s.pool, library.NewPostgresStore(s.pool), auth.RequireUser).WithSquadChat(true).Mount(r)
 	p := &pilot{s: s, api: r, tokens: tokens, assessor: map[int64]int64{}}
 	var err error
 	for code, a := range map[string]*pilotActivity{pilotTaskCode: &p.task, pilotTransferCode: &p.transfer, pilotEarlierCode: &p.earlier} {

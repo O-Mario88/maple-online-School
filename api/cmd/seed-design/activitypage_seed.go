@@ -19,8 +19,9 @@ import (
 )
 
 // The stages after the marked learner's, in the order the squad's other members take them, and the key each one's
-// sign-in has in the accounts file (DESIGN_ACTIVITY_PART2_EMAIL and so on). Members beyond these have not begun.
-var activityStages = []string{"activity_part2", "activity_submitted", "activity_started", "activity_new"}
+// sign-in has in the accounts file (DESIGN_ACTIVITY_DISCUSSION_EMAIL and so on): two have handed everything in and
+// write in the discussion, one is answering the second part and one has a draft begun.
+var activityStages = []string{"activity_discussion", "activity_submitted", "activity_part2", "activity_started"}
 
 const (
 	// The marked learner handed the work in this many days before it was assessed, and the follow-up the teacher
@@ -36,6 +37,7 @@ type activityPageSeed struct {
 	sample activityPageSample
 
 	class, teacher, school int64
+	squadID                int64
 	task, followUp         pilotActivity
 	// marked is the learner whose work the sample's results are of; others are the squad's other members in the
 	// sample's order.
@@ -76,7 +78,9 @@ func (s *seeder) seedActivityPage(appRoot string) error {
 		a.squad,
 		a.activities,
 		a.journeys,
+		a.discussion,
 		a.check,
+		a.checkDiscussion,
 	)
 	if err != nil {
 		return err
@@ -133,6 +137,7 @@ func (a *activityPageSeed) squad() error {
 	if err != nil {
 		return fmt.Errorf("the squad %s: %w", a.sample.Squad.Name, err)
 	}
+	a.squadID = squad
 	found := false
 	for i, m := range a.sample.Squad.Members {
 		member, shown := a.marked, m.Name
@@ -156,8 +161,8 @@ func (a *activityPageSeed) squad() error {
 	switch {
 	case !found:
 		return fmt.Errorf("the sample's squad has no %s, the learner its feedback is written to", a.sample.markedLearner())
-	case len(a.others) < 3:
-		return fmt.Errorf("the sample's squad has %d other members, and three stages need one each", len(a.others))
+	case len(a.others) < len(activityStages):
+		return fmt.Errorf("the sample's squad has %d other members, and %d stages need one each", len(a.others), len(activityStages))
 	}
 	return nil
 }
@@ -256,13 +261,15 @@ func (a *activityPageSeed) set(body map[string]any) (pilotActivity, error) {
 }
 
 // journeys puts each member where a mockup shows the page: the marked learner's work assessed with a follow-up
-// open, then Part 1 handed in, both parts handed in, and a draft just begun. Anyone left has not opened it.
+// open, two members with both parts handed in (they write in the discussion), one with Part 1 handed in and one
+// with a draft just begun.
 func (a *activityPageSeed) journeys() error {
 	return steps(
 		a.markedJourney,
-		func() error { _, err := a.handInPartOne(a.others[0]); return err },
+		func() error { _, err := a.handInBoth(a.others[0]); return err },
 		func() error { _, err := a.handInBoth(a.others[1]); return err },
-		func() error { return a.begin(a.others[2]) },
+		func() error { _, err := a.handInPartOne(a.others[2]); return err },
+		func() error { return a.begin(a.others[3]) },
 	)
 }
 
@@ -403,7 +410,7 @@ func (a *activityPageSeed) check() error {
 		l      pilotLearner
 		status string
 		second bool
-	}{{a.marked, "assessed", true}, {a.others[0], "submitted", false}, {a.others[1], "submitted", true}, {a.others[2], "in_progress", false}}
+	}{{a.marked, "assessed", true}, {a.others[0], "submitted", true}, {a.others[1], "submitted", true}, {a.others[2], "submitted", false}, {a.others[3], "in_progress", false}}
 	var wrong []string
 	for _, w := range want {
 		view, err := a.p.call(w.l.id, http.MethodGet, a.p.learnerPath(w.l, a.task, ""), nil, 0, http.StatusOK)

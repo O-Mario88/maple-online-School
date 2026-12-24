@@ -15,6 +15,8 @@ export type LearnerActivity = components['schemas']['LearnerActivity'];
 export type ActivityAttemptInput = components['schemas']['ActivityAttemptInput'];
 /** A task a teacher scheduled to follow a learner's assessed work, as the learner reads it. */
 export type ActivityFollowUp = components['schemas']['ActivityFollowUp'];
+export type ActivityDiscussion = components['schemas']['ActivityDiscussion'];
+export type ActivityDiscussionMessage = components['schemas']['ActivityDiscussionMessage'];
 export type ActivityLevel = components['schemas']['ActivityLevel'];
 export type EvidenceKind = components['schemas']['ActivityEvidenceKind'];
 export type PracticalVerification = components['schemas']['PracticalVerification'];

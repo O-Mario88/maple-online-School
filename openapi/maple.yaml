@@ -7609,6 +7609,56 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/discussion/:
+    get:
+      summary: The learner's study squad's discussion of an activity
+      description: >-
+        The Discussion tab of the learner's activity page. The discussion belongs to the learner's study squad in the
+        class they read the activity through, and is kept in the squad's own messages, so the class's teacher and the
+        school's leaders read and moderate it with the class-squads routes. Who is sent it follows the activity's
+        discussion policy and the learner's own work, checked on every request: work assessed alone (after_hand_in)
+        is discussed only once the learner has handed in everything it asks; an activity discussed while it is worked
+        on (open) is open from the start, closes while the learner answers a second part, and opens again once that
+        is handed in; a follow-up task and an activity whose policy is closed have none. While it is closed to the
+        learner, closed says why and no message, pinned question or member is sent. A learner still working is never
+        sent what was written for learners who have handed in. 404 for a learner with no squad in the class.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The discussion, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDiscussion" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/discussion/messages/:
+    post:
+      summary: Write in the squad's discussion of an activity
+      description: >-
+        The server holds every message to the squads' safety rule itself (no phone numbers, email addresses, outside
+        links or unkind words; 500 characters), whatever the app checked: 400 held_back with the reason. 403
+        discussion_closed while the discussion is closed to the learner, with the reason; 403 chat_closed where the
+        API was started without squad chat (SQUAD_CHAT_OPEN), in which case learners read but do not write. A reply
+        sits under the message that began its thread; a reply to the pinned message begins a thread of its own. 404
+        for a reply to a message that is not in this discussion, was taken out, or was written for learners who have
+        handed in while the writer has not.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 500 }
+                reply_to: { type: integer, format: int64, nullable: true, description: The message this one answers }
+      responses:
+        "201": { description: The message as written, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDiscussionMessage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/projects/:
     get:
       summary: The signed-in learner's projects across their subjects
@@ -8397,6 +8447,37 @@ paths:
             schema: { $ref: "#/components/schemas/ActivityGuidanceInput" }
       responses:
         "201": { description: The version published, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityGuidance" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/discussions/{squad}/messages/:
+    post:
+      summary: Write, as the class's teacher, in a squad's discussion of an activity
+      description: >-
+        Only the teacher of the squad's class writes here, and only where that class reads the activity (its level
+        and subject, and its school's own activity or Maple's) and the activity's discussion is not closed: every
+        other caller gets 404. The text is held to the squads' safety rule (400 held_back). pin puts the message at
+        the top of the discussion in place of the last one pinned for the same learners; a reply cannot be pinned.
+        The message is for learners who have handed in, unless while_working is sent on an activity discussed while
+        it is worked on (open); a reply is read by whoever reads the message it answers. Staff read the discussion,
+        take a message out and answer reports with the class-squads routes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 500 }
+                reply_to: { type: integer, format: int64, nullable: true }
+                pin: { type: boolean }
+                while_working: { type: boolean }
+      responses:
+        "201": { description: The message as written, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDiscussionMessage" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -18651,7 +18732,7 @@ paths:
                   class_id: { type: integer, format: int64 }
                   class_title: { type: string }
                   members: { type: array, items: { type: object, required: [learner_id, name, joined_at, in_class, removed], properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, joined_at: { type: string, format: date-time }, in_class: { type: boolean }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
-                  messages: { type: array, items: { type: object, required: [id, learner_id, name, sent_at, text, removed], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
+                  messages: { type: array, items: { type: object, required: [id, learner_id, name, sent_at, text, activity_id, staff, removed], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by the class's teacher in an activity's discussion" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
                   reports: { type: array, items: { type: object, required: [id, message_id, reporter_id, reporter, reason, reported_at, resolved], properties: { id: { type: integer, format: int64 }, message_id: { type: integer, format: int64, nullable: true }, reporter_id: { type: integer, format: int64 }, reporter: { type: string }, reason: { type: string }, reported_at: { type: string, format: date-time }, resolved: { type: object, nullable: true, required: [at, by, note], properties: { at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -20998,9 +21079,10 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture, learning_goals]
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion]
       properties:
         id: { type: integer, format: int64 }
+        discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
         has_second_part: { type: boolean, description: "Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in" }
         total_marks: { type: integer, nullable: true, description: "What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then" }
         situation:
@@ -21299,6 +21381,9 @@ components:
           maxItems: 6
           items: { type: string, maxLength: 120 }
           description: What the learner will learn, up to 6 short lines in the teacher's own words; blank lines are dropped, and an edit keeps only what it sends
+        discussion:
+          description: When the activity's study squads may discuss it. Left out, a new activity is discussed after hand-in and an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivityDiscussionPolicy" }]
         kind: { type: string, enum: [integration, project, practical], description: Defaults to integration; can't change once written }
         project:
           nullable: true
@@ -21714,12 +21799,48 @@ components:
         page: { type: string, description: The handle of the teacher's published public page, where a learner may write to them, or "". }
     ActivityPageSquad:
       type: object
-      required: [slug, name, members, faces]
+      required: [slug, name, members, faces, discussion_closed]
       properties:
         slug: { type: string }
         name: { type: string }
         members: { type: integer, description: "Everyone in the squad today, the learner included." }
-        faces: { type: array, items: { type: string }, description: Pictures of up to six members. }
+        faces: { type: array, items: { type: string }, description: "Pictures of up to six members; none in the discussion's own read." }
+        discussion_closed: { type: string, description: "Why the squad's discussion of this activity is not open to the learner as their work stands, in words the page shows; \"\" when it is open to them." }
+    ActivityDiscussionPolicy:
+      type: string
+      enum: [after_hand_in, open, closed]
+      description: >-
+        The teacher's collaboration policy for an activity. after_hand_in (the default) is work assessed alone: a
+        learner's squad discusses it only once the learner has handed in everything it asks. open lets a squad talk
+        while it works on the first answer; a second part is still answered alone. closed is no discussion.
+    ActivityDiscussion:
+      type: object
+      required: [squad, closed, write_closed, pinned, messages, members]
+      properties:
+        squad: { $ref: "#/components/schemas/ActivityPageSquad" }
+        closed: { type: string, description: "Why the discussion is not open to the learner; \"\" when it is. While closed, pinned is null and messages and members are empty." }
+        write_closed: { type: string, description: "Why the learner may read but not write; \"\" when they may write." }
+        pinned:
+          nullable: true
+          description: The message the class's teacher pinned last among those the learner may read. It is not also in messages.
+          allOf: [{ $ref: "#/components/schemas/ActivityDiscussionMessage" }]
+        messages: { type: array, items: { $ref: "#/components/schemas/ActivityDiscussionMessage" }, description: "The messages that began a thread, oldest first, each with its replies; the latest 300 messages in all." }
+        members:
+          type: array
+          description: Everyone in the squad today, as the squad names and pictures them. No account id is sent.
+          items: { type: object, required: [name, photo], properties: { name: { type: string }, photo: { type: string } } }
+    ActivityDiscussionMessage:
+      type: object
+      required: [id, author, photo, teacher, mine, sent_at, text, replies]
+      properties:
+        id: { type: integer, format: int64 }
+        author: { type: string, description: "A member by the name the squad shows, the class's teacher by their own." }
+        photo: { type: string, description: "A link to the writer's picture, or \"\"." }
+        teacher: { type: boolean, description: Written by the class's teacher }
+        mine: { type: boolean, description: Written by the caller }
+        sent_at: { type: string, format: date-time }
+        text: { type: string }
+        replies: { type: array, items: { $ref: "#/components/schemas/ActivityDiscussionMessage" }, description: "The messages written under this one, oldest first; a reply has none of its own." }
     ActivityGuidance:
       type: object
       description: One published version of an activity's guidance. It holds nothing a learner may not read.

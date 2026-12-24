@@ -21,15 +21,15 @@ function Sample({ stage, tab }: { stage: SampleStage; tab?: PageTab }) {
 }
 
 /** The sample once marked, changed the way a real activity can differ from the mockup's. */
-function Changed({ change, tab }: { change: (view: ActivityView) => ActivityView; tab: PageTab }) {
-  const { view, actions } = useSampleActivity(mock.learner.activityPage, 'assessed');
+function Changed({ change, tab, stage = 'assessed' }: { change: (view: ActivityView) => ActivityView; tab: PageTab; stage?: SampleStage }) {
+  const { view, actions } = useSampleActivity(mock.learner.activityPage, stage);
   return <ActivityPage view={change(view)} actions={actions} startTab={tab} />;
 }
 
-const drawChanged = (change: (view: ActivityView) => ActivityView, tab: PageTab) =>
+const drawChanged = (change: (view: ActivityView) => ActivityView, tab: PageTab, stage?: SampleStage) =>
   render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <Changed change={change} tab={tab} />
+      <Changed change={change} tab={tab} stage={stage} />
     </SafeAreaProvider>,
   );
 
@@ -106,6 +106,61 @@ describe('the activity page', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     expect(screen.queryByText('16 / 20')).toBeNull();
     expect(tab(/^Results & Feedback, locked$/)).toBeTruthy();
+  });
+
+  it('lets a learner read a discussion they may not write in, and says why, with nothing to write or reply with', async () => {
+    const why = 'Squad chat is not open yet. It opens when your teacher can look after it.';
+    await drawChanged((view) => ({ ...view, discussion: view.discussion && { ...view.discussion, writeClosed: why, nextStep: '' } }), 'discussion', 'submitted');
+
+    expect(screen.getByText('Pinned by Mr Daniel Kato')).toBeTruthy();
+    expect(screen.getByText('How did you get UGX 45,000 for beans?')).toBeTruthy();
+    expect(screen.getByText(why)).toBeTruthy();
+    expect(screen.queryByLabelText('Your message to the squad')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(screen.queryByLabelText('Reply to Joel K.')).toBeNull();
+    expect(screen.queryByText('Your next step')).toBeNull();
+  });
+
+  const waiting = (text: string, again: (() => void) | null) => (view: ActivityView) => ({ ...view, discussion: view.discussion && { ...view.discussion, messages: [], pinned: null, waiting: { text, retry: again } } });
+
+  it('says the discussion is loading in place of the thread', async () => {
+    await drawChanged(waiting('Loading the discussion', null), 'discussion', 'submitted');
+
+    expect(screen.getByText('Loading the discussion')).toBeTruthy();
+    expect(screen.queryByLabelText('Your message to the squad')).toBeNull();
+    expect(screen.queryByText(/Nobody has written yet/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('says a discussion could not be loaded, with a way to try again', async () => {
+    const retry = jest.fn();
+    await drawChanged(waiting('Something went wrong. Please try again.', retry), 'discussion', 'submitted');
+
+    expect(screen.getByText('Something went wrong. Please try again.')).toBeTruthy();
+    expect(screen.queryByLabelText('Your message to the squad')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask a learner who may not write to start an empty discussion', async () => {
+    const why = 'Squad chat is not open yet. It opens when your teacher can look after it.';
+    await drawChanged((view) => ({ ...view, discussion: view.discussion && { ...view.discussion, writeClosed: why, messages: [], nextStep: '' } }), 'discussion', 'submitted');
+
+    expect(screen.getByText('Nobody has written yet.')).toBeTruthy();
+  });
+
+  it('takes a message no longer than the squads take, and says nothing of who is online where nobody can tell', async () => {
+    await drawChanged(
+      (view) => ({ ...view, discussion: view.discussion && { ...view.discussion, online: 0, members: view.discussion.members.map((m) => ({ ...m, online: null })) } }),
+      'discussion',
+      'submitted',
+    );
+
+    expect(screen.getByLabelText('Your message to the squad').props.maxLength).toBe(500);
+    expect(screen.queryByText(/ online$/)).toBeNull();
+    fireEvent.press(screen.getByLabelText('View members'));
+    expect(screen.queryByText('Away')).toBeNull();
+    expect(screen.queryByText('Online')).toBeNull();
   });
 
   it('shows the score, each criterion with the teacher’s note, and the reflection that opens after marking', async () => {

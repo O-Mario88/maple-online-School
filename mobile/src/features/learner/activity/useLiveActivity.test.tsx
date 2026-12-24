@@ -27,9 +27,9 @@ import { useLiveActivity } from './useLiveActivity';
 const READ = '/api/v1/learner/subjects/{key}/activities/{activity}/';
 const criterion = { id: 1, position: 1, name: 'Calculations', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: '', developing: '', demonstrating: '' }, max_marks: 6, second_part: false };
 
-const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<NonNullable<LearnerActivity['attempt']>> | null; second?: boolean } = {}): LearnerActivity => ({
+const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<NonNullable<LearnerActivity['attempt']>> | null; second?: boolean; squad?: LearnerActivity['squad'] } = {}): LearnerActivity => ({
   activity: {
-    id: 31, kind: over.kind ?? 'integration', construct: null, has_second_part: true, total_marks: 20, situation: null, hero_picture: '', learning_goals: [], follow_up_only: false, project: null, practical: null,
+    id: 31, kind: over.kind ?? 'integration', construct: null, has_second_part: true, total_marks: 20, situation: null, hero_picture: '', learning_goals: [], discussion: 'open', follow_up_only: false, project: null, practical: null,
     second_part: over.second ? { prompt: 'Transport rose.', teacher_notes: '', detail: null } : null,
     title: 'Starting a School Business', framing: '', class_level_id: 11, class_name: 'S1', subject_id: 4, subject_name: 'Mathematics', term_id: null, term_name: '', scenario: 'Maize or beans?', supporting_info: '',
     tasks: ['Recommend one option.'], expected_output: '', materials: '', minutes: 45, evidence_kinds: [], teacher_notes: '', origin: 'maple', school_id: null, school_name: '', author_name: '', allow_revision: true, due_at: null,
@@ -46,7 +46,7 @@ const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<No
         },
   guidance: null,
   teacher: null,
-  squad: null,
+  squad: over.squad ?? null,
 });
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -128,10 +128,10 @@ describe('the activity page with the API behind it', () => {
     await waitFor(() => expect(hook.result.current.state === 'ready' && hook.result.current.view.partTwo?.handedIn).toBe(true));
   });
 
-  it('sends no message while the squad’s discussion is closed, and offers no file or report it cannot keep', async () => {
+  it('sends no message where there is no discussion, and offers no file or report it cannot keep', async () => {
     const { page } = await ready(answer());
 
-    await expect(page.actions.post('Hello', null)).rejects.toThrow('Your teacher has not opened this discussion yet.');
+    await expect(page.actions.post('Hello', null)).rejects.toThrow('This activity has no discussion.');
     expect(page.actions.attach).toBeNull();
     expect(page.actions.reportProblem).toBeNull();
     expect(page.actions.reportResource).toBeNull();
@@ -177,5 +177,127 @@ describe('the activity page with the API behind it', () => {
 
     await waitFor(() => expect(hook.result.current.state).toBe('failed'));
     expect(hook.result.current).toMatchObject({ message: 'This activity is not one of yours.' });
+  });
+});
+
+const TALK = '/api/v1/learner/subjects/{key}/activities/{activity}/discussion/';
+const SAY = '/api/v1/learner/subjects/{key}/activities/{activity}/discussion/messages/';
+const REPORT = '/api/v1/learner/squads/{slug}/reports/';
+const squad = (closed = '') => ({ slug: 's1-maths', name: 'Business Arithmetic', members: 5, faces: [], discussion_closed: closed });
+const said = (id: number, text: string) => ({ id, author: 'Amina N.', photo: '', teacher: false, mine: false, sent_at: '2026-12-24T12:12:00Z', text, replies: [] });
+const talk = (texts: string[], writeClosed = '') => ({ squad: squad(), closed: '', write_closed: writeClosed, pinned: null, messages: texts.map((t, i) => said(i + 1, t)), members: [] });
+
+/** The page with a squad whose discussion the server answers with each of threads in turn (the last one from then on). */
+async function discussing(first: LearnerActivity, threads: ReturnType<typeof talk>[]) {
+  let read = 0;
+  mockApi.GET.mockImplementation(async (path: string) => {
+    if (path === READ) return { data: first };
+    if (path === TALK) return { data: threads[Math.min(read++, threads.length - 1)] };
+    return { data: {} };
+  });
+  const hook = await renderHook(() => useLiveActivity('class-49', 31), { wrapper });
+  await waitFor(() => expect(hook.result.current.state).not.toBe('loading'));
+  const page = hook.result.current;
+  if (page.state !== 'ready') throw new Error(`the page is ${page.state}`);
+  return { hook, page };
+}
+
+describe('the squad’s discussion with the API behind it', () => {
+  it('reads the discussion once the server says it is open to the learner', async () => {
+    const { page } = await discussing(answer({ squad: squad() }), [talk(['I’d switch to maize.'])]);
+
+    expect(callsTo(mockApi.GET, 'discussion/')).toHaveLength(1);
+    expect(callsTo(mockApi.GET, 'discussion/')[0][1]).toEqual({ params: { path: { key: 'class-49', activity: 31 } } });
+    expect(page.view.discussion?.closed).toBe('');
+    expect(page.view.discussion?.messages.map((m) => m.text)).toEqual(['I’d switch to maize.']);
+  });
+
+  it('does not ask for a discussion the server keeps closed, and has no report to make of it', async () => {
+    const { page } = await discussing(answer({ squad: squad('Discussion opens after submission') }), [talk([])]);
+
+    expect(callsTo(mockApi.GET, 'discussion/')).toHaveLength(0);
+    expect(page.view.discussion?.closed).toBe('Discussion opens after submission');
+    expect(page.actions.reportProblem).toBeNull();
+    await expect(page.actions.post('Hello', null)).rejects.toThrow('Discussion opens after submission');
+    expect(mockApi.POST).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for a discussion where there is no squad', async () => {
+    const { page } = await ready(answer());
+
+    expect(callsTo(mockApi.GET, 'discussion/')).toHaveLength(0);
+    expect(page.view.discussion).toBeNull();
+    expect(page.actions.reportProblem).toBeNull();
+  });
+
+  it('keeps the work on the page when the discussion cannot be read, and says so in the discussion, never drawing it as empty', async () => {
+    mockApi.GET.mockImplementation(async (path: string) => (path === READ ? { data: answer({ squad: squad() }) } : { error: { detail: 'Something went wrong. Please try again.' } }));
+    const hook = await renderHook(() => useLiveActivity('class-49', 31), { wrapper });
+    await waitFor(() => {
+      const now = hook.result.current;
+      expect(now.state === 'ready' ? now.view.discussion?.waiting?.text : '').toBe('Something went wrong. Please try again.');
+    });
+
+    const now = hook.result.current;
+    if (now.state !== 'ready') throw new Error(`the page is ${now.state}`);
+    expect(now.view.title).toBe('Starting a School Business');
+    expect(now.view.discussion?.waiting?.retry).toEqual(expect.any(Function));
+    const reads = callsTo(mockApi.GET, 'discussion/').length;
+    await act(async () => {
+      now.view.discussion?.waiting?.retry?.();
+    });
+    await waitFor(() => expect(callsTo(mockApi.GET, 'discussion/').length).toBeGreaterThan(reads));
+  });
+
+  it('shows the work while the discussion is still being read', async () => {
+    mockApi.GET.mockImplementation((path: string) => (path === READ ? Promise.resolve({ data: answer({ squad: squad() }) }) : new Promise(() => {})));
+    const hook = await renderHook(() => useLiveActivity('class-49', 31), { wrapper });
+    await waitFor(() => expect(hook.result.current.state).toBe('ready'));
+
+    const now = hook.result.current;
+    expect(now.state === 'ready' ? now.view.discussion?.waiting : null).toEqual({ text: 'Loading the discussion', retry: null });
+  });
+
+  it('sends a message with the one it answers, then shows the thread as the server now has it', async () => {
+    mockApi.POST.mockResolvedValue({ data: said(2, 'Same here.') });
+    const { hook, page } = await discussing(answer({ squad: squad() }), [talk(['I’d switch to maize.']), talk(['I’d switch to maize.', 'Same here.'])]);
+
+    await act(async () => {
+      await page.actions.post('  Same here.  ', 1);
+    });
+
+    expect(callsTo(mockApi.POST, 'discussion/messages/')).toEqual([[SAY, { params: { path: { key: 'class-49', activity: 31 } }, body: { text: 'Same here.', reply_to: 1 } }]]);
+    await waitFor(() => {
+      const now = hook.result.current;
+      expect(now.state === 'ready' ? now.view.discussion?.messages.map((m) => m.text) : []).toEqual(['I’d switch to maize.', 'Same here.']);
+    });
+  });
+
+  it('gives the page the server’s words when a message is held back, and shows nothing as sent', async () => {
+    mockApi.POST.mockResolvedValue({ error: { code: 'held_back', detail: 'Phone numbers and email addresses are hidden to keep everyone safe.' } });
+    const { hook, page } = await discussing(answer({ squad: squad() }), [talk([])]);
+
+    await expect(page.actions.post('Call me on 0772 123 456', null)).rejects.toThrow('Phone numbers and email addresses are hidden to keep everyone safe.');
+
+    const now = hook.result.current;
+    expect(now.state === 'ready' ? now.view.discussion?.messages : null).toEqual([]);
+  });
+
+  it('reports a problem in the discussion to the class’s teacher through the squad’s reports', async () => {
+    mockApi.POST.mockResolvedValue({ data: { id: 4, notified: true } });
+    const { page } = await discussing(answer({ squad: squad() }), [talk([])]);
+
+    await act(async () => {
+      await page.actions.reportProblem?.('  Someone is being unkind.  ');
+    });
+
+    expect(mockApi.POST).toHaveBeenCalledWith(REPORT, { params: { path: { slug: 's1-maths' } }, body: { reason: 'Someone is being unkind.' } });
+  });
+
+  it('tells the learner when a report reached nobody', async () => {
+    mockApi.POST.mockResolvedValue({ data: { id: 4, notified: false } });
+    const { page } = await discussing(answer({ squad: squad() }), [talk([])]);
+
+    await expect(page.actions.reportProblem?.('Someone is being unkind.')).rejects.toThrow('Your report is saved. This squad has no teacher looking after it yet, so tell a teacher or a parent too.');
   });
 });

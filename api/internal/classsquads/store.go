@@ -125,7 +125,8 @@ func (s *store) messages(ctx context.Context, squad int64) ([]Message, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT * FROM (
 		  SELECT g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, g.sender_key) AS name,
-		         g.created_at, g.body, g.removed_at, COALESCE(rb.full_name, '') AS removed_by, g.removed_reason
+		         g.created_at, g.body, g.activity_id, g.from_staff, g.removed_at, COALESCE(rb.full_name, '') AS removed_by,
+		         g.removed_reason
 		    FROM study_squad_messages g
 		    LEFT JOIN accounts_user u ON u.id = g.sender_user_id
 		    LEFT JOIN study_squad_members mm ON mm.squad_id = g.squad_id AND mm.member_key = g.sender_key
@@ -139,7 +140,7 @@ func (s *store) messages(ctx context.Context, squad int64) ([]Message, error) {
 		var m Message
 		var at *time.Time
 		var by, reason string
-		err := r.Scan(&m.ID, &m.Learner, &m.Name, &m.Sent, &m.Text, &at, &by, &reason)
+		err := r.Scan(&m.ID, &m.Learner, &m.Name, &m.Sent, &m.Text, &m.Activity, &m.Staff, &at, &by, &reason)
 		m.Removed = removal(at, by, reason)
 		return m, err
 	})

@@ -5,6 +5,9 @@
  */
 
 export const MAX_MESSAGE = 500;
+
+/** What a learner is told when their report was kept but the squad has nobody who is told of it. */
+export const REPORT_REACHED_NOBODY = 'Your report is saved. This squad has no teacher looking after it yet, so tell a teacher or a parent too.';
 /** Fewer digits than this in a run is maths or a date, not a phone number. */
 const PHONE_DIGITS = 9;
 

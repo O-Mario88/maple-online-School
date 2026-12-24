@@ -65,6 +65,8 @@ function viewOf(sample: Sample, kept: Kept): ActivityView {
     squad: { slug: sample.squad.slug, name: sample.squad.name, members: sample.squad.members.length, faces: sample.squad.members.map((m) => m.face), optional: assessed },
     discussion: {
       closed,
+      writeClosed: '',
+      waiting: null,
       online: talk.online,
       pinned: allIn ? talk.pinned : null,
       messages,

@@ -665,7 +665,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		chat := []map[string]any{}
 		cRows, err := h.pool.Query(ctx, `
 			SELECT id, sender_key, time_label, body, image_asset, voice_seconds, reactions_json
-			  FROM study_squad_messages WHERE squad_id = $1 AND removed_at IS NULL ORDER BY id ASC LIMIT 100`, sr.dbID)
+			  FROM study_squad_messages WHERE squad_id = $1 AND removed_at IS NULL AND activity_id IS NULL ORDER BY id ASC LIMIT 100`, sr.dbID)
 		if err == nil {
 			for cRows.Next() {
 				var id int64

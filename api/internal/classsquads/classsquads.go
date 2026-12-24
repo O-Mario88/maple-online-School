@@ -72,14 +72,18 @@ type Member struct {
 	Removed *Removal  `json:"removed"`
 }
 
-// Message is one message in the squad. One that was taken out is still here, with Removed set.
+// Message is one message in the squad. One that was taken out is still here, with Removed set. Activity is the
+// activity whose discussion it belongs to (null for the squad's own room), and Staff marks one the class's teacher
+// wrote there; Learner is whoever wrote it.
 type Message struct {
-	ID      int64     `json:"id"`
-	Learner *int64    `json:"learner_id"`
-	Name    string    `json:"name"`
-	Sent    time.Time `json:"sent_at"`
-	Text    string    `json:"text"`
-	Removed *Removal  `json:"removed"`
+	ID       int64     `json:"id"`
+	Learner  *int64    `json:"learner_id"`
+	Name     string    `json:"name"`
+	Sent     time.Time `json:"sent_at"`
+	Text     string    `json:"text"`
+	Activity *int64    `json:"activity_id"`
+	Staff    bool      `json:"staff"`
+	Removed  *Removal  `json:"removed"`
 }
 
 // Answer is how a report was dealt with.

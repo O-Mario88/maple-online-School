@@ -1,7 +1,7 @@
 /**
  * The squad's discussion of this activity: the teacher's pinned question, the thread with its replies, and the
  * learner's own message. It is closed until the teacher's release point, and nothing is shown as sent until the
- * server has stored it.
+ * server has stored it. Where the learner may read but not write, the thread says why in place of the message box.
  */
 import { router } from 'expo-router';
 import { type ComponentRef, type RefObject, useEffect, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { MAX_MESSAGE } from '@/lib/squad';
 
 import type { Discussion, Message } from './activity-page';
 import { ui } from './page-style';
@@ -26,8 +27,8 @@ const open = (href: string) => (href.startsWith('/') ? router.push(href as never
 
 interface BubbleProps {
   readonly message: Message;
-  /** Start a reply in this message's thread; a reply to a reply joins the same thread. */
-  readonly onReply: () => void;
+  /** Start a reply in this message's thread; a reply to a reply joins the same thread. None where the learner may not write. */
+  readonly onReply: (() => void) | null;
   readonly nested?: boolean;
 }
 
@@ -48,10 +49,12 @@ function Bubble({ message, onReply, nested = false }: BubbleProps) {
             <Text style={ui.link}>{message.file.name}</Text>
           </Tap>
         ) : null}
-        <Tap onPress={onReply} label={`Reply to ${message.author}`} style={styles.reply}>
-          <Icon name="reply" size={16} color={Maple.blueText} />
-          <Text style={ui.link}>Reply</Text>
-        </Tap>
+        {onReply ? (
+          <Tap onPress={onReply} label={`Reply to ${message.author}`} style={styles.reply}>
+            <Icon name="reply" size={16} color={Maple.blueText} />
+            <Text style={ui.link}>Reply</Text>
+          </Tap>
+        ) : null}
         {message.replies.length > 0 ? (
           <View style={styles.replies}>
             {message.replies.map((r) => (
@@ -108,7 +111,7 @@ function Composer({ s, replyTo, onDone, box }: { s: ActivityPageState; replyTo: 
         </Text>
       ) : null}
       <View style={styles.composer}>
-        <TextInput ref={box} style={styles.composerInput} value={text} onChangeText={setText} placeholder="Share your thinking or ask a question..." placeholderTextColor={Maple.muted} accessibilityLabel="Your message to the squad" multiline maxLength={2000} />
+        <TextInput ref={box} style={styles.composerInput} value={text} onChangeText={setText} placeholder="Share your thinking or ask a question..." placeholderTextColor={Maple.muted} accessibilityLabel="Your message to the squad" multiline maxLength={MAX_MESSAGE} />
         <View style={[ui.between, ui.line, styles.composerTools]}>
           <View style={ui.row}>
             {attach ? <IconTap icon="paperclip" label="Attach a file" onPress={() => void attach('discussion', 'file')} /> : null}
@@ -148,7 +151,7 @@ function Report({ s, visible, onClose }: { s: ActivityPageState; visible: boolea
       ) : (
         <>
           <Text style={ui.text}>Tell your teacher what is wrong in this discussion. Other members of the squad cannot see your report.</Text>
-          <TextInput style={[ui.input, ui.inputTall]} multiline value={reason} onChangeText={setReason} placeholder="What happened?" placeholderTextColor={Maple.muted} accessibilityLabel="What happened?" maxLength={1000} />
+          <TextInput style={[ui.input, ui.inputTall]} multiline value={reason} onChangeText={setReason} placeholder="What happened?" placeholderTextColor={Maple.muted} accessibilityLabel="What happened?" maxLength={MAX_MESSAGE} />
           {failed ? <Text style={ui.error}>{failed}</Text> : null}
           <PageButton label="Send report" disabled={!reason.trim()} onPress={send} />
         </>
@@ -165,6 +168,7 @@ function Thread({ s, talk, write }: { s: ActivityPageState; talk: Discussion; wr
   const [reporting, setReporting] = useState(false);
   const box = useRef<Box | null>(null);
   const shown = talk.messages.filter((m) => has(m, words));
+  const readOnly = talk.writeClosed !== '';
   // "Write reflection" beside the thread brings the learner to their message box.
   useEffect(() => {
     if (write > 0) box.current?.focus();
@@ -209,13 +213,20 @@ function Thread({ s, talk, write }: { s: ActivityPageState; talk: Discussion; wr
           </View>
         </View>
       ) : null}
-      {shown.length === 0 ? <Text style={ui.text}>{words.trim() ? 'No message has those words.' : 'Nobody has written yet. Share your thinking to start the discussion.'}</Text> : null}
+      {shown.length === 0 ? <Text style={ui.text}>{words.trim() ? 'No message has those words.' : readOnly ? 'Nobody has written yet.' : 'Nobody has written yet. Share your thinking to start the discussion.'}</Text> : null}
       {shown.map((m, i) => (
         <View key={m.id} style={i > 0 ? [ui.line, styles.divided] : null}>
-          <Bubble message={m} onReply={() => reply(m)} />
+          <Bubble message={m} onReply={readOnly ? null : () => reply(m)} />
         </View>
       ))}
-      <Composer s={s} replyTo={replyTo} onDone={() => setReplyTo(null)} box={box} />
+      {readOnly ? (
+        <View style={[ui.line, styles.readOnly]}>
+          <Icon name="lock" size={18} color={Maple.secondary} />
+          <Text style={[ui.quiet, ui.grow]}>{talk.writeClosed}</Text>
+        </View>
+      ) : (
+        <Composer s={s} replyTo={replyTo} onDone={() => setReplyTo(null)} box={box} />
+      )}
     </PageCard>
   );
 }
@@ -231,8 +242,24 @@ function Closed({ why }: { why: string }) {
   );
 }
 
+/** In place of an open thread that is not read yet, or could not be read. */
+function Waiting({ waiting }: { waiting: NonNullable<Discussion['waiting']> }) {
+  const retry = waiting.retry;
+  return (
+    <PageCard title="Study Squad discussion" icon="chat" wide>
+      <View style={styles.closed}>
+        <Text style={[ui.text, styles.closedText]} accessibilityLiveRegion="polite">
+          {waiting.text}
+        </Text>
+        {retry ? <PageButton label="Try again" look="quiet" onPress={retry} /> : null}
+      </View>
+    </PageCard>
+  );
+}
+
 export function DiscussionTab({ s, talk, write }: { s: ActivityPageState; talk: Discussion; write: number }) {
-  return talk.closed ? <Closed why={talk.closed} /> : <Thread s={s} talk={talk} write={write} />;
+  if (talk.closed) return <Closed why={talk.closed} />;
+  return talk.waiting ? <Waiting waiting={talk.waiting} /> : <Thread s={s} talk={talk} write={write} />;
 }
 
 /** Beside the discussion: who is in the squad, the live session, what was shared and the learner's next step. */
@@ -247,8 +274,8 @@ export function DiscussionSide({ s, talk, onWrite }: { s: ActivityPageState; tal
           <Text style={ui.text}>{`Study Squad · ${squad.members} ${squad.members === 1 ? 'member' : 'members'}`}</Text>
           <View style={ui.between}>
             <View style={ui.wrap}>
-              {talk.members.map((m) => (
-                <View key={m.name}>
+              {talk.members.map((m, i) => (
+                <View key={`${m.name}-${i}`}>
                   <Face face={m.face} name={m.name} size={44} />
                   {m.online ? <View style={styles.memberDot} /> : null}
                 </View>
@@ -259,11 +286,11 @@ export function DiscussionSide({ s, talk, onWrite }: { s: ActivityPageState; tal
             </Tap>
           </View>
           <Sheet visible={members} title={`${squad.name} members`} onClose={() => setMembers(false)}>
-            {talk.members.map((m) => (
-              <View key={m.name} style={ui.row}>
+            {talk.members.map((m, i) => (
+              <View key={`${m.name}-${i}`} style={ui.row}>
                 <Face face={m.face} name={m.name} size={40} />
                 <Text style={[ui.label, ui.grow]}>{m.name}</Text>
-                <Text style={ui.quiet}>{m.online ? 'Online' : 'Away'}</Text>
+                {m.online === null ? null : <Text style={ui.quiet}>{m.online ? 'Online' : 'Away'}</Text>}
               </View>
             ))}
           </Sheet>
@@ -297,7 +324,7 @@ export function DiscussionSide({ s, talk, onWrite }: { s: ActivityPageState; tal
           </View>
         </PageCard>
       ) : null}
-      {talk.nextStep && !talk.closed ? (
+      {talk.nextStep && !talk.closed && !talk.writeClosed && !talk.waiting ? (
         <PageCard title="Your next step" icon="target">
           <Text style={ui.text}>{talk.nextStep}</Text>
           <PageButton label="Write reflection" icon="edit" look="quiet" block onPress={onWrite} />
@@ -330,6 +357,7 @@ const styles = StyleSheet.create({
   fxText: { ...TypeScale.label, fontStyle: 'italic', fontWeight: '700', color: Maple.secondary },
   key: { minWidth: ControlHeight.compact, height: ControlHeight.compact, paddingHorizontal: Space.xs, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.surface },
   keyHover: { backgroundColor: Maple.blueSoft },
+  readOnly: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingTop: Space.sm },
   closed: { alignItems: 'center', gap: Space.sm, paddingVertical: Space.xxl },
   closedText: { textAlign: 'center', maxWidth: 420 },
   memberDot: { position: 'absolute', right: 0, bottom: 0, width: MEMBER_DOT, height: MEMBER_DOT, borderRadius: MEMBER_DOT / 2, borderWidth: 2, borderColor: Maple.surface, backgroundColor: Maple.success },

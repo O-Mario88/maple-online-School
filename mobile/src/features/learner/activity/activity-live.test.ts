@@ -43,6 +43,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   },
   hero_picture: '/api/v1/site/assets/activity/hero-stall.png',
   learning_goals: [],
+  discussion: 'after_hand_in',
   follow_up_only: false,
   project: null,
   practical: null,
@@ -331,14 +332,24 @@ describe('the people beside the work', () => {
     expect(viewFromApi('class-49', read(), BASE).teacher).toBeNull();
   });
 
-  it('shows the learner’s squad with its discussion closed until a teacher opens it', () => {
-    const api = read({ squad: { slug: 's1-maths', name: 'Business Arithmetic', members: 5, faces: ['/api/v1/site/assets/course/face-1.png'] } });
+  it('shows the learner’s squad, with its discussion closed in the server’s words until the server opens it', () => {
+    const squad = { slug: 's1-maths', name: 'Business Arithmetic', members: 5, faces: ['/api/v1/site/assets/course/face-1.png'], discussion_closed: 'Discussion opens after submission' };
 
-    const view = viewFromApi('class-49', api, BASE);
+    const view = viewFromApi('class-49', read({ squad }), BASE);
 
     expect(view.squad).toEqual({ slug: 's1-maths', name: 'Business Arithmetic', members: 5, faces: [{ uri: `${BASE}/api/v1/site/assets/course/face-1.png` }], optional: false });
-    expect(view.discussion?.closed).toBe('Your teacher has not opened this discussion yet.');
+    expect(view.discussion?.closed).toBe('Discussion opens after submission');
     expect(view.discussion?.messages).toEqual([]);
+  });
+
+  it('draws the squad’s discussion once it is read', () => {
+    const squad = { slug: 's1-maths', name: 'Business Arithmetic', members: 5, faces: [], discussion_closed: '' };
+    const message = { id: 1, author: 'Amina N.', photo: '', teacher: false, mine: false, sent_at: '2026-12-24T08:12:00Z', text: 'I’d switch to maize.', replies: [] };
+
+    const view = viewFromApi('class-49', read({ squad }), BASE, [], NOW, { squad, closed: '', write_closed: '', pinned: null, messages: [message], members: [] });
+
+    expect(view.discussion?.closed).toBe('');
+    expect(view.discussion?.messages.map((m) => m.text)).toEqual(['I’d switch to maize.']);
   });
 
   it('has no discussion without a squad', () => {

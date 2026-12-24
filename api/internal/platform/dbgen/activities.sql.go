@@ -22,7 +22,7 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
-       a.learning_goals
+       a.learning_goals, a.discussion
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -82,6 +82,7 @@ type ActivityByIDRow struct {
 	HeroPicture         string
 	SecondPartDetail    []byte
 	LearningGoals       []string
+	Discussion          string
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -135,6 +136,7 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.HeroPicture,
 		&i.SecondPartDetail,
 		&i.LearningGoals,
+		&i.Discussion,
 	)
 	return i, err
 }
@@ -959,14 +961,15 @@ const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
     institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
-    situation_table, hero_picture, second_part_detail, learning_goals)
+    situation_table, hero_picture, second_part_detail, learning_goals, discussion)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     $17, $18, $19, $20, $21,
     CASE WHEN $21::text = 'published' THEN now() END, $22, $23,
     $24, $25, $26,
-    $27, $28, $29, $30)
+    $27, $28, $29, $30,
+    coalesce(NULLIF($31::text, ''), 'after_hand_in'))
 RETURNING id
 `
 
@@ -1001,6 +1004,7 @@ type CreateActivityParams struct {
 	HeroPicture      string
 	SecondPartDetail []byte
 	LearningGoals    []string
+	Discussion       string
 }
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
@@ -1035,6 +1039,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.HeroPicture,
 		arg.SecondPartDetail,
 		arg.LearningGoals,
+		arg.Discussion,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -1936,8 +1941,9 @@ UPDATE learning_activities SET title = $1, framing = $2, curriculum_version_id =
     second_part_prompt = $19, second_part_notes = $20,
     situation_table = $21, hero_picture = $22,
     second_part_detail = $23, learning_goals = $24,
+    discussion = coalesce(NULLIF($25::text, ''), discussion),
     published_at = CASE WHEN $17::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
-WHERE id = $25
+WHERE id = $26
 `
 
 type UpdateActivityParams struct {
@@ -1965,6 +1971,7 @@ type UpdateActivityParams struct {
 	HeroPicture      string
 	SecondPartDetail []byte
 	LearningGoals    []string
+	Discussion       string
 	ID               int64
 }
 
@@ -1994,6 +2001,7 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 		arg.HeroPicture,
 		arg.SecondPartDetail,
 		arg.LearningGoals,
+		arg.Discussion,
 		arg.ID,
 	)
 	return err

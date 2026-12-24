@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers } from '@/lib/squad';
+import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers, REPORT_REACHED_NOBODY } from '@/lib/squad';
 import type { MockData } from '@/mock';
 
 export type Room = MockData['learner']['squadRoom'];
@@ -24,7 +24,7 @@ export interface SquadLive {
 
 const TOAST_MS = 2600;
 const NOW = '10:32 AM';
-const NOBODY_TO_TELL = 'Your report is saved. This squad has no teacher looking after it yet, so tell a teacher or a parent too.';
+const NOBODY_TO_TELL = REPORT_REACHED_NOBODY;
 
 const reasonOf = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong. Please try again.');
 

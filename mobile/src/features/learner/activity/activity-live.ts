@@ -1,16 +1,17 @@
 /**
  * The activity page on real data: a learner's activity as the Go API answers it
  * (GET /api/v1/learner/subjects/{key}/activities/{activity}/) in the shape the design draws, and what the page's
- * saves send back. Nothing here is sample data; where the API has nothing yet (files on the work, the squad's
- * thread) the view says so and the page shows that part closed. The marked result and the follow-up are mapped in
- * activity-live-results.ts.
+ * saves send back. Nothing here is sample data; where the API has nothing yet (files on the work) the view says so
+ * and the page shows that part closed. The marked result and the follow-up are mapped in activity-live-results.ts,
+ * and the squad's discussion in activity-live-discussion.ts.
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
-import { type ActivityAttemptInput, type ActivityDetail, canChange, type LearnerActivity, type SecondPartInput } from '@/features/learner/subjects/activity';
+import { type ActivityAttemptInput, type ActivityDetail, type ActivityDiscussion, canChange, type LearnerActivity, type SecondPartInput } from '@/features/learner/subjects/activity';
 
+import { discussionOf } from './activity-live-discussion';
 import { type ApiFollowUp, followUpOf, resultsOf } from './activity-live-results';
-import { activityPageHref, type ActivityView, type Answer, type Cell, type Discussion, emptyDraft, type PartTwo, type Question, type SituationTable, STEP_KEYS, type WorkDraft, type WorkStep } from './activity-page';
+import { activityPageHref, type ActivityView, type Answer, type Cell, emptyDraft, type PartTwo, type Question, type SituationTable, STEP_KEYS, type WorkDraft, type WorkStep } from './activity-page';
 
 type ApiWork = components['schemas']['ActivityWork'];
 type ApiQuestion = components['schemas']['ActivityPartQuestion'];
@@ -20,8 +21,6 @@ const KINDS: Readonly<Record<ActivityDetail['kind'], string>> = { integration: '
 const STEP_LABELS: Readonly<Record<WorkStep['key'], string>> = { understand: 'Understand', plan: 'Plan', solve: 'Solve', reflect: 'Reflect' };
 const LEVELS: Readonly<Record<string, string>> = { P: 'Primary', S: 'Senior' };
 
-/** Why a squad's discussion of an activity is closed until a teacher opens it; the server keeps it closed by default. */
-export const DISCUSSION_NOT_OPEN = 'Your teacher has not opened this discussion yet.';
 
 /** The page is for an Activity of Integration answered task by task; projects and practicals keep their own pages. */
 export function pageFits(activity: Pick<ActivityDetail, 'kind' | 'tasks'>): boolean {
@@ -130,15 +129,13 @@ function partTwoOf(api: LearnerActivity, pic: (path: string) => Picture | null):
   };
 }
 
-const closedDiscussion: Discussion = { closed: DISCUSSION_NOT_OPEN, online: 0, pinned: null, messages: [], members: [], live: null, resources: [], nextStep: '' };
-
 export type { ApiFollowUp };
 
 /**
  * The learner's activity as the page draws it; pictures are served from base. The follow-ups are the learner's in
- * this subject, and dates are written as of now.
+ * this subject, and dates are written as of now. talk is the squad's discussion as last read, or null before it is.
  */
-export function viewFromApi(key: string, api: LearnerActivity, base: string, followUps: readonly ApiFollowUp[] = [], now: Date = new Date()): ActivityView {
+export function viewFromApi(key: string, api: LearnerActivity, base: string, followUps: readonly ApiFollowUp[] = [], now: Date = new Date(), talk: ActivityDiscussion | null = null): ActivityView {
   const { activity, attempt } = api;
   const pic = pictureAt(base);
   const status = attempt?.status ?? 'not_started';
@@ -169,7 +166,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     partTwo: partTwoOf(api, pic),
     teacher: api.teacher ? { name: api.teacher.name, role: activity.subject_name, face: pic(api.teacher.photo) } : null,
     squad: api.squad ? { slug: api.squad.slug, name: api.squad.name, members: api.squad.members, faces: api.squad.faces.map(pic), optional: status === 'assessed' } : null,
-    discussion: api.squad ? closedDiscussion : null,
+    discussion: discussionOf(key, api, talk, base, now),
     results: resultsOf(api, followUps, now),
     followUp: followUpOf(key, api, followUps, now),
   };

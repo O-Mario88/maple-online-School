@@ -21048,6 +21048,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/discussion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learner's study squad's discussion of an activity
+         * @description The Discussion tab of the learner's activity page. The discussion belongs to the learner's study squad in the class they read the activity through, and is kept in the squad's own messages, so the class's teacher and the school's leaders read and moderate it with the class-squads routes. Who is sent it follows the activity's discussion policy and the learner's own work, checked on every request: work assessed alone (after_hand_in) is discussed only once the learner has handed in everything it asks; an activity discussed while it is worked on (open) is open from the start, closes while the learner answers a second part, and opens again once that is handed in; a follow-up task and an activity whose policy is closed have none. While it is closed to the learner, closed says why and no message, pinned question or member is sent. A learner still working is never sent what was written for learners who have handed in. 404 for a learner with no squad in the class.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The discussion */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityDiscussion"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/discussion/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write in the squad's discussion of an activity
+         * @description The server holds every message to the squads' safety rule itself (no phone numbers, email addresses, outside links or unkind words; 500 characters), whatever the app checked: 400 held_back with the reason. 403 discussion_closed while the discussion is closed to the learner, with the reason; 403 chat_closed where the API was started without squad chat (SQUAD_CHAT_OPEN), in which case learners read but do not write. A reply sits under the message that began its thread; a reply to the pinned message begins a thread of its own. 404 for a reply to a message that is not in this discussion, was taken out, or was written for learners who have handed in while the writer has not.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /**
+                         * Format: int64
+                         * @description The message this one answers
+                         */
+                        reply_to?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The message as written */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityDiscussionMessage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/projects/": {
         parameters: {
             query?: never;
@@ -23008,6 +23109,61 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ActivityGuidance"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/discussions/{squad}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write, as the class's teacher, in a squad's discussion of an activity
+         * @description Only the teacher of the squad's class writes here, and only where that class reads the activity (its level and subject, and its school's own activity or Maple's) and the activity's discussion is not closed: every other caller gets 404. The text is held to the squads' safety rule (400 held_back). pin puts the message at the top of the discussion in place of the last one pinned for the same learners; a reply cannot be pinned. The message is for learners who have handed in, unless while_working is sent on an activity discussed while it is worked on (open); a reply is read by whoever reads the message it answers. Staff read the discussion, take a message out and answer reports with the class-squads routes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** Format: int64 */
+                        reply_to?: number | null;
+                        pin?: boolean;
+                        while_working?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The message as written */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityDiscussionMessage"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -54157,12 +54313,22 @@ export interface paths {
                             messages: {
                                 /** Format: int64 */
                                 id: number;
-                                /** Format: int64 */
+                                /**
+                                 * Format: int64
+                                 * @description Whoever wrote it
+                                 */
                                 learner_id: number | null;
                                 name: string;
                                 /** Format: date-time */
                                 sent_at: string;
                                 text: string;
+                                /**
+                                 * Format: int64
+                                 * @description The activity whose discussion the message belongs to; null for the squad's own room
+                                 */
+                                activity_id: number | null;
+                                /** @description Written by the class's teacher in an activity's discussion */
+                                staff: boolean;
                                 removed: {
                                     /** Format: date-time */
                                     at: string;
@@ -58766,6 +58932,7 @@ export interface components {
         Activity: {
             /** Format: int64 */
             id: number;
+            discussion: components["schemas"]["ActivityDiscussionPolicy"];
             /** @description Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in */
             has_second_part: boolean;
             /** @description What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then */
@@ -58987,6 +59154,8 @@ export interface components {
             hero_picture?: string;
             /** @description What the learner will learn, up to 6 short lines in the teacher's own words; blank lines are dropped, and an edit keeps only what it sends */
             learning_goals?: string[];
+            /** @description When the activity's study squads may discuss it. Left out, a new activity is discussed after hand-in and an edit keeps what is stored */
+            discussion?: components["schemas"]["ActivityDiscussionPolicy"];
             /**
              * @description Defaults to integration; can't change once written
              * @enum {string}
@@ -59446,8 +59615,48 @@ export interface components {
             name: string;
             /** @description Everyone in the squad today, the learner included. */
             members: number;
-            /** @description Pictures of up to six members. */
+            /** @description Pictures of up to six members; none in the discussion's own read. */
             faces: string[];
+            /** @description Why the squad's discussion of this activity is not open to the learner as their work stands, in words the page shows; "" when it is open to them. */
+            discussion_closed: string;
+        };
+        /**
+         * @description The teacher's collaboration policy for an activity. after_hand_in (the default) is work assessed alone: a learner's squad discusses it only once the learner has handed in everything it asks. open lets a squad talk while it works on the first answer; a second part is still answered alone. closed is no discussion.
+         * @enum {string}
+         */
+        ActivityDiscussionPolicy: "after_hand_in" | "open" | "closed";
+        ActivityDiscussion: {
+            squad: components["schemas"]["ActivityPageSquad"];
+            /** @description Why the discussion is not open to the learner; "" when it is. While closed, pinned is null and messages and members are empty. */
+            closed: string;
+            /** @description Why the learner may read but not write; "" when they may write. */
+            write_closed: string;
+            /** @description The message the class's teacher pinned last among those the learner may read. It is not also in messages. */
+            pinned: components["schemas"]["ActivityDiscussionMessage"] | null;
+            /** @description The messages that began a thread, oldest first, each with its replies; the latest 300 messages in all. */
+            messages: components["schemas"]["ActivityDiscussionMessage"][];
+            /** @description Everyone in the squad today, as the squad names and pictures them. No account id is sent. */
+            members: {
+                name: string;
+                photo: string;
+            }[];
+        };
+        ActivityDiscussionMessage: {
+            /** Format: int64 */
+            id: number;
+            /** @description A member by the name the squad shows, the class's teacher by their own. */
+            author: string;
+            /** @description A link to the writer's picture, or "". */
+            photo: string;
+            /** @description Written by the class's teacher */
+            teacher: boolean;
+            /** @description Written by the caller */
+            mine: boolean;
+            /** Format: date-time */
+            sent_at: string;
+            text: string;
+            /** @description The messages written under this one, oldest first; a reply has none of its own. */
+            replies: components["schemas"]["ActivityDiscussionMessage"][];
         };
         /** @description One published version of an activity's guidance. It holds nothing a learner may not read. */
         ActivityGuidance: {

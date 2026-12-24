@@ -28,11 +28,14 @@ type PageTeacher struct {
 }
 
 // PageSquad is the learner's study squad in the class: Members counts everyone in it today, the learner included.
+// DiscussionClosed says why the squad's discussion of this activity is not open to the learner as things stand
+// ("" when it is), so the card can say so without asking for the discussion.
 type PageSquad struct {
-	Slug    string   `json:"slug"`
-	Name    string   `json:"name"`
-	Members int32    `json:"members"`
-	Faces   []string `json:"faces"`
+	Slug             string   `json:"slug"`
+	Name             string   `json:"name"`
+	Members          int32    `json:"members"`
+	Faces            []string `json:"faces"`
+	DiscussionClosed string   `json:"discussion_closed"`
 }
 
 // PhotoLinks answers a link to the picture of each person who has one.
@@ -81,4 +84,15 @@ func (s *store) people(ctx context.Context, q *dbgen.Queries, p Place, out *Lear
 	}
 	out.Squad = &PageSquad{Slug: squad.Slug, Name: squad.Name, Members: squad.Members, Faces: faces}
 	return nil
+}
+
+// squadCard is the squad card saying whether the squad's discussion of the activity is open to a learner whose
+// work stands as it does.
+func squadCard(squad *PageSquad, a Activity, work *dbgen.ActivityAttempt) *PageSquad {
+	if squad == nil {
+		return nil
+	}
+	card := *squad
+	card.DiscussionClosed = discussionAccess(a.Discussion, a.FollowUpOnly, progressOf(a, work)).closed
+	return &card
 }

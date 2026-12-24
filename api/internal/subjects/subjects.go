@@ -170,6 +170,12 @@ func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.H
 	return &Handler{pool: pool, q: dbgen.New(pool), catalogue: catalogue, activities: activities.New(pool), requireUser: requireUser}
 }
 
+// WithSquadChat opens (or keeps closed) writing in a study squad's discussion of an activity; it starts closed.
+func (h *Handler) WithSquadChat(open bool) *Handler {
+	h.activities.WithSquadChat(open)
+	return h
+}
+
 // WithMedia lets the handler sign links to uploads and people's photos.
 func (h *Handler) WithMedia(files *media.PhotoLinks) *Handler {
 	h.files = files
