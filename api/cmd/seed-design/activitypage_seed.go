@@ -11,9 +11,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
@@ -30,6 +32,10 @@ const (
 	activityMarkedAfterDays  = 2
 	activityFollowUpOpenDays = 1
 	followUpOpensAfterDays   = 14
+
+	// What the class's squad is for, in the teacher's words, and the places the form offers.
+	squadObjective = "Every member can work out a business's costs and profit alone."
+	squadUsualSize = 5
 )
 
 type activityPageSeed struct {
@@ -144,6 +150,9 @@ func (a *activityPageSeed) squad() error {
 		return fmt.Errorf("the %s learner who signs in: %w", pilotLevel, err)
 	}
 	a.marked.key = key
+	if err := a.findPlace(); err != nil {
+		return err
+	}
 	var subject string
 	if err := s.pool.QueryRow(s.ctx, `SELECT name FROM curriculum_subject WHERE code = $1 ORDER BY id LIMIT 1`, pilotSubjectCode).Scan(&subject); err != nil {
 		return fmt.Errorf("the squad's subject: %w", err)
@@ -168,12 +177,24 @@ func (a *activityPageSeed) squad() error {
 		ids, shown[member.id] = append(ids, member.id), name
 	}
 	// The class's teacher makes the squad, for the class's one subject, and places the learners in it.
-	made, err := a.p.call(a.teacher, http.MethodPost, "/api/v1/class-squads/", map[string]any{"class_id": a.class, "name": a.sample.Squad.Name, "learner_ids": ids}, 0, http.StatusCreated)
+	made, err := a.p.call(a.teacher, http.MethodPost, "/api/v1/class-squads/", map[string]any{
+		"class_id": a.class, "name": a.sample.Squad.Name, "topic_id": a.place.topics[0], "outcome_ids": a.place.outcomes, "learner_ids": ids,
+		"objective": squadObjective, "max_members": max(len(ids), squadUsualSize), "starts_on": time.Now().Format(time.DateOnly),
+		"rules": classsquads.UsualRules, "allow_group_work": true}, 0, http.StatusCreated)
 	if err != nil {
 		return fmt.Errorf("the squad %s: %w", a.sample.Squad.Name, err)
 	}
 	squad, _ := made["id"].(float64)
 	a.squadID = int64(squad)
+	// Its members write in it, so the teacher does what the chat's set-up asks and opens it.
+	for _, step := range []struct {
+		path string
+		body map[string]any
+	}{{"moderate/", nil}, {"chat/", map[string]any{"chat": "open"}}} {
+		if _, err := a.p.call(a.teacher, http.MethodPost, fmt.Sprintf("/api/v1/class-squads/%d/%s", a.squadID, step.path), step.body, 0, http.StatusOK); err != nil {
+			return fmt.Errorf("open the chat of %s: %w", a.sample.Squad.Name, err)
+		}
+	}
 	if made["subject"] != subject {
 		return fmt.Errorf("the squad %s is for %v, and the sample's class teaches %s", a.sample.Squad.Name, made["subject"], subject)
 	}
@@ -271,9 +292,9 @@ func (a *activityPageSeed) newMember(m sampleMember, key string) (pilotLearner, 
 	return l, nil
 }
 
-// activities has the teacher set the activity and the follow-up task. They sit where the pilot's task does in the
-// curriculum: Business Arithmetic, with the outcomes and elements it assesses.
-func (a *activityPageSeed) activities() error {
+// findPlace finds where the sample's work sits in the curriculum, which is where the pilot's task does: Business
+// Arithmetic, with the outcomes and elements it assesses.
+func (a *activityPageSeed) findPlace() error {
 	view, err := a.p.call(a.marked.id, http.MethodGet, a.p.learnerPath(a.marked, a.p.task, ""), nil, 0, http.StatusOK)
 	if err != nil {
 		return fmt.Errorf("where %s sits in the curriculum: %w", a.p.task.title, err)
@@ -314,6 +335,13 @@ func (a *activityPageSeed) activities() error {
 		return fmt.Errorf("%s names no topic or no outcome", a.p.task.title)
 	}
 	a.place = at
+	return nil
+}
+
+// activities has the teacher set the activity and the follow-up task, where the pilot's task sits.
+func (a *activityPageSeed) activities() error {
+	at := a.place
+	var err error
 	if a.task, err = a.set(a.sample.activityBody(at)); err != nil {
 		return err
 	}

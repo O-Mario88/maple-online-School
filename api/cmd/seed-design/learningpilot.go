@@ -170,7 +170,7 @@ func newPilot(s *seeder) (*pilot, error) {
 	// real API keeps its own switch (SQUAD_CHAT_OPEN): with it off, learners read what is stored and cannot write.
 	subjects.NewHandler(s.pool, library.NewPostgresStore(s.pool), auth.RequireUser).WithSquadChat(true).Mount(r)
 	// The class's teacher makes the class's study squad there too.
-	classsquads.NewHandler(s.pool, auth.RequireUser).Mount(r)
+	classsquads.NewHandler(s.pool, auth.RequireUser).WithSquadChat(true).Mount(r)
 	// A learner says there what they have done of the study their teacher set.
 	studyrecs.NewHandler(s.pool, auth.RequireUser, nil).Mount(r)
 	p := &pilot{s: s, api: r, tokens: tokens, assessor: map[int64]int64{}}

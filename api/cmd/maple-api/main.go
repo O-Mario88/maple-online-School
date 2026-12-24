@@ -262,7 +262,7 @@ func run() error {
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	// A class's study squad, for the teacher and school leaders who look after it, and a member's report to them.
-	modules = append(modules, classsquads.NewHandler(pool, signedIn).Mount)
+	modules = append(modules, classsquads.NewHandler(pool, signedIn).WithSquadChat(cfg.SquadChat).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)
 	// The Roster Manager: a school's CSV and Excel imports of students, teachers and parents, and their parents' claim codes.
 	modules = append(modules, schoolperm.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount)

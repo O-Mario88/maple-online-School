@@ -222,7 +222,7 @@ FROM study_squads s
 JOIN classes_class c ON c.id = s.class_id
 JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
 JOIN learning_activities a ON a.id = $1
-WHERE s.id = $2 AND c.teacher_id = $3
+WHERE s.id = $2 AND s.ended_at IS NULL AND c.teacher_id = $3
   AND a.class_level_id = c.class_level_id AND a.subject_id = o.subject_id
   AND (a.origin = 'maple' OR a.institution_id = c.institution_id)
   AND a.status = 'published' AND NOT a.follow_up_only AND a.kind = ANY($4::text[]) AND a.discussion <> 'closed'

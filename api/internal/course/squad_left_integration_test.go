@@ -104,3 +104,28 @@ func TestALearnerSeesTheirOwnSquadWhereTheTeacherMadeSeveral(t *testing.T) {
 		t.Errorf("the learner's own squad is the one shown: %v, want %s", got, second)
 	}
 }
+
+// A squad holds no more learners than its teacher set (Edwin's Study Squad Management specification, 24 Dec 2026),
+// also when a learner joins by themselves. One who is already in it stays.
+func TestALearnerCannotJoinASquadThatIsFull(t *testing.T) {
+	c := newCourseWorld(t)
+	squad := fmt.Sprintf("cohort-full-%d", c.class)
+	c.exec(`INSERT INTO study_squads (slug, name, join_code, class_id, max_members) VALUES ($1, 'Cohort Study Squad', $1, $2, 2)`, squad, c.class)
+	t.Cleanup(func() {
+		_, _ = c.w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE slug = $1`, squad)
+	})
+	join := fmt.Sprintf("/api/v1/learner/course/squad/?class=%d", c.class)
+	mates := []int64{c.w.Person("student", "student", 0), c.w.Person("student", "student", 0)}
+	for _, mate := range mates {
+		c.w.Enrol(c.class, mate)
+		if code, body := c.w.Call(mate, http.MethodPost, join, nil); code != http.StatusOK {
+			t.Fatalf("join squad = %d %v", code, body)
+		}
+	}
+	if code, body := c.w.Call(c.learner, http.MethodPost, join, nil); code != http.StatusConflict || body["code"] != "full" {
+		t.Errorf("joining a full squad = %d %v, want 409", code, body)
+	}
+	if code, body := c.w.Call(mates[0], http.MethodPost, join, nil); code != http.StatusOK {
+		t.Errorf("a member of the full squad joins again = %d %v, want 200", code, body)
+	}
+}

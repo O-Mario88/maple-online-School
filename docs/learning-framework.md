@@ -330,12 +330,12 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   follow-ups that fails is said, never drawn as "none set".
 - **Who makes a study squad** (migration 00380, `api/internal/classsquads/make.go`). Edwin, 24 December 2026:
   "class squad is created by the teacher and each group should be for a specific subject not all or random
-  subject." The teacher of a class makes its squads (`POST /api/v1/class-squads/`): they name the squad and may
-  place learners in it at once, in the order they send them. The squad's subject is the class's and is never
+  subject." The teacher of a class makes its squads (`POST /api/v1/class-squads/`): they choose a topic of the class's
+  curriculum and outcomes of it, and place at least two learners in it, in the order they send them. The squad's subject is the class's and is never
   typed: the school's own name for the subject, else the curriculum's, else the one a teacher's own class space
   names; a class that teaches no one subject (a stream, say) has no squad. The teacher places more learners later
-  (`POST /api/v1/class-squads/{squad}/members/`). Every learner placed has a place in the class today and is in no
-  other squad of the class, so a learner has one squad to a class. Only the class's teacher makes a squad or places
+  (`POST /api/v1/class-squads/{squad}/members/`). Every learner placed has a place in the class today, and may be in
+  several squads of the class, as Edwin's mockups draw them (until 00385 a learner had one squad to a class). Only the class's teacher makes a squad or places
   learners; a school's leaders still read squads, take things out and answer reports. A squad keeps who made it
   (`created_by`), and both acts go into the school's activity log.
   - **The learner's side.** Where a class has several squads the course page shows the learner their own, and a
@@ -360,6 +360,24 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
     opens nothing now, and whether they stay is Edwin's to say.
   - **Not built yet.** No screen makes a squad or places learners: Edwin's Study Squad Management design of 24
     December 2026 is next.
+- **How a teacher runs a squad** (migration 00385, `api/internal/classsquads`: `settings.go`, `run.go`, `roster.go`,
+  `log.go`; `api/internal/squadchat`). Edwin, 24 December 2026: "Squad chat should remain closed by default until the
+  teacher completes the required setup."
+  - **One rule for writing.** `squadchat` decides on every message, in the squad's room and in its discussion of an
+    activity: the API was started with `SQUAD_CHAT_OPEN`, the class is active, the squad has started and not ended,
+    it has rules and a moderator who still looks after it, the teacher opened its chat, and the learner is not muted.
+    A learner refused reads why. Every squad made before the migration has its chat closed until a teacher opens it.
+  - **The eight checks** are read by the server on each request (`setup`), never sent by the app. Opening a chat with
+    one missing is refused with the first thing to do; with `SQUAD_CHAT_OPEN` off no chat can be opened at all.
+  - **Who does what.** The class's teacher makes, groups, sets up, opens and ends squads, and gives roles, adds and
+    moves learners. The co-moderator they name and the school's leaders read a squad, pause or close its chat, mute,
+    take out and put back. Only the teacher or the co-moderator becomes the moderator.
+  - **A mute** lasts through today and the 1, 3 or 7 days after it. **A maximum** (12 at most for a new squad) holds
+    when a teacher adds, moves or puts back a learner and when a learner joins by themselves.
+  - **The log** (`GET /api/v1/class-squads/log/`) keeps who did what with the reason they gave, for the people who
+    look after the squad, 120 days back and with squads that have ended. The school's activity log carries no reason.
+  - **Not built yet:** the moderation queue, messages held for a decision, staff writing in the squad's own room,
+    suggested groups, resources, progress and group work. Live sessions wait for the Microsoft Teams test account.
 - **The squad's discussion of an activity** (migration 00379, `api/internal/activities/discussion.go`). The
   Discussion tab is the learner's study squad talking about this one activity, with the class's teacher.
   - **One store.** The messages are the squad's own (`study_squad_messages`), each naming the activity

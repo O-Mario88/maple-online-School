@@ -5,12 +5,12 @@
 // gets Not found.
 //
 // A squad is made by the teacher of a class, for the one subject that class teaches (Edwin, 24 December 2026): the
-// teacher names it and places the class's learners in it, and a learner is in one squad of a class at a time
-// (make.go). A school's leaders look after squads and do not make them.
+// teacher says what it is for and places the class's learners in it (make.go), sets it up, opens its chat and runs
+// its members (run.go, settings.go). A learner may be in several squads of a class. A school's leaders and the
+// co-moderator the teacher names look after a squad, and do not run it.
 //
-// The squad stays the learners' own: staff do not write in it here, and a report is read only by the people who
-// look after the squad, never by other members. A squad that belongs to no class has nobody to look after it and is
-// not served.
+// A report is read only by the people who look after the squad, never by other members. A squad that belongs to no
+// class has nobody to look after it and is not served; one that has ended is kept, and only its log is read (log.go).
 package classsquads
 
 import (
@@ -28,7 +28,6 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
-	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 )
 
 const (
@@ -57,9 +56,20 @@ type Squad struct {
 	Subject     string `json:"subject"`
 	Class       int64  `json:"class_id"`
 	ClassTitle  string `json:"class_title"`
+	Topic       string `json:"topic"`
 	Members     int    `json:"members"`
 	Messages    int    `json:"messages"`
 	OpenReports int    `json:"open_reports"`
+	Chat        string `json:"chat"`
+	Setup       Setup  `json:"setup"`
+	People      []Face `json:"people"`
+}
+
+// Face is a learner in a squad as its card shows them.
+type Face struct {
+	Learner int64  `json:"learner_id"`
+	Name    string `json:"name"`
+	Photo   string `json:"photo"`
 }
 
 // Removal is when a message or a member was taken out, by whom and why.
@@ -69,12 +79,16 @@ type Removal struct {
 	Reason string    `json:"reason"`
 }
 
-// Member is a learner who joined the squad. InClass is whether they have a place in the class today.
+// Member is a learner who joined the squad. InClass is whether they have a place in the class today; MutedUntil the
+// last day they may not write, "" when they may.
 type Member struct {
 	Learner int64     `json:"learner_id"`
 	Name    string    `json:"name"`
 	Joined  time.Time `json:"joined_at"`
 	InClass bool      `json:"in_class"`
+	Photo   string    `json:"photo"`
+	Role    string    `json:"role"`
+	Muted   string    `json:"muted_until"`
 	Removed *Removal  `json:"removed"`
 }
 
@@ -118,6 +132,11 @@ type Detail struct {
 	Subject    string    `json:"subject"`
 	Class      int64     `json:"class_id"`
 	ClassTitle string    `json:"class_title"`
+	Chat       string    `json:"chat"`
+	Setup      Setup     `json:"setup"`
+	Settings   Shown     `json:"settings"`
+	Topic      *Topic    `json:"topic"`
+	Outcomes   []string  `json:"outcomes"`
 	Members    []Member  `json:"members"`
 	Messages   []Message `json:"messages"`
 	Reports    []Report  `json:"reports"`
@@ -140,12 +159,28 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 	return &Handler{store: &store{pool: pool}, requireUser: requireUser}
 }
 
+// WithSquadChat says whether this API was started with squad chat on; until it is, no squad's chat can be opened.
+func (h *Handler) WithSquadChat(on bool) *Handler {
+	h.store.squadChat = on
+	return h
+}
+
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathList, h.list)
 		r.Post(pathList, h.create)
+		r.Get(pathList+"roster/", h.roster)
+		r.Post(pathList+"groups/", h.createGroups)
+		r.Get(pathList+"log/", h.log)
 		r.Get(pathOne, h.one)
+		r.Put(pathOne+"settings/", h.saveSettings)
+		r.Post(pathOne+"moderate/", h.moderate)
+		r.Post(pathOne+"chat/", h.setChat)
+		r.Post(pathOne+"end/", h.end)
+		r.Post(pathOne+"members/{learner}/role/", h.setRole)
+		r.Post(pathOne+"members/{learner}/mute/", h.mute)
+		r.Post(pathOne+"members/{learner}/move/", h.move)
 		r.Post(pathOne+"members/", h.addMembers)
 		r.Post(pathOne+"messages/{message}/remove/", h.removeMessage)
 		r.Post(pathOne+"members/{learner}/remove/", h.removeMember)
@@ -181,15 +216,11 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	var in NewSquad
 	if err := httpx.DecodeJSON(r, &in); err != nil || in.Class <= 0 {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the class, the squad's name and its learners.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the class, what the squad is for and its learners.")
 		return
 	}
-	in.Name = strings.Join(strings.Fields(in.Name), " ")
-	if in.Name == "" || utf8.RuneCountInString(in.Name) > maxName {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give the squad a name of up to 80 characters.")
-		return
-	}
-	if why := safety.Check(in.Name); why != "" {
+	in.Settings = in.trimmed()
+	if why := in.problem(); why != "" {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", why)
 		return
 	}
@@ -240,16 +271,16 @@ func learnersOK(w http.ResponseWriter, learners []int64) bool {
 
 // made answers a teacher who made a squad or placed learners in one.
 func (h *Handler) made(w http.ResponseWriter, status int, out Detail, err error) {
-	var elsewhere errElsewhere
+	var no refused
 	switch {
+	case errors.As(err, &no):
+		httpx.WriteError(w, no.status, no.code, no.why)
 	case errors.Is(err, errNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class or study squad of yours.")
 	case errors.Is(err, errNoSubject):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "A study squad is for one subject. Choose a class that teaches one subject.")
 	case errors.Is(err, errNotInClass):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Every learner in a study squad must have a place in its class.")
-	case errors.As(err, &elsewhere):
-		httpx.WriteError(w, http.StatusConflict, "conflict", elsewhere.Error())
 	case err != nil:
 		fail(w, "make a class squad", err)
 	default:
@@ -292,6 +323,11 @@ func (h *Handler) change(w http.ResponseWriter, r *http.Request, param string, n
 		}
 	}
 	err = do(r.Context(), sq, identity.UserFrom(r.Context()).ID, id, words)
+	var no refused
+	if errors.As(err, &no) {
+		httpx.WriteError(w, no.status, no.code, no.why)
+		return
+	}
 	if errors.Is(err, errNotFound) {
 		notFound(w)
 		return

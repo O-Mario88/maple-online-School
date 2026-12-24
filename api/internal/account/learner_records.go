@@ -18,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/safety"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 )
 
 const (
@@ -816,12 +817,11 @@ func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request
 	}
 	var squadID int64
 	var memberKey string
-	var lookedAfter bool
 	err := h.pool.QueryRow(ctx, `
-		SELECT s.id, m.member_key, s.class_id IS NOT NULL
+		SELECT s.id, m.member_key
 		  FROM study_squads s
 		  JOIN study_squad_standing_members m ON m.squad_id = s.id AND m.user_id = $2
-		 WHERE s.slug = $1`, slug, user.ID).Scan(&squadID, &memberKey, &lookedAfter)
+		 WHERE s.slug = $1`, slug, user.ID).Scan(&squadID, &memberKey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "You are not a member of this study squad.")
 		return
@@ -830,7 +830,12 @@ func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request
 		serverError(w, err)
 		return
 	}
-	if reason := h.squadChatClosed(lookedAfter); reason != "" {
+	reason, err := squadchat.WhyClosed(ctx, h.pool, squadID, user.ID, h.squadChat)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	if reason != "" {
 		httpx.WriteError(w, http.StatusForbidden, "chat_closed", reason)
 		return
 	}
@@ -858,19 +863,6 @@ func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request
 		"time": timeLabel,
 		"text": text,
 	})
-}
-
-// squadChatClosed is why a member may not write in a squad just now, or "" when they may. A squad's chat is open
-// only where somebody looks after it: it belongs to a class, whose teacher and school leaders read it, and the API
-// was started with squad chat on.
-func (h *Handler) squadChatClosed(lookedAfter bool) string {
-	switch {
-	case !lookedAfter:
-		return "This squad has no teacher looking after it, so its chat is closed."
-	case !h.squadChat:
-		return "Squad chat is not open yet. It opens when your teacher can look after it."
-	}
-	return ""
 }
 
 func (h *Handler) patchLearnerSquadTask(w http.ResponseWriter, r *http.Request) {

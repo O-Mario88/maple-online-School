@@ -24,6 +24,7 @@ func classSquadWith(t *testing.T, w *testkit.World, members ...int64) (string, i
 	if _, err := w.Pool.Exec(context.Background(), `UPDATE study_squads SET class_id = $2 WHERE id = $1`, squad, class); err != nil {
 		t.Fatal(err)
 	}
+	w.OpenSquadChat(squad)
 	return slug, squad, class
 }
 

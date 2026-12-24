@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -327,8 +328,9 @@ func storeCourseSquad(ctx context.Context, tx pgx.Tx, appRoot string, k courseCl
 	}
 	slug := slugOf(c.title) + "-cohort"
 	var squad int64
-	if err := tx.QueryRow(ctx, `INSERT INTO study_squads (slug, name, join_code, class_id, subject, level_label) VALUES ($1, $2, $1, $3, $4, $5) RETURNING id`,
-		slug, courseSquadName, k.class, c.subject, c.level).Scan(&squad); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO study_squads (slug, name, join_code, class_id, subject, level_label, max_members, rules, chat, moderator_id)
+		SELECT $1, $2, $1, $3, $4, $5, $6, $7, 'open', teacher_id FROM classes_class WHERE id = $3 RETURNING id`,
+		slug, courseSquadName, k.class, c.subject, c.level, squadFaceCount+c.squadMembers, classsquads.UsualRules).Scan(&squad); err != nil {
 		return fmt.Errorf("the course's squad: %w", err)
 	}
 	members := squadFaceCount + c.squadMembers

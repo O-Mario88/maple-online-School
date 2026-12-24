@@ -19720,7 +19720,7 @@ export interface paths {
         put?: never;
         /**
          * Join the study squad of one of the learner's classes
-         * @description Adds the learner to the class's study squad (?class=) where the class has one; joining again changes nothing. Learners only; 404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the class's teacher or a school leader took the learner out of the squad, until they put them back; 409 (placed_by_teacher) where the class's teacher made several squads, because the teacher places the learners.
+         * @description Adds the learner to the class's study squad (?class=) where the class has one; joining again changes nothing. Learners only; 404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the class's teacher or a school leader took the learner out of the squad, until they put them back; 409 (placed_by_teacher) where the class's teacher made several squads, because the teacher places the learners, and 409 (full) where the squad has its teacher's maximum.
          */
         post: {
             parameters: {
@@ -19748,7 +19748,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                /** @description The class has several study squads and its teacher places the learners. (placed_by_teacher) */
+                /** @description The class has several study squads and its teacher places the learners (placed_by_teacher), or its one squad holds no more learners (full). */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -54697,7 +54697,7 @@ export interface paths {
         };
         /**
          * The study squads a teacher or school leader looks after
-         * @description The squads of the classes the caller teaches and, for a school's leaders, of every class at their school, each with how many learners are in it today, its messages and its open reports. Anyone else gets an empty list.
+         * @description The running squads of the classes the caller teaches, of those a teacher made them the co-moderator of and, for a school's leaders, of every class at their school: each with its topic, the learners in it today, its messages, its open reports, the state of its chat and what the chat still needs. Anyone else gets an empty list.
          */
         get: {
             parameters: {
@@ -54715,19 +54715,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            squads: {
-                                /** Format: int64 */
-                                id: number;
-                                slug: string;
-                                name: string;
-                                subject: string;
-                                /** Format: int64 */
-                                class_id: number;
-                                class_title: string;
-                                members: number;
-                                messages: number;
-                                open_reports: number;
-                            }[];
+                            squads: components["schemas"]["ClassSquad"][];
                         };
                     };
                 };
@@ -54737,7 +54725,7 @@ export interface paths {
         put?: never;
         /**
          * The class's teacher makes a study squad for the class's one subject
-         * @description A study squad is made by the teacher of a class, for the one subject that class teaches: the subject is the class's (the school's own name for it, else the curriculum's, else the one a teacher's own class space names) and is never sent. The teacher names the squad and may place learners in it at once, in the order sent; each must have a place in the class today and be in no other squad of the class. The name passes the squads' safety rule. Only the class's teacher may: every other caller, a school's leader included, gets 404. Written to the school's activity log.
+         * @description A study squad is made by the teacher of a class, for the one subject that class teaches: the subject is the class's (the school's own name for it, else the curriculum's, else the one a teacher's own class space names) and is never sent. The squad studies one topic of the class's curriculum towards outcomes of that topic, and starts with at least two learners, listed in the order sent; each must have a place in the class today and may be in other squads of the class. The name passes the squads' safety rule. The squad's chat starts closed. Only the class's teacher may: every other caller, a school's leader included, gets 404. Written to the school's activity log.
          */
         post: {
             parameters: {
@@ -54748,11 +54736,13 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
+                    "application/json": components["schemas"]["ClassSquadSettings"] & {
                         /** Format: int64 */
                         class_id: number;
-                        name: string;
-                        learner_ids?: number[];
+                        /** Format: int64 */
+                        topic_id: number;
+                        outcome_ids: number[];
+                        learner_ids: number[];
                     };
                 };
             };
@@ -54766,7 +54756,7 @@ export interface paths {
                         "application/json": components["schemas"]["ClassSquadDetail"];
                     };
                 };
-                /** @description No name or one too long or unsafe, a learner sent twice or without a place in the class, or a class that teaches no one subject. (invalid) */
+                /** @description A setting is missing or wrong, the topic or an outcome is not the class's, too few or too many learners, a learner sent twice or without a place in the class, or a class that teaches no one subject. (invalid) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -54785,7 +54775,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description A learner is already in another study squad of the class. (conflict) */
+                /** @description The class already has a squad of that name. (conflict) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -54813,7 +54803,7 @@ export interface paths {
         put?: never;
         /**
          * The class's teacher places more of the class's learners in one of its study squads
-         * @description Each learner must have a place in the class today and be in no other squad of the class; one already in this squad stays as they are (a learner who was taken out is put back with the restore route). Only the class's teacher may: every other caller gets 404. Written to the school's activity log.
+         * @description Each learner must have a place in the class today. One already in this squad stays as they are; one who was taken out is put back. Only the class's teacher may: every other caller gets 404. Written to the school's activity log.
          */
         post: {
             parameters: {
@@ -54860,7 +54850,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description A learner is already in another study squad of the class. (conflict) */
+                /** @description The squad holds no more learners. (conflict) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -54886,7 +54876,7 @@ export interface paths {
         };
         /**
          * A class's study squad as the people who look after it read it
-         * @description Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); and what members reported, open reports first. Only the class's teacher and the school's leaders may read it: every other caller, a member of the squad included, gets 404.
+         * @description Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); what members reported, open reports first; what the squad is for, how it runs, and what its chat still needs. Only the class's teacher, the squad's co-moderator and the school's leaders may read it: every other caller, a member of the squad included, gets 404.
          */
         get: {
             parameters: {
@@ -54918,6 +54908,671 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The class's teacher changes how a study squad runs
+         * @description Every setting is sent. The maximum can't be less than the learners who are in the squad. Only the class's teacher may: every other caller gets 404. Written to the squad's log and the school's.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassSquadSettings"];
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description A setting is missing or wrong; the detail says which. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those of the caller's classes. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The class already has a squad of that name. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/moderate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Become a study squad's moderator
+         * @description The class's teacher, or the co-moderator they named, takes responsibility for the squad's chat. A chat whose moderator leaves the class or the school takes no more messages.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open, pause or close a study squad's chat
+         * @description A squad's chat starts closed. Only the class's teacher opens it, once everything in the squad's setup is done (every other caller gets 404). Whoever looks after the squad may pause or close it, and says why. The reason is kept in the squad's own log and not in the school's.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        chat: "open" | "paused" | "closed";
+                        /** @description Needed to pause or close */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No such state, or no reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The set-up is not done; the detail names the first thing missing (setup_incomplete). Or a closed chat was asked to pause (conflict). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher ends a study squad
+         * @description Its chat closes and its learners no longer see it. Its record is kept, and the squads' log still shows it. Only the class's teacher may.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description Say why, in up to 300 characters. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those of the caller's classes. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/role/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher gives a learner a role in a study squad
+         * @description An empty role takes it away.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        role: components["schemas"]["ClassSquadRole"];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No such role. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad, or the learner is not in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/mute/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a learner writing in a study squad for some days
+         * @description The learner may still read. The mute lasts through today and the days given after it; 0 lets them write again. Whoever looks after the squad may.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        days: 0 | 1 | 3 | 7;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description Not one of the lengths offered. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad, or the learner is not in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher moves a learner to another study squad of the class
+         * @description Taken out of this squad and placed in the other, or neither.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        to: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description The other squad is not of the same class. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad, or the learner is not in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The other squad holds no more learners. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/groups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher shares the class out into study squads
+         * @description Every group becomes a squad, or none does. Each works towards all its topic's outcomes, starts today and has the rules the class's latest squad has (Maple's own for its first). Only the class's teacher may.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id: number;
+                        max_members: number;
+                        groups: {
+                            name: string;
+                            /** Format: int64 */
+                            topic_id: number;
+                            learner_ids: number[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squads made */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            squad_ids: number[];
+                        };
+                    };
+                };
+                /** @description A group is wrong; the detail says how. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such class among those the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The class already has a squad of that name. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/roster/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a teacher makes a study squad of a class from
+         * @description The class's learners, the topics of its curriculum with their outcomes, the colleagues who may help moderate, and the rules to start from. Only the class's teacher may read it.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadRoster"];
+                    };
+                };
+                /** @description No class was named. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such class among those the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/log/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What happened in the study squads a teacher or school leader looks after
+         * @description The latest first, over 120 days and up to 1,000 events, with squads that have ended. Reasons are the words staff gave. Anyone else gets an empty list.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            events: components["schemas"]["ClassSquadEvent"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
             };
         };
         put?: never;
@@ -55105,6 +55760,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description No such study squad among those the caller looks after, or the learner never joined it. (not_found) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad holds no more learners. (conflict) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -57618,6 +58282,103 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        ClassSquadChat: "open" | "paused" | "closed";
+        /** @enum {string} */
+        ClassSquadRole: "" | "Coordinator" | "Researcher" | "Analyst" | "Presenter" | "Reviewer";
+        ClassSquadFace: {
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            photo: string;
+        };
+        /** @description What a squad's chat needs before it may open, as the server finds it on each read */
+        ClassSquadSetup: {
+            class_active: boolean;
+            /** @description At least two learners of the class are in it */
+            learners_verified: boolean;
+            /** @description The moderator's name; empty when nobody moderates it, or they have left the class */
+            moderator: string;
+            rules_set: boolean;
+            reporting: boolean;
+            /** @description This server takes squad messages and checks each before it is stored */
+            server_moderation: boolean;
+            permissions: boolean;
+        };
+        ClassSquadSettings: {
+            name: string;
+            description?: string;
+            objective: string;
+            /** @description At most 12 for a new squad; one that was larger keeps its size */
+            max_members: number;
+            /** @description YYYY-MM-DD */
+            starts_on: string;
+            /** @description YYYY-MM-DD, after the start; empty for no end */
+            ends_on?: string;
+            /** Format: int64 */
+            co_moderator_id?: number | null;
+            rules: string;
+            allow_files?: boolean;
+            allow_video?: boolean;
+            allow_group_work?: boolean;
+        };
+        ClassSquad: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            subject: string;
+            /** Format: int64 */
+            class_id: number;
+            class_title: string;
+            topic: string;
+            members: number;
+            messages: number;
+            open_reports: number;
+            chat: components["schemas"]["ClassSquadChat"];
+            setup: components["schemas"]["ClassSquadSetup"];
+            people: components["schemas"]["ClassSquadFace"][];
+        };
+        ClassSquadRoster: {
+            /** Format: int64 */
+            class_id: number;
+            learners: components["schemas"]["ClassSquadFace"][];
+            topics: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description 0 when the curriculum names none */
+                term: number;
+                outcomes: {
+                    /** Format: int64 */
+                    id: number;
+                    text: string;
+                }[];
+            }[];
+            co_moderators: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+            rules: string;
+        };
+        ClassSquadEvent: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            squad_id: number;
+            squad: string;
+            squad_ended: boolean;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "squad_created" | "squad_ended" | "settings_changed" | "member_added" | "member_removed" | "member_muted" | "member_unmuted" | "chat_opened" | "chat_paused" | "chat_closed" | "message_removed" | "message_restored" | "case_decided" | "file_shared" | "task_assigned" | "task_submitted" | "session_ended";
+            by: string;
+            by_learner: boolean;
+            from_chat: string;
+            to_chat: string;
+            reason: string;
+        };
         /** @description A class's study squad as the people who look after it read it */
         ClassSquadDetail: {
             /** Format: int64 */
@@ -57629,6 +58390,19 @@ export interface components {
             /** Format: int64 */
             class_id: number;
             class_title: string;
+            chat: components["schemas"]["ClassSquadChat"];
+            setup: components["schemas"]["ClassSquadSetup"];
+            settings: components["schemas"]["ClassSquadSettings"] & {
+                /** @description The co-moderator's name, or empty */
+                co_moderator: string;
+            };
+            /** @description Null for a squad made before squads had topics */
+            topic: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            } | null;
+            outcomes: string[];
             members: {
                 /** Format: int64 */
                 learner_id: number;
@@ -57636,6 +58410,10 @@ export interface components {
                 /** Format: date-time */
                 joined_at: string;
                 in_class: boolean;
+                photo: string;
+                role: components["schemas"]["ClassSquadRole"];
+                /** @description The last day they may not write, YYYY-MM-DD; empty when they may */
+                muted_until: string;
                 removed: {
                     /** Format: date-time */
                     at: string;

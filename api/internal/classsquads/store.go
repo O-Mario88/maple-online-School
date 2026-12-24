@@ -13,16 +13,22 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolperm"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 )
 
-// lookedAfterBy is the squads a person ($1) looks after: those of the classes they teach, and those of every class
-// at a school they lead ($2 is the leaders' roles).
-const lookedAfterBy = `
+// lookedAfterEver is the squads a person ($1) looks after or looked after until they ended: those of the classes they
+// teach, those of every class at a school they lead ($2 is the leaders' roles), and those a teacher made them the
+// co-moderator of, while they work at the school.
+const lookedAfterEver = `
 	  FROM study_squads s
 	  JOIN classes_class c ON c.id = s.class_id
 	 WHERE (c.teacher_id = $1 OR EXISTS (
 	          SELECT 1 FROM institutions_institutionmembership m
-	           WHERE m.user_id = $1 AND m.institution_id = c.institution_id AND m.status = 'active' AND m.role = ANY($2)))`
+	           WHERE m.user_id = $1 AND m.institution_id = c.institution_id AND m.status = 'active'
+	             AND (m.role = ANY($2) OR s.co_moderator_id = $1)))`
+
+// lookedAfterBy is those of them that have not ended.
+const lookedAfterBy = lookedAfterEver + ` AND s.ended_at IS NULL`
 
 // squadRef is a squad the caller looks after, with what a change to it needs.
 type squadRef struct {
@@ -35,26 +41,57 @@ type squadRef struct {
 // and words the reason or answer.
 type changeFunc func(ctx context.Context, sq squadRef, staff, id int64, words string) error
 
-type store struct{ pool *pgxpool.Pool }
+type store struct {
+	pool *pgxpool.Pool
+	// squadChat is whether this API was started with squad chat on (see WithSquadChat).
+	squadChat bool
+}
 
 func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT s.id, s.slug, s.name, s.subject, c.id, c.title,
+		       COALESCE((SELECT t.name FROM curriculum_topic t WHERE t.id = s.topic_id), ''),
 		       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id),
 		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND g.removed_at IS NULL),
-		       (SELECT count(*)::int FROM study_squad_reports r WHERE r.squad_id = s.id AND r.resolved_at IS NULL)`+
+		       (SELECT count(*)::int FROM study_squad_reports r WHERE r.squad_id = s.id AND r.resolved_at IS NULL),
+		       `+squadchat.Columns+
 		lookedAfterBy+` ORDER BY c.title, s.id`, staff, roles.Leaders)
 	if err != nil {
 		return nil, fmt.Errorf("list squads: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Squad, error) {
 		var q Squad
-		return q, r.Scan(&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Members, &q.Messages, &q.OpenReports)
+		var chat squadchat.State
+		err := r.Scan(append([]any{&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Topic, &q.Members, &q.Messages, &q.OpenReports}, chat.Dest()...)...)
+		q.Chat, q.Setup, q.People = chat.Chat, s.setup(chat, q.Members), []Face{}
+		return q, err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list squads: %w", err)
 	}
-	return out, nil
+	return s.withPeople(ctx, out)
+}
+
+// withPeople adds to each squad the learners who are in it today, in the squad's own order.
+func (s *store) withPeople(ctx context.Context, squads []Squad) ([]Squad, error) {
+	at, ids := make(map[int64]int, len(squads)), make([]int64, len(squads))
+	for i, q := range squads {
+		at[q.ID], ids[i] = i, q.ID
+	}
+	rows, err := s.pool.Query(ctx, `SELECT squad_id, user_id, display_name, avatar_asset FROM study_squad_standing_members
+		WHERE squad_id = ANY($1) ORDER BY squad_id, sort_order, user_id`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("read the squads' learners: %w", err)
+	}
+	var squad int64
+	var f Face
+	if _, err := pgx.ForEachRow(rows, []any{&squad, &f.Learner, &f.Name, &f.Photo}, func() error {
+		squads[at[squad]].People = append(squads[at[squad]].People, f)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("read the squads' learners: %w", err)
+	}
+	return squads, nil
 }
 
 // lookedAfter is the squad with this id when staff looks after it, or errNotFound.
@@ -73,6 +110,9 @@ func (s *store) lookedAfter(ctx context.Context, staff, squad int64) (squadRef, 
 
 func (s *store) detail(ctx context.Context, sq squadRef) (Detail, error) {
 	out := Detail{ID: sq.id, Slug: sq.slug, Name: sq.name, Subject: sq.subject, Class: sq.class, ClassTitle: sq.title}
+	if err := s.purpose(ctx, sq, &out); err != nil {
+		return Detail{}, err
+	}
 	var err error
 	if out.Members, err = s.members(ctx, sq); err != nil {
 		return Detail{}, err
@@ -99,6 +139,8 @@ func (s *store) members(ctx context.Context, sq squadRef) ([]Member, error) {
 		SELECT m.user_id, COALESCE(NULLIF(u.full_name, ''), m.display_name), m.joined_at,
 		       EXISTS (SELECT 1 FROM classes_classenrollment e
 		                WHERE e.enrolled_class_id = $2 AND e.student_id = m.user_id AND e.status = 'active'),
+		       m.avatar_asset, m.role,
+		       COALESCE(CASE WHEN m.muted_until >= (now() AT TIME ZONE 'Africa/Kampala')::date THEN to_char(m.muted_until, 'YYYY-MM-DD') END, ''),
 		       m.removed_at, COALESCE(rb.full_name, ''), m.removed_reason
 		  FROM study_squad_members m
 		  JOIN accounts_user u ON u.id = m.user_id
@@ -111,7 +153,7 @@ func (s *store) members(ctx context.Context, sq squadRef) ([]Member, error) {
 		var m Member
 		var at *time.Time
 		var by, reason string
-		err := r.Scan(&m.Learner, &m.Name, &m.Joined, &m.InClass, &at, &by, &reason)
+		err := r.Scan(&m.Learner, &m.Name, &m.Joined, &m.InClass, &m.Photo, &m.Role, &m.Muted, &at, &by, &reason)
 		m.Removed = removal(at, by, reason)
 		return m, err
 	})
@@ -182,8 +224,9 @@ func (s *store) reports(ctx context.Context, squad int64) ([]Report, error) {
 // change makes one change to a squad and writes it to the school's activity log in the same transaction. apply is
 // the UPDATE: it returns no row when the thing is already as asked. exists says whether the thing is in the squad at
 // all, so a second ask changes and records nothing while a wrong id is Not found. The log names the class and the
-// id only: no learner's name, no message and none of the words staff gave.
-func (s *store) change(ctx context.Context, sq squadRef, staff int64, action, thing string, id int64, apply, exists string, args ...any) error {
+// id only: no learner's name, no message and none of the words staff gave. What happened, with those words, goes to
+// the squad's own log.
+func (s *store) change(ctx context.Context, sq squadRef, staff int64, action, thing string, id int64, e event, apply, exists string, args ...any) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var changed int64
 		err := tx.QueryRow(ctx, apply, args...).Scan(&changed)
@@ -200,13 +243,21 @@ func (s *store) change(ctx context.Context, sq squadRef, staff int64, action, th
 		if err != nil {
 			return fmt.Errorf("%s: %w", action, err)
 		}
+		if e.kind == "member_added" {
+			if err := roomFor(ctx, tx, sq); err != nil {
+				return err
+			}
+		}
+		if err := e.write(ctx, tx, sq.id, staff); err != nil {
+			return err
+		}
 		return schoolperm.RecordIn(ctx, tx, schoolperm.Entry{School: sq.school, User: staff, Kind: "records", Action: action,
 			Detail: fmt.Sprintf("%s · %s %d", sq.title, thing, id)})
 	})
 }
 
 func (s *store) removeMessage(ctx context.Context, sq squadRef, staff, message int64, reason string) error {
-	return s.change(ctx, sq, staff, "Removed a study squad message", "message", message, `
+	return s.change(ctx, sq, staff, "Removed a study squad message", "message", message, event{kind: "message_removed", reason: reason}, `
 		WITH gone AS (
 		  UPDATE study_squad_messages SET removed_at = now(), removed_by = $3, removed_reason = $4
 		   WHERE squad_id = $1 AND id = $2 AND removed_at IS NULL RETURNING id),
@@ -218,21 +269,21 @@ func (s *store) removeMessage(ctx context.Context, sq squadRef, staff, message i
 }
 
 func (s *store) removeMember(ctx context.Context, sq squadRef, staff, learner int64, reason string) error {
-	return s.change(ctx, sq, staff, "Removed a learner from a study squad", "learner", learner, `
+	return s.change(ctx, sq, staff, "Removed a learner from a study squad", "learner", learner, event{kind: "member_removed", learner: learner, reason: reason}, `
 		UPDATE study_squad_members SET removed_at = now(), removed_by = $3, removed_reason = $4
 		 WHERE squad_id = $1 AND user_id = $2 AND removed_at IS NULL RETURNING user_id`,
 		`SELECT EXISTS (SELECT 1 FROM study_squad_members WHERE squad_id = $1 AND user_id = $2)`, sq.id, learner, staff, reason)
 }
 
 func (s *store) restoreMember(ctx context.Context, sq squadRef, staff, learner int64, _ string) error {
-	return s.change(ctx, sq, staff, "Put a learner back in a study squad", "learner", learner, `
+	return s.change(ctx, sq, staff, "Put a learner back in a study squad", "learner", learner, event{kind: "member_added", learner: learner}, `
 		UPDATE study_squad_members SET removed_at = NULL, removed_by = NULL, removed_reason = ''
 		 WHERE squad_id = $1 AND user_id = $2 AND removed_at IS NOT NULL RETURNING user_id`,
 		`SELECT EXISTS (SELECT 1 FROM study_squad_members WHERE squad_id = $1 AND user_id = $2)`, sq.id, learner)
 }
 
 func (s *store) resolveReport(ctx context.Context, sq squadRef, staff, report int64, note string) error {
-	return s.change(ctx, sq, staff, "Answered a study squad report", "report", report, `
+	return s.change(ctx, sq, staff, "Answered a study squad report", "report", report, event{kind: "case_decided", reason: note}, `
 		UPDATE study_squad_reports SET resolved_at = now(), resolved_by = $3, resolution = $4
 		 WHERE squad_id = $1 AND id = $2 AND resolved_at IS NULL RETURNING id`,
 		`SELECT EXISTS (SELECT 1 FROM study_squad_reports WHERE squad_id = $1 AND id = $2)`, sq.id, report, staff, note)

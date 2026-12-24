@@ -91,7 +91,7 @@ export const without = (r: SquadRoom, id: string): SquadRoom => ({ ...r, members
 
 export const withResource = (r: SquadRoom, given: Resource): SquadRoom => (r.resources.some((x) => x.id === given.id) ? r : { ...r, resources: [...r.resources, given] });
 
-/** The day so many days on, YYYY-MM-DD; today counts as the first. */
+/** The day so many days on, YYYY-MM-DD: a mute lasts its whole days after today, as the Go API counts them. */
 export function lastDay(today: string, days: number): string {
   if (days <= 0) return '';
   const [y, m, d] = today.split('-').map(Number);

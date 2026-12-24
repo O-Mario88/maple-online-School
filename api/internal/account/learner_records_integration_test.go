@@ -52,6 +52,7 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 		VALUES ($1, $2, 'daniel', 'Daniel Okello')`, squadID, learnerA); err != nil {
 		t.Fatalf("seed squad member: %v", err)
 	}
+	w.OpenSquadChat(squadID)
 
 	// 1. Passport: learnerA sees their record & real certificate; learnerB sees empty arrays (never learnerA's data).
 	code, body := w.Call(learnerA, http.MethodGet, pathLearnerPassport, nil)

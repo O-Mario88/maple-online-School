@@ -13,8 +13,8 @@ import (
 func TestALearnerDiscoversOnlyTheSquadsOfTheirClasses(t *testing.T) {
 	m := newMakingWorld(t)
 	ctx := context.Background()
-	_, mine := m.make(m.teacher, map[string]any{"class_id": m.class, "name": "Profit and loss", "learner_ids": []int64{m.amina, m.joel}})
-	_, theirs := m.make(m.teacher, map[string]any{"class_id": m.class, "name": "Linear equations", "learner_ids": []int64{m.ruth}})
+	_, mine := m.make(m.teacher, m.wanted("Profit and loss", m.amina, m.joel))
+	_, theirs := m.make(m.teacher, m.wanted("Linear equations", m.joel, m.ruth))
 	if mine["slug"] == nil || theirs["slug"] == nil {
 		t.Fatalf("the two squads were not made: %v %v", mine, theirs)
 	}
@@ -55,8 +55,8 @@ func TestALearnerDiscoversOnlyTheSquadsOfTheirClasses(t *testing.T) {
 		t.Errorf("her own squad = %v, want its name, the class's subject %q, two members and that it is hers", r, m.subject)
 	}
 	r := got[theirs["slug"].(string)]
-	if r == nil || r["name"] != "Linear equations" || r["mine"] != false || r["members"] != float64(1) {
-		t.Errorf("the class's other squad = %v, want its name, one member and that it is not hers", r)
+	if r == nil || r["name"] != "Linear equations" || r["mine"] != false || r["members"] != float64(2) {
+		t.Errorf("the class's other squad = %v, want its name, two members and that it is not hers", r)
 	}
 	// A squad that is not hers says its size and nothing of who is in it.
 	for key := range r {

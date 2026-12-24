@@ -7454,6 +7454,33 @@ type StudySquad struct {
 	CreatedAt      pgtype.Timestamptz
 	ClassID        pgtype.Int8
 	CreatedBy      pgtype.Int8
+	TopicID        pgtype.Int8
+	Description    string
+	Objective      string
+	Rules          string
+	MaxMembers     int32
+	StartsOn       pgtype.Date
+	EndsOn         pgtype.Date
+	CoModeratorID  pgtype.Int8
+	ModeratorID    pgtype.Int8
+	AllowFiles     bool
+	AllowVideo     bool
+	AllowGroupWork bool
+	Chat           string
+	EndedAt        pgtype.Timestamptz
+	EndedBy        pgtype.Int8
+}
+
+type StudySquadEvent struct {
+	ID        int64
+	SquadID   int64
+	At        pgtype.Timestamptz
+	ActorID   pgtype.Int8
+	Kind      string
+	LearnerID pgtype.Int8
+	FromChat  pgtype.Text
+	ToChat    pgtype.Text
+	Reason    string
 }
 
 type StudySquadMember struct {
@@ -7470,6 +7497,8 @@ type StudySquadMember struct {
 	RemovedAt        pgtype.Timestamptz
 	RemovedBy        pgtype.Int8
 	RemovedReason    string
+	Role             string
+	MutedUntil       pgtype.Date
 }
 
 type StudySquadMessage struct {
@@ -7491,6 +7520,11 @@ type StudySquadMessage struct {
 	FromStaff     bool
 	AfterHandIn   bool
 	PinnedAt      pgtype.Timestamptz
+}
+
+type StudySquadOutcome struct {
+	SquadID      int64
+	CompetencyID int64
 }
 
 type StudySquadReport struct {

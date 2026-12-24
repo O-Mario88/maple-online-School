@@ -8,12 +8,15 @@ import (
 	"testing"
 )
 
-// makingWorld is a squad world whose class teaches one subject, with a third learner in the class and one who is not.
+// makingWorld is a squad world whose class teaches one subject, with a topic of two outcomes, a third learner in
+// the class and one who is not.
 type makingWorld struct {
 	squadWorld
 	t              *testing.T
 	ruth, outsider int64
 	subject        string
+	topic          int64
+	outcomes       []int64
 }
 
 func newMakingWorld(t *testing.T) makingWorld {
@@ -44,7 +47,32 @@ func newMakingWorld(t *testing.T) makingWorld {
 	if _, err := m.w.Pool.Exec(ctx, `DELETE FROM study_squad_members WHERE squad_id = $1`, m.squad); err != nil {
 		t.Fatal(err)
 	}
+	if err := m.w.Pool.QueryRow(ctx, `
+		INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		SELECT 'Profit and loss', 900, c.class_level_id, i.subject_id FROM classes_class c
+		  JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id WHERE c.id = $1 RETURNING id`, m.class).Scan(&m.topic); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = m.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_topiccompetency WHERE topic_id = $1`, m.topic)
+		_, _ = m.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, m.topic)
+	})
+	for i, words := range []string{"Work out a profit", "Compare two suppliers"} {
+		var id int64
+		if err := m.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id, position)
+			VALUES ($1, (SELECT min(id) FROM curriculum_curriculumversion), $2, $3) RETURNING id`, words, m.topic, i).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		m.outcomes = append(m.outcomes, id)
+	}
 	return m
+}
+
+// wanted is a whole squad as the teacher fills it in.
+func (m makingWorld) wanted(name string, learners ...int64) map[string]any {
+	return map[string]any{"class_id": m.class, "name": name, "topic_id": m.topic, "outcome_ids": m.outcomes, "learner_ids": learners,
+		"objective": "Every learner can work out a profit alone.", "description": "Small businesses.", "max_members": 5,
+		"starts_on": "2026-12-14", "ends_on": "", "rules": "Be kind.", "allow_files": false, "allow_video": true, "allow_group_work": true}
 }
 
 func (m makingWorld) make(staff int64, body map[string]any) (int, map[string]any) {
@@ -65,7 +93,7 @@ func said(body map[string]any) string {
 // all or random subject."
 func TestTheClassTeacherMakesASquadForTheClassSubject(t *testing.T) {
 	m := newMakingWorld(t)
-	code, made := m.make(m.teacher, map[string]any{"class_id": m.class, "name": "  Profit and loss  ", "learner_ids": []int64{m.amina, m.joel}})
+	code, made := m.make(m.teacher, m.wanted("  Profit and loss  ", m.amina, m.joel))
 	if code != http.StatusCreated {
 		t.Fatalf("the class's teacher makes a squad = %d %v", code, made)
 	}
@@ -103,7 +131,7 @@ func TestTheClassTeacherMakesASquadForTheClassSubject(t *testing.T) {
 		t.Errorf("the learner's squads = %v, want the new squad with its subject", mine["squads"])
 	}
 
-	// The teacher adds a learner of the class later; a learner is in one squad of a class at a time.
+	// The teacher adds a learner of the class later.
 	code, after := m.add(m.teacher, id, m.ruth)
 	if list, _ := after["members"].([]any); code != http.StatusOK || len(list) != 3 {
 		t.Fatalf("adding a learner = %d %v", code, after)
@@ -111,16 +139,12 @@ func TestTheClassTeacherMakesASquadForTheClassSubject(t *testing.T) {
 	if code, again := m.add(m.teacher, id, m.ruth); code != http.StatusOK || len(again["members"].([]any)) != 3 {
 		t.Errorf("adding the same learner again = %d %v, want no change", code, again)
 	}
-	code, second := m.make(m.teacher, map[string]any{"class_id": m.class, "name": "Percentages", "learner_ids": []int64{m.ruth}})
-	if code != http.StatusConflict || !strings.Contains(said(second), "already in") {
-		t.Errorf("a learner put in a second squad of the class = %d %v, want 409", code, second)
-	}
 }
 
 func TestOnlyTheClassTeacherMakesASquadAndOnlyForASubjectClass(t *testing.T) {
 	m := newMakingWorld(t)
 	good := func() map[string]any {
-		return map[string]any{"class_id": m.class, "name": "Profit and loss", "learner_ids": []int64{m.amina}}
+		return m.wanted("Profit and loss", m.amina, m.joel)
 	}
 	other := m.w.Person("teacher", "subject_teacher", m.school)
 	for name, who := range map[string]int64{"another teacher": other, "the headteacher": m.head, "a learner": m.amina} {
@@ -141,13 +165,12 @@ func TestOnlyTheClassTeacherMakesASquadAndOnlyForASubjectClass(t *testing.T) {
 			t.Errorf("%s = %d %v, want 400 with the reason", name, code, refused)
 		}
 	}
-	// A squad with nobody in it yet is allowed: the teacher adds learners afterwards.
-	code, empty := m.make(m.teacher, map[string]any{"class_id": m.class, "name": "Simple interest"})
+	code, made := m.make(m.teacher, m.wanted("Simple interest", m.amina, m.joel))
 	if code != http.StatusCreated {
-		t.Fatalf("a squad with nobody yet = %d %v", code, empty)
+		t.Fatalf("a squad = %d %v", code, made)
 	}
-	id := int64(empty["id"].(float64))
-	if code, body := m.add(m.head, id, m.joel); code != http.StatusNotFound {
+	id := int64(made["id"].(float64))
+	if code, body := m.add(m.head, id, m.ruth); code != http.StatusNotFound {
 		t.Errorf("the headteacher adds a learner = %d %v, want Not found", code, body)
 	}
 	if code, body := m.add(m.teacher, id, m.outsider); code != http.StatusBadRequest {

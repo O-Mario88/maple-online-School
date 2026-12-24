@@ -44,6 +44,7 @@ func newDiscussionWorld(t *testing.T) discussionWorld {
 	aw.w.Router = mount(true)
 	d.squad = aw.scalar(`INSERT INTO study_squads (slug, name, class_id) VALUES ('talk-squad-' || $1::bigint, 'Fractions squad', $1) RETURNING id`, aw.class)
 	t.Cleanup(func() { _, _ = aw.w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE id = $1`, d.squad) })
+	aw.w.OpenSquadChat(d.squad)
 	return d
 }
 

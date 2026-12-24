@@ -26,7 +26,7 @@ func (h *Handler) discoverSquads(ctx context.Context, learner int64) ([]Discover
 		       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id),
 		       EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $1)
 		  FROM study_squads s
-		 WHERE EXISTS (SELECT 1 FROM classes_classenrollment e
+		 WHERE s.ended_at IS NULL AND EXISTS (SELECT 1 FROM classes_classenrollment e
 		                WHERE e.enrolled_class_id = s.class_id AND e.student_id = $1 AND e.status = 'active')
 		 ORDER BY s.sort_order, s.id`, learner)
 	if err != nil {

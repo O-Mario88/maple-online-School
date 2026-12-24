@@ -13,6 +13,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/safety"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 )
 
 // A study squad discusses an activity on the Discussion tab of the learner's activity page (Edwin's design of 24
@@ -37,8 +38,6 @@ const (
 	discussionAfterSubmission = "Discussion opens after submission"
 	discussionNone            = "Your teacher has not opened a discussion for this activity."
 	discussionAlone           = "This task is done on your own, so it has no discussion."
-	// chatNotOpen is the squad chat's own reason (the account package says the same of a squad's room).
-	chatNotOpen = "Squad chat is not open yet. It opens when your teacher can look after it."
 )
 
 // discussionShown is how many of a discussion's latest messages a page is sent.
@@ -234,8 +233,8 @@ func (s *store) discussion(ctx context.Context, p Place, id int64) (Discussion, 
 	if t.access.closed != "" {
 		return out, nil
 	}
-	if !s.squadChat {
-		out.WriteClosed = chatNotOpen
+	if out.WriteClosed, err = squadchat.WhyClosed(ctx, s.pool, t.squad.ID, p.Learner, s.squadChat); err != nil {
+		return Discussion{}, err
 	}
 	members, err := q.DiscussionMembers(ctx, t.squad.ID)
 	if err != nil {
@@ -368,8 +367,12 @@ func (s *store) say(ctx context.Context, p Place, id int64, in MessageInput) (Di
 	if t.access.closed != "" {
 		return DiscussionMessage{}, turnedDown{status: 403, code: "discussion_closed", msg: t.access.closed}
 	}
-	if !s.squadChat {
-		return DiscussionMessage{}, turnedDown{status: 403, code: "chat_closed", msg: chatNotOpen}
+	why, err := squadchat.WhyClosed(ctx, s.pool, t.squad.ID, p.Learner, s.squadChat)
+	if err != nil {
+		return DiscussionMessage{}, err
+	}
+	if why != "" {
+		return DiscussionMessage{}, turnedDown{status: 403, code: "chat_closed", msg: why}
 	}
 	text, err := held(in.Text)
 	if err != nil {

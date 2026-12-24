@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	learneraccount "github.com/O-Mario88/maple-online-School/api/internal/account"
+	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 )
 
@@ -133,8 +134,9 @@ func (s *seeder) squadClass(learner int64, q sampleSquad) error {
 				q.Name, q.Level, q.Subject, q.Moderator, len(found))
 		}
 		var squad int64
-		if err := tx.QueryRow(s.ctx, `UPDATE study_squads SET class_id = $2, created_by = $3, moderator_name = $4 WHERE slug = $1 RETURNING id`,
-			q.Slug, found[0].id, found[0].teacher, q.Moderator).Scan(&squad); err != nil {
+		if err := tx.QueryRow(s.ctx, `UPDATE study_squads SET class_id = $2, created_by = $3, moderator_name = $4,
+			       moderator_id = $3, rules = $5, chat = 'open' WHERE slug = $1 RETURNING id`,
+			q.Slug, found[0].id, found[0].teacher, q.Moderator, classsquads.UsualRules).Scan(&squad); err != nil {
 			return fmt.Errorf("the squad %s (the learner suite stores it): %w", q.Name, err)
 		}
 		if _, err := tx.Exec(s.ctx, `

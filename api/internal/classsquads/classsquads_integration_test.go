@@ -28,7 +28,7 @@ func newSquadWorld(t *testing.T) squadWorld {
 	t.Helper()
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	NewHandler(w.Pool, w.Auth.RequireUser).WithSquadChat(true).Mount(r)
 	account.NewHandler(w.Pool, w.Auth.RequireUser).WithSquadChat(true).Mount(r)
 	w.Router = r
 	ctx := context.Background()

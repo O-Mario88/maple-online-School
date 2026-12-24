@@ -195,7 +195,7 @@ func (h *Handler) cohort(ctx context.Context, learner int64, c *Course) error {
 		  SELECT s.id, s.slug, EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2) AS mine,
 		         (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id <> $2) AS others,
 		         count(*) OVER () AS squads
-		    FROM study_squads s WHERE s.class_id = $1) q
+		    FROM study_squads s WHERE s.class_id = $1 AND s.ended_at IS NULL) q
 		 WHERE q.mine OR q.squads = 1 ORDER BY q.mine DESC, q.id LIMIT 1`, c.ID, learner).Scan(&squad, &slug, &out.Joined, &out.Members)
 	if errors.Is(err, pgx.ErrNoRows) {
 		c.Cohort = out
@@ -271,7 +271,7 @@ func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 	}
 	var squad int64
 	var squads int
-	err = h.pool.QueryRow(ctx, `SELECT min(id), count(*)::int FROM study_squads WHERE class_id = $1 HAVING count(*) > 0`, class).Scan(&squad, &squads)
+	err = h.pool.QueryRow(ctx, `SELECT min(id), count(*)::int FROM study_squads WHERE class_id = $1 AND ended_at IS NULL HAVING count(*) > 0`, class).Scan(&squad, &squads)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Your class has no study squad yet.")
 		return
@@ -296,13 +296,21 @@ func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusForbidden, "removed", "Your teacher has taken you out of this squad. Ask them to put you back.")
 		return
 	}
-	if _, err := h.pool.Exec(ctx, `
+	done, err := h.pool.Exec(ctx, `
 		INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order)
 		SELECT $1, u.id, 'u' || u.id, $3, COALESCE($4 || NULLIF(u.photo_key, ''), ''),
 		       COALESCE((SELECT max(m.sort_order) + 1 FROM study_squad_members m WHERE m.squad_id = $1), 0)
-		FROM accounts_user u WHERE u.id = $2
-		ON CONFLICT (squad_id, user_id) DO NOTHING`, squad, user.ID, shortName(user.FullName), site.AssetPrefix); err != nil {
+		FROM accounts_user u, study_squads s
+		WHERE u.id = $2 AND s.id = $1
+		  AND (EXISTS (SELECT 1 FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id = u.id)
+		       OR (SELECT count(*) FROM study_squad_standing_members m WHERE m.squad_id = s.id) < s.max_members)
+		ON CONFLICT (squad_id, user_id) DO UPDATE SET user_id = EXCLUDED.user_id`, squad, user.ID, shortName(user.FullName), site.AssetPrefix)
+	if err != nil {
 		h.fail(w, "join squad", err)
+		return
+	}
+	if done.RowsAffected() == 0 {
+		httpx.WriteError(w, http.StatusConflict, "full", "This squad is full. Ask your teacher for a place.")
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"joined": true})
