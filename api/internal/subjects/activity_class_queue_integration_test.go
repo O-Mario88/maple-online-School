@@ -1,0 +1,157 @@
+package subjects
+
+import (
+	"fmt"
+	"net/http"
+	"testing"
+)
+
+// The teacher's marking workspace opens on the class's submissions for one activity (Edwin's design of 24 December
+// 2026): every learner with a place in a class of the activity's level and subject today, and where their work
+// stands. The server works the standing out, so a screen never guesses it: nothing handed in (missing once the due
+// date has passed), waiting to be marked, handed in again after being returned, returned, assessed, or assessed with
+// a follow-up the learner still owes. A draft is the learner's own until they hand it in, so it is never named.
+func TestATeacherReadsWhereEachLearnerOfTheClassStandsOnAnActivity(t *testing.T) {
+	fw := newFollowUpWorld(t)
+	waiting, drafting, absent, left := fw.classmate(t), fw.classmate(t), fw.classmate(t), fw.classmate(t)
+	queue := func(user int64) (int, map[string]any) {
+		return fw.staff(user, http.MethodGet, fmt.Sprintf("%d/submissions/", fw.source), nil)
+	}
+	rows := func() map[int64]map[string]any {
+		t.Helper()
+		code, out := queue(fw.teacher2)
+		if code != http.StatusOK {
+			t.Fatalf("the class's submissions = %d %v", code, out)
+		}
+		byLearner := map[int64]map[string]any{}
+		for _, r := range list(out["results"]) {
+			byLearner[num(r["learner"])] = r
+		}
+		return byLearner
+	}
+	assess := func(attempt int64, outcome string, marks any) {
+		t.Helper()
+		results := []map[string]any{{"criterion_id": fw.criteria[0], "level": "developing", "marks": marks}, {"criterion_id": fw.criteria[1], "level": "developing", "marks": 4}}
+		if outcome == "returned" {
+			results = []map[string]any{{"criterion_id": fw.criteria[0], "level": "developing"}, {"criterion_id": fw.criteria[1], "level": "developing"}}
+		}
+		if code, body := fw.staff(fw.teacher2, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", attempt),
+			map[string]any{"outcome": outcome, "feedback": "Read.", "criteria": results}); code != http.StatusCreated {
+			t.Fatalf("%s = %d %v", outcome, code, body)
+		}
+	}
+
+	assessed := fw.does(t, fw.learner, fw.source)
+	assess(assessed, "assessed", 8)
+	handedIn := fw.does(t, waiting, fw.source)
+	fw.does(t, left, fw.source)
+	fw.exec(`UPDATE classes_classenrollment SET status = 'withdrawn' WHERE enrolled_class_id = $1 AND student_id = $2`, fw.class, left)
+	if code, body := fw.as(drafting, http.MethodPut, fmt.Sprintf("activities/%d/attempt/", fw.source), map[string]any{"plan": "Not yet."}); code != http.StatusOK {
+		t.Fatalf("a draft = %d %v", code, body)
+	}
+
+	code, out := queue(fw.teacher2)
+	if code != http.StatusOK {
+		t.Fatalf("the class's submissions = %d %v", code, out)
+	}
+	if a, _ := out["activity"].(map[string]any); a == nil || a["title"] != "Sharing water fairly" || num(a["total_marks"]) != 15 || a["subject_name"] != fw.mathsName {
+		t.Errorf("the activity above the queue = %v", out["activity"])
+	}
+	got := rows()
+	if len(got) != 4 {
+		t.Fatalf("the queue lists %d learners, want the four with a place in the class today: %v", len(got), got)
+	}
+	if _, listed := got[left]; listed {
+		t.Errorf("a learner who left the class is still listed: %v", got[left])
+	}
+	want := func(who string, learner int64, status string, attempt any, score any) {
+		t.Helper()
+		r := got[learner]
+		if r == nil {
+			t.Errorf("%s is not listed", who)
+			return
+		}
+		if r["status"] != status {
+			t.Errorf("%s stands at %v, want %s", who, r["status"], status)
+		}
+		switch a := attempt.(type) {
+		case nil:
+			if r["attempt_id"] != nil || r["submitted_at"] != nil {
+				t.Errorf("%s has handed nothing in, yet the queue names work: %v", who, r)
+			}
+		case int64:
+			if num(r["attempt_id"]) != a || r["submitted_at"] == nil {
+				t.Errorf("%s's work = %v, want attempt %d with when it came in", who, r, a)
+			}
+		}
+		switch s := score.(type) {
+		case nil:
+			if r["score"] != nil {
+				t.Errorf("%s has a score before the work is assessed: %v", who, r["score"])
+			}
+		case int:
+			if r["score"] == nil || num(r["score"]) != int64(s) || num(r["max"]) != 15 {
+				t.Errorf("%s's score = %v out of %v, want %d out of 15", who, r["score"], r["max"], s)
+			}
+		}
+	}
+	want("the assessed learner", fw.learner, "assessed", assessed, 12)
+	want("the learner whose work waits", waiting, "awaiting", handedIn, nil)
+	want("the learner with a draft", drafting, "not_handed_in", nil, nil)
+	want("the learner who has not begun", absent, "not_handed_in", nil, nil)
+	if got[fw.learner]["name"] == "" || got[fw.learner]["class_name"] != "P5 Mathematics" {
+		t.Errorf("a row names its learner and class: %v", got[fw.learner])
+	}
+
+	// Once the due date has passed, work that never came in is missing.
+	fw.exec(`UPDATE learning_activities SET due_at = now() - interval '1 day' WHERE id = $1`, fw.source)
+	got = rows()
+	want("the learner with a draft, past the due date", drafting, "missing", nil, nil)
+	want("the learner who has not begun, past the due date", absent, "missing", nil, nil)
+	want("the learner whose work waits, past the due date", waiting, "awaiting", handedIn, nil)
+
+	// Returned work says so, and comes back as handed in again.
+	assess(handedIn, "returned", nil)
+	got = rows()
+	want("the learner whose work was returned", waiting, "returned", handedIn, nil)
+	fw.does(t, waiting, fw.source)
+	got = rows()
+	want("the learner who handed in again", waiting, "resubmitted", handedIn, nil)
+
+	// A corrected assessment's marks are the ones that stand.
+	corrected := map[string]any{"reason": "A valid method was overlooked.", "feedback": "Read again.", "criteria": []map[string]any{
+		{"criterion_id": fw.criteria[0], "level": "demonstrating", "marks": 10}, {"criterion_id": fw.criteria[1], "level": "developing", "marks": 4}}}
+	if code, body := fw.staff(fw.teacher2, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/correction/", assessed), corrected); code != http.StatusCreated {
+		t.Fatalf("correct = %d %v", code, body)
+	}
+	got = rows()
+	want("the learner whose assessment was corrected", fw.learner, "assessed", assessed, 14)
+
+	// A follow-up the learner still owes shows on their row from the day it opens until it is done or cancelled.
+	code, read := fw.schedule(assessed, map[string]any{"activity_id": fw.task})
+	if code != http.StatusCreated {
+		t.Fatalf("schedule = %d %v", code, read)
+	}
+	up := num(list(read["follow_ups"])[0]["id"])
+	got = rows()
+	want("the learner whose follow-up has not opened", fw.learner, "assessed", assessed, 14)
+	fw.window(up, "-1 day", "3 days")
+	got = rows()
+	want("the learner whose follow-up is open", fw.learner, "follow_up", assessed, 14)
+	if code, body := fw.staff(fw.teacher2, http.MethodPost, fmt.Sprintf("follow-ups/%d/cancel/", up), map[string]any{"reason": "Competency already demonstrated."}); code != http.StatusOK && code != http.StatusCreated {
+		t.Fatalf("cancel = %d %v", code, body)
+	}
+	got = rows()
+	want("the learner whose follow-up was cancelled", fw.learner, "assessed", assessed, 14)
+
+	// Only those who may manage the activity read its queue.
+	if code, body := queue(fw.outsider); code != http.StatusNotFound {
+		t.Errorf("another school's teacher reading the queue = %d %v", code, body)
+	}
+	if code, body := queue(fw.learner); code == http.StatusOK {
+		t.Errorf("a learner read the class's queue: %v", body)
+	}
+	if code, body := fw.staff(fw.teacher2, http.MethodGet, "0/submissions/", nil); code != http.StatusNotFound {
+		t.Errorf("the queue of no activity = %d %v", code, body)
+	}
+}

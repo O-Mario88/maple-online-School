@@ -23057,6 +23057,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{id}/submissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The class's submissions for an activity, for the teacher's marking workspace
+         * @description Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and subject, each with where their work stands; a learner who has left the class is not listed. The server works the standing out on every read. A draft is the learner's own until it is handed in and is never named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. A school's activity is read by that school's teachers; Maple's by the teachers of any school, each for their own learners. 404 for anyone else.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity and its learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityClassQueue"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/guidance/": {
         parameters: {
             query?: never;
@@ -59911,6 +59954,39 @@ export interface components {
             /** Format: date-time */
             submitted_at: string | null;
             submissions: number;
+        };
+        ActivityClassQueue: {
+            activity: components["schemas"]["Activity"];
+            /** @description The learners, by class, then by name */
+            results: components["schemas"]["ActivityQueueRow"][];
+        };
+        ActivityQueueRow: {
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            /** @description A link to the learner's picture, or "" for none */
+            photo: string;
+            /** Format: int64 */
+            class_id: number;
+            class_name: string;
+            /**
+             * @description Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting to be marked, handed in again after being returned, returned for improvement, assessed, or assessed with a follow-up that has opened and the learner still owes.
+             * @enum {string}
+             */
+            status: "not_handed_in" | "missing" | "awaiting" | "resubmitted" | "returned" | "assessed" | "follow_up";
+            /**
+             * Format: int64
+             * @description The work to open; null until something is handed in
+             */
+            attempt_id: number | null;
+            /** @description How many times the work has been handed in */
+            submissions: number;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** @description The marks the assessment that stands gives; null until assessed with marks */
+            score: number | null;
+            /** @description What the activity is marked out of; null wherever score is */
+            max: number | null;
         };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
             /** @description The follow-ups scheduled for this work, cancelled ones too, the first one first */

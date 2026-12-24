@@ -8422,6 +8422,22 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/submissions/:
+    get:
+      summary: The class's submissions for an activity, for the teacher's marking workspace
+      description: >-
+        Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and
+        subject, each with where their work stands; a learner who has left the class is not listed. The server
+        works the standing out on every read. A draft is the learner's own until it is handed in and is never
+        named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. A
+        school's activity is read by that school's teachers; Maple's by the teachers of any school, each for their
+        own learners. 404 for anyone else.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity and its learners, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityClassQueue" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/{id}/guidance/:
     get:
       summary: Read an activity's guidance
@@ -21998,6 +22014,36 @@ components:
         learner_name: { type: string }
         submitted_at: { type: string, format: date-time, nullable: true }
         submissions: { type: integer }
+    ActivityClassQueue:
+      type: object
+      required: [activity, results]
+      properties:
+        activity: { $ref: "#/components/schemas/Activity" }
+        results:
+          type: array
+          description: The learners, by class, then by name
+          items: { $ref: "#/components/schemas/ActivityQueueRow" }
+    ActivityQueueRow:
+      type: object
+      required: [learner, name, photo, class_id, class_name, status, attempt_id, submissions, submitted_at, score, max]
+      properties:
+        learner: { type: integer, format: int64 }
+        name: { type: string }
+        photo: { type: string, description: 'A link to the learner''s picture, or "" for none' }
+        class_id: { type: integer, format: int64 }
+        class_name: { type: string }
+        status:
+          type: string
+          enum: [not_handed_in, missing, awaiting, resubmitted, returned, assessed, follow_up]
+          description: >-
+            Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting
+            to be marked, handed in again after being returned, returned for improvement, assessed, or assessed
+            with a follow-up that has opened and the learner still owes.
+        attempt_id: { type: integer, format: int64, nullable: true, description: The work to open; null until something is handed in }
+        submissions: { type: integer, description: How many times the work has been handed in }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        score: { type: integer, nullable: true, description: The marks the assessment that stands gives; null until assessed with marks }
+        max: { type: integer, nullable: true, description: What the activity is marked out of; null wherever score is }
     StaffActivityAttempt:
       allOf:
         - { $ref: "#/components/schemas/ActivityAttempt" }

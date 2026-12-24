@@ -170,6 +170,91 @@ func (q *Queries) ActivityClassFit(ctx context.Context, arg ActivityClassFitPara
 	return i, err
 }
 
+const activityClassQueue = `-- name: ActivityClassQueue :many
+SELECT DISTINCT ON (u.id) u.id AS learner_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS learner_name,
+       COALESCE(u.photo_key, '')::text AS picture, c.id AS class_id, c.title::text AS class_name,
+       at.id AS attempt_id, COALESCE(at.status, '')::text AS attempt_status, COALESCE(at.submissions, 0)::int AS submissions,
+       at.submitted_at,
+       -- The marks given, or -1 where the work is not assessed or was assessed by level alone.
+       COALESCE((SELECT sum(ac.marks)
+                 FROM activity_assessments x JOIN activity_assessment_criteria ac ON ac.assessment_id = x.id
+                 WHERE at.status = 'assessed' AND x.outcome = 'assessed'
+                   AND x.id = (SELECT max(y.id) FROM activity_assessments y WHERE y.attempt_id = at.id AND y.superseded_at IS NULL)), -1)::int AS score,
+       EXISTS (SELECT 1 FROM activity_follow_ups f
+               WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now())::boolean AS follow_up_owed
+FROM classes_class c
+JOIN institutions_institutionsubject offered ON offered.id = c.institution_subject_id
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
+JOIN accounts_user u ON u.id = e.student_id
+LEFT JOIN activity_attempts at ON at.activity_id = $1 AND at.learner_id = u.id AND at.status <> 'in_progress'
+WHERE c.institution_id = ANY($2::bigint[])
+  AND c.class_level_id = $3 AND offered.subject_id = $4
+ORDER BY u.id, c.id
+LIMIT 1000
+`
+
+type ActivityClassQueueParams struct {
+	Activity   int64
+	Schools    []int64
+	ClassLevel int64
+	Subject    int64
+}
+
+type ActivityClassQueueRow struct {
+	LearnerID     int64
+	LearnerName   string
+	Picture       string
+	ClassID       int64
+	ClassName     string
+	AttemptID     pgtype.Int8
+	AttemptStatus string
+	Submissions   int32
+	SubmittedAt   pgtype.Timestamptz
+	Score         int32
+	FollowUpOwed  bool
+}
+
+// Every learner with a place today in a class of the activity's level and subject, at the schools given, with the
+// work they have handed in for the activity (a draft is theirs alone and is not read), the marks of the assessment
+// that stands, and whether a follow-up of the work has opened and is still owed. A learner in two such classes is
+// listed once, through the class made first.
+func (q *Queries) ActivityClassQueue(ctx context.Context, arg ActivityClassQueueParams) ([]ActivityClassQueueRow, error) {
+	rows, err := q.db.Query(ctx, activityClassQueue,
+		arg.Activity,
+		arg.Schools,
+		arg.ClassLevel,
+		arg.Subject,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ActivityClassQueueRow{}
+	for rows.Next() {
+		var i ActivityClassQueueRow
+		if err := rows.Scan(
+			&i.LearnerID,
+			&i.LearnerName,
+			&i.Picture,
+			&i.ClassID,
+			&i.ClassName,
+			&i.AttemptID,
+			&i.AttemptStatus,
+			&i.Submissions,
+			&i.SubmittedAt,
+			&i.Score,
+			&i.FollowUpOwed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const activityClassSquad = `-- name: ActivityClassSquad :one
 SELECT s.id, s.slug, s.name,
        (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id) AS members

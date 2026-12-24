@@ -7395,6 +7395,7 @@ type StudySquad struct {
 	SortOrder      int32
 	CreatedAt      pgtype.Timestamptz
 	ClassID        pgtype.Int8
+	CreatedBy      pgtype.Int8
 }
 
 type StudySquadMember struct {

@@ -425,6 +425,32 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   discussion's policy and to pin and reply, which need a design. The confidence a
   learner states is not stored: the design's rule is that it never sets a level.
 
+### Step 6d: what the teacher's marking workspace needs of the API
+
+Edwin's design of 24 December 2026 gives the teacher one page for an activity: the class's submissions, the open
+learner's work and its assessment (`docs/design-registry.md`). It is drawn with the sample in the design build and
+is brought onto the Go API a part at a time.
+
+**The class's submissions.** `GET /api/v1/activities/{id}/submissions/` answers the activity with every learner
+of the teacher's schools who has a place today in a class of the activity's level and subject; a learner who has
+left the class is not listed. Each row says where the learner's work stands, worked out by the server on every read
+(`activities.Standing`):
+
+| Standing | When |
+| --- | --- |
+| `not_handed_in` | Nothing handed in, and no due date or one still to come. A draft is the learner's own and counts as nothing. |
+| `missing` | Nothing handed in once the due date has passed. |
+| `awaiting` | Handed in for the first time and not yet marked. |
+| `resubmitted` | Handed in again after being returned. |
+| `returned` | Returned for improvement and not yet handed in again. |
+| `assessed` | Assessed. |
+| `follow_up` | Assessed, with a follow-up that has opened and the learner still owes. |
+
+A row carries the work to open (null until something is handed in), when it came in, and the marks the assessment
+that stands gives out of what the activity carries, so a corrected assessment shows its corrected marks. A school's
+activity is read by that school's teachers; Maple's by the teachers of any school, each for their own learners;
+anyone else is told Not found. The design's "AI review ready" has no standing yet: nothing makes a suggestion.
+
 ### Step 7: events to Python and the independence measures
 
 The brief keeps three outputs apart: the official grade, the Skill Tree, and a teaching view that suggests what to
