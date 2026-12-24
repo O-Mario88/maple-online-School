@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 
 import { ActivityBuilder } from '@/features/teacher/activities/ActivityBuilder';
 import { ExerciseBuilder } from '@/features/teacher/activities/ExerciseBuilder';
+import { tabOf } from '@/features/teacher/activity-form/form-page';
+import { SampleActivityForm } from '@/features/teacher/activity-form/SampleActivityForm';
 import {
   LiveTeacherAssignmentsHubScreen,
   SampleTeacherAssignmentsHubScreen,
@@ -18,14 +20,16 @@ function idParam(raw: string | undefined): number | null {
 /**
  * Create Assignment entry (/teach/assignments/new).
  * Preserves specialized ActivityBuilder (?type=integration|project|practical) and ExerciseBuilder (?type=exercise)
- * on live builds; standard assignment creation opens the floating Create Assignment modal inside the Assignments Hub.
+ * on live builds until the new activity form's screens are approved; the design build draws that form with its sample
+ * at ?type=integration (&tab= opens one of its tabs). Standard assignment creation opens the floating Create Assignment modal inside the Assignments Hub.
  */
 export default function NewAssignmentScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { type, activity, exercise } = useLocalSearchParams<{
+  const { type, activity, exercise, tab } = useLocalSearchParams<{
     type?: string;
     activity?: string;
     exercise?: string;
+    tab?: string;
   }>();
 
   if (!mock) {
@@ -37,6 +41,8 @@ export default function NewAssignmentScreen() {
     }
     return <LiveTeacherAssignmentsHubScreen initialTab="assignments" initialCreateOpen />;
   }
+
+  if (type === 'integration') return <SampleActivityForm sample={mock.teacher.activityForm} startTab={tabOf(tab)} />;
 
   return (
     <SampleTeacherAssignmentsHubScreen

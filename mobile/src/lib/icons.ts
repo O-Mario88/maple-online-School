@@ -212,6 +212,8 @@ export const ICON_NAMES = [
   'reply',
   'pushPin',
   'network',
+  'compass',
+  'grip',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

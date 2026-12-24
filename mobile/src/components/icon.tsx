@@ -200,6 +200,8 @@ import ClipboardCheckGlyph from 'lucide-react-native/icons/clipboard-check';
 import CoinsGlyph from 'lucide-react-native/icons/coins';
 import ReplyGlyph from 'lucide-react-native/icons/reply';
 import PushPinGlyph from 'lucide-react-native/icons/pin';
+import CompassGlyph from 'lucide-react-native/icons/compass';
+import GripGlyph from 'lucide-react-native/icons/grip-vertical';
 import NetworkGlyph from 'lucide-react-native/icons/network';
 import type { LucideIcon } from 'lucide-react-native';
 
@@ -235,6 +237,8 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   reply: { glyph: ReplyGlyph },
   pushPin: { glyph: PushPinGlyph },
   network: { glyph: NetworkGlyph },
+  compass: { glyph: CompassGlyph },
+  grip: { glyph: GripGlyph },
   check: { glyph: CircleCheckGlyph },
   alert: { glyph: TriangleAlertGlyph },
   info: { glyph: InfoGlyph },
