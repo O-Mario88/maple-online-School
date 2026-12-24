@@ -5,6 +5,7 @@
 package activities
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
@@ -84,6 +85,8 @@ type CriterionInput struct {
 	MaxMarks     *int16      `json:"max_marks"`
 	// SecondPart marks a criterion that assesses the activity's second part (second_part.go).
 	SecondPart bool `json:"second_part"`
+	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
+	Part string `json:"part"`
 }
 
 // RubricInput is an activity's rubric as a teacher writes it.
@@ -145,7 +148,12 @@ type ActivityInput struct {
 	// Guidance is the support the work has, as the teacher's activity form writes it with the activity: a draft keeps
 	// it, and publishing the activity publishes it. Left out, an edit keeps what is stored.
 	Guidance *GuidanceInput `json:"guidance"`
-	Publish  bool           `json:"publish"`
+	// Settings, TeacherGuide, TaskDetails and Form are the rest of what the teacher's activity form writes (form.go).
+	Settings     *Settings         `json:"settings"`
+	TeacherGuide *TeacherGuide     `json:"teacher_guide"`
+	TaskDetails  []TaskDetailInput `json:"task_details"`
+	Form         json.RawMessage   `json:"form"`
+	Publish      bool              `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
@@ -211,6 +219,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, bad("Only an Activity of Integration or a practical can be a follow-up task.")
 	}
 	if in.Guidance, err = checkFormGuidance(in); err != nil {
+		return in, err
+	}
+	if in, err = checkForm(in); err != nil {
 		return in, err
 	}
 	if kind == KindProject {
@@ -314,6 +325,8 @@ func checkCriterion(c CriterionInput, outcomes []int64) (CriterionInput, error) 
 		return c, bad("Keep each level's description under %d characters.", maxDescriptor)
 	case c.MaxMarks != nil && (*c.MaxMarks < 1 || *c.MaxMarks > maxCriterionMks):
 		return c, bad("Marks for a criterion run from 1 to %d.", maxCriterionMks)
+	case c.Part != "" && (c.SecondPart || !slices.Contains(stepKeys, c.Part)):
+		return c, bad("A criterion marks one step, the second part, or the whole of the work.")
 	case c.CompetencyID != nil && !slices.Contains(outcomes, *c.CompetencyID):
 		return c, bad("A criterion can assess only one of the activity's learning outcomes.")
 	}

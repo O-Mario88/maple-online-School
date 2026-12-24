@@ -14,6 +14,7 @@ func TestWhoMayDiscussAnActivityAndWhen(t *testing.T) {
 		partOneIn, allIn     bool
 		closed               string
 		afterHandIn          bool
+		squadFirst           bool
 	}{
 		{name: "work assessed alone, not handed in", policy: DiscussAfterHandIn, closed: afterSubmission},
 		{name: "work assessed alone, handed in", policy: DiscussAfterHandIn, partOneIn: true, allIn: true, afterHandIn: true},
@@ -23,13 +24,16 @@ func TestWhoMayDiscussAnActivityAndWhen(t *testing.T) {
 		{name: "open, the second part being answered alone", policy: DiscussOpen, secondPart: true, partOneIn: true, closed: afterSubmission},
 		{name: "open, both parts handed in", policy: DiscussOpen, secondPart: true, partOneIn: true, allIn: true, afterHandIn: true},
 		{name: "open, one part handed in", policy: DiscussOpen, partOneIn: true, allIn: true, afterHandIn: true},
+		{name: "the squad may talk the second part over", policy: DiscussAfterHandIn, secondPart: true, partOneIn: true, squadFirst: true},
+		{name: "the squad waits for the first answer", policy: DiscussAfterHandIn, secondPart: true, squadFirst: true, closed: afterSubmission},
+		{name: "no discussion, whatever the second part says", policy: DiscussClosed, secondPart: true, partOneIn: true, squadFirst: true, closed: "Your teacher has not opened a discussion for this activity."},
 		{name: "no discussion", policy: DiscussClosed, partOneIn: true, allIn: true, closed: "Your teacher has not opened a discussion for this activity."},
 		{name: "a follow-up task is done alone", policy: DiscussOpen, followUp: true, closed: "This task is done on your own, so it has no discussion."},
 		{name: "a follow-up task after it is handed in", policy: DiscussOpen, followUp: true, partOneIn: true, allIn: true, closed: "This task is done on your own, so it has no discussion."},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := discussionAccess(c.policy, c.followUp, progress{secondPart: c.secondPart, partOneIn: c.partOneIn, allIn: c.allIn})
+			got := discussionAccess(c.policy, c.followUp, progress{secondPart: c.secondPart, partOneIn: c.partOneIn, allIn: c.allIn, squadFirst: c.squadFirst})
 			if got.closed != c.closed || got.afterHandIn != c.afterHandIn {
 				t.Errorf("access = %+v, want closed %q, after hand-in %v", got, c.closed, c.afterHandIn)
 			}

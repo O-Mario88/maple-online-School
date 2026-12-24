@@ -37,7 +37,7 @@ func (s *store) projectView(ctx context.Context, q *dbgen.Queries, p Place, id i
 	if err != nil {
 		return ProjectView{}, err
 	}
-	a.TeacherNotes = ""
+	a = withoutTeachersForm(a)
 	out := ProjectView{LearnerID: p.Learner, Activity: a}
 	team, err := q.LearnerTeamID(ctx, dbgen.LearnerTeamIDParams{ActivityID: id, LearnerID: p.Learner})
 	if errors.Is(err, pgx.ErrNoRows) {

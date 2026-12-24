@@ -23,6 +23,7 @@ const criterion = (id: number, competency_id: number | null, max_marks: number |
   descriptors: { further_practice: 'With help', developing: 'Mostly', demonstrating: 'Fully' },
   max_marks,
   second_part: false,
+  part: '' as const,
 });
 
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
@@ -36,7 +37,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '',
   learning_goals: [],
   discussion: 'after_hand_in',
-  guidance_draft: null,
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, task_details: [],
   follow_up_only: false,
   project: null,
   practical: null,

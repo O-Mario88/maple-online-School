@@ -180,7 +180,7 @@ WITH places AS (
            (SELECT t.topic_id FROM learning_activity_topics t WHERE t.activity_id = a.id ORDER BY t.topic_id LIMIT 1) AS topic_id
     FROM learning_activities a
     WHERE a.status = 'published' AND (a.origin = 'maple' OR a.institution_id = ANY($3::bigint[]))
-      AND NOT a.follow_up_only
+      AND NOT a.follow_up_only AND learning_activity_reaches(a.id, $4)
     UNION ALL
     SELECT e.class_level_id, e.subject_id, 'exercise', e.published_at, e.id, e.topic_id
     FROM exercises e
@@ -200,6 +200,7 @@ type LearnerSubjectPracticeParams struct {
 	LevelIds   []int64
 	SubjectIds []int64
 	Schools    []int64
+	LearnerID  int64
 }
 
 type LearnerSubjectPracticeRow struct {
@@ -213,7 +214,12 @@ type LearnerSubjectPracticeRow struct {
 // How many published activities (of every kind) and exercises the learner may open in each class level and subject,
 // and the topic the newest of them is on. Maple's own, or a school's the learner belongs to, as LearnerActivities.
 func (q *Queries) LearnerSubjectPractice(ctx context.Context, arg LearnerSubjectPracticeParams) ([]LearnerSubjectPracticeRow, error) {
-	rows, err := q.db.Query(ctx, learnerSubjectPractice, arg.LevelIds, arg.SubjectIds, arg.Schools)
+	rows, err := q.db.Query(ctx, learnerSubjectPractice,
+		arg.LevelIds,
+		arg.SubjectIds,
+		arg.Schools,
+		arg.LearnerID,
+	)
 	if err != nil {
 		return nil, err
 	}

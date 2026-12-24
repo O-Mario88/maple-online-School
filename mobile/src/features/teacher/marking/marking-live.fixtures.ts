@@ -17,6 +17,7 @@ export const criterion = (id: number, name: string, max: number | null, competen
   descriptors: { further_practice: 'Not yet shown.', developing: 'Shown in part.', demonstrating: 'Shown.' },
   max_marks: max,
   second_part: false,
+  part: '',
 });
 
 export const activity = {

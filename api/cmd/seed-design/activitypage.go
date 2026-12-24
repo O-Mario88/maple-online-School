@@ -227,7 +227,7 @@ func (a activityPageSample) activityBody(at activityPlace) map[string]any {
 		"second_part": map[string]any{
 			"prompt":        a.Discussion.Pinned.Text,
 			"teacher_notes": "Beans now cost UGX 345,000 for 3 bags and earn UGX 45,000, which is 13.04%. Maize is unchanged, so maize now earns more.",
-			"detail": map[string]any{"title": a.PartTwo.Title, "intro": a.PartTwo.Intro, "heading": a.PartTwo.Heading, "table_note": a.PartTwo.TableNote,
+			"detail": map[string]any{"title": a.PartTwo.Title, "intro": a.PartTwo.Intro, "heading": a.PartTwo.Heading, "table_note": a.PartTwo.TableNote, "show_percent": true,
 				"change":    map[string]any{"label": change.Label, "currency": change.Currency, "from": change.From, "to": change.To, "picture": pictureURL(change.Picture)},
 				"questions": a.PartTwo.Questions},
 		},

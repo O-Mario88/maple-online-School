@@ -172,7 +172,7 @@ func (q *Queries) FollowUpLevels(ctx context.Context, attemptIds []int64) ([]Fol
 
 const followUpMarks = `-- name: FollowUpMarks :many
 SELECT at.id AS attempt_id, c.name::text AS name, coalesce(r.marks, -1)::int AS marks, coalesce(c.max_marks, 0)::int AS max_marks,
-       coalesce(g.mode, CASE WHEN a.follow_up_only THEN 'independent' ELSE 'unknown' END)::text AS support
+       learning_activity_support(a.id, at.guidance_id)::text AS support
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN activity_assessments x ON x.attempt_id = at.id AND x.outcome = 'assessed' AND x.superseded_at IS NULL

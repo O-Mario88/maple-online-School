@@ -104,7 +104,7 @@ func pageJSON(in ActivityInput) (situation, detail []byte, err error) {
 // whole is marked out of, the learner may know from the start (HasSecondPart, TotalMarks): the activity page shows
 // a locked Part 2 and the marks. What the second part asks stays out until then.
 func forLearner(a Activity, handedIn bool) Activity {
-	a.TeacherNotes, a.GuidanceDraft = "", nil
+	a = withoutTeachersForm(a)
 	if a.SecondPart == nil {
 		return a
 	}

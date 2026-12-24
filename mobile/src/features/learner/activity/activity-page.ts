@@ -150,11 +150,18 @@ export interface Answer {
   readonly choice?: string;
 }
 
+/** Something of the library a learner opens while doing a task. */
+export interface TaskResource {
+  readonly title: string;
+  /** Where it opens; '' where it only shows its name, as in a preview. */
+  readonly href: string;
+}
+
 export interface PartTwo {
   readonly title: string;
   readonly intro: string;
   /** The condition that changed, when it is one figure of the situation. */
-  readonly change: { readonly picture: Picture | null; readonly label: string; readonly currency: string; readonly from: number; readonly to: number } | null;
+  readonly change: { readonly picture: Picture | null; readonly label: string; readonly currency: string; readonly from: number; readonly to: number; /** Whether the page works the change out as a percentage; the teacher may leave that to the learner. */ readonly showPercent: boolean } | null;
   readonly heading: string;
   readonly questions: readonly Question[];
   readonly answers: readonly Answer[];
@@ -261,6 +268,8 @@ export interface ActivityView {
   readonly steps: readonly WorkStep[];
   readonly support: Support;
   readonly tasks: readonly string[];
+  /** The library item each task in order carries, null for none. */
+  readonly taskResources: readonly (TaskResource | null)[];
   readonly draft: WorkDraft;
   readonly files: readonly WorkFile[];
   readonly partOneIn: boolean;

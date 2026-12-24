@@ -132,7 +132,7 @@ function partTwoOf(api: LearnerActivity, pic: (path: string) => Picture | null):
   return {
     title: asked.title,
     intro: asked.intro,
-    change: asked.change ? { picture: pic(asked.change.picture), label: asked.change.label, currency: asked.change.currency, from: asked.change.from, to: asked.change.to } : null,
+    change: asked.change ? { picture: pic(asked.change.picture), label: asked.change.label, currency: asked.change.currency, from: asked.change.from, to: asked.change.to, showPercent: asked.show_percent } : null,
     heading: asked.heading,
     questions: asked.questions.map(questionOf),
     answers: (api.attempt?.second_answers ?? []).map((a) => ({ text: a.text, figures: { ...a.figures }, choice: a.choice })),
@@ -173,6 +173,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     steps: stepsOf(api.guidance),
     support: supportOf(api.guidance),
     tasks: activity.tasks,
+    taskResources: activity.task_details.map((d) => (d.resource ? { title: d.resource.title, href: `/learn/library/${d.resource.id}` } : null)),
     draft: draftOf(api),
     files: [],
     partOneIn: (attempt?.submissions ?? 0) >= 1,

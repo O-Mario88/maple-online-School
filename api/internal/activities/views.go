@@ -23,6 +23,8 @@ type Criterion struct {
 	MaxMarks     *int16      `json:"max_marks"`
 	// SecondPart marks a criterion that assesses the activity's second part.
 	SecondPart bool `json:"second_part"`
+	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
+	Part string `json:"part"`
 }
 
 // Rubric is an activity's rubric. Origin says whose it is; only an official one is a national rubric.
@@ -122,6 +124,12 @@ type Activity struct {
 	FollowUpOnly bool `json:"follow_up_only"`
 	// GuidanceDraft is the guidance as the teacher's form last held it; null for none, and always in a learner's page.
 	GuidanceDraft *GuidanceInput `json:"guidance_draft"`
+	// Settings, TeacherGuide and Form are what else the teacher's form says of it (form.go), null in a learner's page.
+	// TaskDetails is what each task asks for and carries, for as many tasks as have any.
+	Settings     *Settings       `json:"settings"`
+	TeacherGuide *TeacherGuide   `json:"teacher_guide"`
+	Form         json.RawMessage `json:"form"`
+	TaskDetails  []TaskDetail    `json:"task_details"`
 	// Project is a project's brief and milestones; null for any other kind.
 	Project *ProjectBrief `json:"project"`
 	// Practical is a practical's brief; null for any other kind.
@@ -411,6 +419,9 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 			return Activity{}, err
 		}
 	}
+	if err := loadForm(ctx, q, a, &out); err != nil {
+		return Activity{}, err
+	}
 	if len(a.SituationTable) > 0 {
 		out.Situation = &Situation{}
 		if err := decode(a.SituationTable, out.Situation, "the situation's table"); err != nil {
@@ -471,7 +482,7 @@ func loadCriteria(ctx context.Context, q *dbgen.Queries, rubric int64) ([]Criter
 	out := make([]Criterion, 0, len(rows))
 	for _, c := range rows {
 		out = append(out, Criterion{ID: c.ID, Position: c.Position, Name: c.Name, CompetencyID: int64Ptr(c.CompetencyID),
-			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), SecondPart: c.SecondPart, Descriptors: Descriptors{
+			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), SecondPart: c.SecondPart, Part: c.Part, Descriptors: Descriptors{
 				FurtherPractice: c.DescriptorFurtherPractice, Developing: c.DescriptorDeveloping, Demonstrating: c.DescriptorDemonstrating,
 			}})
 	}

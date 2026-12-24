@@ -131,7 +131,7 @@ describe('the Activity of Integration form', () => {
         objective: 'O',
         origin: 'school_formative',
         moderation_status: 'not_moderated',
-        criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false }],
+        criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '' as const }],
         score_grid: mapleGrid(),
         bases: [],
       },
@@ -208,7 +208,7 @@ describe('the Activity of Integration form', () => {
   // An activity may carry a second part the learner meets after handing in (docs/learning-framework.md, step 6). The
   // form has no control for it yet, so an edit must carry it through untouched and never drop it.
   it('keeps an activity’s second part and the criteria that assess it through an edit', () => {
-    const criterion = (id: number, second_part: boolean) => ({ id, position: id, name: `C${id}`, competency_id: null, competency: '', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 2, second_part });
+    const criterion = (id: number, second_part: boolean) => ({ id, position: id, name: `C${id}`, competency_id: null, competency: '', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 2, second_part, part: '' as const });
     const form = formFromActivity({
       kind: 'integration',
       project: null,
@@ -245,7 +245,7 @@ describe('the Activity of Integration form', () => {
   // control for those either, so an edit carries them through as they were stored.
   it('keeps the situation’s table, the picture, what is learnt and the second part’s questions through an edit', () => {
     const situation = { title: 'Business details', columns: [{ label: 'Maize', picture: '' }], rows: [{ label: 'Price', short: 'Price', cells: [{ amount: 80000, currency: 'UGX' }] }] };
-    const detail = { title: 'What if the cost changes?', intro: '', heading: 'Revisit your decision', table_note: '', change: null, questions: [{ kind: 'text' as const, prompt: 'Which calculations will change?', placeholder: '', fields: [], options: [] }] };
+    const detail = { challenge: 'condition' as const, minutes: 10, show_percent: false, squad_before: false, title: 'What if the cost changes?', intro: '', heading: 'Revisit your decision', table_note: '', change: null, questions: [{ kind: 'text' as const, prompt: 'Which calculations will change?', placeholder: '', fields: [], options: [] }] };
     const stored = {
       kind: 'integration' as const, project: null, practical: null, title: 'Maize or beans?', framing: 'F', class_level_id: 6, subject_id: 1, scenario: 'S',
       supporting_info: '', tasks: ['a'], expected_output: 'E', materials: '', minutes: 80, evidence_kinds: ['data_calculations' as const], teacher_notes: 'N',

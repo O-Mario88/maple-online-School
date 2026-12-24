@@ -188,16 +188,28 @@ type Change struct {
 	From     int64  `json:"from"`
 	To       int64  `json:"to"`
 	Picture  string `json:"picture"`
+	// Per is what the figure is for ("per bag"), "" for the whole.
+	Per string `json:"per"`
 }
+
+// challenges are the kinds of second part a teacher sets.
+var challenges = []string{"condition", "constraint", "resource", "alternative", "error", "defend", "assumption", "compare", "context", "design"}
 
 // SecondPartDetail is a second part as the activity page draws it: what changed and the questions it asks.
 type SecondPartDetail struct {
-	Title     string         `json:"title"`
-	Intro     string         `json:"intro"`
-	Heading   string         `json:"heading"`
-	TableNote string         `json:"table_note"`
-	Change    *Change        `json:"change"`
-	Questions []PartQuestion `json:"questions"`
+	Title     string `json:"title"`
+	Intro     string `json:"intro"`
+	Heading   string `json:"heading"`
+	TableNote string `json:"table_note"`
+	// Challenge is the kind of thinking it asks for, Minutes how long it should take (null for unsaid), ShowPercent
+	// whether the page works out the change as a percentage for the learner, and SquadBefore whether their squad may
+	// talk it over once the first answer is in.
+	Challenge   string         `json:"challenge"`
+	Minutes     *int32         `json:"minutes"`
+	ShowPercent bool           `json:"show_percent"`
+	SquadBefore bool           `json:"squad_before"`
+	Change      *Change        `json:"change"`
+	Questions   []PartQuestion `json:"questions"`
 }
 
 func checkPartQuestion(q PartQuestion) (PartQuestion, error) {
@@ -237,16 +249,21 @@ func checkDetail(d *SecondPartDetail) (*SecondPartDetail, error) {
 		return nil, nil
 	}
 	out := SecondPartDetail{Title: strings.TrimSpace(d.Title), Intro: strings.TrimSpace(d.Intro), Heading: strings.TrimSpace(d.Heading),
-		TableNote: strings.TrimSpace(d.TableNote), Questions: make([]PartQuestion, 0, len(d.Questions))}
+		TableNote: strings.TrimSpace(d.TableNote), Challenge: d.Challenge, Minutes: d.Minutes, ShowPercent: d.ShowPercent,
+		SquadBefore: d.SquadBefore, Questions: make([]PartQuestion, 0, len(d.Questions))}
 	switch {
 	case len(out.Title) > maxLabel || len(out.Heading) > maxLabel || len(out.TableNote) > maxLabel || len(out.Intro) > maxTask:
 		return nil, bad("Keep the second part's headings under %d characters and its introduction under %d.", maxLabel, maxTask)
+	case d.Challenge != "" && !slices.Contains(challenges, d.Challenge):
+		return nil, bad("Choose the kind of challenge the second part sets.")
+	case d.Minutes != nil && (*d.Minutes < 1 || *d.Minutes > maxMinutes):
+		return nil, bad("Give the second part a time in minutes.")
 	case len(d.Questions) < 1 || len(d.Questions) > maxQuestions:
 		return nil, bad("A second part asks 1 to %d questions.", maxQuestions)
 	}
 	if d.Change != nil {
-		c := Change{Label: strings.TrimSpace(d.Change.Label), Currency: strings.TrimSpace(d.Change.Currency), From: d.Change.From, To: d.Change.To}
-		if c.Label == "" || len(c.Label) > maxLabel || c.Currency == "" || len(c.Currency) > maxCurrency || c.From < 0 || c.To < 0 || c.From == c.To {
+		c := Change{Label: strings.TrimSpace(d.Change.Label), Currency: strings.TrimSpace(d.Change.Currency), Per: strings.TrimSpace(d.Change.Per), From: d.Change.From, To: d.Change.To}
+		if c.Label == "" || len(c.Label) > maxLabel || len(c.Per) > maxCellText || c.Currency == "" || len(c.Currency) > maxCurrency || c.From < 0 || c.To < 0 || c.From == c.To {
 			return nil, bad("Name the figure that changes, its currency, and what it was and is now.")
 		}
 		var err error

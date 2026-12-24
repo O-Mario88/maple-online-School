@@ -20,7 +20,7 @@ function partTwoOf(draft: Draft): LearnerPartTwo {
   const { title, intro, change, questions } = draft.partTwo;
   const [from, to] = [figure(change.from), figure(change.to)];
   const changed = change.label.trim() !== '' && change.from.trim() !== '' && change.to.trim() !== '' && Number.isFinite(from) && Number.isFinite(to);
-  return { title, intro, change: changed ? { picture: null, label: change.label, currency: change.currency, from, to } : null, heading: 'Revisit your decision', questions: questions.filter((q) => q.prompt.trim()).map(questionOf), answers: [], handedIn: false, tableNote: 'Before the change' };
+  return { title, intro, change: changed ? { picture: null, label: change.label, currency: change.currency, from, to, showPercent: draft.partTwo.showPercent } : null, heading: 'Revisit your decision', questions: questions.filter((q) => q.prompt.trim()).map(questionOf), answers: [], handedIn: false, tableNote: 'Before the change' };
 }
 
 /** Whether the mode puts the step's prompts in front of a learner. */
@@ -59,6 +59,7 @@ export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, p
     steps: STEPS.map(({ key, label }) => ({ key, label, prompt: prompted(draft) ? promptLine(key, draft.guidance.steps[key].prompts) : '' })),
     support: supportOf(draft),
     tasks,
+    taskResources: draft.tasks.filter((t) => t.text.trim()).map((t) => (t.resource ? { title: labelOf(lists.resources, t.resource), href: '' } : null)),
     draft: emptyWork(tasks.length),
     files: [],
     partOneIn,

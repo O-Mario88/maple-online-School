@@ -65,13 +65,13 @@ DELETE FROM assessment_rubric_criteria WHERE rubric_id = $1;
 
 -- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
-    descriptor_developing, descriptor_demonstrating, max_marks, second_part)
+    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part)
 VALUES (sqlc.arg(rubric_id), sqlc.arg(position), sqlc.arg(name), sqlc.narg(competency_id), sqlc.arg(evidence),
-    sqlc.arg(further_practice), sqlc.arg(developing), sqlc.arg(demonstrating), sqlc.narg(max_marks), sqlc.arg(second_part));
+    sqlc.arg(further_practice), sqlc.arg(developing), sqlc.arg(demonstrating), sqlc.narg(max_marks), sqlc.arg(second_part), sqlc.arg(part));
 
 -- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
-       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part
 FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
 WHERE c.rubric_id = $1 ORDER BY c.position;
 
@@ -104,6 +104,48 @@ UPDATE learning_activities SET title = sqlc.arg(title), framing = sqlc.arg(frami
     guidance_draft = coalesce(sqlc.narg(guidance_draft), guidance_draft),
     published_at = CASE WHEN sqlc.arg(status)::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
 WHERE id = sqlc.arg(id);
+
+-- name: AudienceFits :one
+-- Whether a class is the school's own at the activity's level (and on its subject, where the class has one), and how
+-- many of the chosen squads and learners are the class's today.
+SELECT EXISTS (SELECT 1 FROM classes_class c LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+               WHERE c.id = sqlc.arg(class_id) AND c.institution_id = sqlc.arg(school)::bigint AND c.class_level_id = sqlc.arg(class_level_id)
+                 AND (o.id IS NULL OR o.subject_id = sqlc.arg(subject_id)))::bool AS class,
+       (SELECT count(*) FROM study_squads s WHERE s.id = ANY(sqlc.arg(squad_ids)::bigint[]) AND s.class_id = sqlc.arg(class_id)
+           AND s.ended_at IS NULL)::int AS squads,
+       (SELECT count(*) FROM classes_classenrollment e WHERE e.student_id = ANY(sqlc.arg(learner_ids)::bigint[])
+           AND e.enrolled_class_id = sqlc.arg(class_id) AND e.status = 'active')::int AS learners;
+
+-- name: SaveActivitySettings :exec
+UPDATE learning_activities SET purpose = sqlc.arg(purpose), difficulty = sqlc.arg(difficulty), participation = sqlc.arg(participation),
+    opens_at = sqlc.narg(opens_at), audience = sqlc.arg(audience), audience_class_id = sqlc.narg(class_id)
+WHERE id = sqlc.arg(id);
+
+-- name: SetActivitySquads :exec
+WITH gone AS (DELETE FROM learning_activity_squads WHERE activity_id = sqlc.arg(activity_id) AND NOT squad_id = ANY(sqlc.arg(ids)::bigint[]))
+INSERT INTO learning_activity_squads (activity_id, squad_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
+
+-- name: SetActivityLearners :exec
+WITH gone AS (DELETE FROM learning_activity_learners WHERE activity_id = sqlc.arg(activity_id) AND NOT learner_id = ANY(sqlc.arg(ids)::bigint[]))
+INSERT INTO learning_activity_learners (activity_id, learner_id) SELECT sqlc.arg(activity_id), unnest(sqlc.arg(ids)::bigint[]) ON CONFLICT DO NOTHING;
+
+-- name: SaveTeacherGuide :exec
+UPDATE learning_activities SET teacher_guide = sqlc.arg(guide) WHERE id = sqlc.arg(id);
+
+-- name: SaveTaskDetails :exec
+UPDATE learning_activities SET task_details = sqlc.arg(details) WHERE id = sqlc.arg(id);
+
+-- name: SaveActivityForm :exec
+UPDATE learning_activities SET form = sqlc.narg(form) WHERE id = sqlc.arg(id);
+
+-- name: TaskResources :many
+-- Library items a task may carry: published, still in the library, and open to the learners of the activity's school
+-- (or to everyone, for Maple's own). A teacher's guide is never one.
+SELECT i.id::text AS id, i.title::text AS title, i.content_type::text AS content_type
+FROM resources_contentitem i
+WHERE i.id::text = ANY(sqlc.arg(ids)::text[]) AND i.publication_status = 'published' AND i.archived_at IS NULL
+  AND i.content_type <> 'teacher_guide'
+  AND (i.visibility_scope = 'global' OR (i.visibility_scope = 'institution' AND i.owner_institution_id = sqlc.narg(school)));
 
 -- name: SetActivityStatus :exec
 UPDATE learning_activities SET status = sqlc.arg(status), updated_at = now(),
@@ -144,7 +186,10 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
-       a.learning_goals, a.discussion, a.guidance_draft
+       a.learning_goals, a.discussion, a.guidance_draft, a.purpose, a.difficulty, a.participation, a.opens_at, a.audience,
+       a.audience_class_id, a.teacher_guide, a.task_details, a.form,
+       coalesce((SELECT array_agg(r.squad_id ORDER BY r.squad_id) FROM learning_activity_squads r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_squads,
+       coalesce((SELECT array_agg(r.learner_id ORDER BY r.learner_id) FROM learning_activity_learners r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_learners
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -202,7 +247,7 @@ LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = sqlc
 WHERE a.kind = sqlc.arg(kind) AND a.class_level_id = sqlc.arg(class_level_id) AND a.subject_id = sqlc.arg(subject_id)
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
-  AND NOT a.follow_up_only
+  AND NOT a.follow_up_only AND learning_activity_reaches(a.id, sqlc.arg(learner_id))
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC;
 
 -- name: LearnerMayOpen :one
@@ -214,7 +259,7 @@ SELECT EXISTS (
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id))))
       AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
-      AND (NOT a.follow_up_only
+      AND ((NOT a.follow_up_only AND learning_activity_reaches(a.id, sqlc.arg(learner_id)))
            OR EXISTS (SELECT 1 FROM activity_follow_ups f WHERE f.activity_id = a.id AND f.learner_id = sqlc.arg(learner_id)
                         AND f.status <> 'cancelled' AND f.opens_at <= now())
            OR EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id)))
@@ -472,7 +517,7 @@ ORDER BY m.sort_order, m.user_id
 LIMIT sqlc.arg(faces);
 
 -- name: ActivityClassQueue :many
--- Every learner with a place today in a class of the activity's level and subject, at the schools given, with the
+-- Every learner the activity is given to with a place today in a class of its level and subject, at the schools given, with the
 -- work they have handed in for the activity (a draft is theirs alone and is not read), the marks of the assessment
 -- that stands, and whether a follow-up of the work has opened and is still owed. A learner in two such classes is
 -- listed once, through the class made first. stream is the learner's stream at that level in that school today (the
@@ -500,6 +545,7 @@ JOIN accounts_user u ON u.id = e.student_id
 LEFT JOIN activity_attempts at ON at.activity_id = sqlc.arg(activity) AND at.learner_id = u.id AND at.status <> 'in_progress'
 WHERE c.institution_id = ANY(sqlc.arg(schools)::bigint[])
   AND c.class_level_id = sqlc.arg(class_level) AND offered.subject_id = sqlc.arg(subject)
+  AND learning_activity_given(sqlc.arg(activity), u.id)
 ORDER BY u.id, c.id
 LIMIT 1000;
 

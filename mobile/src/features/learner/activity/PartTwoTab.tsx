@@ -16,7 +16,7 @@ import type { ActivityPageState } from './useActivityPage';
 import { Files } from './WorkSteps';
 
 function ChangeStrip({ change }: { change: NonNullable<PartTwo['change']> }) {
-  const delta = changeDelta(change.from, change.to);
+  const delta = change.showPercent ? changeDelta(change.from, change.to) : '';
   const narrow = useNarrow();
   return (
     <View style={styles.strip} accessible accessibilityLabel={`${change.label}: was ${money(change.from, change.currency)}, now ${money(change.to, change.currency)}`}>

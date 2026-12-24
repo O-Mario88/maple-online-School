@@ -69,6 +69,7 @@ type progress struct {
 	secondPart bool // the activity has a second part
 	partOneIn  bool // the first answer is handed in
 	allIn      bool // everything the activity asks is handed in
+	squadFirst bool // the squad may talk the second part over before it is answered
 }
 
 func progressOf(a Activity, work *dbgen.ActivityAttempt) progress {
@@ -77,6 +78,7 @@ func progressOf(a Activity, work *dbgen.ActivityAttempt) progress {
 		return p
 	}
 	p.partOneIn = work.Submissions >= 1
+	p.squadFirst = a.SecondPart != nil && a.SecondPart.Detail != nil && a.SecondPart.Detail.SquadBefore
 	p.allIn = p.partOneIn && (!a.HasSecondPart || work.SecondSubmittedAt.Valid)
 	return p
 }
@@ -97,7 +99,7 @@ func discussionAccess(policy string, followUp bool, p progress) access {
 		return access{closed: discussionNone}
 	case p.allIn:
 		return access{afterHandIn: true}
-	case policy == DiscussOpen && !p.partOneIn:
+	case p.partOneIn && p.squadFirst, policy == DiscussOpen && !p.partOneIn:
 		return access{}
 	}
 	// Work assessed alone that is still to hand in, or a second part being answered.

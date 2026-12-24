@@ -38,6 +38,8 @@ export interface CriterionForm {
   maxMarks: string;
   /** Assesses the activity's second part. The form has no control for it; it is carried through an edit. */
   secondPart?: boolean;
+  /** The step of the work it marks, as the newer form set it; this form keeps it. */
+  part?: StaffActivity['rubric']['criteria'][number]['part'];
 }
 
 export interface ActivityForm {
@@ -247,6 +249,7 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
         descriptors: { further_practice: c.furtherPractice.trim(), developing: c.developing.trim(), demonstrating: c.demonstrating.trim() },
         max_marks: wholeNumber(c.maxMarks, 1, MAX_MARKS),
         ...(c.secondPart ? { second_part: true } : {}),
+        ...(c.part ? { part: c.part } : {}),
       })),
       score_grid: integration && !scale.byConstructs && f.scoreGrid ? trimGrid(f.scoreGrid) : null,
       bases: onBases && f.bases ? trimBases(f.bases) : [],
@@ -319,6 +322,7 @@ export function formFromActivity(a: Loadable): ActivityForm {
       demonstrating: c.descriptors.demonstrating,
       maxMarks: c.max_marks === null ? '' : String(c.max_marks),
       ...(c.second_part ? { secondPart: true } : {}),
+      ...(c.part ? { part: c.part } : {}),
     })),
     scoreGrid: a.rubric.score_grid ?? null,
     bases: a.rubric.bases.length > 0 ? a.rubric.bases.map((b) => ({ ...b })) : null,

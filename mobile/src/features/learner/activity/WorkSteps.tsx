@@ -2,6 +2,7 @@
  * The four steps of the first part: Understand, Plan, Solve and Reflect. Each is the light-blue box of Edwin's
  * design with its own questions; what the learner writes stays in the draft until it is saved or handed in.
  */
+import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -10,7 +11,7 @@ import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
-import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, WORK_LIMITS, type WorkFile } from './activity-page';
+import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, type TaskResource, WORK_LIMITS, type WorkFile } from './activity-page';
 import { ui } from './page-style';
 import { IconTap, LinkButton, Numbered, PageButton, TextBox } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -140,12 +141,21 @@ export function Plan({ s, prompt }: { s: ActivityPageState; prompt: string }) {
   );
 }
 
+/** What the teacher put with a task to read or watch while doing it. A preview shows its name alone. */
+function Resource({ resource }: { resource: TaskResource }) {
+  const says = `Resource: ${resource.title}`;
+  if (!resource.href) return <Text style={ui.quiet}>{says}</Text>;
+  return <LinkButton label={says} says={`Open the resource ${resource.title}`} icon="book" lead onPress={() => router.push(resource.href as never)} />;
+}
+
 function Task({ s, index, prompt }: { s: ActivityPageState; index: number; prompt: string }) {
   const { draft, change, view } = s;
   const files = useFiles(s, `task:${index + 1}`);
+  const resource = view.taskResources[index];
   return (
     <Numbered number={index + 1} prompt={prompt}>
       <Prompt text={view.support.taskPrompts[index] ?? ''} folded={view.support.folded} />
+      {resource ? <Resource resource={resource} /> : null}
       <TextBox
         label={`Your answer to task ${index + 1}`}
         hideLabel

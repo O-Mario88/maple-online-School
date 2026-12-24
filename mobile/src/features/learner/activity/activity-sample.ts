@@ -57,11 +57,12 @@ function viewOf(sample: Sample, kept: Kept): ActivityView {
     steps: sample.steps,
     support: FULL_SUPPORT,
     tasks: sample.tasks,
+    taskResources: [],
     draft: kept.draft,
     files: kept.files,
     partOneIn,
     hasPartTwo: true,
-    partTwo: partOneIn ? { ...sample.partTwo, answers: kept.answers, handedIn: allIn } : null,
+    partTwo: partOneIn ? { ...sample.partTwo, change: { ...sample.partTwo.change, showPercent: true }, answers: kept.answers, handedIn: allIn } : null,
     teacher: sample.teacher,
     squad: { slug: sample.squad.slug, name: sample.squad.name, members: sample.squad.members.length, faces: sample.squad.members.map((m) => m.face), optional: assessed },
     discussion: {

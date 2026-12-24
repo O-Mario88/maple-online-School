@@ -450,17 +450,21 @@ func handInsOf(in classInput) (outstanding int, integration, projects, practical
 		if !a.Own && !started[a.ID] {
 			continue
 		}
-		done := 0
+		done, given := 0, 0
 		for _, l := range in.learners {
 			key := learnerOutcome{l.ID, a.ID}
+			if in.notGiven[key] {
+				continue
+			}
+			given++
 			if handedIn[key] && !returned[key] {
 				done++
 			}
 		}
-		if done < len(in.learners) {
+		if done < given {
 			outstanding++
 		}
-		got := Count{Done: done, Of: len(in.learners)}
+		got := Count{Done: done, Of: given}
 		switch a.Kind {
 		case activities.KindIntegration:
 			integration = Count{Done: integration.Done + got.Done, Of: integration.Of + got.Of}

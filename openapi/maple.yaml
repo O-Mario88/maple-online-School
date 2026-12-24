@@ -21787,11 +21787,12 @@ components:
         demonstrating: { type: string, maxLength: 500 }
     ActivityCriterion:
       type: object
-      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks, second_part]
+      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks, second_part, part]
       properties:
         id: { type: integer, format: int64 }
         position: { type: integer }
         second_part: { type: boolean, description: "Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in" }
+        part: { $ref: "#/components/schemas/ActivityCriterionPart" }
         name: { type: string }
         competency_id: { type: integer, format: int64, nullable: true }
         competency: { type: string, description: "The outcome's words, or \"\" without one" }
@@ -21807,7 +21808,7 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft]
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details]
       properties:
         id: { type: integer, format: int64 }
         discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
@@ -21815,6 +21816,19 @@ components:
           nullable: true
           description: The guidance as the teacher's form last held it, for staff; always null in a learner's page
           allOf: [{ $ref: "#/components/schemas/ActivityGuidanceInput" }]
+        settings:
+          nullable: true
+          description: Whom the activity is given to and when it opens, for staff; always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivitySettings" }]
+        teacher_guide:
+          nullable: true
+          description: What the teacher marks against, for staff; null for none, and always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivityTeacherGuide" }]
+        form: { type: object, nullable: true, additionalProperties: true, description: "The teacher's form as it was last left, for staff; it decides nothing, and is always null in a learner's page" }
+        task_details:
+          type: array
+          description: What each task in order asks for and carries; empty where no task has any
+          items: { $ref: "#/components/schemas/ActivityTaskDetail" }
         has_second_part: { type: boolean, description: "Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in" }
         total_marks: { type: integer, nullable: true, description: "What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then" }
         situation:
@@ -21971,23 +21985,28 @@ components:
         text: { type: string, maxLength: 60 }
     ActivitySecondPartDetail:
       type: object
-      required: [title, intro, heading, table_note, change, questions]
+      required: [title, intro, heading, table_note, change, questions, challenge, minutes, show_percent, squad_before]
       properties:
         title: { type: string, maxLength: 120 }
         intro: { type: string, maxLength: 400 }
         heading: { type: string, maxLength: 120, description: The heading over the questions }
         table_note: { type: string, maxLength: 120, description: The note under the copy of the situation's table }
+        challenge: { type: string, enum: ["", condition, constraint, resource, alternative, error, defend, assumption, compare, context, design], description: The kind of thinking it asks for }
+        minutes: { type: integer, minimum: 1, nullable: true, description: How long it should take }
+        show_percent: { type: boolean, description: Whether the learner's page works out the change as a percentage; otherwise learners work it out themselves }
+        squad_before: { type: boolean, description: Whether the learner's squad may talk the second part over once the first answer is handed in }
         change:
           type: object
           nullable: true
           description: The one figure of the situation that changes; null when the change is not one figure
-          required: [label, currency, from, to, picture]
+          required: [label, currency, from, to, picture, per]
           properties:
             label: { type: string, maxLength: 120 }
             currency: { type: string, maxLength: 8 }
             from: { type: integer, format: int64, minimum: 0 }
             to: { type: integer, format: int64, minimum: 0 }
             picture: { type: string }
+            per: { type: string, maxLength: 60, description: "What the figure is for, such as per bag" }
         questions:
           type: array
           minItems: 1
@@ -22087,6 +22106,22 @@ components:
             The support the work has. A draft keeps it (guidance_draft), and publishing the activity publishes it as
             the next version unless nothing changed. Left out, an edit keeps what is stored.
           allOf: [{ $ref: "#/components/schemas/ActivityGuidanceInput" }]
+        settings:
+          description: Whom the activity is given to and when it opens. Left out, a new activity goes to everyone at its class level and an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivitySettings" }]
+        teacher_guide:
+          description: What the teacher marks against. Left out, an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivityTeacherGuide" }]
+        task_details:
+          type: array
+          maxItems: 10
+          description: For each task in order, one of the activity's outcomes and an item its learners may open in the library. Left out, an edit keeps what is stored
+          items:
+            type: object
+            properties:
+              competency_id: { type: integer, format: int64, nullable: true }
+              resource_id: { type: string, description: "A library item's id, or \"\" for none" }
+        form: { type: object, nullable: true, additionalProperties: true, description: The teacher's form as it was left, kept with the draft and never read for any rule }
         follow_up_only:
           type: boolean
           description: >-
@@ -22190,6 +22225,7 @@ components:
                   descriptors: { $ref: "#/components/schemas/ActivityDescriptors" }
                   max_marks: { type: integer, minimum: 1, maximum: 100, nullable: true }
                   second_part: { type: boolean, description: "Assesses the activity's second part; refused when the activity has none" }
+                  part: { $ref: "#/components/schemas/ActivityCriterionPart" }
         publish: { type: boolean }
     ActivitySummary:
       type: object
@@ -22683,6 +22719,63 @@ components:
         checks: { type: array, items: { $ref: "#/components/schemas/ActivityCheck" } }
         task_prompts: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
         after_marking: { type: string, maxLength: 300 }
+    ActivityCriterionPart:
+      type: string
+      enum: ["", understand, plan, solve, reflect]
+      description: The step of the work a criterion marks, or "" for the whole of it
+    ActivityAudience:
+      type: object
+      required: [to, class_id, squad_ids, learner_ids]
+      properties:
+        to: { type: string, enum: [level, class, squads, learners], description: "Everyone at the class level in the school, one class, chosen study squads of a class, or chosen learners of a class" }
+        class_id: { type: integer, format: int64, nullable: true, description: The class, for anything but a whole level }
+        squad_ids: { type: array, maxItems: 500, items: { type: integer, format: int64 } }
+        learner_ids: { type: array, maxItems: 500, items: { type: integer, format: int64 } }
+    ActivitySettings:
+      type: object
+      required: [purpose, difficulty, participation, opens_at, audience]
+      properties:
+        purpose: { type: string, enum: [regular, diagnostic, practice, follow_up, reassessment, retention, extension, examination] }
+        difficulty: { type: string, enum: ["", foundation, intermediate, advanced] }
+        participation: { type: string, enum: [individual, group] }
+        opens_at: { type: string, format: date-time, nullable: true, description: When learners first meet it; null for as soon as it is published }
+        audience: { $ref: "#/components/schemas/ActivityAudience" }
+    ActivityTeacherGuide:
+      type: object
+      description: What the teacher marks against. It is never sent to a learner
+      required: [expected, results, conclusions, misconceptions, other_methods, part_marks]
+      properties:
+        expected:
+          type: object
+          description: The response to look for at any of understand, plan, solve and reflect
+          additionalProperties: { type: string, maxLength: 1000 }
+        results:
+          type: array
+          maxItems: 12
+          items:
+            type: object
+            required: [label, value]
+            properties:
+              label: { type: string, maxLength: 120 }
+              value: { type: string, maxLength: 120 }
+        conclusions: { type: string, maxLength: 2000 }
+        misconceptions: { type: array, maxItems: 12, items: { type: string, maxLength: 300 } }
+        other_methods: { type: boolean, description: Other valid methods earn the marks }
+        part_marks: { type: boolean, description: Partly correct work earns part of the marks }
+    ActivityTaskDetail:
+      type: object
+      required: [competency_id, resource]
+      properties:
+        competency_id: { type: integer, format: int64, nullable: true }
+        resource:
+          type: object
+          nullable: true
+          description: A library item the learner may open while doing the task; null for none, or once it has left the library
+          required: [id, title, kind]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            kind: { type: string }
     ActivityGuidanceInput:
       type: object
       required: [mode]

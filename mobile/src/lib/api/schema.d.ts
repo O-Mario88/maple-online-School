@@ -61465,6 +61465,7 @@ export interface components {
             position: number;
             /** @description Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in */
             second_part: boolean;
+            part: components["schemas"]["ActivityCriterionPart"];
             name: string;
             /** Format: int64 */
             competency_id: number | null;
@@ -61481,6 +61482,16 @@ export interface components {
             discussion: components["schemas"]["ActivityDiscussionPolicy"];
             /** @description The guidance as the teacher's form last held it, for staff; always null in a learner's page */
             guidance_draft: components["schemas"]["ActivityGuidanceInput"] | null;
+            /** @description Whom the activity is given to and when it opens, for staff; always null in a learner's page */
+            settings: components["schemas"]["ActivitySettings"] | null;
+            /** @description What the teacher marks against, for staff; null for none, and always null in a learner's page */
+            teacher_guide: components["schemas"]["ActivityTeacherGuide"] | null;
+            /** @description The teacher's form as it was last left, for staff; it decides nothing, and is always null in a learner's page */
+            form: {
+                [key: string]: unknown;
+            } | null;
+            /** @description What each task in order asks for and carries; empty where no task has any */
+            task_details: components["schemas"]["ActivityTaskDetail"][];
             /** @description Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in */
             has_second_part: boolean;
             /** @description What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then */
@@ -61616,6 +61627,17 @@ export interface components {
             heading: string;
             /** @description The note under the copy of the situation's table */
             table_note: string;
+            /**
+             * @description The kind of thinking it asks for
+             * @enum {string}
+             */
+            challenge: "" | "condition" | "constraint" | "resource" | "alternative" | "error" | "defend" | "assumption" | "compare" | "context" | "design";
+            /** @description How long it should take */
+            minutes: number | null;
+            /** @description Whether the learner's page works out the change as a percentage; otherwise learners work it out themselves */
+            show_percent: boolean;
+            /** @description Whether the learner's squad may talk the second part over once the first answer is handed in */
+            squad_before: boolean;
             /** @description The one figure of the situation that changes; null when the change is not one figure */
             change: {
                 label: string;
@@ -61625,6 +61647,8 @@ export interface components {
                 /** Format: int64 */
                 to: number;
                 picture: string;
+                /** @description What the figure is for, such as per bag */
+                per: string;
             } | null;
             questions: components["schemas"]["ActivityPartQuestion"][];
         };
@@ -61689,6 +61713,21 @@ export interface components {
         ActivityInput: {
             /** @description The support the work has. A draft keeps it (guidance_draft), and publishing the activity publishes it as the next version unless nothing changed. Left out, an edit keeps what is stored. */
             guidance?: components["schemas"]["ActivityGuidanceInput"] | null;
+            /** @description Whom the activity is given to and when it opens. Left out, a new activity goes to everyone at its class level and an edit keeps what is stored */
+            settings?: components["schemas"]["ActivitySettings"];
+            /** @description What the teacher marks against. Left out, an edit keeps what is stored */
+            teacher_guide?: components["schemas"]["ActivityTeacherGuide"];
+            /** @description For each task in order, one of the activity's outcomes and an item its learners may open in the library. Left out, an edit keeps what is stored */
+            task_details?: {
+                /** Format: int64 */
+                competency_id?: number | null;
+                /** @description A library item's id, or "" for none */
+                resource_id?: string;
+            }[];
+            /** @description The teacher's form as it was left */
+            form?: {
+                [key: string]: unknown;
+            } | null;
             /** @description Writes a follow-up task: an Activity of Integration or a practical kept out of learners' lists, which a teacher schedules for a learner whose work is assessed. Settled when the activity is written: left out, a new activity is a class activity and a rewrite keeps what is stored; a rewrite that changes it is refused. */
             follow_up_only?: boolean;
             /** @description A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner starts, as the task is. */
@@ -61764,6 +61803,7 @@ export interface components {
                     max_marks?: number | null;
                     /** @description Assesses the activity's second part; refused when the activity has none */
                     second_part?: boolean;
+                    part?: components["schemas"]["ActivityCriterionPart"];
                 }[];
             };
             publish?: boolean;
@@ -62308,6 +62348,66 @@ export interface components {
             checks?: components["schemas"]["ActivityCheck"][];
             task_prompts?: string[];
             after_marking?: string;
+        };
+        /**
+         * @description The step of the work a criterion marks, or "" for the whole of it
+         * @enum {string}
+         */
+        ActivityCriterionPart: "" | "understand" | "plan" | "solve" | "reflect";
+        ActivityAudience: {
+            /**
+             * @description Everyone at the class level in the school, one class, chosen study squads of a class, or chosen learners of a class
+             * @enum {string}
+             */
+            to: "level" | "class" | "squads" | "learners";
+            /**
+             * Format: int64
+             * @description The class
+             */
+            class_id: number | null;
+            squad_ids: number[];
+            learner_ids: number[];
+        };
+        ActivitySettings: {
+            /** @enum {string} */
+            purpose: "regular" | "diagnostic" | "practice" | "follow_up" | "reassessment" | "retention" | "extension" | "examination";
+            /** @enum {string} */
+            difficulty: "" | "foundation" | "intermediate" | "advanced";
+            /** @enum {string} */
+            participation: "individual" | "group";
+            /**
+             * Format: date-time
+             * @description When learners first meet it; null for as soon as it is published
+             */
+            opens_at: string | null;
+            audience: components["schemas"]["ActivityAudience"];
+        };
+        /** @description What the teacher marks against. It is never sent to a learner */
+        ActivityTeacherGuide: {
+            /** @description The response to look for at any of understand, plan, solve and reflect */
+            expected: {
+                [key: string]: string;
+            };
+            results: {
+                label: string;
+                value: string;
+            }[];
+            conclusions: string;
+            misconceptions: string[];
+            /** @description Other valid methods earn the marks */
+            other_methods: boolean;
+            /** @description Partly correct work earns part of the marks */
+            part_marks: boolean;
+        };
+        ActivityTaskDetail: {
+            /** Format: int64 */
+            competency_id: number | null;
+            /** @description A library item the learner may open while doing the task; null for none, or once it has left the library */
+            resource: {
+                id: string;
+                title: string;
+                kind: string;
+            } | null;
         };
         ActivityGuidanceInput: {
             mode: components["schemas"]["ActivitySupportMode"];

@@ -21,6 +21,7 @@ const criterion = (id: number, name: string, max_marks: number, second_part = fa
   descriptors: { further_practice: 'With help', developing: 'For one product', demonstrating: `${name} is right for both products.` },
   max_marks,
   second_part,
+  part: '' as const,
 });
 
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
@@ -44,7 +45,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '/api/v1/site/assets/activity/hero-stall.png',
   learning_goals: [],
   discussion: 'after_hand_in',
-  guidance_draft: null,
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, task_details: [],
   follow_up_only: false,
   project: null,
   practical: null,
@@ -129,11 +130,12 @@ const guide = (steps: readonly (Pick<Guidance['steps'][number], 'key' | 'label' 
 const read = (over: Partial<LearnerActivity> = {}): LearnerActivity => ({ activity: activity(), attempt: null, guidance: null, teacher: null, squad: null, follow_up_plan: null, ...over });
 
 const detail = {
+  challenge: 'condition' as const, minutes: 10, show_percent: true, squad_before: false,
   title: 'What if the cost changes?',
   intro: 'Transport for beans has increased.',
   heading: 'Revisit your decision',
   table_note: 'Prices in UGX before the change',
-  change: { label: 'Transport per bag of beans', currency: 'UGX', from: 10000, to: 15000, picture: '/api/v1/site/assets/activity/beans.png' },
+  change: { label: 'Transport per bag of beans', currency: 'UGX', from: 10000, to: 15000, picture: '/api/v1/site/assets/activity/beans.png', per: '' },
   questions: [
     { kind: 'text' as const, prompt: 'Which calculations will change?', placeholder: 'Explain what changes…', fields: [], options: [] },
     { kind: 'figures' as const, prompt: 'Recalculate the profit for beans.', placeholder: '', fields: [{ key: 'total_cost', label: 'Total cost (UGX)' }], options: [] },
@@ -266,7 +268,7 @@ describe('the second part', () => {
     const part = viewFromApi('class-49', api, BASE).partTwo;
 
     expect(part).toMatchObject({ title: 'What if the cost changes?', intro: 'Transport for beans has increased.', heading: 'Revisit your decision', tableNote: 'Prices in UGX before the change', handedIn: false });
-    expect(part?.change).toEqual({ picture: { uri: `${BASE}/api/v1/site/assets/activity/beans.png` }, label: 'Transport per bag of beans', currency: 'UGX', from: 10000, to: 15000 });
+    expect(part?.change).toEqual({ picture: { uri: `${BASE}/api/v1/site/assets/activity/beans.png` }, label: 'Transport per bag of beans', currency: 'UGX', from: 10000, to: 15000, showPercent: true });
     expect(part?.questions).toEqual([
       { kind: 'text', prompt: 'Which calculations will change?', placeholder: 'Explain what changes…' },
       { kind: 'figures', prompt: 'Recalculate the profit for beans.', fields: [{ key: 'total_cost', label: 'Total cost (UGX)' }] },
@@ -274,6 +276,15 @@ describe('the second part', () => {
     ]);
     expect(part?.answers).toEqual([{ text: 'Only beans.', figures: {}, choice: '' }, { text: '', figures: { total_cost: '345000' }, choice: '' }, { text: '', figures: {}, choice: '' }]);
     expect(tabsOf(viewFromApi('class-49', api, BASE)).find((t) => t.key === 'part2')?.state).toBe('open');
+  });
+
+  it('leaves the percentage to the learner where the teacher chose so, and carries each task’s resource', () => {
+    const quiet = { ...detail, show_percent: false };
+    const task_details = [{ competency_id: null, resource: { id: 'item-1', title: 'Buying prices', kind: 'notes' } }, { competency_id: 5, resource: null }];
+    const view = viewFromApi('class-49', read({ activity: activity({ second_part: { prompt: 'Transport rose.', teacher_notes: '', detail: quiet }, task_details }), attempt: attempt({ submissions: 1 }) }), BASE);
+
+    expect(view.partTwo?.change?.showPercent).toBe(false);
+    expect(view.taskResources).toEqual([{ title: 'Buying prices', href: '/learn/library/item-1' }, null]);
   });
 
   it('is one question in words when the teacher wrote only a prompt', () => {

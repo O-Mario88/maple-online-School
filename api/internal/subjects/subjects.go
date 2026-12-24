@@ -504,7 +504,7 @@ func (h *Handler) withPractice(ctx context.Context, learnerID int64, subjects []
 			levels, ids = append(levels, p.level), append(ids, p.subject)
 		}
 	}
-	rows, err := h.q.LearnerSubjectPractice(ctx, dbgen.LearnerSubjectPracticeParams{LevelIds: levels, SubjectIds: ids, Schools: schools})
+	rows, err := h.q.LearnerSubjectPractice(ctx, dbgen.LearnerSubjectPracticeParams{LearnerID: learnerID, LevelIds: levels, SubjectIds: ids, Schools: schools})
 	if err != nil {
 		return nil, fmt.Errorf("count the subjects' practice: %w", err)
 	}

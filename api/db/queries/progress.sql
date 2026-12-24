@@ -41,7 +41,7 @@ JOIN (SELECT unnest(sqlc.arg(level_ids)::bigint[]) AS level_id, unnest(sqlc.arg(
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id)
 WHERE a.kind IN ('integration', 'project', 'practical')
   -- A follow-up task is reported with the work it follows, never among the class's activities.
-  AND NOT a.follow_up_only
+  AND NOT a.follow_up_only AND learning_activity_reaches(a.id, sqlc.arg(learner_id))
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
 ORDER BY a.id;

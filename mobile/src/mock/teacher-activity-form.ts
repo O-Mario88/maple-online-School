@@ -132,7 +132,7 @@ export const activityForm = {
       minutes: '10',
       intro: two.intro,
       change: { label: 'Transport for beans', currency: two.change.currency, from: '10,000', to: '15,000', per: 'per bag' },
-      showPercent: false,
+      showPercent: true,
       questions: two.questions.map((q, i) => ({ id: `q${i + 1}`, prompt: q.prompt, kind: q.kind, parts: q.kind === 'figures' ? q.fields.map((f) => f.label) : q.kind === 'choice' ? q.options : [] })),
       results: [
         { label: 'Revised cost per bag', value: 'UGX 115,000' },

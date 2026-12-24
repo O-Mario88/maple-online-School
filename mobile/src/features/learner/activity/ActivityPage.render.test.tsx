@@ -87,6 +87,23 @@ describe('the activity page', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 
+  it('puts the teacher’s resource with its task, and shows how much a figure changed only where the teacher chose to', async () => {
+    const change = (view: ActivityView): ActivityView => ({
+      ...view,
+      draft: { ...view.draft, step: 'solve' },
+      taskResources: [{ title: 'Buying prices', href: '/learn/library/item-1' }, { title: 'Transport notes', href: '' }],
+      partTwo: view.partTwo?.change ? { ...view.partTwo, change: { ...view.partTwo.change, showPercent: false } } : view.partTwo,
+    });
+    await drawChanged(change, 'part2', 'part2');
+    expect(screen.getByText('UGX 15,000')).toBeTruthy();
+    expect(screen.queryByText('+50%')).toBeNull();
+
+    await fireEvent.press(tab(/^Activity/));
+    await fireEvent.press(screen.getByRole('tab', { name: /Solve/ }));
+    expect(screen.getByRole('link', { name: 'Open the resource Buying prices' })).toBeTruthy();
+    expect(screen.getByText('Resource: Transport notes')).toBeTruthy();
+  });
+
   it('moves through Plan, Solve and Reflect and offers the hand-in only once the answers are in', async () => {
     await draw('start');
 

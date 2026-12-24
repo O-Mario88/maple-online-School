@@ -446,6 +446,7 @@ type AssessmentRubricCriterium struct {
 	DescriptorDemonstrating   string
 	MaxMarks                  pgtype.Int2
 	SecondPart                bool
+	Part                      string
 }
 
 type AssessmentsAssessment struct {
@@ -3584,6 +3585,15 @@ type LearningActivity struct {
 	LearningGoals       []string
 	Discussion          string
 	GuidanceDraft       []byte
+	Purpose             string
+	Difficulty          string
+	Participation       string
+	OpensAt             pgtype.Timestamptz
+	Audience            string
+	AudienceClassID     pgtype.Int8
+	TeacherGuide        []byte
+	TaskDetails         []byte
+	Form                []byte
 }
 
 type LearningActivityCompetency struct {
@@ -3613,6 +3623,16 @@ type LearningActivityEvent struct {
 	Payload           []byte
 	OccurredAt        pgtype.Timestamptz
 	ReceivedAt        pgtype.Timestamptz
+}
+
+type LearningActivityLearner struct {
+	ActivityID int64
+	LearnerID  int64
+}
+
+type LearningActivitySquad struct {
+	ActivityID int64
+	SquadID    int64
 }
 
 type LearningActivityTopic struct {

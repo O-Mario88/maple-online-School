@@ -24,7 +24,7 @@ SELECT 'activity-assessment-' || x.id, 'activity_assessed', at.learner_id, 'acti
            'attempt_id', at.id,
            'item_id', a.id,
            'state', x.outcome,
-           'support', coalesce(g.mode, CASE WHEN a.follow_up_only THEN 'independent' ELSE 'unknown' END),
+           'support', learning_activity_support(a.id, at.guidance_id),
            'purpose', coalesce(f.purpose, ''),
            'hand_ins', at.submissions,
            'handed_in_on', to_char(at.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
@@ -126,7 +126,7 @@ WITH open_work AS (
                   WHERE c.rubric_id = a.rubric_id)
 )
 SELECT at.id AS attempt_id, s.title::text AS title,
-       COALESCE(g.mode, CASE WHEN s.follow_up_only THEN 'independent' ELSE 'unknown' END)::text AS support,
+       learning_activity_support(s.id, at.guidance_id)::text AS support,
        (f.id IS NOT NULL)::bool AS follow_up, at.status::text AS status, at.submitted_at,
        COALESCE((SELECT sum(ac.marks)
                  FROM activity_assessments x JOIN activity_assessment_criteria ac ON ac.assessment_id = x.id

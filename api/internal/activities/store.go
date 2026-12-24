@@ -242,6 +242,9 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := linkCurriculum(ctx, q, id, in); err != nil {
 		return 0, err
 	}
+	if err := saveForm(ctx, q, id, in, who); err != nil {
+		return 0, err
+	}
 	return id, writeBrief(ctx, q, id, in)
 }
 
@@ -341,6 +344,9 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := linkCurriculum(ctx, q, id, in); err != nil {
 		return err
 	}
+	if err := saveForm(ctx, q, id, in, who); err != nil {
+		return err
+	}
 	return writeBrief(ctx, q, id, in)
 }
 
@@ -392,7 +398,7 @@ func addCriteria(ctx context.Context, q *dbgen.Queries, rubric int64, criteria [
 		if err := q.AddRubricCriterion(ctx, dbgen.AddRubricCriterionParams{RubricID: rubric, Position: int16(i + 1), Name: c.Name,
 			CompetencyID: pgInt8(c.CompetencyID), Evidence: c.Evidence, FurtherPractice: c.Descriptors.FurtherPractice,
 			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks),
-			SecondPart: c.SecondPart}); err != nil {
+			SecondPart: c.SecondPart, Part: c.Part}); err != nil {
 			return fmt.Errorf("add criterion: %w", err)
 		}
 	}

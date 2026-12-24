@@ -22,7 +22,10 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
        a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
        a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
-       a.learning_goals, a.discussion, a.guidance_draft
+       a.learning_goals, a.discussion, a.guidance_draft, a.purpose, a.difficulty, a.participation, a.opens_at, a.audience,
+       a.audience_class_id, a.teacher_guide, a.task_details, a.form,
+       coalesce((SELECT array_agg(r.squad_id ORDER BY r.squad_id) FROM learning_activity_squads r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_squads,
+       coalesce((SELECT array_agg(r.learner_id ORDER BY r.learner_id) FROM learning_activity_learners r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_learners
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -84,6 +87,17 @@ type ActivityByIDRow struct {
 	LearningGoals       []string
 	Discussion          string
 	GuidanceDraft       []byte
+	Purpose             string
+	Difficulty          string
+	Participation       string
+	OpensAt             pgtype.Timestamptz
+	Audience            string
+	AudienceClassID     pgtype.Int8
+	TeacherGuide        []byte
+	TaskDetails         []byte
+	Form                []byte
+	AudienceSquads      []int64
+	AudienceLearners    []int64
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -139,6 +153,17 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.LearningGoals,
 		&i.Discussion,
 		&i.GuidanceDraft,
+		&i.Purpose,
+		&i.Difficulty,
+		&i.Participation,
+		&i.OpensAt,
+		&i.Audience,
+		&i.AudienceClassID,
+		&i.TeacherGuide,
+		&i.TaskDetails,
+		&i.Form,
+		&i.AudienceSquads,
+		&i.AudienceLearners,
 	)
 	return i, err
 }
@@ -196,6 +221,7 @@ JOIN accounts_user u ON u.id = e.student_id
 LEFT JOIN activity_attempts at ON at.activity_id = $1 AND at.learner_id = u.id AND at.status <> 'in_progress'
 WHERE c.institution_id = ANY($2::bigint[])
   AND c.class_level_id = $3 AND offered.subject_id = $4
+  AND learning_activity_given($1, u.id)
 ORDER BY u.id, c.id
 LIMIT 1000
 `
@@ -222,7 +248,7 @@ type ActivityClassQueueRow struct {
 	FollowUpOwed  bool
 }
 
-// Every learner with a place today in a class of the activity's level and subject, at the schools given, with the
+// Every learner the activity is given to with a place today in a class of its level and subject, at the schools given, with the
 // work they have handed in for the activity (a draft is theirs alone and is not read), the marks of the assessment
 // that stands, and whether a follow-up of the work has opened and is still owed. A learner in two such classes is
 // listed once, through the class made first. stream is the learner's stream at that level in that school today (the
@@ -734,9 +760,9 @@ func (q *Queries) AddGuidance(ctx context.Context, arg AddGuidanceParams) (int64
 
 const addRubricCriterion = `-- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
-    descriptor_developing, descriptor_demonstrating, max_marks, second_part)
+    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10)
+    $6, $7, $8, $9, $10, $11)
 `
 
 type AddRubricCriterionParams struct {
@@ -750,6 +776,7 @@ type AddRubricCriterionParams struct {
 	Demonstrating   string
 	MaxMarks        pgtype.Int2
 	SecondPart      bool
+	Part            string
 }
 
 func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterionParams) error {
@@ -764,6 +791,7 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 		arg.Demonstrating,
 		arg.MaxMarks,
 		arg.SecondPart,
+		arg.Part,
 	)
 	return err
 }
@@ -1010,6 +1038,47 @@ func (q *Queries) AttemptSubmissions(ctx context.Context, attemptID int64) ([]At
 		return nil, err
 	}
 	return items, nil
+}
+
+const audienceFits = `-- name: AudienceFits :one
+SELECT EXISTS (SELECT 1 FROM classes_class c LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+               WHERE c.id = $1 AND c.institution_id = $2::bigint AND c.class_level_id = $3
+                 AND (o.id IS NULL OR o.subject_id = $4))::bool AS class,
+       (SELECT count(*) FROM study_squads s WHERE s.id = ANY($5::bigint[]) AND s.class_id = $1
+           AND s.ended_at IS NULL)::int AS squads,
+       (SELECT count(*) FROM classes_classenrollment e WHERE e.student_id = ANY($6::bigint[])
+           AND e.enrolled_class_id = $1 AND e.status = 'active')::int AS learners
+`
+
+type AudienceFitsParams struct {
+	ClassID      int64
+	School       int64
+	ClassLevelID int64
+	SubjectID    int64
+	SquadIds     []int64
+	LearnerIds   []int64
+}
+
+type AudienceFitsRow struct {
+	Class    bool
+	Squads   int32
+	Learners int32
+}
+
+// Whether a class is the school's own at the activity's level (and on its subject, where the class has one), and how
+// many of the chosen squads and learners are the class's today.
+func (q *Queries) AudienceFits(ctx context.Context, arg AudienceFitsParams) (AudienceFitsRow, error) {
+	row := q.db.QueryRow(ctx, audienceFits,
+		arg.ClassID,
+		arg.School,
+		arg.ClassLevelID,
+		arg.SubjectID,
+		arg.SquadIds,
+		arg.LearnerIds,
+	)
+	var i AudienceFitsRow
+	err := row.Scan(&i.Class, &i.Squads, &i.Learners)
+	return i, err
 }
 
 const clearActivityCompetencies = `-- name: ClearActivityCompetencies :exec
@@ -1380,7 +1449,7 @@ LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = $1
 WHERE a.kind = $2 AND a.class_level_id = $3 AND a.subject_id = $4
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY($5::bigint[]))
-  AND NOT a.follow_up_only
+  AND NOT a.follow_up_only AND learning_activity_reaches(a.id, $1)
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC
 `
 
@@ -1488,7 +1557,7 @@ SELECT EXISTS (
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5)))
       AND (a.origin = 'maple' OR a.institution_id = ANY($6::bigint[]))
-      AND (NOT a.follow_up_only
+      AND ((NOT a.follow_up_only AND learning_activity_reaches(a.id, $5))
            OR EXISTS (SELECT 1 FROM activity_follow_ups f WHERE f.activity_id = a.id AND f.learner_id = $5
                         AND f.status <> 'cancelled' AND f.opens_at <= now())
            OR EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5))
@@ -1768,7 +1837,7 @@ func (q *Queries) RecordScores(ctx context.Context, arg RecordScoresParams) ([]R
 
 const rubricCriteria = `-- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
-       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part
 FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
 WHERE c.rubric_id = $1 ORDER BY c.position
 `
@@ -1785,6 +1854,7 @@ type RubricCriteriaRow struct {
 	DescriptorDemonstrating   string
 	MaxMarks                  pgtype.Int2
 	SecondPart                bool
+	Part                      string
 }
 
 func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricCriteriaRow, error) {
@@ -1808,6 +1878,7 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 			&i.DescriptorDemonstrating,
 			&i.MaxMarks,
 			&i.SecondPart,
+			&i.Part,
 		); err != nil {
 			return nil, err
 		}
@@ -1817,6 +1888,49 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 		return nil, err
 	}
 	return items, nil
+}
+
+const saveActivityForm = `-- name: SaveActivityForm :exec
+UPDATE learning_activities SET form = $1 WHERE id = $2
+`
+
+type SaveActivityFormParams struct {
+	Form []byte
+	ID   int64
+}
+
+func (q *Queries) SaveActivityForm(ctx context.Context, arg SaveActivityFormParams) error {
+	_, err := q.db.Exec(ctx, saveActivityForm, arg.Form, arg.ID)
+	return err
+}
+
+const saveActivitySettings = `-- name: SaveActivitySettings :exec
+UPDATE learning_activities SET purpose = $1, difficulty = $2, participation = $3,
+    opens_at = $4, audience = $5, audience_class_id = $6
+WHERE id = $7
+`
+
+type SaveActivitySettingsParams struct {
+	Purpose       string
+	Difficulty    string
+	Participation string
+	OpensAt       pgtype.Timestamptz
+	Audience      string
+	ClassID       pgtype.Int8
+	ID            int64
+}
+
+func (q *Queries) SaveActivitySettings(ctx context.Context, arg SaveActivitySettingsParams) error {
+	_, err := q.db.Exec(ctx, saveActivitySettings,
+		arg.Purpose,
+		arg.Difficulty,
+		arg.Participation,
+		arg.OpensAt,
+		arg.Audience,
+		arg.ClassID,
+		arg.ID,
+	)
+	return err
 }
 
 const saveAttempt = `-- name: SaveAttempt :exec
@@ -1880,6 +1994,64 @@ type SaveSecondPartParams struct {
 // The learner's answer to the activity's second part, which counts as a revision of their work like any change.
 func (q *Queries) SaveSecondPart(ctx context.Context, arg SaveSecondPartParams) error {
 	_, err := q.db.Exec(ctx, saveSecondPart, arg.Response, arg.Answers, arg.ID)
+	return err
+}
+
+const saveTaskDetails = `-- name: SaveTaskDetails :exec
+UPDATE learning_activities SET task_details = $1 WHERE id = $2
+`
+
+type SaveTaskDetailsParams struct {
+	Details []byte
+	ID      int64
+}
+
+func (q *Queries) SaveTaskDetails(ctx context.Context, arg SaveTaskDetailsParams) error {
+	_, err := q.db.Exec(ctx, saveTaskDetails, arg.Details, arg.ID)
+	return err
+}
+
+const saveTeacherGuide = `-- name: SaveTeacherGuide :exec
+UPDATE learning_activities SET teacher_guide = $1 WHERE id = $2
+`
+
+type SaveTeacherGuideParams struct {
+	Guide []byte
+	ID    int64
+}
+
+func (q *Queries) SaveTeacherGuide(ctx context.Context, arg SaveTeacherGuideParams) error {
+	_, err := q.db.Exec(ctx, saveTeacherGuide, arg.Guide, arg.ID)
+	return err
+}
+
+const setActivityLearners = `-- name: SetActivityLearners :exec
+WITH gone AS (DELETE FROM learning_activity_learners WHERE activity_id = $1 AND NOT learner_id = ANY($2::bigint[]))
+INSERT INTO learning_activity_learners (activity_id, learner_id) SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING
+`
+
+type SetActivityLearnersParams struct {
+	ActivityID int64
+	Ids        []int64
+}
+
+func (q *Queries) SetActivityLearners(ctx context.Context, arg SetActivityLearnersParams) error {
+	_, err := q.db.Exec(ctx, setActivityLearners, arg.ActivityID, arg.Ids)
+	return err
+}
+
+const setActivitySquads = `-- name: SetActivitySquads :exec
+WITH gone AS (DELETE FROM learning_activity_squads WHERE activity_id = $1 AND NOT squad_id = ANY($2::bigint[]))
+INSERT INTO learning_activity_squads (activity_id, squad_id) SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING
+`
+
+type SetActivitySquadsParams struct {
+	ActivityID int64
+	Ids        []int64
+}
+
+func (q *Queries) SetActivitySquads(ctx context.Context, arg SetActivitySquadsParams) error {
+	_, err := q.db.Exec(ctx, setActivitySquads, arg.ActivityID, arg.Ids)
 	return err
 }
 
@@ -2092,6 +2264,47 @@ func (q *Queries) SupersedeEvidence(ctx context.Context, arg SupersedeEvidencePa
 	var recorded_at pgtype.Timestamptz
 	err := row.Scan(&recorded_at)
 	return recorded_at, err
+}
+
+const taskResources = `-- name: TaskResources :many
+SELECT i.id::text AS id, i.title::text AS title, i.content_type::text AS content_type
+FROM resources_contentitem i
+WHERE i.id::text = ANY($1::text[]) AND i.publication_status = 'published' AND i.archived_at IS NULL
+  AND i.content_type <> 'teacher_guide'
+  AND (i.visibility_scope = 'global' OR (i.visibility_scope = 'institution' AND i.owner_institution_id = $2))
+`
+
+type TaskResourcesParams struct {
+	Ids    []string
+	School pgtype.Int8
+}
+
+type TaskResourcesRow struct {
+	ID          string
+	Title       string
+	ContentType string
+}
+
+// Library items a task may carry: published, still in the library, and open to the learners of the activity's school
+// (or to everyone, for Maple's own). A teacher's guide is never one.
+func (q *Queries) TaskResources(ctx context.Context, arg TaskResourcesParams) ([]TaskResourcesRow, error) {
+	rows, err := q.db.Query(ctx, taskResources, arg.Ids, arg.School)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaskResourcesRow{}
+	for rows.Next() {
+		var i TaskResourcesRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.ContentType); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const teachingSchoolIDs = `-- name: TeachingSchoolIDs :many
