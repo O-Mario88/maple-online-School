@@ -135,16 +135,16 @@ function change(rest: string, method: string, body: BodyInit | null | undefined,
   if (rest === 'attempt/' && method === 'PUT') {
     if (work.status !== 'in_progress' && work.status !== 'returned') return json({ detail: 'You’ve handed this in.' }, 400);
     const input = read<AttemptInput>(body);
-    attempt = { ...work, plan: input.plan ?? '', response: input.response ?? '', evidence: input.evidence ?? {}, self_assessment: input.self_assessment ?? {}, saved_at: now() };
+    attempt = { ...work, plan: input.plan ?? '', response: input.response ?? '', evidence: input.evidence ?? {}, self_assessment: input.self_assessment ?? {}, saved_at: now(), revision: work.revision + 1 };
     return view();
   }
   if (rest === 'attempt/submit/' && method === 'POST') {
     if (activity.evidence_kinds.some((k) => !work.evidence[k]?.text)) return json({ detail: 'Add every kind of evidence before you hand it in.' }, 400);
-    attempt = assess({ ...work, status: 'submitted', submissions: work.submissions + 1, submitted_at: now() });
+    attempt = assess({ ...work, status: 'submitted', submissions: work.submissions + 1, submitted_at: now(), revision: work.revision + 1 });
     return view();
   }
   if (rest === 'attempt/reflection/' && method === 'PUT') {
-    attempt = { ...work, reflection: read<{ reflection: string }>(body).reflection ?? '' };
+    attempt = { ...work, reflection: read<{ reflection: string }>(body).reflection ?? '', revision: work.revision + 1 };
     return view();
   }
   return notHere();
@@ -158,7 +158,7 @@ export function sampleActivityResponse(rest: string, method: string, body: BodyI
   const tail = m[2];
   if (tail === '' && method === 'GET') return view();
   if (tail === 'attempt/' && method === 'POST') {
-    attempt ??= { id: 1, status: 'in_progress', verification: null, plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), submitted_at: null, assessment: null };
+    attempt ??= { id: 1, status: 'in_progress', revision: 0, verification: null, plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), submitted_at: null, assessment: null };
     return view();
   }
   return attempt ? change(tail, method, body, attempt) : notHere();

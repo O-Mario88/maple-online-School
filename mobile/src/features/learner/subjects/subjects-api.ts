@@ -17,7 +17,7 @@ import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 
-import type { ActivityAttemptInput, LearnerActivity } from './activity';
+import { readRevision, type ActivityAttemptInput, type LearnerActivity } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
@@ -104,7 +104,8 @@ export function useActivityWork(key: string, activity: number) {
   });
   const save = useMutation({
     mutationFn: async (body: ActivityAttemptInput): Promise<LearnerActivity> => {
-      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path }, body });
+      const header = readRevision(client.getQueryData<LearnerActivity>(['learner', 'subjects', key, 'activities', activity]));
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path, header }, body });
       if (error || !data) throw new Error(problem(error, 'Could not save your work.'));
       return data;
     },

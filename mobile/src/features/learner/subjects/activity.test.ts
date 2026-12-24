@@ -1,4 +1,4 @@
-import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, missingEvidence, parseActivity, toAttemptInput, type ActivitySummary, verificationLine } from './activity';
+import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, missingEvidence, parseActivity, readRevision, toAttemptInput, type ActivitySummary, verificationLine } from './activity';
 
 const summary = (over: Partial<ActivitySummary> = {}): ActivitySummary => ({
   id: 7,
@@ -66,6 +66,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
 const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   id: 3,
   status: 'in_progress',
+  revision: 3,
   verification: null,
   plan: 'Count people first.',
   response: '',
@@ -188,5 +189,17 @@ describe('the teacher’s assessment as the learner reads it', () => {
       { id: 12, name: 'Criterion 12', competency: '', level: 'Developing', marks: '', comment: '', own: '' },
     ]);
     expect(criterionResults(activity(), attempt())).toEqual([]);
+  });
+});
+
+describe('the revision a save names', () => {
+  it('is the one this device last read, so a save after another device’s is refused and replaces nothing', () => {
+    expect(readRevision({ attempt: attempt({ revision: 3 }) })).toEqual({ 'If-Match': '"3"' });
+    expect(readRevision({ attempt: attempt({ revision: 0 }) })).toEqual({ 'If-Match': '"0"' });
+  });
+
+  it('is left out when this device has not read the work yet', () => {
+    expect(readRevision(undefined)).toEqual({});
+    expect(readRevision({ attempt: null })).toEqual({});
   });
 });

@@ -100,6 +100,15 @@ export function canChange(activity: Pick<ActivityDetail, 'status'>, attempt: Pic
   return attempt === null || attempt.status === 'in_progress' || attempt.status === 'returned';
 }
 
+/**
+ * The header a save sends: the revision of the work as this device last read it. The API refuses a save that names an
+ * older one, so work saved on another device is never replaced unseen. Nothing is sent before the work has been read.
+ */
+export function readRevision(view: Pick<LearnerActivity, 'attempt'> | undefined): { 'If-Match'?: string } {
+  const revision = view?.attempt?.revision;
+  return revision === undefined ? {} : { 'If-Match': `"${revision}"` };
+}
+
 /** The learner's work as they edit it: evidence as plain text by kind, and their own view of each criterion. */
 export interface ActivityDraft {
   plan: string;

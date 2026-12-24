@@ -533,3 +533,65 @@ func TestBasesAndConstructsBelongToSubjectsAssessedByConstructs(t *testing.T) {
 		t.Errorf("bases on a Lower Secondary activity = %d %v", code, got)
 	}
 }
+
+// A learner has the activity open on a laptop and a phone. Each save carries the revision that device last read
+// (If-Match, as the saved menus do). The phone saves first, so the laptop's save is refused and the phone's work
+// stays; once the laptop has read the newer draft it may save. A client that sends no revision saves as it always did.
+func TestASecondDeviceCannotOverwriteALearnersNewerDraft(t *testing.T) {
+	aw := newActivityWorld(t)
+	_, created := aw.staff(aw.teacher2, http.MethodPost, "", aw.water(true))
+	path := fmt.Sprintf("/api/v1/learner/subjects/class-%d/activities/%d/", aw.class, num(created["id"]))
+	save := func(plan, ifMatch string) (int, map[string]any) {
+		var headers map[string]string
+		if ifMatch != "" {
+			headers = map[string]string{"If-Match": ifMatch}
+		}
+		return aw.w.CallWithHeaders(aw.learner, http.MethodPut, path+"attempt/", map[string]any{"plan": plan}, headers)
+	}
+	revisionOf := func(view map[string]any) (int64, bool) {
+		work, _ := view["attempt"].(map[string]any)
+		v, ok := work["revision"].(float64)
+		return int64(v), ok
+	}
+	storedPlan := func() string {
+		var plan string
+		if err := aw.w.Pool.QueryRow(context.Background(), `SELECT plan FROM activity_attempts WHERE learner_id = $1`, aw.learner).Scan(&plan); err != nil {
+			t.Fatalf("read the stored plan: %v", err)
+		}
+		return plan
+	}
+
+	_, started := aw.w.Call(aw.learner, http.MethodPost, path+"attempt/", nil)
+	read, ok := revisionOf(started)
+	if !ok || read != 0 {
+		t.Fatalf("a started attempt's revision = %d (present %v), want 0: %v", read, ok, started)
+	}
+
+	code, phone := save("From the phone: count people per family.", fmt.Sprint(read))
+	if next, _ := revisionOf(phone); code != http.StatusOK || next != read+1 {
+		t.Fatalf("the phone's save = %d, revision %d, want 200 and %d: %v", code, next, read+1, phone)
+	}
+	code, refused := save("From the laptop: share by family.", fmt.Sprint(read))
+	if code != http.StatusPreconditionFailed || refused["code"] != "stale_revision" {
+		t.Fatalf("the laptop's stale save = %d %v, want 412 stale_revision", code, refused)
+	}
+	if plan := storedPlan(); plan != "From the phone: count people per family." {
+		t.Fatalf("the stale save changed the stored plan to %q", plan)
+	}
+
+	_, reread := aw.w.Call(aw.learner, http.MethodGet, path, nil)
+	latest, _ := revisionOf(reread)
+	if code, saved := save("From the laptop, after reading the phone's plan.", fmt.Sprintf(`"%d"`, latest)); code != http.StatusOK {
+		t.Fatalf("the laptop's save with the revision it reread = %d %v", code, saved)
+	}
+	code, old := save("From a client that sends no revision.", "")
+	if next, _ := revisionOf(old); code != http.StatusOK || next != latest+2 {
+		t.Errorf("a save with no revision = %d, revision %d, want 200 and %d", code, next, latest+2)
+	}
+	if code, body := save("Unreadable revision.", "latest"); code != http.StatusBadRequest || body["code"] != "revision_required" {
+		t.Errorf("a save with an unreadable revision = %d %v, want 400 revision_required", code, body)
+	}
+	if plan := storedPlan(); plan != "From a client that sends no revision." {
+		t.Errorf("the stored plan = %q", plan)
+	}
+}

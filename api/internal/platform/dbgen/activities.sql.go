@@ -492,7 +492,7 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 
 const assessableAttempt = `-- name: AssessableAttempt :one
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
-       at.submissions, at.started_at, at.saved_at, at.submitted_at, u.full_name::text AS learner_name
+       at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, u.full_name::text AS learner_name
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
@@ -530,6 +530,7 @@ type AssessableAttemptRow struct {
 	StartedAt      pgtype.Timestamptz
 	SavedAt        pgtype.Timestamptz
 	SubmittedAt    pgtype.Timestamptz
+	Revision       int32
 	LearnerName    string
 }
 
@@ -551,6 +552,7 @@ func (q *Queries) AssessableAttempt(ctx context.Context, arg AssessableAttemptPa
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
 		&i.LearnerName,
 	)
 	return i, err
@@ -892,7 +894,7 @@ func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesPa
 }
 
 const learnerAttempt = `-- name: LearnerAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
 `
 
 type LearnerAttemptParams struct {
@@ -917,6 +919,7 @@ func (q *Queries) LearnerAttempt(ctx context.Context, arg LearnerAttemptParams) 
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -1008,7 +1011,7 @@ func (q *Queries) LockActivity(ctx context.Context, id int64) (LockActivityRow, 
 }
 
 const lockAttempt = `-- name: LockAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
 `
 
 type LockAttemptParams struct {
@@ -1033,6 +1036,7 @@ func (q *Queries) LockAttempt(ctx context.Context, arg LockAttemptParams) (Activ
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -1226,7 +1230,7 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 
 const saveAttempt = `-- name: SaveAttempt :exec
 UPDATE activity_attempts SET plan = $1, response = $2, evidence = $3,
-    self_assessment = $4, saved_at = now()
+    self_assessment = $4, saved_at = now(), revision = revision + 1
 WHERE id = $5
 `
 
@@ -1238,6 +1242,7 @@ type SaveAttemptParams struct {
 	ID             int64
 }
 
+// Every change the learner makes to their work counts as a revision of it.
 func (q *Queries) SaveAttempt(ctx context.Context, arg SaveAttemptParams) error {
 	_, err := q.db.Exec(ctx, saveAttempt,
 		arg.Plan,
@@ -1250,7 +1255,7 @@ func (q *Queries) SaveAttempt(ctx context.Context, arg SaveAttemptParams) error 
 }
 
 const saveReflection = `-- name: SaveReflection :exec
-UPDATE activity_attempts SET reflection = $1, saved_at = now() WHERE id = $2
+UPDATE activity_attempts SET reflection = $1, saved_at = now(), revision = revision + 1 WHERE id = $2
 `
 
 type SaveReflectionParams struct {
@@ -1379,7 +1384,8 @@ func (q *Queries) StartAttempt(ctx context.Context, arg StartAttemptParams) erro
 }
 
 const submitAttempt = `-- name: SubmitAttempt :exec
-UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_at = now(), submissions = submissions + 1
+UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_at = now(), submissions = submissions + 1,
+    revision = revision + 1
 WHERE id = $1
 `
 
@@ -1532,6 +1538,11 @@ ORDER BY at.submitted_at, at.id
 LIMIT 200
 `
 
+type WaitingAttemptsParams struct {
+	Schools  []int64
+	Assessor int64
+}
+
 type WaitingAttemptsRow struct {
 	ID          int64
 	ActivityID  int64
@@ -1543,11 +1554,6 @@ type WaitingAttemptsRow struct {
 	LearnerName string
 	SubmittedAt pgtype.Timestamptz
 	Submissions int32
-}
-
-type WaitingAttemptsParams struct {
-	Schools  []int64
-	Assessor int64
 }
 
 // Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's

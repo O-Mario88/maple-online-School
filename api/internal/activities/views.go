@@ -147,10 +147,12 @@ type Attempt struct {
 	SelfAssessment map[string]string        `json:"self_assessment"`
 	Reflection     string                   `json:"reflection"`
 	Submissions    int32                    `json:"submissions"`
-	StartedAt      time.Time                `json:"started_at"`
-	SavedAt        time.Time                `json:"saved_at"`
-	SubmittedAt    *time.Time               `json:"submitted_at"`
-	Assessment     *Assessment              `json:"assessment"`
+	// Revision counts the learner's changes to this work. A device sends the one it last read when it saves.
+	Revision    int32       `json:"revision"`
+	StartedAt   time.Time   `json:"started_at"`
+	SavedAt     time.Time   `json:"saved_at"`
+	SubmittedAt *time.Time  `json:"submitted_at"`
+	Assessment  *Assessment `json:"assessment"`
 	// Verification is how a teacher saw a practical done; null until one is recorded, and for any other kind.
 	Verification *Verification `json:"verification"`
 }
@@ -355,7 +357,7 @@ func criterionIDs(criteria []Criterion) []int64 {
 // attemptOf turns a stored attempt into its view, with the latest assessment once there is one.
 func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (Attempt, error) {
 	out := Attempt{ID: a.ID, Status: a.Status, Plan: a.Plan, Response: a.Response, Reflection: a.Reflection,
-		Submissions: a.Submissions, StartedAt: a.StartedAt.Time, SavedAt: a.SavedAt.Time, SubmittedAt: timePtr(a.SubmittedAt)}
+		Submissions: a.Submissions, Revision: a.Revision, StartedAt: a.StartedAt.Time, SavedAt: a.SavedAt.Time, SubmittedAt: timePtr(a.SubmittedAt)}
 	if err := json.Unmarshal(a.Evidence, &out.Evidence); err != nil {
 		return Attempt{}, fmt.Errorf("attempt evidence: %w", err)
 	}

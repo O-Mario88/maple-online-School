@@ -139,11 +139,15 @@ func (s *store) start(ctx context.Context, p Place, id int64) (LearnerView, erro
 	return s.change(ctx, p, id, func(*dbgen.Queries, Activity, dbgen.ActivityAttempt) error { return nil })
 }
 
-// save keeps the learner's draft.
-func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput) (LearnerView, error) {
+// save keeps the learner's draft. read is the revision the device last read, or nil from a client that sends none:
+// when the stored work has moved on since, another device saved first and this save is refused, so it replaces nothing.
+func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput, read *int32) (LearnerView, error) {
 	return s.change(ctx, p, id, func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error {
 		if err := editable(work); err != nil {
 			return err
+		}
+		if read != nil && *read != work.Revision {
+			return errStale
 		}
 		in, err := CheckAttempt(in, a.EvidenceKinds, criterionIDs(a.Rubric.Criteria))
 		if err != nil {

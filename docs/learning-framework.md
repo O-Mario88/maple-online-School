@@ -1,0 +1,97 @@
+# Critical thinking and independent learning: baseline
+
+Edwin's brief of 23 December 2026 ("Maple Online School | Critical thinking and independent learning") asks for one
+Uganda Senior 1 Mathematics Activity of Integration taken the whole way: assigned by a teacher, done on web or
+mobile, assessed against verified outcomes, then revisited through a different independent task. This page is the
+brief's first work item: where the work starts from, how an Activity of Integration travels through Maple today, and
+what can be reused against what is missing. Names below that are not yet in the code are proposals.
+
+- **Branch and commit traced:** `claude/project-thread-5cl7fv` at `a890b916` (24 December 2026).
+- **Database used:** a disposable local scratch database only. Nothing here was run against production or the
+  shared design database.
+
+## 1. One Activity of Integration, traced
+
+Every step is in the Go API. The Expo app calls it through the typed client; Python is not involved yet.
+
+| Step | Handler (`api/internal/activities`) | Tables and keys | Who may | Event or consumer | Test |
+|---|---|---|---|---|---|
+| A teacher or Maple writes the activity | `POST /api/v1/activities/` → `store.create`, `insertActivity` | `learning_activities` (`bigserial id`), `assessment_rubrics`, `assessment_rubric_criteria`, `learning_activity_topics`, `_competencies`, `_elements` | A leader or teacher of the school (`assessorRoles`), or a platform admin for Maple's (`ownerFor`, `mayManage`) | None | `TestATeacherWritesAnActivityOfIntegrationAgainstTheCurriculum` |
+| The curriculum is checked | `checkCurriculum`, `checkScale` | Class, subject, topics, outcomes (`curriculum_topiccompetency`), framework elements and term must belong to the class's curriculum version | Same | None | Same test, and `TestBasesAndConstructsBelongToSubjectsAssessedByConstructs` |
+| It is published, edited or archived | `PUT /activities/{id}/`, `POST /activities/{id}/archive/` | `status` draft → published → archived. An activity can be rewritten only while no learner has started it | Its owner's staff | None | Same test |
+| A learner sees and opens it | `GET /learner/subjects/{key}/` and `…/activities/{activity}/` → `forSubject`, `open` | `LearnerActivities`, `LearnerMayOpen`: the learner's own class and subject, published, and Maple's or their own school's | The learner whose subject it is (`subjects.Handler.place`) | None | `TestALearnerDoesAnActivityAndATeacherAssessesItAgainstTheRubric` |
+| They start and save | `POST` and `PUT …/attempt/` → `start`, `save` | `activity_attempts`, one row per activity and learner (`UNIQUE (activity_id, learner_id)`): `plan`, `response`, `evidence` (JSON by kind), `self_assessment` | The learner, while in progress or returned | None | Same test |
+| They hand in | `POST …/attempt/submit/` → `submit` | `status = submitted`, `submitted_at`, `submissions + 1` | The learner, with every expected kind of evidence | None | Same test |
+| A teacher returns or assesses | `POST /activities/attempts/{id}/assessment/` → `assess`, `recordResults` | `activity_assessments` (every one kept), `activity_assessment_criteria`; the attempt's status becomes `returned` or `assessed` | A teacher of the learner's school; for an independent learner, a teacher who sets them work in that subject (`AssessableAttempt`) | None | Same test, and `TestAnIndependentLearnersMapleActivityIsAssessedByTheirSubjectTeacher` |
+| Evidence is written | `recordResults` → `AddCompetencyEvidence` | `competency_evidence`: one row for each criterion that assesses an outcome, only when the work is assessed, never when returned | The assessing teacher (`verified_by`) | Read by progress, coverage, the weekly digest and support plans | Same test |
+| The learner reflects | `PUT …/attempt/reflection/` → `reflect` | `activity_attempts.reflection`, only once returned or assessed | The learner | None | Same test |
+| Reports read it | `ProgressEvidence`, `CoverageEvidence`, `DigestCompetencies`, `SupportEvidence` (`api/db/queries`) | Latest evidence by learner and outcome | Checked by each report's own handler | None | `progress_integration_test.go`, `record_integration_test.go` |
+
+**The canonical competency evidence writer** is `recordResults` in `api/internal/activities/store.go`. Nothing else
+inserts into `competency_evidence`.
+
+**Attempt owners are separate.** Activities of Integration and practicals share `activity_attempts`; projects use
+`project_teams` and their milestones and then one `activity_attempts` row for each member; exercises have
+`exercise_attempts` (marked by the server, many per learner); practice papers have `practice_attempts`. Each has its
+own resume rule.
+
+**Contract against implementation.** The learner attempt paths and the staff assessment path in
+`openapi/maple.yaml` match the handlers and the Go types field for field. No difference was found on these paths.
+
+## 2. What can be reused and what is missing
+
+| The brief asks for | Already there | Missing |
+|---|---|---|
+| Curriculum reference with source, edition and pages | `curriculum_curriculumversion`, `curriculum_topic.source_document_id` and `source_pages`, `curriculum_source_documents`, the syllabus importer (`api/internal/curriculum/syllabus`) | **Senior 1 Mathematics is not verified.** The database has four unsourced S1 Mathematics topics and no "Business Arithmetic". The NCDC Lower Secondary Mathematics syllabus is not in the source library (`docs/curriculum-ncdc.md`, "What the library does not hold"); the Mathematics file that is held is the Accelerated Education Programme's. The pilot's anchor cannot be published as verified until that syllabus is held and imported. |
+| Task mapped to a primary and supporting outcomes; each criterion to the outcome it measures | `learning_activity_competencies`, `assessment_rubric_criteria.competency_id`, `learning_activity_outcomes_verified()` | A primary outcome is not told apart from supporting ones. |
+| Generic reasoning skills kept apart from subject outcomes | `curriculum_framework_elements` (generic skills; values are never assessed), `learning_activity_elements` | Nothing. |
+| Draft, reviewed, published, retired, with an immutable version | `status` draft, published, archived; an activity cannot be rewritten once a learner has started | No reviewed stage or reviewer on an activity (books have a four-stage review to copy from). No version number: a changed task is a new activity, so an attempt cannot be pinned to "version 1 while version 2 is published". |
+| Four learner steps: Understand, Plan, Solve, Reflect | `plan`, `response`, evidence by kind, `reflection` (opens only after return or assessment), the learner's own view of each criterion (never evidence) | No "understand" step, no prompts for each step, no support level (guided, independent, exam), no framework version. |
+| Rubric with criterion, evidence, maximum mark, descriptors, linked outcome | `assessment_rubrics`, `assessment_rubric_criteria` with Maple's three levels and optional marks; NCDC's score grid; bases of assessment for S5–S6 | Nothing for the pilot's 20-mark rubric. |
+| Teacher-only key kept from learners | `teacher_notes` is removed from the learner's view (`store.view`) | No separate scoring key or model answer field, and no test that the learner's payload never carries one. |
+| Save draft with an expected revision; a stale write is refused, never silently overwritten | Saves lock the row | **No revision.** Two devices overwrite each other in silence. This is the first missing behaviour (section 3). |
+| Submit once, with an idempotency key and a receipt | `api/internal/idempotency` exists for other writes; a second submit is refused because the work is no longer editable | No key or receipt on an activity's submit. No snapshot of what was handed in: a returned attempt is edited in place, so the earlier submission is not kept. |
+| Return for improvement creates no evidence and needs feedback | Done: `CheckAssessment` needs words for returned work, `recordResults` writes no evidence | Nothing. |
+| Assess once; one effective record per attempt, criterion and outcome | The attempt is locked and must be `submitted`, so two teachers cannot both assess | Nothing in the database stops two effective evidence rows; it relies on the lock. |
+| Correct an assessment with a reason; supersede the earlier evidence | Every assessment is kept | **No correction.** An assessed attempt cannot be assessed again, and `competency_evidence` has no superseded marker. |
+| A changed condition as a separately locked part | None | The whole of it. |
+| An unseen independent follow-up (day 14), reported apart | None for activities. `studyrecs` and `learnerplan` recommend study | Follow-up record, item family, due window, support condition, and its own report line. |
+| Misconception observations | None | The whole of it. |
+| Learning Playbook | None (`worknotes` tells people when work is set, handed in and marked; it is not a learner's notebook) | The whole of it: notes by subject and outcome with a source, and closing them during restricted work. |
+| Outbox and analytics | `analytics_processing_events` with `mastery.OutboxDispatcher` (pending, retried, quarantined) feeds Python; `teachergrading` writes to it | An activity's assessment writes no event, so Python never hears of it. The independence indicators and the golden fixture are not built. |
+| Teacher, learner and parent views | `ActivityWorkspace` (learner), `TeacherGradingScreen` (teacher), parent reporting of competency evidence | Any new control needs design approval first; the backend can go ahead of it. |
+| Scope: two schools and an independent learner | `LearnerMayOpen` and `AssessableAttempt` scope by the learner's own schools; an independent learner's Maple work goes to a teacher who sets them work | Covered by tests for one school, an outsider teacher and an independent learner. A second school doing the same activity is not yet a test. |
+
+## 3. The first missing behaviour
+
+A learner with the activity open on two devices loses work: the second save replaces the first without either device
+being told. The brief's rule is "Require expected revision. Reject stale writes with a recoverable conflict. Never
+overwrite another device silently", and old clients that send no revision must keep working. Maple already has a
+convention for this on the saved menus: the revision last read goes in `If-Match`, and a stale one is answered with
+412 `stale_revision`. The attempt follows it.
+
+The test is `TestASecondDeviceCannotOverwriteALearnersNewerDraft` in
+`api/internal/subjects/activities_integration_test.go`. It failed first and passes with this change:
+
+- `activity_attempts.revision` (migration `00366`) starts at 0 and goes up by one each time the learner saves, hands
+  in or reflects. The attempt in every answer carries it.
+- `PUT …/attempt/` reads `If-Match`. A revision older than the stored one answers 412 `stale_revision` and changes
+  nothing; one that is not a number answers 400 `revision_required`; no header saves as before.
+- The app sends the revision it last read with every save (`readRevision` in
+  `mobile/src/features/learner/subjects/activity.ts`). A refused save shows the API's sentence where a failed save
+  already shows, and what the learner typed stays on the screen. No control was added. Showing the two versions side
+  by side would be a new control and needs a design.
+
+## 4. Order of work after this
+
+1. Revision on a draft and a conflict for a stale save (this change).
+2. Keep what was handed in each time, and a receipt for a repeated submit.
+3. Correct an assessment with a reason, superseding its evidence.
+4. Version an activity, so an attempt stays on the version it started.
+5. Steps and prompts (Understand, Plan, Solve, Reflect) and the support level, in the contract first.
+6. The changed condition as a locked second part, then the independent follow-up and its own report line.
+7. Events to Python and the independence indicators, with the golden fixture.
+8. The Senior 1 pilot activity itself, seeded for two schools and an independent learner, once the Mathematics
+   syllabus is held and its Business Arithmetic outcomes are imported and verified.
+
+Screens follow the approved designs. A new visible control waits for Edwin's approval; the API work does not.

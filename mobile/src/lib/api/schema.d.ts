@@ -20703,12 +20703,15 @@ export interface paths {
         get?: never;
         /**
          * Save the learner's work on an Activity of Integration
-         * @description Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each criterion (further_practice, developing or demonstrating). The learner's own view is never competency evidence. Only work in progress or returned for improvement can change.
+         * @description Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each criterion (further_practice, developing or demonstrating). The learner's own view is never competency evidence. Only work in progress or returned for improvement can change. If-Match carries the attempt's revision as the device last read it; when the stored work has moved on, another device saved first, so the save answers 412 and changes nothing. A client that sends no If-Match saves over whatever is stored.
          */
         put: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The attempt's revision as last read (0 for work just started) */
+                    "If-Match"?: string;
+                };
                 path: {
                     key: string;
                     activity: number;
@@ -20733,6 +20736,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description Another device saved first (stale_revision); open the work again and retry */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         /**
@@ -58210,6 +58222,8 @@ export interface components {
             id: number;
             /** @enum {string} */
             status: "in_progress" | "submitted" | "returned" | "assessed";
+            /** @description Counts the learner's changes to this work; sent back in If-Match when saving */
+            revision: number;
             /** @description How a teacher saw a practical done; null until one is recorded, and for any other kind */
             verification: components["schemas"]["PracticalVerification"] | null;
             plan: string;

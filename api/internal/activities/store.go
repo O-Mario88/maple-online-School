@@ -23,6 +23,10 @@ var (
 	errNotFound = errors.New("not found")
 	// errForbidden is a person who may not write activities at all.
 	errForbidden = errors.New("forbidden")
+	// errStale is a save that names a revision of the learner's work older than the one stored.
+	errStale = errors.New("stale revision")
+	// errBadRevision is an If-Match that is not a revision number.
+	errBadRevision = errors.New("unreadable revision")
 )
 
 // assessorRoles are the school roles that write and assess activities: leaders and teachers, not the registrar.
@@ -439,7 +443,7 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	}
 	work, err := attemptOf(ctx, q, dbgen.ActivityAttempt{ID: r.ID, ActivityID: r.ActivityID, LearnerID: r.LearnerID, Status: r.Status,
 		Plan: r.Plan, Response: r.Response, Evidence: r.Evidence, SelfAssessment: r.SelfAssessment, Reflection: r.Reflection,
-		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt})
+		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt, Revision: r.Revision})
 	if err != nil {
 		return StaffAttempt{}, err
 	}

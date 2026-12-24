@@ -210,16 +210,18 @@ ON CONFLICT (activity_id, learner_id) DO NOTHING;
 SELECT * FROM activity_attempts WHERE activity_id = sqlc.arg(activity_id) AND learner_id = sqlc.arg(learner_id) FOR UPDATE;
 
 -- name: SaveAttempt :exec
+-- Every change the learner makes to their work counts as a revision of it.
 UPDATE activity_attempts SET plan = sqlc.arg(plan), response = sqlc.arg(response), evidence = sqlc.arg(evidence),
-    self_assessment = sqlc.arg(self_assessment), saved_at = now()
+    self_assessment = sqlc.arg(self_assessment), saved_at = now(), revision = revision + 1
 WHERE id = sqlc.arg(id);
 
 -- name: SubmitAttempt :exec
-UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_at = now(), submissions = submissions + 1
+UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_at = now(), submissions = submissions + 1,
+    revision = revision + 1
 WHERE id = $1;
 
 -- name: SaveReflection :exec
-UPDATE activity_attempts SET reflection = sqlc.arg(reflection), saved_at = now() WHERE id = sqlc.arg(id);
+UPDATE activity_attempts SET reflection = sqlc.arg(reflection), saved_at = now(), revision = revision + 1 WHERE id = sqlc.arg(id);
 
 -- name: LatestAssessment :one
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
@@ -259,7 +261,7 @@ LIMIT 200;
 -- name: AssessableAttempt :one
 -- An attempt the teacher may assess, whatever its status, with its learner's name.
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
-       at.submissions, at.started_at, at.saved_at, at.submitted_at, u.full_name::text AS learner_name
+       at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, u.full_name::text AS learner_name
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id

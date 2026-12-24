@@ -132,7 +132,7 @@ func (q *Queries) AllMembersAssessed(ctx context.Context, teamID int64) (bool, e
 }
 
 const attemptByID = `-- name: AttemptByID :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at FROM activity_attempts WHERE id = $1
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision FROM activity_attempts WHERE id = $1
 `
 
 func (q *Queries) AttemptByID(ctx context.Context, id int64) (ActivityAttempt, error) {
@@ -152,6 +152,7 @@ func (q *Queries) AttemptByID(ctx context.Context, id int64) (ActivityAttempt, e
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -952,6 +953,11 @@ ORDER BY waiting_since, t.id
 LIMIT 200
 `
 
+type TeamsWaitingParams struct {
+	Schools  []int64
+	Assessor int64
+}
+
 type TeamsWaitingRow struct {
 	ID                int64
 	Name              string
@@ -966,11 +972,6 @@ type TeamsWaitingRow struct {
 }
 
 // Teams waiting for a teacher: a proposal to approve, milestones to review, or a final report to assess, oldest first.
-type TeamsWaitingParams struct {
-	Schools  []int64
-	Assessor int64
-}
-
 func (q *Queries) TeamsWaiting(ctx context.Context, arg TeamsWaitingParams) ([]TeamsWaitingRow, error) {
 	rows, err := q.db.Query(ctx, teamsWaiting, arg.Schools, arg.Assessor)
 	if err != nil {

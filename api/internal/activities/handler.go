@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -61,7 +62,11 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 		if err := httpx.DecodeJSON(r, &in); err != nil {
 			return nil, bad("Send your plan, response, evidence and your view of each criterion.")
 		}
-		return s.store.save(r.Context(), p, id, in)
+		read, err := readRevision(r)
+		if err != nil {
+			return nil, err
+		}
+		return s.store.save(r.Context(), p, id, in, read)
 	}))
 	r.Post(base+"attempt/submit/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) { return s.store.submit(r.Context(), p, id) }))
 	r.Put(base+"attempt/reflection/", s.learner(resolve, func(r *http.Request, p Place, id int64) (any, error) {
@@ -75,6 +80,21 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 	}))
 	s.mountProjectLearner(r, prefix, resolve)
 	s.mountExerciseLearner(r, prefix, resolve)
+}
+
+// readRevision reads the revision of their work a device last read from If-Match: 4, "4" or W/"4", as the saved
+// menus take it. No header is a client that sends none, which saves as it always did; an unreadable one is refused.
+func readRevision(r *http.Request) (*int32, error) {
+	raw := strings.TrimSpace(r.Header.Get("If-Match"))
+	if raw == "" {
+		return nil, nil
+	}
+	rev, err := strconv.ParseInt(strings.Trim(strings.TrimPrefix(raw, "W/"), `"`), 10, 32)
+	if err != nil || rev < 0 {
+		return nil, errBadRevision
+	}
+	read := int32(rev)
+	return &read, nil
 }
 
 func (s *Service) learner(resolve Resolve, fn func(*http.Request, Place, int64) (any, error)) http.HandlerFunc {
@@ -203,6 +223,10 @@ func write(w http.ResponseWriter, status int, v any, err error) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", refused.Msg)
 	case errors.Is(err, errNotFound):
 		notFound(w)
+	case errors.Is(err, errStale):
+		httpx.WriteError(w, http.StatusPreconditionFailed, "stale_revision", "You changed this work on another device. Reload it, then save again.")
+	case errors.Is(err, errBadRevision):
+		httpx.WriteError(w, http.StatusBadRequest, "revision_required", "Send the revision you last read in If-Match.")
 	case errors.Is(err, errForbidden):
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only a school's teachers and Maple's platform admins write activities.")
 	case err != nil:

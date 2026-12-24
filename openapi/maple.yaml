@@ -7468,10 +7468,16 @@ paths:
       description: >-
         Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each
         criterion (further_practice, developing or demonstrating). The learner's own view is never competency
-        evidence. Only work in progress or returned for improvement can change.
+        evidence. Only work in progress or returned for improvement can change. If-Match carries the attempt's
+        revision as the device last read it; when the stored work has moved on, another device saved first, so the
+        save answers 412 and changes nothing. A client that sends no If-Match saves over whatever is stored.
       parameters:
         - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
         - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - name: If-Match
+          in: header
+          description: The attempt's revision as last read (0 for work just started)
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -7482,6 +7488,9 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: Another device saved first (stale_revision); open the work again and retry
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/:
     post:
       summary: Hand in the learner's work on an Activity of Integration
@@ -21050,11 +21059,14 @@ components:
         comment: { type: string, maxLength: 1000 }
     ActivityAttempt:
       type: object
-      required: [id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at,
-        submitted_at, assessment, verification]
+      required: [id, status, revision, plan, response, evidence, self_assessment, reflection, submissions, started_at,
+        saved_at, submitted_at, assessment, verification]
       properties:
         id: { type: integer, format: int64 }
         status: { type: string, enum: [in_progress, submitted, returned, assessed] }
+        revision:
+          type: integer
+          description: Counts the learner's changes to this work; sent back in If-Match when saving
         verification:
           nullable: true
           description: How a teacher saw a practical done; null until one is recorded, and for any other kind

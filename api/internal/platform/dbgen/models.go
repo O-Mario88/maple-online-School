@@ -267,6 +267,7 @@ type ActivityAttempt struct {
 	StartedAt      pgtype.Timestamptz
 	SavedAt        pgtype.Timestamptz
 	SubmittedAt    pgtype.Timestamptz
+	Revision       int32
 }
 
 type AdminRoleRequest struct {
@@ -671,6 +672,9 @@ type Certificate struct {
 	Competencies []string
 	WithdrawnAt  pgtype.Timestamptz
 	CreatedAt    pgtype.Timestamptz
+	Signature    string
+	ClassLevelID pgtype.Int8
+	Year         pgtype.Int2
 }
 
 type ChartOfAccount struct {
@@ -754,6 +758,10 @@ type ClassesClass struct {
 	TeacherID            int64
 	Description          string
 	EndsOn               pgtype.Date
+	IsStream             bool
+	Capacity             pgtype.Int4
+	CampusID             pgtype.Int8
+	Pathway              string
 }
 
 type ClassesClassenrollment struct {
@@ -1815,6 +1823,18 @@ type CurriculumSubtopic struct {
 	Lessons  pgtype.Int2
 }
 
+type CurriculumTerm struct {
+	ID       int64
+	TrackID  int64
+	LevelID  pgtype.Int8
+	Year     int16
+	Number   int16
+	Name     string
+	StartsOn pgtype.Date
+	EndsOn   pgtype.Date
+	Source   string
+}
+
 type CurriculumTopic struct {
 	ID               int64
 	Name             string
@@ -1903,6 +1923,8 @@ type ExamApplicationDocument struct {
 	ReviewedBy    pgtype.Int8
 	UploadedBy    int64
 	CreatedAt     pgtype.Timestamptz
+	OpenedAt      pgtype.Timestamptz
+	OpenedBy      pgtype.Int8
 }
 
 type ExamApplicationEvent struct {
@@ -2700,6 +2722,15 @@ type GuardianConsentRequest struct {
 	Decision      pgtype.Text
 	GuardianName  string
 	TermsVersion  string
+}
+
+type GuardianPermission struct {
+	LearnerID        int64
+	VideoOff         bool
+	MessageTeachers  bool
+	Leaderboards     bool
+	ConsentRequestID pgtype.Int8
+	SetAt            pgtype.Timestamptz
 }
 
 type IdempotentRequest struct {
@@ -5017,6 +5048,17 @@ type NetworkApplication struct {
 	SchoolNote  string
 }
 
+type NetworkApplicationFile struct {
+	ID            int64
+	ApplicationID int64
+	DocKey        string
+	FileName      string
+	MimeType      string
+	SizeBytes     int32
+	BlobKey       string
+	UploadedAt    pgtype.Timestamptz
+}
+
 type NetworkCampusSpace struct {
 	ID        int64
 	SchoolID  int64
@@ -6140,12 +6182,13 @@ type RosterImportRow struct {
 }
 
 type SchedulingAcademicterm struct {
-	ID            int64
-	Name          string
-	StartDate     pgtype.Date
-	EndDate       pgtype.Date
-	IsActive      bool
-	InstitutionID int64
+	ID             int64
+	Name           string
+	StartDate      pgtype.Date
+	EndDate        pgtype.Date
+	IsActive       bool
+	InstitutionID  int64
+	AcademicYearID pgtype.Int8
 }
 
 type SchedulingRoom struct {
@@ -6214,6 +6257,16 @@ type SchemesOfWork struct {
 	ReviewNote          string
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
+}
+
+type SchoolAcademicYear struct {
+	ID            int64
+	InstitutionID int64
+	Name          string
+	StartDate     pgtype.Date
+	EndDate       pgtype.Date
+	IsCurrent     bool
+	CreatedAt     pgtype.Timestamptz
 }
 
 type SchoolAccommodation struct {
@@ -6336,6 +6389,38 @@ type SchoolCampaign struct {
 	CreatedAt    pgtype.Timestamptz
 }
 
+type SchoolCampuse struct {
+	ID            int64
+	InstitutionID int64
+	Name          string
+	District      string
+	SchoolType    string
+	Boarding      string
+	IsMain        bool
+	IsActive      bool
+	CreatedAt     pgtype.Timestamptz
+}
+
+type SchoolCompetencyArea struct {
+	ID          int64
+	FrameworkID int64
+	Position    int16
+	Name        string
+	Description string
+}
+
+type SchoolCompetencyFramework struct {
+	ID               int64
+	InstitutionID    int64
+	EducationLevelID pgtype.Int8
+	Name             string
+	Source           string
+	Levels           []string
+	UsedFor          []string
+	IsActive         bool
+	CreatedAt        pgtype.Timestamptz
+}
+
 type SchoolGateHour struct {
 	SchoolID     int64
 	StudentsDue  pgtype.Time
@@ -6356,6 +6441,27 @@ type SchoolGateScan struct {
 	ScannedAt    pgtype.Timestamptz
 	ScannedBy    pgtype.Int8
 	ClientKey    string
+}
+
+type SchoolGradingBand struct {
+	ID         int64
+	ScaleID    int64
+	Position   int16
+	Label      string
+	MinScore   int16
+	MaxScore   int16
+	Descriptor string
+}
+
+type SchoolGradingScale struct {
+	ID               int64
+	InstitutionID    int64
+	EducationLevelID pgtype.Int8
+	Name             string
+	Kind             string
+	PassMark         int16
+	IsActive         bool
+	CreatedAt        pgtype.Timestamptz
 }
 
 type SchoolInquiry struct {
@@ -6676,6 +6782,22 @@ type SchoolSubjectOffering struct {
 	SubjectID     int64
 }
 
+type SchoolSubjectPeriod struct {
+	InstitutionID int64
+	ClassLevelID  int64
+	SubjectID     int64
+	Periods       int16
+	Required      bool
+}
+
+type SchoolSubjectSetting struct {
+	InstitutionID int64
+	SubjectID     int64
+	DisplayName   string
+	Code          string
+	Department    string
+}
+
 type SchoolSystemSetting struct {
 	SchoolID       int64
 	Languages      []string
@@ -6698,6 +6820,14 @@ type SchoolTaxAlertLog struct {
 	Recipients    []int64
 	Channels      []string
 	SentAt        pgtype.Timestamptz
+}
+
+type SchoolTermBreak struct {
+	ID        int64
+	TermID    int64
+	Name      string
+	StartDate pgtype.Date
+	EndDate   pgtype.Date
 }
 
 type SchoolTimetableCover struct {
