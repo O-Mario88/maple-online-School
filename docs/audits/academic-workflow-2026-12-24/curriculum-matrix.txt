@@ -1,0 +1,98 @@
+class|subject|topics|topics citing a source|topics citing a verified source|outcomes|outcomes without a code|topics without outcomes|topics without a term|outcomes a published activity assesses|outcomes with a published exercise|published practicals|published projects
+P4|English|8|8|8|24|0|0|0|24|0|0|2
+P4|Integrated Science|12|12|12|30|0|0|0|29|0|0|2
+P4|Mathematics|12|12|12|43|0|0|0|43|0|0|2
+P4|Social Studies|6|6|6|19|0|0|0|18|0|0|2
+P5|Creative Arts and Physical Education|28|28|28|70|0|0|0|70|0|0|2
+P5|English|8|8|8|31|0|0|0|27|0|0|2
+P5|Integrated Science|12|12|12|47|0|0|0|40|0|0|2
+P5|Local Language|9|9|9|30|0|0|0|28|0|0|2
+P5|Mathematics|13|13|13|44|0|0|0|43|0|0|2
+P5|Religious Education|25|25|25|57|0|0|0|56|0|0|2
+P5|Social Studies|12|12|12|37|0|0|0|33|0|0|2
+P6|Creative Arts and Physical Education|23|23|23|83|0|0|0|77|0|0|2
+P6|English|6|6|6|34|0|0|0|23|0|0|2
+P6|Integrated Science|12|12|12|57|0|0|0|42|0|0|2
+P6|Local Language|9|9|9|33|0|0|0|25|0|0|2
+P6|Mathematics|12|12|12|56|0|0|0|40|0|0|2
+P6|Religious Education|25|25|25|77|0|0|0|57|0|0|2
+P6|Social Studies|5|5|5|29|0|0|0|19|0|0|2
+P7|Creative Arts and Physical Education|24|24|24|63|0|0|0|61|0|0|2
+P7|English|7|7|7|41|0|0|0|23|0|0|2
+P7|Integrated Science|8|8|8|42|0|0|0|26|0|0|2
+P7|Local Language|8|8|8|32|0|0|0|23|0|0|2
+P7|Mathematics|17|11|11|62|8|0|6|35|0|0|2
+P7|Religious Education|25|25|25|79|0|0|0|69|0|0|2
+P7|Social Studies|10|10|10|44|0|0|0|39|0|0|2
+S1|Agriculture|4|4|4|24|0|0|0|24|0|0|2
+S1|Arabic|4|4|4|28|0|0|0|28|0|0|2
+S1|Art and Design|11|11|11|29|0|0|0|29|0|0|2
+S1|Biology|7|7|7|27|0|0|0|27|0|0|2
+S1|Chemistry|9|9|9|34|0|0|0|34|0|0|2
+S1|General Science|10|10|10|81|0|0|0|81|0|0|2
+S1|History and Political Education|9|9|9|56|0|0|0|56|0|0|2
+S1|Information and Communication Technology|4|4|4|12|0|0|0|12|0|0|2
+S1|Mathematics|14|14|14|69|0|0|0|39|1|1|3
+S1|Nutrition and Food Technology|7|7|7|40|0|0|0|40|0|0|2
+S1|Physical Education|10|10|10|43|0|0|0|43|0|0|2
+S1|Physics|8|8|8|39|0|0|0|39|0|0|2
+S1|Technology and Design|9|9|9|24|0|0|0|24|0|0|2
+S2|Agriculture|5|5|5|102|0|0|0|60|0|0|2
+S2|Arabic|4|4|4|24|0|0|0|24|0|0|2
+S2|Art and Design|9|9|9|25|0|0|0|25|0|0|2
+S2|Biology|7|7|7|45|0|0|0|43|0|0|2
+S2|Chemistry|5|5|5|19|0|0|0|19|0|0|2
+S2|General Science|13|13|13|118|0|0|0|118|0|0|2
+S2|History and Political Education|8|8|8|40|0|0|0|40|0|0|2
+S2|Information and Communication Technology|4|4|4|10|0|0|0|10|0|0|2
+S2|Nutrition and Food Technology|7|7|7|30|0|0|0|30|0|0|2
+S2|Physical Education|9|9|9|44|0|0|0|44|0|0|2
+S2|Physics|8|8|8|36|0|0|0|36|0|0|2
+S2|Technology and Design|7|7|7|15|0|0|0|15|0|0|2
+S3|Agriculture|6|6|6|47|0|0|0|47|0|0|2
+S3|Arabic|4|4|4|22|0|0|0|22|0|0|2
+S3|Art and Design|12|12|12|30|0|0|0|30|0|0|2
+S3|Biology|12|9|9|52|0|3|3|49|0|0|2
+S3|Chemistry|8|6|6|32|0|2|2|32|0|0|2
+S3|English|2|0|0|0|0|2|2|0|0|0|0
+S3|General Science|9|9|9|94|0|0|0|94|0|0|2
+S3|Geography|1|0|0|0|0|1|1|0|0|0|0
+S3|History and Political Education|9|9|9|41|0|0|0|41|0|0|2
+S3|Information and Communication Technology|4|4|4|8|0|0|0|8|0|0|2
+S3|Mathematics|6|0|0|10|10|3|6|10|0|0|0
+S3|Nutrition and Food Technology|7|7|7|30|0|0|0|30|0|0|2
+S3|Physical Education|20|20|20|100|0|0|0|100|0|0|2
+S3|Physics|10|8|8|32|0|2|2|32|0|0|2
+S3|Technology and Design|10|10|10|23|0|0|0|23|0|0|2
+S4|Agriculture|8|8|8|36|0|0|0|36|0|0|2
+S4|Arabic|4|4|4|25|0|0|0|25|0|0|2
+S4|Art and Design|12|12|12|28|0|0|0|28|0|0|2
+S4|Biology|9|9|9|43|0|0|0|38|0|0|2
+S4|Chemistry|6|6|6|27|0|0|0|27|0|0|2
+S4|General Science|9|9|9|96|0|0|0|96|0|0|2
+S4|History and Political Education|7|7|7|56|0|0|0|56|0|0|2
+S4|Information and Communication Technology|4|4|4|11|0|0|0|11|0|0|2
+S4|Nutrition and Food Technology|5|5|5|21|0|0|0|21|0|0|2
+S4|Physical Education|9|9|9|38|0|0|0|38|0|0|2
+S4|Physics|7|7|7|31|0|0|0|31|0|0|2
+S4|Technology and Design|6|6|6|20|0|0|0|20|0|0|2
+S5|Agriculture|6|6|6|14|0|0|0|14|0|0|0
+S5|Biology|5|5|5|12|0|0|0|11|0|0|0
+S5|Chemistry|7|7|7|40|0|0|0|23|0|0|0
+S5|Christian Religious Education|7|7|7|27|0|0|0|21|0|0|0
+S5|Clothing and Textile|5|5|5|19|0|0|0|15|0|0|0
+S5|Economics|5|5|5|26|0|0|0|19|0|0|0
+S5|Entrepreneurship Education|7|7|7|23|0|0|0|20|0|0|0
+S5|Food and Nutrition|8|8|8|40|0|0|0|24|0|0|0
+S5|General Paper|4|4|4|17|0|0|0|17|0|0|0
+S5|Geography|8|8|8|37|0|0|0|29|0|0|0
+S6|Agriculture|5|5|5|14|0|0|0|13|0|0|0
+S6|Biology|4|4|4|18|0|0|0|10|0|0|0
+S6|Chemistry|6|6|6|31|0|0|0|19|0|0|0
+S6|Christian Religious Education|10|10|10|41|0|0|0|35|0|0|0
+S6|Clothing and Textile|4|4|4|11|0|0|0|11|0|0|0
+S6|Economics|6|6|6|26|0|0|0|22|0|0|0
+S6|Entrepreneurship Education|7|7|7|17|0|0|0|17|0|0|0
+S6|Food and Nutrition|8|8|8|19|0|0|0|17|0|0|0
+S6|General Paper|1|1|1|1|0|0|0|1|0|0|0
+S6|Geography|6|6|6|38|0|0|0|23|0|0|0
