@@ -136,7 +136,8 @@ ORDER BY e.title, e.id
 LIMIT 50;
 
 -- name: PlanSquads :many
--- The learner's own squad in a class of the work's level and subject.
+-- The learner's own squads in a class of the work's level and subject: those that study a topic of the work, and those
+-- whose teacher named no topic.
 SELECT s.id, s.slug, s.name
 FROM study_squads s
 JOIN classes_class c ON c.id = s.class_id
@@ -144,6 +145,7 @@ JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
 JOIN activity_attempts src ON src.id = sqlc.arg(source_attempt_id)
 JOIN learning_activities sa ON sa.id = src.activity_id
 WHERE c.class_level_id = sa.class_level_id AND isub.subject_id = sa.subject_id AND s.ended_at IS NULL
+  AND (s.topic_id IS NULL OR EXISTS (SELECT 1 FROM learning_activity_topics lt WHERE lt.activity_id = sa.id AND lt.topic_id = s.topic_id))
   AND EXISTS (SELECT 1 FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id = src.learner_id AND m.removed_at IS NULL)
   AND EXISTS (SELECT 1 FROM classes_classenrollment e
               WHERE e.enrolled_class_id = c.id AND e.student_id = src.learner_id AND e.status = 'active')

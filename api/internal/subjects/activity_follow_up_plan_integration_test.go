@@ -211,6 +211,30 @@ func TestATeacherPlansAFollowUpFromTheLearningGap(t *testing.T) {
 	}
 }
 
+// A learner may be in several squads of a class. The plan for a gap offers the squad that studies the work's topic, and
+// one whose teacher named no topic; a squad on another topic does not work on the gap.
+func TestAPlanOffersTheSquadThatStudiesTheWorksTopic(t *testing.T) {
+	fw := newFollowUpWorld(t)
+	attempt := fw.does(t, fw.learner, fw.source)
+	fw.assess(t, attempt, fw.criteria, "developing")
+	for name, topic := range map[string]any{"On the topic": fw.topics[0], "On another topic": fw.topics[1], "On the subject": nil} {
+		squad := fw.scalar(`INSERT INTO study_squads (slug, name, class_id, topic_id) VALUES (replace(lower($3), ' ', '-') || $1::bigint, $3, $1, $2) RETURNING id`, fw.class, topic, name)
+		t.Cleanup(func() { fw.exec(`DELETE FROM study_squads WHERE id = $1`, squad) })
+		fw.exec(`INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name) VALUES ($1, $2, 'u' || $2::bigint, 'Amina N.')`, squad, fw.learner)
+	}
+
+	_, view := fw.plan(fw.teacher2, http.MethodGet, attempt, "", nil)
+	var offered []string
+	for _, c := range list(view["candidates"]) {
+		if c["kind"] == "squad" {
+			offered = append(offered, c["title"].(string))
+		}
+	}
+	if !slices.Equal(offered, []string{"On the subject", "On the topic"}) {
+		t.Errorf("squads offered = %v, want the one on the topic and the one with no topic", offered)
+	}
+}
+
 // One item of a plan is cancelled on its own, with a reason, and the rest stands; an item still to be done moves to
 // another day, and a cancelled one does not.
 func TestOneItemOfAPlanIsCancelledAndTheRestStands(t *testing.T) {
