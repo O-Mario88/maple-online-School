@@ -180,7 +180,12 @@ func resolveTitle(ctx context.Context, db dbgen.DBTX, r resource) (string, error
 	return title, nil
 }
 
+// notInYourClasses is all a teacher is told about an account that is not a learner in a class of theirs, whether it is
+// another school's learner, a parent, a member of staff or nobody at all (audit of 24 Dec 2026, F-16).
+const notInYourClasses = "Not a learner in your classes."
+
 // eligibility splits the chosen learners into those the teacher may send this to and those they may not, with why.
+// An account outside the teacher's classes is listed by the id the teacher sent and nothing else.
 func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (ok, excluded []recipient, err error) {
 	rows, err := db.Query(ctx, `
 		SELECT u.id, u.full_name, (u.role = 'student' AND u.is_active),
@@ -194,7 +199,9 @@ func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (o
 		               WHERE rr.learner_id = u.id AND r.status = 'active' AND r.required
 		                 AND rr.state IN ('assigned', 'started', 'blocked')), 0)::int
 		FROM accounts_user u
-		LEFT JOIN LATERAL (
+		-- Only accounts enrolled in a class of this teacher's are read at all: of anyone else the teacher is told
+		-- nothing, so an id cannot be turned into a name, a role or a workload.
+		JOIN LATERAL (
 		    SELECT c.id AS class_id, c.institution_id AS school_id FROM classes_classenrollment e
 		    JOIN classes_class c ON c.id = e.enrolled_class_id
 		    WHERE e.student_id = u.id AND e.status = 'active' AND c.teacher_id = $1
@@ -216,8 +223,6 @@ func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (o
 		switch {
 		case !active:
 			r.Reason = "Not an active learner."
-		case r.class == 0:
-			r.Reason = "You don't teach this learner."
 		case already:
 			r.Reason = "You already set this for this learner."
 		}
@@ -233,7 +238,7 @@ func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (o
 	for _, id := range in.Learners {
 		if !seen[id] {
 			seen[id] = true
-			excluded = append(excluded, recipient{Learner: id, Reason: "Not a learner on Maple."})
+			excluded = append(excluded, recipient{Learner: id, Reason: notInYourClasses})
 		}
 	}
 	return ok, excluded, nil
