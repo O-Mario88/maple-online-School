@@ -80,3 +80,25 @@ func TestPlanItemStatusesReadTheRecords(t *testing.T) {
 		}
 	}
 }
+
+// A plan stands while study or a task is still to be done; the retention review is only a day on the plan.
+func TestAPlanStandsWhileSomethingIsLeftToDo(t *testing.T) {
+	item := func(ref, status string) PlanItem { return PlanItem{Ref: ref, Status: status} }
+	for _, tc := range []struct {
+		name  string
+		items []PlanItem
+		want  bool
+	}{
+		{"nothing set", nil, false},
+		{"all done or called off", []PlanItem{item("item:a", itemCompleted), item("task:1", itemAssessed), item("squad:2", itemCancelled)}, false},
+		{"only the retention day", []PlanItem{item("item:a", itemCancelled), item(retentionRef, itemUpcoming)}, false},
+		{"a book to read", []PlanItem{item("item:a", itemScheduled), item("task:1", itemAssessed)}, true},
+		{"a task under way", []PlanItem{item("task:1", itemInProgress)}, true},
+		{"a task handed in and not yet marked", []PlanItem{item("task:1", itemSubmitted)}, true},
+		{"study past its day", []PlanItem{item("item:a", itemOverdue)}, true},
+	} {
+		if got := leftToDo(tc.items); got != tc.want {
+			t.Errorf("%s: left to do = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

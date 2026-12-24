@@ -310,3 +310,49 @@ func TestAFollowUpScheduledOnItsOwnMovesToAnotherDay(t *testing.T) {
 		t.Errorf("move a cancelled follow-up = %d, want 400", code)
 	}
 }
+
+// A plan with nothing left to be done does not stop the teacher planning again: once every item is done or
+// cancelled, the next plan takes its place and the first is kept as finished. While anything is still to be done,
+// one plan stands.
+func TestAPlanWithNothingLeftToDoGivesWayToTheNext(t *testing.T) {
+	fw := newFollowUpWorld(t)
+	attempt := fw.does(t, fw.learner, fw.source)
+	planner := fw.w.Person("teacher", "class_teacher", fw.school)
+	fw.w.Enrol(fw.w.Class(fw.school, planner), fw.learner)
+	book := fw.item("Sharing by ratio", "textbook", "global", "published", fw.maths, fw.level, fw.topics[0], nil)
+	t.Cleanup(func() {
+		fw.exec(`DELETE FROM resources_contentassignment WHERE content_item_id = $1::uuid`, book)
+		fw.exec(`DELETE FROM study_recommendations WHERE author_id = $1`, planner)
+	})
+	fw.assess(t, attempt, fw.criteria, "developing")
+	bookRef := "item:" + book
+	body := planBody(bookRef)
+	body["reassess_on"] = nil
+	code, work := fw.plan(planner, http.MethodPost, attempt, "schedule/", body)
+	if code != http.StatusCreated {
+		t.Fatalf("schedule = %d %v", code, work)
+	}
+	first := num(work["follow_up_plan"].(map[string]any)["id"])
+	if code, out := fw.plan(planner, http.MethodPost, attempt, "schedule/", body); code != http.StatusBadRequest {
+		t.Fatalf("a second plan while the book is still to be read = %d %v, want 400", code, out)
+	}
+	if code, out := fw.staff(planner, http.MethodPost, fmt.Sprintf("follow-up-plans/%d/cancel/", first), map[string]any{"ref": bookRef, "reason": "Incorrect resource assigned"}); code != http.StatusOK {
+		t.Fatalf("cancel the book = %d %v", code, out)
+	}
+
+	code, work = fw.plan(planner, http.MethodPost, attempt, "schedule/", body)
+	if code != http.StatusCreated {
+		t.Fatalf("plan again once nothing is left to do = %d %v", code, work)
+	}
+	next := work["follow_up_plan"].(map[string]any)
+	items := list(next["items"])
+	if num(next["id"]) == first || next["status"] != "scheduled" || len(items) == 0 || items[0]["status"] != "scheduled" {
+		t.Errorf("the work's plan is the new one, with its book to read: %v", next)
+	}
+	if got := fw.scalarText(`SELECT status FROM activity_follow_up_plans WHERE id = $1`, first); got != "finished" {
+		t.Errorf("the first plan is kept as %q, want finished", got)
+	}
+	if code, _ := fw.staff(planner, http.MethodPost, fmt.Sprintf("follow-up-plans/%d/cancel/", first), map[string]any{"reason": "Teacher decision"}); code != http.StatusBadRequest {
+		t.Errorf("cancel a finished plan = %d, want 400", code)
+	}
+}

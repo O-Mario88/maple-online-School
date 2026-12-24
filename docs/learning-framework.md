@@ -490,6 +490,9 @@ plan they belong to (`activity_follow_up_plans`).
   rule, by the days between the two hand-ins (step 7).
 - The rules of a study recommendation hold unchanged: only a teacher of a class the learner is in sets study. A
   colleague who may assess the work but does not teach the learner is refused, in that rule's words.
+- One plan stands for a piece of work while any of its study or its task is still to be done. Once everything is
+  done or called off, the next plan takes its place and the first is kept as `finished` (migration 00383); the
+  retention review is a day on the plan and does not keep it standing.
 - `POST /api/v1/activities/follow-up-plans/{id}/cancel/` calls off one item (`ref`) or everything still to be
   done, always with a reason; the cancelled plan and its items are kept, and nothing cancelled is counted against
   the learner. `POST …/reschedule/` moves one item to another day; the task keeps its window and cannot move once

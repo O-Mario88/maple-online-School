@@ -22335,7 +22335,7 @@ components:
           required: [id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, items, scheduled_at, cancelled_at, cancel_reason]
           properties:
             id: { type: integer, format: int64 }
-            status: { type: string, enum: [draft, scheduled, cancelled] }
+            status: { type: string, enum: [draft, scheduled, cancelled, finished], description: "finished: a scheduled plan with no study or task left to be done, which gave way to the next plan" }
             items:
               type: array
               description: What the plan set once scheduled, in the plan's order; empty for a draft

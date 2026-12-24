@@ -2,11 +2,11 @@
 -- the unseen task an activity follow-up; the plan groups them.
 
 -- name: FollowUpPlans :many
--- A piece of work's plans: the one that stands first, then cancelled ones, newest first.
-SELECT * FROM activity_follow_up_plans WHERE source_attempt_id = $1 ORDER BY (status = 'cancelled'), id DESC;
+-- A piece of work's plans: the one that stands first, then cancelled and finished ones, newest first.
+SELECT * FROM activity_follow_up_plans WHERE source_attempt_id = $1 ORDER BY (status IN ('cancelled', 'finished')), id DESC;
 
 -- name: LockLivePlan :one
-SELECT * FROM activity_follow_up_plans WHERE source_attempt_id = $1 AND status <> 'cancelled' FOR UPDATE;
+SELECT * FROM activity_follow_up_plans WHERE source_attempt_id = $1 AND status IN ('draft', 'scheduled') FOR UPDATE;
 
 -- name: LockPlan :one
 SELECT * FROM activity_follow_up_plans WHERE id = $1 FOR UPDATE;
@@ -30,6 +30,10 @@ UPDATE activity_follow_up_plans SET status = 'scheduled', scheduled_at = now(), 
 UPDATE activity_follow_up_plans SET status = 'cancelled', cancelled_at = now(), cancelled_by = sqlc.narg(cancelled_by),
        cancel_reason = sqlc.arg(reason), updated_at = now()
 WHERE id = sqlc.arg(id);
+
+-- name: FinishPlan :exec
+-- A scheduled plan with nothing left to be done, kept as it was when the next plan takes its place.
+UPDATE activity_follow_up_plans SET status = 'finished', updated_at = now() WHERE id = $1 AND status = 'scheduled';
 
 -- name: MovePlanRetention :exec
 UPDATE activity_follow_up_plans SET retention_on = sqlc.narg(retention_on), updated_at = now() WHERE id = sqlc.arg(id);

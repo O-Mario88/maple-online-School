@@ -318,7 +318,7 @@ func planView(ctx context.Context, q *dbgen.Queries, attempt int64, schools []in
 	if err != nil {
 		return PlanView{}, err
 	}
-	if plan != nil && plan.Status == planCancelled {
+	if plan != nil && (plan.Status == planCancelled || plan.Status == planFinished) {
 		plan = nil
 	}
 	return PlanView{Gap: gap, Candidates: candidates, Plan: plan}, nil
@@ -336,26 +336,51 @@ func writePlan(ctx context.Context, q *dbgen.Queries, id int64, in PlanInput, da
 }
 
 // draftFor is the work's draft plan to write into, made if it has none. A plan already scheduled is in the way.
+// leftToDo says whether a scheduled plan still has study or a task to be done. The retention review is a day on the
+// plan, not something set for the learner, so it does not keep a plan standing.
+func leftToDo(items []PlanItem) bool {
+	return slices.ContainsFunc(items, func(it PlanItem) bool {
+		return it.Ref != retentionRef && slices.Contains([]string{itemScheduled, itemInProgress, itemSubmitted, itemOverdue}, it.Status)
+	})
+}
+
+// draftFor is the draft a plan for this work is written into: the draft that stands, else a new one. One plan
+// stands for a piece of work, so a scheduled plan with anything left to be done refuses another; one with
+// everything done or called off is kept as finished and gives way.
 func draftFor(ctx context.Context, q *dbgen.Queries, src dbgen.FollowUpSourceRow, by int64) (int64, error) {
 	live, err := q.LockLivePlan(ctx, src.ID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		id, err := q.AddPlan(ctx, dbgen.AddPlanParams{SourceAttemptID: src.ID, LearnerID: src.LearnerID, CreatedBy: int8Of(by)})
-		// Two teachers starting a plan for the same work at the same moment: one stands.
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return 0, bad("A colleague has just started a plan for this work. Reload it.")
-		}
-		if err != nil {
-			return 0, fmt.Errorf("add plan: %w", err)
-		}
-		return id, nil
+		return addPlan(ctx, q, src, by)
 	case err != nil:
 		return 0, fmt.Errorf("live plan: %w", err)
-	case live.Status == planScheduled:
+	case live.Status != planScheduled:
+		return live.ID, nil
+	}
+	items, err := planItems(ctx, q, live)
+	if err != nil {
+		return 0, err
+	}
+	if leftToDo(items) {
 		return 0, bad("This work already has a follow-up plan. Cancel it to plan another.")
 	}
-	return live.ID, nil
+	if err := q.FinishPlan(ctx, live.ID); err != nil {
+		return 0, fmt.Errorf("finish plan: %w", err)
+	}
+	return addPlan(ctx, q, src, by)
+}
+
+func addPlan(ctx context.Context, q *dbgen.Queries, src dbgen.FollowUpSourceRow, by int64) (int64, error) {
+	id, err := q.AddPlan(ctx, dbgen.AddPlanParams{SourceAttemptID: src.ID, LearnerID: src.LearnerID, CreatedBy: int8Of(by)})
+	// Two teachers starting a plan for the same work at the same moment: one stands.
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
+		return 0, bad("A colleague has just started a plan for this work. Reload it.")
+	}
+	if err != nil {
+		return 0, fmt.Errorf("add plan: %w", err)
+	}
+	return id, nil
 }
 
 // planSource locks the work a plan is for and checks the person may assess it and it may be planned for.
@@ -557,6 +582,8 @@ func (s *store) cancelPlan(ctx context.Context, user identity.User, id int64, re
 			return bad("This plan is already cancelled.")
 		case planDraft:
 			return bad("This plan is a draft: nothing of it is scheduled, so there is nothing to cancel.")
+		case planFinished:
+			return bad("This plan is finished: nothing of it is left to cancel.")
 		}
 		ref = strings.TrimSpace(ref)
 		found, err := cancelItems(ctx, tx, q, p, user.ID, ref, reason)

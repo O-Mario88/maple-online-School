@@ -60462,8 +60462,11 @@ export interface components {
         ActivityFollowUpPlan: components["schemas"]["ActivityFollowUpPlanInput"] & {
             /** Format: int64 */
             id: number;
-            /** @enum {string} */
-            status: "draft" | "scheduled" | "cancelled";
+            /**
+             * @description finished: a scheduled plan with no study or task left to be done, which gave way to the next plan
+             * @enum {string}
+             */
+            status: "draft" | "scheduled" | "cancelled" | "finished";
             /** @description What the plan set once scheduled, in the plan's order; empty for a draft */
             items: {
                 /** @description The ref of the candidate, or "retention" for the retention review */

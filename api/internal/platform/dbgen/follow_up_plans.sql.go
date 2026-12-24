@@ -45,14 +45,24 @@ func (q *Queries) CancelPlan(ctx context.Context, arg CancelPlanParams) error {
 	return err
 }
 
+const finishPlan = `-- name: FinishPlan :exec
+UPDATE activity_follow_up_plans SET status = 'finished', updated_at = now() WHERE id = $1 AND status = 'scheduled'
+`
+
+// A scheduled plan with nothing left to be done, kept as it was when the next plan takes its place.
+func (q *Queries) FinishPlan(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, finishPlan, id)
+	return err
+}
+
 const followUpPlans = `-- name: FollowUpPlans :many
 
-SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason FROM activity_follow_up_plans WHERE source_attempt_id = $1 ORDER BY (status = 'cancelled'), id DESC
+SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason FROM activity_follow_up_plans WHERE source_attempt_id = $1 ORDER BY (status IN ('cancelled', 'finished')), id DESC
 `
 
 // A teacher's follow-up plan for a piece of assessed work (migration 00382). The study is study recommendations and
 // the unseen task an activity follow-up; the plan groups them.
-// A piece of work's plans: the one that stands first, then cancelled ones, newest first.
+// A piece of work's plans: the one that stands first, then cancelled and finished ones, newest first.
 func (q *Queries) FollowUpPlans(ctx context.Context, sourceAttemptID int64) ([]ActivityFollowUpPlan, error) {
 	rows, err := q.db.Query(ctx, followUpPlans, sourceAttemptID)
 	if err != nil {
@@ -101,7 +111,7 @@ func (q *Queries) FollowUpPlans(ctx context.Context, sourceAttemptID int64) ([]A
 }
 
 const lockLivePlan = `-- name: LockLivePlan :one
-SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason FROM activity_follow_up_plans WHERE source_attempt_id = $1 AND status <> 'cancelled' FOR UPDATE
+SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason FROM activity_follow_up_plans WHERE source_attempt_id = $1 AND status IN ('draft', 'scheduled') FOR UPDATE
 `
 
 func (q *Queries) LockLivePlan(ctx context.Context, sourceAttemptID int64) (ActivityFollowUpPlan, error) {

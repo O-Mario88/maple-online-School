@@ -16,6 +16,8 @@ const (
 	planDraft     = "draft"
 	planScheduled = "scheduled"
 	planCancelled = "cancelled"
+	// planFinished is a scheduled plan with nothing left to be done that gave way to the next plan.
+	planFinished = "finished"
 )
 
 // Where an item of a plan stands, in the words the marking workspace shows.
