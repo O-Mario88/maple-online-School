@@ -168,7 +168,7 @@ A reorganization is a visible change, so it needs approval before it is built.
   only in independent tutoring.
 - **The teacher's Study Squads (Edwin, 24 Dec 2026: "yes").** Study Squads sits after Classes and opens
   `/teach/squads`. It needs `classes.read` and is not a phone tab; the top bar and the phone's More show it as Squads
-  where its whole name does not fit. Real builds offer it once the Go API serves the page (`preview` until then).
+  where its whole name does not fit. Real builds offer it since he approved the page's screens on 25 Dec 2026.
 - A learner's school fees show only when they have a school context. Everything else in the learner menu is the
   same in both contexts.
 - **Two parents, two menus (Edwin, 18 Dec 2026).** A school learner's parent pays the school; an independent

@@ -7,8 +7,6 @@
 export const UNBUILT: readonly string[] = [
   // Old addresses that only redirect into a held page.
   '/design-system',
-  // Study Squads runs on the Go API; it is served once Edwin approves the screens that had no mockup (24 Dec 2026).
-  '/teach/squads',
 ];
 
 function matches(pattern: string, path: string): boolean {
