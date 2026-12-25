@@ -34,6 +34,7 @@ func (h *Handler) publishedWork(ctx context.Context, learner int64, topics []int
 		              AND (k.class_id IN (SELECT id FROM mine)
 		                   OR k.space_id IN (SELECT space_id FROM class_space_learners WHERE student_id = $1)))))),
 		  (SELECT count(*) FROM exercises x WHERE x.topic_id = t.id
+		     AND NOT EXISTS (SELECT 1 FROM exercise_attempts b WHERE b.exercise_id = x.id AND b.learner_id = $1 AND b.diagnostic)
 		     AND (EXISTS (SELECT 1 FROM exercise_attempts d WHERE d.exercise_id = x.id AND d.learner_id = $1)
 		          OR (x.status = 'published' AND (x.origin = 'maple' OR x.institution_id IN (SELECT institution_id FROM mine))))),
 		  (SELECT count(*) FROM practice_papers p WHERE lower(p.subject_name) = lower(t.subject)

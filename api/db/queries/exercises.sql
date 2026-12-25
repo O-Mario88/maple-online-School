@@ -33,10 +33,11 @@ DELETE FROM exercise_questions WHERE exercise_id = $1;
 
 -- name: InsertExerciseQuestion :exec
 INSERT INTO exercise_questions (exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance,
-    unit, model_answer, explanation, marks, style)
+    unit, model_answer, explanation, marks, style, outcome_id)
 VALUES (sqlc.arg(exercise_id), sqlc.arg(position), sqlc.arg(type), sqlc.arg(prompt), sqlc.arg(stimulus), sqlc.arg(options),
     sqlc.narg(answer), sqlc.arg(pairs), sqlc.arg(accepted), sqlc.narg(number), sqlc.arg(tolerance), sqlc.arg(unit),
-    sqlc.arg(model_answer), sqlc.arg(explanation), sqlc.arg(marks), sqlc.arg(style));
+    sqlc.arg(model_answer), sqlc.arg(explanation), sqlc.arg(marks), sqlc.arg(style),
+    sqlc.narg(outcome_id));
 
 -- name: ExerciseByID :one
 SELECT e.id, e.title, e.instructions, e.class_level_id, cl.name::text AS class_name, e.subject_id, s.name::text AS subject_name,
@@ -110,10 +111,17 @@ SELECT EXISTS (
       AND (e.origin = 'maple' OR e.institution_id = ANY(sqlc.arg(schools)::bigint[]))
 )::bool;
 
--- name: InsertExerciseAttempt :exec
-INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked, ask_question, ask_kind)
+-- name: InsertExerciseAttempt :one
+INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked, ask_question, ask_kind, diagnostic)
 VALUES (sqlc.arg(exercise_id), sqlc.arg(learner_id), sqlc.arg(answers), sqlc.arg(results), sqlc.arg(score), sqlc.arg(max_score), sqlc.arg(checked),
-    sqlc.narg(ask_question), sqlc.arg(ask_kind));
+    sqlc.narg(ask_question), sqlc.arg(ask_kind), sqlc.arg(diagnostic))
+RETURNING id;
+
+-- name: SaveExerciseAttemptOutcome :exec
+-- The try's marks on one outcome, worked out again when the learner checks their written answers.
+INSERT INTO exercise_attempt_outcomes (attempt_id, outcome_id, marks, max_marks)
+VALUES (sqlc.arg(attempt_id), sqlc.arg(outcome_id), sqlc.arg(marks), sqlc.arg(max_marks))
+ON CONFLICT (attempt_id, outcome_id) DO UPDATE SET marks = excluded.marks, max_marks = excluded.max_marks;
 
 -- name: LatestExerciseAttempt :one
 SELECT * FROM exercise_attempts WHERE exercise_id = sqlc.arg(exercise_id) AND learner_id = sqlc.arg(learner_id)

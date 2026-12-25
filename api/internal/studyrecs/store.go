@@ -38,7 +38,7 @@ const (
 )
 
 var (
-	purposes       = []string{"support", "consolidation", "challenge", "exam_practice"}
+	purposes       = []string{"support", "consolidation", "challenge", "exam_practice", purposeDiagnostic}
 	eventKinds     = []string{"opened", "resumed", "finished", "too_easy", "too_difficult", "already_know", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	barrierKinds   = []string{"too_difficult", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	tellTeacher    = []string{"ask_teacher", "broken_link", "no_data_or_device"}
@@ -62,7 +62,10 @@ type resource struct {
 
 // Input is a recommendation as a teacher writes it.
 type Input struct {
+	// Who it is for is one of these: learners chosen one by one, a class of the teacher's, or a squad in one.
 	Learners      []int64 `json:"learners"`
+	ClassID       *int64  `json:"class_id"`
+	SquadID       *int64  `json:"squad_id"`
 	Exam          string  `json:"exam"`
 	Subject       string  `json:"subject"`
 	Skill         string  `json:"skill"`
@@ -104,7 +107,10 @@ func (in Input) validate() error {
 		}
 	}
 	if !slices.Contains(purposes, in.Purpose) {
-		return inputError("Choose support, consolidation, challenge or exam practice.")
+		return inputError("Choose support, consolidation, challenge, exam practice or a diagnostic.")
+	}
+	if in.Purpose == purposeDiagnostic && in.Resource.Kind != kindExercise {
+		return inputError("Only an exercise can show where a learner starts.")
 	}
 	if err := in.Resource.checkRef(); err != nil {
 		return err
@@ -112,7 +118,10 @@ func (in Input) validate() error {
 	if in.EffortMinutes < 1 || in.EffortMinutes > maxEffort {
 		return inputError("Give the time it takes, from 1 to 600 minutes.")
 	}
-	if len(in.Learners) == 0 || len(in.Learners) > maxLearners {
+	if in.audiences() != 1 {
+		return inputError("Choose a class, a squad or the learners it is for.")
+	}
+	if len(in.Learners) > maxLearners {
 		return inputError("Choose from 1 to 200 learners.")
 	}
 	if len(in.Steps) > maxSteps {
@@ -185,6 +194,7 @@ func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (o
 		       EXISTS (SELECT 1 FROM study_recommendation_recipients rr
 		               JOIN study_recommendations r ON r.id = rr.recommendation_id
 		               WHERE rr.learner_id = u.id AND r.author_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
+		                 AND NOT (r.purpose = 'diagnostic' AND rr.state = 'attempted')
 		                 AND r.resource_kind = $3 AND COALESCE(r.content_item_id::text, '') = $4 AND r.resource_ref = $5),
 		       COALESCE((SELECT SUM(r.effort_minutes) FROM study_recommendation_recipients rr
 		               JOIN study_recommendations r ON r.id = rr.recommendation_id
@@ -239,6 +249,10 @@ func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (o
 // Preview is who would receive the recommendation, who wouldn't and why, and each learner's required workload.
 func (s *Store) Preview(ctx context.Context, teacher int64, in Input) (map[string]any, error) {
 	if err := in.validate(); err != nil {
+		return nil, err
+	}
+	in, err := in.withLearners(ctx, s.pool, teacher)
+	if err != nil {
 		return nil, err
 	}
 	p, err := prepare(ctx, s.pool, teacher, in)
@@ -299,7 +313,10 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 	}
 	var out published
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
+		in, err := in.withLearners(ctx, tx, teacher)
+		if err != nil {
+			return err
+		}
 		out, err = publishIn(ctx, tx, teacher, teacherName, key, nil, true, in)
 		return err
 	})
@@ -338,14 +355,14 @@ func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key s
 		INSERT INTO study_recommendations (author_id, school_id, idempotency_key, exam, subject, skill, misconception, goal,
 		    criterion, purpose, required, resource_kind, content_item_id, resource_ref, resource_title, segment, steps,
 		    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note, follow_up_plan_id,
-		    competency_id, check_task, check_title)
-		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24, $25, $26, $27)
+		    competency_id, check_task, check_title, class_id, squad_id)
+		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24, $25, $26, $27, $28, $29)
 		ON CONFLICT (author_id, idempotency_key) DO NOTHING
 		RETURNING id`,
 		teacher, p.ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
 		in.Required, in.Resource.Kind, item, in.Resource.Ref, p.title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
 		dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote, plan,
-		in.CompetencyID, in.Check, p.check).Scan(&out.ID)
+		in.CompetencyID, in.Check, p.check, in.ClassID, in.SquadID).Scan(&out.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, errRetried
 	}
@@ -554,7 +571,11 @@ func (s *Store) Outcomes(ctx context.Context, teacher, id int64) (map[string]any
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"id": id, "skill": skill, "counts": counts, "barriers": barriers, "parent_support": support, "learners": learners}, nil
+	byOutcome, err := s.readByOutcome(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"id": id, "skill": skill, "exercise_outcomes": byOutcome, "counts": counts, "barriers": barriers, "parent_support": support, "learners": learners}, nil
 }
 
 // listed is rows of (learner, name, kind, note, at).

@@ -72,6 +72,11 @@ func unsuited(ctx context.Context, db dbgen.DBTX, in Input, to []recipient) (map
 			return nil, err
 		}
 	}
+	if in.Purpose == purposeDiagnostic {
+		if err := seen(ctx, db, in.Resource, ids, out); err != nil {
+			return nil, err
+		}
+	}
 	places, err := opens(ctx, db, in.Resource, ids, in.above())
 	if err != nil {
 		return nil, err

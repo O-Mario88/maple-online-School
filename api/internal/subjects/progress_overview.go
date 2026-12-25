@@ -182,8 +182,8 @@ func (v view) reason(outcome int64) string {
 	case levelDemonstrating:
 		return ""
 	}
-	for _, e := range v.exercises {
-		if e.OutcomeID.Valid && e.OutcomeID.Int64 == outcome && exerciseReading(e) == readingGap {
+	for _, e := range v.exercisesOn(outcome) {
+		if exerciseReading(e) == readingGap {
 			return reasonPracticeGap
 		}
 	}
@@ -192,8 +192,8 @@ func (v view) reason(outcome int64) string {
 
 // nextExercise is the first exercise on the outcome the learner's practice does not yet read secure.
 func (v view) nextExercise(outcome int64) *Ref {
-	for _, e := range v.exercises {
-		if e.OutcomeID.Valid && e.OutcomeID.Int64 == outcome && exerciseReading(e) != readingSecure {
+	for _, e := range v.exercisesOn(outcome) {
+		if exerciseReading(e) != readingSecure {
 			return &Ref{ID: e.ID, Title: e.Title}
 		}
 	}

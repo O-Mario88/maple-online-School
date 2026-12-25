@@ -111,10 +111,11 @@ WHERE m.class_level_id = sqlc.arg(class_level_id) AND m.curriculum_version_id = 
   AND COALESCE(a.status, 'unverified') NOT IN ('supplementary', 'misclassified', 'archived')
 GROUP BY m.topic_id, t.subject_id, p.id, p.published, a.status
 UNION ALL
--- Maple's exercises, each on one topic and outcome.
+-- Maple's exercises, each on one topic, with the outcomes its questions practise.
 SELECT e.topic_id, t.subject_id, e.id::text, 'exercise',
        (CASE WHEN e.status = 'published' THEN 'full' ELSE 'draft' END)::text,
-       (CASE WHEN e.outcome_id IS NULL THEN '{}' ELSE ARRAY[e.outcome_id] END)::bigint[]
+       ARRAY(SELECT e.outcome_id WHERE e.outcome_id IS NOT NULL
+             UNION SELECT q.outcome_id FROM exercise_questions q WHERE q.exercise_id = e.id AND q.outcome_id IS NOT NULL)::bigint[]
 FROM exercises e
 JOIN topics t ON t.id = e.topic_id
 WHERE e.origin = 'maple' AND e.status IN ('draft', 'published') AND e.curriculum_version_id = sqlc.arg(version_id)

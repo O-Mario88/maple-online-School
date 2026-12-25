@@ -11,6 +11,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const exerciseOutcomeBests = `-- name: ExerciseOutcomeBests :many
+SELECT p.exercise_id::bigint AS exercise_id, l.id::bigint AS learner_id, p.outcome_id::bigint AS outcome_id,
+       COALESCE((SELECT max(round(o.marks * 100.0 / o.max_marks)) FROM exercise_attempts x
+                 JOIN exercise_attempt_outcomes o ON o.attempt_id = x.id AND o.outcome_id = p.outcome_id
+                 WHERE x.exercise_id = p.exercise_id AND x.learner_id = l.id AND x.checked), -1)::int AS best
+FROM (SELECT DISTINCT q.exercise_id, COALESCE(q.outcome_id, e.outcome_id) AS outcome_id
+      FROM exercise_questions q JOIN exercises e ON e.id = q.exercise_id
+      WHERE e.id = ANY($1::bigint[])
+        AND EXISTS (SELECT 1 FROM exercise_questions own WHERE own.exercise_id = e.id AND own.outcome_id IS NOT NULL)) p
+CROSS JOIN unnest($2::bigint[]) AS l(id)
+WHERE p.outcome_id IS NOT NULL
+ORDER BY 1, 2, 3
+`
+
+type ExerciseOutcomeBestsParams struct {
+	ExerciseIds []int64
+	LearnerIds  []int64
+}
+
+type ExerciseOutcomeBestsRow struct {
+	ExerciseID int64
+	LearnerID  int64
+	OutcomeID  int64
+	Best       int32
+}
+
+// For exercises whose questions practise outcomes of their own: each outcome they practise, and a learner's best checked
+// try on its questions as a percentage (-1 until one is checked). A learner who never tried one has one row for each
+// outcome all the same; an exercise on a single outcome has none, and reads by its own.
+func (q *Queries) ExerciseOutcomeBests(ctx context.Context, arg ExerciseOutcomeBestsParams) ([]ExerciseOutcomeBestsRow, error) {
+	rows, err := q.db.Query(ctx, exerciseOutcomeBests, arg.ExerciseIds, arg.LearnerIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExerciseOutcomeBestsRow{}
+	for rows.Next() {
+		var i ExerciseOutcomeBestsRow
+		if err := rows.Scan(
+			&i.ExerciseID,
+			&i.LearnerID,
+			&i.OutcomeID,
+			&i.Best,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const progressActivities = `-- name: ProgressActivities :many
 SELECT a.id, a.kind, a.title, a.class_level_id, a.subject_id, a.due_at,
        COALESCE((SELECT array_agg(t.topic_id ORDER BY t.topic_id) FROM learning_activity_topics t WHERE t.activity_id = a.id), '{}')::bigint[] AS topic_ids,

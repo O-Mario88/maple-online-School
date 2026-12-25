@@ -103,6 +103,22 @@ WHERE (e.status = 'published' OR (e.status = 'archived' AND EXISTS (
   AND (e.origin = 'maple' OR e.institution_id = ANY(sqlc.arg(schools)::bigint[]))
 ORDER BY e.topic_id, array_position(ARRAY['foundation', 'standard', 'advanced'], e.difficulty), e.id;
 
+-- name: ExerciseOutcomeBests :many
+-- For exercises whose questions practise outcomes of their own: each outcome they practise, and a learner's best checked
+-- try on its questions as a percentage (-1 until one is checked). A learner who never tried one has one row for each
+-- outcome all the same; an exercise on a single outcome has none, and reads by its own.
+SELECT p.exercise_id::bigint AS exercise_id, l.id::bigint AS learner_id, p.outcome_id::bigint AS outcome_id,
+       COALESCE((SELECT max(round(o.marks * 100.0 / o.max_marks)) FROM exercise_attempts x
+                 JOIN exercise_attempt_outcomes o ON o.attempt_id = x.id AND o.outcome_id = p.outcome_id
+                 WHERE x.exercise_id = p.exercise_id AND x.learner_id = l.id AND x.checked), -1)::int AS best
+FROM (SELECT DISTINCT q.exercise_id, COALESCE(q.outcome_id, e.outcome_id) AS outcome_id
+      FROM exercise_questions q JOIN exercises e ON e.id = q.exercise_id
+      WHERE e.id = ANY(sqlc.arg(exercise_ids)::bigint[])
+        AND EXISTS (SELECT 1 FROM exercise_questions own WHERE own.exercise_id = e.id AND own.outcome_id IS NOT NULL)) p
+CROSS JOIN unnest(sqlc.arg(learner_ids)::bigint[]) AS l(id)
+WHERE p.outcome_id IS NOT NULL
+ORDER BY 1, 2, 3;
+
 -- name: ProgressEvidence :many
 -- The learner's competency evidence, newest first: the outcome and its topic, the level a teacher assessed, the
 -- activity it came from (through the assessment it was recorded with), or the assignment (through the hand-in), and who

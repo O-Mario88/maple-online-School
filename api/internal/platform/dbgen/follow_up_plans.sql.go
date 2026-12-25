@@ -225,7 +225,9 @@ WHERE e.status = 'published' AND e.subject_id = sa.subject_id AND e.class_level_
        OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
                   WHERE m.user_id = src.learner_id AND m.status = 'active' AND m.institution_id = e.institution_id))
   AND (e.topic_id IN (SELECT lt.topic_id FROM learning_activity_topics lt WHERE lt.activity_id = sa.id)
-       OR e.outcome_id IN (SELECT c.competency_id FROM assessment_rubric_criteria c WHERE c.rubric_id = sa.rubric_id))
+       OR EXISTS (SELECT 1 FROM assessment_rubric_criteria c WHERE c.rubric_id = sa.rubric_id
+                  AND (c.competency_id = e.outcome_id
+                       OR EXISTS (SELECT 1 FROM exercise_questions q WHERE q.exercise_id = e.id AND q.outcome_id = c.competency_id))))
 ORDER BY e.title, e.id
 LIMIT 50
 `

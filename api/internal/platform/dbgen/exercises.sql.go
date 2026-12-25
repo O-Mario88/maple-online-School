@@ -120,7 +120,7 @@ func (q *Queries) ExerciseByID(ctx context.Context, id int64) (ExerciseByIDRow, 
 }
 
 const exerciseQuestions = `-- name: ExerciseQuestions :many
-SELECT id, exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks, style FROM exercise_questions WHERE exercise_id = $1 ORDER BY position
+SELECT id, exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks, style, outcome_id FROM exercise_questions WHERE exercise_id = $1 ORDER BY position
 `
 
 func (q *Queries) ExerciseQuestions(ctx context.Context, exerciseID int64) ([]ExerciseQuestion, error) {
@@ -150,6 +150,7 @@ func (q *Queries) ExerciseQuestions(ctx context.Context, exerciseID int64) ([]Ex
 			&i.Explanation,
 			&i.Marks,
 			&i.Style,
+			&i.OutcomeID,
 		); err != nil {
 			return nil, err
 		}
@@ -211,10 +212,11 @@ func (q *Queries) InsertExercise(ctx context.Context, arg InsertExerciseParams) 
 	return id, err
 }
 
-const insertExerciseAttempt = `-- name: InsertExerciseAttempt :exec
-INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked, ask_question, ask_kind)
+const insertExerciseAttempt = `-- name: InsertExerciseAttempt :one
+INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked, ask_question, ask_kind, diagnostic)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-    $8, $9)
+    $8, $9, $10)
+RETURNING id
 `
 
 type InsertExerciseAttemptParams struct {
@@ -227,10 +229,11 @@ type InsertExerciseAttemptParams struct {
 	Checked     bool
 	AskQuestion pgtype.Int8
 	AskKind     string
+	Diagnostic  bool
 }
 
-func (q *Queries) InsertExerciseAttempt(ctx context.Context, arg InsertExerciseAttemptParams) error {
-	_, err := q.db.Exec(ctx, insertExerciseAttempt,
+func (q *Queries) InsertExerciseAttempt(ctx context.Context, arg InsertExerciseAttemptParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertExerciseAttempt,
 		arg.ExerciseID,
 		arg.LearnerID,
 		arg.Answers,
@@ -240,16 +243,20 @@ func (q *Queries) InsertExerciseAttempt(ctx context.Context, arg InsertExerciseA
 		arg.Checked,
 		arg.AskQuestion,
 		arg.AskKind,
+		arg.Diagnostic,
 	)
-	return err
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const insertExerciseQuestion = `-- name: InsertExerciseQuestion :exec
 INSERT INTO exercise_questions (exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance,
-    unit, model_answer, explanation, marks, style)
+    unit, model_answer, explanation, marks, style, outcome_id)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12,
-    $13, $14, $15, $16)
+    $13, $14, $15, $16,
+    $17)
 `
 
 type InsertExerciseQuestionParams struct {
@@ -269,6 +276,7 @@ type InsertExerciseQuestionParams struct {
 	Explanation string
 	Marks       int16
 	Style       string
+	OutcomeID   pgtype.Int8
 }
 
 func (q *Queries) InsertExerciseQuestion(ctx context.Context, arg InsertExerciseQuestionParams) error {
@@ -289,12 +297,13 @@ func (q *Queries) InsertExerciseQuestion(ctx context.Context, arg InsertExercise
 		arg.Explanation,
 		arg.Marks,
 		arg.Style,
+		arg.OutcomeID,
 	)
 	return err
 }
 
 const latestExerciseAttempt = `-- name: LatestExerciseAttempt :one
-SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at, ask_question, ask_kind, thought FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
+SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at, ask_question, ask_kind, thought, diagnostic FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
 ORDER BY id DESC LIMIT 1
 `
 
@@ -320,6 +329,7 @@ func (q *Queries) LatestExerciseAttempt(ctx context.Context, arg LatestExerciseA
 		&i.AskQuestion,
 		&i.AskKind,
 		&i.Thought,
+		&i.Diagnostic,
 	)
 	return i, err
 }
@@ -464,7 +474,7 @@ func (q *Queries) LockExercise(ctx context.Context, id int64) (LockExerciseRow, 
 }
 
 const lockLatestExerciseAttempt = `-- name: LockLatestExerciseAttempt :one
-SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at, ask_question, ask_kind, thought FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
+SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at, ask_question, ask_kind, thought, diagnostic FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
 ORDER BY id DESC LIMIT 1 FOR UPDATE
 `
 
@@ -490,8 +500,33 @@ func (q *Queries) LockLatestExerciseAttempt(ctx context.Context, arg LockLatestE
 		&i.AskQuestion,
 		&i.AskKind,
 		&i.Thought,
+		&i.Diagnostic,
 	)
 	return i, err
+}
+
+const saveExerciseAttemptOutcome = `-- name: SaveExerciseAttemptOutcome :exec
+INSERT INTO exercise_attempt_outcomes (attempt_id, outcome_id, marks, max_marks)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (attempt_id, outcome_id) DO UPDATE SET marks = excluded.marks, max_marks = excluded.max_marks
+`
+
+type SaveExerciseAttemptOutcomeParams struct {
+	AttemptID int64
+	OutcomeID int64
+	Marks     int16
+	MaxMarks  int16
+}
+
+// The try's marks on one outcome, worked out again when the learner checks their written answers.
+func (q *Queries) SaveExerciseAttemptOutcome(ctx context.Context, arg SaveExerciseAttemptOutcomeParams) error {
+	_, err := q.db.Exec(ctx, saveExerciseAttemptOutcome,
+		arg.AttemptID,
+		arg.OutcomeID,
+		arg.Marks,
+		arg.MaxMarks,
+	)
+	return err
 }
 
 const saveExerciseSelfChecks = `-- name: SaveExerciseSelfChecks :exec

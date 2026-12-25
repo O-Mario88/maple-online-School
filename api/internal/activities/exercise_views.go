@@ -158,7 +158,7 @@ func int8Ptr(v pgtype.Int8) *int64 {
 func questionFrom(row dbgen.ExerciseQuestion) (ExerciseQuestion, error) {
 	q := ExerciseQuestion{ID: row.ID, QuestionInput: QuestionInput{Type: row.Type, Style: row.Style, Prompt: row.Prompt, Stimulus: row.Stimulus,
 		Options: row.Options, Accepted: row.Accepted, Tolerance: row.Tolerance, Unit: row.Unit, ModelAnswer: row.ModelAnswer,
-		Explanation: row.Explanation, Marks: int(row.Marks), Pairs: []Pair{}}}
+		Explanation: row.Explanation, Marks: int(row.Marks), OutcomeID: int8Ptr(row.OutcomeID), Pairs: []Pair{}}}
 	if row.Answer.Valid {
 		n := int(row.Answer.Int16)
 		q.Answer = &n

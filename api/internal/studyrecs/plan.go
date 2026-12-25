@@ -60,7 +60,8 @@ type planCheck struct {
 	Link  string `json:"link"`
 }
 
-// learnerRows are the learner's live recommendations, oldest first.
+// learnerRows are the recommendations the learner still has something to do about, oldest first. An exercise they have
+// tried is done; whether it helped is for their marked work to show.
 func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.purpose, r.required, r.resource_kind,
@@ -73,7 +74,7 @@ func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, err
 		JOIN accounts_user u ON u.id = r.author_id
 		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
 		LEFT JOIN competency_evidence_work b ON b.id = rr.evidence_id
-		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'attempted', 'reassessed', 'retained')
 		ORDER BY r.id`, learner)
 	if err != nil {
 		return nil, fmt.Errorf("plan: %w", err)
@@ -233,6 +234,8 @@ func why(it planItem) string {
 
 var purposePriority = map[string]string{
 	"support": "exam_gap", "exam_practice": "exam_gap", "consolidation": "due_retrieval", "challenge": "stretch",
+	// Where a learner starts decides what they are given next.
+	purposeDiagnostic: "blocking_prerequisite",
 }
 
 // effortFit is a deterministic feature: shorter study fits a week more easily (1 at 5 minutes, 0 at 2 hours).

@@ -63741,11 +63741,21 @@ export interface components {
             explanation?: string;
             /** @description 1 when left out */
             marks?: number;
+            /**
+             * Format: int64
+             * @description The outcome of the exercise's topic it practises, where that isn't the exercise's own
+             */
+            outcome_id?: number | null;
         };
         /** @description A question with its answer key, as its writers see it */
         ExerciseQuestion: {
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int64
+             * @description The outcome it practises where that isn't the exercise's own
+             */
+            outcome_id: number | null;
             type: components["schemas"]["ExerciseQuestionType"];
             style: components["schemas"]["ExerciseQuestionStyle"];
             prompt: string;
@@ -66592,8 +66602,19 @@ export interface components {
             start_seconds?: number;
             end_seconds?: number;
         };
+        /** @description Who it is for is exactly one of learners, class_id and squad_id */
         StudyRecommendationInput: {
-            learners: number[];
+            learners?: number[];
+            /**
+             * Format: int64
+             * @description A class the teacher teaches: everyone in it today
+             */
+            class_id?: number | null;
+            /**
+             * Format: int64
+             * @description A squad in one of the teacher's classes: its members today
+             */
+            squad_id?: number | null;
             /** @description e.g. PLE */
             exam?: string;
             subject: string;
@@ -66602,8 +66623,11 @@ export interface components {
             goal: string;
             /** @description What shows it is done */
             criterion: string;
-            /** @enum {string} */
-            purpose: "support" | "consolidation" | "challenge" | "exam_practice";
+            /**
+             * @description diagnostic is an exercise only, for learners who have not tried it. It shows where they start and is never evidence of what they have learned
+             * @enum {string}
+             */
+            purpose: "support" | "consolidation" | "challenge" | "exam_practice" | "diagnostic";
             required?: boolean;
             /**
              * Format: int64
@@ -66670,6 +66694,18 @@ export interface components {
             /** Format: int64 */
             id: number;
             skill: string;
+            /** @description For an exercise, how the learners' first tries since it was set went on each outcome it practises, counting learners whose try is fully checked; empty for anything else */
+            exercise_outcomes: {
+                /** Format: int64 */
+                outcome_id: number;
+                outcome: string;
+                tried: number;
+                secure: number;
+                developing: number;
+                gap: number;
+                /** @description At least five have tried and at least half show the gap, so the teaching is looked at first */
+                class_wide: boolean;
+            }[];
             /** @description Learners in each state */
             counts: {
                 [key: string]: number;
@@ -66680,6 +66716,13 @@ export interface components {
         };
         /** @description How one learner stands with a recommendation, from their marked work. Finishing the study alone never closes the need */
         StudyStanding: {
+            /** @description The learner's tries at a set exercise since it was set; null where something else was set */
+            exercise: {
+                tries: number;
+                /** @description Null until they have tried it and checked their written answers */
+                first_percent: number | null;
+                best_percent: number | null;
+            } | null;
             /** Format: int64 */
             learner: number;
             name: string;

@@ -187,7 +187,7 @@ func standings(ctx context.Context, tx pgx.Tx, learner, outcome int64) ([]standi
 		FROM study_recommendation_recipients rr
 		JOIN study_recommendations r ON r.id = rr.recommendation_id
 		LEFT JOIN competency_evidence_work b ON b.id = rr.evidence_id
-		WHERE rr.learner_id = $1 AND r.competency_id = $2 AND r.status = 'active'
+		WHERE rr.learner_id = $1 AND r.competency_id = $2 AND r.status = 'active' AND r.purpose <> 'diagnostic'
 		  AND (rr.state <> 'removed' OR rr.removed_because <> '')
 		ORDER BY r.id FOR UPDATE OF rr`, learner, outcome)
 	if err != nil {
@@ -402,7 +402,17 @@ func (s *Store) standings(ctx context.Context, id int64) ([]map[string]any, erro
 			return nil, err
 		}
 	}
+	tries := map[int64]exerciseTries{}
+	if r.Kind == kindExercise {
+		if tries, err = s.triesOf(ctx, id); err != nil {
+			return nil, err
+		}
+	}
 	for i, learner := range ids {
+		out[i]["exercise"] = nil
+		if r.Kind == kindExercise {
+			out[i]["exercise"] = tries[learner]
+		}
 		out[i]["opens"] = !r.checkable() || places[learner].link != ""
 	}
 	return out, nil

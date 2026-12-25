@@ -42,7 +42,8 @@ type progressInput struct {
 	teams         map[int64]dbgen.ProgressTeamsRow         // by activity
 	reviews       []dbgen.ProgressProjectReviewsRow        // newest first
 	exercises     []dbgen.ProgressExercisesRow
-	evidence      []dbgen.ProgressEvidenceRow // newest first
+	byOutcome     []dbgen.ExerciseOutcomeBestsRow // of the exercises whose questions practise outcomes of their own
+	evidence      []dbgen.ProgressEvidenceRow     // newest first
 	skills        []dbgen.ProgressSkillsRow
 	transferred   map[int64]bool          // the outcomes shown again on unfamiliar work
 	study         map[int64]studyrecs.Set // by outcome, what a teacher set and still stands
@@ -289,6 +290,13 @@ func (h *Handler) gatherWork(ctx context.Context, learnerID int64, in *progressI
 	if in.exercises, err = h.q.ProgressExercises(ctx, dbgen.ProgressExercisesParams{LearnerID: learnerID, LevelIds: levels,
 		SubjectIds: subjects, Schools: schools}); err != nil {
 		return fmt.Errorf("exercises: %w", err)
+	}
+	ids := make([]int64, len(in.exercises))
+	for i, e := range in.exercises {
+		ids[i] = e.ID
+	}
+	if in.byOutcome, err = h.q.ExerciseOutcomeBests(ctx, dbgen.ExerciseOutcomeBestsParams{ExerciseIds: ids, LearnerIds: []int64{learnerID}}); err != nil {
+		return fmt.Errorf("exercises by outcome: %w", err)
 	}
 	if err := h.gatherAssessments(ctx, in); err != nil {
 		return err

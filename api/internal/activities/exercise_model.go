@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const (
@@ -22,8 +24,8 @@ const (
 	maxChoiceLength      = 200
 	maxWrittenAnswer     = 4000
 	// secureFrom and developingFrom are the percentages from which an attempt shows the outcome secure or developing.
-	secureFrom     = 80
-	developingFrom = 50
+	secureFrom     = studyrecs.SecureFrom
+	developingFrom = studyrecs.DevelopingFrom
 )
 
 // Difficulties are an exercise's levels, easiest first.
@@ -66,6 +68,8 @@ type QuestionInput struct {
 	ModelAnswer string   `json:"model_answer"`
 	Explanation string   `json:"explanation"`
 	Marks       int      `json:"marks"`
+	// OutcomeID is the outcome the question practises where it isn't the exercise's own.
+	OutcomeID *int64 `json:"outcome_id"`
 }
 
 // ExerciseInput is an exercise as a teacher writes it. SchoolID chooses the school for a teacher at more than one.
@@ -177,7 +181,7 @@ func checkQuestion(q QuestionInput) (QuestionInput, error) {
 		return q, bad("keep the model answer and the explanation to 2000 characters each.")
 	}
 	kept := QuestionInput{Type: q.Type, Style: q.Style, Prompt: q.Prompt, Stimulus: q.Stimulus, ModelAnswer: q.ModelAnswer, Explanation: q.Explanation,
-		Marks: q.Marks, Options: []string{}, Pairs: []Pair{}, Accepted: []string{}}
+		Marks: q.Marks, OutcomeID: q.OutcomeID, Options: []string{}, Pairs: []Pair{}, Accepted: []string{}}
 	switch q.Type {
 	case "multiple_choice":
 		return keepChoice(kept, q)

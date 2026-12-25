@@ -16,7 +16,7 @@ import { toast } from '@/lib/toast';
 
 import { useTopicOutcomes } from './activities-api';
 import { levelOfClass, SubjectPick, useSchoolChoice } from './ActivityBuilder';
-import { DIFFICULTIES, DIFFICULTY_LABELS, emptyExerciseForm, exerciseFromSaved, exerciseProblems, MAX_QUESTIONS, toExerciseInput, type Difficulty, type ExerciseForm, type StaffExercise } from './exercise-form';
+import { DIFFICULTIES, DIFFICULTY_LABELS, emptyExerciseForm, exerciseFromSaved, exerciseProblems, MAX_QUESTIONS, toExerciseInput, untied, type Difficulty, type ExerciseForm, type StaffExercise } from './exercise-form';
 import { useExerciseWriting, useStaffExercise } from './exercises-api';
 import { Pick } from './FormParts';
 import { QuestionList } from './QuestionEditor';
@@ -103,11 +103,11 @@ function ExerciseEditor({ saved }: { saved: StaffExercise | null }) {
         {level ? (
           <Pick title="Class">
             {level.classes.map((c) => (
-              <Chip key={c.id} label={c.name} selected={form.classLevel === c.id} onPress={() => set({ classLevel: c.id, subject: null, topic: null, outcome: null })} />
+              <Chip key={c.id} label={c.name} selected={form.classLevel === c.id} onPress={() => set({ classLevel: c.id, subject: null, topic: null, outcome: null, questions: untied(form.questions) })} />
             ))}
           </Pick>
         ) : null}
-        <SubjectPick level={level} form={form} onPick={(subject) => set({ subject, topic: null, outcome: null })} />
+        <SubjectPick level={level} form={form} onPick={(subject) => set({ subject, topic: null, outcome: null, questions: untied(form.questions) })} />
       </Card>
       <Card title="The exercise" icon="edit">
         <Field label="Title" value={form.title} onChangeText={(title) => set({ title })} maxLength={200} placeholder="e.g. Comparing fractions" />
@@ -145,7 +145,7 @@ function OutcomeCard({ form, set }: { form: ExerciseForm; set: (patch: Partial<E
       {(topics.data ?? []).length > 0 ? (
         <Pick title="Topic it practises">
           {(topics.data ?? []).map((t) => (
-            <Chip key={t.id} label={t.name} selected={form.topic === t.id} onPress={() => set({ topic: t.id, outcome: null })} />
+            <Chip key={t.id} label={t.name} selected={form.topic === t.id} onPress={() => set({ topic: t.id, outcome: null, questions: untied(form.questions) })} />
           ))}
         </Pick>
       ) : null}

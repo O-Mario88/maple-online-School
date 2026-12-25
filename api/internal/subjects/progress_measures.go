@@ -233,6 +233,7 @@ type view struct {
 	s          subjectInput
 	activities []dbgen.ProgressActivitiesRow
 	exercises  []dbgen.ProgressExercisesRow
+	bests      map[int64][]dbgen.ExerciseOutcomeBestsRow // by exercise, where its questions practise outcomes of their own
 	teams      map[int64]dbgen.ProgressTeamsRow
 	evidence   map[int64][]dbgen.ProgressEvidenceRow // by outcome, newest first
 	// transferred are the outcomes shown again on unfamiliar work.
@@ -240,7 +241,7 @@ type view struct {
 }
 
 func viewOf(in progressInput, s subjectInput, evidence map[int64][]dbgen.ProgressEvidenceRow) view {
-	v := view{s: s, teams: in.teams, evidence: evidence, transferred: in.transferred}
+	v := view{s: s, teams: in.teams, evidence: evidence, transferred: in.transferred, bests: bestsByExercise(in.byOutcome)}
 	p, ok := s.pair()
 	if !ok {
 		return v
@@ -256,6 +257,35 @@ func viewOf(in progressInput, s subjectInput, evidence map[int64][]dbgen.Progres
 		}
 	}
 	return v
+}
+
+func bestsByExercise(rows []dbgen.ExerciseOutcomeBestsRow) map[int64][]dbgen.ExerciseOutcomeBestsRow {
+	out := map[int64][]dbgen.ExerciseOutcomeBestsRow{}
+	for _, r := range rows {
+		out[r.ExerciseID] = append(out[r.ExerciseID], r)
+	}
+	return out
+}
+
+// exercisesOn is the exercises that practise the outcome, each with the learner's best on its questions for it.
+func (v view) exercisesOn(outcome int64) []dbgen.ProgressExercisesRow {
+	out := []dbgen.ProgressExercisesRow{}
+	for _, e := range v.exercises {
+		bests := v.bests[e.ID]
+		if len(bests) == 0 {
+			if e.OutcomeID.Valid && e.OutcomeID.Int64 == outcome {
+				out = append(out, e)
+			}
+			continue
+		}
+		for _, b := range bests {
+			if b.OutcomeID == outcome {
+				e.Best = b.Best
+				out = append(out, e)
+			}
+		}
+	}
+	return out
 }
 
 func evidenceByOutcome(rows []dbgen.ProgressEvidenceRow) map[int64][]dbgen.ProgressEvidenceRow {
@@ -453,15 +483,9 @@ func (v view) outcome(o dbgen.CoverageOutcomesRow) OutcomeProgress {
 // practice is the exercise on the outcome the learner tried last, else the first one, nil without any.
 func (v view) practice(outcome int64) *OutcomePractice {
 	var pick *dbgen.ProgressExercisesRow
-	for i, e := range v.exercises {
-		if !e.OutcomeID.Valid || e.OutcomeID.Int64 != outcome {
-			continue
-		}
-		switch {
-		case pick == nil:
-			pick = &v.exercises[i]
-		case e.TriedAt.Valid && (!pick.TriedAt.Valid || e.TriedAt.Time.After(pick.TriedAt.Time)):
-			pick = &v.exercises[i]
+	for _, e := range v.exercisesOn(outcome) {
+		if pick == nil || (e.TriedAt.Valid && (!pick.TriedAt.Valid || e.TriedAt.Time.After(pick.TriedAt.Time))) {
+			pick = &e
 		}
 	}
 	if pick == nil {

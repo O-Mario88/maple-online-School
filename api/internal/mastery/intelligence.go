@@ -179,7 +179,7 @@ func (h *Handler) evidenceOf(ctx context.Context, learner, topic int64, since, u
 		   WHERE x.learner_id = $1 AND ($2 = 0 OR ex.topic_id = $2) AND x.submitted_at BETWEEN $3 AND $4),
 		  (SELECT count(DISTINCT x.exercise_id) FROM exercise_attempts x JOIN exercises ex ON ex.id = x.exercise_id
 		   WHERE x.learner_id = $1 AND ($2 = 0 OR ex.topic_id = $2) AND x.submitted_at BETWEEN $3 AND $4
-		     AND x.checked AND x.max_score > 0 AND x.score >= x.max_score),
+		     AND x.checked AND NOT x.diagnostic AND x.max_score > 0 AND x.score >= x.max_score),
 		  (SELECT count(DISTINCT a.id) FROM assessments_submission s
 		   JOIN assessments_assessment a ON a.id = s.assessment_id
 		   JOIN grading_graderecord g ON g.submission_id = s.id

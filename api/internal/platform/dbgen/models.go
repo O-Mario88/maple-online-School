@@ -2256,6 +2256,14 @@ type ExerciseAttempt struct {
 	AskQuestion pgtype.Int8
 	AskKind     string
 	Thought     string
+	Diagnostic  bool
+}
+
+type ExerciseAttemptOutcome struct {
+	AttemptID int64
+	OutcomeID int64
+	Marks     int16
+	MaxMarks  int16
 }
 
 type ExerciseQuestion struct {
@@ -2276,6 +2284,7 @@ type ExerciseQuestion struct {
 	Explanation string
 	Marks       int16
 	Style       string
+	OutcomeID   pgtype.Int8
 }
 
 type ExternalAuditorGrant struct {
@@ -7649,6 +7658,8 @@ type StudyRecommendation struct {
 	CompetencyID    pgtype.Int8
 	CheckTask       string
 	CheckTitle      string
+	ClassID         pgtype.Int8
+	SquadID         pgtype.Int8
 }
 
 type StudyRecommendationEvent struct {

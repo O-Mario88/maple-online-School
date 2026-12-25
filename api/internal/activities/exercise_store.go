@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // listExercises is the exercises the person writes for: their schools', and Maple's for a platform admin.
@@ -53,12 +54,13 @@ func checkExerciseCurriculum(ctx context.Context, q *dbgen.Queries, in ExerciseI
 	if err != nil || n != 1 {
 		return 0, orBad(err, "Choose a topic of the class's subject.")
 	}
-	if in.OutcomeID == nil {
+	outcomes := outcomesOf(in)
+	if len(outcomes) == 0 {
 		return fit.VersionID, nil
 	}
-	n, err = q.CountActivityCompetenciesFit(ctx, dbgen.CountActivityCompetenciesFitParams{Ids: []int64{*in.OutcomeID}, TopicIds: topics})
-	if err != nil || n != 1 {
-		return 0, orBad(err, "Choose a learning outcome of the exercise's topic.")
+	n, err = q.CountActivityCompetenciesFit(ctx, dbgen.CountActivityCompetenciesFitParams{Ids: outcomes, TopicIds: topics})
+	if err != nil || n != int64(len(outcomes)) {
+		return 0, orBad(err, "Choose learning outcomes of the exercise's topic.")
 	}
 	return fit.VersionID, nil
 }
@@ -82,7 +84,7 @@ func writeQuestions(ctx context.Context, q *dbgen.Queries, id int64, qs []Questi
 		}
 		row := dbgen.InsertExerciseQuestionParams{ExerciseID: id, Position: int16(i + 1), Type: in.Type, Style: in.Style, Prompt: in.Prompt, Stimulus: in.Stimulus,
 			Options: in.Options, Pairs: pairs, Accepted: in.Accepted, Tolerance: in.Tolerance, Unit: in.Unit, ModelAnswer: in.ModelAnswer,
-			Explanation: in.Explanation, Marks: int16(in.Marks)}
+			Explanation: in.Explanation, Marks: int16(in.Marks), OutcomeID: pgInt8(in.OutcomeID)}
 		if in.Answer != nil {
 			row.Answer = pgtype.Int2{Int16: int16(*in.Answer), Valid: true}
 		}
@@ -304,22 +306,30 @@ func practiceView(ctx context.Context, q *dbgen.Queries, p Place, id int64) (Exe
 	return out, nil
 }
 
-// tryExercise marks the learner's answers and keeps the try.
+// tryExercise marks the learner's answers and keeps the try. A try is what finishes an exercise a teacher set.
 func (s *store) tryExercise(ctx context.Context, p Place, id int64, answers map[string]Answer) (ExercisePractice, error) {
-	q := dbgen.New(s.pool)
-	if err := s.mayPractise(ctx, q, p, id); err != nil {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return s.keepTry(ctx, tx, p, id, answers) })
+	if err != nil {
 		return ExercisePractice{}, err
+	}
+	return practiceView(ctx, dbgen.New(s.pool), p, id)
+}
+
+func (s *store) keepTry(ctx context.Context, tx pgx.Tx, p Place, id int64, answers map[string]Answer) error {
+	q := dbgen.New(tx)
+	if err := s.mayPractise(ctx, q, p, id); err != nil {
+		return err
 	}
 	ex, err := loadExercise(ctx, q, id)
 	if err != nil {
-		return ExercisePractice{}, err
+		return err
 	}
 	if ex.Status != "published" || len(ex.Questions) == 0 {
-		return ExercisePractice{}, bad("This exercise has been archived, so it takes no new tries.")
+		return bad("This exercise has been archived, so it takes no new tries.")
 	}
 	results, err := MarkExercise(ex.Questions, answers)
 	if err != nil {
-		return ExercisePractice{}, err
+		return err
 	}
 	kept := make(map[string]Answer, len(ex.Questions))
 	for _, qq := range ex.Questions {
@@ -328,23 +338,28 @@ func (s *store) tryExercise(ctx context.Context, p Place, id int64, answers map[
 	score, checked := ExerciseScore(ex.Questions, results, nil)
 	answersJSON, err := json.Marshal(kept)
 	if err != nil {
-		return ExercisePractice{}, fmt.Errorf("answers: %w", err)
+		return fmt.Errorf("answers: %w", err)
 	}
 	resultsJSON, err := json.Marshal(results)
 	if err != nil {
-		return ExercisePractice{}, fmt.Errorf("results: %w", err)
+		return fmt.Errorf("results: %w", err)
 	}
 	stats, err := q.ExerciseAttemptStats(ctx, dbgen.ExerciseAttemptStatsParams{ExerciseID: id, LearnerID: p.Learner})
 	if err != nil {
-		return ExercisePractice{}, fmt.Errorf("attempt stats: %w", err)
+		return fmt.Errorf("attempt stats: %w", err)
 	}
 	ask := AskAfter(results, stats.Attempts+1)
-	if err := q.InsertExerciseAttempt(ctx, dbgen.InsertExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner, Answers: answersJSON,
-		Results: resultsJSON, Score: int16(score), MaxScore: int16(maxScoreOf(ex.Questions)), Checked: checked,
-		AskQuestion: pgtype.Int8{Int64: ask.Question, Valid: ask.Kind != ""}, AskKind: ask.Kind}); err != nil {
-		return ExercisePractice{}, fmt.Errorf("insert attempt: %w", err)
+	diagnostic, err := studyrecs.ExerciseTried(ctx, tx, p.Learner, id)
+	if err != nil {
+		return err
 	}
-	return practiceView(ctx, q, p, id)
+	attempt, err := q.InsertExerciseAttempt(ctx, dbgen.InsertExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner, Answers: answersJSON,
+		Results: resultsJSON, Score: int16(score), MaxScore: int16(maxScoreOf(ex.Questions)), Checked: checked,
+		AskQuestion: pgtype.Int8{Int64: ask.Question, Valid: ask.Kind != ""}, AskKind: ask.Kind, Diagnostic: diagnostic && stats.Attempts == 0})
+	if err != nil {
+		return fmt.Errorf("insert attempt: %w", err)
+	}
+	return saveOutcomeMarks(ctx, q, attempt, marksByOutcome(ex.Questions, results, nil, ex.OutcomeID))
 }
 
 // selfCheck records how close the learner's written answers on their latest try came to the model answers.
@@ -354,11 +369,11 @@ func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[str
 		if err := s.mayPractise(ctx, q, p, id); err != nil {
 			return err
 		}
-		qs, err := loadQuestions(ctx, q, id)
+		ex, err := loadExercise(ctx, q, id)
 		if err != nil {
 			return err
 		}
-		if err := CheckSelfChecks(qs, checks); err != nil {
+		if err := CheckSelfChecks(ex.Questions, checks); err != nil {
 			return err
 		}
 		row, err := q.LockLatestExerciseAttempt(ctx, dbgen.LockLatestExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner})
@@ -379,7 +394,7 @@ func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[str
 		for k, v := range checks {
 			merged[k] = v
 		}
-		score, checked := ExerciseScore(qs, results, merged)
+		score, checked := ExerciseScore(ex.Questions, results, merged)
 		saved, err := json.Marshal(merged)
 		if err != nil {
 			return fmt.Errorf("self-checks: %w", err)
@@ -387,7 +402,7 @@ func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[str
 		if err := q.SaveExerciseSelfChecks(ctx, dbgen.SaveExerciseSelfChecksParams{SelfChecks: saved, Score: int16(score), Checked: checked, ID: row.ID}); err != nil {
 			return fmt.Errorf("save self-checks: %w", err)
 		}
-		return nil
+		return saveOutcomeMarks(ctx, q, row.ID, marksByOutcome(ex.Questions, results, merged, ex.OutcomeID))
 	})
 	if err != nil {
 		return ExercisePractice{}, err

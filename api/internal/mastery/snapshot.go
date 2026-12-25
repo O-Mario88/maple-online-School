@@ -164,6 +164,8 @@ func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learn
 		FROM exercise_attempts at
 		JOIN exercises x ON x.id = at.exercise_id
 		WHERE at.learner_id = $1 AND x.topic_id = ANY($2)
+		  -- One set to show where they started has shown them its answers, so nothing on it is evidence.
+		  AND NOT EXISTS (SELECT 1 FROM exercise_attempts d WHERE d.exercise_id = x.id AND d.learner_id = $1 AND d.diagnostic)
 		ORDER BY x.id, at.id
 		LIMIT $3`, learner, topics, maxEvidence)
 	if err != nil {

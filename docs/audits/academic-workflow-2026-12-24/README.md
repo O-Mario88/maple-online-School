@@ -202,3 +202,12 @@ The findings above keep what was seen on 24 December. What has been put right si
   returned report gives no evidence, and the revision counts once (`activity_book_report_integration_test.go`). Still
   missing: the pages in the app for the teacher and the learner, which need Edwin's approval, and a spoken account for a
   young reader, because recordings are not taken as attachments yet.
+- **6.3 (F-23), setting an exercise, 25 December.** An exercise is set through study recommendations, so it is in the
+  learner's one plan with its due date. It can be set for a whole class, a squad in one of the teacher's classes, or
+  chosen learners (migration 00410). Trying it is what finishes it; a learner's word that it is finished no longer
+  counts. The teacher reads each learner's first and best try, and how the first tries went on each outcome, with a
+  note where half of at least five learners show the same gap. A question may practise an outcome of its own, so one
+  exercise can cover several outcomes of a topic, and Progress names the outcome that was missed and not the whole
+  exercise. An exercise can be set as a diagnostic: only for learners who have not seen it, first try only, and it is
+  never evidence towards mastery. Someone who joins the class later is not given what was set before. Tests:
+  `exercise_set_integration_test.go`. Still missing: the teacher's page to set one, which needs Edwin's approval.
