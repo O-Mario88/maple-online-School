@@ -186,6 +186,7 @@ const answers: Record<number, number> = Object.fromEntries(
 
 export const examSimulator = {
   id: 'uce-math-2023-p1',
+  official: true,
   crumbs: ['Uganda CBC', 'UNEB UCE', 'S4 Mathematics', '2023 Paper 1'],
   phoneCrumbs: ['CBC · UNEB UCE', 'S4 Math 2023'],
   title: 'UNEB UCE Mathematics · 2023 Paper 1',

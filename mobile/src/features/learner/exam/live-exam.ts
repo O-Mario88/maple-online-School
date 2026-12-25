@@ -48,7 +48,7 @@ const MOCK_SUB = 'Timed mock. Your marks and the solutions open when you submit.
 /** The exam as a timed mock with this many seconds left; opensOn is the day its solutions open, where that is not on submitting. */
 export function asMock(exam: Exam, secondsLeft: number, opensOn?: string | null): Exam {
   const sub = opensOn ? `Timed mock. Your marks open when you submit, and the solutions on ${dayMonthYear(opensOn)}.` : MOCK_SUB;
-  return { ...exam, mode: 'mock', sub: exam.sample ? `Sample paper. ${sub}` : sub, secondsLeft };
+  return { ...exam, mode: 'mock', opensOn, sub: exam.sample ? `Sample paper. ${sub}` : sub, secondsLeft };
 }
 
 /** The exam from the API's paper; its figures are served from base. */
@@ -57,6 +57,7 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
   const exam: Exam = {
     id: String(p.id),
     ...(p.label === 'sample' ? { sample: true } : {}),
+    ...(p.label === 'official_uneb' ? { official: true } : {}),
     crumbs: p.crumbs,
     phoneCrumbs: p.phone_crumbs,
     title: p.heading,

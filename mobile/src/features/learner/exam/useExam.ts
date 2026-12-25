@@ -29,6 +29,10 @@ export interface Exam {
   mode?: 'practice' | 'mock';
   /** A paper written to show Maple, not an examining body's. */
   sample?: boolean;
+  /** UNEB's own paper, recorded with its source and permission; only then is its scheme called official. */
+  official?: boolean;
+  /** The day a timed paper's solutions open, where that is later than submitting it. */
+  opensOn?: string | null;
   id: string;
   crumbs: readonly string[];
   phoneCrumbs: readonly string[];
@@ -110,6 +114,10 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
   return {
     /** Whether this is a timed mock. */
     mock,
+    /** Whether the scheme is UNEB's own. */
+    official: exam.official === true,
+    /** The day the solutions open, where that is later than submitting. */
+    opensOn: held?.opensOn ?? exam.opensOn ?? null,
     /** Whether marks may be shown: always in practice, and once a mock is submitted and its solutions have come. */
     marked,
     /** The marks given while the solutions still wait for their day; null otherwise. */

@@ -1,7 +1,7 @@
 /** A practice paper from the API becomes the exam simulator's exam, named, laid out and picked up as the API says. */
 import type { components } from '@/lib/api/schema';
 
-import { examFromPaper, openedAt, paperToOpen } from './live-exam';
+import { asMock, examFromPaper, openedAt, paperToOpen } from './live-exam';
 
 type ApiPaper = components['schemas']['PracticePaper'];
 type ApiSolution = components['schemas']['PracticeSolution'];
@@ -75,6 +75,17 @@ const DESCRIBED: ApiPaper = {
 
 describe('examFromPaper', () => {
   const exam = examFromPaper(PAPER, 'https://api.maple.test');
+
+  it('calls the scheme official only on a paper recorded as UNEB’s own', () => {
+    expect(exam.official).toBeUndefined();
+    expect(examFromPaper({ ...PAPER, label: 'sample' }, '').official).toBeUndefined();
+    expect(examFromPaper({ ...PAPER, label: 'official_uneb' }, '').official).toBe(true);
+  });
+
+  it('carries the day a timed paper’s solutions open, for the panel that keeps them back', () => {
+    expect(asMock(exam, 60, '2027-01-16').opensOn).toBe('2027-01-16');
+    expect(asMock(exam, 60).opensOn).toBeUndefined();
+  });
 
   it('names the paper the way the design does, on desktop and phone', () => {
     expect(exam.id).toBe('7');
