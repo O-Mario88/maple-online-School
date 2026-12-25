@@ -30,6 +30,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	accountapi "github.com/O-Mario88/maple-online-School/api/internal/account"
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/syllabus"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
@@ -41,6 +42,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/subjects"
+	"github.com/O-Mario88/maple-online-School/api/internal/teachergrading"
 )
 
 const (
@@ -175,6 +177,9 @@ func newPilot(s *seeder) (*pilot, error) {
 	studyrecs.NewHandler(s.pool, auth.RequireUser, nil).Mount(r)
 	// The teacher sets an assignment there, and asks in a lesson's video, a live class and a book, where learners answer.
 	learning.NewHandler(learning.NewPostgresStore(s.pool), ids, auth.RequireUser).Mount(r)
+	// Its learners hand the assignment in there, and the teacher marks it.
+	assignmentwork.NewHandler(s.pool, auth.RequireUser).Mount(r)
+	teachergrading.NewHandler(s.pool, auth.RequireUser).Mount(r)
 	lessons.NewHandler(lessons.NewPostgresStore(s.pool), auth.RequireUser).Mount(r)
 	livesessions.NewHandler(livesessions.NewPostgresStore(s.pool), access.NewLiveAllowance(s.pool), auth.RequireUser).Mount(r)
 	learnerlesson.NewHandler(s.pool, auth.RequireUser).Mount(r)
@@ -213,6 +218,15 @@ func (p *pilot) activity(code string) (pilotActivity, error) {
 
 // call sends a request to the API as user and answers its body; any status but want is an error.
 func (p *pilot) call(user int64, method, path string, body any, revision int64, want int) (map[string]any, error) {
+	headers := map[string]string{}
+	if revision > 0 {
+		headers["If-Match"] = fmt.Sprint(revision)
+	}
+	return p.send(user, method, path, body, headers, want)
+}
+
+// send is call with headers of its own.
+func (p *pilot) send(user int64, method, path string, body any, headers map[string]string, want int) (map[string]any, error) {
 	var buf bytes.Buffer
 	if body != nil {
 		if err := json.NewEncoder(&buf).Encode(body); err != nil {
@@ -226,8 +240,8 @@ func (p *pilot) call(user int64, method, path string, body any, revision int64, 
 	req := httptest.NewRequest(method, path, &buf).WithContext(p.s.ctx)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+pair.Access)
-	if revision > 0 {
-		req.Header.Set("If-Match", fmt.Sprint(revision))
+	for name, value := range headers {
+		req.Header.Set(name, value)
 	}
 	rec := httptest.NewRecorder()
 	p.api.ServeHTTP(rec, req)

@@ -424,6 +424,10 @@ func run() error {
 		return fmt.Errorf("the pilot schools' leaders and families: %w", err)
 	}
 	fmt.Println("Stored the pilot schools' leaders, class teachers and families, and a sign-in for every learner of the pilot classes.")
+	if err := s.seedNotebooks(); err != nil {
+		return fmt.Errorf("the notebooks journey: %w", err)
+	}
+	fmt.Printf("Stored the audit brief's notebooks journey for %d learners of %s, up to the fresh check.\n", len(notebooksLearners), pilotSchoolName)
 	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
 	if err != nil {
 		return fmt.Errorf("video lessons: %w", err)
