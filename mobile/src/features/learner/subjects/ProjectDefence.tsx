@@ -50,7 +50,7 @@ export function Defence({ question, defence, open, reviewed, work }: DefenceProp
       {defence ? <Type role="meta">{`${defenceLine(defence)}: ${defence.answer} You can still answer until you are assessed.`}</Type> : null}
       <Field
         label={question}
-        hint={reviewed ? 'Answer in your own words, here or aloud to your teacher. Only your teacher reads it, and you hand it in once.' : 'Answer in your own words. You hand it in once.'}
+        hint={reviewed ? 'Answer in your own words, here or aloud to your teacher. Your classmates don’t read it, and you hand it in once.' : 'Answer in your own words. You hand it in once.'}
         value={text}
         onChangeText={setText}
         multiline

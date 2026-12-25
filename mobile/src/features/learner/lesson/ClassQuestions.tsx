@@ -20,7 +20,7 @@ const LETTERS = 'ABCD';
 const KIND: Readonly<Record<ClassQuestion['kind'], { title: string; hint: string }>> = {
   vote: { title: 'Class vote', hint: '' },
   compare: { title: 'Solve and compare', hint: 'Your teacher may show your solution to the class, without your name.' },
-  exit: { title: 'Before you go', hint: "Only your teacher reads this. It isn't marked." },
+  exit: { title: 'Before you go', hint: "Only your teacher and your school's leaders read this. It isn't marked." },
 };
 
 type Send = (answer: ClassAnswer) => Promise<void>;

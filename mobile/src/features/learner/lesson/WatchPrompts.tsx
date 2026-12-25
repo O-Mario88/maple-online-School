@@ -49,7 +49,7 @@ function Asked({ prompt, onWrite, answer }: { prompt: LessonPrompt; onWrite: () 
       <Type role="meta">{prompt.caption ? `At ${clock(prompt.at)}: “${prompt.caption}”` : `At ${clock(prompt.at)}`}</Type>
       <Field
         label={prompt.prompt}
-        hint="Only you and your teacher read this. It isn't marked."
+        hint="Only you, your teacher and your school's leaders read this. It isn't marked."
         value={text}
         onChangeText={setText}
         onFocus={onWrite}
