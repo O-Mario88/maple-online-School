@@ -14,8 +14,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -115,6 +117,39 @@ func TestAMarkReadsFromTheTeachersOwnRecord(t *testing.T) {
 	m.run(`UPDATE grading_graderecord SET score = 10, teacher_feedback = 'Again.', rubric_scores = '{}' WHERE id = $1`, m.grade)
 	if f := m.feedback(); f["percent"] != 50.0 || f["level"] != "Meeting Expectations" || f["comment"] != "Again." || len(f["criteria"].([]any)) != 0 {
 		t.Errorf("after the teacher marked it again = %v", f)
+	}
+}
+
+// Where the teacher wrote no next step, the page gives the one the learner's plan has for an outcome of this work; what a
+// teacher wrote always stands, and a step on another outcome is not this work's.
+func TestTheNextStepComesFromTheLearnersOwnListWhereTheTeacherWroteNone(t *testing.T) {
+	m := newMarked(t)
+	topic := m.id(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		SELECT 'Forces (feedback test)', 991, (SELECT min(id) FROM curriculum_classlevel), id FROM curriculum_subject ORDER BY id LIMIT 1 RETURNING id`)
+	outcome := m.id(`INSERT INTO curriculum_topiccompetency (description, topic_id, curriculum_version_id)
+		SELECT 'Use F = ma.', $1, min(id) FROM curriculum_curriculumversion RETURNING id`, topic)
+	t.Cleanup(func() {
+		_, _ = m.Pool.Exec(context.Background(), `DELETE FROM curriculum_topiccompetency WHERE id = $1`, outcome)
+		_, _ = m.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, topic)
+	})
+	work := m.id(`SELECT assessment_id FROM assessments_submission WHERE id = $1`, m.submission)
+	m.run(`INSERT INTO assessment_outcomes (assessment_id, competency_id) VALUES ($1, $2)`, work, outcome)
+	r := chi.NewRouter()
+	steps := []nextsteps.Step{{OutcomeID: outcome + 1, Title: "Practise: Diagrams", Why: "Elsewhere."}, {OutcomeID: outcome, Title: "Practise: Acceleration", Why: "Marked work shows this is still developing."}}
+	NewHandler(m.Pool, m.blobs, media.NewPhotoLinks(m.Pool, media.NewSigner([]byte("feedback-test-key-feedback-test-key"), time.Hour)), messages.NewPostgresStore(m.Pool), m.Auth.RequireUser).
+		WithNextSteps(func(_ context.Context, v learnerview.View) ([]nextsteps.Step, error) {
+			if v.Learner.ID != m.learner {
+				t.Errorf("asked for learner %d", v.Learner.ID)
+			}
+			return steps, nil
+		}).Mount(r)
+	m.Router = r
+	if got := m.feedback()["next_steps"]; got != "Practise: Acceleration. Marked work shows this is still developing." {
+		t.Errorf("next steps = %q", got)
+	}
+	m.run(`INSERT INTO grade_feedback (grade_id, next_steps) VALUES ($1, 'Work on units.')`, m.grade)
+	if got := m.feedback()["next_steps"]; got != "Work on units." {
+		t.Errorf("the teacher's own words = %q", got)
 	}
 }
 

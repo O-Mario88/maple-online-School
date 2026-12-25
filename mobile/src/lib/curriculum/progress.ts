@@ -36,6 +36,7 @@ export function outcomeLevel(level: string): Badge {
 }
 
 export const REASON_LABELS: Readonly<Record<Recommendation['reason'], string>> = {
+  study_set: 'Your teacher set this',
   further_practice: 'Your teacher recommends further practice',
   developing: 'Developing: keep practising',
   practice_gap: 'Your practice shows a gap',

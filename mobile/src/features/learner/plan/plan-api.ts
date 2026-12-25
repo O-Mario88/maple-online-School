@@ -75,7 +75,8 @@ export function planFromApi(api: Api, ctx: PlanContext): Plan {
     schedule: plan.schedule,
     milestones: mine.milestones,
     sessions: mine.sessions as Session[],
-    tips: plan.tips.map((t) => ({ ...t, href: t.href as Href })),
+    // What to do next comes only from the learner's own list (withStudy).
+    tips: [],
     picks: plan.picks,
     addable: plan.addable,
   };
@@ -104,8 +105,8 @@ function studyTip(it: StudyItem): Tip {
 }
 
 /**
- * Teachers' study tasks (/api/v1/learner/study-recommendations/) merged into the plan by their stable ids:
- * the ranked study leads What to Do Next ahead of Maple's own suggestions, and required work always joins the
+ * The learner's one list of next steps (/api/v1/learner/study-recommendations/) in their plan: what teachers set and
+ * what their own marked work suggests, in Maple's order, is What to Do Next, and required work always joins the
  * week's focus, even over a focus the learner saved, keeping their tick. A withdrawn task leaves the focus;
  * the learner's own items stay as they are.
  */
@@ -115,7 +116,6 @@ export function withStudy(plan: Plan, study: Study | undefined): Plan {
   const byId = new Map<string, StudyItem>();
   for (const it of ranked) if (!byId.has(it.id)) byId.set(it.id, it);
   const items = [...byId.values()];
-  const tips = [...items.map(studyTip), ...plan.tips.filter((t) => !byId.has(t.id))];
   const kept = plan.focus.filter((f) => !f.id.startsWith(TEACHER_TASK) || byId.has(f.id));
   const refreshed = kept.map((f) => {
     const it = byId.get(f.id);
@@ -124,7 +124,7 @@ export function withStudy(plan: Plan, study: Study | undefined): Plan {
   const missing = items
     .filter((it) => it.required && !kept.some((f) => f.id === it.id))
     .map((it) => ({ id: it.id, text: `${it.subject} · ${studyTitle(it)}`.slice(0, FOCUS_TEXT_MAX), done: false, href: (it.resource.link || '/learn/plan') as Href }));
-  return { ...plan, tips, focus: [...missing, ...refreshed].slice(0, FOCUS_MAX) };
+  return { ...plan, tips: items.map(studyTip), focus: [...missing, ...refreshed].slice(0, FOCUS_MAX) };
 }
 
 /** What the learner has in their plan, as usePlan keeps it. */

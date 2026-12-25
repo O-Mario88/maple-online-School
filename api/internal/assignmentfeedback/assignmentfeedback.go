@@ -20,7 +20,9 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
@@ -54,6 +56,7 @@ type Handler struct {
 	links       Links
 	writer      Writer
 	requireUser func(http.Handler) http.Handler
+	steps       nextsteps.Reader
 }
 
 func NewHandler(pool *pgxpool.Pool, blobs Blobs, links Links, writer Writer, requireUser func(http.Handler) http.Handler) *Handler {
@@ -234,8 +237,43 @@ func correctOf(questions []Question, picks []int32) int {
 	return n
 }
 
+// WithNextSteps gives marked work whose teacher wrote no next step the one the learner's plan has for its outcomes.
+func (h *Handler) WithNextSteps(read nextsteps.Reader) *Handler {
+	h.steps = read
+	return h
+}
+
+// nextStep is what the learner's own list says to do about an outcome of this work; "" where it says nothing. The mark
+// is still read when the list can't be.
+func (h *Handler) nextStep(ctx context.Context, m mark) string {
+	if h.steps == nil {
+		return ""
+	}
+	outcomes, err := outcomesOf(ctx, h.pool, m.assessment)
+	if err != nil || len(outcomes) == 0 {
+		if err != nil {
+			slog.ErrorContext(ctx, "assignment feedback: outcomes", "assessment", m.assessment, "err", err)
+		}
+		return ""
+	}
+	steps, err := h.steps(ctx, learnerview.View{Learner: identity.UserFrom(ctx)})
+	if err != nil {
+		slog.ErrorContext(ctx, "assignment feedback: next steps", "assessment", m.assessment, "err", err)
+		return ""
+	}
+	for _, s := range steps {
+		if slices.Contains(outcomes, s.OutcomeID) {
+			return s.Title + ". " + s.Why
+		}
+	}
+	return ""
+}
+
 func (h *Handler) describe(ctx context.Context, m mark) (Feedback, error) {
 	out := m.feedback()
+	if out.NextSteps == "" {
+		out.NextSteps = h.nextStep(ctx, m)
+	}
 	photos, err := h.links.Links(ctx, []int64{m.teacher})
 	if err != nil {
 		return out, fmt.Errorf("the teacher's photo: %w", err)

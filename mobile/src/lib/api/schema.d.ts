@@ -62910,9 +62910,24 @@ export interface components {
                 /** Format: int64 */
                 topic_id: number;
                 topic_name: string;
-                outcome: components["schemas"]["ProgressOutcomeRef"];
+                /** @description Null where only an exercise tied to no outcome shows the gap */
+                outcome: components["schemas"]["ProgressOutcomeRef"] | null;
                 /** @enum {string} */
-                reason: "further_practice" | "developing" | "practice_gap";
+                reason: "study_set" | "further_practice" | "developing" | "practice_gap";
+                /** @description What a teacher set for the outcome, which stands in place of Maple's own suggestion */
+                study: {
+                    /** Format: int64 */
+                    id: number;
+                    title: string;
+                    /** @description Empty when it no longer opens for the learner */
+                    link: string;
+                    teacher: string;
+                    due_on: string;
+                    required: boolean;
+                    minutes: number;
+                    kind: string;
+                    why: string;
+                } | null;
                 exercise: components["schemas"]["ProgressRef"] | null;
                 activity: components["schemas"]["ProgressRef"] | null;
             }[];
@@ -66447,15 +66462,6 @@ export interface components {
                     day: string;
                     items: string[];
                 }[];
-                tips: {
-                    id: string;
-                    title: string;
-                    sub: string;
-                    subject: string;
-                    /** @enum {string} */
-                    action: "lesson" | "practice" | "review";
-                    href: string;
-                }[];
                 /** @description Video lesson ids */
                 recommended: string[];
                 picks: {
@@ -66609,8 +66615,13 @@ export interface components {
             opens: boolean;
         };
         StudyPlanItem: {
-            /** @description Stable while the item stands (rec- and its first recommendation) */
+            /** @description Stable while the item stands: rec- and its first recommendation, or need- and the outcome or topic for what Maple suggests */
             id: string;
+            /**
+             * @description maple is what the learner's own marked work and practice suggest where no teacher has set anything. It is never required
+             * @enum {string}
+             */
+            source: "teacher" | "maple";
             recommendations: number[];
             subject: string;
             skill: string;
@@ -66638,7 +66649,7 @@ export interface components {
             due_on: string;
             fallback: string;
             /** @enum {string} */
-            state: "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking";
+            state: "suggested" | "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking";
             why: string;
             /** @description The learning outcome it is for, or empty */
             outcome: string;

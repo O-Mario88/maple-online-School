@@ -284,3 +284,16 @@ func readPractice(ctx context.Context, pool *pgxpool.Pool, grade int64, question
 	}
 	return &r, nil
 }
+
+// outcomesOf are the learning outcomes the work is on.
+func outcomesOf(ctx context.Context, pool *pgxpool.Pool, assessment int64) ([]int64, error) {
+	rows, err := pool.Query(ctx, `SELECT competency_id FROM assessment_outcomes WHERE assessment_id = $1`, assessment)
+	if err != nil {
+		return nil, fmt.Errorf("the work's outcomes: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("the work's outcomes: %w", err)
+	}
+	return out, nil
+}

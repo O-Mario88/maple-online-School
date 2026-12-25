@@ -100,14 +100,16 @@ describe("the learner's skill tree from the mastery API", () => {
     const outcomes = { '3': [{ id: 7, description: 'Simplify expressions', level: 'further_practice' }, { id: 8, description: 'Expand brackets', level: 'developing' }] };
     const mastery = {
       ...api,
-      recommendations: [{ subject_key: 'maths', topic_id: '2', topic_name: 'Fractions', priority: 1, steps: ['Watch the video', 'Complete a fresh exercise set on Fractions'], estimated_minutes: 25 }],
+      recommendations: [
+        { subject_key: 'maths', topic_id: '3', topic_name: 'Algebra', outcome_id: 7, priority: 2, title: 'Practise: Like terms', steps: [], estimated_minutes: 15 },
+        { subject_key: 'maths', topic_id: '2', topic_name: 'Fractions', priority: 1, title: 'Practise: Fractions of amounts', steps: [], estimated_minutes: 25 },
+      ],
     } as unknown as MasteryIntelligence;
     const [maths] = skillTreeSubjects(mastery, outcomes);
     expect(maths.feedback.summary).toBe("You've shown 3 of 9 key skills in Mathematics in marked work. Numbers is going well. Focus next on Fractions.");
     expect(maths.feedback.recommendations).toEqual([
-      { id: 'topic-2', text: 'Complete a fresh exercise set on Fractions', detail: 'Fractions · about 25 min', state: 'review', pick: { id: '2' } },
-      { id: 'outcome-7', text: 'Practise: Simplify expressions', detail: 'Algebra · Further practice', state: 'struggling', pick: { id: 'outcome-7', topic: '3' } },
-      { id: 'outcome-8', text: 'Practise: Expand brackets', detail: 'Algebra · Developing', state: 'developing', pick: { id: 'outcome-8', topic: '3' } },
+      { id: 'topic-2', text: 'Practise: Fractions of amounts', detail: 'Fractions · about 25 min', state: 'review', pick: { id: '2' } },
+      { id: 'outcome-7', text: 'Practise: Like terms', detail: 'Algebra · about 15 min', state: 'struggling', pick: { id: 'outcome-7', topic: '3' } },
     ]);
   });
 

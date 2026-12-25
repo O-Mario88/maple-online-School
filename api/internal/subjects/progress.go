@@ -23,6 +23,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const (
@@ -43,7 +44,8 @@ type progressInput struct {
 	exercises     []dbgen.ProgressExercisesRow
 	evidence      []dbgen.ProgressEvidenceRow // newest first
 	skills        []dbgen.ProgressSkillsRow
-	transferred   map[int64]bool // the outcomes shown again on unfamiliar work
+	transferred   map[int64]bool          // the outcomes shown again on unfamiliar work
+	study         map[int64]studyrecs.Set // by outcome, what a teacher set and still stands
 }
 
 // subjectInput is one of the learner's subjects with its curriculum: the version it is measured against, its
@@ -198,6 +200,10 @@ func (h *Handler) gather(ctx context.Context, user identity.User, v library.View
 	}
 	if err := h.gatherWork(ctx, user.ID, &in); err != nil {
 		return in, err
+	}
+	var err error
+	if in.study, err = studyrecs.SetFor(ctx, h.pool, user.ID); err != nil {
+		return in, fmt.Errorf("study set: %w", err)
 	}
 	if coverage {
 		if err := h.gatherCoverage(ctx, user.ID, v, &in); err != nil {

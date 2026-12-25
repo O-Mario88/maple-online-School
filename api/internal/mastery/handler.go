@@ -17,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -37,11 +38,18 @@ type Handler struct {
 	client   *Client
 	auth     func(http.Handler) http.Handler
 	userFrom func(context.Context) identity.User
+	steps    nextsteps.Reader
 }
 
 // NewHandler creates the authoritative mastery HTTP module.
 func NewHandler(pool *pgxpool.Pool, client *Client, auth func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, client: client, auth: auth, userFrom: identity.UserFrom}
+}
+
+// WithNextSteps has the Skill Tree recommend what the learner's plan and Progress do, in place of a list of its own.
+func (h *Handler) WithNextSteps(read nextsteps.Reader) *Handler {
+	h.steps = read
+	return h
 }
 
 // Mount registers all mastery intelligence routes behind Maple's auth middleware.
@@ -173,17 +181,18 @@ func (h *Handler) serveOwnMastery(w http.ResponseWriter, r *http.Request, subjec
 		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "Sign in required.")
 		return
 	}
-	h.serveLearnerMastery(w, r, user, subjectFilter, 0)
+	h.serveLearnerMastery(w, r, learnerview.View{Learner: user}, subjectFilter)
 }
 
 // viewedMastery is a learner's Skill Tree mastery read by their class teacher or verified parent (learnerview).
 func (h *Handler) viewedMastery(w http.ResponseWriter, r *http.Request) {
 	if v, ok := learnerview.FromRequest(w, r, h.pool); ok {
-		h.serveLearnerMastery(w, r, v.Learner, "", v.TaughtBy)
+		h.serveLearnerMastery(w, r, v, "")
 	}
 }
 
-func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, user identity.User, subjectFilter string, taughtBy int64) {
+func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, v learnerview.View, subjectFilter string) {
+	user, taughtBy := v.Learner, v.TaughtBy
 	req, err := h.gatherAuthoritativeSnapshot(r.Context(), user, subjectFilter, taughtBy)
 	if err != nil {
 		slog.Error("mastery gather snapshot failed", "err", err)
@@ -196,6 +205,7 @@ func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, us
 		// §35 & PY-04: Graceful fallback — never fail the page when Python is temporarily unavailable.
 		slog.Warn("python mastery engine unavailable; serving cached fallback", "err", pyErr)
 		cached := h.cachedFallback(r.Context(), user.ID, req, taughtBy != 0)
+		h.recommend(r.Context(), v, cached)
 		httpx.WriteJSON(w, http.StatusOK, cached)
 		return
 	}
@@ -203,6 +213,7 @@ func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, us
 	out["analytics_engine"] = "python-live"
 	out["analytics_pending"] = false
 	h.persistSnapshots(r.Context(), user.ID, out)
+	h.recommend(r.Context(), v, out)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 

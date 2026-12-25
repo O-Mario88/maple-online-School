@@ -10,7 +10,7 @@ import { Palette } from '@/constants/palette';
 import type { Progress } from '@/features/learner/progress/useProgress';
 import { subjectArt } from '@/lib/library/hub-from-api';
 import type { ActivityDay, MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
-import { bandOf, type CbcLevel, type Feedback, LEVEL_BAND, LEVEL_LABEL, type Leaf, type Recommendation, type SkillTree, type Topic } from '@/lib/progress';
+import { bandOf, type CbcLevel, type Feedback, LEVEL_BAND, type Leaf, type Recommendation, type SkillTree, type Topic } from '@/lib/progress';
 
 /** The design's tree has room for four branches under its root. */
 const BRANCHES = 4;
@@ -82,13 +82,10 @@ function treeOf(topics: readonly TopicHeatmapCell[], skills: readonly SkillMaste
 
 /** The card shows at most three things to do next. */
 const NEXT_STEPS = 3;
-/** Outcomes a teacher marked as needing work, the furthest from Demonstrating first. */
-const NEEDS_WORK: readonly CbcLevel[] = ['further_practice', 'developing'];
-
 /**
  * Feedback on the learner's progress in a subject: what they have shown in marked work (one good piece of work is not
- * yet mastery, so it is not called that), the topic going best, and what to do next: the mastery engine's
- * recommendations first, then the learning outcomes a teacher marked as needing work.
+ * yet mastery, so it is not called that), the topic going best, and what to do next: the learner's one list of next
+ * steps, as their plan and Progress show it, each on the outcome or topic it is about.
  */
 function feedbackOf(
   api: MasteryIntelligence,
@@ -100,30 +97,20 @@ function feedbackOf(
   learner?: string,
 ): Feedback {
   const inSubject = new Set(topics.map((t) => t.topic_id));
-  const fromEngine: Recommendation[] = [...(api.recommendations ?? [])]
+  const recommendations: Recommendation[] = [...(api.recommendations ?? [])]
     .filter((r) => inSubject.has(r.topic_id))
     .sort((a, b) => a.priority - b.priority)
-    .map((r) => ({
-      id: `topic-${r.topic_id}`,
-      text: r.steps[r.steps.length - 1] ?? `Practise ${r.topic_name}`,
-      detail: `${r.topic_name} · about ${r.estimated_minutes} min`,
-      state: bandOf(percentOf(topics.find((t) => t.topic_id === r.topic_id))),
-      pick: { id: r.topic_id },
-    }));
-  const fromOutcomes: Recommendation[] = NEEDS_WORK.flatMap((level) =>
-    topics.flatMap((t) =>
-      (outcomes[t.topic_id] ?? [])
-        .filter((o) => o.level === level)
-        .map((o) => ({
-          id: `outcome-${o.id}`,
-          text: `Practise: ${o.description}`,
-          detail: `${t.topic_name} · ${LEVEL_LABEL[level]}`,
-          state: LEVEL_BAND[level],
-          pick: { id: `outcome-${o.id}`, topic: t.topic_id },
-        })),
-    ),
-  );
-  const recommendations = [...fromEngine, ...fromOutcomes].slice(0, NEXT_STEPS);
+    .slice(0, NEXT_STEPS)
+    .map((r) => {
+      const outcome = (outcomes[r.topic_id] ?? []).find((o) => o.id === r.outcome_id);
+      return {
+        id: outcome ? `outcome-${outcome.id}` : `topic-${r.topic_id}`,
+        text: r.title ?? r.steps[r.steps.length - 1] ?? `Practise ${r.topic_name}`,
+        detail: `${r.topic_name} · about ${r.estimated_minutes} min`,
+        state: outcome && isLevel(outcome.level) ? LEVEL_BAND[outcome.level] : bandOf(percentOf(topics.find((t) => t.topic_id === r.topic_id))),
+        pick: outcome ? { id: `outcome-${outcome.id}`, topic: r.topic_id } : { id: r.topic_id },
+      };
+    });
   const ratio = (t: TopicHeatmapCell) => {
     const c = counts(t, outcomes);
     return c.done > 0 && c.total > 0 ? c.done / c.total : 0;

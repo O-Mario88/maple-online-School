@@ -3,7 +3,7 @@
  * their subjects, what is still to hand in, what to work on next and why, each subject at a glance with its topics and
  * its page, teachers' latest feedback, then their marks and published report cards.
  */
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -201,13 +201,17 @@ function ToDo({ progress }: { progress: LearnerProgress }) {
   );
 }
 
+const REASON_BADGE: Readonly<Record<Recommendation['reason'], string>> = { study_set: 'Set', further_practice: 'Practice', practice_gap: 'Gap', developing: 'Developing' };
+
 function open(r: Recommendation) {
-  if (r.exercise) router.push(workHref('exercise', r.subject_key, r.exercise.id));
+  if (r.study) router.push((r.study.link || '/learn/plan') as Href);
+  else if (r.exercise) router.push(workHref('exercise', r.subject_key, r.exercise.id));
   else if (r.activity) router.push(workHref(r.activity.kind ?? 'integration', r.subject_key, r.activity.id));
   else router.push(topicHref(r.subject_key, r.topic_id));
 }
 
 function nextStep(r: Recommendation): string {
+  if (r.study) return r.study.title;
   if (r.exercise) return `Practise: ${r.exercise.title}`;
   if (r.activity) return `Try: ${r.activity.title}`;
   return `Revisit ${r.topic_name}`;
@@ -221,14 +225,14 @@ function NextSteps({ recommendations }: { recommendations: Recommendation[] }) {
       ) : null}
       {recommendations.map((r) => (
         <Row
-          key={`${r.subject_key}-${r.outcome.id}`}
+          key={`${r.subject_key}-${r.outcome?.id ?? `topic-${r.topic_id}`}`}
           icon="target"
-          title={[r.outcome.code, r.outcome.description].filter(Boolean).join(' ')}
+          title={r.outcome ? [r.outcome.code, r.outcome.description].filter(Boolean).join(' ') : r.topic_name}
           detail={[REASON_LABELS[r.reason], r.subject_name, nextStep(r)].join(' · ')}
           badge={
             <Badge
-              label={r.reason === 'further_practice' ? 'Practice' : r.reason === 'practice_gap' ? 'Gap' : 'Developing'}
-              tone={r.reason === 'developing' ? 'info' : 'warning'}
+              label={REASON_BADGE[r.reason]}
+              tone={r.reason === 'developing' || r.reason === 'study_set' ? 'info' : 'warning'}
             />
           }
           onPress={() => open(r)}

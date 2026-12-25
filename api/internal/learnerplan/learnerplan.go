@@ -48,16 +48,6 @@ type Day struct {
 	Items []string `json:"items"`
 }
 
-// Tip is a next step drawn from how the learner's subjects are going.
-type Tip struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Sub     string `json:"sub"`
-	Subject string `json:"subject"`
-	Action  string `json:"action"`
-	Href    string `json:"href"`
-}
-
 // Template is what Maple offers every plan. Hero is a site picture key, served as its URL.
 type Template struct {
 	Hero        *string           `json:"hero"`
@@ -69,7 +59,6 @@ type Template struct {
 	Phases      []Phase           `json:"phases"`
 	GoalNote    string            `json:"goal_note"`
 	Schedule    []Day             `json:"schedule"`
-	Tips        []Tip             `json:"tips"`
 	Recommended []string          `json:"recommended"`
 	Picks       map[string]string `json:"picks"`
 	Addable     []string          `json:"addable"`
@@ -173,7 +162,7 @@ func served(t Template) Template {
 		out.Hero = &u
 	}
 	out.Goals, out.Targets, out.Lengths, out.Styles = orEmpty(t.Goals), orEmpty(t.Targets), orEmpty(t.Lengths), orEmpty(t.Styles)
-	out.Phases, out.Schedule, out.Tips = orEmpty(t.Phases), orEmpty(t.Schedule), orEmpty(t.Tips)
+	out.Phases, out.Schedule = orEmpty(t.Phases), orEmpty(t.Schedule)
 	out.Recommended, out.Addable = orEmpty(t.Recommended), orEmpty(t.Addable)
 	if out.Picks == nil {
 		out.Picks = map[string]string{}

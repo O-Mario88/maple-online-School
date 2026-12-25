@@ -8,6 +8,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // The levels a teacher assesses an outcome at (5a); an outcome with none reads Not yet assessed.
@@ -23,6 +24,8 @@ const (
 	// The most of each list the overview shows.
 	maxFeedback        = 6
 	maxRecommendations = 6
+	// reasonStudySet is an outcome a teacher set study for.
+	reasonStudySet     = "study_set"
 	maxToDo            = 8
 	maxNext            = 3
 	maxOutcomeEvidence = 10
@@ -116,17 +119,19 @@ type OutcomeRef struct {
 	Description string `json:"description"`
 }
 
-// Recommendation points the learner at an outcome a teacher assessed below Demonstrating, or whose practice reads
-// Gap, and at what can help: an exercise on it not yet secure, else an activity on its topic not yet handed in.
+// Recommendation points the learner at an outcome a teacher set study for or assessed below Demonstrating, or whose
+// practice reads Gap, and at what can help: the teacher's study, else an exercise on it not yet secure, else an activity
+// on its topic not yet handed in. Outcome is null where only an exercise tied to no outcome shows the gap.
 type Recommendation struct {
-	SubjectKey  string     `json:"subject_key"`
-	SubjectName string     `json:"subject_name"`
-	TopicID     int64      `json:"topic_id"`
-	TopicName   string     `json:"topic_name"`
-	Outcome     OutcomeRef `json:"outcome"`
-	Reason      string     `json:"reason"`
-	Exercise    *Ref       `json:"exercise"`
-	Activity    *Ref       `json:"activity"`
+	SubjectKey  string         `json:"subject_key"`
+	SubjectName string         `json:"subject_name"`
+	TopicID     int64          `json:"topic_id"`
+	TopicName   string         `json:"topic_name"`
+	Outcome     *OutcomeRef    `json:"outcome"`
+	Reason      string         `json:"reason"`
+	Study       *studyrecs.Set `json:"study"`
+	Exercise    *Ref           `json:"exercise"`
+	Activity    *Ref           `json:"activity"`
 }
 
 // Levels counts an assessment's criteria by level.

@@ -155,3 +155,23 @@ The findings above keep what was seen on 24 December. What has been put right si
   director of studies keep the whole school. Still open: a scheme does not yet change which outcomes count as due, and a
   topic that runs over several weeks lists all its outcomes in each. Tests: `TestASchemeCoversTheChosenTerm`,
   `TestATeacherWritesSchemesOnlyForWhatTheyTeach` and `schemes_term_test.go`.
+
+## Stage 5: one loop of recommendations
+
+- **5.1 to 5.3 (F-18, F-20, F-27, F-55), 25 December.** A study recommendation names the learning outcome, the marked work
+  that showed the need and the work that will check it (migration 00406). It opens the exact page, minute, question,
+  exercise or earlier assignment, is refused when the learner could not open it, and gives the teacher's fallback when it
+  stops opening. Every mark given or corrected settles the recommendations on its outcome; two rounds that did not help go
+  back to the teacher. Tests: `loop_integration_test.go`, `places_integration_test.go`,
+  `TestThePlansStudyIsSettledByTheUnseenTask`, `TestAMarkSettlesTheStudySetForItsOutcome`.
+- **5.4 (F-34, and F-13, F-43 and F-44 in part), 25 December.** My Plan, Progress, the Skill Tree and the feedback on marked
+  work read one list (`NextSteps` in `internal/subjects`, shape in `internal/nextsteps`). What a teacher set comes first and
+  stands in place of Maple's own suggestion for that outcome. The rest come from the learner's own marked work and practice,
+  the greatest need first, at most three a subject, each opening something that exists. My Plan's three fixed tips, the same
+  for a Primary 7 and a Senior 1 learner, are gone, and so are the Skill Tree's suggestions of videos nobody had recorded. A
+  learner with no marked work is told so. Test: `TestThePlanProgressAndSkillTreeShowTheSameNextStep`, from the first mark to
+  the unseen task, for the learner and their parent.
+
+  Checked in the running app: Ronald Ochieng (Senior 1), Daniel Okello (Senior 3) and a Primary 7 learner on My Plan, a
+  lesson that opens at its minute and a paper that opens at its question. Still open: a notice about a blocked study leads
+  to `/teach/learners` until a teacher page for study recommendations is approved (F-21).

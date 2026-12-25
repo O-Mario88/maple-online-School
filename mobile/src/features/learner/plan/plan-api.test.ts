@@ -15,7 +15,6 @@ const api = (over: Partial<Api> = {}): Api => ({
     phases: [{ title: 'Foundations', from: 1, to: 12, about: 'Core topics.' }],
     goal_note: 'Master every outcome.',
     schedule: [{ day: 'Mon', items: ['Maths · 40 min'] }],
-    tips: [{ id: 't1', title: 'Watch Physics', sub: 'Daily.', subject: 'Physics', action: 'lesson', href: '/learn/lesson?id=vl-p1' }],
     recommended: ['vl-p1'],
     picks: { 'vl-p1': 'Lessons' },
     addable: ['ICT'],
@@ -131,6 +130,7 @@ const item = (id: string, over: Partial<StudyItem> = {}): StudyItem => ({
   outcome: 'Solves equations with brackets.',
   answers: 'Week 4 test',
   check: null,
+  source: 'teacher',
   ...over,
 });
 const study = (over: Partial<Study> = {}): Study => ({
@@ -160,9 +160,9 @@ describe('teachers’ study tasks in the plan', () => {
     expect(withStudy(planFromApi(api(), ctx), study({ next_action: watch })).tips[0]).toMatchObject({ action: 'lesson', href: '/learn/lesson?id=9&t=540' });
   });
 
-  it('puts the ranked study first in What to Do Next, once each, ahead of Maple’s own suggestions', () => {
+  it('lists the ranked steps in What to Do Next, once each, and nothing else', () => {
     const p = withStudy(planFromApi(api(), ctx), study());
-    expect(p.tips.map((t) => t.id)).toEqual(['rec-5', 'rec-9', 't1']);
+    expect(p.tips.map((t) => t.id)).toEqual(['rec-5', 'rec-9']);
     expect(p.tips[0]).toMatchObject({
       title: 'Algebra in Context, pages 18-19',
       subject: 'Mathematics',

@@ -11,6 +11,7 @@ import { todayISO } from '@/lib/today';
 import { levelFor, type SubjectLevel } from './plan';
 import { SubjectBars } from './PlanGoals';
 import { Bar, barColor, Card, k, LAV, OutlineBtn, Pill, BRAND_BLUE, SubjectIcon } from './PlanKit';
+import { NO_STEPS } from './PlanRecs';
 import type { PlanState } from './PlanViews';
 import { WEEKDAYS } from './schedule';
 import { Maple } from '@/constants/maple';
@@ -144,6 +145,7 @@ const weekDates = () => {
 function Recs({ p }: { p: PlanState }) {
   return (
     <Card title="Recommendations for You" icon="sparkle">
+      {p.plan.tips.length === 0 ? <Text style={k.small}>{NO_STEPS}</Text> : null}
       {p.plan.tips.slice(0, 2).map((t) => (
         <Pressable key={t.id} style={s.rec} onPress={() => p.go(t.href)} accessibilityRole="link">
           <View style={s.recIcon}>

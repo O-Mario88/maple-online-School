@@ -50,6 +50,7 @@ type candidate struct {
 	TeacherIDs     []int64             `json:"teacher_ids"`
 	Format         string              `json:"format"`
 	due            string
+	need           int // where a suggestion of Maple's stands among the learner's needs, from 1; 0 for a teacher's
 }
 
 type rankedRef struct {
@@ -121,6 +122,9 @@ func fallback(cands []candidate) order {
 		a, b := sorted[i], sorted[j]
 		if priorityRank[a.Priority] != priorityRank[b.Priority] {
 			return priorityRank[a.Priority] < priorityRank[b.Priority]
+		}
+		if a.need != b.need {
+			return a.need < b.need
 		}
 		if a.due != b.due {
 			return a.due != "" && (b.due == "" || a.due < b.due)

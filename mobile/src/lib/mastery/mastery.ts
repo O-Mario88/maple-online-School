@@ -132,6 +132,11 @@ export interface ExplainableRec {
   how_to_demonstrate_improvement: string;
   primary_action: 'notes' | 'video' | 'exercise' | 'assignment' | 'past_paper' | 'practical';
   estimated_minutes: number;
+  /** What to do, and the page that opens it. */
+  title?: string;
+  link?: string;
+  /** The outcome it is about; without one it is about the topic. */
+  outcome_id?: number;
 }
 
 export interface ExaminationReadiness {

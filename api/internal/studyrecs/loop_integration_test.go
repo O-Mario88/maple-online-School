@@ -37,7 +37,9 @@ func newLoop(t *testing.T) loopWorld {
 	s := loopWorld{world: newWorld(t)}
 	s.class = s.id(t, `SELECT id FROM classes_class WHERE teacher_id = $1`, s.teacher)
 	s.level = s.id(t, `SELECT class_level_id FROM classes_class WHERE id = $1`, s.class)
-	s.topic = s.id(t, `SELECT id FROM curriculum_topic WHERE class_level_id = $1 ORDER BY id LIMIT 1`, s.level)
+	// Its own topic: a new database has none for the class's level.
+	s.topic = s.id(t, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		SELECT 'Profit and loss (study test)', 990, $1, id FROM curriculum_subject ORDER BY id LIMIT 1 RETURNING id`, s.level)
 	s.version = s.id(t, `SELECT id FROM curriculum_curriculumversion ORDER BY id LIMIT 1`)
 	outcome := func(words string) int64 {
 		return s.id(t, `INSERT INTO curriculum_topiccompetency (description, topic_id, curriculum_version_id) VALUES ($1, $2, $3) RETURNING id`, words, s.topic, s.version)
@@ -47,6 +49,7 @@ func newLoop(t *testing.T) loopWorld {
 		ctx := context.Background()
 		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM study_recommendations WHERE author_id = ANY($1)`, []int64{s.teacher, s.other})
 		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, []int64{s.profit, s.percent})
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = $1`, s.topic)
 	})
 	return s
 }

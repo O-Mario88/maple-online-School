@@ -22040,14 +22040,32 @@ components:
           type: array
           items:
             type: object
-            required: [subject_key, subject_name, topic_id, topic_name, outcome, reason, exercise, activity]
+            required: [subject_key, subject_name, topic_id, topic_name, outcome, reason, study, exercise, activity]
             properties:
               subject_key: { type: string }
               subject_name: { type: string }
               topic_id: { type: integer, format: int64 }
               topic_name: { type: string }
-              outcome: { $ref: "#/components/schemas/ProgressOutcomeRef" }
-              reason: { type: string, enum: [further_practice, developing, practice_gap] }
+              outcome:
+                description: Null where only an exercise tied to no outcome shows the gap
+                nullable: true
+                allOf: [{ $ref: "#/components/schemas/ProgressOutcomeRef" }]
+              reason: { type: string, enum: [study_set, further_practice, developing, practice_gap] }
+              study:
+                type: object
+                nullable: true
+                description: What a teacher set for the outcome, which stands in place of Maple's own suggestion
+                required: [id, title, link, teacher, due_on, required, minutes, kind, why]
+                properties:
+                  id: { type: integer, format: int64 }
+                  title: { type: string }
+                  link: { type: string, description: Empty when it no longer opens for the learner }
+                  teacher: { type: string }
+                  due_on: { type: string }
+                  required: { type: boolean }
+                  minutes: { type: integer }
+                  kind: { type: string }
+                  why: { type: string }
               exercise: { allOf: [{ $ref: "#/components/schemas/ProgressRef" }], nullable: true }
               activity: { allOf: [{ $ref: "#/components/schemas/ProgressRef" }], nullable: true }
         skills:
@@ -25777,7 +25795,7 @@ components:
         plan:
           type: object
           description: What Maple offers every plan
-          required: [hero, goals, targets, lengths, weeks, styles, phases, goal_note, schedule, tips, recommended, picks, addable]
+          required: [hero, goals, targets, lengths, weeks, styles, phases, goal_note, schedule, recommended, picks, addable]
           properties:
             hero: { type: string, nullable: true }
             goals: { type: array, items: { type: string } }
@@ -25798,18 +25816,6 @@ components:
                 type: object
                 required: [day, items]
                 properties: { day: { type: string }, items: { type: array, items: { type: string } } }
-            tips:
-              type: array
-              items:
-                type: object
-                required: [id, title, sub, subject, action, href]
-                properties:
-                  id: { type: string }
-                  title: { type: string }
-                  sub: { type: string }
-                  subject: { type: string }
-                  action: { type: string, enum: [lesson, practice, review] }
-                  href: { type: string }
             recommended: { type: array, items: { type: string }, description: Video lesson ids }
             picks: { type: object, additionalProperties: { type: string, enum: [Lessons, Practice, Revision] } }
             addable: { type: array, items: { type: string } }
@@ -25936,9 +25942,10 @@ components:
         opens: { type: boolean, description: Whether the resource opens for the learner today }
     StudyPlanItem:
       type: object
-      required: [id, recommendations, subject, skill, goal, criterion, purpose, required, resource, steps, effort_minutes, due_on, fallback, state, why, teachers, outcome, answers, check]
+      required: [id, recommendations, subject, skill, goal, criterion, purpose, required, resource, steps, effort_minutes, due_on, fallback, state, why, teachers, outcome, answers, check, source]
       properties:
-        id: { type: string, description: Stable while the item stands (rec- and its first recommendation) }
+        id: { type: string, description: "Stable while the item stands: rec- and its first recommendation, or need- and the outcome or topic for what Maple suggests" }
+        source: { type: string, enum: [teacher, maple], description: "maple is what the learner's own marked work and practice suggest where no teacher has set anything. It is never required" }
         recommendations: { type: array, items: { type: integer, format: int64 } }
         subject: { type: string }
         skill: { type: string }
@@ -25965,7 +25972,7 @@ components:
         effort_minutes: { type: integer }
         due_on: { type: string }
         fallback: { type: string }
-        state: { type: string, enum: [assigned, started, attempted, blocked, awaiting_marking] }
+        state: { type: string, enum: [suggested, assigned, started, attempted, blocked, awaiting_marking] }
         why: { type: string }
         outcome: { type: string, description: "The learning outcome it is for, or empty" }
         answers: { type: string, description: "The title of the marked work that showed the need, or empty" }
