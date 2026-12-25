@@ -19,9 +19,11 @@ import { IconSize, Maple, Space } from '@/constants/maple';
 import { Radius, Type } from '@/constants/theme';
 import type { IconName } from '@/lib/icons';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { DESIGN_DATA } from '@/lib/mock';
 import { useHoldReaderFocus } from '@/lib/reader-focus';
 import { frameBody } from '@/features/learner/home/frameBody';
 
+import { BookQuestions } from './BookQuestions';
 import { BackToLibrary, hasLiveSide, LiveBookTop, LiveOpen, LiveSide } from './LiveBookOpen';
 import { READER_REF_WIDTH as REF_WIDTH, READER_TRIM as TRIM, usePageBookmark } from './LiveReaderParts';
 import type { LiveBook } from './live-book';
@@ -39,6 +41,11 @@ interface LiveReaderProps {
 
 interface ReadingProps extends LiveReaderProps {
   reading: LiveReading;
+}
+
+/** The teacher's questions about the pages, only in builds with the design's data until Edwin approves them. */
+function PageQuestions({ b, reading }: { b: LiveBook; reading: LiveReading }) {
+  return DESIGN_DATA ? <BookQuestions item={b.id} title={b.title} page={reading.page} pages={reading.pages} onGo={reading.turnTo} /> : null;
 }
 
 const toLibrary = () => router.push('/learn/library');
@@ -160,6 +167,7 @@ export function LiveReaderDesk({ b, reading, onComplete, saving }: ReadingProps)
           {reading.view}
           {tool ? <ToolPanel tool={tool} b={b} reading={reading} word={word} noteSeed={noteSeed} onGo={reading.turnTo} onClose={() => setTool(null)} /> : null}
         </View>
+        {focus ? null : <PageQuestions b={b} reading={reading} />}
       </View>
       {focus ? null : rail ? (
         <ToolRail b={b} reading={reading} open={tool} onOpen={flip} onHide={() => setRail(false)} />
@@ -336,6 +344,7 @@ export function LiveReaderPhone({ b, reading, onComplete, saving }: ReadingProps
           </PhoneSheet>
         ) : null}
       </View>
+      {bare ? null : <PageQuestions b={b} reading={reading} />}
       {bare ? null : (
         <View style={[styles.tools, { paddingBottom: insets.bottom }]}>
           <ToolButton icon="listBullet" label="Contents" onPress={() => openSide('contents')} on={sheet === 'side' && tab === 'contents'} />

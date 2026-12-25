@@ -43216,6 +43216,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/items/{id}/questions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * What the signed-in learner's classes ask them about a book's pages, with what they answered
+         * @description Only questions written on, or checked against, the file the book opens today. The teacher's note comes with a question once it is answered.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions, in the order of the book's pages */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            questions: components["schemas"]["ReaderQuestion"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{id}/questions/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                class: number;
+            };
+            cookie?: never;
+        };
+        /** The questions a class is asked in a book, with learners' answers, for its teacher and the school's leaders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Maple holds no file for this item (no_file) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Set the questions a class is asked in a book
+         * @description Send every question the class should have in this book; the others are taken off. One that learners have answered keeps its words, and their answers are kept when it is taken off. After the book's file is replaced a question waits, unasked, until it is sent with checked.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookQuestionsInput"];
+                };
+            };
+            responses: {
+                /** @description The questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Maple holds no file for this item (no_file), a newer one than the teacher saw (newer_edition), or a question learners have answered (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/questions/{question}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question about a book's pages, or leave it for now
+         * @description A first answer stands. A question left may still be answered. Nothing here is marked.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answer?: string;
+                        /** @description Go on without answering; sent without an answer. */
+                        skip?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The question with the answer, and the teacher's note once it is answered */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderQuestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Already answered */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/highlights/{highlight}/": {
         parameters: {
             query?: never;
@@ -72427,6 +72625,67 @@ export interface components {
             page: number;
             /** Format: date-time */
             created_at: string;
+        };
+        ReaderQuestion: {
+            /** Format: int64 */
+            id: number;
+            class_title: string;
+            from_page: number;
+            /** @description The question is met when the reader reaches this page. */
+            to_page: number;
+            /** @description Words on the page */
+            quote: string;
+            question: string;
+            answer: string;
+            /** @description The learner went on without answering. */
+            skipped: boolean;
+            /** @description The teacher's note */
+            note?: string;
+        };
+        BookQuestions: {
+            /** @description Which file of the book this is; sent back when the questions are saved. */
+            edition: string;
+            questions: components["schemas"]["BookQuestion"][];
+        };
+        BookQuestion: {
+            /** Format: int64 */
+            id: number;
+            from_page: number;
+            to_page: number;
+            quote: string;
+            question: string;
+            note: string;
+            /** @description The book's file has changed since, so learners aren't asked until its pages are checked. */
+            to_check: boolean;
+            /** @description Learners who went on without answering. */
+            left: number;
+            answers: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                answer: string;
+                /** Format: date-time */
+                answered_at: string;
+            }[];
+        };
+        BookQuestionsInput: {
+            /** @description The edition the teacher was looking at. */
+            edition: string;
+            questions: {
+                /**
+                 * Format: int64
+                 * @description None writes a new question.
+                 */
+                id?: number;
+                from_page: number;
+                to_page: number;
+                quote: string;
+                question: string;
+                /** @description What the learner reads after answering. */
+                note: string;
+                /** @description The teacher has looked at its pages in this edition. */
+                checked?: boolean;
+            }[];
         };
         /** @description Words a reader highlighted on a page of a book, with where they sit on the page */
         LibraryHighlight: {

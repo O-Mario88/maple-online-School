@@ -834,6 +834,26 @@ approval: it is drawn only in builds with the design's data (`?questions=on` on 
 still says it is not connected. The learner's cards show only where a teacher has asked something. The card's
 neighbours (comprehension, breakout rooms and chat) still wait for TM5 in `docs/live-classes-teams.md`.
 
+### Questions in a book (25 December 2026)
+
+A teacher may ask a class of theirs up to forty questions about the pages of a library book Maple holds (migration
+00399, `library_questions` and `library_question_answers`). They are written and answered in the book itself,
+`/learn/library/[id]`, on one card under its pages.
+
+- **A question opens at the last of its pages**, when the learner reaches it or reads past it. Someone who jumps ahead is
+  not stopped; the question waits in the card's list. It never blocks reading, and may be left and answered later.
+- **It points back to the text.** Each names its pages, with a few words from the page if the teacher adds them, and
+  Look Back turns to them. What the learner has written stays while they look.
+- **It belongs to one edition**, the file's fingerprint. When the file is replaced its pages may have moved, so learners
+  aren't asked again until the teacher has checked each question against the new file.
+- **A first answer stands**, and the teacher's note comes only with it. Only the learner, the class's teacher and the
+  school's leaders read an answer. None of it is marked, and it says nothing about mastery.
+- An item that is only a web address, or a teacher's guide, takes no questions, and neither does a book the class
+  can't open.
+
+The card waits for Edwin's approval, so it is drawn only in builds with the design's data.
+
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.

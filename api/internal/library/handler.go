@@ -55,6 +55,11 @@ type Store interface {
 	Highlights(ctx context.Context, user int64, item pgtype.UUID) ([]Highlight, error)
 	AddHighlight(ctx context.Context, user int64, item pgtype.UUID, h Highlight) (Highlight, error)
 	DeleteHighlight(ctx context.Context, user int64, highlight pgtype.UUID) error
+	ClassQuestions(ctx context.Context, item pgtype.UUID, class int64) (BookQuestions, error)
+	SetClassQuestions(ctx context.Context, item pgtype.UUID, class, writer int64, saw string, questions []BookQuestionInput) error
+	ReaderQuestions(ctx context.Context, item pgtype.UUID, user int64) ([]ReaderQuestion, error)
+	AskedOf(ctx context.Context, question, user int64) (string, error)
+	AnswerQuestion(ctx context.Context, question, user int64, answer string) (ReaderQuestion, error)
 	Related(ctx context.Context, v Viewer, item pgtype.UUID) ([]Item, error)
 	Place(ctx context.Context, d Draft) (Draft, string, error)
 	SchoolReviewsLibrary(ctx context.Context, school int64) (bool, error)
@@ -100,6 +105,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(itemsPrefix+"{id}/thumbnail/", h.putThumbnail)
 		h.mountNotes(r)
 		h.mountHighlights(r)
+		h.mountQuestions(r)
 		h.mountRelated(r)
 		h.mountShelf(r)
 	})

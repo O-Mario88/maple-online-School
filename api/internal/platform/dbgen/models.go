@@ -4023,6 +4023,29 @@ type LibraryNote struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type LibraryQuestion struct {
+	ID        int64
+	ItemID    pgtype.UUID
+	ClassID   int64
+	Edition   string
+	FromPage  int32
+	ToPage    int32
+	Quote     string
+	Question  string
+	Note      string
+	WrittenBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+	RetiredAt pgtype.Timestamptz
+}
+
+type LibraryQuestionAnswer struct {
+	QuestionID int64
+	UserID     int64
+	Answer     string
+	Skipped    bool
+	AnsweredAt pgtype.Timestamptz
+}
+
 type LibrarySaved struct {
 	UserID  int64
 	ItemID  pgtype.UUID
