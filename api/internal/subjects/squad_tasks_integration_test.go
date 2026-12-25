@@ -215,3 +215,47 @@ func TestATeacherRemindsWhoeverHasNotWrittenTheirPart(t *testing.T) {
 		t.Errorf("the late part = %v", parts[0])
 	}
 }
+
+// Edwin, 24 December 2026, on a squad's Progress: "include messages, not time online because they could be doing
+// anything else but studying. include study squad participation."
+func TestASquadsProgressCountsHowEachLearnerTookPart(t *testing.T) {
+	k := newTaskWorld(t)
+	if code, body := k.give(k.teacher2); code != http.StatusOK {
+		t.Fatalf("give the squad a project = %d %v", code, body)
+	}
+	tookPart := func() map[int64]string {
+		t.Helper()
+		code, body := k.squads(k.teacher2, http.MethodGet, fmt.Sprintf("%d/progress/", k.squad), nil)
+		if code != http.StatusOK {
+			t.Fatalf("read the squad's progress = %d %v", code, body)
+		}
+		out := map[int64]string{}
+		for _, row := range list(body["learners"]) {
+			out[num(row["learner_id"])] = fmt.Sprintf("%v messages, %v of %v parts", row["messages"], row["parts_done"], row["parts_given"])
+		}
+		return out
+	}
+	// Work still being written is not yet the learners' to do.
+	if got := tookPart(); got[k.learner] != "0 messages, 0 of 0 parts" || got[k.mate] != "0 messages, 0 of 0 parts" {
+		t.Errorf("before anything was said or published: %v", got)
+	}
+
+	if code, body := k.publish(k.garden("group", true)); code != http.StatusOK {
+		t.Fatalf("publish the project = %d %v", code, body)
+	}
+	say := func(who int64, extra string) {
+		k.exec(`INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, body`+strings.SplitN(extra, "=", 2)[0]+`) VALUES ($1, $2, 'x', 'Profit is sales less cost.'`+strings.SplitN(extra, "=", 2)[1]+`)`, k.squad, who)
+	}
+	say(k.learner, "=")
+	say(k.learner, "=")
+	// What a teacher took down or is holding, and what staff wrote, is nobody's part.
+	say(k.learner, ", removed_at=, now()")
+	say(k.learner, ", held_at=, now()")
+	say(k.learner, ", from_staff=, true")
+	k.exec(`UPDATE project_team_members SET contribution = 'I measured the beds.' WHERE learner_id = $1 AND team_id = (SELECT team_id FROM study_squad_projects WHERE squad_id = $2)`, k.mate, k.squad)
+
+	got := tookPart()
+	if got[k.learner] != "2 messages, 0 of 1 parts" || got[k.mate] != "0 messages, 1 of 1 parts" {
+		t.Errorf("how each took part: Amina %q, Joel %q", got[k.learner], got[k.mate])
+	}
+}

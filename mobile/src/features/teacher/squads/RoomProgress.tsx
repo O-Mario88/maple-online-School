@@ -1,7 +1,8 @@
 /**
  * Whether being in the squad helped each learner on their own (Edwin: "Maple should evaluate whether participating in a
  * squad actually improves each learner's independent understanding"). It compares two pieces of work each learner did
- * alone. How much anybody wrote, spoke or was online is not measured and never shown.
+ * alone. Beside it, and apart from any mark, stands how each took part: messages and their own parts of the group work
+ * (Edwin, 24 December 2026: "include messages, not time online"). Learners keep the squad's order: it is no ranking.
  */
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -9,7 +10,7 @@ import { Maple, Space } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { Face, PageCard } from '@/features/learner/activity/parts';
 
-import { type Change, changeOf, type IndependentMark, type ProgressRow, progressSummary, shareOf } from './squad-room';
+import { type Change, changeOf, type IndependentMark, partSays, type ProgressRow, progressSummary, shareOf } from './squad-room';
 import { TASK_LABEL } from './squads-page';
 import { Badge, Columns, Quietly } from './squads-parts';
 import type { RoomProps } from './SquadWorkspace';
@@ -55,6 +56,26 @@ function Row({ r, phone }: { r: ProgressRow; phone: boolean }) {
   );
 }
 
+function PartRow({ r, phone }: { r: ProgressRow; phone: boolean }) {
+  const says = partSays(r.took);
+  const cell = (label: string, words: string) => (
+    <View style={phone ? styles.cellPhone : styles.cell}>
+      {phone ? <Text style={ui.quiet}>{label}</Text> : null}
+      <Text style={ui.text}>{words}</Text>
+    </View>
+  );
+  return (
+    <View style={[ui.line, styles.row, phone && styles.rowPhone]}>
+      <View style={[ui.row, styles.who]}>
+        <Face face={r.face} name={r.name} size={36} />
+        <Text style={[ui.strong, ui.grow]}>{r.name}</Text>
+      </View>
+      {cell('Messages', says.messages)}
+      {cell('Own part of group work', says.parts)}
+    </View>
+  );
+}
+
 const learners = (n: number): string => `${n} ${n === 1 ? 'learner' : 'learners'}`;
 
 export function RoomProgress({ s, squad, room, phone, two }: RoomProps & { two: boolean }) {
@@ -62,6 +83,23 @@ export function RoomProgress({ s, squad, room, phone, two }: RoomProps & { two: 
   const before = room.progress.find((r) => r.before)?.before?.task;
   const after = room.progress.find((r) => r.after)?.after?.task;
   const tasks = s.view.tasks.filter((t) => t.squad === squad.id);
+  const part = (
+    <PageCard title="Taking part" icon="people">
+      <View>
+        {phone ? null : (
+          <View style={styles.row}>
+            <Text style={[ui.label, styles.who]}>Learner</Text>
+            <Text style={[ui.label, styles.cell]}>Messages</Text>
+            <Text style={[ui.label, styles.cell]}>Own part of group work</Text>
+          </View>
+        )}
+        {room.progress.map((r) => (
+          <PartRow key={r.id} r={r} phone={phone} />
+        ))}
+      </View>
+      <Text style={ui.quiet}>Taking part never changes a mark. Time online is not measured, because it does not show studying.</Text>
+    </PageCard>
+  );
   const main = (
     <PageCard title="Each learner, working alone" icon="chart">
       <Text style={ui.text}>{[before && `Before the squad: ${before}`, after && `Since: ${after}`].filter(Boolean).join('. ') || 'No work on this topic is assessed yet.'}</Text>
@@ -88,7 +126,7 @@ export function RoomProgress({ s, squad, room, phone, two }: RoomProps & { two: 
         <Text style={ui.text}>{compared > 0 ? 'Compared on work each did alone, before the squad and since.' : 'It needs two pieces of work that a learner did alone: one before the squad and one since.'}</Text>
         {waiting > 0 ? <Text style={ui.quiet}>{`${learners(waiting)} not assessed yet.`}</Text> : null}
         {unlike > 0 ? <Text style={ui.quiet}>{`${learners(unlike)} left out: one piece of work was done with help.`}</Text> : null}
-        <Text style={ui.quiet}>Better marks can have other causes too. Messages, reactions and time online are never counted.</Text>
+        <Text style={ui.quiet}>Better marks can have other causes too. Messages and group work are shown apart, under Taking part.</Text>
       </PageCard>
       <PageCard title="The squad’s group work" icon="people">
         {tasks.map((t) => (
@@ -103,11 +141,17 @@ export function RoomProgress({ s, squad, room, phone, two }: RoomProps & { two: 
     </>
   );
   return two ? (
-    <Columns side="right" left={main} right={side} />
+    <Columns side="right" left={
+      <View style={styles.stack}>
+        {main}
+        {part}
+      </View>
+    } right={side} />
   ) : (
     <View style={styles.stack}>
       {side}
       {main}
+      {part}
     </View>
   );
 }

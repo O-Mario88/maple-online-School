@@ -173,6 +173,18 @@ describe('one squad’s workspace', () => {
     expect(screen.getByText('1 learner left out: one piece of work was done with help.')).toBeTruthy();
   });
 
+  it('shows how each learner took part, apart from their marks', async () => {
+    await open('progress');
+
+    expect(screen.getByText('Taking part')).toBeTruthy();
+    // Daniel’s one message is held for the teacher, so it does not count.
+    expect(screen.getAllByText('1 message')).toHaveLength(4);
+    expect(screen.getByText('No messages')).toBeTruthy();
+    expect(screen.getByText('0 of 1 handed in')).toBeTruthy();
+    expect(screen.getAllByText('1 of 1 handed in')).toHaveLength(4);
+    expect(screen.getByText(/Time online is not measured/)).toBeTruthy();
+  });
+
   it('keeps the settings until they can be saved, and ends a squad only with a reason', async () => {
     await open('settings');
     await fireEvent.changeText(screen.getByLabelText('Squad name'), 'Algebra Lab');

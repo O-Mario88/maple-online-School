@@ -2,7 +2,7 @@
 import type { mock } from '@/mock';
 
 import { type NewSquad, type RosterLearner, USUAL_SIZE } from './squad-forms';
-import type { Resource, RoomMember, RoomMessage, SquadRoom } from './squad-room';
+import type { Resource, RoomMember, RoomMessage, SquadRoom, TookPart } from './squad-room';
 import type { Squad } from './squads-page';
 
 type Sample = typeof mock.teacher.studySquads;
@@ -33,6 +33,11 @@ function drawnRoom(sample: Sample, squad: Sample['squads'][number], r: RoomSampl
     const marks = at === 0 ? before : after;
     return marks === null ? null : ({ task: at === 0 ? r.checks.before : r.checks.after, marks, max: r.checks.max, support: at === 1 && helped ? 'helped' : 'alone' } as const);
   };
+  const parts = sample.tasks.filter((t) => t.squad === squad.id).flatMap((t) => [...t.parts]);
+  const tookPart = (p: Sample['members'][number]): TookPart => {
+    const own = parts.filter((x) => x.by.name === p.name);
+    return { messages: r.said.filter((m) => m.by === p.key && !m.held).length, partsDone: own.filter((x) => x.evidence !== '').length, partsGiven: own.length };
+  };
   return {
     squad: squad.id,
     settings: { name: squad.name, description: r.description, objective: r.objective, max: USUAL_SIZE, start: r.start, end: r.end, coModerator: r.coModerator, rules: sample.roster.rules, attachments: true, video: true, groupWork: true },
@@ -41,9 +46,11 @@ function drawnRoom(sample: Sample, squad: Sample['squads'][number], r: RoomSampl
     messages: r.said.map((m) => sampleMessage(sample, m)),
     resources: sample.library.filter((x) => r.resources.includes(x.id)),
     library: sample.library,
-    progress: people.map((p) => ({ id: p.id, name: p.name, face: p.face, before: check(p.key, 0), after: check(p.key, 1) })),
+    progress: people.map((p) => ({ id: p.id, name: p.name, face: p.face, before: check(p.key, 0), after: check(p.key, 1), took: tookPart(p) })),
   };
 }
+
+const NO_PART: TookPart = { messages: 0, partsDone: 0, partsGiven: 0 };
 
 export type Rooms = Readonly<Record<string, SquadRoom>>;
 
@@ -73,7 +80,7 @@ export function newRoom(sample: Sample, squad: Squad, learners: readonly RosterL
     messages: [],
     resources: [],
     library: sample.library,
-    progress: learners.map((l) => ({ id: l.id, name: l.name, face: l.face, before: null, after: null })),
+    progress: learners.map((l) => ({ id: l.id, name: l.name, face: l.face, before: null, after: null, took: NO_PART })),
   };
 }
 
@@ -83,7 +90,7 @@ export const withMember = (r: SquadRoom, id: string, to: Partial<RoomMember>): S
 
 export function withJoined(r: SquadRoom, learners: readonly RosterLearner[]): SquadRoom {
   const fresh = learners.filter((l) => !r.members.some((m) => m.id === l.id));
-  return { ...r, members: [...r.members, ...fresh.map(joined)], progress: [...r.progress, ...fresh.map((l) => ({ id: l.id, name: l.name, face: l.face, before: null, after: null }))] };
+  return { ...r, members: [...r.members, ...fresh.map(joined)], progress: [...r.progress, ...fresh.map((l) => ({ id: l.id, name: l.name, face: l.face, before: null, after: null, took: NO_PART }))] };
 }
 
 /** A learner who left: their messages stay in the discussion, their place and their progress row do not. */

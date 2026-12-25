@@ -32,11 +32,15 @@ type Work struct {
 }
 
 // Progress is a learner's work on the squad's outcomes: the last before they joined the squad and the latest since;
-// nil while there is none.
+// nil while there is none. Beside it stands how they took part: their messages, and their own parts of the squad's
+// group work. Taking part is never a mark, and time online is not measured.
 type Progress struct {
 	Face
-	Before *Work `json:"before"`
-	After  *Work `json:"after"`
+	Before     *Work `json:"before"`
+	After      *Work `json:"after"`
+	Messages   int   `json:"messages"`
+	PartsDone  int   `json:"parts_done"`
+	PartsGiven int   `json:"parts_given"`
 }
 
 func (h *Handler) resources(w http.ResponseWriter, r *http.Request) {
@@ -151,10 +155,11 @@ func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
 
 // progress sets each learner's work before the squad beside their latest since (Edwin, 24 December 2026: "Maple
 // should evaluate whether participating in a squad actually improves each learner's independent understanding"). It
-// counts marked activity work on the squad's outcomes, or on its topic's where it names none; never a group's mark,
-// and never what anybody wrote, said or how long they were there. The squad begins for a learner on the day they
-// joined it. Work done alone is taken over later work done with help; work whose discussion was open while it was
-// done was not done alone.
+// compares marked activity work on the squad's outcomes, or on its topic's where it names none; never a group's mark.
+// How each took part is counted apart from it (Edwin, the same day: "include messages, not time online ... include
+// study squad participation"): the messages that stand, and the parts of published group work. The squad begins for a
+// learner on the day they joined it. Work done alone is taken over later work done with help; work whose discussion was
+// open while it was done was not done alone.
 func (s *store) progress(ctx context.Context, squad int64) ([]Progress, error) {
 	rows, err := s.pool.Query(ctx, `
 		WITH outcomes AS (
@@ -186,8 +191,15 @@ func (s *store) progress(ctx context.Context, squad int64) ([]Progress, error) {
 		), latest AS (
 		  SELECT DISTINCT ON (user_id, since) * FROM work ORDER BY user_id, since, (support = 'alone') DESC, submitted_at DESC, id DESC
 		)
-		SELECT m.user_id, m.display_name, COALESCE($2 || NULLIF(u.photo_key, ''), m.avatar_asset), l.since, l.title, l.marks, l.most, l.support
-		  FROM members m JOIN accounts_user u ON u.id = m.user_id LEFT JOIN latest l ON l.user_id = m.user_id
+		SELECT m.user_id, m.display_name, COALESCE($2 || NULLIF(u.photo_key, ''), m.avatar_asset), said.n, parts.done, parts.given,
+		       l.since, l.title, l.marks, l.most, l.support
+		  FROM members m JOIN accounts_user u ON u.id = m.user_id
+		  CROSS JOIN LATERAL (SELECT count(*)::int AS n FROM study_squad_messages x
+		                       WHERE x.squad_id = $1 AND x.sender_user_id = m.user_id AND NOT x.from_staff AND x.removed_at IS NULL AND x.held_at IS NULL) said
+		  CROSS JOIN LATERAL (SELECT count(*)::int AS given, count(*) FILTER (WHERE p.contribution <> '')::int AS done
+		                        FROM study_squad_projects k JOIN project_team_members p ON p.team_id = k.team_id
+		                       WHERE k.squad_id = $1 AND p.learner_id = m.user_id) parts
+		  LEFT JOIN latest l ON l.user_id = m.user_id
 		 ORDER BY m.sort_order, m.user_id, l.since`, squad, site.AssetPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("read a squad's progress: %w", err)
@@ -197,18 +209,19 @@ func (s *store) progress(ctx context.Context, squad int64) ([]Progress, error) {
 	var since *bool
 	var task, support *string
 	var marks, most *int
-	if _, err := pgx.ForEachRow(rows, []any{&f.Learner, &f.Name, &f.Photo, &since, &task, &marks, &most, &support}, func() error {
+	var said, done, given int
+	if _, err := pgx.ForEachRow(rows, []any{&f.Learner, &f.Name, &f.Photo, &said, &done, &given, &since, &task, &marks, &most, &support}, func() error {
 		if n := len(out); n == 0 || out[n-1].Learner != f.Learner {
-			out = append(out, Progress{Face: f})
+			out = append(out, Progress{Face: f, Messages: said, PartsDone: done, PartsGiven: given})
 		}
 		if since == nil {
 			return nil
 		}
-		done, p := &Work{Task: *task, Marks: *marks, Max: *most, Support: *support}, &out[len(out)-1]
+		work, p := &Work{Task: *task, Marks: *marks, Max: *most, Support: *support}, &out[len(out)-1]
 		if *since {
-			p.After = done
+			p.After = work
 		} else {
-			p.Before = done
+			p.Before = work
 		}
 		return nil
 	}); err != nil {

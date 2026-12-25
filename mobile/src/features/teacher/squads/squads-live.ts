@@ -275,7 +275,7 @@ export function roomOf(detail: ApiDetail, study: ApiStudy, progress: readonly Ap
     messages: detail.messages.filter((m) => m.activity_id == null).map((m) => messageOf(m, called, base)),
     resources: resourcesOf(study.resources),
     library: resourcesOf(study.library),
-    progress: progress.map((p): ProgressRow => ({ id: String(p.learner_id), name: called(p), face: picture(base, p.photo), before: p.before ?? null, after: p.after ?? null })),
+    progress: progress.map((p): ProgressRow => ({ id: String(p.learner_id), name: called(p), face: picture(base, p.photo), before: p.before ?? null, after: p.after ?? null, took: { messages: p.messages, partsDone: p.parts_done, partsGiven: p.parts_given } })),
   };
 }
 

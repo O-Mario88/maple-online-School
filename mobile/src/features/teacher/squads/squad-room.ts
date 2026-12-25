@@ -79,11 +79,26 @@ export interface IndependentMark {
   readonly support: 'alone' | 'helped' | 'unknown';
 }
 
+/** How a learner took part in the squad. It is shown beside their marks and is never one. */
+export interface TookPart {
+  /** Messages that stand: none a teacher took down or is holding. */
+  readonly messages: number;
+  /** Their own parts of the squad's group work. */
+  readonly partsDone: number;
+  readonly partsGiven: number;
+}
+
+export const partSays = ({ messages, partsDone, partsGiven }: TookPart): { readonly messages: string; readonly parts: string } => ({
+  messages: messages === 0 ? 'No messages' : `${messages} ${messages === 1 ? 'message' : 'messages'}`,
+  parts: partsGiven === 0 ? 'None given' : `${partsDone} of ${partsGiven} handed in`,
+});
+
 export interface ProgressRow extends Person {
   readonly id: string;
   /** The last work on the squad's topic before it began, and the latest since; null while there is none. */
   readonly before: IndependentMark | null;
   readonly after: IndependentMark | null;
+  readonly took: TookPart;
 }
 
 export interface Change {

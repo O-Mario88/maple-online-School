@@ -1,6 +1,8 @@
 -- name: FormClasses :many
 -- The classes a teacher writes an activity for: their own, on a subject, at a school they teach at today. stream is
--- the one stream all the class's learners are in, or '' where they come from several or from none.
+-- the one stream all the class's learners are in, or '' where they come from several or from none. by_constructs says
+-- the class's curriculum (ActivityClassFit's version) assesses the subject by constructs, so its activities are scored on
+-- bases of assessment.
 SELECT c.id, c.title::text AS title, c.class_level_id, cl.name::text AS level, el.name::text AS education_level, co.name::text AS country,
        c.institution_id, i.name::text AS institution, o.subject_id, s.name::text AS subject,
        COALESCE((SELECT st.title FROM classes_class st
@@ -11,7 +13,12 @@ SELECT c.id, c.title::text AS title, c.class_level_id, cl.name::text AS level, e
                                      AND NOT EXISTS (SELECT 1 FROM classes_classenrollment se
                                                      WHERE se.enrolled_class_id = st.id AND se.status = 'active' AND se.student_id = e.student_id))
                  ORDER BY st.id LIMIT 1), '')::text AS stream,
-       (SELECT count(DISTINCT e.student_id) FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active')::int AS learners
+       (SELECT count(DISTINCT e.student_id) FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active')::int AS learners,
+       EXISTS (SELECT 1 FROM curriculum_subject_assessments a
+               WHERE a.subject_id = o.subject_id
+                 AND a.version_id = (SELECT cv.id FROM curriculum_curriculumversion cv
+                                     WHERE cv.education_level_id = cl.level_id AND cv.status IN ('approved', 'active')
+                                     ORDER BY (cv.status = 'active') DESC, cv.id DESC LIMIT 1))::bool AS by_constructs
 FROM classes_class c
 JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
 JOIN curriculum_subject s ON s.id = o.subject_id

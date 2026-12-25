@@ -52,6 +52,14 @@ func TestTheActivityFormListsTheClassesATeacherWritesFor(t *testing.T) {
 		c["subject"] != aw.mathsName || num(c["class_level_id"]) != aw.level || num(c["institution_id"]) != aw.school || num(c["learners"]) != 1 {
 		t.Errorf("the class = %v", c)
 	}
+	// The form holds no bases of assessment, so it is told which subjects are scored on them.
+	if c["by_constructs"] != false {
+		t.Errorf("a subject without constructs = %v", c)
+	}
+	aw.byConstructs()
+	if _, out := aw.staff(aw.teacher2, http.MethodGet, "form/classes/", nil); list(out["results"])[0]["by_constructs"] != true {
+		t.Errorf("a subject assessed by constructs = %v", out["results"])
+	}
 	if c["country"] == "" || c["education_level"] == "" {
 		t.Errorf("the class names its programme, got %v", c)
 	}

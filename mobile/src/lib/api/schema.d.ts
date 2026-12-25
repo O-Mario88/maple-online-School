@@ -55455,7 +55455,7 @@ export interface paths {
         };
         /**
          * Each learner's own marked work before the squad and since
-         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark, and never messages, reactions or time online. Learners never read it.
+         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark. Beside it stands how each took part, which is never a mark: the messages that stand, and their own parts of the squad's group work. Time online and reactions are not counted. Learners never read it.
          */
         get: {
             parameters: {
@@ -59729,6 +59729,12 @@ export interface components {
         ClassSquadProgress: components["schemas"]["ClassSquadFace"] & {
             before: components["schemas"]["ClassSquadWork"];
             after: components["schemas"]["ClassSquadWork"];
+            /** @description Messages the learner wrote in the squad that stand; none a teacher took down or is holding */
+            messages: number;
+            /** @description Their own parts of the squad's group work they have written */
+            parts_done: number;
+            /** @description The published group work they have a part in */
+            parts_given: number;
         };
         /** @description What a squad's chat needs before it may open, as the server finds it on each read */
         ClassSquadSetup: {
@@ -62753,6 +62759,8 @@ export interface components {
             subject_id: number;
             subject: string;
             learners: number;
+            /** @description The curriculum assesses the subject by constructs (Advanced Secondary), so its Activities of Integration are scored on bases of assessment */
+            by_constructs: boolean;
         };
         ActivityFormOutcome: {
             /** Format: int64 */

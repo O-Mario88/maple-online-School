@@ -6,10 +6,12 @@ import type { Draft } from './form-page';
 
 export const EAST: ApiClass = {
   id: 49, title: 'Mathematics', stream: 'Senior 1 East', class_level_id: 8, level: 'S1', education_level: 'Lower Secondary', country: 'Uganda',
-  institution_id: 5, institution: 'Maple Practice School', subject_id: 3, subject: 'Mathematics', learners: 2,
+  institution_id: 5, institution: 'Maple Practice School', subject_id: 3, subject: 'Mathematics', learners: 2, by_constructs: false,
 };
 export const WEST: ApiClass = { ...EAST, id: 50, stream: 'Senior 1 West' };
 export const PHYSICS: ApiClass = { ...EAST, id: 51, title: 'Physics', subject_id: 4, subject: 'Physics' };
+/** An Advanced Secondary class, scored on bases of assessment. */
+export const ECONOMICS: ApiClass = { ...EAST, id: 53, title: 'Economics', stream: 'Senior 5 Arts', class_level_id: 12, level: 'S5', education_level: 'Advanced Secondary', subject_id: 9, subject: 'Economics', by_constructs: true };
 export const MIXED: ApiClass = { ...EAST, id: 52, title: 'Remedial maths', stream: '' };
 
 export const CHOICES: ApiChoices = {

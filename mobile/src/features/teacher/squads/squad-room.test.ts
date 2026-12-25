@@ -1,7 +1,7 @@
-import { addable, changeOf, type IndependentMark, isMuted, type ProgressRow, progressSummary, type RoomMessage, type RoomSettings, settingsProblem, shownThread } from './squad-room';
+import { addable, changeOf, type IndependentMark, isMuted, partSays, type ProgressRow, progressSummary, type RoomMessage, type RoomSettings, settingsProblem, shownThread } from './squad-room';
 
 const mark = (marks: number, max = 10, support: IndependentMark['support'] = 'alone'): IndependentMark => ({ task: 'Check', marks, max, support });
-const row = (name: string, before: IndependentMark | null, after: IndependentMark | null): ProgressRow => ({ id: name, name, face: null, before, after });
+const row = (name: string, before: IndependentMark | null, after: IndependentMark | null): ProgressRow => ({ id: name, name, face: null, before, after, took: { messages: 0, partsDone: 0, partsGiven: 0 } });
 
 describe('whether a squad helped its learners', () => {
   it('compares two pieces of work each learner did alone, as a share of their marks', () => {
@@ -59,5 +59,13 @@ describe('a squad’s settings', () => {
     expect(settingsProblem({ ...fine, max: 3 }, 4, [])).toBe('The squad has 4 learners. Its maximum can’t be less.');
     expect(settingsProblem({ ...fine, rules: '' }, 4, [])).toBe('Write the discussion rules.');
     expect(settingsProblem({ ...fine, end: '2026-11-30' }, 4, [])).toBe('The squad ends after it starts.');
+  });
+});
+
+describe('how a learner took part', () => {
+  it('says their messages and their own parts of the group work', () => {
+    expect(partSays({ messages: 0, partsDone: 0, partsGiven: 0 })).toEqual({ messages: 'No messages', parts: 'None given' });
+    expect(partSays({ messages: 1, partsDone: 0, partsGiven: 1 })).toEqual({ messages: '1 message', parts: '0 of 1 handed in' });
+    expect(partSays({ messages: 12, partsDone: 2, partsGiven: 3 })).toEqual({ messages: '12 messages', parts: '2 of 3 handed in' });
   });
 });
