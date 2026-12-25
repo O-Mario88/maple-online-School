@@ -159,6 +159,18 @@ func store(ctx context.Context, tx pgx.Tx, b brief, in received) (Upload, error)
 			return out, err
 		}
 	}
+	// A file sent again because its answer was lost on the way is the one already kept.
+	path := func() string { return fmt.Sprintf("%s%s/uploads/%d/", pathAssignments, b.ref, out.ID) }
+	err := tx.QueryRow(ctx, `SELECT id, created_at FROM learner_assignment_uploads
+		WHERE brief_id = $1 AND learner_user_id = $2 AND kind = $3 AND filename = $4 AND removed_at IS NULL AND bytes = $5 ORDER BY id LIMIT 1`,
+		b.id, b.learner, out.Kind, out.Filename, in.data).Scan(&out.ID, &out.CreatedAt)
+	if err == nil {
+		out.Path = path()
+		return out, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return out, fmt.Errorf("look for the same upload: %w", err)
+	}
 	var have int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM learner_assignment_uploads WHERE brief_id = $1 AND kind = $2 AND removed_at IS NULL`, b.id, in.kind).Scan(&have); err != nil {
 		return out, fmt.Errorf("count the uploads: %w", err)
@@ -171,7 +183,7 @@ func store(ctx context.Context, tx pgx.Tx, b brief, in received) (Upload, error)
 		b.id, b.learner, out.Kind, out.Filename, out.ContentType, out.SizeBytes, out.DurationSecs, in.data).Scan(&out.ID, &out.CreatedAt); err != nil {
 		return out, fmt.Errorf("keep the upload: %w", err)
 	}
-	out.Path = fmt.Sprintf("%s%s/uploads/%d/", pathAssignments, b.ref, out.ID)
+	out.Path = path()
 	return out, nil
 }
 

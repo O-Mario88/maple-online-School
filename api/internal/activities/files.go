@@ -160,6 +160,14 @@ func (s *store) attach(ctx context.Context, p Place, id int64, in attachment) (W
 		if err := fileBox(ctx, q, a, work, in.place); err != nil {
 			return err
 		}
+		same, err := q.SameActivityFile(ctx, dbgen.SameActivityFileParams{AttemptID: work.ID, Place: in.place, Name: in.name, Bytes: in.data})
+		if err == nil {
+			out.ID, out.AddedAt = same.ID, same.AddedAt.Time
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("look for the same file: %w", err)
+		}
 		have, err := q.CountActivityFiles(ctx, dbgen.CountActivityFilesParams{AttemptID: work.ID, Place: in.place})
 		if err != nil {
 			return fmt.Errorf("count the files: %w", err)

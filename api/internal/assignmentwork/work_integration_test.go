@@ -196,6 +196,13 @@ func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	if code, body := r.send(r.learner, "scan", "page.jpg", "", jpegOf(t, picture(60, 90))); code != http.StatusCreated {
 		t.Fatalf("scan = %d %s", code, body)
 	}
+	// The answer to the first was lost on the way, so the page is sent again: it is still one page.
+	if code, body := r.send(r.learner, "scan", "page.jpg", "", jpegOf(t, picture(60, 90))); code != http.StatusCreated {
+		t.Fatalf("send the page again = %d %s", code, body)
+	}
+	if n := len(files(r.work())); n != 1 {
+		t.Fatalf("the same page sent twice is %d files", n)
+	}
 	if code, body := r.send(r.learner, "file", "data.csv", "", []byte("x,y\n1,2")); code != http.StatusCreated {
 		t.Fatalf("file = %d %s", code, body)
 	}

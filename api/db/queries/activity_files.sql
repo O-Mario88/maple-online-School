@@ -5,6 +5,11 @@
 SELECT count(*)::int AS files, count(*) FILTER (WHERE place = sqlc.arg(place))::int AS here
 FROM activity_attempt_files WHERE attempt_id = sqlc.arg(attempt_id) AND removed_at IS NULL;
 
+-- name: SameActivityFile :one
+-- The file a box already holds under this name with these bytes: one sent again because its answer was lost.
+SELECT id, added_at FROM activity_attempt_files
+WHERE attempt_id = $1 AND place = $2 AND name = $3 AND removed_at IS NULL AND bytes = $4 ORDER BY id LIMIT 1;
+
 -- name: AddActivityFile :one
 INSERT INTO activity_attempt_files (attempt_id, place, name, content_type, bytes)
 VALUES ($1, $2, $3, $4, $5) RETURNING id, added_at;

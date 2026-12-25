@@ -253,6 +253,36 @@ func (q *Queries) LearnerActivityFile(ctx context.Context, arg LearnerActivityFi
 	return i, err
 }
 
+const sameActivityFile = `-- name: SameActivityFile :one
+SELECT id, added_at FROM activity_attempt_files
+WHERE attempt_id = $1 AND place = $2 AND name = $3 AND removed_at IS NULL AND bytes = $4 ORDER BY id LIMIT 1
+`
+
+type SameActivityFileParams struct {
+	AttemptID int64
+	Place     string
+	Name      string
+	Bytes     []byte
+}
+
+type SameActivityFileRow struct {
+	ID      int64
+	AddedAt pgtype.Timestamptz
+}
+
+// The file a box already holds under this name with these bytes: one sent again because its answer was lost.
+func (q *Queries) SameActivityFile(ctx context.Context, arg SameActivityFileParams) (SameActivityFileRow, error) {
+	row := q.db.QueryRow(ctx, sameActivityFile,
+		arg.AttemptID,
+		arg.Place,
+		arg.Name,
+		arg.Bytes,
+	)
+	var i SameActivityFileRow
+	err := row.Scan(&i.ID, &i.AddedAt)
+	return i, err
+}
+
 const takeOutActivityFile = `-- name: TakeOutActivityFile :exec
 UPDATE activity_attempt_files SET removed_at = now() WHERE id = $1
 `

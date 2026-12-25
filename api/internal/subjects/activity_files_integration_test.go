@@ -273,11 +273,45 @@ func TestOnlyFilesMapleCanKeepGoOnlyWhereTheTeacherAllowsThem(t *testing.T) {
 		}
 	}
 	for i := range 6 {
-		if code, body := r.attach(r.learner, "task:1", "page.jpg", page); code != http.StatusCreated {
+		if code, body := r.attach(r.learner, "task:1", fmt.Sprintf("page %d.jpg", i+1), page); code != http.StatusCreated {
 			t.Fatalf("page %d = %d %v", i+1, code, body)
 		}
 	}
-	if code, _ := r.attach(r.learner, "task:1", "page.jpg", page); code != http.StatusConflict {
+	if code, _ := r.attach(r.learner, "task:1", "page 7.jpg", page); code != http.StatusConflict {
 		t.Errorf("a seventh page in one box = %d", code)
+	}
+}
+
+// Audit check X01: "interrupt a file upload ... reconnect". A cut-off upload keeps nothing, and a file sent again
+// because its answer was lost on the way is still one file.
+func TestAFileCutOffOrSentAgainIsKeptOnce(t *testing.T) {
+	r := newWorkRoom(t, nil)
+	page := notebookPage(t)
+	files := func() int {
+		return len(filesOf(func() any { _, v := r.as(r.learner, http.MethodGet, "", nil); return v["attempt"] }()))
+	}
+
+	var b bytes.Buffer
+	form := multipart.NewWriter(&b)
+	_ = form.WriteField("place", "task:2")
+	part, _ := form.CreateFormFile("file", "page.jpg")
+	_, _ = part.Write(page)
+	half := httptest.NewRequest(http.MethodPost, r.at("attempt/files/"), bytes.NewReader(b.Bytes()[:b.Len()-len(page)/2]))
+	half.Header.Set("Content-Type", form.FormDataContentType())
+	if code, body := r.w.Raw(r.learner, half); code != http.StatusBadRequest {
+		t.Errorf("half a file = %d %s", code, body)
+	}
+	if n := files(); n != 0 {
+		t.Errorf("half a file left %d files", n)
+	}
+
+	_, first := r.attach(r.learner, "task:2", "page.jpg", page)
+	code, again := r.attach(r.learner, "task:2", "page.jpg", page)
+	if code != http.StatusCreated || again["id"] != first["id"] || files() != 1 {
+		t.Errorf("the same page sent again = %d %v beside %v, %d files", code, again["id"], first["id"], files())
+	}
+	// The same page may show the work of two tasks, and may be put back after it was taken out.
+	if _, other := r.attach(r.learner, "task:1", "page.jpg", page); other["id"] == first["id"] || files() != 2 {
+		t.Errorf("the page with another task = %v, %d files", other["id"], files())
 	}
 }

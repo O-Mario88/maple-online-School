@@ -66,7 +66,8 @@ export function useWorkFiles(key: string, activity: number, startWork: () => Pro
       const now = client.getQueryData<LearnerActivity>(['learner', 'subjects', key, 'activities', activity]);
       if (!now?.attempt) await startWork();
       const kept = (await postFile(`/api/v1/learner/subjects/${key}/activities/${activity}/attempt/files/`, { place: where }, file)) as ApiFile;
-      change((files) => [...files, kept]);
+      // One sent again after a lost answer is the file already kept.
+      change((files) => [...files.filter((f) => f.id !== kept.id), kept]);
     },
     [client, key, activity, startWork, change],
   );

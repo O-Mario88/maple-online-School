@@ -63,6 +63,16 @@ describe('files on the learner’s work', () => {
     expect(held()).toMatchObject({ revision: 3, files: [page] });
   });
 
+  it('lists a file once when it was sent again after its answer was lost', async () => {
+    mockPick.mockResolvedValue([{ uri: 'file:///page.jpg', name: 'page.jpg', type: 'image/jpeg', size: 900 }]);
+    mockPost.mockResolvedValue(page);
+    const { hook, held } = await withWork(begun([page]));
+
+    await act(async () => hook.result.current.attach('task:1', 'file', sending));
+
+    expect(held()?.files).toEqual([page]);
+  });
+
   it('sends nothing when no file was chosen, or one too large to keep', async () => {
     const { hook, start } = await withWork(begun([]));
     mockPick.mockResolvedValue([]);
