@@ -1,7 +1,9 @@
 /**
- * Explore books: the count, one toolbar with the search and the selects (class, subject, topic, format, order), More
- * filters and Clear filters, the chosen filters as chips, a grid whose columns follow the width it has, and page buttons.
+ * Explore books: the count, one toolbar with the search and the selects (class, subject, topic, format, order), the
+ * chosen filters as chips with Clear filters, a grid whose columns follow the width it has, and page buttons. The
+ * occasional filters sit in a column at its left when there is room, or open from More filters when there is not.
  */
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -17,6 +19,8 @@ import { LibrarySearch } from './LibrarySearch';
 import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
 
 export const GRID_GAP = 16;
+/** The space between the filter column and the books. */
+export const COLUMN_GAP = 24;
 /** The most columns, even on the widest screens: five well-made cards beat six squeezed ones. */
 const MAX_COLUMNS = 5;
 /** Rows of cards on a page. */
@@ -40,7 +44,11 @@ interface ExploreBooksProps {
   savedOnly: boolean;
   onSavedOnly: (on: boolean) => void;
   onClear: () => void;
-  onMoreFilters: () => void;
+  /** Opens the filters when they have no column. */
+  onMoreFilters?: () => void;
+  /** The filter column, drawn at the left of the books when there is room for it. */
+  column?: ReactNode;
+  /** The width of the books, beside the column when there is one. */
   width: number;
   wide: boolean;
   progressOf: (id: string) => number | undefined;
@@ -74,10 +82,12 @@ function Toolbar({ hub, s, sort, onSort, onMoreFilters, wide }: Pick<ExploreBook
       {s.subject && s.topics.length > 0 ? <Picker label="Topic" value={s.topic ?? ALL} options={topicOptions} onChange={(k) => s.chooseTopic(k || undefined)} fill={fill} /> : null}
       {typeOptions.length > 2 ? <Picker label="Format" value={s.types.length === 1 ? s.types[0] : ALL} options={typeOptions} onChange={(k) => s.chooseType(k || undefined)} fill={fill} /> : null}
       <Picker label="Order" value={sort} options={SORTS} onChange={(k) => onSort(k as SortKey)} fill={fill} />
-      <Pressable onPress={onMoreFilters} style={styles.more} accessibilityRole="button" accessibilityLabel="More filters: language and publisher">
-        <Icon name="sliders" size={15} color={Maple.navy} />
-        <Text style={styles.moreText}>More filters</Text>
-      </Pressable>
+      {onMoreFilters ? (
+        <Pressable onPress={onMoreFilters} style={styles.more} accessibilityRole="button" accessibilityLabel="More filters: language and publisher">
+          <Icon name="sliders" size={15} color={Maple.navy} />
+          <Text style={styles.moreText}>More filters</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -128,11 +138,8 @@ export function ExploreBooks(p: ExploreBooksProps) {
     ...s.publishers.map((x) => ({ label: x, remove: () => s.togglePublisher(x) })),
   ].filter((c): c is { label: string; remove: () => void } => c !== null);
   const count = paged.total === 0 ? 'No books' : `${paged.from}–${paged.to} of ${paged.total.toLocaleString('en-US')} ${paged.total === 1 ? 'book' : 'books'}`;
-  return (
-    <View style={styles.section}>
-      <SectionHead title="Explore books">
-        <Text style={styles.count}>{count}</Text>
-      </SectionHead>
+  const books = (
+    <View style={styles.books}>
       <Toolbar hub={p.hub} s={s} sort={p.sort} onSort={p.onSort} onMoreFilters={p.onMoreFilters} wide={p.wide} />
       {chips.length > 0 ? (
         <View style={styles.chips}>
@@ -159,10 +166,27 @@ export function ExploreBooks(p: ExploreBooksProps) {
       <Pages paged={paged} onPage={p.onPage} />
     </View>
   );
+  return (
+    <View style={styles.section}>
+      <SectionHead title="Explore books">
+        <Text style={styles.count}>{count}</Text>
+      </SectionHead>
+      {p.column ? (
+        <View style={styles.withColumn}>
+          {p.column}
+          {books}
+        </View>
+      ) : (
+        books
+      )}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   section: { gap: 14 },
+  withColumn: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
+  books: { flex: 1, minWidth: 0, gap: 14 },
   count: { ...TypeScale.meta, flex: 1, color: Maple.secondary },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   more: { height: ControlHeight.touch, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },

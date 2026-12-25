@@ -7,6 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ShellContext } from '@/components/ui/screen';
 import { libraryHubFrom } from '@/lib/library/hub-from-api';
 import type { LibraryItem, LibraryShelf } from '@/lib/library/library';
 
@@ -242,5 +243,39 @@ describe('the Library for a Senior 3 learner', () => {
     expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove the filter “map”' }));
     expect(screen.getByText('1–2 of 2 books')).toBeTruthy();
+  });
+});
+
+// Edwin (25 Dec 2026): on a laptop or tablet the filters sit in a column at the left of Explore books, not in a pop-up.
+describe('the Library filters', () => {
+  const drawAt = (contentWidth: number) =>
+    render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: contentWidth, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <ShellContext.Provider value={{ inShell: true, wide: true, contentWidth }}>
+          <LibraryHubScreen />
+        </ShellContext.Provider>
+      </SafeAreaProvider>,
+    );
+  beforeEach(() => {
+    mockRole = 'student';
+    mockParams = {};
+    const video: LibraryItem = { ...BOOK, id: 'v1', title: 'Rivers', content_type: 'video', language: 'lg' };
+    mockHub = libraryHubFrom({ items: [BOOK, video], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+  });
+
+  it.each([1400, 820])('sit in a column beside the books on a page %i wide', async (width) => {
+    await drawAt(width);
+    expect(screen.getByRole('header', { name: 'Filters' })).toBeTruthy();
+    expect(screen.getByText('Resource type')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /More filters/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('checkbox', { name: /^Videos/ }));
+    expect(screen.getByRole('button', { name: 'Remove the filter Videos' })).toBeTruthy();
+  });
+
+  it('open from More filters on a phone', async () => {
+    await draw();
+    expect(screen.queryByText('Resource type')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /More filters/ }));
+    expect(screen.getByText('Resource type')).toBeTruthy();
   });
 });

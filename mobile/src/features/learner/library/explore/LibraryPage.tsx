@@ -21,8 +21,8 @@ import { prefersReducedMotion } from '@/lib/motion';
 
 import { type Hub, useShelf } from '../useShelf';
 import { ContinueReading, SectionHead } from './ContinueReading';
-import { ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks';
-import { FilterSheet } from './FilterSheet';
+import { COLUMN_GAP, ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks';
+import { FILTER_COLUMN, FilterColumn, FilterSheet } from './FilterSheet';
 import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
 
 /** A phone page's space above its title; wider screens use the Accounting page's PAGE_TOP. */
@@ -106,6 +106,9 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
   const window = useContentWidth();
   const pad = wide ? PAGE_GUTTER : PAGE_GUTTER_PHONE;
   const inner = Math.max(CARD_MIN_WIDTH, Math.min(window, PAGE_MAX_WIDTH) - pad * 2);
+  // The filters take a column at the left of the books when two cards still fit beside it (Edwin, 25 Dec 2026).
+  const column = wide && inner >= FILTER_COLUMN + COLUMN_GAP + CARD_MIN_WIDTH * 2 + GRID_GAP;
+  const booksWidth = column ? inner - FILTER_COLUMN - COLUMN_GAP : inner;
   const [sort, setSort] = useState<SortKey>('recommended');
   const [page, setPage] = useState(1);
   const [savedOnly, setSavedOnly] = useState(false);
@@ -115,7 +118,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
 
   const progress = useMemo(() => new Map(hub.continue.map((c) => [c.id, c.progress])), [hub.continue]);
   const shown = useMemo(() => sortBooks(savedOnly ? s.results.filter((b) => b.saved) : s.results, sort, hub.recommended), [s.results, savedOnly, sort, hub.recommended]);
-  const paged = paginate(shown, page, pageSizeFor(inner));
+  const paged = paginate(shown, page, pageSizeFor(booksWidth));
   const toExplore = () => scroll.current?.scrollTo({ y: exploreY.current, animated: !prefersReducedMotion() });
   const turn = (p: number) => {
     setPage(p);
@@ -126,7 +129,25 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
     setPage(1);
     fn(v);
   };
-  const shelf = { ...s, setLevel: first(s.setLevel), chooseSubject: first(s.chooseSubject), chooseTopic: first(s.chooseTopic), chooseType: first(s.chooseType), setQuery: first(s.setQuery) };
+  const shelf = {
+    ...s,
+    setLevel: first(s.setLevel),
+    chooseSubject: first(s.chooseSubject),
+    chooseTopic: first(s.chooseTopic),
+    chooseType: first(s.chooseType),
+    setQuery: first(s.setQuery),
+    toggleType: first(s.toggleType),
+    toggleLanguage: first(s.toggleLanguage),
+    togglePublisher: first(s.togglePublisher),
+    allTypes: () => {
+      setPage(1);
+      s.allTypes();
+    },
+    reset: () => {
+      setPage(1);
+      s.reset();
+    },
+  };
   const clear = () => {
     setPage(1);
     setSavedOnly(false);
@@ -169,8 +190,9 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
             savedOnly={savedOnly}
             onSavedOnly={first(setSavedOnly)}
             onClear={clear}
-            onMoreFilters={() => setFilters(true)}
-            width={inner}
+            onMoreFilters={column ? undefined : () => setFilters(true)}
+            column={column ? <FilterColumn hub={hub} s={shelf} /> : undefined}
+            width={booksWidth}
             wide={wide}
             progressOf={(id) => progress.get(id)}
             onOpen={openShelfBook}
@@ -178,7 +200,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
           />
         </View>
       </View>
-      <FilterSheet hub={hub} s={s} open={filters} onClose={() => setFilters(false)} showing={shown.length} />
+      <FilterSheet hub={hub} s={shelf} open={filters && !column} onClose={() => setFilters(false)} showing={shown.length} />
     </PageScroll>
   );
 }

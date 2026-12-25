@@ -1,7 +1,8 @@
 /**
- * More filters: resource type, language and publisher ticks, in a small box in the middle of the page, as every pop-up
- * drawer is (Edwin, 25 Dec 2026): at most 480 wide and 80% of the page tall, only as tall as what it holds, with its
- * Show button always in view. The toolbar keeps the everyday choices; these are the occasional ones.
+ * The library's ticks for resource type, language and publisher. On a laptop or tablet they sit in a column at the
+ * left of Explore books (Edwin, 25 Dec 2026). On a phone, More filters opens them in a small box in the middle of the
+ * page, as every pop-up drawer is: at most 480 wide and 80% of the page tall, only as tall as what it holds, with its
+ * Show button always in view.
  */
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -29,9 +30,55 @@ function Group({ title, first = false, children }: { title: string; first?: bool
   );
 }
 
-interface FilterSheetProps {
+/** The width of the filter column beside Explore books, the same as the school sidebar. */
+export const FILTER_COLUMN = 232;
+
+interface ChoicesProps {
   hub: Hub;
   s: ShelfState;
+}
+
+function Choices({ hub, s }: ChoicesProps) {
+  return (
+    <>
+      <Group title="Resource type" first>
+        <Check label="All types" on={s.types.length === 0} onPress={s.allTypes} />
+        {hub.filters.types.map(([t, n]) => (
+          <Check key={t} label={`${t} (${n.toLocaleString('en-US')})`} on={s.types.includes(t)} onPress={() => s.toggleType(t)} />
+        ))}
+      </Group>
+      <Group title="Language">
+        {hub.filters.languages.map((x) => (
+          <Check key={x} label={x} on={s.languages.includes(x)} onPress={() => s.toggleLanguage(x)} />
+        ))}
+      </Group>
+      <Group title="Publisher">
+        {hub.filters.publishers.map((x) => (
+          <Check key={x} label={x} on={s.publishers.includes(x)} onPress={() => s.togglePublisher(x)} />
+        ))}
+      </Group>
+    </>
+  );
+}
+
+/** The filters as a column at the left of Explore books, on a laptop or tablet. */
+export function FilterColumn({ hub, s }: ChoicesProps) {
+  return (
+    <View style={styles.column} role="group" accessibilityLabel="Filter the books">
+      <View style={styles.columnHead}>
+        <Text style={styles.title} accessibilityRole="header">
+          Filters
+        </Text>
+        <Pressable onPress={s.reset} accessibilityRole="button" accessibilityLabel="Reset the filters" hitSlop={8}>
+          <Text style={styles.reset}>Reset</Text>
+        </Pressable>
+      </View>
+      <Choices hub={hub} s={s} />
+    </View>
+  );
+}
+
+interface FilterSheetProps extends ChoicesProps {
   open: boolean;
   onClose: () => void;
   /** The books the filters leave, for the button. */
@@ -59,22 +106,7 @@ export function FilterSheet({ hub, s, open, onClose, showing }: FilterSheetProps
             </Pressable>
           </View>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
-            <Group title="Resource type" first>
-              <Check label="All types" on={s.types.length === 0} onPress={s.allTypes} />
-              {hub.filters.types.map(([t, n]) => (
-                <Check key={t} label={`${t} (${n.toLocaleString('en-US')})`} on={s.types.includes(t)} onPress={() => s.toggleType(t)} />
-              ))}
-            </Group>
-            <Group title="Language">
-              {hub.filters.languages.map((x) => (
-                <Check key={x} label={x} on={s.languages.includes(x)} onPress={() => s.toggleLanguage(x)} />
-              ))}
-            </Group>
-            <Group title="Publisher">
-              {hub.filters.publishers.map((x) => (
-                <Check key={x} label={x} on={s.publishers.includes(x)} onPress={() => s.togglePublisher(x)} />
-              ))}
-            </Group>
+            <Choices hub={hub} s={s} />
           </ScrollView>
           <View style={styles.foot}>
             <Pressable style={styles.done} onPress={onClose} accessibilityRole="button">
@@ -88,6 +120,8 @@ export function FilterSheet({ hub, s, open, onClose, showing }: FilterSheetProps
 }
 
 const styles = StyleSheet.create({
+  column: { width: FILTER_COLUMN, alignSelf: 'flex-start', padding: Space.md, borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  columnHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm, paddingBottom: Space.sm },
   page: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.md, backgroundColor: Maple.overlay },
   panel: { width: '100%', maxWidth: BOX_WIDTH, maxHeight: '80%', borderRadius: Radii.card, overflow: 'hidden', backgroundColor: Maple.surface },
   head: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingLeft: Space.md, paddingRight: Space.sm, paddingVertical: Space.sm, borderBottomWidth: 1, borderBottomColor: Maple.border },
