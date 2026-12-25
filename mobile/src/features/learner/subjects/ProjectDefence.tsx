@@ -3,12 +3,12 @@
  * with, told from the start, answered by each member for themselves once the final report is in. It is handed in once,
  * in writing here or aloud to the teacher, and the rest of the group never reads it.
  */
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, ErrorText, Field, Type } from '@/components/ui';
 import type { components } from '@/lib/api/schema';
 import { dayMonthYear } from '@/lib/format/dates';
+import { useKeptText } from '@/lib/work/kept-words';
 
 import { Block, st } from './ActivityWorkspace';
 import type { ProjectWorkApi } from './ProjectSteps';
@@ -18,6 +18,7 @@ export type ProjectDefence = components['schemas']['ProjectDefence'];
 interface DefenceProps {
   question: string;
   defence: ProjectDefence | null;
+  team: number;
   /** Whether the final report is in and this learner may still answer. */
   open: boolean;
   /** Whether a teacher reads the team's work. */
@@ -25,8 +26,12 @@ interface DefenceProps {
   work: Pick<ProjectWorkApi, 'defend'>;
 }
 
-export function Defence({ question, defence, open, reviewed, work }: DefenceProps) {
-  const [text, setText] = useState('');
+export function Defence({ team, question, defence, open, reviewed, work }: DefenceProps) {
+  const [text, setText] = useKeptText(open ? `project.${team}.defence` : null, '');
+  const handIn = async () => {
+    await work.defend.mutateAsync(text.trim());
+    setText('');
+  };
   // A record that none was given gives way to the learner's own answer while they may still give one.
   if (defence && !(open && defence.mode === 'not_given')) {
     return (
@@ -58,7 +63,7 @@ export function Defence({ question, defence, open, reviewed, work }: DefenceProp
       />
       <ErrorText message={work.defend.error?.message} />
       <View style={st.actions}>
-        <Button label="Hand In Your Defence" icon="check" busyLabel="Handing in…" disabled={!text.trim()} onPress={() => work.defend.mutateAsync(text.trim())} />
+        <Button label="Hand In Your Defence" icon="check" busyLabel="Handing in…" disabled={!text.trim()} onPress={handIn} />
       </View>
     </Block>
   );

@@ -5,10 +5,10 @@
  * contribution with their view of each criterion. Once a teacher assesses them, their feedback and levels sit
  * beside it and the learner reflects. Whatever a step no longer allows changing stays to read.
  */
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Banner, Button, ErrorText, Field, Type } from '@/components/ui';
+import { useKeptBoxes } from '@/lib/work/kept-words';
 
 import { Answer, Block, Feedback, Reflection, st } from './ActivityWorkspace';
 import type { ActivityAttempt, ActivityDetail } from './activity';
@@ -60,7 +60,7 @@ export function ProjectWork({ subjectKey, activity: a, brief, team, attempt, def
       {brief.proposal_required ? <Proposal team={team} work={work} open={open} /> : null}
       {step === 'proposal' || step === 'proposal_sent' ? null : <Milestones brief={brief} team={team} work={work} open={open} />}
       {reportShown ? <FinalReport team={team} work={work} editable={open && step === 'final'} /> : null}
-      {brief.defence_question || defence ? <Defence question={brief.defence_question} defence={defence} open={open && owesDefence} reviewed={team.reviewed} work={work} /> : null}
+      {brief.defence_question || defence ? <Defence team={team.id} question={brief.defence_question} defence={defence} open={open && owesDefence} reviewed={team.reviewed} work={work} /> : null}
       <Journal team={team} work={work} open={open} />
       {attempt ? <Contribution activity={a} attempt={attempt} contribution={member?.contribution ?? ''} work={work} /> : null}
       {attempt ? <Feedback activity={a} attempt={attempt} /> : null}
@@ -100,8 +100,9 @@ function Members({ team, me }: { team: ProjectTeam; me: number }) {
 
 function Proposal({ team, work, open }: { team: ProjectTeam; work: ProjectWorkApi; open: boolean }) {
   const p = team.proposal;
-  const [draft, setDraft] = useState({ title: p.title, aim: p.aim, method: p.method, resources: p.resources });
   const editable = open && team.status === 'planning';
+  const saved = { title: p.title, aim: p.aim, method: p.method, resources: p.resources };
+  const [draft, setDraft] = useKeptBoxes(editable ? `project.${team.id}.proposal` : null, saved, work.saveProposal.isPending || work.sendProposal.isPending);
   const review = latestReview(team, 'proposal');
   const input = { title: draft.title.trim(), aim: draft.aim.trim(), method: draft.method.trim(), resources: draft.resources.trim() };
   if (!editable) {

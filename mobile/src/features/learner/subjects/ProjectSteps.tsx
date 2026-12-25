@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { Badge, Banner, Button, ErrorText, Field, Type } from '@/components/ui';
 import { MILESTONE_EVIDENCE_LABELS } from '@/features/teacher/activities/project-form';
 import { dayMonthYear, timeOfDay } from '@/lib/format/dates';
+import { useKeptText } from '@/lib/work/kept-words';
 
 import { Answer, Block, OwnView, st } from './ActivityWorkspace';
 import { type ActivityAttempt, type ActivityDetail, canChange } from './activity';
@@ -49,16 +50,16 @@ export function Milestones({ brief, team, work, open }: StepProps & { brief: Pro
   return (
     <Block title="Milestones">
       {rows.map((r) => (
-        <MilestoneItem key={r.milestone.id} row={r} work={work} editable={open && r.open} />
+        <MilestoneItem key={r.milestone.id} team={team.id} row={r} work={work} editable={open && r.open} />
       ))}
       <ErrorText message={error} />
     </Block>
   );
 }
 
-function MilestoneItem({ row, work, editable }: { row: MilestoneRow; work: ProjectWorkApi; editable: boolean }) {
+function MilestoneItem({ team, row, work, editable }: { team: number; row: MilestoneRow; work: ProjectWorkApi; editable: boolean }) {
   const { milestone: m, work: done, feedback } = row;
-  const [text, setText] = useState(done?.evidence ?? '');
+  const [text, setText] = useKeptText(editable ? `project.${team}.step.${m.id}` : null, done?.evidence ?? '', work.saveMilestone.isPending || work.sendMilestone.isPending);
   const badge = done ? WORK_BADGES[done.status] : null;
   const evidence = MILESTONE_EVIDENCE_LABELS[m.evidence_kind];
   const input = { milestone: m.id, text: text.trim() };
@@ -90,7 +91,7 @@ function MilestoneItem({ row, work, editable }: { row: MilestoneRow; work: Proje
 }
 
 export function FinalReport({ team, work, editable }: { team: ProjectTeam; work: ProjectWorkApi; editable: boolean }) {
-  const [text, setText] = useState(team.final_report);
+  const [text, setText] = useKeptText(editable ? `project.${team.id}.final` : null, team.final_report, work.saveFinal.isPending || work.sendFinal.isPending);
   const review = latestReview(team, 'final');
   if (!editable) {
     return (
@@ -115,8 +116,8 @@ export function FinalReport({ team, work, editable }: { team: ProjectTeam; work:
 }
 
 export function Journal({ team, work, open }: StepProps) {
-  const [text, setText] = useState('');
   const writable = open && team.status !== 'final_submitted' && team.status !== 'completed';
+  const [text, setText] = useKeptText(writable ? `project.${team.id}.journal` : null, '');
   if (!writable && team.journal.length === 0) return null;
   const add = async () => {
     await work.addJournal.mutateAsync(text.trim());
@@ -154,7 +155,7 @@ interface ContributionProps {
  * assesses them; one that was handed in can only be read.
  */
 export function Contribution({ activity: a, attempt, contribution, work }: ContributionProps) {
-  const [text, setText] = useState(contribution);
+  const [text, setText] = useKeptText(`attempt.${attempt.id}.contribution`, contribution, work.saveContribution.isPending);
   const [views, setViews] = useState(attempt.self_assessment);
   const open = canChange(a, attempt);
   if (!open && (contribution || attempt.status !== 'submitted')) {

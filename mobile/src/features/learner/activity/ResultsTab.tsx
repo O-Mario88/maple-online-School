@@ -9,6 +9,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { useKeptText } from '@/lib/work/kept-words';
 
 import { type Results, rowChip, scoreOf } from './activity-page';
 import { ui } from './page-style';
@@ -104,7 +105,7 @@ export function ResultsTab({ s, results }: { s: ActivityPageState; results: Resu
 
 /** The learner's reflection after marking: the teacher's question, answered once the work is back. */
 function ReflectionCard({ s, results }: { s: ActivityPageState; results: Results }) {
-  const [text, setText] = useState(results.reflection);
+  const [text, setText] = useKeptText(`activity.${s.view.subjectKey}.${s.view.ref}.reflection`, results.reflection);
   const [kept, setKept] = useState(false);
   const [failed, setFailed] = useState('');
   const save = async () => {

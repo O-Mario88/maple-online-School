@@ -219,7 +219,8 @@ export function useActivityWork(key: string, activity: number) {
     // As for the first part: a hand-in whose answer was lost may have landed, so read the work again.
     onError: () => client.invalidateQueries({ queryKey: read }),
   });
-  return { start, save, submit, reflect, saveSecond, submitSecond };
+  const readAgain = () => client.invalidateQueries({ queryKey: read });
+  return { start, save, submit, reflect, saveSecond, submitSecond, readAgain };
 }
 
 export function useLearnerExercise(key: string, exercise: number) {

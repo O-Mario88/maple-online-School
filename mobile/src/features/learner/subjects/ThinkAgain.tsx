@@ -3,10 +3,10 @@
  * is right. The Go API asks it only now and then (activities.AskAfter), so practice stays quick; the learner may
  * leave it, and it never changes the score.
  */
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Field, Type } from '@/components/ui';
+import { useKeptText } from '@/lib/work/kept-words';
 
 import { st } from './ActivityWorkspace';
 import type { ExerciseAttempt, LearnerExerciseQuestion } from './exercise';
@@ -22,7 +22,7 @@ interface ThinkAgainProps {
 }
 
 export function ThinkAgain({ attempt, questions, busy, onSave }: ThinkAgainProps) {
-  const [text, setText] = useState(attempt.thought);
+  const [text, setText] = useKeptText(`exercise-try.${attempt.id}`, attempt.thought, busy);
   const n = questions.findIndex((q) => q.id === attempt.ask?.question) + 1;
   if (!attempt.ask || n === 0) return null;
   const changed = text.trim() !== attempt.thought;

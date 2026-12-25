@@ -10,7 +10,7 @@ const defend = jest.fn().mockResolvedValue(undefined);
 const work = { defend: { error: null, mutateAsync: defend } } as unknown as ProjectWorkApi;
 const given = (over: Partial<ProjectDefence> = {}): ProjectDefence => ({ submission: 1, question: QUESTION, mode: 'written', answer: 'I weighed bed A.', recorded_by: '', created_at: '2027-02-12T08:00:00Z', ...over });
 
-const draw = (defence: ProjectDefence | null, open: boolean) => render(<Defence question={QUESTION} defence={defence} open={open} reviewed work={work} />);
+const draw = (defence: ProjectDefence | null, open: boolean) => render(<Defence team={3} question={QUESTION} defence={defence} open={open} reviewed work={work} />);
 
 test('the question is told before the report is in, with nowhere to answer yet', async () => {
   await draw(null, false);
