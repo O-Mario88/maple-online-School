@@ -22376,6 +22376,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/defence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in the learner's own defence of the project
+         * @description For a project that ends in a defence, once the final report is handed in and until the learner is assessed. One for each hand-in of the report, never changed. Other members never read it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/projects/{activity}/reflection/": {
         parameters: {
             query?: never;
@@ -24263,6 +24304,51 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ProjectReviewInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/members/{learner}/defence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a teacher's note of a defence a member gave aloud, or why there is none
+         * @description Counts as a written defence does, and a defence that is in never changes. With given false the text is the reason there is none, which gives way to a defence that comes before the member is assessed. A member of a project that ends in a defence is assessed only once they have defended the final report as last handed in.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** @description Defaults to true */
+                        given?: boolean;
+                    };
                 };
             };
             responses: {
@@ -63826,6 +63912,8 @@ export interface components {
             safety: string;
             reflection_prompt: string;
             proposal_required: boolean;
+            /** @description What every member answers for themselves once the final report is in; empty for no defence */
+            defence_question: string;
             milestones: components["schemas"]["ProjectMilestone"][];
         };
         ProjectBriefInput: {
@@ -63841,6 +63929,8 @@ export interface components {
             reflection_prompt?: string;
             /** @description Defaults to true */
             proposal_required?: boolean | null;
+            /** @description Empty asks for no defence */
+            defence_question?: string;
             milestones?: {
                 title: string;
                 description?: string;
@@ -63890,6 +63980,22 @@ export interface components {
             attempt_status: "in_progress" | "submitted" | "returned" | "assessed";
             /** @description Staff only; null for a learner */
             attempt: components["schemas"]["ActivityAttempt"] | null;
+            /** @description The member's defences, the latest hand-in's first. Staff only; null for a learner */
+            defences: components["schemas"]["ProjectDefence"][] | null;
+        };
+        /** @description One member's defence of one hand-in of the final report */
+        ProjectDefence: {
+            /** @description Which hand-in of the final report it defends */
+            submission: number;
+            question: string;
+            /** @enum {string} */
+            mode: "written" | "spoken" | "not_given";
+            /** @description The learner's words, the teacher's note of what they said, or the reason there is none */
+            answer: string;
+            /** @description The teacher who heard it or recorded that there is none; empty for a written one */
+            recorded_by: string;
+            /** Format: date-time */
+            created_at: string;
         };
         ProjectReview: {
             /** @enum {string} */
@@ -63958,6 +64064,8 @@ export interface components {
             activity: components["schemas"]["Activity"];
             team: components["schemas"]["ProjectTeam"] | null;
             attempt: components["schemas"]["ActivityAttempt"] | null;
+            /** @description The learner's own defence of the final report as last handed in */
+            defence: components["schemas"]["ProjectDefence"] | null;
         };
         StaffProjectTeam: components["schemas"]["ProjectTeam"] & {
             activity: components["schemas"]["Activity"];

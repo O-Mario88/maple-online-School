@@ -6072,6 +6072,18 @@ type ProjectBrief struct {
 	ReflectionPrompt string
 	ProposalRequired bool
 	DrivingQuestion  string
+	DefenceQuestion  string
+}
+
+type ProjectDefence struct {
+	TeamID     int64
+	LearnerID  int64
+	Submission int32
+	Question   string
+	Mode       string
+	Answer     string
+	RecordedBy pgtype.Int8
+	CreatedAt  pgtype.Timestamptz
 }
 
 type ProjectJournalEntry struct {

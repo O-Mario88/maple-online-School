@@ -14,6 +14,7 @@ import { toast } from '@/lib/toast';
 
 import { AssessMembers } from './AssessMembers';
 import { Answer } from './AssessWork';
+import { Defences } from './MemberDefence';
 import { MILESTONE_EVIDENCE_LABELS, PROJECT_TYPE_LABELS } from './project-form';
 import { useStaffTeam, useTeamReview, type StaffTeam } from './projects-api';
 
@@ -60,6 +61,7 @@ function Review({ team, waiting, onDone }: { team: StaffTeam; waiting: number; o
                 {m.responsibility ? ` · ${m.responsibility}` : ''}
               </Type>
               {m.contribution ? <Body>{m.contribution}</Body> : <Body muted>Hasn’t described their contribution yet.</Body>}
+              {tasks.final ? null : <Defences team={team} member={m} />}
             </View>
           ))}
         </Section>

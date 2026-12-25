@@ -66,16 +66,18 @@ type MilestoneInput struct {
 // reflection asked for, whether a proposal comes first, and its milestones.
 type ProjectInput struct {
 	// DrivingQuestion is the open question the project answers, first of the Project-Based Learning standards (N4b).
-	DrivingQuestion  string           `json:"driving_question"`
-	Type             string           `json:"type"`
-	Grouping         string           `json:"grouping"`
-	GroupSize        *int16           `json:"group_size"`
-	Objectives       []string         `json:"objectives"`
-	Weeks            *int16           `json:"weeks"`
-	Safety           string           `json:"safety"`
-	ReflectionPrompt string           `json:"reflection_prompt"`
-	ProposalRequired *bool            `json:"proposal_required"`
-	Milestones       []MilestoneInput `json:"milestones"`
+	DrivingQuestion  string   `json:"driving_question"`
+	Type             string   `json:"type"`
+	Grouping         string   `json:"grouping"`
+	GroupSize        *int16   `json:"group_size"`
+	Objectives       []string `json:"objectives"`
+	Weeks            *int16   `json:"weeks"`
+	Safety           string   `json:"safety"`
+	ReflectionPrompt string   `json:"reflection_prompt"`
+	ProposalRequired *bool    `json:"proposal_required"`
+	// DefenceQuestion is what every member answers for themselves once the final report is in; "" asks for no defence.
+	DefenceQuestion string           `json:"defence_question"`
+	Milestones      []MilestoneInput `json:"milestones"`
 }
 
 // NeedsProposal says whether a team writes a proposal for approval first; it does unless the teacher says otherwise.
@@ -110,7 +112,7 @@ func checkKind(in ActivityInput) (string, error) {
 func checkProject(p ProjectInput) (ProjectInput, error) {
 	p.Objectives = nonBlank(p.Objectives)
 	p.Safety, p.ReflectionPrompt = strings.TrimSpace(p.Safety), strings.TrimSpace(p.ReflectionPrompt)
-	p.DrivingQuestion = strings.TrimSpace(p.DrivingQuestion)
+	p.DrivingQuestion, p.DefenceQuestion = strings.TrimSpace(p.DrivingQuestion), strings.TrimSpace(p.DefenceQuestion)
 	switch {
 	case len(p.DrivingQuestion) > maxDrivingQuestion:
 		return p, bad("Keep the driving question under %d characters.", maxDrivingQuestion)
@@ -130,6 +132,8 @@ func checkProject(p ProjectInput) (ProjectInput, error) {
 		return p, bad("Keep the safety notes under %d characters.", maxSafety)
 	case len(p.ReflectionPrompt) > maxReflectionAsk:
 		return p, bad("Keep the reflection question under %d characters.", maxReflectionAsk)
+	case len(p.DefenceQuestion) > maxDefenceQuestion:
+		return p, bad("Keep the defence question under %d characters.", maxDefenceQuestion)
 	case len(p.Milestones) > maxMilestones:
 		return p, bad("A project has at most %d milestones.", maxMilestones)
 	}

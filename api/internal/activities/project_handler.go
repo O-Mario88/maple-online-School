@@ -43,6 +43,17 @@ func (s *Service) mountProjectStaff(r chi.Router) {
 		}
 		return s.store.reviewMilestone(r.Context(), user, team, milestone, in)
 	}))
+	r.Post(teams+"{team}/members/{learner}/defence/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		learner, ok := pathID(r, "learner")
+		if !ok {
+			return nil, errNotFound
+		}
+		var in DefenceNote
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send what the learner said, or why there is no defence.")
+		}
+		return s.store.hearDefence(r.Context(), user, team, learner, in)
+	}))
 	r.Post(teams+"{team}/return/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
 		in, err := decodeReview(r)
 		if err != nil {
@@ -172,5 +183,6 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 	}))
 	r.Put(base+"final/", withText(s.store.saveFinal))
 	r.Post(base+"final/submit/", withText(s.store.sendFinal))
+	r.Post(base+"defence/", withText(s.store.defend))
 	r.Put(base+"reflection/", withText(s.store.reflectOnProject))
 }

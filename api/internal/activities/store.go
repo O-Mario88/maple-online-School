@@ -578,6 +578,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if project && in.Outcome != "assessed" {
 			return bad("Return a project's final report to its team from the team's page.")
 		}
+		if err := defended(ctx, q, work); err != nil {
+			return err
+		}
 		grid := work.Activity.Rubric.ScoreGrid != nil
 		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, grid)
 		if err != nil {

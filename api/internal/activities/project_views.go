@@ -26,16 +26,18 @@ type Milestone struct {
 // ProjectBrief is a project's brief and milestones.
 type ProjectBrief struct {
 	// DrivingQuestion is the open question the project answers, or "" if the teacher has not written one.
-	DrivingQuestion  string      `json:"driving_question"`
-	Type             string      `json:"type"`
-	Grouping         string      `json:"grouping"`
-	GroupSize        *int16      `json:"group_size"`
-	Objectives       []string    `json:"objectives"`
-	Weeks            *int16      `json:"weeks"`
-	Safety           string      `json:"safety"`
-	ReflectionPrompt string      `json:"reflection_prompt"`
-	ProposalRequired bool        `json:"proposal_required"`
-	Milestones       []Milestone `json:"milestones"`
+	DrivingQuestion  string   `json:"driving_question"`
+	Type             string   `json:"type"`
+	Grouping         string   `json:"grouping"`
+	GroupSize        *int16   `json:"group_size"`
+	Objectives       []string `json:"objectives"`
+	Weeks            *int16   `json:"weeks"`
+	Safety           string   `json:"safety"`
+	ReflectionPrompt string   `json:"reflection_prompt"`
+	ProposalRequired bool     `json:"proposal_required"`
+	// DefenceQuestion is what every member answers for themselves once the final report is in; "" asks for no defence.
+	DefenceQuestion string      `json:"defence_question"`
+	Milestones      []Milestone `json:"milestones"`
 }
 
 // ProjectSummary is a project in a subject's list, with the learner's team status ("" before they have a team) and
@@ -66,6 +68,8 @@ type TeamMember struct {
 	Contribution   string   `json:"contribution"`
 	AttemptStatus  string   `json:"attempt_status"`
 	Attempt        *Attempt `json:"attempt"`
+	// Defences are the member's own, the latest hand-in's first. Staff only: null for a learner.
+	Defences []Defence `json:"defences"`
 }
 
 // Proposal is a team's proposal.
@@ -132,6 +136,8 @@ type ProjectView struct {
 	Activity  Activity `json:"activity"`
 	Team      *Team    `json:"team"`
 	Attempt   *Attempt `json:"attempt"`
+	// Defence is the learner's own defence of the final report as last handed in, or null.
+	Defence *Defence `json:"defence"`
 }
 
 // StaffTeam is a team as a teacher reviews it, beside the project.
@@ -206,7 +212,8 @@ func loadBrief(ctx context.Context, q *dbgen.Queries, id int64) (*ProjectBrief, 
 	}
 	out := &ProjectBrief{DrivingQuestion: b.DrivingQuestion, Type: b.ProjectType, Grouping: b.Grouping, GroupSize: int16Ptr(b.GroupSize), Objectives: b.Objectives,
 		Weeks: int16Ptr(b.Weeks), Safety: b.Safety, ReflectionPrompt: b.ReflectionPrompt, ProposalRequired: b.ProposalRequired,
-		Milestones: make([]Milestone, 0, len(rows))}
+		DefenceQuestion: b.DefenceQuestion,
+		Milestones:      make([]Milestone, 0, len(rows))}
 	for _, m := range rows {
 		out.Milestones = append(out.Milestones, Milestone{ID: m.ID, Position: m.Position, Title: m.Title, Description: m.Description,
 			EvidenceKind: m.EvidenceKind, DueOn: dateString(m.DueOn)})
@@ -262,6 +269,9 @@ func loadMembers(ctx context.Context, q *dbgen.Queries, team int64, staff bool) 
 				return nil, err
 			}
 			member.Attempt = &work
+			if member.Defences, err = memberDefences(ctx, q, team, m.LearnerID); err != nil {
+				return nil, err
+			}
 		}
 		out = append(out, member)
 	}

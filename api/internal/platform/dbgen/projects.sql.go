@@ -11,6 +11,42 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addDefence = `-- name: AddDefence :execrows
+INSERT INTO project_defences (team_id, learner_id, submission, question, mode, answer, recorded_by)
+VALUES ($1, $2, $3, $4, $5, $6,
+    $7)
+ON CONFLICT (team_id, learner_id, submission) DO UPDATE SET question = EXCLUDED.question, mode = EXCLUDED.mode,
+    answer = EXCLUDED.answer, recorded_by = EXCLUDED.recorded_by, created_at = now()
+WHERE project_defences.mode = 'not_given'
+`
+
+type AddDefenceParams struct {
+	TeamID     int64
+	LearnerID  int64
+	Submission int32
+	Question   string
+	Mode       string
+	Answer     string
+	RecordedBy pgtype.Int8
+}
+
+// Keeps a member's defence of a hand-in; one that is in stands, and only a record that none was given gives way.
+func (q *Queries) AddDefence(ctx context.Context, arg AddDefenceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addDefence,
+		arg.TeamID,
+		arg.LearnerID,
+		arg.Submission,
+		arg.Question,
+		arg.Mode,
+		arg.Answer,
+		arg.RecordedBy,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const addJournalEntry = `-- name: AddJournalEntry :exec
 INSERT INTO project_journal_entries (team_id, learner_id, body) VALUES ($1, $2, $3)
 `
@@ -213,6 +249,56 @@ func (q *Queries) CreateTeam(ctx context.Context, arg CreateTeamParams) (int64, 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const defencesOf = `-- name: DefencesOf :many
+SELECT d.submission, d.question, d.mode, d.answer, d.created_at, COALESCE(u.full_name, '')::text AS recorded_by_name
+FROM project_defences d
+LEFT JOIN accounts_user u ON u.id = d.recorded_by
+WHERE d.team_id = $1 AND d.learner_id = $2
+ORDER BY d.submission DESC
+`
+
+type DefencesOfParams struct {
+	TeamID    int64
+	LearnerID int64
+}
+
+type DefencesOfRow struct {
+	Submission     int32
+	Question       string
+	Mode           string
+	Answer         string
+	CreatedAt      pgtype.Timestamptz
+	RecordedByName string
+}
+
+// A member's defences, the latest hand-in's first, with who heard a spoken one.
+func (q *Queries) DefencesOf(ctx context.Context, arg DefencesOfParams) ([]DefencesOfRow, error) {
+	rows, err := q.db.Query(ctx, defencesOf, arg.TeamID, arg.LearnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DefencesOfRow{}
+	for rows.Next() {
+		var i DefencesOfRow
+		if err := rows.Scan(
+			&i.Submission,
+			&i.Question,
+			&i.Mode,
+			&i.Answer,
+			&i.CreatedAt,
+			&i.RecordedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const groupCandidates = `-- name: GroupCandidates :many
@@ -543,7 +629,7 @@ func (q *Queries) MilestoneWorkOf(ctx context.Context, teamID int64) ([]Mileston
 }
 
 const projectBriefOf = `-- name: ProjectBriefOf :one
-SELECT activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, driving_question FROM project_briefs WHERE activity_id = $1
+SELECT activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, driving_question, defence_question FROM project_briefs WHERE activity_id = $1
 `
 
 func (q *Queries) ProjectBriefOf(ctx context.Context, activityID int64) (ProjectBrief, error) {
@@ -560,6 +646,7 @@ func (q *Queries) ProjectBriefOf(ctx context.Context, activityID int64) (Project
 		&i.ReflectionPrompt,
 		&i.ProposalRequired,
 		&i.DrivingQuestion,
+		&i.DefenceQuestion,
 	)
 	return i, err
 }
@@ -1133,13 +1220,14 @@ func (q *Queries) TeamsWaiting(ctx context.Context, arg TeamsWaitingParams) ([]T
 const upsertProjectBrief = `-- name: UpsertProjectBrief :exec
 
 INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
-    driving_question)
+    driving_question, defence_question)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10)
+    $6, $7, $8, $9, $10,
+    $11)
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
     reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
-    driving_question = EXCLUDED.driving_question
+    driving_question = EXCLUDED.driving_question, defence_question = EXCLUDED.defence_question
 `
 
 type UpsertProjectBriefParams struct {
@@ -1153,6 +1241,7 @@ type UpsertProjectBriefParams struct {
 	ReflectionPrompt string
 	ProposalRequired bool
 	DrivingQuestion  string
+	DefenceQuestion  string
 }
 
 // Project Work (docs/curriculum-cbc.md, phase 5b): a project's brief and milestones, the teams carrying it out, their
@@ -1169,6 +1258,7 @@ func (q *Queries) UpsertProjectBrief(ctx context.Context, arg UpsertProjectBrief
 		arg.ReflectionPrompt,
 		arg.ProposalRequired,
 		arg.DrivingQuestion,
+		arg.DefenceQuestion,
 	)
 	return err
 }

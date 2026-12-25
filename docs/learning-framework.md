@@ -768,6 +768,28 @@ Maple keeps no record of extra exam time for a learner, so a mock gives everyone
 extra time needs that record first. The choice between the two is drawn at `/learn/paper?sit` in builds with the
 design's data and waits for Edwin's approval; real builds open every paper as practice.
 
+### The final defence of a project (25 December 2026)
+
+The brief asks projects to "Use brief, plan, investigation and final defence milestones. Record team and individual
+evidence separately. Never infer individual mastery from a group upload alone." The brief, the proposal, the milestones
+and each member's own contribution and assessment were there; nothing asked a member to answer for the work before they
+were assessed on a report the team wrote together. A teacher may now end a project with one question (migration 00396,
+`project_briefs.defence_question`):
+
+- **Each member answers for themselves**, once the final report is in and until they are assessed, at POST
+  `/api/v1/learner/subjects/{key}/projects/{activity}/defence/`. The question is told from the start. An answer is
+  handed in once, and only the learner and their teachers read it, so nobody answers from another member's words.
+- **Aloud counts the same.** The teacher writes down what the learner said, at POST
+  `/api/v1/activities/projects/{team}/members/{learner}/defence/`. With `given` false they say instead why there is
+  none, so one learner who is away does not hold up the group; it is recorded as no defence, never as a failed one, and
+  the learner may still answer until they are assessed.
+- **Nobody is assessed before one or the other stands** for the final report as last handed in. A report sent back is
+  defended again, and the earlier defence stays for the teacher to read (`project_defences`, one for each hand-in).
+
+A project that asks no question works as before. The question's box in the project form is drawn in builds with the
+design's data, on real data at `/teach/assignments/new?type=project&form=defence`, and waits for Edwin's approval, so no
+project in a real build asks for a defence yet; the learner's and the teacher's parts show only where one does.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.

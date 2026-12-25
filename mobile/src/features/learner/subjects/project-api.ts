@@ -2,7 +2,7 @@
  * A learner's projects (docs/curriculum-cbc.md §9, part 5b): every project across their subjects
  * (GET /api/v1/learner/projects/), one project with their team and own work (…/subjects/{key}/projects/{activity}/),
  * and what they do on it: start it, write and send the proposal, save and hand in milestones, keep the journal,
- * describe their own contribution, write and hand in the final report, and reflect. Each change answers with the
+ * describe their own contribution, write and hand in the final report, defend it, and reflect. Each change answers with the
  * project as it now stands, which replaces the cached read; the subject's and the learner's lists are refetched.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -95,6 +95,7 @@ export function useProjectWork(key: string, project: number) {
   );
   const saveFinal = useProjectChange<string>(key, project, (text) => api.PUT(`${BASE}final/`, { params: { path }, body: { text } }), 'Could not save the final report.');
   const sendFinal = useProjectChange<string>(key, project, (text) => api.POST(`${BASE}final/submit/`, { params: { path }, body: { text } }), 'Could not hand in the final report.');
+  const defend = useProjectChange<string>(key, project, (text) => api.POST(`${BASE}defence/`, { params: { path }, body: { text } }), 'Could not hand in your defence.');
   const reflect = useProjectChange<string>(key, project, (text) => api.PUT(`${BASE}reflection/`, { params: { path }, body: { text } }), 'Could not save your reflection.');
-  return { start, saveProposal, sendProposal, saveMilestone, sendMilestone, addJournal, saveContribution, saveFinal, sendFinal, reflect };
+  return { start, saveProposal, sendProposal, saveMilestone, sendMilestone, addJournal, saveContribution, saveFinal, sendFinal, defend, reflect };
 }

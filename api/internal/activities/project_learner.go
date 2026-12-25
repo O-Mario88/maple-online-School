@@ -60,7 +60,8 @@ func (s *store) projectView(ctx context.Context, q *dbgen.Queries, p Place, id i
 		return ProjectView{}, err
 	}
 	out.Attempt = &work
-	return out, nil
+	out.Defence, err = standingDefence(ctx, q, team, p.Learner, t.FinalSubmissions)
+	return out, err
 }
 
 func (s *store) openProject(ctx context.Context, p Place, id int64) (ProjectView, error) {

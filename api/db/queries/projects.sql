@@ -3,13 +3,14 @@
 
 -- name: UpsertProjectBrief :exec
 INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
-    driving_question)
+    driving_question, defence_question)
 VALUES (sqlc.arg(activity_id), sqlc.arg(project_type), sqlc.arg(grouping), sqlc.narg(group_size), sqlc.arg(objectives),
-    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question))
+    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question),
+    sqlc.arg(defence_question))
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
     reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
-    driving_question = EXCLUDED.driving_question;
+    driving_question = EXCLUDED.driving_question, defence_question = EXCLUDED.defence_question;
 
 -- name: ProjectBriefOf :one
 SELECT * FROM project_briefs WHERE activity_id = $1;
@@ -272,3 +273,20 @@ INSERT INTO study_squad_events (squad_id, actor_id, kind, reason)
 SELECT k.squad_id, sqlc.narg(actor_id)::bigint, sqlc.arg(kind)::text, left(a.title, 300)
 FROM study_squad_projects k JOIN learning_activities a ON a.id = k.activity_id
 WHERE k.team_id = sqlc.arg(team_id)::bigint;
+
+-- name: AddDefence :execrows
+-- Keeps a member's defence of a hand-in; one that is in stands, and only a record that none was given gives way.
+INSERT INTO project_defences (team_id, learner_id, submission, question, mode, answer, recorded_by)
+VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(submission), sqlc.arg(question), sqlc.arg(mode), sqlc.arg(answer),
+    sqlc.narg(recorded_by))
+ON CONFLICT (team_id, learner_id, submission) DO UPDATE SET question = EXCLUDED.question, mode = EXCLUDED.mode,
+    answer = EXCLUDED.answer, recorded_by = EXCLUDED.recorded_by, created_at = now()
+WHERE project_defences.mode = 'not_given';
+
+-- name: DefencesOf :many
+-- A member's defences, the latest hand-in's first, with who heard a spoken one.
+SELECT d.submission, d.question, d.mode, d.answer, d.created_at, COALESCE(u.full_name, '')::text AS recorded_by_name
+FROM project_defences d
+LEFT JOIN accounts_user u ON u.id = d.recorded_by
+WHERE d.team_id = sqlc.arg(team_id) AND d.learner_id = sqlc.arg(learner_id)
+ORDER BY d.submission DESC;

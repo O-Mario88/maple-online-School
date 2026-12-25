@@ -57,6 +57,8 @@ export interface ProjectPart {
   weeks: string;
   safety: string;
   reflectionPrompt: string;
+  /** What every member answers for themselves once the final report is in; "" for no defence. */
+  defenceQuestion: string;
   proposalRequired: boolean;
   milestones: MilestoneForm[];
 }
@@ -73,6 +75,7 @@ export function emptyProject(): ProjectPart {
     weeks: '',
     safety: '',
     reflectionPrompt: '',
+    defenceQuestion: '',
     proposalRequired: true,
     milestones: [emptyMilestone()],
   };
@@ -135,6 +138,7 @@ export function toProjectInput(p: ProjectPart): BriefInput {
     weeks: wholeNumber(p.weeks, WEEKS.min, WEEKS.max),
     safety: p.safety.trim(),
     reflection_prompt: p.reflectionPrompt.trim(),
+    defence_question: p.defenceQuestion.trim(),
     proposal_required: p.proposalRequired,
     milestones: writtenMilestones(p).map((m) => ({
       title: m.title.trim(),
@@ -156,6 +160,7 @@ export function projectFromBrief(b: Brief): ProjectPart {
     weeks: b.weeks === null ? '' : String(b.weeks),
     safety: b.safety,
     reflectionPrompt: b.reflection_prompt,
+    defenceQuestion: b.defence_question,
     proposalRequired: b.proposal_required,
     milestones:
       b.milestones.length > 0

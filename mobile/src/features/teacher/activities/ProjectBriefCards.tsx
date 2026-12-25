@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Segmented, Type } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { DESIGN_DATA } from '@/lib/mock';
 
 import type { ActivityForm } from './activity-form';
 import { Pick, TextList } from './FormParts';
@@ -66,6 +67,7 @@ export function ProjectPlanCard({ form, set }: CardProps) {
   );
 }
 
+/** The final defence's question waits for Edwin's approval: until then only builds with the design's data ask for it. */
 export function ProjectWorkingCard({ form, set }: CardProps) {
   const p = form.project;
   const brief = (patch: Partial<ProjectPart>) => set({ project: { ...p, ...patch } });
@@ -93,6 +95,9 @@ export function ProjectWorkingCard({ form, set }: CardProps) {
         onChange={(v) => brief({ proposalRequired: v === 'yes' })}
       />
       <Milestones milestones={p.milestones} onChange={(milestones) => brief({ milestones })} />
+      {DESIGN_DATA ? (
+        <Field label="Final defence question" hint="Optional. Each learner answers it on their own once the final report is in, in writing or aloud to you, before you assess them." value={p.defenceQuestion} onChangeText={(defenceQuestion) => brief({ defenceQuestion })} multiline maxLength={1000} placeholder="e.g. Which part did you do, and how do you know its figures are right?" />
+      ) : null}
       <Field label="Reflection question" hint="Each learner answers it once you give feedback." value={p.reflectionPrompt} onChangeText={(reflectionPrompt) => brief({ reflectionPrompt })} multiline maxLength={1000} />
       <Field label="Notes for teachers" hint="Learners never see these." value={form.teacherNotes} onChangeText={(teacherNotes) => set({ teacherNotes })} multiline maxLength={4000} />
     </Card>

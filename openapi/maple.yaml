@@ -8132,6 +8132,23 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/defence/:
+    post:
+      summary: Hand in the learner's own defence of the project
+      description: >-
+        For a project that ends in a defence, once the final report is handed in and until the learner is assessed. One
+        for each hand-in of the report, never changed. Other members never read it.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/{key}/projects/{activity}/reflection/:
     put:
       summary: Keep the learner's own reflection on the project
@@ -8903,6 +8920,31 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/ProjectReviewInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/{team}/members/{learner}/defence/:
+    post:
+      summary: Keep a teacher's note of a defence a member gave aloud, or why there is none
+      description: >-
+        Counts as a written defence does, and a defence that is in never changes. With given false the text is the
+        reason there is none, which gives way to a defence that comes before the member is assessed. A member of a project that ends in a defence is assessed only once they have
+        defended the final report as last handed in.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 4000 }
+                given: { type: boolean, description: Defaults to true }
       responses:
         "200": { $ref: "#/components/responses/StaffProjectTeam" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -23820,7 +23862,7 @@ components:
       description: >-
         A project's brief (§29). On the activity, scenario is the problem statement, supporting_info the background,
         expected_output the deliverable and materials the resources; tasks, evidence_kinds and minutes stay empty.
-      required: [driving_question, type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, milestones]
+      required: [driving_question, type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, defence_question, milestones]
       properties:
         driving_question:
           type: string
@@ -23835,6 +23877,9 @@ components:
         safety: { type: string }
         reflection_prompt: { type: string }
         proposal_required: { type: boolean }
+        defence_question:
+          type: string
+          description: What every member answers for themselves once the final report is in; empty for no defence
         milestones: { type: array, items: { $ref: "#/components/schemas/ProjectMilestone" } }
     ProjectBriefInput:
       type: object
@@ -23849,6 +23894,7 @@ components:
         safety: { type: string, maxLength: 2000 }
         reflection_prompt: { type: string, maxLength: 1000 }
         proposal_required: { type: boolean, nullable: true, description: Defaults to true }
+        defence_question: { type: string, maxLength: 1000, description: Empty asks for no defence }
         milestones:
           type: array
           maxItems: 12
@@ -23891,7 +23937,7 @@ components:
             level_name: { type: string }
     ProjectTeamMember:
       type: object
-      required: [learner_id, name, responsibility, contribution, attempt_status, attempt]
+      required: [learner_id, name, responsibility, contribution, attempt_status, attempt, defences]
       properties:
         learner_id: { type: integer, format: int64 }
         name: { type: string }
@@ -23902,6 +23948,22 @@ components:
           nullable: true
           description: Staff only; null for a learner
           allOf: [{ $ref: "#/components/schemas/ActivityAttempt" }]
+        defences:
+          type: array
+          nullable: true
+          description: The member's defences, the latest hand-in's first. Staff only; null for a learner
+          items: { $ref: "#/components/schemas/ProjectDefence" }
+    ProjectDefence:
+      type: object
+      description: One member's defence of one hand-in of the final report
+      required: [submission, question, mode, answer, recorded_by, created_at]
+      properties:
+        submission: { type: integer, description: Which hand-in of the final report it defends }
+        question: { type: string }
+        mode: { type: string, enum: [written, spoken, not_given] }
+        answer: { type: string, description: "The learner's words, the teacher's note of what they said, or the reason there is none" }
+        recorded_by: { type: string, description: The teacher who heard it or recorded that there is none; empty for a written one }
+        created_at: { type: string, format: date-time }
     ProjectReview:
       type: object
       required: [stage, milestone_id, decision, feedback, reviewer, reviewed_at]
@@ -23964,7 +24026,7 @@ components:
         final_submissions: { type: integer }
     LearnerProjectView:
       type: object
-      required: [learner_id, activity, team, attempt]
+      required: [learner_id, activity, team, attempt, defence]
       properties:
         learner_id:
           type: integer
@@ -23977,6 +24039,10 @@ components:
         attempt:
           nullable: true
           allOf: [{ $ref: "#/components/schemas/ActivityAttempt" }]
+        defence:
+          nullable: true
+          description: The learner's own defence of the final report as last handed in
+          allOf: [{ $ref: "#/components/schemas/ProjectDefence" }]
     StaffProjectTeam:
       allOf:
         - { $ref: "#/components/schemas/ProjectTeam" }
