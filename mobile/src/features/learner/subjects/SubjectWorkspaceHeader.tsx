@@ -6,6 +6,7 @@
  * - 8 persistent Subject Navigation Tabs + Subject Settings button
  * - Compact panel collapse & Focus Mode controls
  */
+import Head from 'expo-router/head';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -61,6 +62,10 @@ export function SubjectWorkspaceHeader({
   if (focusMode) {
     return (
       <View style={st.focusBar}>
+      {/* The address names the subject by number, which says nothing read aloud. */}
+      <Head>
+        <title>{`${subject.name} · Maple`}</title>
+      </Head>
         <View style={st.focusLeft}>
           <Tap
             role="link"
@@ -228,6 +233,8 @@ export function SubjectWorkspaceHeader({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          accessibilityRole="tablist"
+          accessibilityLabel="Parts of this subject"
           contentContainerStyle={st.tabList}>
           {WORKSPACE_TABS.map((t) => {
             const on = activeTab === t.key;
@@ -365,7 +372,7 @@ const st = StyleSheet.create({
     borderRadius: Radii.control,
     backgroundColor: Maple.warningSoft,
   },
-  metrics: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
+  metrics: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs, maxWidth: '100%' },
   metric: {
     alignItems: 'center',
     paddingHorizontal: Space.sm,

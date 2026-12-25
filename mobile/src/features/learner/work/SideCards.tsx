@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Maple, MarkTile, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
 import { RubricSheet } from './RubricSheet';
@@ -15,7 +15,7 @@ import { clockText, type PageTab, sizeText, tabFor, type WorkFile, type WorkTab 
 
 const STATES = {
   due: { label: 'Not started', color: Maple.navy, background: Maple.blueSelected },
-  draft: { label: 'Draft', color: Maple.warningText, background: Maple.goldSoft },
+  draft: { label: 'Draft', color: MarkTile.gold.fg, background: Maple.goldSoft },
   submitted: { label: 'Submitted', color: Maple.successText, background: Maple.successSoft },
   graded: { label: 'Marked', color: Maple.successText, background: Maple.successSoft },
 } as const;

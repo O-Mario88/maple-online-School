@@ -338,7 +338,7 @@ function makeStyles(t: Theme) {
       marginLeft: 'auto',
     },
     rowTitle: { ...Type.bodyStrong, color: t.text },
-    badge: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
+    badge: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start', maxWidth: '100%' },
     badgeText: { ...Type.caption },
     button: {
       minHeight: ControlHeight.standard,

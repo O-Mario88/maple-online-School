@@ -159,7 +159,7 @@ export function SubjectResourcesHub({
       </View>
 
       {/* Compact Resource Category Tiles (Reference Image 2) */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.catRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Kinds of resource" contentContainerStyle={st.catRow}>
         {RESOURCE_CATEGORIES.map((cat) => {
           const active = category === cat.key;
           const count = counts[cat.key];

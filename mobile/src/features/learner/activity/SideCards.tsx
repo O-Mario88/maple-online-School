@@ -184,8 +184,9 @@ const styles = StyleSheet.create({
   teacher: { gap: Space.md },
   words: { ...TypeScale.bodySecondary, color: Maple.navy },
   askRow: { alignItems: 'center' },
-  squad: { gap: Space.md },
-  squadRest: { rowGap: Space.sm, columnGap: Space.sm },
+  // On the smallest phones the button would run past the card, so the faces take a line of their own.
+  squad: { gap: Space.md, flexWrap: 'wrap' },
+  squadRest: { rowGap: Space.sm, columnGap: Space.sm, minWidth: 180 },
   squadText: { flexBasis: 130 },
   teacherTop: { alignItems: 'flex-start' },
   teacherWrap: { flexWrap: 'wrap' },

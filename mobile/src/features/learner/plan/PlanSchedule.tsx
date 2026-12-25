@@ -111,7 +111,7 @@ function Header({ x, phone }: { x: SP; phone: boolean }) {
 
 function DayTiles({ p, x }: { p: PlanState; x: SP }) {
   return (
-    <View style={[s.tiles, x.phone && s.tilesP]}>
+    <View style={[s.tiles, x.phone && s.tilesP]} accessibilityRole="tablist" accessibilityLabel="Day">
       {WEEKDAYS.map((d, i) => {
         const total = dayTotal(p.sessions, d);
         const on = d === x.day;

@@ -426,7 +426,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
 
       {/* 2. HORIZONTAL NAVIGATION TAB BAR (with My Skill Tree & Progress) */}
       <View style={st.tabStrip}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabList}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Parts of my plan" contentContainerStyle={st.tabList}>
           {PLAN_TAB_DEFS.map((t) => {
             const on = p.tab === t.key;
             return (

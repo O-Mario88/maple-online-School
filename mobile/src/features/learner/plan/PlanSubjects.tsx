@@ -102,7 +102,7 @@ function WeekSchedule({ p }: { p: PlanState }) {
           View All
         </Text>
       }>
-      <View style={s.days}>
+      <View style={s.days} accessibilityRole="tablist" accessibilityLabel="Day">
         {days.map((d, i) => (
           <Pressable
             key={d}
