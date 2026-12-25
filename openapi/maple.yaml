@@ -18388,7 +18388,7 @@ paths:
               type: object
               required: [item]
               properties:
-                item: { type: string, pattern: "^(live|camp|open|tutoring):[0-9]+$", description: "live:<live session>, camp:<bootcamp session>, open:<open class> or tutoring:<booking>" }
+                item: { type: string, pattern: "^(live|camp|open|tutoring|squad):[0-9]+$", description: "live:<live session>, camp:<bootcamp session>, open:<open class>, tutoring:<booking> or squad:<study session>" }
       responses:
         "201": { description: Set, content: { application/json: { schema: { $ref: "#/components/schemas/Reminder" } } } }
         "200": { description: Already set, content: { application/json: { schema: { $ref: "#/components/schemas/Reminder" } } } }
@@ -19728,7 +19728,7 @@ paths:
   /api/v1/learner/squads/:
     get:
       summary: "The learner's study squads, their messages and tasks"
-      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it."
+      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it."
       responses:
         "200":
           description: OK
@@ -19784,6 +19784,18 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "Not a member of the squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: "No such file, or a moderator has not let it through. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/{slug}/sessions/{session}/join/:
+    post:
+      summary: "Join the call of a study session"
+      description: "Gives the call's link to a learner who is in the squad today, from 10 minutes before it starts until it ends. Being given it is not attendance."
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The call, content: { application/json: { schema: { type: object, required: [link], properties: { link: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such session in a squad the learner is in. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The call is not open now, or there is none: the session is answered in writing. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/squads/{slug}/tasks/{taskId}/:
     patch:
       summary: "Tick or untick a study squad's task"
@@ -20357,6 +20369,101 @@ paths:
         "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such file in a squad the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/sessions/:
+    get:
+      summary: "The study sessions planned for a squad"
+      description: "For everyone who looks after the squad. A call's link is not in it: open the session to be given it."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The squad's sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: "#/components/schemas/ClassSquadSession" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: "Plan a study session for a squad"
+      description: "The class's teacher or the squad's co-moderator. Its question goes into the squad's own room, pinned, and is answered there until respond_by, by those who can't join a call too; the squad's chat must be open. The squad is told, without the link. With no facilitator named, the learner who has led least is chosen."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadSessionPlan" } } }
+      responses:
+        "200": { description: The squad's sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: "#/components/schemas/ClassSquadSession" } } } } } } }
+        "400": { description: "What is missing or not allowed, in words for the teacher. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such squad among those the caller guides. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The squad's chat is not open (chat_closed); learners have a class or another session then, unless anyway is true (session_clash)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/sessions/{session}/move/:
+    post:
+      summary: "Give a session another time"
+      description: "Reminders move with it and the squad is told. The link sent replaces the one before; none puts the session in writing."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadSessionTimes" } } }
+      responses:
+        "200": { description: The squad's sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: "#/components/schemas/ClassSquadSession" } } } } } } }
+        "400": { description: "What is missing or not allowed. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The session is over (conflict), chat_closed or session_clash", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such squad among those the caller guides, or no such session in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/sessions/{session}/written/:
+    post:
+      summary: "Put a call in writing"
+      description: "The same session, question and project, for a call that can't be held. The squad has at least a day to answer, and no less than it had."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 }, respond_by: { type: string, format: date-time, nullable: true } } } } }
+      responses:
+        "200": { description: The squad's sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: "#/components/schemas/ClassSquadSession" } } } } } } }
+        "400": { description: "No reason, or too little time to answer. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The session is over. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such squad among those the caller guides, or no such session in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/sessions/{session}/cancel/:
+    post:
+      summary: "Cancel a session"
+      description: "The squad is told that nothing is expected of it."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The squad's sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: "#/components/schemas/ClassSquadSession" } } } } } } }
+        "409": { description: "The session is over. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such squad among those the caller guides, or no such session in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/sessions/{session}/close/:
+    post:
+      summary: "Close a session with what was decided"
+      description: "The summary goes into the squad's room, pinned; answers are still taken until respond_by. It marks nobody."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [summary], properties: { summary: { type: string, maxLength: 500 }, unresolved: { type: string, maxLength: 500 }, next_action: { type: string, maxLength: 300 } } } } }
+      responses:
+        "200": { description: The squad's sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: "#/components/schemas/ClassSquadSession" } } } } } } }
+        "400": { description: "No summary, or a text held back. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The session has not started or is over. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such squad among those the caller guides, or no such session in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/sessions/{session}/join/:
+    post:
+      summary: "Open a session's call as its teacher"
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The call, content: { application/json: { schema: { type: object, required: [link], properties: { link: { type: string } } } } } }
+        "409": { description: "The session is in writing. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such squad among those the caller guides, or no such session in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/shared/classroom/{slug}/:
     get:
       summary: "A live classroom's page: the class, who is in it and its chat"
@@ -20972,6 +21079,57 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    SquadSessionWay: { type: string, enum: [call, written] }
+    ClassSquadSessionTimes:
+      type: object
+      required: [starts_at, minutes]
+      properties:
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer, minimum: 10, maximum: 120 }
+        respond_by: { type: string, format: date-time, nullable: true, description: "Until when its question can be answered, up to 14 days after it ends; two days after when none is given" }
+        meeting_link: { type: string, maxLength: 500, description: "A Microsoft Teams meeting's link; empty for a session in writing" }
+        lobby_checked: { type: boolean, description: "The teacher's word that people wait in the Teams lobby until they are let in; needed with a link" }
+        anyway: { type: boolean, description: Plan it although some learners have something else then }
+    ClassSquadSessionPlan:
+      type: object
+      required: [title, question, starts_at, minutes]
+      properties:
+        title: { type: string, maxLength: 120 }
+        question: { type: string, maxLength: 500 }
+        agenda: { type: string, maxLength: 500 }
+        facilitator_id: { type: integer, format: int64, nullable: true }
+        activity_id: { type: integer, format: int64, nullable: true, description: A project the squad was given that the session works on }
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer, minimum: 10, maximum: 120 }
+        respond_by: { type: string, format: date-time, nullable: true, description: "Until when its question can be answered, up to 14 days after it ends; two days after when none is given" }
+        meeting_link: { type: string, maxLength: 500, description: "A Microsoft Teams meeting's link; empty for a session in writing" }
+        lobby_checked: { type: boolean, description: "The teacher's word that people wait in the Teams lobby until they are let in; needed with a link" }
+        anyway: { type: boolean, description: Plan it although some learners have something else then }
+    ClassSquadSession:
+      type: object
+      required: [id, title, question, agenda, starts_at, ends_at, respond_by, way, status, written_because, summary, unresolved, next_action, facilitator_id, activity_id, activity, message_id, going, heard_from, not_yet, link_with_former_members]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        question: { type: string }
+        agenda: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        respond_by: { type: string, format: date-time }
+        way: { $ref: "#/components/schemas/SquadSessionWay" }
+        status: { type: string, enum: [planned, closed, cancelled] }
+        written_because: { type: string, description: Why a call was put in writing }
+        summary: { type: string }
+        unresolved: { type: string }
+        next_action: { type: string }
+        facilitator_id: { type: integer, format: int64, nullable: true }
+        activity_id: { type: integer, format: int64, nullable: true }
+        activity: { type: string }
+        message_id: { type: integer, format: int64, nullable: true, description: The question in the squad's room }
+        going: { type: array, items: { type: integer, format: int64 }, description: Learners who asked to be reminded or were given the link }
+        heard_from: { type: array, items: { type: integer, format: int64 }, description: Learners who wrote in it }
+        not_yet: { type: array, items: { type: integer, format: int64 }, description: "The others in the squad. They may have come to the call: this says nothing about their effort" }
+        link_with_former_members: { type: integer, description: "People who were given today's link and have left the squad since. Maple can't take a Teams link back: send another" }
     SquadMessageKind:
       type: string
       enum: [message, question, challenge]
@@ -21112,7 +21270,7 @@ components:
         allow_group_work: { type: boolean }
     ClassSquad:
       type: object
-      required: [id, slug, name, subject, class_id, class_title, topic, members, messages, open_cases, open_questions, disputes, chat, setup, people]
+      required: [id, slug, name, subject, class_id, class_title, topic, members, messages, open_cases, open_questions, disputes, next_session, chat, setup, people]
       properties:
         id: { type: integer, format: int64 }
         slug: { type: string }
@@ -21126,6 +21284,12 @@ components:
         open_cases: { type: integer, description: "Cases of the moderation queue that wait for a decision" }
         open_questions: { type: integer, description: Questions in the squad's room that nobody has answered }
         disputes: { type: integer, description: Messages a learner challenged that the teacher has not verified or corrected since }
+        next_session:
+          type: object
+          nullable: true
+          description: The squad's next study session, or the one that is running
+          required: [id, title, starts_at, way]
+          properties: { id: { type: integer, format: int64 }, title: { type: string }, starts_at: { type: string, format: date-time }, way: { $ref: "#/components/schemas/SquadSessionWay" } }
         chat: { $ref: "#/components/schemas/ClassSquadChat" }
         setup: { $ref: "#/components/schemas/ClassSquadSetup" }
         people: { type: array, items: { $ref: "#/components/schemas/ClassSquadFace" } }
@@ -21193,7 +21357,7 @@ components:
         topic: { type: object, nullable: true, required: [id, name], description: "Null for a squad made before squads had topics", properties: { id: { type: integer, format: int64 }, name: { type: string } } }
         outcomes: { type: array, items: { type: string } }
         members: { type: array, items: { type: object, required: [learner_id, name, joined_at, in_class, photo, role, muted_until, removed], properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, joined_at: { type: string, format: date-time }, in_class: { type: boolean }, photo: { type: string }, role: { $ref: "#/components/schemas/ClassSquadRole" }, muted_until: { type: string, description: "The last day they may not write, YYYY-MM-DD; empty when they may" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
-        messages: { type: array, items: { type: object, required: [id, learner_id, name, photo, sent_at, text, activity_id, staff, state, pinned, verified, correction, removed, kind, reply_to, source, answered, reopened, disputed, file], properties: { kind: { $ref: "#/components/schemas/SquadMessageKind" }, reply_to: { type: string, description: "The message it answers, or empty" }, source: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageSource" }] }, answered: { type: boolean }, reopened: { type: boolean, description: A question opened again after it was answered }, disputed: { type: boolean, description: "A learner challenged it and the teacher has not verified or corrected it since" }, file: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageFile" }] }, id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by staff" }, photo: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, pinned: { type: boolean }, verified: { type: boolean, description: "Marked by the teacher as a correct explanation" }, correction: { type: string, description: "The teacher's correction, or empty" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
+        messages: { type: array, items: { type: object, required: [id, learner_id, name, photo, sent_at, text, activity_id, staff, state, pinned, verified, correction, removed, kind, reply_to, source, answered, reopened, disputed, file, session_id], properties: { session_id: { type: integer, format: int64, nullable: true, description: The study session it belongs to }, kind: { $ref: "#/components/schemas/SquadMessageKind" }, reply_to: { type: string, description: "The message it answers, or empty" }, source: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageSource" }] }, answered: { type: boolean }, reopened: { type: boolean, description: A question opened again after it was answered }, disputed: { type: boolean, description: "A learner challenged it and the teacher has not verified or corrected it since" }, file: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageFile" }] }, id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by staff" }, photo: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, pinned: { type: boolean }, verified: { type: boolean, description: "Marked by the teacher as a correct explanation" }, correction: { type: string, description: "The teacher's correction, or empty" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
     CommandUserAction:
       type: string
       enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, verify-founder, flag, review, make-admin, remove-admin, approve-role, decline-role]

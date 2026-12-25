@@ -56,6 +56,8 @@ type Draft struct {
 	// ClientKey is the app's own name for this message: sent again after a lost answer, it is still one message.
 	ClientKey string
 	File      *File
+	// Session is the study session it belongs to. An answer to a session's message belongs to the same one.
+	Session *int64
 }
 
 // File is a photograph or PDF of the writer's working.
@@ -107,8 +109,12 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 		return Written{}, err
 	}
 	if d.ReplyTo != nil {
-		if err := shown(ctx, tx, d.Squad, *d.ReplyTo); err != nil {
+		session, err := answers(ctx, tx, d.Squad, *d.ReplyTo)
+		if err != nil {
 			return Written{}, err
+		}
+		if session != nil {
+			d.Session = session
 		}
 	}
 	ref, at := "", (*int32)(nil)
@@ -123,10 +129,10 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 		ref, at = d.Source.Ref, d.Source.At
 	}
 	out := Written{Held: held}
-	err = tx.QueryRow(ctx, `INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, body, from_staff, kind, parent_id, source_ref, source_at, client_key)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+	err = tx.QueryRow(ctx, `INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, body, from_staff, kind, parent_id, source_ref, source_at, client_key, session_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		ON CONFLICT (sender_user_id, client_key) WHERE client_key <> '' DO NOTHING RETURNING id, created_at`,
-		d.Squad, d.Sender, d.Key, d.Text, d.Staff, d.Kind, d.ReplyTo, ref, at, d.ClientKey).Scan(&out.ID, &out.Sent)
+		d.Squad, d.Sender, d.Key, d.Text, d.Staff, d.Kind, d.ReplyTo, ref, at, d.ClientKey, d.Session).Scan(&out.ID, &out.Sent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sentBefore(ctx, tx, d)
 	}
@@ -163,17 +169,24 @@ func sentBefore(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 	return out, nil
 }
 
-// shown says a message is in the squad's own room for its members to read.
-func shown(ctx context.Context, tx pgx.Tx, squad, message int64) error {
-	var there bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM study_squad_messages
-		WHERE id = $1 AND squad_id = $2 AND activity_id IS NULL AND removed_at IS NULL AND held_at IS NULL)`, message, squad).Scan(&there); err != nil {
-		return fmt.Errorf("find the message: %w", err)
+// answers finds the message a new one answers, which must be in the squad's own room for its members to read, and the
+// study session it belongs to. A session is answered until the day its squad was told.
+func answers(ctx context.Context, tx pgx.Tx, squad, message int64) (*int64, error) {
+	var session *int64
+	var over bool
+	err := tx.QueryRow(ctx, `SELECT g.session_id, COALESCE(e.status = 'cancelled' OR e.respond_by <= now(), false)
+		  FROM study_squad_messages g LEFT JOIN study_squad_sessions e ON e.id = g.session_id
+		 WHERE g.id = $1 AND g.squad_id = $2 AND g.activity_id IS NULL AND g.removed_at IS NULL AND g.held_at IS NULL`, message, squad).Scan(&session, &over)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrGone
 	}
-	if !there {
-		return ErrGone
+	if err != nil {
+		return nil, fmt.Errorf("find the message: %w", err)
 	}
-	return nil
+	if over {
+		return nil, Refused{http.StatusConflict, "session_over", "The time to answer this study session has passed. You can still write in your squad."}
+	}
+	return session, nil
 }
 
 // SetAnswered marks a question answered, or opens it again. Asker is the learner who must have asked it; 0 is the

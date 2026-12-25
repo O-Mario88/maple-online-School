@@ -246,6 +246,9 @@ func (d Draft) check(linkChanged bool) (Draft, string) {
 // teamsHosts are where Microsoft Teams meeting links live: work and school, personal, and the newer cloud domain.
 var teamsHosts = []string{"teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"}
 
+// TeamsLink says whether link opens a Microsoft Teams meeting.
+func TeamsLink(link string) bool { return meetingLinkFor(microsoftTeams, link) }
+
 // meetingLinkFor keeps students on the real meeting service for the provider.
 func meetingLinkFor(provider, link string) bool {
 	u, err := url.Parse(link)

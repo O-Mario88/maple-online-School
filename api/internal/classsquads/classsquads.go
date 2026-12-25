@@ -62,11 +62,21 @@ type Squad struct {
 	OpenCases  int    `json:"open_cases"`
 	// Questions are those nobody has answered yet, and Disputes the messages a learner challenged that the teacher has
 	// not settled.
-	Questions int    `json:"open_questions"`
-	Disputes  int    `json:"disputes"`
-	Chat      string `json:"chat"`
-	Setup     Setup  `json:"setup"`
-	People    []Face `json:"people"`
+	Questions int `json:"open_questions"`
+	Disputes  int `json:"disputes"`
+	// Next is the squad's next study session, or the one that is running; null for none.
+	Next   *Next  `json:"next_session"`
+	Chat   string `json:"chat"`
+	Setup  Setup  `json:"setup"`
+	People []Face `json:"people"`
+}
+
+// Next is a session still to come or running now.
+type Next struct {
+	ID     int64     `json:"id"`
+	Title  string    `json:"title"`
+	Starts time.Time `json:"starts_at"`
+	Way    string    `json:"way"`
 }
 
 // Face is a learner in a squad as its card shows them.
@@ -204,6 +214,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathInvited, h.asked)
 		r.Post(pathInvited+"{invitation}/", h.reply)
 		r.Post(pathLeave, h.leave)
+		h.mountSessions(r)
 	})
 }
 

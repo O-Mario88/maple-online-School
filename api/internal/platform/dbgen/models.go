@@ -7908,6 +7908,7 @@ type StudySquadMessage struct {
 	AnsweredBy    pgtype.Int8
 	ReopenedAt    pgtype.Timestamptz
 	ClientKey     string
+	SessionID     pgtype.Int8
 }
 
 type StudySquadMessageFile struct {
@@ -7957,16 +7958,40 @@ type StudySquadResource struct {
 }
 
 type StudySquadSession struct {
-	ID            int64
-	SquadID       int64
-	RefKey        string
-	WhenLabel     string
-	Title         string
-	GoingKeys     []string
-	AttendeeCount int32
-	IsLive        bool
-	IconAsset     string
-	SortOrder     int32
+	ID             int64
+	SquadID        int64
+	RefKey         string
+	WhenLabel      string
+	Title          string
+	GoingKeys      []string
+	AttendeeCount  int32
+	IsLive         bool
+	IconAsset      string
+	SortOrder      int32
+	Question       string
+	Agenda         string
+	FacilitatorID  pgtype.Int8
+	ActivityID     pgtype.Int8
+	MessageID      pgtype.Int8
+	StartsAt       pgtype.Timestamptz
+	EndsAt         pgtype.Timestamptz
+	RespondBy      pgtype.Timestamptz
+	Way            string
+	MeetingLink    string
+	LinkSetAt      pgtype.Timestamptz
+	WrittenBecause string
+	Status         string
+	Summary        string
+	Unresolved     string
+	NextAction     string
+	PlannedBy      pgtype.Int8
+	ClosedAt       pgtype.Timestamptz
+}
+
+type StudySquadSessionLink struct {
+	SessionID int64
+	UserID    int64
+	OpenedAt  pgtype.Timestamptz
 }
 
 type StudySquadStandingMember struct {

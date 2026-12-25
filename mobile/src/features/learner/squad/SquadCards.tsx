@@ -293,13 +293,12 @@ export function Sessions({ room, s, limit }: { room: Room; s: SquadState; limit?
                 ))}
               </View>
               <Text style={styles.goingText}>{`${x.count} going`}</Text>
-              <View style={styles.flex} />
           {x.live ? (
-            <Pressable style={styles.join} onPress={() => router.push('/learn/live-room')} accessibilityRole="button" accessibilityLabel={`Join ${x.title}`}>
+            <Pressable style={styles.join} onPress={() => void s.join(x)} accessibilityRole="button" accessibilityLabel={`Join ${x.title}`}>
               <Text style={styles.primaryText}>Join</Text>
             </Pressable>
           ) : (
-            <Pressable style={[styles.remind, s.reminded(x.id) && styles.remindOn]} onPress={() => s.remind(x.id, x.title)} accessibilityRole="button" accessibilityState={{ selected: s.reminded(x.id) }}>
+            <Pressable style={[styles.remind, s.reminded(x.id) && styles.remindOn]} onPress={() => void s.remind(x)} accessibilityRole="button" accessibilityState={{ selected: s.reminded(x.id) }}>
               <Text style={styles.remindText}>{s.reminded(x.id) ? 'Reminder set' : 'Remind Me'}</Text>
             </Pressable>
           )}
@@ -512,10 +511,11 @@ const styles = StyleSheet.create({
   sessionIcon: { width: 28, height: 28, alignSelf: 'flex-start' },
   when: { fontSize: 10.5, color: BODY },
   sessionTitle: { marginTop: 3, fontSize: 12, fontWeight: '600', color: INK },
-  going: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  // The button goes under the faces where the card is too narrow for both.
+  going: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
   goingText: { fontSize: 11, color: BODY },
-  join: { height: 30, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 6, backgroundColor: Maple.blue },
-  remind: { height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueLine },
+  join: { marginLeft: 'auto', height: 30, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 6, backgroundColor: Maple.blue },
+  remind: { marginLeft: 'auto', height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueLine },
   remindOn: { backgroundColor: Maple.blueSoft },
   remindText: { fontSize: 11.5, fontWeight: '600', color: BLUE },
   pill: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, backgroundColor: Maple.blueSoft },

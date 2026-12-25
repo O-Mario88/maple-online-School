@@ -51211,7 +51211,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description live:<live session>, camp:<bootcamp session>, open:<open class> or tutoring:<booking> */
+                        /** @description live:<live session>, camp:<bootcamp session>, open:<open class>, tutoring:<booking> or squad:<study session> */
                         item: string;
                     };
                 };
@@ -56653,7 +56653,7 @@ export interface paths {
         };
         /**
          * The learner's study squads, their messages and tasks
-         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
          */
         get: {
             parameters: {
@@ -56905,6 +56905,69 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/sessions/{session}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join the call of a study session
+         * @description Gives the call's link to a learner who is in the squad today, from 10 minutes before it starts until it ends. Being given it is not attendance.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The call */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            link: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such session in a squad the learner is in. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The call is not open now, or there is none: the session is answered in writing. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -59739,6 +59802,477 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/class-squads/{squad}/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The study sessions planned for a squad
+         * @description For everyone who looks after the squad. A call's link is not in it: open the session to be given it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Plan a study session for a squad
+         * @description The class's teacher or the squad's co-moderator. Its question goes into the squad's own room, pinned, and is answered there until respond_by, by those who can't join a call too; the squad's chat must be open. The squad is told, without the link. With no facilitator named, the learner who has led least is chosen.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassSquadSessionPlan"];
+                };
+            };
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                /** @description What is missing or not allowed, in words for the teacher. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad's chat is not open (chat_closed); learners have a class or another session then, unless anyway is true (session_clash) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a session another time
+         * @description Reminders move with it and the squad is told. The link sent replaces the one before; none puts the session in writing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassSquadSessionTimes"];
+                };
+            };
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                /** @description What is missing or not allowed. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is over (conflict), chat_closed or session_clash */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/written/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a call in writing
+         * @description The same session, question and project, for a call that can't be held. The squad has at least a day to answer, and no less than it had.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        /** Format: date-time */
+                        respond_by?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                /** @description No reason, or too little time to answer. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is over. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a session
+         * @description The squad is told that nothing is expected of it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is over. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a session with what was decided
+         * @description The summary goes into the squad's room, pinned; answers are still taken until respond_by. It marks nobody.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        summary: string;
+                        unresolved?: string;
+                        next_action?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                /** @description No summary, or a text held back. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session has not started or is over. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a session's call as its teacher */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The call */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            link: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is in writing. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shared/classroom/{slug}/": {
         parameters: {
             query?: never;
@@ -62168,6 +62702,89 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        SquadSessionWay: "call" | "written";
+        ClassSquadSessionTimes: {
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            /**
+             * Format: date-time
+             * @description Until when its question can be answered, up to 14 days after it ends; two days after when none is given
+             */
+            respond_by?: string | null;
+            /** @description A Microsoft Teams meeting's link; empty for a session in writing */
+            meeting_link?: string;
+            /** @description The teacher's word that people wait in the Teams lobby until they are let in; needed with a link */
+            lobby_checked?: boolean;
+            /** @description Plan it although some learners have something else then */
+            anyway?: boolean;
+        };
+        ClassSquadSessionPlan: {
+            title: string;
+            question: string;
+            agenda?: string;
+            /** Format: int64 */
+            facilitator_id?: number | null;
+            /**
+             * Format: int64
+             * @description A project the squad was given that the session works on
+             */
+            activity_id?: number | null;
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            /**
+             * Format: date-time
+             * @description Until when its question can be answered, up to 14 days after it ends; two days after when none is given
+             */
+            respond_by?: string | null;
+            /** @description A Microsoft Teams meeting's link; empty for a session in writing */
+            meeting_link?: string;
+            /** @description The teacher's word that people wait in the Teams lobby until they are let in; needed with a link */
+            lobby_checked?: boolean;
+            /** @description Plan it although some learners have something else then */
+            anyway?: boolean;
+        };
+        ClassSquadSession: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            question: string;
+            agenda: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            respond_by: string;
+            way: components["schemas"]["SquadSessionWay"];
+            /** @enum {string} */
+            status: "planned" | "closed" | "cancelled";
+            /** @description Why a call was put in writing */
+            written_because: string;
+            summary: string;
+            unresolved: string;
+            next_action: string;
+            /** Format: int64 */
+            facilitator_id: number | null;
+            /** Format: int64 */
+            activity_id: number | null;
+            activity: string;
+            /**
+             * Format: int64
+             * @description The question in the squad's room
+             */
+            message_id: number | null;
+            /** @description Learners who asked to be reminded or were given the link */
+            going: number[];
+            /** @description Learners who wrote in it */
+            heard_from: number[];
+            /** @description The others in the squad. They may have come to the call: this says nothing about their effort */
+            not_yet: number[];
+            /** @description People who were given today's link and have left the squad since. Maple can't take a Teams link back: send another */
+            link_with_former_members: number;
+        };
         /**
          * @description A challenge says why the message it answers may be wrong
          * @enum {string}
@@ -62367,6 +62984,15 @@ export interface components {
             open_questions: number;
             /** @description Messages a learner challenged that the teacher has not verified or corrected since */
             disputes: number;
+            /** @description The squad's next study session, or the one that is running */
+            next_session: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** Format: date-time */
+                starts_at: string;
+                way: components["schemas"]["SquadSessionWay"];
+            } | null;
             chat: components["schemas"]["ClassSquadChat"];
             setup: components["schemas"]["ClassSquadSetup"];
             people: components["schemas"]["ClassSquadFace"][];
@@ -62522,6 +63148,11 @@ export interface components {
                 } | null;
             }[];
             messages: {
+                /**
+                 * Format: int64
+                 * @description The study session it belongs to
+                 */
+                session_id: number | null;
                 kind: components["schemas"]["SquadMessageKind"];
                 /** @description The message it answers, or empty */
                 reply_to: string;

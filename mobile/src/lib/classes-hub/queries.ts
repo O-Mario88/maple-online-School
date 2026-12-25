@@ -58,15 +58,17 @@ export function useReminders() {
 }
 
 /** Sets a reminder 15 minutes before something on the schedule, or turns it off. */
+export async function setReminder({ item, on }: { item: string; on: boolean }): Promise<void> {
+  const { error } = on
+    ? await api.POST('/api/v1/reminders/', { body: { item } })
+    : await api.DELETE('/api/v1/reminders/', { params: { query: { item } } });
+  if (error) fail(error, on ? 'Could not set the reminder.' : 'Could not turn the reminder off.');
+}
+
 export function useSetReminder() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ item, on }: { item: string; on: boolean }) => {
-      const { error } = on
-        ? await api.POST('/api/v1/reminders/', { body: { item } })
-        : await api.DELETE('/api/v1/reminders/', { params: { query: { item } } });
-      if (error) fail(error, on ? 'Could not set the reminder.' : 'Could not turn the reminder off.');
-    },
+    mutationFn: setReminder,
     onSuccess: () => void client.invalidateQueries({ queryKey: ['reminders'] }),
   });
 }

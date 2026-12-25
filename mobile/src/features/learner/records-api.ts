@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { Linking } from 'react-native';
 
 import { iconArt, type Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
 import type { Room, SquadLive } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
+import { setReminder } from '@/lib/classes-hub/queries';
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
@@ -212,13 +214,15 @@ export interface ApiLearnerSquadsResponse {
     offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
     chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
-    sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string }[];
+    sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string; call?: boolean; reminder?: string; reminded?: boolean }[];
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
   }[];
   /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
   discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean }[];
 }
+
+const SESSION_FACES = 4;
 
 export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; avatar: Picture } {
   const people: Room['people'] = {};
@@ -238,6 +242,8 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
       })),
       sessions: sq.sessions.map((s) => ({
         ...s,
+        // The design draws the first few faces; the count beside them is everyone who is going.
+        going: s.going.slice(0, SESSION_FACES),
         icon: iconArt('calendar', 'blue') as unknown as number,
       })),
     })),
@@ -284,7 +290,7 @@ type ApiSquadMessage = ApiLearnerSquadsResponse['squads'][number]['chat'][number
 const MENU_REPORT = "Reported from the squad's menu, with no message chosen.";
 
 /**
- * The squad page's calls to the API: send a message, tick a task, report a problem. A sent message joins the
+ * The squad page's calls to the API: send a message, tick a task, report a problem, join a session's call, be reminded. A sent message joins the
  * squad's chat as the server stored it; a refusal rejects with the server's reason.
  */
 export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?: number }[]): SquadLive {
@@ -308,6 +314,15 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
       report: async () => {
         const out = await apiJson<{ id: number; notified: boolean }>(`${base}/reports/`, { method: 'POST', body: JSON.stringify({ reason: MENU_REPORT }) });
         return { notified: out.notified };
+      },
+      join: async (session) => {
+        const { link } = await apiJson<{ link: string }>(`${base}/sessions/${session}/join/`, { method: 'POST' });
+        await Linking.openURL(link);
+        await qc.invalidateQueries({ queryKey: ['learner', 'squads'] });
+      },
+      remind: async (item, on) => {
+        await setReminder({ item, on });
+        await Promise.all([['learner', 'squads'], ['reminders']].map((queryKey) => qc.invalidateQueries({ queryKey })));
       },
     };
   }, [qc, slug, tasks]);

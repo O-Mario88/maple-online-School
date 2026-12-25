@@ -727,26 +727,10 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			chat[i]["answered"], chat[i]["reopened"], chat[i]["disputed"] = p.Answered, p.Reopened, p.Disputed
 		}
 
-		sessions := []map[string]any{}
-		sessRows, err := h.pool.Query(ctx, `
-			SELECT ref_key, when_label, title, going_keys, attendee_count, is_live, icon_asset
-			  FROM study_squad_sessions WHERE squad_id = $1 ORDER BY sort_order ASC, id ASC`, sr.dbID)
-		if err == nil {
-			for sessRows.Next() {
-				var rk, wl, title, icon string
-				var going []string
-				var cnt int
-				var live bool
-				if sessRows.Scan(&rk, &wl, &title, &going, &cnt, &live, &icon) == nil {
-					if going == nil {
-						going = []string{}
-					}
-					sessions = append(sessions, map[string]any{
-						"id": rk, "when": wl, "title": title, "going": going, "count": cnt, "live": live, "icon": icon,
-					})
-				}
-			}
-			sessRows.Close()
+		sessions, past, err := h.squadSessions(ctx, sr.dbID, user.ID, time.Now())
+		if err != nil {
+			serverError(w, err)
+			return
 		}
 
 		resources := []map[string]any{}
@@ -814,10 +798,11 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 				"resources": sr.rCnt,
 				"messages":  sr.mCnt,
 			},
-			"chat":      chat,
-			"sessions":  sessions,
-			"resources": resources,
-			"tasks":     tasks,
+			"chat":          chat,
+			"sessions":      sessions,
+			"past_sessions": past,
+			"resources":     resources,
+			"tasks":         tasks,
 		})
 	}
 

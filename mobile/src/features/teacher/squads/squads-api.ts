@@ -71,6 +71,7 @@ export type RoleTo = Schemas['ClassSquadRole'];
 
 /** Everything the teacher can do, one call each. */
 export const squadWrites = {
+  openCall: (squad: number, session: number) => read(api.POST('/api/v1/class-squads/{squad}/sessions/{session}/join/', { params: { path: { squad, session } } }), 'Could not open the session. Try again.'),
   create: (body: SettingsBody & { class_id: number; topic_id: number; outcome_ids: number[]; learner_ids: number[] }) => read(api.POST('/api/v1/class-squads/', { body }), NOT_SAVED),
   suggest: (body: { class_id: number; method: 'random' | 'mixed' | 'gaps' | 'project' | 'revision' | 'recommended'; topic_id: number; max_members: number }) => read(api.POST('/api/v1/class-squads/groups/suggest/', { body }), 'Could not suggest squads. Try again.'),
   makeGroups: (body: { class_id: number; max_members: number; groups: { name: string; topic_id: number; learner_ids: number[] }[] }) => read(api.POST('/api/v1/class-squads/groups/', { body }), NOT_SAVED),

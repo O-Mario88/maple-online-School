@@ -19,7 +19,7 @@ const Disputed = `(g.correction = '' AND EXISTS (SELECT 1 FROM study_squad_messa
 // ThreadColumns reads a Thread from study_squad_messages g; scan them into Thread.Dest.
 const ThreadColumns = `g.kind, g.parent_id, g.source_ref, g.source_at, g.answered_at IS NOT NULL, g.reopened_at IS NOT NULL,
 	` + Disputed + `,
-	COALESCE((SELECT f.name FROM study_squad_message_files f WHERE f.message_id = g.id), '')`
+	COALESCE((SELECT f.name FROM study_squad_message_files f WHERE f.message_id = g.id), ''), g.session_id`
 
 // Thread is what a message is to the others in the squad's own room.
 type Thread struct {
@@ -31,11 +31,12 @@ type Thread struct {
 	Reopened bool
 	Disputed bool
 	File     string
+	Session  *int64
 }
 
 // Dest is where ThreadColumns are scanned.
 func (t *Thread) Dest() []any {
-	return []any{&t.Kind, &t.ReplyTo, &t.Ref, &t.At, &t.Answered, &t.Reopened, &t.Disputed, &t.File}
+	return []any{&t.Kind, &t.ReplyTo, &t.Ref, &t.At, &t.Answered, &t.Reopened, &t.Disputed, &t.File, &t.Session}
 }
 
 // Attached is a file sent with a message, and where the person reading opens it.
@@ -53,6 +54,7 @@ type Part struct {
 	Reopened bool               `json:"reopened"`
 	Disputed bool               `json:"disputed"`
 	File     *Attached          `json:"file"`
+	Session  *int64             `json:"session_id"`
 }
 
 // Parts is each thread as it is sent, with what it points at today. path is where the reader opens a message's file.
@@ -73,7 +75,7 @@ func Parts(ctx context.Context, db squadstudy.DB, squad int64, ids []int64, thre
 	out := make([]Part, len(threads))
 	next := 0
 	for i, t := range threads {
-		p := Part{Kind: t.Kind, Answered: t.Answered, Reopened: t.Reopened, Disputed: t.Disputed}
+		p := Part{Kind: t.Kind, Answered: t.Answered, Reopened: t.Reopened, Disputed: t.Disputed, Session: t.Session}
 		if t.ReplyTo != nil {
 			p.ReplyTo = strconv.FormatInt(*t.ReplyTo, 10)
 		}

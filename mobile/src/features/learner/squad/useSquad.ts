@@ -1,4 +1,4 @@
-import type { Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
 import { paperHref } from '@/features/learner/subjects/topic-workspace';
@@ -6,8 +6,11 @@ import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers, REPORT
 import type { MockData } from '@/mock';
 
 export type Room = MockData['learner']['squadRoom'];
+type SampleSquad = Room['squads'][number];
+/** A study session. The API also says whether a call is open to join now, and the name it is reminded by. */
+export type Session = SampleSquad['sessions'][number] & { readonly call?: boolean; readonly reminder?: string; readonly reminded?: boolean };
 /** A squad; the API also names the mates who are off the leaderboard. */
-export type Squad = Room['squads'][number] & { offBoard?: readonly string[] };
+export type Squad = Omit<SampleSquad, 'sessions'> & { sessions: readonly Session[]; offBoard?: readonly string[] };
 /** A message, and in the real app the moment it was sent. */
 export type Message = Squad['chat'][number] & { readonly sent?: string };
 export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings' | 'Discover Squads';
@@ -23,6 +26,10 @@ export interface SquadLive {
   setTask: (id: string, done: boolean) => Promise<void>;
   /** Tells the people who look after the squad; notified is false when the squad has nobody. */
   report: () => Promise<{ notified: boolean }>;
+  /** Opens the session's call; rejects when it is not open to this learner now. */
+  join: (session: string) => Promise<void>;
+  /** A notice 15 minutes before the session, on or off. */
+  remind: (item: string, on: boolean) => Promise<void>;
 }
 
 const LINK_WAITS = 'Your teacher looks at links first. The squad sees your message once it is kept.';
@@ -46,7 +53,7 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   const [held, setHeld] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [mine, setMine] = useState<readonly string[]>([]);
-  const [reminders, setReminders] = useState<readonly string[]>([]);
+  const [reminders, setReminders] = useState<readonly string[]>(squad.sessions.filter((x) => x.reminded).map((x) => x.id));
   const [downloads, setDownloads] = useState<readonly string[]>([]);
   const [tasks, setTasks] = useState<readonly string[]>(squad.tasks.filter((t) => t.done).map((t) => t.id));
   const [toastText, setToastText] = useState<string | null>(null);
@@ -111,9 +118,30 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
     reacted: (msg: Message, emoji: string) => mine.includes(`${msg.id}:${emoji}`),
     react: (msg: Message, emoji: string) => setMine((m) => toggle(m, `${msg.id}:${emoji}`)),
     reminded: (id: string) => reminders.includes(id),
-    remind: (id: string, title: string) => {
+    remind: ({ id, title, reminder }: Session): Promise<void> | void => {
+      const on = !reminders.includes(id);
+      const done = () => toast(on ? `We'll remind you 15 minutes before ${title}` : `Reminder for ${title} removed`);
       setReminders((r) => toggle(r, id));
-      toast(reminders.includes(id) ? `Reminder for ${title} removed` : `We'll remind you 15 minutes before ${title}`);
+      if (!live) {
+        done();
+        return;
+      }
+      return live.remind(reminder ?? '', on).then(done, (e: unknown) => {
+        setReminders((r) => toggle(r, id));
+        toast(reasonOf(e));
+      });
+    },
+    /** Join a session: its call while that is open, or the squad's chat, where its question is answered in writing. */
+    join: (session: Session): Promise<void> | void => {
+      if (!live) {
+        router.push('/learn/live-room');
+        return;
+      }
+      if (!session.call) {
+        setTab('Chat');
+        return;
+      }
+      return live.join(session.id).catch((e: unknown) => toast(reasonOf(e)));
     },
     downloaded: (id: string) => downloads.includes(id),
     download: (id: string, title: string) => {

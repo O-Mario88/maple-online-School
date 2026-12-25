@@ -58,6 +58,8 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 		       (SELECT count(*)::int FROM study_squad_cases k WHERE k.squad_id = s.id AND k.decided_at IS NULL AND `+notOwn+`),
 		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND g.kind = 'question' AND g.answered_at IS NULL AND `+standing+`),
 		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND `+standing+` AND `+squadchat.Disputed+`),
+		       (SELECT jsonb_build_object('id', e.id, 'title', e.title, 'starts_at', e.starts_at, 'way', e.way) FROM study_squad_sessions e
+		         WHERE e.squad_id = s.id AND e.status = 'planned' AND e.starts_at IS NOT NULL AND e.ends_at > now() ORDER BY e.starts_at, e.id LIMIT 1),
 		       `+squadchat.Columns+
 		lookedAfterBy+` ORDER BY c.title, s.id`, staff, roles.Leaders)
 	if err != nil {
@@ -67,7 +69,7 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 		var q Squad
 		var chat squadchat.State
 		err := r.Scan(append([]any{&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Topic, &q.Members, &q.Messages, &q.OpenCases,
-			&q.Questions, &q.Disputes}, chat.Dest()...)...)
+			&q.Questions, &q.Disputes, &q.Next}, chat.Dest()...)...)
 		q.Chat, q.Setup, q.People = chat.Chat, s.setup(chat, q.Members), []Face{}
 		return q, err
 	})
