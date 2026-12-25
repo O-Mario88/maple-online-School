@@ -33,16 +33,16 @@ function LiveWorkspace({ id }: { id: string }) {
   );
 }
 
-function DesignWorkspace({ sample }: { sample: Sample }) {
-  const { work, actions } = useSampleWork(sample.learner.assignmentWork);
+function DesignWorkspace({ sample, steps }: { sample: Sample; steps: boolean }) {
+  const { work, actions } = useSampleWork(sample.learner.assignmentWork, steps ? sample.learner.assignmentThinking.garden : null);
   return <WorkspacePage work={work} actions={actions} />;
 }
 
 /** The Assignment Workspace: the brief, the learner's own work and handing it in. */
 export default function AssignmentWorkspaceScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return mock ? <DesignWorkspace sample={mock} /> : <LiveWorkspace id={String(id)} />;
+  const { id, steps } = useLocalSearchParams<{ id: string; steps?: string }>();
+  return mock ? <DesignWorkspace sample={mock} steps={steps !== undefined} /> : <LiveWorkspace id={String(id)} />;
 }
 
 const styles = StyleSheet.create({

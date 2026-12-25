@@ -11,6 +11,7 @@ import { card } from '@/features/learner/work/work-style';
 
 import { AnnotatedWork } from './AnnotatedWork';
 import { BreakdownCard, Points } from './Breakdown';
+import { LookBack } from './LookBack';
 import { lostMarks, type MarkedActions, type MarkedPageData, type MarkedTab } from './marked';
 import { MarkedHead } from './MarkedHead';
 import { NextSteps } from './NextSteps';
@@ -110,6 +111,7 @@ export function MarkedPage({ work, actions }: { work: MarkedPageData; actions: M
     <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
       <MarkedHead work={work} tab={tab} onTab={onTab} wide={wide} phone={phone} />
       {body[tab]()}
+      {work.thinking && tab === 'overview' ? <LookBack thinking={work.thinking} onKeep={actions.reflect} phone={phone} /> : null}
       <NextSteps work={work} actions={actions} onPractice={() => onTab('practice')} wide={wide} phone={phone} />
     </PageScroll>
   );

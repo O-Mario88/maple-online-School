@@ -255,6 +255,9 @@ func (h *Handler) describe(ctx context.Context, m mark) (Feedback, error) {
 	if err != nil {
 		return out, err
 	}
+	if out.Thinking, err = assignmentwork.ThinkingOf(ctx, h.pool, m.brief); err != nil {
+		return out, fmt.Errorf("the learner's thinking: %w", err)
+	}
 	out.Pages = slices.Clone(pages)
 	for i := range out.Pages {
 		out.Pages[i].Image = h.links.File(out.Pages[i].Image)

@@ -8,7 +8,7 @@ import { AppState } from 'react-native';
 import type { LocalFile } from '@/lib/network/feedback-media';
 import { toast } from '@/lib/toast';
 
-import { type Draft, missingFrom, progressOf, type Typed, type UploadKind, type WorkActions, type WorkPage } from './workspace';
+import { type Draft, missingFrom, progressOf, type Thoughts, type Typed, type UploadKind, type WorkActions, type WorkPage } from './workspace';
 
 const SAVE_AFTER_MS = 900;
 const TRY_AGAIN_MS = 8000;
@@ -81,6 +81,7 @@ function useAutosave(actions: WorkActions) {
 
 export function useWorkspace(work: WorkPage, actions: WorkActions) {
   const [typed, setTyped] = useState<Typed>({ solution: work.solution, final_answer: work.final_answer, code: work.code, code_language: work.code_language });
+  const [thoughts, setThoughts] = useState<Thoughts>({ understanding: work.thinking?.understanding ?? '', plan: work.thinking?.plan ?? '' });
   const [ticks, setTicks] = useState<Readonly<Record<string, boolean>>>({});
   const [busy, setBusy] = useState<'upload' | 'submit' | null>(null);
   const { saving, keep, flush } = useAutosave(actions);
@@ -93,6 +94,11 @@ export function useWorkspace(work: WorkPage, actions: WorkActions) {
     [keep],
   );
   const write = useCallback((solution: string, final_answer: string) => type({ solution, final_answer }), [type]);
+
+  const think = (change: Partial<Thoughts>) => {
+    setThoughts((was) => ({ ...was, ...change }));
+    keep(change);
+  };
 
   const checklist = useMemo(() => work.checklist.map((c) => ({ ...c, done: c.key === 'viva' ? c.done : (ticks[c.key] ?? c.done) })), [work.checklist, ticks]);
   const tick = (key: string, done: boolean) => {
@@ -136,7 +142,7 @@ export function useWorkspace(work: WorkPage, actions: WorkActions) {
     setBusy('submit');
     try {
       if (!(await flush())) throw new Error('Your work could not be saved. Check your connection and try again.');
-      await actions.submit({ ...typed, checklist: ticks });
+      await actions.submit({ ...typed, ...(work.thinking ? thoughts : {}), checklist: ticks });
       return true;
     } catch (e) {
       toast(why(e, 'Could not submit your work. Please try again.'));
@@ -146,7 +152,7 @@ export function useWorkspace(work: WorkPage, actions: WorkActions) {
     }
   };
 
-  return { work, typed, write, type, checklist, tick, progress: progressOf(checklist), saving, retry: flush, busy, add, remove, open, address: actions.address, missing, canSubmit, submit };
+  return { work, typed, thoughts, think, write, type, checklist, tick, progress: progressOf(checklist), saving, retry: flush, busy, add, remove, open, address: actions.address, missing, canSubmit, submit };
 }
 
 export type Workspace = ReturnType<typeof useWorkspace>;

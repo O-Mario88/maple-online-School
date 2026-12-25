@@ -10,6 +10,7 @@ export type WorkFile = components['schemas']['AssignmentFile'];
 export type WorkUpload = components['schemas']['AssignmentUpload'];
 export type Draft = components['schemas']['AssignmentDraft'];
 export type Standing = components['schemas']['AssignmentStanding'];
+export type Thinking = components['schemas']['AssignmentThinking'];
 export type WorkResource = ApiWork['resources'][number];
 export type UploadKind = WorkUpload['kind'];
 
@@ -42,6 +43,18 @@ export interface Typed {
   readonly code: string;
   readonly code_language: string;
 }
+
+/** The learner's own notes before the solution. */
+export interface Thoughts {
+  readonly understanding: string;
+  readonly plan: string;
+}
+
+/** The longest note the API keeps. */
+export const MAX_THOUGHT = 2000;
+
+/** Work under exam conditions shows no steps to fill in; the learner looks back on it once it is marked, as on any other. */
+export const thinksFirst = (thinking: Thinking | null): thinking is Thinking => thinking !== null && thinking.mode !== 'exam';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KB = 1024;

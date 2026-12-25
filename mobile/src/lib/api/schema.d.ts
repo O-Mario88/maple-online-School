@@ -19991,6 +19991,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/assignments/{ref}/reflection/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Look back on marked work
+         * @description Keeps the learner's reflection apart from what was handed in and marked. 409 until the work is marked (not_marked); 400 where the work asks for no steps (no_steps).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reflection: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reflection: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work isn't marked yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/assignments/{ref}/submit/": {
         parameters: {
             query?: never;
@@ -69164,6 +69228,15 @@ export interface components {
                 class_ids?: number[];
                 /** @description The teacher's school classes the work is set for. */
                 school_class_ids?: number[];
+                /** @description The learning framework's support for the work, by the rules of an activity's guidance. Left out, the work asks for no steps. */
+                guidance?: {
+                    /** @enum {string} */
+                    mode: "guided" | "light" | "structured" | "independent" | "exam";
+                    /** @description A prompt for any of understand, plan, solve and reflect; only for guided, light and structured work */
+                    prompts?: {
+                        [key: string]: string;
+                    };
+                };
             } & {
                 [key: string]: unknown;
             };
@@ -75778,6 +75851,28 @@ export interface components {
             checklist?: {
                 [key: string]: boolean;
             };
+            /** @description What the learner says the work asks; refused where the work has no steps */
+            understanding?: string;
+            /** @description How they mean to do it; refused where the work has no steps */
+            plan?: string;
+        };
+        /** @description The learner's own thinking around the work. The solution itself is the Solve step. */
+        AssignmentThinking: {
+            /** @enum {string} */
+            mode: "guided" | "light" | "structured" | "independent" | "exam";
+            steps: {
+                /** @enum {string} */
+                key: "understand" | "plan" | "solve" | "reflect";
+                label: string;
+                /** @description The teacher's prompt, "" where there is none */
+                prompt: string;
+                /** @description False for Reflect until the work is marked */
+                open: boolean;
+            }[];
+            understanding: string;
+            plan: string;
+            /** @description Kept apart from what was handed in and marked */
+            reflection: string;
         };
         AssignmentStanding: {
             /** @enum {string} */
@@ -75800,6 +75895,8 @@ export interface components {
         };
         MarkedWork: {
             ref: string;
+            /** @description Null for work that asks for no steps */
+            thinking: components["schemas"]["AssignmentThinking"] | null;
             /** Format: int64 */
             assessment_id: number;
             title: string;
@@ -75887,6 +75984,8 @@ export interface components {
             ref: string;
             /** Format: int64 */
             assessment_id: number | null;
+            /** @description Null for work that asks for no steps */
+            thinking: components["schemas"]["AssignmentThinking"] | null;
             title: string;
             subject: string;
             subtitle: string;

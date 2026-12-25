@@ -134,6 +134,7 @@ type brief struct {
 	graph        string
 	vivaRequired bool
 	allowLate    bool
+	guidance     guidance
 }
 
 const loadBrief = `
@@ -143,6 +144,7 @@ const loadBrief = `
 	       b.attempts_used, b.attempts_max, b.assessment_label, b.weight_label, b.receipt_code, a.due_at,
 	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
 	       d.saved_at, COALESCE(sub.submitted_at, own.submitted_at),
+	       COALESCE(b.guidance, a.builder_config -> 'guidance', '{}'), fw.labels, b.understanding, b.plan, b.reflection,
 	       CASE WHEN g.id IS NOT NULL OR sub.status = 'graded' OR (b.assessment_id IS NULL AND b.status = 'graded') THEN 'graded'
 	            WHEN sub.status <> 'in_progress' OR own.id IS NOT NULL THEN 'submitted'
 	            WHEN d.saved_at IS NOT NULL OR (b.assessment_id IS NULL AND b.status = 'draft') THEN 'draft' ELSE 'due' END
@@ -154,6 +156,9 @@ const loadBrief = `
 	LEFT JOIN LATERAL (SELECT id, submitted_at FROM learner_work_submissions s
 	                   WHERE b.assessment_id IS NULL AND s.learner_user_id = b.learner_user_id AND s.assignment_ref = b.ref_key ORDER BY s.id DESC LIMIT 1) own ON true
 	LEFT JOIN grading_graderecord g ON g.submission_id = sub.id
+	CROSS JOIN LATERAL (SELECT ARRAY(SELECT unnest(ARRAY[f.understand_label, f.plan_label, f.solve_label, f.reflect_label])
+	                    FROM (SELECT * FROM learning_frameworks WHERE institution_id IS NULL AND key = 'maple-think' AND status = 'published'
+	                          ORDER BY version DESC LIMIT 1) f) AS labels) fw
 	WHERE b.id = $1`
 
 // load reads the learner's copy; in a transaction that changes it, lock keeps two presses of a button apart.
@@ -163,13 +168,15 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 		query += ` FOR UPDATE OF b`
 	}
 	var b brief
-	var steps, checks []byte
+	var steps, checks, support []byte
+	var labels []string
+	var said Thinking
 	w := &b.work
 	err := q.QueryRow(ctx, query, id).Scan(&b.id, &b.learner, &b.assessment, &b.ref, &w.Title, &w.Subject, &w.Subtitle, &w.Kind, &w.Scenario, &w.Competency,
 		&w.CompetencyTag, &steps, &checks, &w.Diagram, &b.graph, &w.Solution, &w.FinalAnswer, &w.Code,
 		&w.CodeLanguage, &w.CodeFilename, &w.ExpectedOutput, &w.ExpectedOutputHint, &w.Viva.Frame, &w.Viva.MaxSeconds, &w.Viva.Tips,
 		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt,
-		&b.vivaRequired, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &w.Status)
+		&b.vivaRequired, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
 	if err != nil {
 		return b, fmt.Errorf("read the learner's copy: %w", err)
 	}
@@ -178,6 +185,13 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 	}
 	if err := json.Unmarshal(checks, &w.Checklist); err != nil {
 		return b, fmt.Errorf("read the checklist: %w", err)
+	}
+	if err := json.Unmarshal(support, &b.guidance); err != nil {
+		return b, fmt.Errorf("read the support: %w", err)
+	}
+	if t := b.guidance.thinking(labels, w.Status == statusGraded); t != nil {
+		t.Understanding, t.Plan, t.Reflection = said.Understanding, said.Plan, said.Reflection
+		w.Thinking = t
 	}
 	w.Ref, w.AssessmentID, w.Graph, w.Viva.Required = b.ref, b.assessment, b.graph, b.vivaRequired
 	w.Closed = !b.allowLate && w.DueAt != nil && time.Now().After(*w.DueAt)

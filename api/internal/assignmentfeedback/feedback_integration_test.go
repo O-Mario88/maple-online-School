@@ -166,6 +166,21 @@ func TestAllTheTeacherSentIsThere(t *testing.T) {
 	}
 }
 
+func TestTheLearnersPlanStandsBesideTheMark(t *testing.T) {
+	m := newMarked(t)
+	if got := m.feedback()["thinking"]; got != nil {
+		t.Errorf("work that asked for no steps shows some: %v", got)
+	}
+	m.run(`UPDATE learner_assignment_briefs SET guidance = '{"mode":"guided","prompts":{"reflect":"What would you check?"}}', plan = 'Use F = ma.' WHERE learner_user_id = $1`, m.learner)
+	got, _ := m.feedback()["thinking"].(map[string]any)
+	if got["plan"] != "Use F = ma." {
+		t.Fatalf("thinking = %v", got)
+	}
+	if last := got["steps"].([]any)[3].(map[string]any); last["open"] != true || last["prompt"] != "What would you check?" {
+		t.Errorf("looking back = %v", last)
+	}
+}
+
 func TestPracticeIsMarkedHereAndNeverChangesTheMark(t *testing.T) {
 	m := newMarked(t)
 	if code, _ := m.Call(m.learner, http.MethodPost, m.path+"practice/", map[string]any{"picks": []int{1, 0}}); code != http.StatusNotFound {

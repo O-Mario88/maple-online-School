@@ -42,16 +42,16 @@ function LiveMarked({ id }: { id: string }) {
   );
 }
 
-function DesignMarked({ sample }: { sample: Sample }) {
-  const { work, actions } = useSampleMarked(sample.learner.assignmentFeedback);
+function DesignMarked({ sample, steps }: { sample: Sample; steps: boolean }) {
+  const { work, actions } = useSampleMarked(sample.learner.assignmentFeedback, steps ? sample.learner.assignmentThinking.forces : null);
   return <MarkedPage work={work} actions={actions} />;
 }
 
 /** A learner's marked assignment: the mark, the teacher's feedback and what to do next. */
 export default function MarkedAssignmentScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return mock ? <DesignMarked sample={mock} /> : <LiveMarked id={String(id)} />;
+  const { id, steps } = useLocalSearchParams<{ id: string; steps?: string }>();
+  return mock ? <DesignMarked sample={mock} steps={steps !== undefined} /> : <LiveMarked id={String(id)} />;
 }
 
 const styles = StyleSheet.create({

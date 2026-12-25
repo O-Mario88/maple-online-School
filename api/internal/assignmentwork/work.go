@@ -91,6 +91,8 @@ type Work struct {
 	ReceiptCode string     `json:"receipt_code"`
 	SubmittedAt *time.Time `json:"submitted_at"`
 	SavedAt     *time.Time `json:"saved_at"`
+	// Thinking is null for work that asks for no steps, such as a quick quiz.
+	Thinking *Thinking `json:"thinking"`
 }
 
 func (h *Handler) getWork(w http.ResponseWriter, r *http.Request) {
@@ -142,6 +144,9 @@ type draftIn struct {
 	Code         *string         `json:"code"`
 	CodeLanguage *string         `json:"code_language"`
 	Checklist    map[string]bool `json:"checklist"`
+	// Understanding and Plan belong to work with steps; anything else refuses them.
+	Understanding *string `json:"understanding"`
+	Plan          *string `json:"plan"`
 }
 
 func (d draftIn) check() error {
@@ -149,9 +154,10 @@ func (d draftIn) check() error {
 		text *string
 		max  int
 		what string
-	}{{d.Solution, maxSolution, "solution"}, {d.Code, maxCode, "code"}, {d.FinalAnswer, maxFinalAnswer, "final answer"}, {d.CodeLanguage, maxLanguage, "code language"}} {
+	}{{d.Solution, maxSolution, "solution"}, {d.Code, maxCode, "code"}, {d.FinalAnswer, maxFinalAnswer, "final answer"}, {d.CodeLanguage, maxLanguage, "code language"},
+		{d.Understanding, maxThought, "understanding"}, {d.Plan, maxThought, "plan"}} {
 		if f.text != nil && utf8.RuneCountInString(*f.text) > f.max {
-			return refusal{status: http.StatusBadRequest, code: "too_long", detail: fmt.Sprintf("Your %s is too long. Keep it under %d characters.", f.what, f.max)}
+			return tooLong(f.what, f.max)
 		}
 	}
 	return nil
@@ -205,6 +211,13 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, b brief, in draftIn) erro
 	if err := b.refuses(); err != nil {
 		return err
 	}
+	if b.work.Thinking == nil && (in.Understanding != nil || in.Plan != nil) {
+		return errNoSteps
+	}
+	support, err := b.pinned()
+	if err != nil {
+		return err
+	}
 	c, err := h.current(ctx, tx, b)
 	if err != nil {
 		return err
@@ -215,8 +228,9 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, b brief, in draftIn) erro
 	}
 	if _, err := tx.Exec(ctx, `UPDATE learner_assignment_briefs SET editor_draft = COALESCE($2, editor_draft), final_answer = COALESCE($3, final_answer),
 			code_draft = COALESCE($4, code_draft), code_language = COALESCE($5, code_language), checklist_json = $6::jsonb,
+			understanding = COALESCE($7, understanding), plan = COALESCE($8, plan), guidance = COALESCE(guidance, $9::jsonb),
 			status = CASE WHEN status = 'assigned' THEN 'draft' ELSE status END, updated_at = now() WHERE id = $1`,
-		b.id, in.Solution, in.FinalAnswer, in.Code, in.CodeLanguage, string(checks)); err != nil {
+		b.id, in.Solution, in.FinalAnswer, in.Code, in.CodeLanguage, string(checks), in.Understanding, in.Plan, support); err != nil {
 		return fmt.Errorf("save the draft: %w", err)
 	}
 	return b.touch(ctx, tx)

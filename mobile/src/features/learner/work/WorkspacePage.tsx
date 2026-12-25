@@ -11,6 +11,7 @@ import { InstructionsCard, ResourcesCard } from './BriefCards';
 import { EditorCard } from './EditorCard';
 import { ChecklistCard, DetailsCard, FilesCard } from './SideCards';
 import { SubmitReview } from './SubmitReview';
+import { ThinkFirst } from './ThinkFirst';
 import { useWorkspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
@@ -59,7 +60,12 @@ export function WorkspacePage({ work, actions }: { work: WorkPage; actions: Work
     </>
   );
   const centre =
-    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />;
+    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : (
+      <>
+        <ThinkFirst s={s} phone={phone} />
+        <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />
+      </>
+    );
   const rest = (
     <>
       <ChecklistCard {...side} tab={tab} />

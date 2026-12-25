@@ -55,8 +55,9 @@ type File struct {
 type content struct {
 	Title, Solution, FinalAnswer, Code, CodeLanguage, Graph string
 
-	uploads []Upload
-	figure  []byte // the assignment's picture, when the solution shows it
+	thinking *Thinking
+	uploads  []Upload
+	figure   []byte // the assignment's picture, when the solution shows it
 }
 
 // current is the work as it stands now.
@@ -67,7 +68,7 @@ func (h *Handler) current(ctx context.Context, q db, b brief) (content, error) {
 		return content{}, fmt.Errorf("read the uploads: %w", err)
 	}
 	w := b.work
-	return h.fill(ctx, q, content{Title: w.Title, Solution: w.Solution, FinalAnswer: w.FinalAnswer, Code: w.Code, CodeLanguage: w.CodeLanguage, Graph: b.graph}, rows)
+	return h.fill(ctx, q, content{Title: w.Title, Solution: w.Solution, FinalAnswer: w.FinalAnswer, Code: w.Code, CodeLanguage: w.CodeLanguage, Graph: b.graph, thinking: w.Thinking}, rows)
 }
 
 // past is the work as it was handed in.

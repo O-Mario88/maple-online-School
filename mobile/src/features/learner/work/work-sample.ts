@@ -9,7 +9,7 @@ import { Linking } from 'react-native';
 import type { Picture } from '@/components/picture';
 import type { MockData } from '@/mock';
 
-import type { UploadKind, WorkActions, WorkFile, WorkPage, WorkUpload } from './workspace';
+import type { Thinking, UploadKind, WorkActions, WorkFile, WorkPage, WorkUpload } from './workspace';
 
 type Sample = MockData['learner']['assignmentWork'];
 
@@ -30,11 +30,12 @@ function hrefOf(opens: Sample['resources'][number]['opens']): string {
   return '/learn/lesson';
 }
 
-function pageFrom(w: Sample): WorkPage {
+function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
   const scans = w.pages.map((page, i): WorkUpload => ({ id: i + 1, kind: 'scan', filename: `Page ${i + 1}.jpg`, content_type: 'image/jpeg', size_bytes: 0, duration_secs: 0, created_at: '', path: addressOf(page) }));
   return {
     ref: w.id,
     assessment_id: null,
+    thinking,
     title: w.title,
     subject: w.subject,
     subtitle: w.subtitle,
@@ -87,8 +88,8 @@ function withUploads(page: WorkPage, uploads: readonly WorkUpload[]): WorkPage {
   };
 }
 
-export function useSampleWork(sample: Sample): { work: WorkPage; actions: WorkActions } {
-  const [work, setWork] = useState(() => pageFrom(sample));
+export function useSampleWork(sample: Sample, thinking: Thinking | null = null): { work: WorkPage; actions: WorkActions } {
+  const [work, setWork] = useState(() => pageFrom(sample, thinking));
   const actions = useMemo<WorkActions>(
     () => ({
       save: async () => setWork((w) => ({ ...w, saved_at: new Date().toISOString() })),

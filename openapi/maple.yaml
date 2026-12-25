@@ -7213,6 +7213,28 @@ paths:
         "409":
           description: The work can't be changed any more
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/reflection/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    put:
+      summary: Look back on marked work
+      description: >-
+        Keeps the learner's reflection apart from what was handed in and marked. 409 until the work is marked
+        (not_marked); 400 where the work asks for no steps (no_steps).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reflection], properties: { reflection: { type: string, maxLength: 2000 } } } } }
+      responses:
+        "200":
+          description: Kept
+          content: { application/json: { schema: { type: object, required: [reflection], properties: { reflection: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The work isn't marked yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/assignments/{ref}/submit/:
     parameters:
       - { name: ref, in: path, required: true, schema: { type: string } }
@@ -29483,6 +29505,13 @@ components:
               type: array
               description: The teacher's school classes the work is set for.
               items: { type: integer, format: int64 }
+            guidance:
+              type: object
+              description: The learning framework's support for the work, by the rules of an activity's guidance. Left out, the work asks for no steps.
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [guided, light, structured, independent, exam] }
+                prompts: { type: object, description: "A prompt for any of understand, plan, solve and reflect; only for guided, light and structured work", additionalProperties: { type: string, maxLength: 300 } }
         title: { type: string, maxLength: 255 }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
@@ -35581,6 +35610,27 @@ components:
         code: { type: string }
         code_language: { type: string }
         checklist: { type: object, description: Checklist keys to ticked, additionalProperties: { type: boolean } }
+        understanding: { type: string, maxLength: 2000, description: "What the learner says the work asks; refused where the work has no steps" }
+        plan: { type: string, maxLength: 2000, description: How they mean to do it; refused where the work has no steps }
+    AssignmentThinking:
+      type: object
+      description: The learner's own thinking around the work. The solution itself is the Solve step.
+      required: [mode, steps, understanding, plan, reflection]
+      properties:
+        mode: { type: string, enum: [guided, light, structured, independent, exam] }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [key, label, prompt, open]
+            properties:
+              key: { type: string, enum: [understand, plan, solve, reflect] }
+              label: { type: string }
+              prompt: { type: string, description: "The teacher's prompt, \"\" where there is none" }
+              open: { type: boolean, description: False for Reflect until the work is marked }
+        understanding: { type: string }
+        plan: { type: string }
+        reflection: { type: string, description: Kept apart from what was handed in and marked }
     AssignmentStanding:
       type: object
       required: [status, saved_at, submitted_at, receipt_code, attempts_used, attempts_max, editable]
@@ -35602,9 +35652,10 @@ components:
         completed_at: { type: string, format: date-time }
     MarkedWork:
       type: object
-      required: [ref, assessment_id, title, subject, submitted_at, marked_at, score, max_score, percent, framework, level, verdict, summary, comment, rubric, criteria, skills, teacher, voice, video, pages, pdf_path, next_steps, practice, thread_id]
+      required: [ref, assessment_id, title, subject, submitted_at, marked_at, score, max_score, percent, framework, level, verdict, summary, comment, rubric, criteria, skills, teacher, voice, video, pages, pdf_path, next_steps, practice, thread_id, thinking]
       properties:
         ref: { type: string }
+        thinking: { nullable: true, allOf: [{ $ref: "#/components/schemas/AssignmentThinking" }], description: "Null for work that asks for no steps" }
         assessment_id: { type: integer, format: int64 }
         title: { type: string }
         subject: { type: string }
@@ -35673,10 +35724,11 @@ components:
         thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
-      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, weight, status, editable, closed, receipt_code, submitted_at, saved_at]
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking]
       properties:
         ref: { type: string }
         assessment_id: { type: integer, format: int64, nullable: true }
+        thinking: { nullable: true, allOf: [{ $ref: "#/components/schemas/AssignmentThinking" }], description: "Null for work that asks for no steps" }
         title: { type: string }
         subject: { type: string }
         subtitle: { type: string }

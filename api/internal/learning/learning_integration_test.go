@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -542,6 +543,32 @@ func TestTeachersSetWorkOnlyForTheirOwnClasses(t *testing.T) {
 	for name, spaces := range map[string][]int64{"a colleague's class": {theirs}, "no such class": {theirs + 100000}} {
 		if code, _ := w.call(teacher, http.MethodPost, assessmentsURL, setFor(body, spaces...)); code != http.StatusBadRequest {
 			t.Errorf("%s: want 400, got %d", name, code)
+		}
+	}
+}
+
+func TestAssignmentsKeepTheSupportTheirTeacherChose(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Support School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	space := w.class(teacher, school, w.person("student", "student", school))
+	set := func(guidance any) (int, map[string]any) {
+		body := setFor(map[string]any{"title": "Garden", "instructions": "x", "max_score": "10", "is_published": true}, space)
+		body["builder_config"].(map[string]any)["guidance"] = guidance
+		return w.call(teacher, http.MethodPost, assessmentsURL, body)
+	}
+	if code, body := set(map[string]any{"mode": "guided", "prompts": map[string]string{"plan": "Which shapes will you try?"}}); code != http.StatusCreated {
+		t.Errorf("guided work = %d %v", code, body)
+	}
+	for name, bad := range map[string]any{
+		"no such support":       map[string]any{"mode": "lots"},
+		"prompts under exam":    map[string]any{"mode": "exam", "prompts": map[string]string{"plan": "Try a square."}},
+		"a step nobody has":     map[string]any{"mode": "guided", "prompts": map[string]string{"guess": "x"}},
+		"words, not guidance":   "guided",
+		"a prompt far too long": map[string]any{"mode": "guided", "prompts": map[string]string{"plan": strings.Repeat("a", 301)}},
+	} {
+		if code, _ := set(bad); code != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", name, code)
 		}
 	}
 }

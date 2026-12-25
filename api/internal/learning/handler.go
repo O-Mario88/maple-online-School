@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
@@ -226,6 +227,9 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		if spaces, schoolClasses, problem = chosenClasses(req.BuilderConfig); problem != "" {
 			return NewAssessment{}, problem
 		}
+		if problem := chosenSupport(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
 	}
 	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
 		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses}, ""
@@ -254,6 +258,27 @@ func chosenClasses(cfg json.RawMessage) (spaces, schoolClasses []int64, problem 
 		return nil, nil, "Set work for at most 50 classes at a time."
 	}
 	return spaces, schoolClasses, ""
+}
+
+// chosenSupport checks the learning framework's support for the work (builder_config.guidance), by the same rules as an
+// activity's. Work without it asks for no steps.
+func chosenSupport(cfg json.RawMessage) string {
+	var body struct {
+		Guidance *struct {
+			Mode    string            `json:"mode"`
+			Prompts map[string]string `json:"prompts"`
+		} `json:"guidance"`
+	}
+	if err := json.Unmarshal(cfg, &body); err != nil {
+		return "Guidance is a level of support with a prompt for any of the steps."
+	}
+	if body.Guidance == nil {
+		return ""
+	}
+	if _, err := activities.CheckGuidance(activities.GuidanceInput{Mode: body.Guidance.Mode, Prompts: body.Guidance.Prompts}); err != nil {
+		return err.Error()
+	}
+	return ""
 }
 
 // distinctIDs keeps each id once, in order; false when one can't be an id.

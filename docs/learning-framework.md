@@ -725,6 +725,22 @@ database has Senior One Mathematics as the syllabus has it and Maize or beans? a
 - **Not done.** The pilot is not in `maple_design`; it arrives the next time that database is rebuilt. Screens
   for the new controls still wait for a design.
 
+### The steps in assignments (25 December 2026)
+
+Edwin, 24 December: the steps "should be woven into the learning activities", assignments included.
+
+- **What a teacher sets.** `builder_config.guidance` on an assignment: a support level and a prompt for any step, by
+  the same rules as an activity's (`activities.CheckGuidance`). Left out, the work asks for no steps, so a short quiz
+  never asks for a plan.
+- **What a learner keeps.** Their understanding and plan stand beside the solution (migration 00393) and go in with it;
+  the teacher reads them above the solution, with the support the learner had. Neither is needed to hand in, and a plan
+  alone is not work. Work begun keeps the support it began with.
+- **Looking back.** Reflect opens once the work is marked, at PUT `/api/v1/learner/assignments/{ref}/reflection/`. It is
+  kept apart from what was handed in and marked.
+- **On the pages.** "Before you start" above My work, "Look back" on the marked page, and "Learning steps" in Create
+  Assignment, drawn in the design build at `?steps=guided`. The teacher's control waits for Edwin's approval, so no
+  assignment in a real build asks for the steps yet.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.

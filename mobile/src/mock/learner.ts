@@ -408,6 +408,7 @@ export { communityFeed, learnerFeed } from './network-feeds';
 export { schoolFeed, teacherFeed } from './network-feeds-staff';
 export { schoolSpace, teacherSpace } from './network-spaces';
 export { riversideProfile } from './network-profile';
+export { assignmentThinking } from './assignment-thinking';
 export { assignmentWork } from './assignment-work';
 export { activityPage } from './learner-activity';
 export { assignmentFeedback };

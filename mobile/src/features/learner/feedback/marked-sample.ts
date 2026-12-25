@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { addressOf } from '@/features/learner/work/work-sample';
+import type { Thinking } from '@/features/learner/work/workspace';
 import type { MockData } from '@/mock';
 
 import { type MarkedActions, type MarkedPageData, type PracticeResult, practiceScore } from './marked';
@@ -20,11 +21,12 @@ function lastDay(name: string, before: Date): Date {
   return day;
 }
 
-function pageFrom(f: Sample): MarkedPageData {
+function pageFrom(f: Sample, thinking: Thinking | null): MarkedPageData {
   const marked = lastDay(f.marked, new Date());
   return {
     ...f,
     assessment_id: 0,
+    thinking,
     submitted_at: lastDay(f.submitted, marked).toISOString(),
     marked_at: marked.toISOString(),
     criteria: [...f.criteria],
@@ -38,8 +40,8 @@ function pageFrom(f: Sample): MarkedPageData {
   };
 }
 
-export function useSampleMarked(sample: Sample): { work: MarkedPageData; actions: MarkedActions } {
-  const [work, setWork] = useState(() => pageFrom(sample));
+export function useSampleMarked(sample: Sample, thinking: Thinking | null = null): { work: MarkedPageData; actions: MarkedActions } {
+  const [work, setWork] = useState(() => pageFrom(sample, thinking));
   const actions = useMemo<MarkedActions>(
     () => ({
       practise: async (picks) => {
@@ -49,6 +51,7 @@ export function useSampleMarked(sample: Sample): { work: MarkedPageData; actions
         return result;
       },
       message: async () => null,
+      reflect: async (reflection) => setWork((w) => (w.thinking ? { ...w, thinking: { ...w.thinking, reflection } } : w)),
       download: async () => {
         await Linking.openURL(addressOf(sample.pages[0].image));
       },
