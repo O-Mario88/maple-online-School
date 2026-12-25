@@ -74,3 +74,19 @@ export function openLabel(type: ShelfType, started: boolean): string {
 export function starsOf(rating: number): number {
   return Math.min(MAX_STARS, Math.max(0, Math.round(rating)));
 }
+
+/** How a row of cards is fitted: the narrowest a card may be, the most to a row, and the space between them. */
+export interface RowFit {
+  minWidth: number;
+  max: number;
+  gap: number;
+}
+
+/**
+ * How many columns a row of cards takes: as many as the width allows, but never more than there are cards, so two
+ * cards share a wide row rather than leaving an empty slot beside them.
+ */
+export function rowColumns(width: number, count: number, fit: RowFit): number {
+  const room = Math.floor((width + fit.gap) / (fit.minWidth + fit.gap));
+  return Math.max(1, Math.min(fit.max, room, count));
+}

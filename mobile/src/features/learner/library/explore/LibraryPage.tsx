@@ -194,6 +194,10 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
     s.reset();
   };
   const shelfChip = view.kind === 'all' ? undefined : { label: view.kind === 'collection' ? (opened?.name ?? 'Collection') : SHELF_NAMES[view.kind], remove: () => chooseView(ALL_BOOKS) };
+  // Beside the left column on a laptop, as the shelf's first row; above the books on a phone.
+  const recommended = (width: number) => (
+    <Recommendations cards={study} width={width} wide={wide} byId={s.byId} onOpenBook={openBook} onOpened={onStudyOpened} onSave={onSave} />
+  );
   const browse = (search?: ReactNode) => (
     <BrowseColumn hub={hub} s={shelf} view={view} onView={chooseView} shelves={shelves} collections={collections} search={search} />
   );
@@ -218,7 +222,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
             />
           }
         />
-        <Recommendations cards={study} width={inner} wide={wide} byId={s.byId} onOpenBook={openBook} onOpened={onStudyOpened} onSave={onSave} />
+        {column ? null : recommended(inner)}
         <View
           style={column ? styles.withColumn : undefined}
           onLayout={(e) => {
@@ -229,25 +233,28 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
               {browse(<LibrarySearch query={s.query} onQuery={shelf.setQuery} fill={false} />)}
             </View>
           ) : null}
-          <Catalogue
-            s={shelf}
-            paged={paged}
-            tab={tab}
-            onTab={first(setTab)}
-            layout={layout}
-            onLayout={first(setLayout)}
-            onPage={turn}
-            shelf={shelfChip}
-            onClear={clear}
-            onBrowse={column ? undefined : () => setBrowsing(true)}
-            width={booksWidth}
-            progressOf={(id) => progress.get(id)}
-            ribbonOf={ribbonOf}
-            onOpen={openShelfBook}
-            onSave={keep}
-            choosesWhere={choosesWhere}
-            collected={(id) => inCollection.has(id)}
-          />
+          <View style={column ? styles.books : undefined}>
+            {column ? recommended(booksWidth) : null}
+            <Catalogue
+              s={shelf}
+              paged={paged}
+              tab={tab}
+              onTab={first(setTab)}
+              layout={layout}
+              onLayout={first(setLayout)}
+              onPage={turn}
+              shelf={shelfChip}
+              onClear={clear}
+              onBrowse={column ? undefined : () => setBrowsing(true)}
+              width={booksWidth}
+              progressOf={(id) => progress.get(id)}
+              ribbonOf={ribbonOf}
+              onOpen={openShelfBook}
+              onSave={keep}
+              choosesWhere={choosesWhere}
+              collected={(id) => inCollection.has(id)}
+            />
+          </View>
         </View>
       </View>
       <FilterSheet hub={hub} s={shelf} open={browsing && !column} onClose={() => setBrowsing(false)} showing={shown.length}>
@@ -262,6 +269,7 @@ const styles = StyleSheet.create({
   bg: { backgroundColor: Maple.canvas },
   page: { width: '100%', maxWidth: PAGE_MAX_WIDTH, alignSelf: 'center', gap: 28, paddingBottom: 110 },
   withColumn: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
+  books: { flex: 1, minWidth: 0, gap: 28 },
   column: { width: BROWSE_COLUMN, padding: Space.md, paddingTop: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   tools: { flexDirection: 'row' },
   toolsButton: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },

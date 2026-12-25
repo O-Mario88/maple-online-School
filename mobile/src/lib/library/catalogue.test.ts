@@ -2,7 +2,7 @@
  * The library's catalogue in the look Edwin chose (25 Dec 2026): tabs of For You, New Releases, Most Read and Top
  * Rated, the words on each book's open button, and its stars. No prices: nothing in Maple's library is sold.
  */
-import { openLabel, starsOf, tabOrder } from './catalogue';
+import { openLabel, rowColumns, starsOf, tabOrder } from './catalogue';
 
 const book = (id: string, over: Partial<{ views: number; rating: number; added: number }> = {}) => ({
   id,
@@ -61,5 +61,20 @@ describe('starsOf', () => {
     expect(starsOf(0)).toBe(0);
     expect(starsOf(7)).toBe(5);
     expect(starsOf(-1)).toBe(0);
+  });
+});
+
+describe('rowColumns', () => {
+  const fit = { minWidth: 300, max: 3, gap: 16 };
+  test('two cards share a wide row between them instead of leaving an empty third slot', () => {
+    expect(rowColumns(1062, 2, fit)).toBe(2);
+  });
+  test('more cards than fit keep the most columns the width allows', () => {
+    expect(rowColumns(1062, 5, fit)).toBe(3);
+    expect(rowColumns(700, 5, fit)).toBe(2);
+  });
+  test('a narrow space or a single card takes one column', () => {
+    expect(rowColumns(500, 4, fit)).toBe(1);
+    expect(rowColumns(1062, 1, fit)).toBe(1);
   });
 });

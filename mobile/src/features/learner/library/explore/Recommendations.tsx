@@ -12,6 +12,7 @@ import type { ShelfBook } from '@/lib/library/hub';
 import type { StudyCard } from '@/lib/library/recommend';
 
 import { SectionHead } from './ContinueReading';
+import { rowColumns } from '@/lib/library/catalogue';
 import { GRID_GAP } from './Catalogue';
 
 /** The narrowest a recommendation card is drawn. */
@@ -115,8 +116,8 @@ interface RecommendationsProps {
 
 export function Recommendations({ cards, width, wide, byId, onOpenBook, onOpened, onSave }: RecommendationsProps) {
   if (cards.length === 0) return null;
-  const cols = Math.max(1, Math.min(MAX_COLUMNS, Math.floor((width + GRID_GAP) / (CARD_MIN + GRID_GAP))));
-  const grid = wide && cols > 1;
+  const cols = rowColumns(width, cards.length, { minWidth: CARD_MIN, max: MAX_COLUMNS, gap: GRID_GAP });
+  const grid = wide;
   const cardWidth = grid ? Math.floor((width - GRID_GAP * (cols - 1)) / cols) : Math.min(width - Space.lg, CARD_MIN + Space.lg);
   const drawn = cards.map((c) => (
     <StudyCardView key={c.id} card={c} width={cardWidth} book={c.bookId ? byId(c.bookId) : undefined} onOpenBook={onOpenBook} onOpened={onOpened} onSave={onSave} />
