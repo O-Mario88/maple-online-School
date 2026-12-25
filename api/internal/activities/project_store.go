@@ -55,12 +55,43 @@ func firstStage(brief *ProjectBrief) string {
 	return "active"
 }
 
+// ownPart is whether a member of a group has given something of their own: what they did, their reflection, or an
+// answer they gave to a question. The group's shared work says nothing of any one member.
+func ownPart(m TeamMember) bool {
+	return m.Contribution != "" || (m.Attempt != nil && m.Attempt.Reflection != "") ||
+		slices.ContainsFunc(m.Defences, func(d Defence) bool { return d.Mode != defenceNotGiven })
+}
+
+// showsOwnPart refuses to assess a member of a group who has given nothing of their own.
+func showsOwnPart(ctx context.Context, q *dbgen.Queries, work StaffAttempt) error {
+	if work.Activity.Project == nil || work.Activity.Project.Grouping != "group" {
+		return nil
+	}
+	team, err := q.TeamOfAttempt(ctx, work.ID)
+	if err != nil {
+		return fmt.Errorf("team of attempt: %w", err)
+	}
+	members, err := loadMembers(ctx, q, team, true)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(members, func(m TeamMember) bool { return m.LearnerID == work.Learner && ownPart(m) }) {
+		return nil
+	}
+	return bad("%s has given nothing of their own yet, and the group's work can't show what they can do. Ask them to write what they did, or ask them a question and write down what they said.", work.LearnerName)
+}
+
 // completeIfAssessed completes a member's team once every member is assessed.
 func completeIfAssessed(ctx context.Context, q *dbgen.Queries, attempt int64) error {
 	team, err := q.TeamOfAttempt(ctx, attempt)
 	if err != nil {
 		return fmt.Errorf("team of attempt: %w", err)
 	}
+	return completeTeam(ctx, q, team)
+}
+
+// completeTeam completes a team with nobody left to assess.
+func completeTeam(ctx context.Context, q *dbgen.Queries, team int64) error {
 	done, err := q.AllMembersAssessed(ctx, team)
 	if err != nil {
 		return fmt.Errorf("members assessed: %w", err)
@@ -121,6 +152,10 @@ func staffTeam(ctx context.Context, q *dbgen.Queries, team int64) (StaffTeam, er
 	a, err := loadActivity(ctx, q, row.ActivityID)
 	if err != nil {
 		return StaffTeam{}, err
+	}
+	for i, m := range t.Members {
+		own := a.Project.Grouping != "group" || ownPart(m)
+		t.Members[i].OwnPart = &own
 	}
 	return StaffTeam{Team: t, Activity: a}, nil
 }

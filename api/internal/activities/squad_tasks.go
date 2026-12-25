@@ -114,6 +114,9 @@ func missingPart(ctx context.Context, w teamWork, in ContributionInput) error {
 		if err := w.q.SaveContribution(ctx, dbgen.SaveContributionParams{TeamID: w.team.ID, LearnerID: w.learner, Contribution: in.Contribution}); err != nil {
 			return fmt.Errorf("save a late contribution: %w", err)
 		}
+		if err := w.q.ReopenTeam(ctx, w.team.ID); err != nil {
+			return fmt.Errorf("reopen the team: %w", err)
+		}
 		return nil
 	}
 	return editable(w.me)

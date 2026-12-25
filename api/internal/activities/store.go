@@ -584,6 +584,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err := defended(ctx, q, work); err != nil {
 			return err
 		}
+		if err := showsOwnPart(ctx, q, work); err != nil {
+			return err
+		}
 		grid := work.Activity.Rubric.ScoreGrid != nil
 		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, grid)
 		if err != nil {

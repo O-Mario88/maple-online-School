@@ -175,3 +175,14 @@ The findings above keep what was seen on 24 December. What has been put right si
   Checked in the running app: Ronald Ochieng (Senior 1), Daniel Okello (Senior 3) and a Primary 7 learner on My Plan, a
   lesson that opens at its minute and a paper that opens at its question. Still open: a notice about a blocked study leads
   to `/teach/learners` until a teacher page for study recommendations is approved (F-21).
+
+## Stage 6: projects, reading, exercises and past papers
+
+- **6.1 (F-24), 25 December.** A member of a group is assessed only on something of their own: what they wrote they did,
+  their reflection, or an answer to a question (the project's, or "What was your own part in this project?", which the
+  teacher asks and writes down). Where the teacher records why there is none, the group finishes without that member, who
+  has no level; what they give later opens the group again. Every milestone and final report is kept as it was handed in,
+  version by version, with who handed it in (migration 00407). Tests: `project_defence_integration_test.go`
+  (`TestASilentMemberOfAGroupIsAssessedOnlyOnSomethingOfTheirOwn`, `TestAnAnswerHeardCountsAsAMembersOwnPart`,
+  `TestWhatATeamHandedInIsKeptVersionByVersion`). Checked in the running app on the teacher's Project Work tab. The earlier
+  versions are in the API and have no place on the page yet.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -276,6 +277,10 @@ func (s *store) sendMilestone(ctx context.Context, p Place, id, milestone int64,
 			Status: "submitted"}); err != nil {
 			return fmt.Errorf("milestone status: %w", err)
 		}
+		if err := w.q.KeepMilestoneVersion(ctx, dbgen.KeepMilestoneVersionParams{TeamID: w.team.ID, MilestoneID: milestone,
+			Body: strings.TrimSpace(text), HandedInBy: w.learner}); err != nil {
+			return fmt.Errorf("keep the milestone's version: %w", err)
+		}
 		return nil
 	})
 }
@@ -382,6 +387,9 @@ func (s *store) sendFinal(ctx context.Context, p Place, id int64, text string) (
 		}
 		if err := w.q.SetTeamAttempts(ctx, dbgen.SetTeamAttemptsParams{TeamID: w.team.ID, Status: "submitted"}); err != nil {
 			return fmt.Errorf("hand in attempts: %w", err)
+		}
+		if err := w.q.KeepFinalVersion(ctx, dbgen.KeepFinalVersionParams{TeamID: w.team.ID, HandedInBy: w.learner}); err != nil {
+			return fmt.Errorf("keep the report's version: %w", err)
 		}
 		return logHandIn(ctx, w)
 	})

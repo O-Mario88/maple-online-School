@@ -20,12 +20,18 @@ type defenceWorld struct {
 
 func newDefenceWorld(t *testing.T) defenceWorld {
 	t.Helper()
+	return newGroupWorld(t, "  "+defenceQuestion+" ")
+}
+
+// newGroupWorld is a group of two with every milestone handed in, on a project that ends in the question, or in none.
+func newGroupWorld(t *testing.T, question string) defenceWorld {
+	t.Helper()
 	aw := newActivityWorld(t)
 	second := aw.w.Person("student", "student", aw.school)
 	aw.w.Enrol(aw.class, second)
 	b := aw.garden("group", true)
 	brief := b["project"].(map[string]any)
-	brief["defence_question"], brief["proposal_required"] = "  "+defenceQuestion+" ", false
+	brief["defence_question"], brief["proposal_required"] = question, false
 	code, created := aw.staff(aw.teacher2, http.MethodPost, "", b)
 	if code != http.StatusCreated {
 		t.Fatalf("create = %d %v", code, created)
@@ -230,7 +236,124 @@ func TestATeacherRecordsThatNoDefenceWasGivenSoTheGroupIsNotHeldUp(t *testing.T)
 		map[string]any{"text": "Has left the school.", "given": false}); code != http.StatusOK {
 		t.Fatalf("record no defence for the first member = %d %v", code, body)
 	}
+	// They gave nothing of their own, so there is nothing to assess them on; the shared report is not theirs alone.
+	if code, body := d.assess(t, d.learner); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(body["detail"]), "of their own") {
+		t.Fatalf("assess a member who gave nothing = %d %v", code, body)
+	}
+	if code, body := d.assess(t, d.second); code != http.StatusCreated {
+		t.Fatalf("assess the member who defended the work = %d %v", code, body)
+	}
+	if got := d.teamStatus(t); got != "completed" {
+		t.Errorf("a group with nobody left to assess = %q", got)
+	}
+}
+
+func (d defenceWorld) teamStatus(t *testing.T) string {
+	t.Helper()
+	_, team := d.staff(d.teacher2, http.MethodGet, fmt.Sprintf("projects/%d/", d.team), nil)
+	return fmt.Sprint(team["status"])
+}
+
+// A group project with no closing question of its own: a silent member gets no level from the group's work. The
+// teacher asks them, or they write what they did, and only then are they assessed (audit of 24 December 2026, F-24).
+func TestASilentMemberOfAGroupIsAssessedOnlyOnSomethingOfTheirOwn(t *testing.T) {
+	d := newGroupWorld(t, "")
+	if code, body := d.projectCall(d.learner, http.MethodPut, d.project, "contribution/", map[string]any{"contribution": "I weighed every bed."}); code != http.StatusOK {
+		t.Fatalf("contribution = %d %v", code, body)
+	}
+	d.sendFinal(t, "Bed A did best.")
+	if own := d.member(t, d.learner)["own_part"]; own != true {
+		t.Errorf("the member who wrote their part: own_part = %v", own)
+	}
+	if own := d.member(t, d.second)["own_part"]; own != false {
+		t.Errorf("the silent member: own_part = %v", own)
+	}
+	if code, body := d.assess(t, d.second); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(body["detail"]), "of their own") {
+		t.Fatalf("assess the silent member = %d %v", code, body)
+	}
+	if n := d.scalar(`SELECT count(*) FROM competency_evidence WHERE learner_id = $1`, d.second); n != 0 {
+		t.Errorf("evidence for the silent member = %d", n)
+	}
 	if code, body := d.assess(t, d.learner); code != http.StatusCreated {
-		t.Fatalf("assess a member who gave none = %d %v", code, body)
+		t.Fatalf("assess the member who wrote their part = %d %v", code, body)
+	}
+
+	// Away, with nothing to show: the group finishes without them and they get no level.
+	if code, body := d.staff(d.teacher2, http.MethodPost, fmt.Sprintf("projects/%d/members/%d/defence/", d.team, d.second),
+		map[string]any{"text": "Away since Monday.", "given": false}); code != http.StatusOK {
+		t.Fatalf("record that they gave nothing = %d %v", code, body)
+	}
+	if got := d.teamStatus(t); got != "completed" {
+		t.Errorf("the group without the silent member = %q", got)
+	}
+
+	// Back at school, they write what they did: the group waits for the teacher again, and they are assessed on it.
+	if code, body := d.projectCall(d.second, http.MethodPut, d.project, "contribution/", map[string]any{"contribution": "I drew the table."}); code != http.StatusOK {
+		t.Fatalf("a late contribution = %d %v", code, body)
+	}
+	if got := d.teamStatus(t); got != "final_submitted" {
+		t.Errorf("the group once they wrote their part = %q", got)
+	}
+	if code, body := d.assess(t, d.second); code != http.StatusCreated {
+		t.Fatalf("assess them on their own part = %d %v", code, body)
+	}
+	if got := d.teamStatus(t); got != "completed" {
+		t.Errorf("the group at the end = %q", got)
+	}
+}
+
+func TestAnAnswerHeardCountsAsAMembersOwnPart(t *testing.T) {
+	d := newGroupWorld(t, "")
+	d.sendFinal(t, "Bed A did best.")
+	if code, _ := d.defend(d.second, "In writing"); code != http.StatusBadRequest {
+		t.Errorf("a learner answering a question nobody asked = %d", code)
+	}
+	if code, body := d.hear(d.teacher2, d.second, "Explained how each bed was measured."); code != http.StatusOK {
+		t.Fatalf("hear them = %d %v", code, body)
+	}
+	if code, body := d.assess(t, d.second); code != http.StatusCreated {
+		t.Fatalf("assess them on what they said = %d %v", code, body)
+	}
+}
+
+// A milestone or final report sent back keeps every version the team handed in, with who handed it in.
+func TestWhatATeamHandedInIsKeptVersionByVersion(t *testing.T) {
+	d := newGroupWorld(t, "")
+	milestone := d.scalar(`SELECT id FROM project_milestones WHERE activity_id = $1 ORDER BY position LIMIT 1`, d.project)
+	send := func(who int64, text string) {
+		t.Helper()
+		if code, body := d.projectCall(who, http.MethodPost, d.project, fmt.Sprintf("milestones/%d/submit/", milestone), map[string]string{"text": text}); code != http.StatusOK {
+			t.Fatalf("hand in %q = %d %v", text, code, body)
+		}
+	}
+	if code, body := d.staff(d.teacher2, http.MethodPost, fmt.Sprintf("projects/%d/milestones/%d/", d.team, milestone),
+		map[string]string{"decision": "needs_work", "feedback": "Add the measurements."}); code != http.StatusOK {
+		t.Fatalf("ask for more = %d %v", code, body)
+	}
+	d.projectCall(d.second, http.MethodPut, d.project, fmt.Sprintf("milestones/%d/", milestone), map[string]string{"text": "Half written"})
+	send(d.second, "Done, with measurements")
+	d.sendFinal(t, "Bed A did best.")
+	if code, body := d.staff(d.teacher2, http.MethodPost, fmt.Sprintf("projects/%d/return/", d.team), map[string]string{"feedback": "Say why."}); code != http.StatusOK {
+		t.Fatalf("return the report = %d %v", code, body)
+	}
+	d.sendFinal(t, "Bed A did best because it had shade.")
+
+	_, team := d.staff(d.teacher2, http.MethodGet, fmt.Sprintf("projects/%d/", d.team), nil)
+	texts := func(versions any) string {
+		out := []string{}
+		for _, v := range list(versions) {
+			out = append(out, fmt.Sprintf("%v %v %v", v["version"], v["text"], v["handed_in_by"] != ""))
+		}
+		return strings.Join(out, " | ")
+	}
+	if got := texts(team["final_versions"]); got != "1 Bed A did best. true | 2 Bed A did best because it had shade. true" {
+		t.Errorf("the final report's versions = %s", got)
+	}
+	for _, w := range list(team["work"]) {
+		if num(w["milestone_id"]) == milestone {
+			if got := texts(w["versions"]); got != "1 Done true | 2 Done, with measurements true" {
+				t.Errorf("the milestone's versions = %s", got)
+			}
+		}
 	}
 }

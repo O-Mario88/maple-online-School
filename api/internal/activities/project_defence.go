@@ -21,6 +21,8 @@ const (
 	defenceWritten     = "written"
 	defenceSpoken      = "spoken"
 	defenceNotGiven    = "not_given"
+	// ownPartQuestion is what a teacher asks a member of a project that ends in no question of its own.
+	ownPartQuestion = "What was your own part in this project?"
 )
 
 // Defence is one member's defence of one hand-in of the final report. RecordedBy names the teacher who heard a spoken
@@ -80,21 +82,33 @@ func standingDefence(ctx context.Context, q *dbgen.Queries, team, learner int64,
 	return nil, nil
 }
 
-// keepDefence keeps a member's defence of the report the team has handed in. The team is locked by the caller.
+// keepDefence keeps a member's defence of the report the team has handed in. The team is locked by the caller. A
+// teacher may ask any project's member about their own part; learners answer in writing only what the project asks.
 func keepDefence(ctx context.Context, q *dbgen.Queries, brief *ProjectBrief, team dbgen.ProjectTeam, learner int64, attempt string, d Defence, teacher pgtype.Int8) error {
+	question := brief.DefenceQuestion
+	if question == "" && teacher.Valid {
+		question = ownPartQuestion
+	}
+	finished := team.Status == "final_submitted" || team.Status == "completed"
 	switch {
-	case brief.DefenceQuestion == "":
+	case question == "":
 		return bad("This project doesn't end in a defence.")
-	case team.Status != "final_submitted" || attempt != "submitted":
+	case !finished || attempt != "submitted":
 		return bad("The defence opens once the final report is handed in, until the member is assessed.")
 	}
 	kept, err := q.AddDefence(ctx, dbgen.AddDefenceParams{TeamID: team.ID, LearnerID: learner, Submission: team.FinalSubmissions,
-		Question: brief.DefenceQuestion, Mode: d.Mode, Answer: d.Answer, RecordedBy: teacher})
+		Question: question, Mode: d.Mode, Answer: d.Answer, RecordedBy: teacher})
 	if err != nil {
 		return fmt.Errorf("keep defence: %w", err)
 	}
 	if kept == 0 {
 		return bad("This defence is in already, so it can't change.")
+	}
+	if d.Mode == defenceNotGiven {
+		return completeTeam(ctx, q, team.ID)
+	}
+	if err := q.ReopenTeam(ctx, team.ID); err != nil {
+		return fmt.Errorf("reopen the team: %w", err)
 	}
 	return nil
 }

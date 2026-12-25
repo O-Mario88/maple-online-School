@@ -24533,7 +24533,7 @@ export interface paths {
         put?: never;
         /**
          * Keep a teacher's note of a defence a member gave aloud, or why there is none
-         * @description Counts as a written defence does, and a defence that is in never changes. With given false the text is the reason there is none, which gives way to a defence that comes before the member is assessed. A member of a project that ends in a defence is assessed only once they have defended the final report as last handed in.
+         * @description Counts as a written defence does, and a defence that is in never changes. With given false the text is the reason there is none, which gives way to a defence that comes before the member is assessed. A member of a project that ends in a defence is assessed only once they have defended the final report as last handed in. On a project with no closing question, the member is asked what their own part was. A member of a group who has given nothing of their own is not assessed; with the reason recorded, the group is finished without them.
          */
         post: {
             parameters: {
@@ -65176,6 +65176,17 @@ export interface components {
             attempt: components["schemas"]["ActivityAttempt"] | null;
             /** @description The member's defences, the latest hand-in's first. Staff only; null for a learner */
             defences: components["schemas"]["ProjectDefence"][] | null;
+            /** @description Whether the member has given something of their own (what they did, a reflection or an answer), without which a member of a group can't be assessed. Staff only; null for a learner */
+            own_part: boolean | null;
+        };
+        /** @description A milestone or final report as the team handed it in */
+        ProjectWorkVersion: {
+            version: number;
+            text: string;
+            /** @description Empty where it was not recorded */
+            handed_in_by: string;
+            /** Format: date-time */
+            handed_in_at: string;
         };
         /** @description One member's defence of one hand-in of the final report */
         ProjectDefence: {
@@ -65232,6 +65243,8 @@ export interface components {
                 saved_at: string;
                 /** Format: date-time */
                 submitted_at: string | null;
+                /** @description As the team handed it in each time, the first one first */
+                versions: components["schemas"]["ProjectWorkVersion"][];
             }[];
             journal: {
                 /** Format: int64 */
@@ -65248,6 +65261,8 @@ export interface components {
             /** Format: date-time */
             final_submitted_at: string | null;
             final_submissions: number;
+            /** @description The final report as the team handed it in each time, the first one first */
+            final_versions: components["schemas"]["ProjectWorkVersion"][];
         };
         LearnerProjectView: {
             /**

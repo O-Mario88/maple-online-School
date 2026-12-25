@@ -12,12 +12,12 @@ jest.mock('./projects-api', () => ({
 }));
 
 const defence = (submission: number) => ({ submission, question: 'Which part did you do?', mode: 'written', answer: `Answer ${submission}`, recorded_by: '', created_at: '2027-02-12T08:00:00Z' });
-const team = (defences: ReturnType<typeof defence>[], question = 'Which part did you do?') =>
+const team = (defences: ReturnType<typeof defence>[], question = 'Which part did you do?', ownPart = true) =>
   ({
     id: 4,
     final_submissions: 2,
     activity: { project: { defence_question: question }, rubric: { criteria: [] } },
-    members: [{ learner_id: 7, name: 'Amina', responsibility: '', contribution: 'Weighed', attempt_status: 'submitted', attempt: { id: 9, self_assessment: {}, reflection: '' }, defences }],
+    members: [{ learner_id: 7, name: 'Amina', responsibility: '', contribution: 'Weighed', attempt_status: 'submitted', attempt: { id: 9, self_assessment: {}, reflection: '' }, defences, own_part: ownPart }],
   }) as unknown as StaffTeam;
 const ASSESS = { name: 'Assess Amina' };
 
@@ -42,4 +42,11 @@ test('a project with no defence is assessed as before', async () => {
   await render(<AssessMembers team={team([], '')} onDone={jest.fn()} />);
   expect(screen.getByRole('button', ASSESS)).toBeTruthy();
   expect(screen.queryByLabelText('What Amina said')).toBeNull();
+});
+
+test('a silent member of a group is asked what they did before they are assessed', async () => {
+  await render(<AssessMembers team={team([], '', false)} onDone={jest.fn()} />);
+  expect(screen.queryByRole('button', ASSESS)).toBeNull();
+  expect(screen.getByText('What was your own part in this project?')).toBeTruthy();
+  expect(screen.getByText(/hasn’t given anything of their own yet/)).toBeTruthy();
 });

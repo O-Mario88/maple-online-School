@@ -9004,8 +9004,10 @@ paths:
       summary: Keep a teacher's note of a defence a member gave aloud, or why there is none
       description: >-
         Counts as a written defence does, and a defence that is in never changes. With given false the text is the
-        reason there is none, which gives way to a defence that comes before the member is assessed. A member of a project that ends in a defence is assessed only once they have
-        defended the final report as last handed in.
+        reason there is none, which gives way to a defence that comes before the member is assessed. A member of a
+        project that ends in a defence is assessed only once they have defended the final report as last handed in. On a
+        project with no closing question, the member is asked what their own part was. A member of a group who has given
+        nothing of their own is not assessed; with the reason recorded, the group is finished without them.
       parameters:
         - { $ref: "#/components/parameters/ProjectTeam" }
         - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -24438,7 +24440,7 @@ components:
             level_name: { type: string }
     ProjectTeamMember:
       type: object
-      required: [learner_id, name, responsibility, contribution, attempt_status, attempt, defences]
+      required: [learner_id, name, responsibility, contribution, attempt_status, attempt, defences, own_part]
       properties:
         learner_id: { type: integer, format: int64 }
         name: { type: string }
@@ -24454,6 +24456,21 @@ components:
           nullable: true
           description: The member's defences, the latest hand-in's first. Staff only; null for a learner
           items: { $ref: "#/components/schemas/ProjectDefence" }
+        own_part:
+          type: boolean
+          nullable: true
+          description: >-
+            Whether the member has given something of their own (what they did, a reflection or an answer), without
+            which a member of a group can't be assessed. Staff only; null for a learner
+    ProjectWorkVersion:
+      type: object
+      description: A milestone or final report as the team handed it in
+      required: [version, text, handed_in_by, handed_in_at]
+      properties:
+        version: { type: integer }
+        text: { type: string }
+        handed_in_by: { type: string, description: Empty where it was not recorded }
+        handed_in_at: { type: string, format: date-time }
     ProjectDefence:
       type: object
       description: One member's defence of one hand-in of the final report
@@ -24481,7 +24498,7 @@ components:
         A team's work on a project. reviewed is false when no member is in a school: the team carries on without
         approval and nothing it does is assessed.
       required: [id, name, status, reviewed, proposal, members, work, journal, reviews, final_report, final_submitted_at,
-        final_submissions]
+        final_submissions, final_versions]
       properties:
         id: { type: integer, format: int64 }
         name: { type: string }
@@ -24502,7 +24519,7 @@ components:
           type: array
           items:
             type: object
-            required: [milestone_id, status, evidence, saved_by, saved_at, submitted_at]
+            required: [milestone_id, status, evidence, saved_by, saved_at, submitted_at, versions]
             properties:
               milestone_id: { type: integer, format: int64 }
               status: { type: string, enum: [in_progress, submitted, accepted, needs_work] }
@@ -24510,6 +24527,10 @@ components:
               saved_by: { type: string }
               saved_at: { type: string, format: date-time }
               submitted_at: { type: string, format: date-time, nullable: true }
+              versions:
+                type: array
+                description: As the team handed it in each time, the first one first
+                items: { $ref: "#/components/schemas/ProjectWorkVersion" }
         journal:
           type: array
           items:
@@ -24525,6 +24546,10 @@ components:
         final_report: { type: string }
         final_submitted_at: { type: string, format: date-time, nullable: true }
         final_submissions: { type: integer }
+        final_versions:
+          type: array
+          description: The final report as the team handed it in each time, the first one first
+          items: { $ref: "#/components/schemas/ProjectWorkVersion" }
     LearnerProjectView:
       type: object
       required: [learner_id, activity, team, attempt, defence]

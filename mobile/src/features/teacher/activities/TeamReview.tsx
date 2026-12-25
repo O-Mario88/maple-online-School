@@ -118,7 +118,9 @@ function Review({ team, waiting, onDone }: { team: StaffTeam; waiting: number; o
         <Card title="What happens next" icon="clipboard">
           <Body>
             {team.status === 'completed'
-              ? 'Every member is assessed.'
+              ? team.members.every((m) => m.attempt_status === 'assessed')
+                ? 'Every member is assessed.'
+                : 'Everyone who gave something of their own is assessed.'
               : 'Once the team hands in its final report, you assess each member here on their own against the rubric.'}
           </Body>
           <Type role="meta">{waiting === 1 ? 'This is the only team waiting.' : `${waiting} teams waiting, oldest first.`}</Type>

@@ -13,7 +13,7 @@ import { toast } from '@/lib/toast';
 
 import { CriterionAssess } from './AssessWork';
 import { assessmentProblems, emptyAssessment, toAssessmentInput, type AssessmentDraft } from './assessment';
-import { Defences, HearDefence, owesDefence } from './MemberDefence';
+import { Defences, HearDefence, toHear } from './MemberDefence';
 import { useAssessMember, useTeamReview, type StaffTeam } from './projects-api';
 
 type Member = StaffTeam['members'][number];
@@ -36,7 +36,7 @@ export function AssessMembers({ team, onDone }: { team: StaffTeam; onDone: () =>
       {member ? (
         <View key={member.learner_id} style={st.one}>
           <MemberWork team={team} member={member} />
-          {owesDefence(team, member) ? <HearDefence team={team} member={member} /> : <AssessOne team={team} member={member} last={waiting.length === 1} onDone={onDone} />}
+          {toHear(team, member) ? <HearDefence team={team} member={member} /> : <AssessOne team={team} member={member} last={waiting.length === 1} onDone={onDone} />}
         </View>
       ) : null}
       {anyAssessed ? null : <ReturnToTeam team={team} onDone={onDone} />}

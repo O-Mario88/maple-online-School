@@ -124,9 +124,40 @@ UPDATE activity_attempts SET status = sqlc.arg(status), saved_at = now(),
 WHERE id IN (SELECT attempt_id FROM project_team_members WHERE team_id = sqlc.arg(team_id));
 
 -- name: AllMembersAssessed :one
+-- Whether nobody in the team is left to assess. A member of a group who gave nothing of their own, and whose teacher
+-- recorded why, is not waited for: there is nothing to assess them on.
 SELECT (NOT EXISTS (
-    SELECT 1 FROM project_team_members m JOIN activity_attempts at ON at.id = m.attempt_id
-    WHERE m.team_id = $1 AND at.status <> 'assessed'))::bool;
+    SELECT 1 FROM project_team_members m
+    JOIN activity_attempts at ON at.id = m.attempt_id
+    JOIN project_teams t ON t.id = m.team_id
+    JOIN project_briefs b ON b.activity_id = t.activity_id
+    WHERE m.team_id = $1 AND at.status <> 'assessed'
+      AND NOT (b.grouping = 'group' AND m.contribution = '' AND at.reflection = ''
+               AND EXISTS (SELECT 1 FROM project_defences d WHERE d.team_id = t.id AND d.learner_id = m.learner_id
+                             AND d.submission = t.final_submissions AND d.mode = 'not_given'))))::bool;
+
+-- name: ReopenTeam :exec
+-- A finished team waits for its teacher again when a member who had given nothing of their own does so late.
+UPDATE project_teams SET status = 'final_submitted', updated_at = now() WHERE id = $1 AND status = 'completed';
+
+-- name: KeepMilestoneVersion :exec
+-- The milestone as the team hands it in. It is handed in again only after its teacher asked for more.
+INSERT INTO project_work_versions (team_id, milestone_id, version, body, handed_in_by)
+SELECT sqlc.arg(team_id)::bigint, sqlc.arg(milestone_id)::bigint,
+       1 + (SELECT count(*) FROM project_reviews r WHERE r.team_id = sqlc.arg(team_id)::bigint
+              AND r.milestone_id = sqlc.arg(milestone_id)::bigint AND r.decision = 'needs_work'),
+       sqlc.arg(body)::text, sqlc.arg(handed_in_by)::bigint;
+
+-- name: KeepFinalVersion :exec
+-- The final report as the team has just handed it in.
+INSERT INTO project_work_versions (team_id, version, body, handed_in_by)
+SELECT t.id, t.final_submissions, t.final_report, sqlc.arg(handed_in_by)::bigint FROM project_teams t WHERE t.id = sqlc.arg(team_id);
+
+-- name: WorkVersionsOf :many
+SELECT v.milestone_id, v.version, v.body, v.handed_in_at, COALESCE(u.full_name, '')::text AS handed_in_by_name
+FROM project_work_versions v LEFT JOIN accounts_user u ON u.id = v.handed_in_by
+WHERE v.team_id = $1
+ORDER BY v.milestone_id, v.version;
 
 -- name: TeamOfAttempt :one
 SELECT team_id FROM project_team_members WHERE attempt_id = $1;

@@ -156,10 +156,18 @@ func (q *Queries) AddTeamMember(ctx context.Context, arg AddTeamMemberParams) er
 
 const allMembersAssessed = `-- name: AllMembersAssessed :one
 SELECT (NOT EXISTS (
-    SELECT 1 FROM project_team_members m JOIN activity_attempts at ON at.id = m.attempt_id
-    WHERE m.team_id = $1 AND at.status <> 'assessed'))::bool
+    SELECT 1 FROM project_team_members m
+    JOIN activity_attempts at ON at.id = m.attempt_id
+    JOIN project_teams t ON t.id = m.team_id
+    JOIN project_briefs b ON b.activity_id = t.activity_id
+    WHERE m.team_id = $1 AND at.status <> 'assessed'
+      AND NOT (b.grouping = 'group' AND m.contribution = '' AND at.reflection = ''
+               AND EXISTS (SELECT 1 FROM project_defences d WHERE d.team_id = t.id AND d.learner_id = m.learner_id
+                             AND d.submission = t.final_submissions AND d.mode = 'not_given'))))::bool
 `
 
+// Whether nobody in the team is left to assess. A member of a group who gave nothing of their own, and whose teacher
+// recorded why, is not waited for: there is nothing to assess them on.
 func (q *Queries) AllMembersAssessed(ctx context.Context, teamID int64) (bool, error) {
 	row := q.db.QueryRow(ctx, allMembersAssessed, teamID)
 	var column_1 bool
@@ -386,6 +394,48 @@ func (q *Queries) JournalOf(ctx context.Context, teamID int64) ([]JournalOfRow, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const keepFinalVersion = `-- name: KeepFinalVersion :exec
+INSERT INTO project_work_versions (team_id, version, body, handed_in_by)
+SELECT t.id, t.final_submissions, t.final_report, $1::bigint FROM project_teams t WHERE t.id = $2
+`
+
+type KeepFinalVersionParams struct {
+	HandedInBy int64
+	TeamID     int64
+}
+
+// The final report as the team has just handed it in.
+func (q *Queries) KeepFinalVersion(ctx context.Context, arg KeepFinalVersionParams) error {
+	_, err := q.db.Exec(ctx, keepFinalVersion, arg.HandedInBy, arg.TeamID)
+	return err
+}
+
+const keepMilestoneVersion = `-- name: KeepMilestoneVersion :exec
+INSERT INTO project_work_versions (team_id, milestone_id, version, body, handed_in_by)
+SELECT $1::bigint, $2::bigint,
+       1 + (SELECT count(*) FROM project_reviews r WHERE r.team_id = $1::bigint
+              AND r.milestone_id = $2::bigint AND r.decision = 'needs_work'),
+       $3::text, $4::bigint
+`
+
+type KeepMilestoneVersionParams struct {
+	TeamID      int64
+	MilestoneID int64
+	Body        string
+	HandedInBy  int64
+}
+
+// The milestone as the team hands it in. It is handed in again only after its teacher asked for more.
+func (q *Queries) KeepMilestoneVersion(ctx context.Context, arg KeepMilestoneVersionParams) error {
+	_, err := q.db.Exec(ctx, keepMilestoneVersion,
+		arg.TeamID,
+		arg.MilestoneID,
+		arg.Body,
+		arg.HandedInBy,
+	)
+	return err
 }
 
 const learnerProjects = `-- name: LearnerProjects :many
@@ -710,6 +760,16 @@ type RenameTeamParams struct {
 
 func (q *Queries) RenameTeam(ctx context.Context, arg RenameTeamParams) error {
 	_, err := q.db.Exec(ctx, renameTeam, arg.Name, arg.ID)
+	return err
+}
+
+const reopenTeam = `-- name: ReopenTeam :exec
+UPDATE project_teams SET status = 'final_submitted', updated_at = now() WHERE id = $1 AND status = 'completed'
+`
+
+// A finished team waits for its teacher again when a member who had given nothing of their own does so late.
+func (q *Queries) ReopenTeam(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, reopenTeam, id)
 	return err
 }
 
@@ -1261,4 +1321,45 @@ func (q *Queries) UpsertProjectBrief(ctx context.Context, arg UpsertProjectBrief
 		arg.DefenceQuestion,
 	)
 	return err
+}
+
+const workVersionsOf = `-- name: WorkVersionsOf :many
+SELECT v.milestone_id, v.version, v.body, v.handed_in_at, COALESCE(u.full_name, '')::text AS handed_in_by_name
+FROM project_work_versions v LEFT JOIN accounts_user u ON u.id = v.handed_in_by
+WHERE v.team_id = $1
+ORDER BY v.milestone_id, v.version
+`
+
+type WorkVersionsOfRow struct {
+	MilestoneID    pgtype.Int8
+	Version        int32
+	Body           string
+	HandedInAt     pgtype.Timestamptz
+	HandedInByName string
+}
+
+func (q *Queries) WorkVersionsOf(ctx context.Context, teamID int64) ([]WorkVersionsOfRow, error) {
+	rows, err := q.db.Query(ctx, workVersionsOf, teamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkVersionsOfRow{}
+	for rows.Next() {
+		var i WorkVersionsOfRow
+		if err := rows.Scan(
+			&i.MilestoneID,
+			&i.Version,
+			&i.Body,
+			&i.HandedInAt,
+			&i.HandedInByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

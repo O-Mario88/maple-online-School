@@ -70,6 +70,8 @@ type TeamMember struct {
 	Attempt        *Attempt `json:"attempt"`
 	// Defences are the member's own, the latest hand-in's first. Staff only: null for a learner.
 	Defences []Defence `json:"defences"`
+	// OwnPart is whether the member has given something of their own to assess (ownPart). Staff only: null for a learner.
+	OwnPart *bool `json:"own_part"`
 }
 
 // Proposal is a team's proposal.
@@ -90,6 +92,16 @@ type MilestoneWork struct {
 	SavedBy     string     `json:"saved_by"`
 	SavedAt     time.Time  `json:"saved_at"`
 	SubmittedAt *time.Time `json:"submitted_at"`
+	// Versions are the milestone as the team handed it in each time, the first one first.
+	Versions []WorkVersion `json:"versions"`
+}
+
+// WorkVersion is a milestone or final report as the team handed it in. HandedInBy is "" where it was not recorded.
+type WorkVersion struct {
+	Version    int32     `json:"version"`
+	Text       string    `json:"text"`
+	HandedInBy string    `json:"handed_in_by"`
+	HandedInAt time.Time `json:"handed_in_at"`
 }
 
 // JournalEntry is an entry in a team's project journal.
@@ -126,6 +138,8 @@ type Team struct {
 	FinalReport      string          `json:"final_report"`
 	FinalSubmittedAt *time.Time      `json:"final_submitted_at"`
 	FinalSubmissions int32           `json:"final_submissions"`
+	// FinalVersions are the final report as the team handed it in each time, the first one first.
+	FinalVersions []WorkVersion `json:"final_versions"`
 }
 
 // ProjectView is a project as a learner opens it: the project, their team (null before they have one) and their
@@ -241,6 +255,9 @@ func loadTeam(ctx context.Context, q *dbgen.Queries, id int64, staff bool) (Team
 	if out.Work, err = loadWork(ctx, q, id); err != nil {
 		return Team{}, err
 	}
+	if err := loadVersions(ctx, q, id, &out); err != nil {
+		return Team{}, err
+	}
 	if out.Journal, err = loadJournal(ctx, q, id); err != nil {
 		return Team{}, err
 	}
@@ -286,9 +303,33 @@ func loadWork(ctx context.Context, q *dbgen.Queries, team int64) ([]MilestoneWor
 	out := make([]MilestoneWork, 0, len(rows))
 	for _, w := range rows {
 		out = append(out, MilestoneWork{MilestoneID: w.MilestoneID, Status: w.Status, Evidence: w.Evidence, SavedBy: w.SavedByName,
-			SavedAt: w.SavedAt.Time, SubmittedAt: timePtr(w.SubmittedAt)})
+			SavedAt: w.SavedAt.Time, SubmittedAt: timePtr(w.SubmittedAt), Versions: []WorkVersion{}})
 	}
 	return out, nil
+}
+
+// loadVersions puts every version a team handed in beside the work it is of.
+func loadVersions(ctx context.Context, q *dbgen.Queries, team int64, out *Team) error {
+	rows, err := q.WorkVersionsOf(ctx, team)
+	if err != nil {
+		return fmt.Errorf("work versions: %w", err)
+	}
+	out.FinalVersions = []WorkVersion{}
+	at := make(map[int64]int, len(out.Work))
+	for i, w := range out.Work {
+		at[w.MilestoneID] = i
+	}
+	for _, r := range rows {
+		v := WorkVersion{Version: r.Version, Text: r.Body, HandedInBy: r.HandedInByName, HandedInAt: r.HandedInAt.Time}
+		if !r.MilestoneID.Valid {
+			out.FinalVersions = append(out.FinalVersions, v)
+			continue
+		}
+		if i, ok := at[r.MilestoneID.Int64]; ok {
+			out.Work[i].Versions = append(out.Work[i].Versions, v)
+		}
+	}
+	return nil
 }
 
 func loadJournal(ctx context.Context, q *dbgen.Queries, team int64) ([]JournalEntry, error) {

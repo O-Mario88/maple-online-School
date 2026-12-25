@@ -6304,6 +6304,16 @@ type ProjectTeamMember struct {
 	RemindedAt     pgtype.Timestamptz
 }
 
+type ProjectWorkVersion struct {
+	ID          int64
+	TeamID      int64
+	MilestoneID pgtype.Int8
+	Version     int32
+	Body        string
+	HandedInBy  pgtype.Int8
+	HandedInAt  pgtype.Timestamptz
+}
+
 type PublicHoliday struct {
 	Day     pgtype.Date
 	Name    string
