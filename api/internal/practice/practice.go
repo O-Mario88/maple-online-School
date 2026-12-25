@@ -217,9 +217,12 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 	}
 	paper, err := load(r.Context(), dbgen.New(h.pool), id, curriculum)
 	if err == nil {
+		err = h.closeOver(r.Context(), identity.UserFrom(r.Context()).ID, paper)
+	}
+	if err == nil {
 		err = h.describe(r.Context(), &paper, identity.UserFrom(r.Context()).ID)
 	}
-	if err == nil && paper.Resume != nil {
+	if err == nil && paper.Resume != nil && paper.Resume.Mode == modePractice {
 		paper.unlock(answeredIn(paper.Resume.Answers))
 	}
 	switch {

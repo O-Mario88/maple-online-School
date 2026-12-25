@@ -66,7 +66,7 @@ const DESCRIBED: ApiPaper = {
   teacher: 'Ms. Nakato',
   video_url: '/api/v1/site/assets/practice/exam-video.jpg',
   questions: [question(1), { ...question(2), solution: solution({ seconds: 134, caption: 'So AC squared.', board: true }) }],
-  resume: { current: 2, answers: { '1': 2 }, flagged: [1], seconds_left: 5325 },
+  resume: { mode: 'practice', current: 2, answers: { '1': 2 }, flagged: [1], seconds_left: 5325 },
 };
 
 describe('examFromPaper', () => {

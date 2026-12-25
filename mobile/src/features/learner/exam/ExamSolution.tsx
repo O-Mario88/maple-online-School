@@ -101,11 +101,11 @@ function Topic({ q }: { q: Question }) {
 }
 
 /** Stands in for the worked steps and the scheme until the learner has checked their answer. */
-function Closed() {
+function Closed({ mock }: { mock: boolean }) {
   return (
     <View style={styles.closed}>
       <Icon name="lock" size={18} color={BODY} />
-      <Text style={styles.closedText}>Check your answer to open the worked solution and the marking scheme.</Text>
+      <Text style={styles.closedText}>{mock ? 'The worked solution and the marking scheme open when you submit the paper.' : 'Check your answer to open the worked solution and the marking scheme.'}</Text>
     </View>
   );
 }
@@ -113,7 +113,7 @@ function Closed() {
 /** Explanation, marking scheme and related topic for the open question; the first two once it is checked. */
 export function SolutionTabs({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const [tab, setTab] = useState<Tab>('Explanation');
-  const body = tab === 'Related Topic' ? <Topic q={s.q} /> : !s.revealed ? <Closed /> : tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : <Scheme q={s.q} s={s} />;
+  const body = tab === 'Related Topic' ? <Topic q={s.q} /> : !s.revealed ? <Closed mock={s.mock} /> : tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : <Scheme q={s.q} s={s} />;
   return (
     <>
       <View style={[styles.tabs, phone && styles.tabsP]} accessibilityRole="tablist">

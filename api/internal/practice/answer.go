@@ -23,14 +23,17 @@ import (
 type answerIn struct {
 	N      int  `json:"n"`
 	Option *int `json:"option"`
+	// Mode is what the learner's page is sitting: "mock" is never kept as practice, nor "practice" in a mock.
+	Mode string `json:"mode"`
 }
 
 // Answered is the marked answer with the question's solution. Option is the learner's first answer to the question.
 type Answered struct {
-	N        int      `json:"n"`
-	Option   int      `json:"option"`
-	Correct  bool     `json:"correct"`
-	Solution Solution `json:"solution"`
+	N      int `json:"n"`
+	Option int `json:"option"`
+	// Correct and Solution are null in a timed mock, which keeps them until the paper is submitted.
+	Correct  *bool     `json:"correct"`
+	Solution *Solution `json:"solution"`
 }
 
 // Unlocked is one question's solution, as a kept attempt returns them.
@@ -89,6 +92,9 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request) {
 	}
 	q, found := questionNumbered(paper, in.N)
 	switch {
+	case !validMode(in.Mode):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Sit the paper as practice or as a mock.")
+		return
 	case !found:
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Question %d is not on this paper.", in.N))
 		return
@@ -101,14 +107,20 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q, _ = questionNumbered(paper, in.N)
-	option, err := h.keepAnswer(r.Context(), identity.UserFrom(r.Context()).ID, paper, in.N, *in.Option)
+	option, mock, err := h.keepAnswer(r.Context(), identity.UserFrom(r.Context()).ID, paper, in)
 	switch {
+	case wrongSitting(w, err):
+	case errors.Is(err, errTimeUp):
+		httpx.WriteError(w, http.StatusConflict, "time_up", "Time is up. Your answers so far have been handed in.")
 	case errors.Is(err, errTooMany):
 		httpx.WriteError(w, http.StatusTooManyRequests, "throttled", "Too many attempts. Try again shortly.")
 	case err != nil:
 		serverError(w, err)
+	case mock:
+		httpx.WriteJSON(w, http.StatusOK, Answered{N: in.N, Option: option})
 	default:
-		httpx.WriteJSON(w, http.StatusOK, Answered{N: in.N, Option: option, Correct: option == q.key.Answer, Solution: q.key})
+		correct := option == q.key.Answer
+		httpx.WriteJSON(w, http.StatusOK, Answered{N: in.N, Option: option, Correct: &correct, Solution: &q.key})
 	}
 }
 
@@ -122,17 +134,34 @@ func questionNumbered(p Paper, n int) (Question, bool) {
 }
 
 // keepAnswer keeps the answer with the learner's unfinished attempt at the paper, starting one if there is none,
-// and returns the option kept: the first answer where the question was already answered.
-func (h *Handler) keepAnswer(ctx context.Context, user int64, paper Paper, n, option int) (int, error) {
-	kept := option
-	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		id, answers, err := unfinished(ctx, tx, user, paper.ID)
+// and returns the option kept: the first answer where the question was already answered. In a timed mock the answer
+// stays the learner's to change, and mock says so.
+func (h *Handler) keepAnswer(ctx context.Context, user int64, paper Paper, in answerIn) (kept int, mock bool, err error) {
+	n, option := in.N, *in.Option
+	kept = option
+	var over bool
+	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		s, err := unfinished(ctx, tx, user, paper.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			id, answers, err = startSitting(ctx, tx, user, paper)
+			if in.Mode == modeMock {
+				return errNoMock
+			}
+			s, err = startSitting(ctx, tx, user, paper, modePractice)
 		}
 		if err != nil {
 			return err
 		}
+		if in.Mode != "" && in.Mode != s.mode {
+			return otherSitting(s.mode)
+		}
+		if mock = s.mode == modeMock; mock && s.over {
+			over = true
+			_, err := finishMock(ctx, tx, paper, s.id, s.answers)
+			return err
+		} else if mock {
+			return h.answerMock(ctx, tx, paper, s, n, option)
+		}
+		answers := s.answers
 		key := strconv.Itoa(n)
 		if first, done := answers[key]; done {
 			kept = first
@@ -148,45 +177,32 @@ func (h *Handler) keepAnswer(ctx context.Context, user int64, paper Paper, n, op
 			return fmt.Errorf("encode the answers: %w", err)
 		}
 		_, err = tx.Exec(ctx, `UPDATE practice_attempts SET answers = $2, answered = $3, correct = $4, current = $5
-			WHERE id = $1`, id, encoded, answered, correct, n)
+			WHERE id = $1`, s.id, encoded, answered, correct, n)
 		if err != nil {
 			return fmt.Errorf("keep the answer to question %d: %w", n, err)
 		}
 		return nil
 	})
-	return kept, err
-}
-
-// unfinished is the learner's unfinished attempt at the paper, locked for the answer to be added.
-func unfinished(ctx context.Context, tx pgx.Tx, user, paper int64) (int64, map[string]int, error) {
-	var id int64
-	var raw []byte
-	err := tx.QueryRow(ctx, `SELECT id, answers FROM practice_attempts WHERE user_id = $1 AND paper_id = $2 AND NOT completed FOR UPDATE`,
-		user, paper).Scan(&id, &raw)
-	if err != nil {
-		return 0, nil, err
+	if err == nil && over {
+		err = errTimeUp
 	}
-	answers := map[string]int{}
-	if err := json.Unmarshal(raw, &answers); err != nil {
-		return 0, nil, fmt.Errorf("the sitting's answers are not valid: %w", err)
-	}
-	return id, answers, nil
+	return kept, mock, err
 }
 
 // startSitting starts an unfinished attempt at the paper with nothing answered, within the hourly limit on attempts.
 // Where another request started one first, that one is used.
-func startSitting(ctx context.Context, tx pgx.Tx, user int64, paper Paper) (int64, map[string]int, error) {
+func startSitting(ctx context.Context, tx pgx.Tx, user int64, paper Paper, mode string) (sitting, error) {
 	recent, err := dbgen.New(tx).RecentPracticeAttemptCount(ctx, user)
 	if err != nil {
-		return 0, nil, fmt.Errorf("count recent attempts: %w", err)
+		return sitting{}, fmt.Errorf("count recent attempts: %w", err)
 	}
 	if recent >= attemptsPerHour {
-		return 0, nil, errTooMany
+		return sitting{}, errTooMany
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, seconds_left)
-		VALUES ($1, $2, '{}', 0, 0, $3, false, $4) ON CONFLICT (user_id, paper_id) WHERE NOT completed DO NOTHING`,
-		user, paper.ID, len(paper.Questions), paper.Minutes*60); err != nil {
-		return 0, nil, fmt.Errorf("start a sitting at practice paper %d: %w", paper.ID, err)
+	if _, err := tx.Exec(ctx, `INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, seconds_left, mode, ends_at)
+		VALUES ($1, $2, '{}', 0, 0, $3, false, $4::int, $5::text, CASE WHEN $5::text = 'mock' THEN now() + make_interval(secs => $4::int) END) ON CONFLICT (user_id, paper_id) WHERE NOT completed DO NOTHING`,
+		user, paper.ID, len(paper.Questions), paper.Minutes*60, mode); err != nil {
+		return sitting{}, fmt.Errorf("start a sitting at practice paper %d: %w", paper.ID, err)
 	}
 	return unfinished(ctx, tx, user, paper.ID)
 }

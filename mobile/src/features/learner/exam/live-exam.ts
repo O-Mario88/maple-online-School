@@ -40,10 +40,18 @@ function questionFrom(q: ApiQuestion, base: string): Question {
   };
 }
 
+/** What a timed mock says under its title, in place of the paper's line. */
+const MOCK_SUB = 'Timed mock. Your marks and the solutions open when you submit.';
+
+/** The exam as a timed mock with this many seconds left. */
+export function asMock(exam: Exam, secondsLeft: number): Exam {
+  return { ...exam, mode: 'mock', sub: MOCK_SUB, secondsLeft };
+}
+
 /** The exam from the API's paper; its figures are served from base. */
 export function examFromPaper(p: ApiPaper, base: string): Exam {
   const video = served(base, p.video_url);
-  return {
+  const exam: Exam = {
     id: String(p.id),
     crumbs: p.crumbs,
     phoneCrumbs: p.phone_crumbs,
@@ -60,6 +68,7 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
       ? { current: p.resume.current, answers: Object.fromEntries(Object.entries(p.resume.answers).map(([n, o]) => [Number(n), o])), flagged: p.resume.flagged }
       : { current: 1, answers: {}, flagged: [] },
   };
+  return p.resume?.mode === 'mock' ? asMock(exam, exam.secondsLeft) : exam;
 }
 
 /** Which paper /learn/paper opens: the one its address names, else the newest; null when there are none. */

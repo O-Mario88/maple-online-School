@@ -11,13 +11,14 @@ import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/le
 import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
-import { examFromPaper, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
+import { SittingChoice } from '@/features/learner/exam/SittingChoice';
+import { asMock, examFromPaper, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
-import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt } from '@/lib/learning/queries';
-import { mockData } from '@/lib/mock';
+import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt, useStartMock } from '@/lib/learning/queries';
+import { DESIGN_DATA, MOCK_DATA, mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -95,9 +96,9 @@ function WalkthroughSheet({ exam, s, open, onClose }: { exam: Exam; s: ExamState
   );
 }
 
-/** Said under Submit when the submitted attempt could not be kept. */
-function KeepFailed() {
-  return <ErrorText message="Your result could not be saved to your practice history." />;
+/** Said under Submit when the submitted attempt could not be kept; a mock's answers are on the server already. */
+function KeepFailed({ mock }: { mock: boolean }) {
+  return <ErrorText message={mock ? 'Your paper could not be handed in. Your answers are kept: open the paper again and submit.' : 'Your result could not be saved to your practice history.'} />;
 }
 
 function OtherSection({ exam, s }: { exam: Exam; s: ExamState }) {
@@ -191,7 +192,7 @@ function Desktop({ exam, s, onExpand, keepFailed }: { exam: Exam; s: ExamState; 
         <NavGrid s={s} />
         <View style={styles.sideGap} />
         <Progress s={s} />
-        {keepFailed ? <KeepFailed /> : null}
+        {keepFailed ? <KeepFailed mock={s.mock} /> : null}
         <View style={styles.submitPos}>
           <SubmitButton s={s} />
         </View>
@@ -241,9 +242,9 @@ function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onW
         <View style={styles.phonePad}>
           <Text style={styles.autoTitle}>Auto-marking</Text>
           <AnswerBox s={s} phone />
-          <Text style={styles.phoneProgress}>{`${s.marks.answered} of ${s.total} answered • ${s.marks.correct} correct • ${s.marks.incorrect} incorrect`}</Text>
+          <Text style={styles.phoneProgress}>{`${s.marks.answered} of ${s.total} answered${s.marked ? ` • ${s.marks.correct} correct • ${s.marks.incorrect} incorrect` : ''}`}</Text>
           <SubmitButton s={s} phone />
-          {keepFailed ? <KeepFailed /> : null}
+          {keepFailed ? <KeepFailed mock={s.mock} /> : null}
         </View>
       </PageScroll>
     </View>
@@ -253,8 +254,31 @@ function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onW
 /** Inventory 22: the living past-paper exam simulator with a countdown, navigator, instant marking, the official scheme and teacher walkthroughs. */
 export default function PaperScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LivePaper />;
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const offersMock = useOffersMock();
+  if (!mock || (offersMock && id && !MOCK_DATA)) return <LivePaper />;
+  if (offersMock) return <SampleSitting exam={mock.learner.examSimulator} />;
   return <ExamView exam={mock.learner.examSimulator} />;
+}
+
+/**
+ * The choice between practice and a timed mock waits for Edwin's approval: until then it is drawn only at ?sit in
+ * builds with the design's data, and a real build opens every paper as practice.
+ */
+function useOffersMock(): boolean {
+  const { sit } = useLocalSearchParams<{ sit?: string }>();
+  return DESIGN_DATA && sit !== undefined;
+}
+
+/** The sample paper's length, shown on the choice. */
+const SAMPLE_MINUTES = 90;
+
+/** The choice and the timed mock on the sample paper. */
+function SampleSitting({ exam }: { exam: Exam }) {
+  const [mode, setMode] = useState<Exam['mode']>();
+  if (!mode) return <SittingChoice title={exam.title} minutes={SAMPLE_MINUTES} questions={exam.questions.length} onPractice={() => setMode('practice')} onMock={() => setMode('mock')} />;
+  const fresh = { ...exam, start: { current: 1, answers: {}, flagged: [] } };
+  return <ExamView exam={mode === 'mock' ? asMock(fresh, SAMPLE_MINUTES * 60) : fresh} />;
 }
 
 /** The exam on a practice paper from the API: the one the address names, else the newest. */
@@ -264,29 +288,53 @@ function LivePaper() {
   const open = paperToOpen(id, papers.data ?? []);
   const paper = usePracticePaper(open);
   const record = useRecordPracticeAttempt();
-  const exam = useMemo(() => (paper.data ? examFromPaper(paper.data, API_URL) : null), [paper.data]);
-  const paperId = paper.data?.id;
+  const offersMock = useOffersMock();
+  const startMock = useStartMock();
+  // How this sitting is taken, settled once: the paper read again after submitting has no sitting to pick up.
+  const [sitting, setSitting] = useState<{ mode: 'practice' | 'mock'; seconds?: number } | null>(null);
+  // A paper kept from an earlier visit may miss the sitting left since, so it waits to be read again.
+  const data = paper.isFetchedAfterMount ? paper.data : undefined;
+  if (data && !sitting && (data.resume || !offersMock)) setSitting({ mode: data.resume?.mode ?? 'practice' });
+  const exam = useMemo(() => {
+    if (!data || !sitting) return null;
+    const read = examFromPaper(data, API_URL);
+    return sitting.seconds === undefined ? read : asMock(read, sitting.seconds);
+  }, [data, sitting]);
+  const paperId = data?.id;
+  const mode = sitting?.mode ?? 'practice';
   const answer = useAnswerPracticeQuestion();
   const keep = useMemo<Keep | undefined>(
     () =>
       paperId
         ? async (answers, completed, place) => {
-            const kept = await record({ id: paperId, answers, completed, ...place });
+            const kept = await record({ id: paperId, answers, completed, mode, ...place });
             return { solutions: kept.solutions.map((x) => ({ n: x.n, solution: solutionFrom(x.solution) })) };
           }
         : undefined,
-    [paperId, record],
+    [paperId, record, mode],
   );
   const markAnswer = useMemo<MarkAnswer | undefined>(
     () =>
       paperId
         ? async (n, option) => {
-            const marked = await answer({ id: paperId, n, option });
-            return { option: marked.option, solution: solutionFrom(marked.solution) };
+            const marked = await answer({ id: paperId, n, option, mode });
+            return { option: marked.option, solution: marked.solution ? solutionFrom(marked.solution) : null };
           }
         : undefined,
-    [paperId, answer],
+    [paperId, answer, mode],
   );
+  if (data && !sitting)
+    return (
+      <SittingChoice
+        title={data.heading}
+        minutes={data.minutes}
+        questions={data.questions.length}
+        busy={startMock.isPending}
+        error={startMock.error?.message}
+        onPractice={() => setSitting({ mode: 'practice' })}
+        onMock={() => startMock.mutate(data.id, { onSuccess: (seconds) => setSitting({ mode: 'mock', seconds }) })}
+      />
+    );
   if (exam) return <ExamView key={exam.id} exam={exam} keep={keep} markAnswer={markAnswer} />;
   const failed = paper.error ?? (open === null ? papers.error : null);
   const empty = open === null && papers.isSuccess;

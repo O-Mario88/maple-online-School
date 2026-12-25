@@ -64,7 +64,7 @@ SELECT count(*)::bigint FROM practice_attempts WHERE user_id = sqlc.arg(user_id)
 
 -- name: PracticeAttempts :many
 -- This learner's attempts, newest first, with the paper each was on.
-SELECT a.id, a.paper_id, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
+SELECT a.id, a.paper_id, a.mode, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
 FROM practice_attempts a JOIN practice_papers p ON p.id = a.paper_id
 WHERE a.user_id = sqlc.arg(user_id)
 ORDER BY a.created_at DESC, a.id DESC

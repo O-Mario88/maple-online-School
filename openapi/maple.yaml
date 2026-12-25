@@ -9252,6 +9252,7 @@ paths:
                   description: The chosen option, counted from 0, by question number.
                   additionalProperties: { type: integer, minimum: 0 }
                 completed: { type: boolean, description: Submitted (true) or left part-way (false). }
+                mode: { type: string, enum: [practice, mock], description: "mock on a timed mock's sheet: sent late or twice, it answers with the mock as marked. Practice when left out." }
                 current: { type: integer, description: The question the learner had open, kept to pick the sitting up there. }
                 flagged: { type: array, items: { type: integer }, description: The questions the learner flagged. }
                 seconds_left: { type: integer, description: "The time left on the clock, up to the paper's minutes." }
@@ -9273,6 +9274,21 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { description: Too many attempts in the last hour }
+  /api/v1/learner/practice-papers/{id}/mock/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Start a timed mock of a practice paper, or read the clock of the one under way
+      description: >-
+        The paper's own minutes on the server's clock: leaving and coming back gives no time back. Until it is
+        submitted, or its time is up, answers may be changed and no mark or solution is sent; then what was kept in
+        time is marked. 409 practice_open while practice on the paper is left part-way.
+      responses:
+        "200": { description: The mock under way, content: { application/json: { schema: { $ref: "#/components/schemas/PracticeClock" } } } }
+        "201": { description: The mock started, content: { application/json: { schema: { $ref: "#/components/schemas/PracticeClock" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Practice on the paper is left part-way }
+        "429": { description: Too many attempts in the last hour }
   /api/v1/learner/practice-papers/{id}/answers/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -9280,7 +9296,8 @@ paths:
       description: >-
         Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where
         there is none) and returns the question's solution, which the paper keeps back until then. An answer is
-        final: answering a question again returns the first answer.
+        final: answering a question again returns the first answer. In a timed mock the answer is only kept and may be
+        changed, with correct and solution null; 409 time_up once its time is up.
       requestBody:
         required: true
         content:
@@ -9291,6 +9308,7 @@ paths:
               properties:
                 n: { type: integer, description: The question's number. }
                 option: { type: integer, minimum: 0, description: The chosen option, counted from 0. }
+                mode: { type: string, enum: [practice, mock], description: "What the page is sitting. 409 no_mock or mock_open when the learner's sitting is the other kind." }
       responses:
         "200":
           description: The marked answer and the question's solution
@@ -9302,11 +9320,12 @@ paths:
                 properties:
                   n: { type: integer }
                   option: { type: integer, description: The learner's first answer to the question. }
-                  correct: { type: boolean }
-                  solution: { $ref: "#/components/schemas/PracticeSolution" }
+                  correct: { type: boolean, nullable: true }
+                  solution: { nullable: true, allOf: [{ $ref: "#/components/schemas/PracticeSolution" }] }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The time of the mock is up or the page is sitting the paper another way }
         "429": { description: Too many attempts in the last hour }
   /api/v1/learner/practice-record/:
     get:
@@ -24316,17 +24335,23 @@ components:
               label: { $ref: "#/components/schemas/PaperLabel" }
     PracticeAttempt:
       type: object
-      required: [id, paper_id, title, answered, correct, total, percent, completed, at]
+      required: [id, paper_id, title, mode, answered, correct, total, percent, completed, at]
       properties:
         id: { type: integer, format: int64 }
         paper_id: { type: integer, format: int64 }
+        mode: { type: string, enum: [practice, mock] }
         title: { type: string, description: "e.g. UCE Mathematics 2023 – P1" }
         answered: { type: integer }
-        correct: { type: integer }
+        correct: { type: integer, nullable: true, description: Null while a timed mock is being sat. }
         total: { type: integer, description: The questions on the paper. }
-        percent: { type: integer, description: Correct out of total, rounded. }
+        percent: { type: integer, nullable: true, description: "Correct out of total, rounded; null while a timed mock is being sat." }
         completed: { type: boolean, description: Submitted (true) or left part-way (false). }
         at: { type: string, format: date-time }
+    PracticeClock:
+      type: object
+      required: [seconds_left]
+      properties:
+        seconds_left: { type: integer, description: The time left on the server's clock. }
     PracticeRecord:
       type: object
       required: [saved, sessions, attempts, progress]
@@ -24379,8 +24404,9 @@ components:
           type: object
           nullable: true
           description: The signed-in learner's sitting left part-way, to pick up.
-          required: [current, answers, flagged, seconds_left]
+          required: [mode, current, answers, flagged, seconds_left]
           properties:
+            mode: { type: string, enum: [practice, mock], description: "In a mock no solution is open, and seconds_left is the server's clock." }
             current: { type: integer }
             answers: { type: object, additionalProperties: { type: integer } }
             flagged: { type: array, items: { type: integer } }

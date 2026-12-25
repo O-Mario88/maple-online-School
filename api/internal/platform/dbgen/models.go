@@ -6004,6 +6004,8 @@ type PracticeAttempt struct {
 	Current     pgtype.Int4
 	Flagged     []int32
 	SecondsLeft pgtype.Int4
+	Mode        string
+	EndsAt      pgtype.Timestamptz
 }
 
 type PracticePaper struct {

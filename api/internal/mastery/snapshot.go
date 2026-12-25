@@ -179,7 +179,7 @@ func (h *Handler) learnerPastPapers(ctx context.Context, learnerKey string, lear
 		JOIN practice_questions q ON q.paper_id = a.paper_id
 		JOIN curriculum_topic t ON t.id = ANY($2) AND lower(t.name) = lower(q.topic ->> 'title')
 		JOIN curriculum_subject s ON s.id = t.subject_id AND lower(s.name) = lower(p.subject_name)
-		WHERE a.user_id = $1
+		WHERE a.user_id = $1 AND (a.completed OR a.mode = 'practice')
 		GROUP BY a.id, t.id
 		ORDER BY a.created_at DESC, a.id DESC
 		LIMIT $3`, learner, topics, maxEvidence)

@@ -15,6 +15,8 @@ import { prefersReducedMotion } from '@/lib/motion';
 const COLS = 5;
 const STRIP_ITEM = 38;
 const STRIP_GAP = 6;
+/** Stands for a mark a timed mock keeps until it is submitted. */
+const NO_MARK = '–';
 const STATE_LABEL: Record<QuestionState, string> = { answered: 'answered', current: 'current', flagged: 'flagged for review', unanswered: 'not answered' };
 
 function Dot({ kind }: { kind: QuestionState }) {
@@ -125,7 +127,7 @@ export function ProgressRing({ value, size = 92, stroke = 9, color = BLUE, track
   );
 }
 
-function Perf({ icon, color, label, value }: { icon: 'check' | 'close' | 'dot'; color: string; label: string; value: number }) {
+function Perf({ icon, color, label, value }: { icon: 'check' | 'close' | 'dot'; color: string; label: string; value: number | string }) {
   return (
     <View style={styles.perf}>
       <View style={[styles.perfIcon, icon === 'dot' ? styles.perfRing : { backgroundColor: color }]}>{icon === 'dot' ? null : <Icon name={icon} size={8} color={Maple.surface} />}</View>
@@ -150,12 +152,12 @@ export function Progress({ s }: { s: ExamState }) {
         </View>
       </View>
       <Text style={[styles.title, styles.perfTitle]}>Section Performance (Auto-marked)</Text>
-      <Perf icon="check" color={GREEN} label="Correct" value={m.correct} />
-      <Perf icon="close" color={RED} label="Incorrect" value={m.incorrect} />
+      <Perf icon="check" color={GREEN} label="Correct" value={s.marked ? m.correct : NO_MARK} />
+      <Perf icon="close" color={RED} label="Incorrect" value={s.marked ? m.incorrect : NO_MARK} />
       <Perf icon="dot" color={BODY} label="Not Answered" value={m.unanswered} />
       <Text style={[styles.title, styles.domTitle]}>By learning domain (CBC)</Text>
       {(['knowledge', 'skills'] as const).map((d) => {
-        const id = s.domains[d];
+        const id = s.marked ? s.domains[d] : null;
         return (
           <View key={d} style={styles.perf}>
             <Text style={styles.perfLabel}>{DOMAINS[d].label}</Text>
@@ -168,7 +170,7 @@ export function Progress({ s }: { s: ExamState }) {
 }
 
 export function SubmitButton({ s, phone = false }: { s: ExamState; phone?: boolean }) {
-  const label = s.done ? `Submitted • ${s.marks.correct} / ${s.total} marks` : 'Submit Section';
+  const label = !s.done ? 'Submit Section' : s.marked ? `Submitted • ${s.marks.correct} / ${s.total} marks` : 'Submitted';
   return (
     <Pressable style={[styles.submit, phone && styles.submitP, s.done && styles.submitDone]} onPress={s.submit} disabled={s.done} accessibilityRole="button" accessibilityState={{ disabled: s.done }}>
       <Text style={styles.submitText}>{label}</Text>

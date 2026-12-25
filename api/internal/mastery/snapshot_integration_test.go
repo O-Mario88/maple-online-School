@@ -63,6 +63,9 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	}
 	// Right on questions 1 and 3, wrong on 2, unanswered 4.
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 1, "3": 0}', 3, 2, 4, true)`, learner, paper)
+	// A timed mock still being sat is no evidence yet, so nothing gives its marks away.
+	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, mode, ends_at)
+		VALUES ($1, $2, '{"1": 1, "2": 1, "3": 1}', 3, 0, 4, false, 'mock', now() + interval '1 hour')`, learner, paper)
 
 	t.Cleanup(func() {
 		topics := []int64{sets, quadratics, notMine}

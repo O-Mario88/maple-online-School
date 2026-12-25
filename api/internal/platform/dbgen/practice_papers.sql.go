@@ -109,7 +109,7 @@ func (q *Queries) InsertPracticeQuestion(ctx context.Context, arg InsertPractice
 }
 
 const practiceAttempts = `-- name: PracticeAttempts :many
-SELECT a.id, a.paper_id, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
+SELECT a.id, a.paper_id, a.mode, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
 FROM practice_attempts a JOIN practice_papers p ON p.id = a.paper_id
 WHERE a.user_id = $1
 ORDER BY a.created_at DESC, a.id DESC
@@ -124,6 +124,7 @@ type PracticeAttemptsParams struct {
 type PracticeAttemptsRow struct {
 	ID          int64
 	PaperID     int64
+	Mode        string
 	Answered    int32
 	Correct     int32
 	Total       int32
@@ -148,6 +149,7 @@ func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsPara
 		if err := rows.Scan(
 			&i.ID,
 			&i.PaperID,
+			&i.Mode,
 			&i.Answered,
 			&i.Correct,
 			&i.Total,

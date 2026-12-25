@@ -175,8 +175,8 @@ export const pastPaperRecord = {
   saved: 3,
   sessions: 8,
   attempts: [
-    { id: 2, paper_id: 1, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00' },
-    { id: 1, paper_id: 2, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00' },
+    { id: 2, paper_id: 1, mode: 'practice' as const, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00' },
+    { id: 1, paper_id: 2, mode: 'practice' as const, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00' },
   ],
   progress: { papers: 5, percent: 68 },
 };

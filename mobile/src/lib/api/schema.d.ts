@@ -25162,6 +25162,11 @@ export interface paths {
                         };
                         /** @description Submitted (true) or left part-way (false). */
                         completed: boolean;
+                        /**
+                         * @description mock on a timed mock's sheet: sent late or twice, it answers with the mock as marked. Practice when left out.
+                         * @enum {string}
+                         */
+                        mode?: "practice" | "mock";
                         /** @description The question the learner had open */
                         current?: number;
                         /** @description The questions the learner flagged. */
@@ -25201,6 +25206,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/practice-papers/{id}/mock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a timed mock of a practice paper, or read the clock of the one under way
+         * @description The paper's own minutes on the server's clock: leaving and coming back gives no time back. Until it is submitted, or its time is up, answers may be changed and no mark or solution is sent; then what was kept in time is marked. 409 practice_open while practice on the paper is left part-way.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The mock under way */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeClock"];
+                    };
+                };
+                /** @description The mock started */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeClock"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Practice on the paper is left part-way */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Too many attempts in the last hour */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/practice-papers/{id}/answers/": {
         parameters: {
             query?: never;
@@ -25214,7 +25287,7 @@ export interface paths {
         put?: never;
         /**
          * Answer one question of a practice paper and open its solution
-         * @description Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where there is none) and returns the question's solution, which the paper keeps back until then. An answer is final: answering a question again returns the first answer.
+         * @description Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where there is none) and returns the question's solution, which the paper keeps back until then. An answer is final: answering a question again returns the first answer. In a timed mock the answer is only kept and may be changed, with correct and solution null; 409 time_up once its time is up.
          */
         post: {
             parameters: {
@@ -25232,6 +25305,11 @@ export interface paths {
                         n: number;
                         /** @description The chosen option */
                         option: number;
+                        /**
+                         * @description What the page is sitting. 409 no_mock or mock_open when the learner's sitting is the other kind.
+                         * @enum {string}
+                         */
+                        mode?: "practice" | "mock";
                     };
                 };
             };
@@ -25246,14 +25324,21 @@ export interface paths {
                             n: number;
                             /** @description The learner's first answer to the question. */
                             option: number;
-                            correct: boolean;
-                            solution: components["schemas"]["PracticeSolution"];
+                            correct: boolean | null;
+                            solution: components["schemas"]["PracticeSolution"] | null;
                         };
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description The time of the mock is up or the page is sitting the paper another way */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Too many attempts in the last hour */
                 429: {
                     headers: {
@@ -64196,18 +64281,25 @@ export interface components {
             id: number;
             /** Format: int64 */
             paper_id: number;
+            /** @enum {string} */
+            mode: "practice" | "mock";
             /** @description e.g. UCE Mathematics 2023 – P1 */
             title: string;
             answered: number;
-            correct: number;
+            /** @description Null while a timed mock is being sat. */
+            correct: number | null;
             /** @description The questions on the paper. */
             total: number;
-            /** @description Correct out of total */
-            percent: number;
+            /** @description Correct out of total, rounded; null while a timed mock is being sat. */
+            percent: number | null;
             /** @description Submitted (true) or left part-way (false). */
             completed: boolean;
             /** Format: date-time */
             at: string;
+        };
+        PracticeClock: {
+            /** @description The time left on the server's clock. */
+            seconds_left: number;
         };
         PracticeRecord: {
             /** @description The published practice papers the learner saved. */
@@ -64262,6 +64354,11 @@ export interface components {
             video_url: string | null;
             /** @description The signed-in learner's sitting left part-way, to pick up. */
             resume: {
+                /**
+                 * @description In a mock no solution is open, and seconds_left is the server's clock.
+                 * @enum {string}
+                 */
+                mode: "practice" | "mock";
                 current: number;
                 answers: {
                     [key: string]: number;

@@ -750,6 +750,24 @@ the right answer worth the most, to say why it is right. Exercises under three q
 answer is compared with its model answer instead. The learner may leave it, and it never changes the score. The card,
 "Think again", is drawn in builds with the design's data and waits for Edwin's approval.
 
+### Practice and a timed mock of a past paper (25 December 2026)
+
+The brief asks past papers to "Separate practice and timed mock", keep the paper's content and timing, release the
+review only under policy and preserve unfinished attempts. Until now every sitting showed a clock and opened each
+solution as it was answered. A sitting is now one or the other (migration 00395, `practice_attempts.mode`):
+
+- **Practice** is unchanged: an answer is checked and final, and its solution opens.
+- **A timed mock** (`POST /api/v1/learner/practice-papers/{id}/mock/`) runs the paper's own minutes on the server's
+  clock (`ends_at`), so leaving gives no time back. Answers may be changed and no mark or solution is sent, by the
+  paper, the record or the Skill Tree's evidence, until it is submitted. When time is up, what was kept in time is
+  marked; a sheet sent on the bell has 30 seconds to arrive.
+- Practice left part-way is never overwritten: it has to be submitted before a mock starts. A page left open cannot
+  write to a sitting of the other kind.
+
+Maple keeps no record of extra exam time for a learner, so a mock gives everyone the paper's own minutes. Approved
+extra time needs that record first. The choice between the two is drawn at `/learn/paper?sit` in builds with the
+design's data and waits for Edwin's approval; real builds open every paper as practice.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.

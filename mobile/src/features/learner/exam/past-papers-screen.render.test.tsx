@@ -33,7 +33,7 @@ const mockPaper = (id: number, exam: string, subject: string, year: number, pape
   label: 'unclassified',
 });
 
-const attempt = (id: number, paperId: number, title: string, percent: number, completed: boolean, at: string) => ({ id, paper_id: paperId, title, answered: 40, correct: 30, total: 40, percent, completed, at });
+const attempt = (id: number, paperId: number, title: string, percent: number, completed: boolean, at: string) => ({ id, paper_id: paperId, mode: 'practice' as const, title, answered: 40, correct: 30, total: 40, percent, completed, at });
 const RECORD: ApiRecord = {
   saved: 1,
   sessions: 3,
