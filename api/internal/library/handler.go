@@ -63,6 +63,11 @@ type Store interface {
 	SetSchoolReview(ctx context.Context, by, school int64, required bool) (ReviewSchool, error)
 	SetSaved(ctx context.Context, userID int64, item pgtype.UUID, saved bool) error
 	Shelf(ctx context.Context, v Viewer) (Shelf, error)
+	Collections(ctx context.Context, owner int64) ([]Collection, error)
+	MakeCollection(ctx context.Context, owner int64, name string) (Collection, error)
+	RenameCollection(ctx context.Context, owner, id int64, name string) (Collection, error)
+	DeleteCollection(ctx context.Context, owner, id int64) error
+	SetCollected(ctx context.Context, owner, id int64, item pgtype.UUID, in bool) error
 }
 
 // Handler serves the library.
@@ -102,6 +107,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountHighlights(r)
 		h.mountRelated(r)
 		h.mountShelf(r)
+		h.mountCollections(r)
 	})
 	// The signed link is the key to a file, so a browser can open it without a session.
 	r.Get(itemsPrefix+"{id}/file/", h.serveFile)

@@ -91,6 +91,18 @@ const finishedOn = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Africa/Kampala' });
 const firstSeen = (values: readonly string[]) => [...new Set(values)];
 const newest = (i: LibraryItem) => Date.parse(i.published_at ?? i.created_at) || 0;
+const SECONDS_PER_MINUTE = 60;
+const VIDEO_TYPES: readonly string[] = ['video'];
+const AUDIO_TYPES: readonly string[] = ['audio'];
+
+/** How an item opens: Maple's PDF, a video or recording, or a link elsewhere. */
+function formatOf(item: LibraryItem): string | undefined {
+  if (VIDEO_TYPES.includes(item.content_type)) return 'Video';
+  if (AUDIO_TYPES.includes(item.content_type)) return 'Audio';
+  if (item.file_url) return 'PDF';
+  if (item.external_url) return 'Web link';
+  return undefined;
+}
 
 function toBook(item: LibraryItem, apiBase: string): ShelfBook {
   const subject = subjectName(item.subject_name) || GENERAL;
@@ -112,6 +124,10 @@ function toBook(item: LibraryItem, apiBase: string): ShelfBook {
     comments: item.comments,
     source: { href: itemHref(item, apiBase) },
     approved: item.approved,
+    format: formatOf(item),
+    minutes: item.duration_seconds ? Math.max(1, Math.round(item.duration_seconds / SECONDS_PER_MINUTE)) : undefined,
+    added: newest(item),
+    saved: item.saved,
   };
 }
 
@@ -162,9 +178,9 @@ export function libraryHubFrom({ items, continueReading, assigned, shelf, apiBas
   const unfinished = continueReading.filter((c) => known.has(c.item));
   return {
     books,
-    hero: null,
     subjects: subjectsOf(books, shelf.subjects),
     levels: SHELF_LEVELS,
+    ownLevels: firstSeen(shelf.levels.map(shelfLevel).filter(Boolean)),
     recommended: recommendedFrom(items, shelf.levels),
     newArrivals: [...items].sort((a, b) => newest(b) - newest(a)).slice(0, SHELF_SIZE).map((i) => i.id),
     popular: items
@@ -173,7 +189,7 @@ export function libraryHubFrom({ items, continueReading, assigned, shelf, apiBas
       .slice(0, SHELF_SIZE)
       .map((i) => i.id),
     teacherPicks: firstSeen(assigned.map((a) => a.item).filter((id) => known.has(id))).slice(0, SHELF_SIZE),
-    continue: unfinished.slice(0, CONTINUE_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: booksById.get(c.item)?.cover ?? null })),
+    continue: unfinished.slice(0, CONTINUE_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: booksById.get(c.item)?.cover ?? null, position: c.last_position })),
     completed: finished.slice(0, COMPLETED_SIZE).map((f) => ({ id: f.item, on: finishedOn(f.finished_at), thumb: booksById.get(f.item)?.cover ?? null })),
     myLibrary: [
       { title: 'My Books', meta: `${plural(shelf.saved, 'book')} saved`, icon: iconArt('library', 'blue') },

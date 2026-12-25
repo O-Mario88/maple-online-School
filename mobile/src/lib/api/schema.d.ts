@@ -43356,6 +43356,269 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/collections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reader's own study collections, latest changed first, each with its books (latest added first) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {count, results: LibraryCollection[]} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            results: components["schemas"]["LibraryCollection"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Make a study collection (at most 30 a reader; names 1 to 60 characters, unique for the reader) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new collection */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryCollection"];
+                    };
+                };
+                /** @description No name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description name_taken: the reader has a collection by that name; too_many: the reader has 30 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/collections/{collection}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of the reader's collections (its books stay in the library) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    collection: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not the reader's collection */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename one of the reader's collections */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    collection: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The renamed collection */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryCollection"];
+                    };
+                };
+                /** @description No name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not the reader's collection */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description name_taken */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/library/collections/{collection}/items/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection: number;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a book the reader can see into their collection (again changes nothing; at most 100 books) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    collection: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {collected: true} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            collected: boolean;
+                        };
+                    };
+                };
+                /** @description Not the reader's collection */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description too_many: the collection holds 100 books */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Take a book out of the reader's collection */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    collection: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {collected: false} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            collected: boolean;
+                        };
+                    };
+                };
+                /** @description Not the reader's collection */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/fee-items/": {
         parameters: {
             query?: never;
@@ -71178,6 +71441,16 @@ export interface components {
             rating: number | null;
             /** @description The viewer added it to My Books */
             saved: boolean;
+        };
+        /** @description One of a reader's study collections (Edwin's library audit, section 7) */
+        LibraryCollection: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Its books' ids */
+            items: string[];
+            /** Format: date-time */
+            updated_at: string;
         };
         /** @description One reader's side of the Digital Library */
         LibraryShelf: {
