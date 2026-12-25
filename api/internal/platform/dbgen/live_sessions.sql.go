@@ -196,6 +196,7 @@ func (q *Queries) GetSessionReminder(ctx context.Context, id int64) (LiveSession
 const getVisibleLiveSession = `-- name: GetVisibleLiveSession :one
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
        s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id, s.ended_at,
+       COALESCE((SELECT r.url FROM lessons_lessonrecording r WHERE r.lesson_id = l.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1), '')::text AS recording_url,
        l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
@@ -235,6 +236,7 @@ type GetVisibleLiveSessionRow struct {
 	ArtifactSyncStatus string
 	LessonID           int64
 	EndedAt            pgtype.Timestamptz
+	RecordingUrl       string
 	Title              string
 	ShortTitle         string
 	ParentClassID      int64
@@ -267,6 +269,7 @@ func (q *Queries) GetVisibleLiveSession(ctx context.Context, arg GetVisibleLiveS
 		&i.ArtifactSyncStatus,
 		&i.LessonID,
 		&i.EndedAt,
+		&i.RecordingUrl,
 		&i.Title,
 		&i.ShortTitle,
 		&i.ParentClassID,
@@ -374,6 +377,7 @@ func (q *Queries) ListSessionReminders(ctx context.Context, sessionID int64) ([]
 const listVisibleLiveSessions = `-- name: ListVisibleLiveSessions :many
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
        s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id, s.ended_at,
+       COALESCE((SELECT r.url FROM lessons_lessonrecording r WHERE r.lesson_id = l.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1), '')::text AS recording_url,
        l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
@@ -417,6 +421,7 @@ type ListVisibleLiveSessionsRow struct {
 	ArtifactSyncStatus string
 	LessonID           int64
 	EndedAt            pgtype.Timestamptz
+	RecordingUrl       string
 	Title              string
 	ShortTitle         string
 	ParentClassID      int64
@@ -457,6 +462,7 @@ func (q *Queries) ListVisibleLiveSessions(ctx context.Context, arg ListVisibleLi
 			&i.ArtifactSyncStatus,
 			&i.LessonID,
 			&i.EndedAt,
+			&i.RecordingUrl,
 			&i.Title,
 			&i.ShortTitle,
 			&i.ParentClassID,

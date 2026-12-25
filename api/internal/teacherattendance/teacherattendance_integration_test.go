@@ -371,3 +371,21 @@ func TestTheRegisterStaysInTheChosenSchool(t *testing.T) {
 		t.Errorf("school B's report from A: %d, want 404", code)
 	}
 }
+
+// A class its teacher ended early is measured to when it ended: whoever stayed until then stayed for all of it.
+func TestAClassEndedEarlyIsMeasuredToItsEnd(t *testing.T) {
+	w := newWorld(t)
+	w.exec(t, `UPDATE live_sessions_livesession SET ended_at = $2, status = 'scheduled' WHERE id = $1`, w.session, w.start.Add(30*time.Minute))
+	w.exec(t, `UPDATE live_class_register SET left_at = NULL WHERE session_id = $1`, w.session)
+	_, body := w.w.Call(w.teacher, http.MethodGet, w.registerFor(), nil)
+	if row := rowOf(t, body, w.engaged); row["minutes"] != 31.0 || row["status"] != "present_engaged" {
+		t.Errorf("there throughout: %v", row)
+	}
+	if row := rowOf(t, body, w.partial); row["minutes"] != 8.0 || row["status"] != "partial" {
+		t.Errorf("in for the last eight minutes: %v", row)
+	}
+	session, _ := body["session"].(map[string]any)
+	if ends, err := time.Parse(time.RFC3339, session["ends_at"].(string)); err != nil || !ends.Equal(w.start.Add(30*time.Minute)) {
+		t.Errorf("the class ended at %v", session["ends_at"])
+	}
+}

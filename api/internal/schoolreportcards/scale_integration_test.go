@@ -46,6 +46,9 @@ func TestMarksAreGradedOnTheSchoolsOwnScaleInUseForTheClassesLevel(t *testing.T)
 	if amy["grade"] != "Distinction" || ben["grade"] != "Credit" {
 		t.Fatalf("the school's bands grade the marks: %v %v", amy, ben)
 	}
+	if c := s.call(t, s.head, http.MethodGet, fmt.Sprintf("cards/%d/?term=%d&class=%d", s.amy, s.term, s.class), nil, http.StatusOK); c["scale"] != "Our Scale, the school's own" {
+		t.Errorf("the card names the school's scale: %v", c["scale"])
+	}
 	if ben["status"] != "submitted" {
 		t.Fatalf("48 passes on a scale whose pass mark is 40: %v", ben)
 	}

@@ -25,11 +25,12 @@ FROM curriculum_classlevel cl WHERE cl.id = sqlc.arg(class_level_id);
 
 -- name: CountActivityTopicsFit :one
 SELECT count(*)::bigint FROM curriculum_topic
-WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND class_level_id = sqlc.arg(class_level_id) AND subject_id = sqlc.arg(subject_id);
+WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND class_level_id = sqlc.arg(class_level_id) AND subject_id = sqlc.arg(subject_id)
+  AND curriculum_topic_in_use(id);
 
 -- name: CountActivityCompetenciesFit :one
 SELECT count(*)::bigint FROM curriculum_topiccompetency
-WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND topic_id = ANY(sqlc.arg(topic_ids)::bigint[]);
+WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND topic_id = ANY(sqlc.arg(topic_ids)::bigint[]) AND curriculum_outcome_in_use(id);
 
 -- name: CountActivityElementsFit :one
 -- Generic skills and cross-cutting issues of the version; values are never assessed.

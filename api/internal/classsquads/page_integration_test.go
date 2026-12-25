@@ -142,12 +142,26 @@ func TestASquadsWeekIsWorkedOutFromItsLearnersPractice(t *testing.T) {
 	if streak["days"] != 1.0 || len(streak["week"].([]any)) != 7 {
 		t.Errorf("the streak = %v", streak)
 	}
-	// Nobody is ranked against their classmates: each learner is sent their own count and the squad's total.
-	if scores := s["scores"].(map[string]any); len(scores) != 1 || fmt.Sprint(scores[fmt.Sprintf("u%d", r.amina)]) != "map[month:2 week:2]" {
-		t.Errorf("Amina is sent the scores %v", scores)
+	// The board ranks the squad's learners by the questions they got right (Edwin, 25 Dec 2026).
+	amina, joel := fmt.Sprintf("u%d", r.amina), fmt.Sprintf("u%d", r.joel)
+	scores := s["scores"].(map[string]any)
+	if len(scores) != members || fmt.Sprint(scores[amina]) != "map[month:2 week:2]" || fmt.Sprint(scores[joel]) != "map[month:1 week:1]" {
+		t.Errorf("Amina is sent the scores %v of %d learners", scores, members)
 	}
-	if off := s["offBoard"].([]any); len(off) != members-1 {
-		t.Errorf("off the board: %v of %d", off, members)
+	if off := s["offBoard"].([]any); len(off) != 0 {
+		t.Errorf("off the board: %v", off)
+	}
+	// A learner who switched the board off is a member still, and their count is not sent to the others.
+	r.exec(`INSERT INTO learner_settings (account_id, squad_leaderboard) VALUES ($1, false) ON CONFLICT (account_id) DO UPDATE SET squad_leaderboard = false`, r.joel)
+	s = r.squadOf(r.amina)
+	if scores := s["scores"].(map[string]any); scores[joel] != nil || len(scores) != members-1 {
+		t.Errorf("Joel asked to be left off the board: %v", scores)
+	}
+	if off := s["offBoard"].([]any); len(off) != 1 || off[0] != joel {
+		t.Errorf("off the board: %v", off)
+	}
+	if own := r.squadOf(r.joel)["scores"].(map[string]any)[joel]; fmt.Sprint(own) != "map[month:1 week:1]" {
+		t.Errorf("Joel still sees their own count: %v", own)
 	}
 	if a := s["activity"].(map[string]any); a["questions"] != 3.0 {
 		t.Errorf("the week's activity = %v", a)

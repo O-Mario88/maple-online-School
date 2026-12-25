@@ -38,11 +38,13 @@ type ParentChatMessage struct {
 }
 
 type ParentMessageThread struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	Name        string `json:"name"`
-	Avatar      string `json:"avatar,omitempty"`
-	Subject     string `json:"subject,omitempty"`
+	ID      string `json:"id"`
+	Kind    string `json:"kind"`
+	Name    string `json:"name"`
+	Avatar  string `json:"avatar,omitempty"`
+	Subject string `json:"subject,omitempty"`
+	// Topic is what the writer called the conversation.
+	Topic       string `json:"topic,omitempty"`
 	Child       string `json:"child,omitempty"`
 	Preview     string `json:"preview"`
 	PreviewLong string `json:"preview_long"`

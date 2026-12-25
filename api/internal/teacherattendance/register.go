@@ -106,16 +106,17 @@ type sessionMeta struct {
 	start, end                         time.Time
 }
 
+// loadMeta reads the class and when it ran: until its teacher ended it, else for as long as it was planned.
 func loadMeta(ctx context.Context, q db, sessionID int64) (sessionMeta, error) {
 	m := sessionMeta{id: sessionID}
-	var minutes int
 	err := q.QueryRow(ctx, `
 		SELECT s.lesson_id, c.id, c.teacher_id, c.institution_id,
 		       CASE WHEN isub.id IS NULL THEN c.title ELSE
 		         CASE el.name WHEN 'Lower Secondary' THEN 'O-Level ' WHEN 'Advanced Secondary' THEN 'A-Level ' ELSE '' END
 		         || COALESCE(NULLIF(isub.custom_name, ''), cs.name) END::text,
 		       c.title, l.title, s.status,
-		       COALESCE(s.scheduled_start, l.scheduled_at), s.duration_minutes
+		       COALESCE(s.scheduled_start, l.scheduled_at),
+		       COALESCE(s.ended_at, COALESCE(s.scheduled_start, l.scheduled_at) + make_interval(mins => s.duration_minutes))
 		FROM live_sessions_livesession s
 		JOIN lessons_lesson l ON l.id = s.lesson_id
 		JOIN classes_class c ON c.id = l.parent_class_id
@@ -124,14 +125,13 @@ func loadMeta(ctx context.Context, q db, sessionID int64) (sessionMeta, error) {
 		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		LEFT JOIN curriculum_educationlevel el ON el.id = cl.level_id
 		WHERE s.id = $1`, sessionID).
-		Scan(&m.lesson, &m.class, &m.teacher, &m.school, &m.course, &m.cohort, &m.topic, &m.status, &m.start, &minutes)
+		Scan(&m.lesson, &m.class, &m.teacher, &m.school, &m.course, &m.cohort, &m.topic, &m.status, &m.start, &m.end)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, errNotFound
 	}
 	if err != nil {
 		return m, fmt.Errorf("load live class %d: %w", sessionID, err)
 	}
-	m.end = m.start.Add(time.Duration(minutes) * time.Minute)
 	return m, nil
 }
 

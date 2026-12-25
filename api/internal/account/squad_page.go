@@ -198,17 +198,19 @@ func (h *Handler) squadProjects(ctx context.Context, squad, learner int64) ([]ma
 	})
 }
 
-// worked is the squad's week from its learners' records, in the page's shape. The squad's figures are its total; of each
-// learner's own only the reader's is sent. A leaderboard of real classmates waits for Edwin's decision (F-64), so
-// everybody else is off the board.
-func worked(week squadweek.Week, learner int64, own string, members []string) map[string]any {
-	mine := week.Solved[learner]
-	mates := slices.DeleteFunc(slices.Clone(members), func(key string) bool { return key == own })
+// worked is the squad's week from its learners' records, in the page's shape. The board ranks the learners by the
+// practice questions they got right (Edwin, 25 Dec 2026), never by time online or messages. onBoard holds the reader and
+// everyone else who may be shown, by member key: a learner's own switch and their guardian's say decide that.
+func worked(week squadweek.Week, learner int64, onBoard map[string]int64) map[string]any {
+	scores := make(map[string]map[string]int, len(onBoard))
+	for key, account := range onBoard {
+		solved := week.Solved[account]
+		scores[key] = map[string]int{"week": solved.Week, "month": solved.Month}
+	}
 	return map[string]any{
-		"goal":     map[string]any{"label": week.Label(), "done": week.Total(), "target": week.Target, "daysLeft": week.DaysLeft, "mine": mine.Week},
+		"goal":     map[string]any{"label": week.Label(), "done": week.Total(), "target": week.Target, "daysLeft": week.DaysLeft, "mine": week.Solved[learner].Week},
 		"streak":   map[string]any{"days": week.StreakDays, "week": week.Days},
 		"activity": map[string]any{"questions": week.Total(), "sessions": week.Sessions, "resources": week.Resources, "messages": week.Messages},
-		"scores":   map[string]any{own: map[string]int{"week": mine.Week, "month": mine.Month}},
-		"offBoard": mates,
+		"scores":   scores,
 	}
 }

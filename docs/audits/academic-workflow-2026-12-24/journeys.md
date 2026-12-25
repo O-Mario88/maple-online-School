@@ -5,7 +5,7 @@ the real Go API and the Python analytics, signed in as the seeded people of Mapl
 person is sent after every step. `journeys/run.sh` starts both from a fresh copy of a seeded database, so they can be
 run again after any change. The scripts call the API; they do not press the app's buttons.
 
-Result: 29 of 29 expectations hold in the first and 28 of 28 in the second.
+Result: 29 of 29 expectations hold in the first and 28 of 28 in the second. A third script checks families: 22 of 22.
 
 ## First journey: the school club's notebooks
 
@@ -33,6 +33,21 @@ Result: 29 of 29 expectations hold in the first and 28 of 28 in the second.
 | 6 | The 20-mark fixture: 17, 12, 18 and Sam pending; with the group's mark corrected from 5 to 4, 16, 11, 17 and Sam pending. Maple offers no suggested marks for group work, so none can give everybody full marks. |
 | 7 | Joel's own check afterwards leaves the group's result as it was. |
 | 8 | Amina's mother is given the teacher's question to ask at home, and no other child's name, mark or message. The teacher sees 4 joined and 3 took part. |
+
+## Families and their reports
+
+`journeys/families.py` runs after the second journey, for the brief's checks F01 and F02. 22 of 22 expectations hold.
+
+| Check | What was checked |
+| --- | --- |
+| F01, siblings | Every page a parent of two opens is about the child they chose. |
+| F01, two guardians | Both read the same record of one child. |
+| F01, other families | Another family's child, and a child whose link has ended, are refused or never named. |
+| F01, roles | An account has one role, so a teacher who is a parent has a parent's account too. Being a child's parent opens no teacher's page about them, and the other way round. |
+| F01, a guardian removed | The next page they open is refused, and so is the report card whose address they had. |
+| F02, three reports | The week, month and term count the same new skills and the same marked work. |
+| F02, a corrected card | The new edition replaces the old at the same address. The old one says it was replaced. Progress does not move. |
+| F02, no guardian | A learner whose last guardian was removed goes on learning. |
 
 ## What the journeys found
 

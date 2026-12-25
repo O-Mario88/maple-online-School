@@ -50,7 +50,7 @@ INSERT INTO assessment_outcomes (assessment_id, competency_id)
 SELECT a.id, c.id
 FROM assessments_assessment a
 JOIN curriculum_topiccompetency c ON c.topic_id = a.topic_id
-WHERE a.id = $1 AND c.id = ANY($2::bigint[])
+WHERE a.id = $1 AND c.id = ANY($2::bigint[]) AND curriculum_outcome_in_use(c.id)
 `
 
 type AddAssessmentOutcomesParams struct {
@@ -962,7 +962,7 @@ func (q *Queries) SetAssessmentTerm(ctx context.Context, id int64) (pgtype.Int8,
 const setAssessmentTopic = `-- name: SetAssessmentTopic :execrows
 UPDATE assessments_assessment SET topic_id = t.id
 FROM curriculum_topic t
-WHERE assessments_assessment.id = $1 AND t.id = $2
+WHERE assessments_assessment.id = $1 AND t.id = $2 AND curriculum_topic_in_use(t.id)
 `
 
 type SetAssessmentTopicParams struct {

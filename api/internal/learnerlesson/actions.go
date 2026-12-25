@@ -49,7 +49,7 @@ func (h *Handler) learnersLesson(w http.ResponseWriter, r *http.Request) (user, 
 	return user, lesson, true
 }
 
-// answer marks the learner's pick in the lesson's quick check and keeps it as their last answer.
+// answer marks the learner's pick in the lesson's quick check and keeps it as their last answer, beside whether their first was right.
 func (h *Handler) answer(w http.ResponseWriter, r *http.Request) {
 	var in answerIn
 	if err := httpx.DecodeJSON(r, &in); err != nil || in.Choice == nil {
@@ -90,7 +90,7 @@ func (h *Handler) mark(ctx context.Context, user, lesson int64, choice int) (ans
 	}
 	correct := choice == answer
 	if _, err := h.pool.Exec(ctx, `
-		INSERT INTO lesson_quick_check_answers (user_id, lesson_id, choice, correct, answered_at) VALUES ($1, $2, $3, $4, now())
+		INSERT INTO lesson_quick_check_answers (user_id, lesson_id, choice, correct, first_correct, answered_at) VALUES ($1, $2, $3, $4, $4, now())
 		ON CONFLICT (user_id, lesson_id) DO UPDATE SET choice = EXCLUDED.choice, correct = EXCLUDED.correct, answered_at = now()`,
 		user, lesson, choice, correct); err != nil {
 		return answerOut{}, false, false, fmt.Errorf("keep the quick check answer: %w", err)

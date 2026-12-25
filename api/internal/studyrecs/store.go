@@ -481,7 +481,7 @@ func (s *Store) Edit(ctx context.Context, teacher, id int64, p Patch) (int, erro
 			newStatus = p.Status
 		}
 		err = tx.QueryRow(ctx, `
-			UPDATE study_recommendations SET version = version + 1, updated_at = now(), status = $3,
+			UPDATE study_recommendations SET version = version + 1, updated_at = now(), status = $3, closed_told_at = NULL,
 			    effort_minutes = COALESCE($4, effort_minutes),
 			    due_on = CASE WHEN $5::text IS NULL THEN due_on ELSE NULLIF($5, '')::date END,
 			    review_on = CASE WHEN $6::text IS NULL THEN review_on ELSE NULLIF($6, '')::date END,

@@ -13,10 +13,10 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 )
 
-// A child's conversations from teachers' pages in the parent's Messages (Edwin, 18 Dec 2026): parents needn't
-// confirm, but they see every message between their children and teachers, and write in them. The
-// conversations live in the messages package (msg_threads of kind direct); this lists them in the shape the
-// parent's Messages design draws and hands writes back to that package, which checks access and safety.
+// The conversations kept in the messages package (msg_threads), in the shape the parent's Messages design draws:
+// those from teachers' pages, where parents needn't confirm but see every message between their children and
+// teachers (Edwin, 18 Dec 2026), and those the child's school staff and the parent have about the child. Writes go
+// back to that package, which checks access and safety.
 
 const (
 	directKeyPrefix = "dm-"
@@ -69,6 +69,7 @@ func shortPreview(text string) string {
 type directThread struct {
 	id, student, staff         int64
 	child, teacher, photo, lvl string
+	subject, topic             string
 	unread                     int
 }
 
@@ -81,12 +82,24 @@ func (d directThread) childLabel() string {
 	return firstName(d.child) + " (" + d.lvl + ")"
 }
 
-// parentsDirect picks, among msg_threads t, the direct conversations of parent $1 and of the children linked to them.
-const parentsDirect = `t.kind = 'direct' AND (t.student_id = $1 OR EXISTS (
+// parentsThreads picks, among msg_threads t, parent $1's own direct conversations, those of the children linked to
+// them, and what the school's staff and the family write about a child whose link the school has approved: the same
+// parents the messages package lets write in each.
+const parentsThreads = `((t.kind = 'direct' AND t.student_id = $1) OR EXISTS (
 		         SELECT 1 FROM parent_portal_parentstudentlink l
 		         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 		         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-		         WHERE pp.user_id = $1 AND sp.user_id = t.student_id AND l.consent_status <> 'revoked'))`
+		         WHERE pp.user_id = $1 AND sp.user_id = t.student_id
+		           AND CASE t.kind WHEN 'direct' THEN l.consent_status <> 'revoked' ELSE l.consent_status = 'approved' END))`
+
+// taughtSubject is what t's teacher teaches t's learner, and nothing for a head who teaches them no subject. A
+// conversation from a teacher's own page is Maple's.
+const taughtSubject = `CASE t.kind WHEN 'direct' THEN 'Maple' ELSE COALESCE((
+		         SELECT s.name FROM classes_class c
+		           JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = t.student_id AND e.status = 'active'
+		           JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
+		           JOIN curriculum_subject s ON s.id = i.subject_id
+		          WHERE c.teacher_id = t.staff_id ORDER BY c.id LIMIT 1), '') END`
 
 // unreadMessages counts what the parent hasn't read on their Messages page, in its own threads and in the direct ones.
 func (s *PostgresStore) unreadMessages(ctx context.Context, parent int64) (int, error) {
@@ -96,16 +109,17 @@ func (s *PostgresStore) unreadMessages(ctx context.Context, parent int64) (int, 
 		     + (SELECT count(*) FROM msg_threads t
 		          JOIN msg_messages m ON m.thread_id = t.id AND m.author_id <> $1
 		          LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
-		         WHERE `+parentsDirect+` AND (ts.last_read_at IS NULL OR m.created_at > ts.last_read_at))`, parent).Scan(&n); err != nil {
+		         WHERE `+parentsThreads+` AND (ts.last_read_at IS NULL OR m.created_at > ts.last_read_at))`, parent).Scan(&n); err != nil {
 		return 0, fmt.Errorf("count unread messages: %w", err)
 	}
 	return n, nil
 }
 
-// loadDirect adds the parent's and their children's direct conversations to the top of resp, newest first.
+// loadDirect adds the conversations parentsThreads picks to the top of resp, newest first.
 func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *ParentMessagesResponse) error {
 	rows, err := s.pool.Query(ctx, `
 		SELECT t.id, t.student_id, t.staff_id, su.full_name, st.full_name, COALESCE(st.photo_key, ''),
+		       `+taughtSubject+`, CASE t.kind WHEN 'direct' THEN '' ELSE t.subject END,
 		       COALESCE((SELECT c.level_label FROM parent_portal_children c
 		                  WHERE c.parent_user_id = $1 AND c.student_user_id = t.student_id ORDER BY c.id LIMIT 1), ''),
 		       (SELECT count(*) FROM msg_messages m WHERE m.thread_id = t.id AND m.author_id <> $1
@@ -114,7 +128,7 @@ func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *Pare
 		  JOIN accounts_user su ON su.id = t.student_id
 		  JOIN accounts_user st ON st.id = t.staff_id
 		  LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
-		 WHERE `+parentsDirect+`
+		 WHERE `+parentsThreads+`
 		 ORDER BY t.last_message_at DESC, t.id DESC
 		 LIMIT $2`, parent, directThreads)
 	if err != nil {
@@ -123,7 +137,7 @@ func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *Pare
 	var threads []directThread
 	for rows.Next() {
 		var d directThread
-		if err := rows.Scan(&d.id, &d.student, &d.staff, &d.child, &d.teacher, &d.photo, &d.lvl, &d.unread); err != nil {
+		if err := rows.Scan(&d.id, &d.student, &d.staff, &d.child, &d.teacher, &d.photo, &d.subject, &d.topic, &d.lvl, &d.unread); err != nil {
 			rows.Close()
 			return err
 		}
@@ -180,7 +194,7 @@ func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *Pare
 	list := make([]ParentMessageThread, 0, len(threads)+len(resp.Threads))
 	for _, d := range threads {
 		t := ParentMessageThread{
-			ID: directKey(d.id), Kind: "teacher", Name: d.teacher, Subject: "Maple",
+			ID: directKey(d.id), Kind: "teacher", Name: d.teacher, Subject: d.subject, Topic: d.topic,
 			Preview: shortPreview(last[d.id].Text), PreviewLong: last[d.id].Text, Time: last[d.id].Time, Unread: d.unread,
 		}
 		if d.student != parent {

@@ -42,6 +42,10 @@ type Store interface {
 	DeleteRecording(ctx context.Context, id int64) error
 	VideoPrompts(ctx context.Context, lessonID int64) (VideoPrompts, error)
 	SetVideoPrompts(ctx context.Context, lessonID, writer, recording int64, prompts []VideoPromptInput) error
+	QuickCheck(ctx context.Context, lesson int64) (QuickCheckPage, error)
+	SetQuickCheck(ctx context.Context, lesson, writer int64, c QuickCheck) error
+	RemoveQuickCheck(ctx context.Context, lesson int64) error
+	Baseline(ctx context.Context, lesson int64) (Baseline, error)
 	Attendance(ctx context.Context, lessonID int64, everyone bool, learners []int64) ([]Attendance, error)
 	Enrolled(ctx context.Context, classID, studentID int64) (bool, error)
 	RecordAttendance(ctx context.Context, a Attendance) (Attendance, bool, error)
@@ -68,6 +72,10 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(lessonsPrefix+"{id}/", h.deleteLesson)
 		r.Get(lessonsPrefix+"{id}/video-prompts/", h.videoPrompts)
 		r.Put(lessonsPrefix+"{id}/video-prompts/", h.setVideoPrompts)
+		r.Get(lessonsPrefix+"{id}/quick-check/", h.quickCheck)
+		r.Put(lessonsPrefix+"{id}/quick-check/", h.setQuickCheck)
+		r.Delete(lessonsPrefix+"{id}/quick-check/", h.removeQuickCheck)
+		r.Get(lessonsPrefix+"{id}/baseline/", h.baseline)
 		r.Get(notesPrefix, h.listNotes)
 		r.Post(notesPrefix, h.createNote)
 		r.Patch(notesPrefix+"{id}/", h.updateNote)

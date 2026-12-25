@@ -22,6 +22,7 @@ type Band struct {
 
 // Scale is a pass mark and its bands, highest first.
 type Scale struct {
+	Name     string
 	PassMark float64
 	Bands    []Band
 }
@@ -55,11 +56,12 @@ func ForClass(ctx context.Context, db Querier, class int64) (Scale, bool, error)
 	var (
 		id   int64
 		pass int
+		name string
 	)
-	err := db.QueryRow(ctx, `SELECT s.id, s.pass_mark FROM classes_class c
+	err := db.QueryRow(ctx, `SELECT s.id, s.pass_mark, s.name FROM classes_class c
 		JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		JOIN school_grading_scales s ON s.institution_id = c.institution_id AND s.education_level_id = cl.level_id AND s.is_active
-		WHERE c.id = $1`, class).Scan(&id, &pass)
+		WHERE c.id = $1`, class).Scan(&id, &pass, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Scale{}, false, nil
 	}
@@ -81,5 +83,5 @@ func ForClass(ctx context.Context, db Querier, class int64) (Scale, bool, error)
 	if len(bands) == 0 {
 		return Scale{}, false, nil // a scale without bands grades nothing
 	}
-	return Scale{PassMark: float64(pass), Bands: bands}, true, nil
+	return Scale{Name: name, PassMark: float64(pass), Bands: bands}, true, nil
 }

@@ -178,8 +178,9 @@ func studiesOK(ctx context.Context, tx pgx.Tx, class, topic int64, outcomes []in
 		SELECT EXISTS (SELECT 1 FROM curriculum_topic t
 		                 JOIN classes_class c ON c.class_level_id = t.class_level_id
 		                 JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id AND i.subject_id = t.subject_id
-		                WHERE c.id = $1 AND t.id = $2),
-		       (SELECT count(*)::int FROM curriculum_topiccompetency o WHERE o.topic_id = $2 AND o.id = ANY($3))`,
+		                WHERE c.id = $1 AND t.id = $2 AND curriculum_topic_in_use(t.id)),
+		       (SELECT count(*)::int FROM curriculum_topiccompetency o WHERE o.topic_id = $2 AND o.id = ANY($3)
+		           AND curriculum_outcome_in_use(o.id))`,
 		class, topic, outcomes).Scan(&ofClass, &known); err != nil {
 		return fmt.Errorf("check what the squad studies: %w", err)
 	}

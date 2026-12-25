@@ -32,9 +32,9 @@ def request(method, path, body=None, token=None, headers=None):
         r.add_header(name, value)
     try:
         with urllib.request.urlopen(r, timeout=30) as answer:
-            status, out = answer.status, answer.read().decode()
+            status, out = answer.status, answer.read().decode(errors='replace')
     except urllib.error.HTTPError as e:
-        status, out = e.code, e.read().decode()
+        status, out = e.code, e.read().decode(errors='replace')
     try:
         return status, json.loads(out)
     except ValueError:

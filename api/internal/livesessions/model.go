@@ -65,6 +65,8 @@ type Session struct {
 	EnrolledAlt       int32      `json:"enrolledCount"`
 
 	school, teacher, class int64 // who runs it, and the class it is for
+	// ownReplay is the link kept on the class itself; ReplayURL is otherwise its lesson's recording.
+	ownReplay *string
 }
 
 type Reminder struct {
@@ -179,7 +181,7 @@ func newDraft(lessonStart time.Time) Draft {
 
 func draftOf(s Session) Draft {
 	return Draft{MeetingLink: s.MeetingLink, Provider: s.Provider, Status: s.Status, SyncStatus: s.ArtifactSyncStatus,
-		ReplayURL: s.ReplayURL, ScheduledStart: s.ScheduledStart, DurationMinutes: s.DurationMinutes, Capacity: s.Capacity}
+		ReplayURL: s.ownReplay, ScheduledStart: s.ScheduledStart, DurationMinutes: s.DurationMinutes, Capacity: s.Capacity}
 }
 
 // merge applies the body to d and checks it. It returns a message for a 400.

@@ -22,6 +22,7 @@ the fix plan and the second journey as a test.
 - `findings-squads.md`: the Study Squads notes: what exists, findings F-56 to F-74, the second journey as it was run on
   a project team, the 20-mark fixture, the S01 to S18 register and the records the run left on the audit database.
 - `fixes-squads.md`: what was put right for Study Squads and group work on 25 December, and where S01 to S18 stand now.
+- `register.md`: the brief's 25 checks run again on 25 December, one row each, with what is left and whose it is.
 - `load-test.md`: a thousand learners at once, before and after.
 - `journeys.md` and `journeys/`: the brief's two learning journeys, what was checked at each step, and the scripts that
   run them again.
@@ -159,6 +160,29 @@ The findings above keep what was seen on 24 December. What has been put right si
   director of studies keep the whole school. Still open: a scheme does not yet change which outcomes count as due, and a
   topic that runs over several weeks lists all its outcomes in each. Tests: `TestASchemeCoversTheChosenTerm`,
   `TestATeacherWritesSchemesOnlyForWhatTheyTeach` and `schemes_term_test.go`.
+- **4.4 (F-05), 25 December.** A teacher writes, changes or takes off a lesson's quick check, tied to an outcome of the
+  lesson's topic (`/api/v1/lessons/lesson/{id}/quick-check/`, migration 00420). Once a learner has answered, only the two
+  notes can change. A learner may answer again after reading the note, so their first answer is kept beside the last.
+  `…/baseline/` lists every learner of the class on every outcome: the teacher's latest level, the marks of their first
+  tries, and nothing at all for a learner with no result. A first try is never a level. The teacher's screen for both
+  needs a design. Tests: `quick_check_integration_test.go`.
+- **F-50 and the first half of F-48, 25 December.** The register measures a class to when its teacher ended it, so minutes
+  stop there. It says "Session Ended" until the recording completes the class. The learner's Live page stops drawing an
+  ended class as live. Tests: `TestAClassEndedEarlyIsMeasuredToItsEnd`, `hub-from-api.test.ts`, `attendance-data.test.ts`.
+- **F-48, the other half, not changed.** "Upcoming Live Classes" shows Maple's open classes. They are open to every learner of
+  the curriculum, with the learner's own level first. Whether other levels should be hidden is Edwin's to say.
+- **F-30, 25 December.** Once a class is over, its lesson's recording is its replay
+  (`TestALessonsRecordingIsItsClassesReplay`). A recording whose length a teacher typed still does not complete a class:
+  Edwin's rule of 21 December counts only recordings Maple has measured, because completion decides pay. An exact section
+  and what to do when a recording has expired are set with a study recommendation (5.1 to 5.3).
+- **F-14, no change needed.** A class opens to learners 15 minutes before it starts, on purpose, and cannot be ended before it
+  has started. A join that fails on Microsoft's side was not tested: it waits for the Teams test account.
+- **F-17, no change needed.** A recommendation's `teacher_note` is written to the learner, who reads it in their plan; the
+  code says so where the field is declared. The teacher's page, once designed, must say it too.
+- **F-37, 25 December.** A report card's PDF and its public check now say whose scale the grades are on: the school's own by
+  name, "Maple's primary scale, not a national one", or Uganda's NCDC scale. The name is signed with the card, so a scale
+  changed later does not rename old grades. A card signed before this names none. The card on the screen follows the
+  approved design and does not show it yet.
 
 ## Stage 5: one loop of recommendations
 
@@ -296,7 +320,8 @@ The findings above keep what was seen on 24 December. What has been put right si
   sample topics are the modules of the approved course page "Fractions and Decimals"; the syllabus holds them all inside
   one topic, "Fractions", so aligning them would change an approved page and needs Edwin's decision.
 - **9.1, AI-assisted marking (M01), built on 25 December with a stand-in.** Edwin chose Claude, for teachers only. No
-  outside service is connected yet: that needs his key and his yes to Anthropic's Go library.
+  outside service is connected yet: Claude is connected when the production server is set
+  up, as he decided on 25 December (`docs/production-setup.md`).
   - A teacher opening an activity or assignment that waits to be marked is given a suggested mark for each criterion, with
     the learner's own words it rests on. A mark that points at nothing the learner wrote is taken out, and so is a zero
     where a photo was not read. Names, schools and contacts are removed before the work leaves Maple, and photos stay.
@@ -312,14 +337,59 @@ The findings above keep what was seen on 24 December. What has been put right si
 ## Stage 9.2: the learning journey on every device, offline and under load
 
 - **X03, load: done.** See `load-test.md`. No response-time budget has been agreed yet; that is Edwin's to set.
-- **X02, keyboard and screen reader: web only.** 22 pages were gone through on the web. The phone apps' own screen readers
-  were **not run**.
+- **X02, keyboard and screen reader: web only.** 22 pages were gone through on the web. The phone apps' own screen readers,
+  VoiceOver and TalkBack, were **not run**.
 - **X01, offline: part.** Words typed without a connection are kept on the device. A file cut off half way leaves
   nothing, and one sent again is kept once. An expiring offline licence was **not run**: offline reading is behind a flag
   and its next step needs Edwin's Expo account.
-- **iPhone: part.** The app opens and signs in on the simulator. A whole activity from start to finish was **not run**.
+- **iPhone: done on the simulator, not on a phone in the hand.** A learner did a whole activity, both parts, with a photo of
+  their working, and handed it in. An answer written with the server stopped was still there after the app was closed. The
+  next learner to sign in on the same phone saw only their own work. A learner wrote in their squad's chat. A parent of
+  two changed child and answered a teacher. What that found, all fixed:
+  - The keyboard covered the box being written in, on most pages. "Continue" opened the next step part-way down. Short
+    notices came up behind the keyboard and behind pop-ups. The menu and other full-screen pop-ups sat under the clock and
+    camera, and a link that arrived while the menu was open opened its page underneath.
+  - A message a teacher wrote to a parent from their own Messages page gave the parent a notice but was not in the parent's
+    Messages. It is now, and the answer reaches the teacher.
+    Test: `TestAParentSeesAndAnswersWhatTheChildsTeacherWrote`.
+  - The answer to signing in, which holds the person's keys, and learners' own photos and documents could be kept on the
+    phone by its web cache. The server now says to keep no copy of them.
+  - A squad's leaderboard numbered members who had all solved nothing. Equal counts now share a place, and a member who
+    has solved nothing has none.
 - **Android: not run.** The app bundle builds. Opening it needs Expo Go downloaded, which needs Edwin's yes.
+- **Setting up the production server**, with the steps that connect Claude for marking: `docs/production-setup.md`.
+
+## The first 25 checks again, and what that found
+
+Going through the brief's checks once more on 25 December found faults that the plan's stages had not:
+
+- **C02, a second edition of a syllabus.** Work already started kept its rubric and outcomes. New work could still be tied to
+  the edition that was replaced, because only the topic was checked. Activities, exercises, assignments, squads and
+  lesson checks now take only a syllabus in use (migration 00421). Topics are not yet filtered on every page that lists
+  them. Test: `TestASecondEditionOfTheSyllabusLeavesStartedWorkAsItWas`.
+- **C03, evidence that is missing.** An official report card names each practical and project that the school set for the
+  term and never assessed. The line is signed with the card, so taking the practical away later does not complete it.
+  It does not stop a school publishing. Only work the school set with a due date in the term counts; nothing yet records
+  which practicals a syllabus requires. Test: `TestAnOfficialCardNamesAPracticalThatWasNeverAssessed`.
+- **F02, three reports of one child.** The parent's week counted new skills its own way and said 0 when the month and the
+  term said 2. All three now share one count. Test: `TestAnOutcomeMarkedAndMissedIsWhatTheReportsAreAbout`.
+- **F02, a published card that is wrong.** Nothing could correct one. The head teacher or deputy now corrects a mark with a
+  reason (`POST …/report-cards/corrections/`, migration 00422). The card is signed again as a new edition and the parents
+  are told. The old one is kept, and says it was replaced when somebody checks it. Classmates' cards stay as issued, and
+  the head is told whose place would now differ. The button needs a design.
+  Test: `TestAPublishedCardIsCorrectedByANewEdition`.
+- **F02, a correction is not an improvement.** Putting a mark right from 72 to 86 told the parent their child had improved.
+  A corrected mark now counts from the day the wrong one was given, and the wrong one stays in the history, marked
+  corrected (migration 00423). This holds for moderation too.
+- **F01, a shared phone.** Pages about a child did not tell browsers to keep no copy. Everything sent to a signed-in person
+  now does, unless a page says otherwise. Test: `TestASignedInPersonsAnswersAreNotKept`.
+- **T03, a recording that is gone.** The learner was offered the teacher's other way, but the teacher only found out by
+  looking. They now get one notice when what they set stops opening for a learner, and another only if they change it and
+  it still doesn't open (migration 00424). It is found when a learner opens their plan, not before.
+  Test: `TestAnExpiredRecordingSendsTheLearnerAnotherWayAndTellsTheTeacher`.
+
+Where each check stands now, with what shows it and what is left, is in `register.md`.
 
 ## The end-to-end journeys
 
-Both hold from start to finish. See `journeys.md`, which also says what they found and what they do not prove.
+Both hold from start to finish, and so does the check of families and their reports. See `journeys.md`, which also says what they found and what they do not prove.

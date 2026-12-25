@@ -1119,7 +1119,7 @@ func (q *Queries) ClearActivityTopics(ctx context.Context, activityID int64) err
 
 const countActivityCompetenciesFit = `-- name: CountActivityCompetenciesFit :one
 SELECT count(*)::bigint FROM curriculum_topiccompetency
-WHERE id = ANY($1::bigint[]) AND topic_id = ANY($2::bigint[])
+WHERE id = ANY($1::bigint[]) AND topic_id = ANY($2::bigint[]) AND curriculum_outcome_in_use(id)
 `
 
 type CountActivityCompetenciesFitParams struct {
@@ -1155,6 +1155,7 @@ func (q *Queries) CountActivityElementsFit(ctx context.Context, arg CountActivit
 const countActivityTopicsFit = `-- name: CountActivityTopicsFit :one
 SELECT count(*)::bigint FROM curriculum_topic
 WHERE id = ANY($1::bigint[]) AND class_level_id = $2 AND subject_id = $3
+  AND curriculum_topic_in_use(id)
 `
 
 type CountActivityTopicsFitParams struct {

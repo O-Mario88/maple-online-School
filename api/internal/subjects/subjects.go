@@ -103,6 +103,8 @@ type Topic struct {
 	// SchoolChoice names the group of topics the syllabus leaves to the school that the topic is one of, such as two
 	// games of six (migration 00076); empty when every school teaches it.
 	SchoolChoice string `json:"school_choice"`
+	// Term is the term the syllabus teaches the topic in, 1 to 3; null where it gives none. It is never guessed.
+	Term *int16 `json:"term"`
 }
 
 // Lesson is one of a class's recorded lessons, opened in the lesson player.
@@ -613,7 +615,11 @@ func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {
 		return nil, fmt.Errorf("topics: %w", err)
 	}
 	for _, t := range rows {
-		out = append(out, Topic{ID: t.ID, Name: t.Name, Strand: t.Strand, SchoolChoice: t.ChoiceName})
+		topic := Topic{ID: t.ID, Name: t.Name, Strand: t.Strand, SchoolChoice: t.ChoiceName}
+		if t.Term.Valid {
+			topic.Term = &t.Term.Int16
+		}
+		out = append(out, topic)
 	}
 	return out, nil
 }

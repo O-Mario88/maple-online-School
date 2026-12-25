@@ -39,6 +39,10 @@ func cardDocument(c cardJSON) []byte {
 	p.Text(x, c.Title, true, 13)
 	p.Next(18)
 	p.Text(x, fmt.Sprintf("ACADEMIC YEAR %d", c.Year), false, 10)
+	if c.Edition > 1 {
+		p.Next(16)
+		p.Text(x, fmt.Sprintf("Corrected card, edition %d. It replaces the one issued before.", c.Edition), true, 10)
+	}
 	p.Next(26)
 	for _, row := range [][2]string{{"Student Name", c.Learner.Name}, {"Admission No", c.Learner.Admission}, {"Class", c.Class},
 		{"Term", fmt.Sprintf("%s, %d", c.Term, c.Year)}} {
@@ -70,6 +74,18 @@ func cardDocument(c cardJSON) []byte {
 	if c.Position > 0 {
 		p.Text(x, "Position in class", true, 10)
 		p.Text(colMark, fmt.Sprintf("%d / %d", c.Position, c.Size), false, 10)
+	}
+	if c.Scale != "" {
+		p.Next(pdfdoc.LineGap)
+		p.Text(x, "Grades are on "+c.Scale+".", false, 9)
+	}
+	if len(c.NotAssessed) > 0 {
+		p.Next(20)
+		p.Text(x, "Set this term and not assessed", true, 10)
+		for _, work := range c.NotAssessed {
+			p.Next(pdfdoc.LineGap)
+			p.Text(x, work, false, 10)
+		}
 	}
 	p.Next(26)
 	if c.Comment != "" {

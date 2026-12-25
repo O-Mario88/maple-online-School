@@ -215,3 +215,37 @@ func TestStudyThatStopsOpeningSaysSoAndOffersTheFallback(t *testing.T) {
 		t.Errorf("its teacher sees it no longer opens, and nothing counts against the learner: %v", got)
 	}
 }
+
+// The audit's T03: a class's recording is taken down. The learner is sent another way, and the teacher is told once.
+func TestAnExpiredRecordingSendsTheLearnerAnotherWayAndTellsTheTeacher(t *testing.T) {
+	p := newPlaces(t)
+	code, out := p.publish(t, p.teacher, "expired", p.rec([]int64{p.learner}, map[string]any{
+		"resource": map[string]any{"kind": "recording", "ref": fmt.Sprintf("recording:%d", p.lesson), "start_seconds": 240}}))
+	if code != http.StatusCreated {
+		t.Fatalf("publish: %d %v", code, out)
+	}
+	if res := p.next(t, p.learner)["resource"].(map[string]any); res["available"] != true || p.w.Notes(p.teacher, "study") != 0 {
+		t.Fatalf("while it opens there is nothing to tell: %v", res)
+	}
+	p.run(t, `DELETE FROM lessons_lessonrecording WHERE lesson_id = $1`, p.lesson)
+	for range 2 {
+		next := p.next(t, p.learner)
+		if res := next["resource"].(map[string]any); res["available"] != false || res["link"] != nil || !strings.Contains(next["fallback"].(string), "Printable") {
+			t.Errorf("the plan offers the other way: %v", next)
+		}
+	}
+	if n := p.w.Notes(p.teacher, "study"); n != 1 {
+		t.Errorf("the teacher has %d notices, want one however often the plan is opened", n)
+	}
+	if got := p.stands(t, num(out["id"])); got["state"] != "assigned" {
+		t.Errorf("nothing counts against the learner: %v", got)
+	}
+	// Once the teacher has changed it and it still doesn't open, they are told again.
+	if code, body := p.w.Call(p.teacher, http.MethodPatch, fmt.Sprintf("%s%d/", teacherURL, num(out["id"])), map[string]any{"version": 1, "fallback": "Printable notes, page 4"}); code != http.StatusOK {
+		t.Fatalf("change it: %d %v", code, body)
+	}
+	p.next(t, p.learner)
+	if n := p.w.Notes(p.teacher, "study"); n != 2 {
+		t.Errorf("after a change that didn't help the teacher has %d notices, want 2", n)
+	}
+}

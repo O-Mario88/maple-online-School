@@ -238,12 +238,12 @@ func (h *Handler) monthImprovements(ctx context.Context, child int64, since, unt
 		  SELECT s.name,
 		         coalesce(
 		           (SELECT x.total_score FROM grading_subjectgrade_history x
-		            WHERE x.subjectgrade_id = g.id AND x.recorded_at < $2 ORDER BY x.recorded_at DESC, x.id DESC LIMIT 1),
+		            WHERE x.subjectgrade_id = g.id AND x.corrected_at IS NULL AND x.recorded_at < $2 ORDER BY x.recorded_at DESC, x.id DESC LIMIT 1),
 		           (SELECT x.total_score FROM grading_subjectgrade_history x
-		            WHERE x.subjectgrade_id = g.id AND x.recorded_at >= $2 AND x.recorded_at < $3 ORDER BY x.recorded_at, x.id LIMIT 1)
+		            WHERE x.subjectgrade_id = g.id AND x.corrected_at IS NULL AND x.recorded_at >= $2 AND x.recorded_at < $3 ORDER BY x.recorded_at, x.id LIMIT 1)
 		         )::float8 AS from_pct,
 		         (SELECT x.total_score FROM grading_subjectgrade_history x
-		          WHERE x.subjectgrade_id = g.id AND x.recorded_at >= $2 AND x.recorded_at < $3
+		          WHERE x.subjectgrade_id = g.id AND x.corrected_at IS NULL AND x.recorded_at >= $2 AND x.recorded_at < $3
 		          ORDER BY x.recorded_at DESC, x.id DESC LIMIT 1)::float8 AS to_pct
 		  FROM grading_subjectgrade g
 		  JOIN classes_class c ON c.id = g.assigned_class_id

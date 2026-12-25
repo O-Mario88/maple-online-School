@@ -347,7 +347,7 @@ type weekFigures struct {
 	ev                evidence
 	eng               engagement
 	minutes           float64
-	change            weekChange
+	mastered          int // key skills they came to master, counted as the monthly report names them
 	previous, current *float64
 	strong, support   []string
 }
@@ -377,10 +377,16 @@ func (h *Handler) weekFiguresOf(ctx context.Context, child int64, loc *time.Loca
 	if err != nil {
 		return f, err
 	}
-	if f.change, err = h.weekChange(ctx, child, since, now); err != nil {
+	delta, err := h.weekChange(ctx, child, since, now)
+	if err != nil {
 		return f, err
 	}
-	f.previous, f.current = masteryBefore(states, f.change.delta)
+	came, err := h.newlyMastered(ctx, child, states, since, now)
+	if err != nil {
+		return f, err
+	}
+	f.mastered = len(came)
+	f.previous, f.current = masteryBefore(states, delta)
 	f.strong, f.support = subjectStanding(states)
 	return f, nil
 }
@@ -410,7 +416,7 @@ func (h *Handler) weeklyReport(ctx context.Context, child int64, loc *time.Locat
 			"exercises_fully_passed":       f.ev.ExercisesFull,
 			"past_papers_passed":           f.ev.PapersPassed,
 			"study_squad_contributions":    f.eng.Squad,
-			"new_skills_mastered":          f.change.mastered,
+			"new_skills_mastered":          f.mastered,
 		},
 		"academic_improvement": improvement,
 		"study_squad_summary":  squadSummary(f.eng.Squad),
@@ -421,7 +427,7 @@ func (h *Handler) weeklyReport(ctx context.Context, child int64, loc *time.Locat
 		"previous_mastery_pct": f.previous, "current_mastery_pct": f.current,
 		"assignments_passed": f.ev.AssignmentsPassed, "assignments_awaiting_marking": f.ev.Awaiting,
 		"exercises_fully_passed": f.ev.ExercisesFull, "past_papers_passed": f.ev.PapersPassed,
-		"new_skills_mastered": f.change.mastered, "strong_subjects": f.strong, "support_subjects": f.support,
+		"new_skills_mastered": f.mastered, "strong_subjects": f.strong, "support_subjects": f.support,
 	})
 	report["analytics_pending"] = err != nil
 	report["parent_message"], report["suggested_encouragement"] = "", ""
@@ -441,35 +447,27 @@ func squadSummary(n int) string {
 	return fmt.Sprintf("%d explanations or pieces of group work confirmed by a teacher this week.", n)
 }
 
-// weekChange is how each topic's mastery moved over the week, and how many topics became mastered in it.
-type weekChange struct {
-	delta    map[string]float64
-	mastered int
-}
-
-func (h *Handler) weekChange(ctx context.Context, learner int64, since, until time.Time) (weekChange, error) {
-	c := weekChange{delta: map[string]float64{}}
+// weekChange is how far each topic's mastery moved over the week, by skill.
+func (h *Handler) weekChange(ctx context.Context, learner int64, since, until time.Time) (map[string]float64, error) {
+	moved := map[string]float64{}
 	rows, err := h.pool.Query(ctx, `
-		SELECT skill_code, coalesce(sum(coalesce(updated_score, 0) - coalesce(previous_score, 0)), 0)::float8,
-		       count(*) FILTER (WHERE updated_status = 'mastered' AND coalesce(previous_status, '') <> 'mastered')
+		SELECT skill_code, coalesce(sum(coalesce(updated_score, 0) - coalesce(previous_score, 0)), 0)::float8
 		FROM learner_mastery_history
 		WHERE learner_id = $1 AND recorded_at BETWEEN $2 AND $3
 		GROUP BY skill_code`, learner, since, until)
 	if err != nil {
-		return c, fmt.Errorf("mastery history: %w", err)
+		return nil, fmt.Errorf("mastery history: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var code string
 		var delta float64
-		var mastered int
-		if err := rows.Scan(&code, &delta, &mastered); err != nil {
-			return c, fmt.Errorf("mastery history: %w", err)
+		if err := rows.Scan(&code, &delta); err != nil {
+			return nil, fmt.Errorf("mastery history: %w", err)
 		}
-		c.delta[code] = delta
-		c.mastered += mastered
+		moved[code] = delta
 	}
-	return c, rows.Err()
+	return moved, rows.Err()
 }
 
 // masteryBefore is the learner's average topic mastery a week ago and now, over the topics assessed; nil with none.

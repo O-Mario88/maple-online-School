@@ -80,6 +80,7 @@ var routes = []route{
 	at([]string{http.MethodPut}, `^/api/v1/schools/(?P<school>\d+)/report-cards/stamps/$`, "academic.view_marks", "Set a report card signature or seal", "records"),
 	at([]string{http.MethodPut, http.MethodPost}, `^/api/v1/schools/(?P<school>\d+)/report-cards/marks/(import/)?$`, "academic.view_marks", "Entered marks", "records"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/report-cards/moderations/$`, "academic.moderate", "Moderated a mark", "records"),
+	at(post, `^/api/v1/schools/(?P<school>\d+)/report-cards/corrections/$`, "academic.publish", "Corrected a published report card", "records"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/report-cards/signoffs/$`, "academic.view_marks", "Signed off a class's marks", "records"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/report-cards/publish/$`, "academic.publish", "Published report cards", "records"),
 

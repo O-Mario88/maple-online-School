@@ -130,3 +130,37 @@ func TestEndingAClassClosesItsRoomAndDoesntCompleteIt(t *testing.T) {
 		t.Errorf("its time is free: %d %v", held, err)
 	}
 }
+
+// The recording posted on a class's lesson is the class's replay once the class is over, and never before.
+func TestALessonsRecordingIsItsClassesReplay(t *testing.T) {
+	w := newWorld(t)
+	id := w.session(t, w.lesson)
+	replay := func() any {
+		_, body := w.w.Call(w.student, http.MethodGet, sessionsURL+itoa(id)+"/", nil)
+		return body["replay_url"]
+	}
+	const link = "https://video.example/lesson"
+	if _, err := w.w.Pool.Exec(t.Context(), `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ($1, 2100, now(), $2)`, link, w.lesson); err != nil {
+		t.Fatal(err)
+	}
+	w.startsIn(t, id, 10*time.Minute)
+	if got := replay(); got != nil {
+		t.Errorf("before the class: %v", got)
+	}
+	w.startsIn(t, id, -10*time.Minute)
+	if got := replay(); got != nil {
+		t.Errorf("while it runs: %v", got)
+	}
+	w.w.Call(w.teacher, http.MethodPost, sessionsURL+itoa(id)+"/end/", nil)
+	if got := replay(); got != link {
+		t.Errorf("once it ended: %v", got)
+	}
+	if got := w.status(t, id); got != "scheduled" {
+		t.Errorf("a length nobody measured doesn't complete it: %s", got)
+	}
+	w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(id)+"/", map[string]any{"capacity": 40})
+	var kept *string
+	if err := w.w.Pool.QueryRow(t.Context(), `SELECT replay_url FROM live_sessions_livesession WHERE id = $1`, id).Scan(&kept); err != nil || kept != nil {
+		t.Errorf("changing the class wrote the lesson's link into it: %v %v", kept, err)
+	}
+}

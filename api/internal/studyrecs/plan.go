@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
@@ -137,6 +138,14 @@ func (s *Store) place(ctx context.Context, learner int64, items []planItem) erro
 				it.Resource["link"] = link
 			}
 			it.Resource["available"] = at[learner].link != ""
+			if at[learner].link == "" && it.State != "awaiting_marking" {
+				for _, id := range it.Recommendations {
+					// The learner gets their plan all the same; the teacher is told the next time it is opened.
+					if err := s.tellClosed(ctx, id); err != nil {
+						slog.Error("tell the teacher a study no longer opens", "recommendation", id, "err", err)
+					}
+				}
+			}
 		}
 		if it.Check != nil {
 			at, err := opens(ctx, s.pool, resource{Ref: it.check}, []int64{learner}, above)

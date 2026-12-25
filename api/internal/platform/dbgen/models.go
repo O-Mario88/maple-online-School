@@ -2879,6 +2879,7 @@ type GradingReportcard struct {
 	VerificationID      pgtype.Text
 	Signature           pgtype.Text
 	Passport            pgtype.Text
+	Edition             int16
 }
 
 type GradingReporttemplate struct {
@@ -2908,6 +2909,7 @@ type GradingSubjectgradeHistory struct {
 	SubjectgradeID int64
 	TotalScore     pgtype.Numeric
 	RecordedAt     pgtype.Timestamptz
+	CorrectedAt    pgtype.Timestamptz
 }
 
 type GrowthHistory struct {
@@ -3875,14 +3877,18 @@ type LessonQuickCheck struct {
 	Answer    int32
 	RightNote string
 	WrongNote string
+	OutcomeID pgtype.Int8
+	WrittenBy pgtype.Int8
+	WrittenAt pgtype.Timestamptz
 }
 
 type LessonQuickCheckAnswer struct {
-	UserID     int64
-	LessonID   int64
-	Choice     int32
-	Correct    bool
-	AnsweredAt pgtype.Timestamptz
+	UserID       int64
+	LessonID     int64
+	Choice       int32
+	Correct      bool
+	AnsweredAt   pgtype.Timestamptz
+	FirstCorrect pgtype.Bool
 }
 
 type LessonSafe struct {
@@ -7143,6 +7149,19 @@ type SchoolReportCardApproval struct {
 	UpdatedAt     pgtype.Timestamptz
 }
 
+type SchoolReportCardEdition struct {
+	ID             int64
+	CardID         int64
+	Edition        int16
+	VerificationID string
+	Passport       string
+	Signature      string
+	PublishedAt    pgtype.Timestamptz
+	ReplacedAt     pgtype.Timestamptz
+	ReplacedBy     pgtype.Int8
+	Reason         string
+}
+
 type SchoolReportModeration struct {
 	ID        int64
 	MarkID    int64
@@ -7732,6 +7751,7 @@ type StudyRecommendation struct {
 	ClassID         pgtype.Int8
 	SquadID         pgtype.Int8
 	Timed           bool
+	ClosedToldAt    pgtype.Timestamptz
 }
 
 type StudyRecommendationEvent struct {

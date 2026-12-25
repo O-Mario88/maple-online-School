@@ -148,13 +148,13 @@ func (h *Handler) createRecovery(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if in.RecordingURL != nil && !webURL(*in.RecordingURL) {
+		badRequest(w, "The recording link must start with https://.")
+		return
+	}
 	recording := in.RecordingURL
 	if recording == nil {
 		recording = s.ReplayURL
-	}
-	if recording != nil && !webURL(*recording) {
-		badRequest(w, "The recording link must start with https://.")
-		return
 	}
 	enrolled, err := h.store.Enrolled(r.Context(), s.class, in.Student)
 	if err != nil {

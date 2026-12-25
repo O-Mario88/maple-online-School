@@ -73,4 +73,14 @@ func TestAnOutcomeMarkedAndMissedIsWhatTheReportsAreAbout(t *testing.T) {
 	if got := about(); got != "Measurement" {
 		t.Errorf("after the outcome was shown, the case is about %v", got)
 	}
+
+	// The week, the month and the term count the same two outcomes (the audit's F02).
+	week := report(iw.parent, fmt.Sprintf("/api/v1/parent/children/%d/intelligence/", iw.learner))["weekly_report"].(map[string]any)
+	if got := number(t, week["achievements"].(map[string]any), "new_skills_mastered"); got != 2 {
+		t.Errorf("the week counts %v new skills, want the two the teacher marked", got)
+	}
+	month, _ := report(iw.parent, fmt.Sprintf("/api/v1/parent/children/%d/monthly-report/", iw.learner))["mastered"].([]any)
+	if len(month) != 2 {
+		t.Errorf("the month names %v, want the same two", month)
+	}
 }

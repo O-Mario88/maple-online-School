@@ -262,7 +262,7 @@ LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 -- The topic of the curriculum the work is for.
 UPDATE assessments_assessment SET topic_id = t.id
 FROM curriculum_topic t
-WHERE assessments_assessment.id = sqlc.arg(assessment_id) AND t.id = sqlc.arg(topic);
+WHERE assessments_assessment.id = sqlc.arg(assessment_id) AND t.id = sqlc.arg(topic) AND curriculum_topic_in_use(t.id);
 
 -- name: AddAssessmentOutcomes :execrows
 -- Only outcomes of the work's own topic; the caller compares how many went in.
@@ -270,7 +270,7 @@ INSERT INTO assessment_outcomes (assessment_id, competency_id)
 SELECT a.id, c.id
 FROM assessments_assessment a
 JOIN curriculum_topiccompetency c ON c.topic_id = a.topic_id
-WHERE a.id = sqlc.arg(assessment_id) AND c.id = ANY(sqlc.arg(outcomes)::bigint[]);
+WHERE a.id = sqlc.arg(assessment_id) AND c.id = ANY(sqlc.arg(outcomes)::bigint[]) AND curriculum_outcome_in_use(c.id);
 
 -- name: AddAssessmentRubricLine :exec
 INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels, competency_id)

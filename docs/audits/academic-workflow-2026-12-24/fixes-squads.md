@@ -12,7 +12,7 @@ approved picture are not drawn: the API does the work and the control waits on t
 | F-59, F-63, F-73 | Fixed | A teacher makes squads for a class with a size; invites, with the purpose and what to do instead; a recommendation names a real squad (00414). |
 | F-61 | Fixed in the approved design | Reactions, notice switches, Join, Remind Me, tasks, report and a photo of working reach the server (00417, 00419). Buttons for what only the teacher can do say so. Nothing claims to be saved for offline use. |
 | F-62 | Fixed | A teacher's squad has its goal, streak and activity worked out from its learners' practice (`internal/squadweek`). A squad with no teacher says so. |
-| F-64 | Waits for Edwin | No learner in a real squad is ranked: each is sent their own count and the squad's total. The design's sample squads keep their sample board, as he asked on 24 December. |
+| F-64 | Decided by Edwin | A real squad's board ranks its learners by the different practice questions they got right this week or month (his answer of 25 December). Time online, messages and marks never count. A learner who switches the board off, or whose guardian said no, is a member who is not ranked and whose count is sent to nobody else. The brief's own line, "No compulsory social feed or participation leaderboard", is met by that switch and by counting solved questions only. |
 | F-65 | Fixed | A parent's report and a teacher's support case count what a teacher confirmed, not messages. |
 | F-66 | Fixed | The group's mark is given once and shared (00413). A member with nothing of their own stays pending. A question about who did what is settled before the marks. |
 | F-67 | Fixed | Teammates' words are joined or shown, never replaced unseen, and a second hand-in is the first one again. |
@@ -49,7 +49,7 @@ approved picture are not drawn: the API does the work and the control waits on t
 
 ## Still open
 
-- Edwin's decision on a leaderboard for real squads, and on Invite and the join code on the learner's page.
+- Edwin's decision on Invite and the join code on the learner's page.
 - The controls on the approval list: invitations, questions, challenges, planning a session, first answers, turns, the
   group's mark on its own page.
 - Section 7A.6's counts of who was eligible, invited, joined, blocked and assessed come with the teacher's Progress tab

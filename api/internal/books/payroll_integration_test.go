@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net/http"
+	"sync/atomic"
 	"testing"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
@@ -15,10 +16,18 @@ const payrollPath = "/api/v1/command/payroll/"
 // testPeriods are months far in the future, so a test's runs never meet Maple's own.
 const testPeriodsFrom = "2090-01-01"
 
+// staffRefs numbers the staff tests add, so no two of a run share a reference. It starts anywhere, clear of a row an
+// interrupted run left behind.
+var staffRefs = func() *atomic.Int64 {
+	n := new(atomic.Int64)
+	n.Store(rand.Int64N(1000))
+	return n
+}()
+
 // staffer adds one of Maple's staff for the test and removes them, and the test's runs, when it ends.
 func staffer(t *testing.T, w *testkit.World, name, employment string, gross int64) string {
 	t.Helper()
-	ref := fmt.Sprintf("MPL-%04d", 9000+rand.IntN(1000))
+	ref := fmt.Sprintf("MPL-%04d", 9000+staffRefs.Add(1)%1000)
 	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO maple_staff (ref, name, department, employment, gross_ugx) VALUES ($1, $2, 'Finance', $3, $4)`,
 		ref, name, employment, gross); err != nil {
 		t.Fatalf("add %s: %v", name, err)

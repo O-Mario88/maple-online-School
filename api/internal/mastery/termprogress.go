@@ -254,7 +254,7 @@ func (h *Handler) termHighlight(ctx context.Context, child, term int64) (*termHi
 		WITH marks AS (
 		  SELECT s.id, s.name, g.total_score::float8 AS now_pct,
 		         (SELECT x.total_score FROM grading_subjectgrade_history x
-		          WHERE x.subjectgrade_id = g.id ORDER BY x.recorded_at, x.id LIMIT 1)::float8 AS first_pct
+		          WHERE x.subjectgrade_id = g.id AND x.corrected_at IS NULL ORDER BY x.recorded_at, x.id LIMIT 1)::float8 AS first_pct
 		  FROM grading_subjectgrade g
 		  JOIN classes_class c ON c.id = g.assigned_class_id
 		  LEFT JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
