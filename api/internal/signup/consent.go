@@ -30,6 +30,7 @@ const (
 	consentPath     = "/api/v1/guardian-consent/"
 	consentLifetime = 7 * 24 * time.Hour
 	consentLimit    = 30
+	askLimit        = 20 // times a learner may ask for consent in a window
 	consentWindow   = time.Minute
 	maxConsentNote  = 500
 	maxAsksADay     = 5
@@ -116,7 +117,7 @@ var (
 // needs no account, so those routes are rate limited, private and never cached.
 func (h *Handler) MountConsent(r chi.Router, requireUser func(http.Handler) http.Handler) {
 	r.With(requireUser).Get(consentPath, h.consentStatus)
-	r.With(requireUser, httpx.RateLimit(linkLimit, limitWindow)).Post(consentPath, h.askGuardian)
+	r.With(requireUser, identity.RateLimit(askLimit, limitWindow)).Post(consentPath, h.askGuardian)
 	r.Group(func(r chi.Router) {
 		r.Use(httpx.RateLimit(consentLimit, consentWindow), privateLink)
 		r.Get(consentPath+"{token}/", h.openConsent)

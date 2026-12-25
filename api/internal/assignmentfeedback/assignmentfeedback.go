@@ -69,7 +69,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathAssignment+"feedback/", h.get)
 		r.Get(pathAssignment+"feedback/pages.pdf", h.pagesPDF)
 		r.Post(pathAssignment+"practice/", h.practise)
-		r.With(httpx.RateLimit(writesAMinute, time.Minute)).Post(pathAssignment+"feedback/messages/", h.write)
+		r.With(identity.RateLimit(writesAMinute, time.Minute)).Post(pathAssignment+"feedback/messages/", h.write)
 	})
 }
 

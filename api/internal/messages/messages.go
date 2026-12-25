@@ -569,13 +569,13 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix, h.list)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post(prefix, h.start)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Post(prefix, h.start)
 		r.Get(prefix+"{id}/", h.get)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post(prefix+"{id}/messages/", h.reply)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Patch(prefix+"{id}/state/", h.state)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Post(prefix+"{id}/messages/", h.reply)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Patch(prefix+"{id}/state/", h.state)
 		r.Get("/api/v1/messages/contacts/", h.contacts)
 		r.Get("/api/v1/messages/recipients/", h.recipients)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post("/api/v1/storefronts/{handle}/messages/", h.writePage)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Post("/api/v1/storefronts/{handle}/messages/", h.writePage)
 	})
 	r.HandleFunc("/api/v1/messages/*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")

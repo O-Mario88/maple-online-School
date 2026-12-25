@@ -125,7 +125,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix, h.mine)
-		r.With(httpx.RateLimit(sendLimit, time.Hour)).Post(prefix, h.add)
+		r.With(identity.RateLimit(sendLimit, time.Hour)).Post(prefix, h.add)
 		r.Get(prefix+"all/", h.all)
 		r.Post(prefix+"{id}/status/", h.setStatus)
 	})

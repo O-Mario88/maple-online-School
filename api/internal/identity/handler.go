@@ -8,16 +8,10 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
-)
-
-const (
-	loginLimit  = 10
-	loginWindow = time.Minute
 )
 
 // Handler serves sign-in, token refresh, logout and the current user.
@@ -31,6 +25,7 @@ type Handler struct {
 	signedIn func(ctx context.Context, user int64, ip string)
 	// sessions keeps where people are signed in; nil keeps nothing.
 	sessions SessionKeeper
+	guesses  guesses
 }
 
 // WithSignIn reports each successful password sign-in to fn, with the request's address. fn runs before the
@@ -42,12 +37,12 @@ func (h *Handler) WithSignIn(fn func(ctx context.Context, user int64, ip string)
 
 // NewHandler wires the identity endpoints to their stores.
 func NewHandler(users UserReader, profiles ProfileReader, revoker Revoker, tokens *TokenIssuer, requireVerified bool) *Handler {
-	return &Handler{users: users, profiles: profiles, revoker: revoker, tokens: tokens, requireVerified: requireVerified}
+	return &Handler{users: users, profiles: profiles, revoker: revoker, tokens: tokens, requireVerified: requireVerified, guesses: newGuesses()}
 }
 
 // Mount registers the routes on r.
 func (h *Handler) Mount(r chi.Router) {
-	r.With(httpx.RateLimit(loginLimit, loginWindow)).Post("/api/v1/auth/token/", h.login)
+	r.With(httpx.RateLimit(signInsAConnection, signInWindow)).Post("/api/v1/auth/token/", h.login)
 	r.Post("/api/v1/auth/token/refresh/", h.refresh)
 	r.Post("/api/v1/auth/logout/", h.logout)
 	r.With(h.RequireUser).Get("/api/v1/auth/me/", h.me)
@@ -74,8 +69,15 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	right, ok := h.guesses.take(remoteIP(r), email)
+	if !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(int(signInWindow.Seconds())))
+		httpx.WriteError(w, http.StatusTooManyRequests, "throttled", "Too many tries. Wait a minute, then sign in again.")
+		return
+	}
 	user, err := h.users.UserByEmail(r.Context(), email)
 	if err != nil && !errors.Is(err, ErrNotFound) {
+		right()
 		h.serverError(w, "look up user", err)
 		return
 	}
@@ -83,11 +85,12 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		hash = dummyHash()
 	}
-	ok, checkErr := CheckPassword(req.Password, hash)
-	if err != nil || checkErr != nil || !ok || !user.IsActive {
+	matches, checkErr := CheckPassword(req.Password, hash)
+	if err != nil || checkErr != nil || !matches || !user.IsActive {
 		httpx.WriteError(w, http.StatusUnauthorized, "invalid_credentials", "No active account found with the given credentials")
 		return
 	}
+	right()
 	if h.requireVerified && !user.EmailVerified {
 		httpx.WriteError(w, http.StatusUnauthorized, "email_not_verified", "Please verify your email before signing in.")
 		return

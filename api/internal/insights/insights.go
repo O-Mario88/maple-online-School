@@ -238,7 +238,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix+"classes/{id}/learners/", h.class)
 		r.Get(prefix+"interventions/", h.list)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post(prefix+"interventions/", h.create)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Post(prefix+"interventions/", h.create)
 	})
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")

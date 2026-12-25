@@ -281,7 +281,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(linksPrefix+"{id}/approve/", h.decide("approved"))
 		r.Post(linksPrefix+"{id}/decline/", h.decide("declined"))
 		r.Post(claimPrefix, h.issueCode)
-		guessing := httpx.RateLimit(claimAttempts, claimWindow)
+		guessing := identity.RateLimit(claimAttempts, claimWindow)
 		r.With(guessing).Post(claimPrefix+"check/", h.checkCode)
 		r.With(guessing).Post(claimPrefix+"claim/", h.claimChild)
 		r.Get(framePrefix, h.getFrame)
