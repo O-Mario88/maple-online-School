@@ -36,8 +36,10 @@ type ProjectBrief struct {
 	ReflectionPrompt string   `json:"reflection_prompt"`
 	ProposalRequired bool     `json:"proposal_required"`
 	// DefenceQuestion is what every member answers for themselves once the final report is in; "" asks for no defence.
-	DefenceQuestion string      `json:"defence_question"`
-	Milestones      []Milestone `json:"milestones"`
+	DefenceQuestion string `json:"defence_question"`
+	// FirstQuestion is what every member of a group answers alone before they see the team's work; "" asks nothing.
+	FirstQuestion string      `json:"first_question"`
+	Milestones    []Milestone `json:"milestones"`
 }
 
 // ProjectSummary is a project in a subject's list, with the learner's team status ("" before they have a team) and
@@ -72,6 +74,9 @@ type TeamMember struct {
 	Defences []Defence `json:"defences"`
 	// OwnPart is whether the member has given something of their own to assess (ownPart). Staff only: null for a learner.
 	OwnPart *bool `json:"own_part"`
+	// FirstAnswer is what the member answered alone before the team worked together. Staff only: null for a learner, and
+	// for a member who gave none.
+	FirstAnswer *FirstAnswer `json:"first_answer"`
 }
 
 // Proposal is a team's proposal.
@@ -154,6 +159,10 @@ type ProjectView struct {
 	Defence *Defence `json:"defence"`
 	// ContributionQuestions are the learner's own questions about who did what. No other member is told of them.
 	ContributionQuestions []ContributionQuestion `json:"contribution_questions"`
+	// FirstAnswer is the learner's own answer to the project's first question, or null.
+	FirstAnswer *FirstAnswer `json:"first_answer"`
+	// FirstAnswerDue is whether they still owe it. While they do, the team is given without anything it wrote.
+	FirstAnswerDue bool `json:"first_answer_due"`
 }
 
 // StaffTeam is a team as a teacher reviews it, beside the project.
@@ -164,6 +173,8 @@ type StaffTeam struct {
 	Marks []TeamMark `json:"marks"`
 	// ContributionQuestions are what members have asked about who did what, the first one first.
 	ContributionQuestions []ContributionQuestion `json:"contribution_questions"`
+	// RoleChanges are the changes to who does which part, the first one first.
+	RoleChanges []RoleChange `json:"role_changes"`
 }
 
 // WaitingTeam is a team waiting for a teacher, and what for.
@@ -232,8 +243,8 @@ func loadBrief(ctx context.Context, q *dbgen.Queries, id int64) (*ProjectBrief, 
 	}
 	out := &ProjectBrief{DrivingQuestion: b.DrivingQuestion, Type: b.ProjectType, Grouping: b.Grouping, GroupSize: int16Ptr(b.GroupSize), Objectives: b.Objectives,
 		Weeks: int16Ptr(b.Weeks), Safety: b.Safety, ReflectionPrompt: b.ReflectionPrompt, ProposalRequired: b.ProposalRequired,
-		DefenceQuestion: b.DefenceQuestion,
-		Milestones:      make([]Milestone, 0, len(rows))}
+		DefenceQuestion: b.DefenceQuestion, FirstQuestion: b.FirstQuestion,
+		Milestones: make([]Milestone, 0, len(rows))}
 	for _, m := range rows {
 		out.Milestones = append(out.Milestones, Milestone{ID: m.ID, Position: m.Position, Title: m.Title, Description: m.Description,
 			EvidenceKind: m.EvidenceKind, DueOn: dateString(m.DueOn)})
@@ -278,6 +289,12 @@ func loadMembers(ctx context.Context, q *dbgen.Queries, team int64, staff bool) 
 	if err != nil {
 		return nil, fmt.Errorf("team members: %w", err)
 	}
+	var alone map[int64]FirstAnswer
+	if staff {
+		if alone, err = firstAnswers(ctx, q, team); err != nil {
+			return nil, err
+		}
+	}
 	out := make([]TeamMember, 0, len(rows))
 	for _, m := range rows {
 		member := TeamMember{LearnerID: m.LearnerID, Name: m.Name, Responsibility: m.Responsibility, Contribution: m.Contribution,
@@ -292,6 +309,9 @@ func loadMembers(ctx context.Context, q *dbgen.Queries, team int64, staff bool) 
 				return nil, err
 			}
 			member.Attempt = &work
+			if given, ok := alone[m.LearnerID]; ok {
+				member.FirstAnswer = &given
+			}
 			if member.Defences, err = memberDefences(ctx, q, team, m.LearnerID); err != nil {
 				return nil, err
 			}

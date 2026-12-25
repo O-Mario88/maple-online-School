@@ -22579,6 +22579,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/first-answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a group project's first question alone
+         * @description Until the learner does, their project shows who is in the team and nothing it wrote, and every change to the team's work is refused (409 answer_first). It is kept as first given; sending the same words again changes nothing. Only the learner and the team's teachers read it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/projects/{activity}/contribution/question/": {
         parameters: {
             query?: never;
@@ -24843,6 +24884,42 @@ export interface paths {
                     };
                 };
             };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/rotate-roles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move each part of a group's work on to the next member
+         * @description Until the final report is in. Each change is recorded, and each member whose part changed is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
             responses: {
                 200: components["responses"]["StaffProjectTeam"];
                 400: components["responses"]["BadRequest"];
@@ -66037,6 +66114,8 @@ export interface components {
             proposal_required: boolean;
             /** @description What every member answers for themselves once the final report is in; empty for no defence */
             defence_question: string;
+            /** @description What every member of a group answers alone before they see the team's work; empty asks nothing */
+            first_question: string;
             milestones: components["schemas"]["ProjectMilestone"][];
         };
         ProjectBriefInput: {
@@ -66054,6 +66133,8 @@ export interface components {
             proposal_required?: boolean | null;
             /** @description Empty asks for no defence */
             defence_question?: string;
+            /** @description Only for a group project; empty asks nothing */
+            first_question?: string;
             milestones?: {
                 title: string;
                 description?: string;
@@ -66094,6 +66175,8 @@ export interface components {
             level_name: string;
         };
         ProjectTeamMember: {
+            /** @description What the member answered alone before the team worked together. Staff only; null for a learner and for a member who gave none */
+            first_answer: components["schemas"]["ProjectFirstAnswer"] | null;
             /** Format: int64 */
             learner_id: number;
             name: string;
@@ -66194,6 +66277,10 @@ export interface components {
             final_versions: components["schemas"]["ProjectWorkVersion"][];
         };
         LearnerProjectView: {
+            /** @description The learner's own answer to the project's first question */
+            first_answer: components["schemas"]["ProjectFirstAnswer"] | null;
+            /** @description They still owe it. While they do, the team is given without anything it wrote */
+            first_answer_due: boolean;
             /** @description The learner's own questions about who did what */
             contribution_questions: components["schemas"]["ProjectContributionQuestion"][];
             /**
@@ -66208,6 +66295,17 @@ export interface components {
             defence: components["schemas"]["ProjectDefence"] | null;
         };
         StaffProjectTeam: components["schemas"]["ProjectTeam"] & {
+            /** @description The changes to who does which part, the first one first */
+            role_changes: {
+                /** Format: int64 */
+                learner_id: number;
+                name: string;
+                was: string;
+                became: string;
+                changed_by: string;
+                /** Format: date-time */
+                changed_at: string;
+            }[];
             activity: components["schemas"]["Activity"];
             /** @description The marks the team shares, as they stand; empty until one is given */
             marks: components["schemas"]["ProjectTeamMark"][];
@@ -66224,6 +66322,11 @@ export interface components {
             marked_by: string;
             /** Format: date-time */
             marked_at: string;
+        };
+        ProjectFirstAnswer: {
+            text: string;
+            /** Format: date-time */
+            given_at: string;
         };
         /** @description A member's private word to their teacher that the record of who did what is wrong. No other member is told of it. */
         ProjectContributionQuestion: {

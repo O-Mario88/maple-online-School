@@ -69,6 +69,9 @@ func (s *Service) mountProjectStaff(r chi.Router) {
 		}
 		return s.store.markTeam(r.Context(), user, team, in)
 	}))
+	r.Post(teams+"{team}/rotate-roles/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		return s.store.rotateRoles(r.Context(), user, team)
+	}))
 	r.Post(teams+"{team}/contribution-questions/{question}/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
 		question, ok := pathID(r, "question")
 		if !ok {
@@ -214,6 +217,7 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 	r.Post(base+"proposal/submit/", withProposal(s.store.sendProposal))
 	r.Put(base+"milestones/{milestone}/", withMilestone(s.store.saveMilestone))
 	r.Post(base+"milestones/{milestone}/submit/", withMilestone(s.store.sendMilestone))
+	r.Post(base+"first-answer/", withText(s.store.answerFirst))
 	r.Post(base+"journal/", withText(s.store.addJournal))
 	r.Put(base+"contribution/", at(func(r *http.Request, p Place, id int64) (any, error) {
 		var in ContributionInput

@@ -23,6 +23,7 @@ const brief = (over: Partial<ProjectBrief> = {}): ProjectBrief => ({
   safety: '',
   reflection_prompt: '',
   defence_question: '',
+  first_question: '',
   proposal_required: true,
   milestones: [
     { id: 1, position: 1, title: 'Plan', description: '', evidence_kind: 'research_notes', due_on: null },

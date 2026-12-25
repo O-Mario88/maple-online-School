@@ -6284,6 +6284,7 @@ type ProjectBrief struct {
 	ProposalRequired bool
 	DrivingQuestion  string
 	DefenceQuestion  string
+	FirstQuestion    string
 }
 
 type ProjectContributionQuestion struct {
@@ -6306,6 +6307,13 @@ type ProjectDefence struct {
 	Answer     string
 	RecordedBy pgtype.Int8
 	CreatedAt  pgtype.Timestamptz
+}
+
+type ProjectFirstAnswer struct {
+	TeamID    int64
+	LearnerID int64
+	Body      string
+	GivenAt   pgtype.Timestamptz
 }
 
 type ProjectJournalEntry struct {
@@ -6345,6 +6353,16 @@ type ProjectReview struct {
 	Feedback    string
 	ReviewerID  pgtype.Int8
 	ReviewedAt  pgtype.Timestamptz
+}
+
+type ProjectRoleChange struct {
+	ID        int64
+	TeamID    int64
+	LearnerID int64
+	Was       string
+	Became    string
+	ChangedBy pgtype.Int8
+	ChangedAt pgtype.Timestamptz
 }
 
 type ProjectTeam struct {

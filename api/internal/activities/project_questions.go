@@ -63,7 +63,7 @@ func checkContributionWords(text, empty string) (string, error) {
 
 // askContribution tells the teacher, and nobody else, that the record of who did what is wrong.
 func (s *store) askContribution(ctx context.Context, p Place, id int64, text string) (ProjectView, error) {
-	return s.changeTeam(ctx, p, id, func(w teamWork) error {
+	return s.inTeam(ctx, p, id, func(w teamWork) error {
 		text, err := checkContributionWords(text, "Say what is wrong about who did what.")
 		if err != nil {
 			return err

@@ -61,7 +61,7 @@ func formSquadTeam(ctx context.Context, q *dbgen.Queries, a Activity, s dbgen.Sq
 	for i, l := range learners {
 		members[i] = MemberInput{LearnerID: l.LearnerID, Responsibility: l.Role}
 	}
-	if err := addMembers(ctx, q, a, team, members); err != nil {
+	if _, err := addMembers(ctx, q, a, team, s.GivenBy.Int64, members); err != nil {
 		return err
 	}
 	if err := q.SetSquadTeam(ctx, dbgen.SetSquadTeamParams{TeamID: team, SquadID: s.SquadID, ActivityID: a.ID}); err != nil {

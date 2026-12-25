@@ -79,3 +79,36 @@ func tellAssessed(ctx context.Context, q *dbgen.Queries, attempt, teacher int64,
 	return inbox.NotifyParents(ctx, q, d.LearnerID, inbox.Note{Kind: assessedKind, Title: d.Learner + w.parentTitle + d.Title,
 		Body: d.Teacher + w.parentBody, Link: fmt.Sprintf("%s%d", parentProgressLink, d.LearnerID)})
 }
+
+// reviewWords is what a teacher's review of a team's work under way says to each member.
+var reviewWords = map[string]struct{ title, body string }{
+	"proposal approved":    {"Proposal approved: ", " approved the proposal. The milestones are open."},
+	"proposal returned":    {"Proposal returned: ", " sent the proposal back. Read the feedback, then send it again."},
+	"milestone accepted":   {"Milestone accepted: ", " accepted a milestone. Open the project to read the feedback."},
+	"milestone needs_work": {"Milestone returned: ", " asked for more work on a milestone. Read the feedback, then hand it in again."},
+}
+
+// tellTeam tells every member what a teacher decided about the team's proposal or milestone.
+func tellTeam(ctx context.Context, q *dbgen.Queries, team, teacher int64, stage, decision string) error {
+	members, err := q.TeamMembers(ctx, team)
+	if err != nil {
+		return fmt.Errorf("team members: %w", err)
+	}
+	w := reviewWords[stage+" "+decision]
+	for _, m := range members {
+		if err := tellMember(ctx, q, m.AttemptID, teacher, w.title, w.body); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// tellJoined tells each learner newly in a group that they are, which is how a group project reaches them.
+func tellJoined(ctx context.Context, q *dbgen.Queries, attempts []int64, teacher int64, group string) error {
+	for _, attempt := range attempts {
+		if err := tellMember(ctx, q, attempt, teacher, "Group project: ", " put you in “"+group+"”. Your own part is assessed apart from the group's."); err != nil {
+			return err
+		}
+	}
+	return nil
+}

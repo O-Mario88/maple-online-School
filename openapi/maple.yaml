@@ -8236,6 +8236,24 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/first-answer/:
+    post:
+      summary: Answer a group project's first question alone
+      description: >-
+        Until the learner does, their project shows who is in the team and nothing it wrote, and every change to the
+        team's work is refused (409 answer_first). It is kept as first given; sending the same words again changes
+        nothing. Only the learner and the team's teachers read it.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/{key}/projects/{activity}/contribution/question/:
     post:
       summary: Tell the teacher in private that the record of who did what is wrong
@@ -9154,6 +9172,17 @@ paths:
               required: [feedback]
               properties:
                 feedback: { type: string, maxLength: 5000 }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/{team}/rotate-roles/:
+    post:
+      summary: Move each part of a group's work on to the next member
+      description: Until the final report is in. Each change is recorded, and each member whose part changed is told.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
       responses:
         "200": { $ref: "#/components/responses/StaffProjectTeam" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -24790,7 +24819,7 @@ components:
       description: >-
         A project's brief (§29). On the activity, scenario is the problem statement, supporting_info the background,
         expected_output the deliverable and materials the resources; tasks, evidence_kinds and minutes stay empty.
-      required: [driving_question, type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, defence_question, milestones]
+      required: [driving_question, type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, defence_question, first_question, milestones]
       properties:
         driving_question:
           type: string
@@ -24808,6 +24837,9 @@ components:
         defence_question:
           type: string
           description: What every member answers for themselves once the final report is in; empty for no defence
+        first_question:
+          type: string
+          description: What every member of a group answers alone before they see the team's work; empty asks nothing
         milestones: { type: array, items: { $ref: "#/components/schemas/ProjectMilestone" } }
     ProjectBriefInput:
       type: object
@@ -24823,6 +24855,7 @@ components:
         reflection_prompt: { type: string, maxLength: 1000 }
         proposal_required: { type: boolean, nullable: true, description: Defaults to true }
         defence_question: { type: string, maxLength: 1000, description: Empty asks for no defence }
+        first_question: { type: string, maxLength: 1000, description: Only for a group project; empty asks nothing }
         milestones:
           type: array
           maxItems: 12
@@ -24865,8 +24898,12 @@ components:
             level_name: { type: string }
     ProjectTeamMember:
       type: object
-      required: [learner_id, name, responsibility, contribution, attempt_status, attempt, defences, own_part]
+      required: [learner_id, name, responsibility, contribution, attempt_status, attempt, defences, own_part, first_answer]
       properties:
+        first_answer:
+          nullable: true
+          description: What the member answered alone before the team worked together. Staff only; null for a learner and for a member who gave none
+          allOf: [{ $ref: "#/components/schemas/ProjectFirstAnswer" }]
         learner_id: { type: integer, format: int64 }
         name: { type: string }
         responsibility: { type: string }
@@ -24977,8 +25014,13 @@ components:
           items: { $ref: "#/components/schemas/ProjectWorkVersion" }
     LearnerProjectView:
       type: object
-      required: [learner_id, activity, team, attempt, defence, contribution_questions]
+      required: [learner_id, activity, team, attempt, defence, contribution_questions, first_answer, first_answer_due]
       properties:
+        first_answer:
+          nullable: true
+          description: The learner's own answer to the project's first question
+          allOf: [{ $ref: "#/components/schemas/ProjectFirstAnswer" }]
+        first_answer_due: { type: boolean, description: "They still owe it. While they do, the team is given without anything it wrote" }
         contribution_questions:
           type: array
           description: The learner's own questions about who did what
@@ -25002,8 +25044,21 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ProjectTeam" }
         - type: object
-          required: [activity, marks, contribution_questions]
+          required: [activity, marks, contribution_questions, role_changes]
           properties:
+            role_changes:
+              type: array
+              description: The changes to who does which part, the first one first
+              items:
+                type: object
+                required: [learner_id, name, was, became, changed_by, changed_at]
+                properties:
+                  learner_id: { type: integer, format: int64 }
+                  name: { type: string }
+                  was: { type: string }
+                  became: { type: string }
+                  changed_by: { type: string }
+                  changed_at: { type: string, format: date-time }
             activity: { $ref: "#/components/schemas/Activity" }
             marks:
               type: array
@@ -25021,6 +25076,10 @@ components:
         reason: { type: string, description: Why the mark was changed; "" for a first mark }
         marked_by: { type: string }
         marked_at: { type: string, format: date-time }
+    ProjectFirstAnswer:
+      type: object
+      required: [text, given_at]
+      properties: { text: { type: string }, given_at: { type: string, format: date-time } }
     ProjectContributionQuestion:
       type: object
       description: A member's private word to their teacher that the record of who did what is wrong. No other member is told of it.

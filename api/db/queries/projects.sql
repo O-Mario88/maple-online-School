@@ -3,14 +3,15 @@
 
 -- name: UpsertProjectBrief :exec
 INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
-    driving_question, defence_question)
+    driving_question, defence_question, first_question)
 VALUES (sqlc.arg(activity_id), sqlc.arg(project_type), sqlc.arg(grouping), sqlc.narg(group_size), sqlc.arg(objectives),
     sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question),
-    sqlc.arg(defence_question))
+    sqlc.arg(defence_question), sqlc.arg(first_question))
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
     reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
-    driving_question = EXCLUDED.driving_question, defence_question = EXCLUDED.defence_question;
+    driving_question = EXCLUDED.driving_question, defence_question = EXCLUDED.defence_question,
+    first_question = EXCLUDED.first_question;
 
 -- name: ProjectBriefOf :one
 SELECT * FROM project_briefs WHERE activity_id = $1;
@@ -57,9 +58,32 @@ RETURNING id;
 INSERT INTO project_team_members (team_id, learner_id, attempt_id, responsibility)
 VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(attempt_id), sqlc.arg(responsibility));
 
--- name: SetMemberResponsibility :exec
-UPDATE project_team_members SET responsibility = sqlc.arg(responsibility)
-WHERE team_id = sqlc.arg(team_id) AND learner_id = sqlc.arg(learner_id);
+-- name: SetMemberResponsibility :execrows
+-- Changes a member's part and records what it was; one that is already so is left alone. The caller holds the team.
+WITH was AS (
+    SELECT m.team_id, m.learner_id, m.responsibility FROM project_team_members m
+    WHERE m.team_id = sqlc.arg(team_id) AND m.learner_id = sqlc.arg(learner_id) AND m.responsibility <> sqlc.arg(responsibility)
+), changed AS (
+    UPDATE project_team_members m SET responsibility = sqlc.arg(responsibility) FROM was
+    WHERE m.team_id = was.team_id AND m.learner_id = was.learner_id
+)
+INSERT INTO project_role_changes (team_id, learner_id, was, became, changed_by)
+SELECT was.team_id, was.learner_id, was.responsibility, sqlc.arg(responsibility), sqlc.arg(changed_by)::bigint FROM was;
+
+-- name: RoleChangesOf :many
+SELECT c.learner_id, u.full_name::text AS name, c.was, c.became, c.changed_at, COALESCE(b.full_name, '')::text AS changed_by_name
+FROM project_role_changes c
+JOIN accounts_user u ON u.id = c.learner_id
+LEFT JOIN accounts_user b ON b.id = c.changed_by
+WHERE c.team_id = $1
+ORDER BY c.id;
+
+-- name: FirstAnswersOf :many
+SELECT learner_id, body, given_at FROM project_first_answers WHERE team_id = $1;
+
+-- name: GiveFirstAnswer :execrows
+INSERT INTO project_first_answers (team_id, learner_id, body) VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(body))
+ON CONFLICT (team_id, learner_id) DO NOTHING;
 
 -- name: RemoveTeamMember :exec
 -- Removing a member removes their attempt, which removes their membership.

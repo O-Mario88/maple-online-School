@@ -59,6 +59,8 @@ export interface ProjectPart {
   reflectionPrompt: string;
   /** What every member answers for themselves once the final report is in; "" for no defence. */
   defenceQuestion: string;
+  /** What each member of a group answers alone first. No box shows it yet: it is carried through an edit unchanged. */
+  firstQuestion: string;
   proposalRequired: boolean;
   milestones: MilestoneForm[];
 }
@@ -76,6 +78,7 @@ export function emptyProject(): ProjectPart {
     safety: '',
     reflectionPrompt: '',
     defenceQuestion: '',
+    firstQuestion: '',
     proposalRequired: true,
     milestones: [emptyMilestone()],
   };
@@ -139,6 +142,7 @@ export function toProjectInput(p: ProjectPart): BriefInput {
     safety: p.safety.trim(),
     reflection_prompt: p.reflectionPrompt.trim(),
     defence_question: p.defenceQuestion.trim(),
+    first_question: p.grouping === 'group' ? p.firstQuestion : '',
     proposal_required: p.proposalRequired,
     milestones: writtenMilestones(p).map((m) => ({
       title: m.title.trim(),
@@ -161,6 +165,7 @@ export function projectFromBrief(b: Brief): ProjectPart {
     safety: b.safety,
     reflectionPrompt: b.reflection_prompt,
     defenceQuestion: b.defence_question,
+    firstQuestion: b.first_question,
     proposalRequired: b.proposal_required,
     milestones:
       b.milestones.length > 0

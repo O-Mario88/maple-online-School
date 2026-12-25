@@ -64,8 +64,17 @@ func (s *store) projectView(ctx context.Context, q *dbgen.Queries, p Place, id i
 	if out.ContributionQuestions, err = contributionQuestions(ctx, q, team, p.Learner); err != nil {
 		return ProjectView{}, err
 	}
-	out.Defence, err = standingDefence(ctx, q, team, p.Learner, t.FinalSubmissions)
-	return out, err
+	if out.Defence, err = standingDefence(ctx, q, team, p.Learner, t.FinalSubmissions); err != nil {
+		return ProjectView{}, err
+	}
+	if out.FirstAnswer, out.FirstAnswerDue, err = firstAnswer(ctx, q, a, t.ID, t.Status, p.Learner); err != nil {
+		return ProjectView{}, err
+	}
+	if out.FirstAnswerDue {
+		waiting := withoutItsWords(t)
+		out.Team = &waiting
+	}
+	return out, nil
 }
 
 func (s *store) openProject(ctx context.Context, p Place, id int64) (ProjectView, error) {
@@ -136,8 +145,23 @@ type teamWork struct {
 	learner  int64
 }
 
-// changeTeam runs fn on the learner's team for a published project they may open.
+// changeTeam runs fn on the learner's team for a published project they may open, once they have answered its first
+// question alone.
 func (s *store) changeTeam(ctx context.Context, p Place, id int64, fn func(teamWork) error) (ProjectView, error) {
+	return s.inTeam(ctx, p, id, func(w teamWork) error {
+		_, due, err := firstAnswer(ctx, w.q, w.activity, w.team.ID, w.team.Status, w.learner)
+		if err != nil {
+			return err
+		}
+		if due {
+			return errAnswerFirst
+		}
+		return fn(w)
+	})
+}
+
+// inTeam runs fn on the learner's team for a published project they may open.
+func (s *store) inTeam(ctx context.Context, p Place, id int64, fn func(teamWork) error) (ProjectView, error) {
 	var out ProjectView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
