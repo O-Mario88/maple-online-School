@@ -8,7 +8,7 @@ import (
 // The lesson page's sample in the export's shape (mobile/scripts/design-data/export.design.ts), cut down.
 const sampleLessonJSON = `{
   "title": "Completing the square", "summary": "Learn how to complete the square.",
-  "subject": "Mathematics", "strand": "Algebra", "topic": "Quadratic Expressions", "level": "Intermediate",
+  "subject": "Mathematics", "strand": "Patterns and Algebra", "topic": "Quadratic Equations", "level": "Intermediate",
   "seconds": 1080, "updated": "10 Dec 2026",
   "objectives": ["Understand what completing the square means."],
   "progress": [{"label": "Watch the lesson", "done": true}, {"label": "Review key notes", "done": true},
@@ -26,7 +26,7 @@ func TestTheLessonPageSampleBecomesARecordedLessonWithTheLearnersProgress(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Title != "Completing the square" || l.Subject != "Mathematics" || l.Strand != "Algebra" || l.Topic != "Quadratic Expressions" ||
+	if l.Title != "Completing the square" || l.Subject != "Mathematics" || l.Strand != "Patterns and Algebra" || l.Topic != "Quadratic Equations" ||
 		l.Level != "Intermediate" || l.Seconds != 1080 || len(l.Objectives) != 1 {
 		t.Errorf("the lesson: %+v", l)
 	}

@@ -144,17 +144,9 @@ func (s *seeder) importPilotSyllabus() (int, error) {
 		if !strings.HasSuffix(name, pilotSyllabusFile) {
 			continue
 		}
-		f, err := syllabus.Load(name)
+		report, err := importSyllabus(s.ctx, s.pool, name)
 		if err != nil {
 			return 0, err
-		}
-		var report syllabus.Report
-		err = pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
-			report, err = syllabus.Import(s.ctx, tx, name, f)
-			return err
-		})
-		if err != nil {
-			return 0, fmt.Errorf("import %s: %w", name, err)
 		}
 		return report.TopicsAdded + report.TopicsUpdated, nil
 	}

@@ -263,3 +263,13 @@ The findings above keep what was seen on 24 December. What has been put right si
   31 topics and 144 outcomes, with their terms, periods and pages, 31 Activities of Integration and six projects of
   Maple's own. Every sum in the teacher's notes was worked again by a script. Importing twice adds nothing the second
   time. What the book prints unevenly is listed at the top of each file.
+- **8.2 (F-40, part), the Senior Three samples and the practice questions, 25 December.** The local seed imports nine
+  Lower Secondary syllabuses, and the Senior Three samples in Mathematics, Biology, Chemistry and Physics (video lessons,
+  lesson page, exercises, My Plan, Skill Tree) name their topics and outcomes. A sample naming a topic its class's
+  syllabus does not have is refused by the seeder, where it used to be added beside the syllabus's own. Daniel's levels
+  sit on criteria of Maple's own activity for each topic. Checked on a fresh seed: no topic without a source is left in
+  those four subjects, and the Skill Tree draws the same tree from the records as in the design build. Of Maple's 52
+  practice questions, 51 name a syllabus topic; the other, on where an X-ray tube's energy goes, has none in the syllabus.
+- **8.2, still open.** Senior Three English (2 topics) and Geography (1) wait for NCDC's books. Primary Seven's six
+  sample topics are the modules of the approved course page "Fractions and Decimals"; the syllabus holds them all inside
+  one topic, "Fractions", so aligning them would change an approved page and needs Edwin's decision.

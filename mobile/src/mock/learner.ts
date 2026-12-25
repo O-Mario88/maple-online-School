@@ -260,8 +260,8 @@ export const topicChecks = [
 
 /** The activities and exercises in Daniel's subjects, on the topic each class is on now. */
 export const subjectPractice = [
-  { key: 'mathematics', name: 'Mathematics', level: 'S3', topics: 14, topic: 'Quadratic equations', activities: 42, exercises: 18 },
-  { key: 'biology', name: 'Biology', level: 'S3', topics: 13, topic: 'Cell division', activities: 36, exercises: 20 },
+  { key: 'mathematics', name: 'Mathematics', level: 'S3', topics: 13, topic: 'Quadratic Equations', activities: 42, exercises: 18 },
+  { key: 'biology', name: 'Biology', level: 'S3', topics: 9, topic: 'Growth in Plants and Animals', activities: 36, exercises: 20 },
   { key: 'english', name: 'English', level: 'S3', topics: 12, topic: 'Argument and persuasion', activities: 28, exercises: 14 },
   { key: 'geography', name: 'Geography', level: 'S3', topics: 11, topic: 'Weather and climate', activities: 30, exercises: 16 },
 ];

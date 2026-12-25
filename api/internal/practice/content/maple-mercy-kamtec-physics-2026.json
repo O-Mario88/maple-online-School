@@ -49,6 +49,10 @@
    "topic": {
     "title": "Pinhole camera",
     "meta": "Physics · Light and waves"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Nature of Light; Reflection at Plane Surfaces"
    }
   },
   {
@@ -83,6 +87,10 @@
    "topic": {
     "title": "Pinhole camera",
     "meta": "Physics · Light and waves"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Nature of Light; Reflection at Plane Surfaces"
    }
   },
   {
@@ -117,6 +125,10 @@
    "topic": {
     "title": "Defects of vision",
     "meta": "Physics · Light and waves"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Lenses and Optical Instruments"
    }
   },
   {
@@ -151,6 +163,10 @@
    "topic": {
     "title": "Electromagnetic spectrum",
     "meta": "Physics · Light and waves"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "General Wave Properties"
    }
   },
   {
@@ -185,6 +201,10 @@
    "topic": {
     "title": "Scattering of light",
     "meta": "Physics · Light and waves"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "General Wave Properties"
    }
   },
   {
@@ -219,6 +239,10 @@
    "topic": {
     "title": "Photoelectric effect",
     "meta": "Physics · Modern physics and electronics"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Atomic Models"
    }
   },
   {
@@ -257,6 +281,10 @@
    "topic": {
     "title": "Radioactivity",
     "meta": "Physics · Modern physics and electronics"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Nuclear Processes"
    }
   },
   {
@@ -325,6 +353,10 @@
    "topic": {
     "title": "Electronic sensors",
     "meta": "Physics · Modern physics and electronics"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Voltage, Resistance and Ohm's Law"
    }
   },
   {
@@ -359,6 +391,10 @@
    "topic": {
     "title": "Logic gates",
     "meta": "Physics · Modern physics and electronics"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Digital Electronics"
    }
   },
   {
@@ -397,6 +433,10 @@
    "topic": {
     "title": "Motion",
     "meta": "Physics · Mechanics and properties of matter"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Linear and Non-linear Motion"
    }
   },
   {
@@ -435,6 +475,10 @@
    "topic": {
     "title": "Pressure in liquids",
     "meta": "Physics · Mechanics and properties of matter"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Pressure in Solids and Fluids"
    }
   },
   {
@@ -469,6 +513,10 @@
    "topic": {
     "title": "Momentum",
     "meta": "Physics · Mechanics and properties of matter"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Linear and Non-linear Motion"
    }
   },
   {
@@ -501,6 +549,10 @@
    "topic": {
     "title": "Pressure",
     "meta": "Physics · Mechanics and properties of matter"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Pressure in Solids and Fluids"
    }
   },
   {
@@ -529,6 +581,10 @@
    "topic": {
     "title": "Phases of the Moon",
     "meta": "Physics · Earth and space"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "The Solar System"
    }
   }
  ]

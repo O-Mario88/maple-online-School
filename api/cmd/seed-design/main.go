@@ -78,6 +78,12 @@ func run() error {
 		return fmt.Errorf("migrate %s: %w", name, err)
 	}
 
+	topics, err := seedSyllabuses(ctx, pool, time.Now())
+	if err != nil {
+		return fmt.Errorf("the syllabuses: %w", err)
+	}
+	fmt.Printf("Imported the syllabuses the Senior Three samples follow: %d topics.\n", topics)
+
 	// Every sample page, for the steps that store one.
 	exported, err := loadPages(*pagesPath)
 	if err != nil {

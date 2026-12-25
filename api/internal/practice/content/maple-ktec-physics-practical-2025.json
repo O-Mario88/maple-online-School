@@ -49,6 +49,10 @@
    "topic": {
     "title": "Planning an experiment",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Measurements in Physics"
    }
   },
   {
@@ -83,6 +87,10 @@
    "topic": {
     "title": "Hooke's law",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Mechanical Properties of Materials; Hooke's Law"
    }
   },
   {
@@ -117,6 +125,10 @@
    "topic": {
     "title": "Hooke's law",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Mechanical Properties of Materials; Hooke's Law"
    }
   },
   {
@@ -155,6 +167,10 @@
    "topic": {
     "title": "Drawing conclusions",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Mechanical Properties of Materials; Hooke's Law"
    }
   },
   {
@@ -189,6 +205,10 @@
    "topic": {
     "title": "Errors and their mitigation",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Measurements in Physics"
    }
   },
   {
@@ -225,6 +245,10 @@
    "topic": {
     "title": "Emf and internal resistance",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Introduction to Current Electricity"
    }
   },
   {
@@ -257,6 +281,10 @@
    "topic": {
     "title": "Emf and internal resistance",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Introduction to Current Electricity"
    }
   },
   {
@@ -291,6 +319,10 @@
    "topic": {
     "title": "Drawing conclusions",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Introduction to Current Electricity"
    }
   }
  ]

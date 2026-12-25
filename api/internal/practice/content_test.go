@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/syllabus"
 )
 
 // Maple's own practice papers (content/*.json) are multiple choice with a full solution for every question, and say
@@ -73,5 +75,42 @@ func checkQuestions(t *testing.T, paper string, questions []ContentQuestion) {
 				t.Errorf("%s carries a phone number: %q", where, text)
 			}
 		}
+	}
+}
+
+// A question's syllabus topic is one a syllabus Maple holds has in that class, by its own name. A question the syllabus
+// has no topic for says so by naming none; these are the only ones.
+func TestEachQuestionsTopicIsOneTheSyllabusHas(t *testing.T) {
+	const notInTheSyllabus = 1 // where an X-ray tube's energy goes
+	papers, err := Content()
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := map[string]map[string]bool{}
+	untied := 0
+	for _, p := range papers {
+		for _, q := range p.Questions {
+			if q.CurriculumTopic == nil {
+				untied++
+				continue
+			}
+			file := "data/ug-lower-secondary/" + strings.ToLower(q.CurriculumTopic.Class) + "/" + p.Subject + ".yaml"
+			if held[file] == nil {
+				f, err := syllabus.Load(file)
+				if err != nil {
+					t.Fatalf("%s question %d: %v", p.Board, q.N, err)
+				}
+				held[file] = map[string]bool{}
+				for _, topic := range f.Topics {
+					held[file][topic.Name] = true
+				}
+			}
+			if !held[file][q.CurriculumTopic.Name] {
+				t.Errorf("%s question %d names %q, which %s does not have", p.Board, q.N, q.CurriculumTopic.Name, file)
+			}
+		}
+	}
+	if untied != notInTheSyllabus {
+		t.Errorf("%d questions name no syllabus topic, not %d", untied, notInTheSyllabus)
 	}
 }

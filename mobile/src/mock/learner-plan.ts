@@ -35,10 +35,10 @@ export const learnerPlan = {
     { id: 'f4', text: 'S3 English · Submit Formal Writing Activity of Integration', done: false, href: '/learn/assignments' as Href },
   ],
   subjects: [
-    { name: 'Mathematics', icon: 'sigma' as IconName, tint: Maple.blue, progress: 0.75, next: 'S3 Topic 6 · Quadratic Equations' },
-    { name: 'Physics', icon: 'atom' as IconName, tint: Maple.blue, progress: 0.58, next: 'S3 Topic 4 · Linear & Non-Linear Motion' },
-    { name: 'Chemistry', icon: 'flask' as IconName, tint: Maple.successText, progress: 0.7, next: 'S3 Topic 3 · Acids, Bases & Salts' },
-    { name: 'Biology', icon: 'leaf' as IconName, tint: Maple.successText, progress: 0.88, next: 'S3 Topic 5 · Respiration & Gaseous Exchange' },
+    { name: 'Mathematics', icon: 'sigma' as IconName, tint: Maple.blue, progress: 0.75, next: 'S3 Topic 12 · Quadratic Equations' },
+    { name: 'Physics', icon: 'atom' as IconName, tint: Maple.blue, progress: 0.58, next: 'S3 Topic 1 · Linear and Non-linear Motion' },
+    { name: 'Chemistry', icon: 'flask' as IconName, tint: Maple.successText, progress: 0.7, next: 'S3 Topic 3 · Formulae, Stoichiometry and Mole Concept' },
+    { name: 'Biology', icon: 'leaf' as IconName, tint: Maple.successText, progress: 0.88, next: 'S3 Topic 2 · Aerobic and Anaerobic Respiration' },
     { name: 'English', icon: 'book' as IconName, tint: '#DB2777', progress: 0.62, next: 'S3 Topic 4 · Formal Letters & Reports' },
   ],
   /** Video lessons picked for this learner (ids on the Video Lessons page). */
