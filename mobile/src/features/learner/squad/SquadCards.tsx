@@ -262,7 +262,7 @@ export function Leaderboard({ room, s, limit }: { room: Room; s: SquadState; lim
           return (
             <View key={r.id} style={[styles.rankRow, me && styles.rankMe]} accessibilityLabel={`${r.rank}. ${r.name}${me ? ' (you)' : ''}: ${r.score} questions`}>
               <View style={styles.rank}>
-                {r.rank === 1 && r.score > 0 ? <Image decorative source={room.icons.medal} style={styles.medal} contentFit="contain" /> : r.rank === 3 && r.score > 0 ? <Image decorative source={room.icons.crown} style={styles.crown} contentFit="contain" /> : <Text style={[styles.rankText, me && styles.blue]}>{r.rank}</Text>}
+                {r.rank === 1 && r.score > 0 && s.board.length > 1 ? <Image decorative source={room.icons.medal} style={styles.medal} contentFit="contain" /> : r.rank === 3 && r.score > 0 ? <Image decorative source={room.icons.crown} style={styles.crown} contentFit="contain" /> : <Text style={[styles.rankText, me && styles.blue]}>{r.rank}</Text>}
               </View>
               <Face s={s} id={r.id} size={28} />
               <Text style={[styles.rankName, me && styles.rankNameMe]}>{me ? `${r.name} (You)` : r.name}</Text>

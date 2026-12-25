@@ -56653,7 +56653,7 @@ export interface paths {
         };
         /**
          * The learner's study squads, their messages and tasks
-         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak, scores and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds the learner's own count only, and offBoard everybody else: nobody in a teacher's squad is ranked. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
          */
         get: {
             parameters: {
@@ -57707,7 +57707,7 @@ export interface paths {
         };
         /**
          * Each learner's own marked work before the squad and since
-         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark. Beside it stands how each took part, which is never a mark: the messages that stand, and their own parts of the squad's group work. Time online and reactions are not counted. Learners never read it.
+         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark. Beside it stands how each took part, which is never a mark: the messages that stand, and their own parts of the squad's group work. Time online and reactions are not counted. reach counts whom the squad got to, and claims nothing about what caused a mark. Learners never read it.
          */
         get: {
             parameters: {
@@ -57728,6 +57728,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             learners: components["schemas"]["ClassSquadProgress"][];
+                            reach: components["schemas"]["ClassSquadReach"];
                         };
                     };
                 };
@@ -63104,6 +63105,26 @@ export interface components {
                 /** @description Reminded in the last day */
                 reminded: boolean;
             })[];
+        };
+        /** @description Counts of learners. invited is out of eligible, declined and waiting are out of invited, and the rest are out of joined */
+        ClassSquadReach: {
+            /** @description Learners with a place in the class today */
+            eligible: number;
+            invited: number;
+            declined: number;
+            /** @description Asked and still to answer */
+            waiting: number;
+            joined: number;
+            /** @description Wrote a message that stands or their own part of the group work */
+            took_part: number;
+            /** @description In a team that handed in its group work */
+            handed_in: number;
+            /** @description Said that something stands in the way of study given through the squad */
+            blocked: number;
+            /** @description Have marked work of their own since they joined */
+            assessed: number;
+            /** @description Did such work without help */
+            alone: number;
         };
         ClassSquadProgress: components["schemas"]["ClassSquadFace"] & {
             before: components["schemas"]["ClassSquadWork"];

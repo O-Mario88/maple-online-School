@@ -21,6 +21,8 @@ the fix plan and the second journey as a test.
   code each one rests on. People in them are the design seeder's synthetic accounts.
 - `findings-squads.md`: the Study Squads notes: what exists, findings F-56 to F-74, the second journey as it was run on
   a project team, the 20-mark fixture, the S01 to S18 register and the records the run left on the audit database.
+- `fixes-squads.md`: what was put right for Study Squads and group work on 25 December, and where S01 to S18 stand now.
+- `load-test.md`: a thousand learners at once, before and after.
 - `study-squads/`: the scripts that ran the second journey step by step as seeded people (`journey2_a.py` to
   `journey2_g.py`; they use a small helper that signs in from a local file and is not kept here), and
   `message-rule-check.js`, the app's squad message rule run on mathematics and ordinary sentences.

@@ -142,6 +142,13 @@ func TestASquadsWeekIsWorkedOutFromItsLearnersPractice(t *testing.T) {
 	if streak["days"] != 1.0 || len(streak["week"].([]any)) != 7 {
 		t.Errorf("the streak = %v", streak)
 	}
+	// Nobody is ranked against their classmates: each learner is sent their own count and the squad's total.
+	if scores := s["scores"].(map[string]any); len(scores) != 1 || fmt.Sprint(scores[fmt.Sprintf("u%d", r.amina)]) != "map[month:2 week:2]" {
+		t.Errorf("Amina is sent the scores %v", scores)
+	}
+	if off := s["offBoard"].([]any); len(off) != members-1 {
+		t.Errorf("off the board: %v of %d", off, members)
+	}
 	if a := s["activity"].(map[string]any); a["questions"] != 3.0 {
 		t.Errorf("the week's activity = %v", a)
 	}
