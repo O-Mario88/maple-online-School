@@ -25,6 +25,9 @@ async function open(page: Page): Promise<void> {
 test.describe('Attendance & QR Access on the API', () => {
   test.beforeAll(() => {
     expect(sql(`SELECT count(*) FROM school_brought_forward WHERE page = 'attendance'`).trim(), 'Seed the design database first (npm run db:design)').not.toBe('0');
+    // The seed stores the design's school day as the day it runs, and the page opens on today.
+    const seeded = sql(`SELECT max((scanned_at AT TIME ZONE 'Africa/Kampala')::date) = (now() AT TIME ZONE 'Africa/Kampala')::date FROM school_gate_scans`).trim();
+    expect(seeded, "The design database holds another day's attendance: seed it again today (npm run db:design)").toBe('t');
   });
 
   test('a headteacher sees the day as the design shows it, lists every grade, looks at the day before and opens the scanner', async ({ browser }) => {

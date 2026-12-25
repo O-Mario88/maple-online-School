@@ -32,8 +32,15 @@ WHERE c.token_hash = $1;
 
 -- name: DecideConsentRequest :execrows
 UPDATE guardian_consent_requests
-SET decided_at = now(), decision = sqlc.arg(decision), guardian_name = sqlc.arg(guardian_name), terms_version = sqlc.arg(terms_version)
+SET decided_at = now(), decision = sqlc.arg(decision), terms_version = sqlc.arg(terms_version)
 WHERE id = sqlc.arg(id) AND decided_at IS NULL AND replaced_at IS NULL AND expires_at > now();
+
+-- name: SetGuardianPermissions :exec
+-- What the guardian who agreed allows (migration 00363); a later consent replaces an earlier one's choices.
+INSERT INTO guardian_permissions (learner_id, video_off, message_teachers, leaderboards, consent_request_id)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (learner_id) DO UPDATE SET video_off = EXCLUDED.video_off, message_teachers = EXCLUDED.message_teachers,
+    leaderboards = EXCLUDED.leaderboards, consent_request_id = EXCLUDED.consent_request_id, set_at = now();
 
 -- name: ApproveGuardian :exec
 UPDATE accounts_user SET guardian_status = 'approved' WHERE id = $1 AND guardian_status = 'pending';

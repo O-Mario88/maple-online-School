@@ -17,13 +17,22 @@ export function gridColumns(width: number, min: number, gap: number, count: numb
 }
 
 /**
- * The widest a page gets on the web: 1400px of content and a 24px gutter on each side, centred
+ * The space either side of a page's content, inside the page width: the school Accounting page's 26,
+ * the design standard for every page (Edwin, 23 Dec 2026).
+ */
+export const PAGE_GUTTER = 26;
+
+/** How far a page's content starts below the top bar on a wide screen, as on the Accounting page. */
+export const PAGE_TOP = 22;
+
+/** The space either side of a page's content on a phone, as on the Accounting page. */
+export const PAGE_GUTTER_PHONE = 18;
+
+/**
+ * The widest a page gets on the web: 1400px of content and the gutter on each side, centred
  * (the subject page's layout). Wider screens show the page background either side.
  */
-export const PAGE_MAX_WIDTH = 1448;
-
-/** The space either side of a page's content, inside the page width. */
-export const PAGE_GUTTER = 24;
+export const PAGE_MAX_WIDTH = 1400 + PAGE_GUTTER * 2;
 
 /** The width a page draws at, given the space beside the menu. */
 export function pageWidth(available: number): number {

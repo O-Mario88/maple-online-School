@@ -44,8 +44,10 @@ type Role = 'STUDENT' | 'LEARNER_P7' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'O
  * A time alone ("T09:00") is that time today, for a page whose sample records the seeder moves to this week.
  * `sampleClock` fixes the design build's clock the same way, for a sample dated by the calendar (a booking on a set
  * day) that the seeder moves to near today: both pages are then drawn at the same distance from it.
+ * `liveWork` is the title of the seeded work a learner's assignment page shows: the database numbers it, so the real
+ * page opens it by the id the learner's work list gives it, in place of the sample's number in `url` (audit D-37).
  */
-type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string; sampleClock?: string };
+type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string; sampleClock?: string; liveWork?: string };
 
 const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
 const LIMITS: Record<string, number> = JSON.parse(readFileSync(path.join(__dirname, 'design-parity-limits.json'), 'utf8'));
@@ -62,10 +64,28 @@ const AS: Record<Role, string | null> = {
   NONE: null,
 };
 
-const SIZES = [
-  { name: 'desktop', viewport: { width: 1536, height: 1024 } },
-  { name: 'phone', viewport: { width: 390, height: 844 } },
-] as const;
+/**
+ * PARITY_MEASURE_ONLY records every page's share without stopping at the first over its limit (an audit compares the
+ * recorded shares with the limits afterwards). It implies DESIGN_PARITY_RECORD.
+ */
+const MEASURE_ONLY = Boolean(process.env.PARITY_MEASURE_ONLY);
+
+/** Widths below this draw the phone layout, as on a touch phone. */
+const PHONE_BELOW = 768;
+
+/**
+ * PARITY_WIDTHS (e.g. "1440x900,1024x768,360x740") measures other widths for an audit, named "w<width>". These have
+ * no limits of their own, so they are judged against MAX_DIFF_PCT. Unset, the gated desktop and phone sizes run.
+ */
+const SIZES: readonly { name: string; viewport: { width: number; height: number } }[] = process.env.PARITY_WIDTHS
+  ? process.env.PARITY_WIDTHS.split(',').map((size) => {
+      const [width, height] = size.split('x').map(Number);
+      return { name: width < PHONE_BELOW ? `w${width} phone` : `w${width}`, viewport: { width, height } };
+    })
+  : [
+      { name: 'desktop', viewport: { width: 1536, height: 1024 } },
+      { name: 'phone', viewport: { width: 390, height: 844 } },
+    ];
 
 function accounts(): Record<string, string> {
   return Object.fromEntries(
@@ -98,6 +118,24 @@ async function refreshToken(role: Role): Promise<string> {
     if (!res.ok) throw new Error(`The design API refused ${role}'s sign-in (${res.status}). Is it running on ${API}?`);
     return ((await res.json()) as { refresh: string }).refresh;
   }
+}
+
+/** The real address of a page whose seeded work is numbered by the database: the sample's number swapped for its id. */
+async function liveAddress(p: DesignPage, refresh: string): Promise<string> {
+  if (!p.liveWork) return p.live ?? p.url;
+  const token = await fetch(`${API}/api/v1/auth/token/refresh/`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refresh }),
+  });
+  if (!token.ok) throw new Error(`The design API refused to refresh the sign-in (${token.status}).`);
+  const { access } = (await token.json()) as { access: string };
+  const res = await fetch(`${API}/api/v1/learner/work/`, { headers: { authorization: `Bearer ${access}` } });
+  if (!res.ok) throw new Error(`The learner's work list answered ${res.status}.`);
+  const { results } = (await res.json()) as { results: { id: number; title: string }[] };
+  const work = results.find((w) => w.title === p.liveWork);
+  if (!work) throw new Error(`The seeded work "${p.liveWork}" is not in the learner's list: reseed the design database.`);
+  return p.url.replace(/\/\d+(?=\/|$)/, `/${work.id}`);
 }
 
 async function settle(page: Page): Promise<void> {
@@ -150,7 +188,7 @@ for (const size of SIZES)
         timezoneId: 'Africa/Kampala',
         locale: 'en-GB',
         reducedMotion: 'reduce' as const,
-        ...(size.name === 'phone' ? { isMobile: true, hasTouch: true } : {}),
+        ...(size.name.endsWith('phone') ? { isMobile: true, hasTouch: true } : {}),
       };
       /** A real-build tab signed in with a refresh token of its own (a token used twice ends its session). */
       const signedIn = async (tab: Page, refresh: string | null) => {
@@ -185,30 +223,47 @@ for (const size of SIZES)
       });
 
       for (const p of PAGES.filter((x) => x.role === role)) {
-        const key = `${p.url} ${role}${size.name === 'phone' ? ' (phone)' : ''}`;
+        const key = `${p.url} ${role}${size.name === 'desktop' ? '' : ` (${size.name})`}`;
         test(key, async () => {
           mkdirSync(OUT, { recursive: true });
           const slug = `${p.url.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home'}-${role.toLowerCase()}-${size.name}`;
           const as = AS[role];
           const design = p.sampleClock ? await fixedTab(p.sampleClock) : sample;
           await design.goto(`${SAMPLE}${p.url}${as ? `${p.url.includes('?') ? '&' : '?'}as=${as}` : ''}`);
-          await settle(design);
+          if (MEASURE_ONLY) {
+            // A design page that never fills is recorded as -2.
+            const drawn = await settle(design).then(() => true, () => false);
+            if (!drawn) {
+              measured[key] = -2;
+              if (design !== sample) await design.context().close();
+              return;
+            }
+          } else await settle(design);
           const a = await design.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-design.png`) });
           if (design !== sample) await design.context().close();
           // A page at the sample's moment gets a tab of its own, so the fixed clock stays off the other pages.
           const tab = p.clock ? await clockedTab(p.clock) : live;
-          await tab.goto(`${LIVE}${p.live ?? p.url}`);
-          await settle(tab);
+          await tab.goto(`${LIVE}${p.liveWork ? await liveAddress(p, await refreshToken(role)) : (p.live ?? p.url)}`);
+          if (MEASURE_ONLY) {
+            // An audit run measures every page: a real page that never fills is recorded as -1, not stopped on.
+            const filled = await settle(tab).then(() => true, () => false);
+            if (!filled) {
+              measured[key] = -1;
+              if (tab !== live) await tab.context().close();
+              return;
+            }
+          } else await settle(tab);
           const b = await tab.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-live.png`) });
           const pct = Math.round((await diffPct(tab, a, b)) * 10) / 10;
           if (tab !== live) await tab.context().close();
           measured[key] = pct;
+          if (MEASURE_ONLY) return;
           expect(pct, `${p.url} differs from its approved design on ${pct}% of the page`).toBeLessThanOrEqual(LIMITS[key] ?? MAX_DIFF_PCT);
         });
       }
 
       test.afterAll(() => {
-        if (process.env.DESIGN_PARITY_RECORD)
+        if (process.env.DESIGN_PARITY_RECORD || MEASURE_ONLY)
           writeFileSync(path.join(OUT, `measured-${role.toLowerCase()}-${size.name}.json`), `${JSON.stringify(measured, null, 2)}\n`);
       });
     });

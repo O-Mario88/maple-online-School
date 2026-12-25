@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 // Scope describes which schools a signed-in person can act in.
@@ -122,6 +123,17 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 			return Assessment{}, ErrNotYourClass
 		}
 	}
+	if len(in.SchoolClasses) > 0 {
+		own, err := q.CountOwnSchoolClasses(ctx, dbgen.CountOwnSchoolClassesParams{
+			TeacherID: in.CreatedBy, ClassIds: in.SchoolClasses,
+		})
+		if err != nil {
+			return Assessment{}, fmt.Errorf("check school classes: %w", err)
+		}
+		if own != int64(len(in.SchoolClasses)) {
+			return Assessment{}, ErrNotYourClass
+		}
+	}
 	row, err := q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
 		Title: in.Title, Instructions: in.Instructions, Type: in.Type, Source: "manual_school_test",
 		MaxScore: maxScore, IsPublished: in.IsPublished, CreatedByID: pgtype.Int8{Int64: in.CreatedBy, Valid: true},
@@ -135,11 +147,29 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 			return Assessment{}, fmt.Errorf("set the assignment's classes: %w", err)
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return Assessment{}, fmt.Errorf("commit: %w", err)
+	if len(in.SchoolClasses) > 0 {
+		if err := q.SetAssessmentSchoolClasses(ctx, dbgen.SetAssessmentSchoolClassesParams{AssessmentID: row.ID, ClassIds: in.SchoolClasses}); err != nil {
+			return Assessment{}, fmt.Errorf("set the assignment's school classes: %w", err)
+		}
 	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
 	a.Questions = []Question{}
+	if in.IsPublished {
+		reached, err := q.CountAssessmentLearners(ctx, row.ID)
+		if err != nil {
+			return Assessment{}, fmt.Errorf("count the learners reached: %w", err)
+		}
+		if reached == 0 {
+			return Assessment{}, ErrNobodyReached
+		}
+		a.LearnersReached = &reached
+		if err := worknotes.Set(ctx, q, row.ID); err != nil {
+			return Assessment{}, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Assessment{}, fmt.Errorf("commit: %w", err)
+	}
 	return a, nil
 }
 
@@ -236,7 +266,11 @@ func (s *PostgresStore) Submit(ctx context.Context, a Assessment, studentID int6
 			return fmt.Errorf("create submission: %w", err)
 		}
 		out = toSubmission(row)
-		return nil
+		if status == "graded" {
+			return worknotes.MarkedAtOnce(ctx, q, row.ID, fromNumeric(total))
+		}
+		// Work that waits for the teacher tells them it is in (audit D-25).
+		return worknotes.HandedIn(ctx, tx, a.ID, studentID)
 	})
 	return out, err
 }
@@ -333,6 +367,10 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submiss
 		if feedback != nil {
 			text = pgtype.Text{String: *feedback, Valid: true}
 		}
+		before, err := worknotes.MarkBefore(ctx, q, submissionID)
+		if err != nil {
+			return err
+		}
 		row, err := q.UpsertGrade(ctx, dbgen.UpsertGradeParams{SubmissionID: submissionID, Score: value, TeacherFeedback: text})
 		if err != nil {
 			return fmt.Errorf("save grade: %w", err)
@@ -342,7 +380,7 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submiss
 		}
 		out = Grade{ID: row.ID, Submission: row.SubmissionID, Score: decimalString(row.Score), TeacherFeedback: optionalText(row.TeacherFeedback), GradedAt: row.GradedAt.Time}
 		created = row.Created
-		return nil
+		return worknotes.Marked(ctx, q, submissionID, before, score)
 	})
 	return out, created, err
 }

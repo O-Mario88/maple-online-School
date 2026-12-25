@@ -47,6 +47,14 @@ func TestParentsReadTheirChildsTeacherConversations(t *testing.T) {
 		t.Errorf("another parent doesn't see it: %v", other)
 	}
 
+	unread := func() any {
+		_, frame := f.w.Call(f.parent, http.MethodGet, frameURL, nil)
+		return frame["me"].(map[string]any)["unread_messages"]
+	}
+	if n := unread(); n != float64(2) {
+		t.Errorf("the top bar counts them too: %v", n)
+	}
+
 	send := messagesURL + "threads/" + key + "/messages/"
 	if code, res := f.w.Call(f.parent, http.MethodPost, send, map[string]any{"text": "Ring me on 0772 123 456"}); code != http.StatusBadRequest {
 		t.Errorf("the safety check: %d %v", code, res)
@@ -65,6 +73,9 @@ func TestParentsReadTheirChildsTeacherConversations(t *testing.T) {
 	}
 	if code, _ := f.w.Call(f.parent, http.MethodPost, messagesURL+"threads/"+key+"/read/", nil); code != http.StatusOK {
 		t.Errorf("mark read: %d", code)
+	}
+	if n := unread(); n != float64(0) {
+		t.Errorf("nothing is left to read: %v", n)
 	}
 	_, body = f.w.Call(f.parent, http.MethodGet, messagesURL, nil)
 	for _, th := range body["threads"].([]any) {

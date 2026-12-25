@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 
-import type { ApiBooking, ApiTutor, ApiWallet } from './from-api';
+import type { ApiBooking, ApiOpenTutoring, ApiTutor, ApiWallet } from './from-api';
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
@@ -20,13 +20,26 @@ export function useTutors() {
   });
 }
 
+/** The tutoring sessions teachers opened that a learner can enrol in; none for anyone else, who can't enrol. */
+export function useOpenTutoring(learner: boolean) {
+  return useQuery({
+    queryKey: ['tutoring', 'open', learner],
+    queryFn: async (): Promise<ApiOpenTutoring[]> => {
+      if (!learner) return [];
+      const { data, error } = await api.GET('/api/v1/tutoring/sessions/');
+      if (error || !data) fail(error, 'Could not load tutoring sessions.');
+      return data.results;
+    },
+  });
+}
+
 /** Mobile money, or a card, that pays for a session there and then (nothing is held in a wallet). */
 export type TutoringPay = { method: 'mtn_momo' | 'airtel_money'; phone: string };
 
 /** How often to look again while a payment waits to be approved on the payer's phone. */
 const PAYMENT_POLL_MS = 5000;
 
-/** The person's rescue sessions, as learner or tutor; looked at again while a payment is waiting. */
+/** The person's tutoring and rescue sessions, as learner or tutor; looked at again while a payment is waiting. */
 export function useRescueBookings() {
   return useQuery({
     queryKey: ['tutoring', 'bookings'],
@@ -85,7 +98,8 @@ export function useAnswerRequest() {
       if (error || !data) fail(error, 'Could not save that. Please try again.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] }),
+    // Any answer or refusal can change what waits, so the teacher's home and calendar are read again too.
+    onSettled: () => Promise.all([['tutoring', 'bookings'], ['teacher']].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
 
@@ -109,6 +123,7 @@ export function useBookTime() {
     },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] });
+      void client.invalidateQueries({ queryKey: ['tutoring', 'open'] });
       void client.invalidateQueries({ queryKey: ['storefront'] });
     },
   });

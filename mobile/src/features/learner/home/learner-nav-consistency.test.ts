@@ -12,6 +12,12 @@ const SUB_ROUTES = new Set([
   '/learn/apply',
   '/learn/course',
   '/learn/exams/apply',
+  '/learn/exams/centres',
+  '/learn/exams/compare',
+  '/learn/exams/visit',
+  '/learn/exams/confirmed',
+  '/learn/exams/directory',
+  '/learn/exams/pass',
   '/learn/lesson',
   '/learn/library/read',
   '/learn/live-room',
@@ -31,6 +37,7 @@ const ALL_LEARNER_PAGES = [
   '/network',
   '/learn/careers',
   '/learn/exams',
+  '/learn/applications',
   '/learn/explore',
   '/learn/shorts',
   '/learn/paper',
@@ -151,6 +158,11 @@ describe('Learner sidebar, top bar, and phone tab navigation consistency', () =>
     // The group sits ahead of More, and the menu keeps one owner for the page.
     expect(independent.findIndex((i) => i.group === 'Examinations & Schools')).toBeLessThan(independent.findIndex((i) => i.group === 'More'));
     expect(activeKey(independent, '/learn/exams')).toBe('exams-registration');
+    expect(activeKey(independent, '/learn/exams/apply')).toBe('exams-registration');
+    // Discover Schools owns the centres, the country directory, the comparison and each school's profile.
+    expect(independent.filter((i) => i.group === 'Examinations & Schools').map((i) => i.label)).toEqual(['National Exam Registration', 'Discover Schools', 'My Applications']);
+    expect(atSchool.map((i) => i.key)).not.toContain('discover-schools');
+    for (const path of ['centres', 'directory', 'compare', 'schools/lakeview']) expect(activeKey(independent, `/learn/exams/${path}`)).toBe('discover-schools');
   });
 
   it("keeps a learner's menu state in their school's context, else their independent learning's", () => {

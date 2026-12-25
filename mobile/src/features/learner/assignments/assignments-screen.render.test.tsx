@@ -18,11 +18,13 @@ jest.mock('expo-router', () => ({
 jest.mock('@/features/learner/assignments/work-api', () => ({
   useLearnerWork: () => ({
     data: [
-      { id: '41', title: 'Sharing fractions', subject: 'P6 · Mathematics · Fractions', due: 'Fri 18 Dec · 23:59', state: 'due', max: 20 },
-      { id: '42', title: 'Plant cells', subject: 'P6 · Science', due: 'Fri', state: 'draft', max: 20 },
-      { id: '43', title: 'Long division', subject: 'P6 · Mathematics', due: 'Marked last week', state: 'graded', max: 20, score: 17 },
+      { id: '41', title: 'Sharing fractions', subject: 'P6 · Mathematics · Fractions', due: 'Fri 18 Dec · 23:59', state: 'due', max: 20, kind: 'assignment', stepsDone: 0, stepsTotal: 0 },
+      { id: '42', title: 'Plant cells', subject: 'P6 · Science', due: 'Sat · 16:00', state: 'draft', max: 20, kind: 'assignment', stepsDone: 1, stepsTotal: 3 },
+      { id: '43', title: 'Long division', subject: 'P6 · Mathematics', due: 'Marked last week', state: 'graded', max: 20, score: 17, kind: 'assignment', stepsDone: 3, stepsTotal: 3 },
+      { id: '44', title: 'Fractions topic check', subject: 'P6 · Mathematics', due: 'Marked 10 Dec', state: 'graded', max: 100, score: 90, kind: 'quiz', stepsDone: 0, stepsTotal: 0 },
     ],
     isPending: false,
+    isSuccess: true,
     isError: false,
     error: null,
   }),
@@ -74,6 +76,9 @@ jest.mock('@/features/learner/subjects/subjects-api', () => ({
           kinds: {},
           lessons: 3,
           done: 1,
+          activities: 5,
+          exercises: 1,
+          latest_topic: 'Fractions',
         },
       ],
     },
@@ -108,6 +113,21 @@ describe('Assignments on the API', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: '42' } });
   });
 
+  it('lists everything first, and the Filter narrows it to assignments, topic checks or one subject', async () => {
+    await draw();
+    expect(screen.getByText('All  4')).toBeTruthy();
+    expect(screen.getByText('Fractions topic check')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Filter' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Assignments' }));
+    expect(screen.queryByText('Fractions topic check')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Topic checks' }));
+    expect(screen.queryByText('Long division')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Everything' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Science' }));
+    expect(screen.queryByText('Long division')).toBeNull();
+    expect(screen.getByText('All  1')).toBeTruthy();
+  });
+
   it('opens marked work at its feedback', async () => {
     await draw();
     await fireEvent.press(screen.getByText('Long division'));
@@ -126,8 +146,17 @@ describe('Assignments on the API', () => {
 
   it('opens a subject from the learner’s subjects', async () => {
     await draw();
-    await fireEvent.press(screen.getByText(/3 topics · 2 resources/));
+    expect(screen.getByText('5 activities')).toBeTruthy();
+    expect(screen.getByText('1 exercise')).toBeTruthy();
+    await fireEvent.press(screen.getByText('P6 · Fractions'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/subjects/[key]', params: { key: 'class-12' } });
+  });
+
+  it('puts the first open piece of work in the banner, and opens it from there', async () => {
+    await draw();
+    expect(screen.getByText(/Due Fri 18 Dec at 23:59/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Start work'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: '41' } });
   });
 
   it('names no curriculum the API did not', async () => {

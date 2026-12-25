@@ -15,7 +15,7 @@ import type { BookingMode, TeacherPage, TeacherStat } from './types';
 
 type Storefront = components['schemas']['Storefront'];
 
-/** Countries are shown rounded down to five past ten ("15+"), as the design does. */
+/** Countries are shown rounded down to five past ten (15 and a plus), as the design does. */
 const COUNTRY_STEP = 5;
 const COUNTRY_ROUNDED = 10;
 

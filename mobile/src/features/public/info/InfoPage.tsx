@@ -1,6 +1,7 @@
 import { type Href, router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -14,7 +15,7 @@ import { Brand } from '../palette';
 import { InfoSection } from './InfoBlocks';
 import { LIVE_INFO_PAGES } from './legalContent';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PageTitle } from '@/components/ui';
 
 type PageKey = keyof MockData['publicPages']['infoPages'];
 
@@ -45,9 +46,9 @@ export function InfoPage({ page }: { page: PageKey }) {
                 <Icon name={p.icon} size={14} color={Brand.blue} />
                 <Text style={styles.eyebrowText}>{p.eyebrow}</Text>
               </View>
-              <Text style={[styles.h1, !wide && styles.h1Phone]} {...PAGE_TITLE}>
+              <PageTitle style={[styles.h1, !wide && styles.h1Phone]}>
                 {p.title}
-              </Text>
+              </PageTitle>
               <Text style={styles.sub}>{p.sub}</Text>
               {p.cta || p.second ? (
                 <View style={styles.ctas}>

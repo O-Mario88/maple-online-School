@@ -14,6 +14,10 @@ FROM digest_links d
 JOIN accounts_user su ON su.id = d.student_id
 WHERE d.token_hash = $1 AND su.is_active;
 
+-- name: OpenDigest :exec
+-- The family opened the digest: the first time is kept, for how many digests are read.
+UPDATE digest_links SET opened_at = now() WHERE id = $1 AND opened_at IS NULL;
+
 -- name: AddDigestLink :one
 INSERT INTO digest_links (token_hash, parent_id, student_id, week_start, expires_at)
 VALUES ($1, $2, $3, $4, $5)
@@ -72,7 +76,7 @@ LIMIT sqlc.arg(max_photos);
 WITH latest AS (
     SELECT DISTINCT ON (ev.competency_id) ev.competency_id, ev.level, ev.recorded_at
     FROM competency_evidence ev
-    WHERE ev.learner_id = sqlc.arg(learner_id)
+    WHERE ev.learner_id = sqlc.arg(learner_id) AND ev.superseded_at IS NULL
     ORDER BY ev.competency_id, ev.recorded_at DESC, ev.id DESC
 )
 SELECT tc.id, tc.description, t.name AS topic_name, COALESCE(s.name, '')::text AS subject_name, latest.recorded_at

@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button, IconButton, Tap } from '@/components/ui';
+import { Button, IconButton, Tap, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
@@ -20,8 +20,9 @@ const HERO_TILES_H = 330;
 const HERO_H_PHONE = 200;
 
 function Title({ hero, phone }: { hero: Hero; phone: boolean }) {
+  const titleType = usePageTitle();
   return (
-    <Text style={phone ? s.titleP : hero.tiles ? s.titleLine : s.title} {...PAGE_TITLE}>
+    <Text style={phone ? s.titleP : [hero.tiles ? s.titleLine : s.title, titleType]} {...PAGE_TITLE}>
       {`${hero.lead}${hero.break ? '\n' : ' '}`}
       <Text style={s.gold}>{hero.accent}</Text>
     </Text>
@@ -182,6 +183,7 @@ const s = StyleSheet.create({
   heroTextP: { maxWidth: 240 },
   title: { ...TypeScale.displayTitle, color: Maple.white },
   titleLine: { ...TypeScale.heroTitlePhone, color: Maple.white },
+  // On a phone the headline shares the banner with a photograph, so it keeps the size that fits beside it.
   titleP: { ...TypeScale.displayCard, color: Maple.white },
   gold: { color: Maple.goldSoft, fontStyle: 'italic' },
   sub: { ...TypeScale.lead, color: Maple.onBlueMuted, marginTop: Space.sm, maxWidth: 520 },

@@ -334,7 +334,6 @@ export function OpsDesk({ c, live }: { c: OpsData; live?: OpsLive }) {
   return (
     <CommandDesk me={c.me} search="Search users, classes, jobs, services, or trace IDs..." active="Operations" sub="System Operations">
       <CmdHead
-        icon="building"
         title="System Operations, LiveKit Health & River Job Queues"
         subtitle="Monitor platform health, API performance, database, background jobs, and live class quality in real time."
         right={

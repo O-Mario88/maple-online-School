@@ -29,7 +29,7 @@ const session = (over: Partial<Session> = {}): Session =>
     ...over,
   }) as Session;
 
-const learner = (id: number, joined = false, avatar: string | null = null) => ({ id, name: `Learner ${id}`, avatar, joined });
+const learner = (id: number, joined = false, avatar: string | null = null) => ({ id, name: `Learner ${id}`, avatar, joined, video_off: false });
 
 const console_ = (over: Partial<Console> = {}): Console => ({
   session: session(),
@@ -75,6 +75,11 @@ describe('hostFromApi', () => {
     ]);
   });
 
+  it('marks the learners whose family asked for their video to stay off', () => {
+    const h = hostFromApi(console_({ learners: [{ ...learner(1), video_off: true }, learner(2)] }), NOW, BASE);
+    expect(h.studentTiles.map((t) => Boolean(t.videoOff))).toEqual([true, false]);
+  });
+
   it('puts eight learners on tiles and counts the rest', () => {
     const many = Array.from({ length: 11 }, (_, i) => learner(i + 1));
     const h = hostFromApi(console_({ learners: many }), NOW, BASE);
@@ -107,5 +112,7 @@ describe('pickHostSession', () => {
     expect(pickHostSession([past, at(5, '2026-12-10T10:00:00Z', 'completed')], NOW)).toBe(5);
     expect(pickHostSession([at(6, '2026-12-15T10:00:00Z', 'cancelled')], NOW)).toBeNull();
     expect(pickHostSession([], NOW)).toBeNull();
+    // A class its teacher ended early isn't running, whatever its time says.
+    expect(pickHostSession([{ ...running, ended_at: '2026-12-15T10:05:00Z' }, next], NOW)).toBe(2);
   });
 });

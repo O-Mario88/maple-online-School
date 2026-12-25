@@ -15,7 +15,6 @@ import { deflateSync } from 'node:zlib';
 import { API, DESKTOP, PHONE, settle, signIn } from './kit';
 import { sql, textbox } from './records';
 
-const SEARCH = 'Search by name, email, country or subject';
 const REASON = 'Your government ID copy was not readable. Please upload a clearer scan.';
 
 interface Teacher {
@@ -152,8 +151,8 @@ async function asAdmin(browser: Browser, t: Teacher, phone: boolean): Promise<Pa
   await signIn(page, 'ADMIN');
   await page.goto('/command/trust-queue');
   await settle(page);
-  await textbox(page, SEARCH).fill(t.name);
-  await page.getByRole('button', { name: `Review ${t.name}` }).click();
+  await page.getByPlaceholder(/^Search (by )?name, ID, country or subject/).fill(t.name);
+  await page.getByRole('button', { name: phone ? new RegExp(`^${t.name}`) : `Review ${t.name}` }).first().click();
   return page;
 }
 
@@ -177,14 +176,13 @@ test('a teacher applies, Maple declines with a reason, they send it again, and M
 
     await test.step('Maple declines it on a desk, with a reason', async () => {
       const page = await asAdmin(browser, teacher, false);
-      await expect(page.getByText('Mathematics teacher preparing learners for UCE and UACE.')).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Open government_id.pdf' })).toBeVisible();
-      await page.getByRole('button', { name: 'Decline', exact: true }).click();
-      const confirm = page.getByRole('button', { name: 'Decline Application' });
+      await expect(page.getByRole('button', { name: /government_id\.pdf/ })).toBeVisible();
+      await page.getByRole('button', { name: 'Reject', exact: true }).click();
+      const confirm = page.getByRole('button', { name: 'Reject', exact: true }).last();
       await expect(confirm).toBeDisabled();
       await textbox(page, 'Reason').fill(REASON);
       await confirm.click();
-      await expect(page.getByText(`${teacher.first} was told: “${REASON}”`, { exact: false })).toBeVisible();
+      await expect(page.getByText(`${teacher.name} declined. Maple told them your reason in their inbox.`)).toBeVisible();
     });
 
     await test.step('the teacher reads why and sends it again', async () => {
@@ -196,8 +194,8 @@ test('a teacher applies, Maple declines with a reason, they send it again, and M
 
     await test.step('Maple approves it on a phone', async () => {
       const page = await asAdmin(browser, teacher, true);
-      await page.getByRole('button', { name: 'Approve & Verify' }).click();
-      await expect(page.getByText(`${teacher.first} is a verified teacher on Maple.`, { exact: false })).toBeVisible();
+      await page.getByRole('button', { name: 'Approve & Activate' }).click();
+      await expect(page.getByText(`${teacher.name} approved. They're now a verified teacher and Maple told them in their inbox.`)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     });
 
@@ -206,7 +204,9 @@ test('a teacher applies, Maple declines with a reason, they send it again, and M
       await expect(page.getByText("You're a verified teacher on Maple")).toBeVisible();
       await page.goto('/teach/verification');
       await settle(page);
-      await expect(page.getByText('Maple approved your application', { exact: false })).toBeVisible();
+      // The Verification page is the approved design: its profile card's badge reads Verified.
+      await expect(page.getByText('Verified', { exact: true })).toBeVisible();
+      await expect(page.getByText('Unverified', { exact: true })).toHaveCount(0);
     });
   } finally {
     remove(teacher.id);

@@ -9,9 +9,9 @@ import { useStartFree } from '@/lib/auth/auth-context';
 import { Brand, CARD_SHADOW } from '../palette';
 import type { Landing } from './types';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { MOCK_DATA } from '@/lib/mock';
 import { isServed } from '@/lib/served';
+import { PageTitle } from '@/components/ui/page-title';
 
 /** Each curriculum chip's width in the reference, in order. */
 const CHIP_WIDTHS = [117, 87, 100, 100, 103, 122] as const;
@@ -21,10 +21,10 @@ export function HeroCopy({ landing, phone = false }: { landing: Landing; phone?:
   return (
     <View style={phone ? styles.colPhone : styles.col}>
       <Text style={[styles.eyebrow, phone && styles.eyebrowPhone]}>{landing.eyebrow.toUpperCase()}</Text>
-      <Text style={[styles.headline, phone && styles.headlinePhone]} {...PAGE_TITLE}>
+      <PageTitle style={[styles.headline, phone && styles.headlinePhone]}>
         {`${landing.headline.lead}\n${landing.headline.pre}`}
         <Text style={styles.accent}>{landing.headline.accent}</Text>
-      </Text>
+      </PageTitle>
       <Text style={[styles.sub, phone && styles.subPhone]}>{landing.sub}</Text>
     </View>
   );
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
     borderRadius: 7,
     borderWidth: 1,
-    borderColor: Maple.blueSelected,
+    borderColor: Maple.border,
     backgroundColor: Brand.surface,
     ...CARD_SHADOW,
   },

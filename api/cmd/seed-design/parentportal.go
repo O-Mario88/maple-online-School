@@ -240,6 +240,7 @@ func seedParentPortal(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 		"daniel": "student@maple.school",
 		"grace":  "grace.n@design.maple.test",
 		"samuel": "samuel.n@design.maple.test",
+		"mary":   "mary.n@design.maple.test",
 	}
 
 	for idx, ch := range data.Children {

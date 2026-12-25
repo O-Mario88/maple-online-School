@@ -3,6 +3,9 @@ import { useMemo } from 'react';
 
 import { ActivityBuilder } from '@/features/teacher/activities/ActivityBuilder';
 import { ExerciseBuilder } from '@/features/teacher/activities/ExerciseBuilder';
+import { tabOf } from '@/features/teacher/activity-form/form-page';
+import { LiveActivityForm } from '@/features/teacher/activity-form/LiveActivityForm';
+import { SampleActivityForm } from '@/features/teacher/activity-form/SampleActivityForm';
 import {
   LiveTeacherAssignmentsHubScreen,
   SampleTeacherAssignmentsHubScreen,
@@ -17,18 +20,23 @@ function idParam(raw: string | undefined): number | null {
 
 /**
  * Create Assignment entry (/teach/assignments/new).
- * Preserves specialized ActivityBuilder (?type=integration|project|practical) and ExerciseBuilder (?type=exercise)
- * on live builds; standard assignment creation opens the floating Create Assignment modal inside the Assignments Hub.
+ * An Activity of Integration (?type=integration, &tab= opens one of its tabs) is written on the activity form Edwin approved on
+ * 25 December 2026; &form=bases opens the earlier form for a subject scored on bases of assessment. Projects, practicals
+ * (?type=project|practical) and exercises (?type=exercise) have forms of their own. Standard assignment creation opens the
+ * floating Create Assignment modal inside the Assignments Hub.
  */
 export default function NewAssignmentScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { type, activity, exercise } = useLocalSearchParams<{
+  const { type, activity, exercise, tab, form } = useLocalSearchParams<{
     type?: string;
     activity?: string;
     exercise?: string;
+    tab?: string;
+    form?: string;
   }>();
 
   if (!mock) {
+    if (type === 'integration' && form !== 'bases') return <LiveActivityForm editing={idParam(activity)} startTab={tabOf(tab)} />;
     if (type === 'integration' || type === 'project' || type === 'practical') {
       return <ActivityBuilder editing={idParam(activity)} kind={type} />;
     }
@@ -37,6 +45,8 @@ export default function NewAssignmentScreen() {
     }
     return <LiveTeacherAssignmentsHubScreen initialTab="assignments" initialCreateOpen />;
   }
+
+  if (type === 'integration') return <SampleActivityForm sample={mock.teacher.activityForm} startTab={tabOf(tab)} />;
 
   return (
     <SampleTeacherAssignmentsHubScreen

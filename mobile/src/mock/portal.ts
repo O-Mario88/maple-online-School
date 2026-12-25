@@ -3,12 +3,12 @@
  * Onboarding and Academics pages, copied from Edwin's references (November 2026).
  * Photos are cut from those references.
  */
-import { ACADEMICS_NAV, ACADEMICS_QUICK_ACTIONS, ACADEMICS_SECTIONS, ACADEMICS_TABLES, ACADEMICS_TABS } from '@/features/school/academics/academicsShape';
 import { CURRICULUM_FLAGS, IMPORT_CHECKS, IMPORT_TABS, ONBOARDING_ART, ONBOARDING_NAV, ONBOARDING_STEPS } from '@/features/school/onboarding/onboarding-words';
 import type { Picture } from '@/components/picture';
 import type { ParentFeesData } from '@/features/portal/portalTypes';
 import type { IconName } from '@/lib/icons';
 
+import { photos } from './photos';
 import { planCards, planVersions } from './institution-plans';
 import { Maple } from '@/constants/maple';
 
@@ -95,10 +95,11 @@ const children: readonly PortalChild[] = [
   { id: 'daniel', name: 'Daniel', level: 'O-Level', school: 'Maple Online School', avatar: face.daniel },
   { id: 'grace', name: 'Grace', level: 'Primary 6', school: 'Green Valley School', avatar: face.grace },
   { id: 'samuel', name: 'Samuel', level: 'S.2', school: 'Sunrise Secondary', avatar: face.samuel },
+  { id: 'mary', name: 'Mary', level: 'Primary 6', school: 'Maple Online School', avatar: photos.learnerHome['pdash-mary-avatar'] },
 ];
 
 export const parent = {
-  me: { name: 'Mary N.', mode: 'Parent Mode', avatar: face.mary, notifications: 3, unreadMessages: 3 },
+  me: { name: 'Grace Namukasa', mode: 'Parent Mode', avatar: face.mary, notifications: 3, unreadMessages: 3 },
   children,
   // Fees & learning progress (Edwin's reference, 18 Dec 2026): Daniel's Term 3 invoice INV-2026-00492 and payments.
   fees: {
@@ -276,7 +277,7 @@ export const parent = {
     chat: [
       {
         from: 'teacher',
-        text: "Hello Mrs. Mary,\nDaniel did very well in this week's algebra test. He showed good understanding of fractions and solved the problems confidently.",
+        text: "Hello Mrs. Namukasa,\nDaniel did very well in this week's algebra test. He showed good understanding of fractions and solved the problems confidently.",
         time: '10:12 AM',
       },
       {
@@ -356,7 +357,7 @@ export const parent = {
     ] as readonly { title: string; body: string; icon: IconName }[],
     qrPhone: require('@/assets/images/mock/pp-qr-phone.png') as Photo,
     guardians: [
-      { name: 'Mary N. (You)', role: 'Parent (Primary)', access: 'Full Access', you: true, avatar: face.mary },
+      { name: 'Grace Namukasa (You)', role: 'Parent (Primary)', access: 'Full Access', you: true, avatar: face.mary },
       { name: 'John O.', role: 'Guardian (Father)', access: 'View Only', you: false, avatar: face.john },
       { name: 'Esther A.', role: 'Guardian (Aunt)', access: 'View Only', you: false, avatar: face.esther },
     ],
@@ -380,8 +381,8 @@ export const parent = {
       { key: 'messages', title: 'Teacher Messages', body: 'Notifications for new messages from teachers.', icon: 'chat' },
     ] as readonly { key: string; title: string; body: string; icon: IconName }[],
     account: [
-      { label: 'Name', value: 'Mary N.', icon: 'person' },
-      { label: 'Email', value: 'mary.n@example.com', icon: 'mail' },
+      { label: 'Name', value: 'Grace Namukasa', icon: 'person' },
+      { label: 'Email', value: 'grace.namukasa@example.com', icon: 'mail' },
       { label: 'Phone Number', value: '+256 772 345 678', icon: 'phone' },
       { label: 'Change Password', value: '', icon: 'lock' },
     ] as readonly { label: string; value: string; icon: IconName }[],
@@ -413,48 +414,6 @@ export interface AdminTable {
   rows: readonly (readonly string[])[];
 }
 
-/** Sample values for the Academics design; its layout lives in features/school/academics/academicsShape. */
-const ACADEMICS_COUNTS: Readonly<Record<string, number>> = { campuses: 3, years: 2, terms: 6, streams: 12, subjects: 48, grading: 4, competency: 5 };
-const ACADEMICS_ROWS: Readonly<Record<string, readonly (readonly string[])[]>> = {
-  campuses: [
-          ['1', 'Main Campus', 'Kampala', 'Primary & Secondary', '845', 'Active'],
-          ['2', 'West Campus', 'Entebbe', 'Primary', '320', 'Active'],
-          ['3', 'North Campus', 'Gulu', 'Secondary', '280', 'Active'],
-        ],
-  years: [
-          ['1', '2026', 'Jan 5, 2026', 'Dec 18, 2026', '3', 'Current'],
-          ['2', '2025', 'Jan 6, 2025', 'Dec 19, 2025', '3', 'Closed'],
-        ],
-  terms: [
-          ['1', 'Term 1', '2026', 'Jan 5, 2026', 'Apr 16, 2026', 'Current'],
-          ['2', 'Term 2', '2026', 'May 4, 2026', 'Aug 13, 2026', 'Upcoming'],
-          ['3', 'Term 3', '2026', 'Aug 31, 2026', 'Dec 18, 2026', 'Upcoming'],
-        ],
-  streams: [
-          ['1', 'Primary 4', 'A, B', '120', 'Active'],
-          ['2', 'Primary 5', 'A, B', '118', 'Active'],
-          ['3', 'Primary 6', 'A, B', '125', 'Active'],
-        ],
-  subjects: [
-          ['1', 'English', 'ENG', 'P4 – S6', 'Core', 'Active'],
-          ['2', 'Mathematics', 'MATH', 'P4 – S6', 'Core', 'Active'],
-          ['3', 'Science', 'SCI', 'P4 – S6', 'Core', 'Active'],
-          ['4', 'Social Studies', 'SST', 'P4 – S6', 'Core', 'Active'],
-          ['5', 'Christian Religious Ed.', 'CRE', 'P4 – S6', 'Core', 'Active'],
-        ],
-  grading: [
-          ['1', 'UNEB (U–9)', 'National', 'P4 – S4', 'Active'],
-          ['2', 'KCSE', 'National', 'S5 – S6', 'Active'],
-          ['3', 'IGCSE (A–G)', 'International', 'S1 – S6', 'Active'],
-          ['4', 'Custom (Percent)', 'Custom', 'All Grades', 'Active'],
-        ],
-  competency: [
-          ['1', 'UNESCO 4C', '4', 'Active'],
-          ['2', 'Uganda CBC', '5', 'Active'],
-          ['3', 'IGCSE Competencies', '5', 'Active'],
-          ['4', 'Custom School Framework', '5', 'Active'],
-        ],
-};
 
 export const school = {
   onboarding: {
@@ -471,6 +430,7 @@ export const school = {
       address: '123 Acacia Road, Kampala',
       motto: 'Learning Today, Leading Tomorrow',
       website: 'https://www.greenvalley.edu.ug',
+      examCentreNumber: 'P0417',
       primary: Maple.blueHover as string,
       secondary: Maple.warning as string,
       crest: require('@/assets/images/mock/sa-crest.png') as Picture,
@@ -492,16 +452,6 @@ export const school = {
       return { key: v.planId as string, name: v.name, body: card?.tagline ?? '', price: v.priceUGX, learners: v.learners, recommended: card?.popular ?? false, features: (card?.features ?? []).slice(0, 5) };
     }),
     art: ONBOARDING_ART,
-  },
-  academics: {
-    me: { name: 'Mary N.', role: 'School Administrator', avatar: face.mary, initial: 'A', notifications: 3 },
-    school: 'Grace Point Christian School',
-    matrices: 6,
-    nav: ACADEMICS_NAV,
-    sections: ACADEMICS_SECTIONS.map((s) => ({ ...s, count: ACADEMICS_COUNTS[s.key] ?? 0 })),
-    tabs: ACADEMICS_TABS,
-    quickActions: ACADEMICS_QUICK_ACTIONS,
-    tables: ACADEMICS_TABLES.map((t): AdminTable => ({ ...t, rows: ACADEMICS_ROWS[t.key] ?? [] })),
   },
 };
 

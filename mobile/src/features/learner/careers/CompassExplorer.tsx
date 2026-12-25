@@ -16,6 +16,7 @@ import { CareerListRow, PathwayBanner } from './CompassCards';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
+import { usePageTitle } from '@/components/ui';
 
 const SORTS: readonly { value: CareerSort; label: string }[] = [
   { value: 'relevant', label: 'Most Relevant' },
@@ -189,6 +190,7 @@ function Empty({ x }: { x: Compass }) {
 }
 
 function Hero({ x }: { x: Compass }) {
+  const titleType = usePageTitle();
   return (
     <View style={s.hero}>
       <LinearGradient colors={[Maple.blue, BRAND_BLUE, Maple.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -201,7 +203,7 @@ function Hero({ x }: { x: Compass }) {
           <Icon name="map" size={18} color={L.white} />
           <Text style={s.kickerText}>Career Explorer</Text>
         </View>
-        <Text style={s.heroTitle}>Explore Careers</Text>
+        <Text style={[s.heroTitle, titleType]}>Explore Careers</Text>
         <Text style={s.heroSub}>Discover careers, what they involve, the skills you need, and the education paths that can take you there.</Text>
         <View style={s.heroBtns}>
           <Pressable style={s.heroBtn} onPress={() => x.setHowTo(true)} accessibilityRole="button">
@@ -448,7 +450,7 @@ const s = StyleSheet.create({
   toggleBtn: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   toggleOn: { borderColor: BRAND_BLUE, backgroundColor: BRAND_BLUE },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  card: { width: '31.6%', overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
+  card: { width: '31.6%', overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   cardPhoto: { width: '100%', height: 108 },
   heart: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: L.white },
   cardBody: { gap: 6, padding: 12 },

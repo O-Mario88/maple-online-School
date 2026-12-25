@@ -1,16 +1,19 @@
 /**
  * Guardian consent on the API, for a real build:
  * - a learner under 18 asks a parent or guardian by email (GET and POST /api/v1/guardian-consent/);
- * - the guardian opens the emailed link without signing in (GET …/{token}/) and agrees or declines (POST …/decision/).
+ * - the guardian opens the emailed link without signing in (GET …/{token}/), chooses what the learner may do and
+ *   agrees or declines (POST …/decision/). No name is asked.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
-import type { components } from '@/lib/api/schema';
+import type { components, paths } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
 
 export type ConsentStatus = components['schemas']['GuardianConsentStatus'];
 export type ConsentLink = components['schemas']['GuardianConsentLink'];
+/** The guardian's answer: agree or not, and the switches as they left them. */
+export type Answered = paths['/api/v1/guardian-consent/{token}/decision/']['post']['requestBody']['content']['application/json'];
 export interface Decided {
   status: 'approved' | 'declined';
   learner: string;
@@ -85,7 +88,7 @@ export function useConsentLink(token: string | undefined): ConsentLinkState {
 
 /** Records the guardian's answer. */
 export function useDecideConsent(token: string) {
-  return useSubmit(async (body: { agree: boolean; guardian_name: string }): Promise<Decided> => {
+  return useSubmit(async (body: Answered): Promise<Decided> => {
     const { data, error, response } = await api.POST('/api/v1/guardian-consent/{token}/decision/', { params: { path: { token } }, body });
     if (response.status === GONE) throw new Error('This link has expired or was already used. Ask the learner to send a new one.');
     if (error || !data) throw new Error(detailOf(error, 'Your answer didn’t go through. Please try again.'));

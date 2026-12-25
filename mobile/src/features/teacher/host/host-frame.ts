@@ -32,6 +32,8 @@ export interface HostStudentTile {
   name: string;
   photo: Picture;
   muted?: boolean;
+  /** The learner's parent or guardian asked for their video to stay off in live classes. */
+  videoOff?: boolean;
 }
 
 export interface HostQuizOption {
@@ -118,12 +120,12 @@ export interface HostLive {
   openRoom: () => void;
   /** Opens one of the lesson's files. */
   present: (material: HostMaterial) => void;
-  /** Marks the session ended; true when it saved. */
+  /** Ends the class and closes its room; true when it saved. */
   endClass: () => Promise<boolean>;
 }
 
 /** The End Class question's body: the sample's words, or what ending a real session does. */
 export const hostEndBody = (h: HostPage, live?: HostLive): string =>
   live
-    ? `This marks the class as taught for all ${h.studentsCount} students and closes its room link on Maple.`
+    ? `This closes the room for all ${h.studentsCount} students. The lesson completes when its recording of 30 minutes or more is posted.`
     : `All ${h.studentsCount} students leave the room. The recording, chat and transcript are saved to Class Materials.`;

@@ -20,14 +20,18 @@ SELECT
 FROM assessments_submission s
 JOIN assessments_assessment a ON a.id = s.assessment_id
 WHERE s.id = $1 AND a.created_by_id = $2
-  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term or group),
-  -- otherwise work set in that school's term or for that school's group.
+  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term, group or class),
+  -- otherwise work set in that school's term, for that school's group or for one of its classes.
   AND ($3::bigint = 0
-       OR ($3::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR ($3::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                           WHERE wa.assessment_id = a.id AND wc.institution_id IS NOT NULL))
        OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
                   WHERE wt.id = a.term_id AND wt.institution_id = $3::bigint)
        OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
-                  WHERE wg.id = a.target_group_id AND wg.institution_id = $3::bigint))
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $3::bigint)
+       OR EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                  WHERE wa.assessment_id = a.id AND wc.institution_id = $3::bigint))
 `
 
 type GetSubmissionForTeacherGradingParams struct {
@@ -65,14 +69,18 @@ SELECT
     a.created_at
 FROM assessments_assessment a
 WHERE a.id = $1 AND a.created_by_id = $2
-  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term or group),
-  -- otherwise work set in that school's term or for that school's group.
+  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term, group or class),
+  -- otherwise work set in that school's term, for that school's group or for one of its classes.
   AND ($3::bigint = 0
-       OR ($3::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR ($3::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                           WHERE wa.assessment_id = a.id AND wc.institution_id IS NOT NULL))
        OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
                   WHERE wt.id = a.term_id AND wt.institution_id = $3::bigint)
        OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
-                  WHERE wg.id = a.target_group_id AND wg.institution_id = $3::bigint))
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $3::bigint)
+       OR EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                  WHERE wa.assessment_id = a.id AND wc.institution_id = $3::bigint))
 `
 
 type GetTeacherGradingAssignmentByIDParams struct {
@@ -120,10 +128,13 @@ SELECT
     COALESCE(g.teacher_feedback, '')::text AS teacher_feedback,
     g.graded_at,
     COALESCE(g.rubric_scores, '{}'::jsonb) AS rubric_scores,
-    COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments
+    COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments,
+    -- A suggestion is the server's own record, never a field of the hand-in; -1 where there is none.
+    COALESCE(ms.suggested_score, -1)::int AS suggested_score
 FROM assessments_submission s
 JOIN accounts_user u ON u.id = s.student_id
 LEFT JOIN grading_graderecord g ON g.submission_id = s.id
+LEFT JOIN marking_suggestions ms ON ms.submission_id = s.id
 WHERE s.assessment_id = $1
 ORDER BY
     CASE WHEN g.id IS NULL THEN 0 ELSE 1 END ASC,
@@ -146,6 +157,7 @@ type ListAssignmentSubmissionsForGradingRow struct {
 	GradedAt        pgtype.Timestamptz
 	RubricScores    []byte
 	QuickComments   []byte
+	SuggestedScore  int32
 }
 
 // Papers to mark first, each group in the order the papers reached Maple.
@@ -174,6 +186,7 @@ func (q *Queries) ListAssignmentSubmissionsForGrading(ctx context.Context, asses
 			&i.GradedAt,
 			&i.RubricScores,
 			&i.QuickComments,
+			&i.SuggestedScore,
 		); err != nil {
 			return nil, err
 		}
@@ -201,14 +214,18 @@ SELECT
      WHERE s.assessment_id = a.id) AS graded_count
 FROM assessments_assessment a
 WHERE a.created_by_id = $1
-  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term or group),
-  -- otherwise work set in that school's term or for that school's group.
+  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term, group or class),
+  -- otherwise work set in that school's term, for that school's group or for one of its classes.
   AND ($2::bigint = 0
-       OR ($2::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR ($2::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                           WHERE wa.assessment_id = a.id AND wc.institution_id IS NOT NULL))
        OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
                   WHERE wt.id = a.term_id AND wt.institution_id = $2::bigint)
        OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
-                  WHERE wg.id = a.target_group_id AND wg.institution_id = $2::bigint))
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $2::bigint)
+       OR EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                  WHERE wa.assessment_id = a.id AND wc.institution_id = $2::bigint))
 ORDER BY
     (SELECT COUNT(*) FROM assessments_submission s WHERE s.assessment_id = a.id AND s.status <> 'graded') DESC,
     a.created_at DESC,

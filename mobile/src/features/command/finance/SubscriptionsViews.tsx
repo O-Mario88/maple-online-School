@@ -371,11 +371,12 @@ function cols(u: U): readonly Column<SubLine>[] {
     {
       label: 'Subscriber',
       flex: 1.7,
+      minWidth: 106,
       render: (s) => (
         <View style={styles.inline}>
           <Lead s={s} size={22} />
           <View style={styles.flex}>
-            <Text style={styles.cellStrong} numberOfLines={1}>
+            <Text style={styles.cellStrong} numberOfLines={2}>
               {s.subscriber}
             </Text>
             <Text style={styles.tiny} numberOfLines={1}>
@@ -386,12 +387,12 @@ function cols(u: U): readonly Column<SubLine>[] {
       ),
     },
     { label: 'Type', width: 56, render: (s) => <Pill label={s.kind} tone={s.kind === 'School' ? 'blue' : 'purple'} size={10.5} /> },
-    { label: 'Plan', width: 95, render: (s) => <Text style={styles.cell} numberOfLines={1}>{u.planName(s.plan)}</Text> },
-    { label: 'Billing Cycle', width: 54, render: (s) => <Text style={styles.cell} numberOfLines={1}>{s.billing}</Text> },
-    { label: 'Start Date', width: 79, render: (s) => <Text style={styles.cell} numberOfLines={1}>{dateLabel(s.start)}</Text> },
-    { label: 'Next Renewal', width: 81, render: (s) => <Text style={styles.cell} numberOfLines={2}>{s.status === 'Cancelled' ? `Ends ${dateLabel(s.endsOn ?? s.nextRenewal)}` : dateLabel(s.nextRenewal)}</Text> },
-    { label: 'Status', width: 64, render: (s) => <Pill label={s.status} tone={STATUS_TONE[s.status]} size={10.5} /> },
-    { label: 'Amount', width: 95, render: (s) => <Text style={styles.cell} numberOfLines={1}>{ugx(u.cycleAmount(s))}</Text> },
+    { label: 'Plan', width: 84, render: (s) => <Text style={styles.cell} numberOfLines={2}>{u.planName(s.plan)}</Text> },
+    { label: 'Billing Cycle', width: 52, render: (s) => <Text style={styles.cell} numberOfLines={1}>{s.billing}</Text> },
+    { label: 'Start Date', width: 64, render: (s) => <Text style={styles.cell} numberOfLines={2}>{dateLabel(s.start)}</Text> },
+    { label: 'Next Renewal', width: 74, render: (s) => <Text style={styles.cell} numberOfLines={2}>{s.status === 'Cancelled' ? `Ends ${dateLabel(s.endsOn ?? s.nextRenewal)}` : dateLabel(s.nextRenewal)}</Text> },
+    { label: 'Status', width: 70, render: (s) => <Pill label={s.status} tone={STATUS_TONE[s.status]} size={10.5} /> },
+    { label: 'Amount', width: 96, render: (s) => <Text style={styles.cell} numberOfLines={1}>{ugx(u.cycleAmount(s))}</Text> },
   ];
 }
 
@@ -588,7 +589,6 @@ export function SubscriptionsDesk({ c, live }: { c: SubsData; live?: Subscriptio
   return (
     <FinDesk c={c} sub="Subscriptions" search={SUBSCRIPTIONS_SEARCH} promo={SUBSCRIPTIONS_PROMO}>
       <FinHead
-        icon="layers"
         title="Subscription Management"
         subtitle="Manage plans, school subscriptions and learner plans, renewals, upgrades, downgrades and cancellations."
         right={
@@ -652,7 +652,7 @@ export function SubscriptionsPhone({ c, live }: { c: SubsData; live?: Subscripti
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  col: { width: 290, gap: 12 },
+  col: { width: 254, gap: 12 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   trend: { flex: 1.12 },
   plans: { flex: 1 },

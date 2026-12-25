@@ -101,6 +101,11 @@ func seedLearningSpace(s *seeder, pages pagesExport, appRoot string, now time.Ti
 	if err != nil {
 		return err
 	}
+	standIns, err := s.squadStandIns()
+	if err != nil {
+		return err
+	}
+	mates = standInsLast(mates, standIns)
 	if len(mates) < sample.answered+1 {
 		return fmt.Errorf("the design learner has %d level-mates, the learning space needs %d", len(mates), sample.answered+1)
 	}

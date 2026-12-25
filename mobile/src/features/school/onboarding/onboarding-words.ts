@@ -17,7 +17,7 @@ export const ONBOARDING_NAV: readonly NavItem[] = [
   { label: 'Students', icon: 'people', href: '/admin/rosters' },
   { label: 'Calendar', icon: 'calendar', href: '/admin/timetable' },
   { label: 'Reports', icon: 'chart', href: '/admin/attendance' },
-  { label: 'Billing', icon: 'wallet', href: '/admin/accounting' },
+  { label: 'Billing', icon: 'wallet', href: '/admin/subscription' },
   { label: 'Settings', icon: 'settings', href: '/admin/settings' },
 ];
 

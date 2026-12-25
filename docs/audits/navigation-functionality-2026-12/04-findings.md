@@ -18,6 +18,12 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-001 · P1 · Parent home sends parents into learner-only pages
 
+> **Fixed 21 Dec 2026.** Every card, link and quick link on the parent home opens the parent's own page
+> (`parentPage` in `mobile/src/features/parent/home-data.ts`): work on Academics › Assignments, scores and marked work
+> on Grades, results and achievements on Report Cards, and My Classes on the child's own timetable, which the live
+> classes page now shows for the chosen child. The child on screen is the one the next page shows. Links in the API's
+> own answers opened `/parent/academics`, a page that doesn't exist; they open Academics now.
+
 - **Role and context:** the school learner's parent (seed parent, child Daniel at Kampala Hill School). Observed on a phone (390×844) and a tablet (768×1024), both emulated in desktop Chrome.
 - **Route:** `/`, the parent home's in-page links.
 - **Steps:** sign in as the parent, open the home, then tap a subject card (Mathematics, Science), Assignments or Results.
@@ -43,6 +49,9 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-002 · P2 · A cold load of the home can mount the learner home for staff and parents
 
+> **Fixed 21 Dec 2026.** No portal is drawn until the signed-in account has loaded (`portal-context.tsx`). Four cold loads of
+> `/` for each of five roles made no refused request, and only the learner asked for the learner's home.
+
 - **Role:** school admin, teacher, parent and Command (every non-learner account). All widths.
 - **Route:** `/` on a fresh page load.
 - **Steps:** load `/` with a stored session as a headteacher.
@@ -58,6 +67,10 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-003 · P3 · Staff invitation message reads badly for two roles
 
+> **Fixed 21 Dec 2026.** `internal/roles/names.go` holds each role's name for one person and for several. The API's
+> reply, the inbox note and the invitation email all use it: "Invited 1 person as an exam officer.", "Invited 2 people as
+> Directors of Studies.".
+
 - **Role:** school leader inviting staff (`POST /api/v1/institutions/{id}/bulk_invite/`).
 - **Actual:** "Invited 1 person as a exam officer." and "Invited 1 person as a dos."
 - **Expected:**
@@ -67,12 +80,32 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-004 · P3 · Expo lint fails on one import
 
+> **Fixed 21 Dec 2026.** The error came from an old lint cache (`mobile/.expo/cache/eslint`), not from the code: with the
+> cache cleared, `npx expo lint` exits 0. Two design checks that also kept GitHub red now pass: 36 hand-written colours use
+> Maple's tokens, and the made-up-statistics check no longer takes "5+ days" for a claim.
+
 - **Actual:** `npx expo lint` exits 1. The only error is at `RecordingVideo.tsx:7:61`: "Unable to resolve path to module 'expo-video'".
 - **Context:** the package is declared and installed.
 - **Cause:** the lint import resolver does not resolve this package's exports.
 - **Fix:** either configure the resolver for `expo-video`, or confirm the import path. CI lint stays red until then.
 
 ## F-005 · P1 · The school sidebar's "Lessons" opens the learner's Live Classes & Tutoring page
+
+> **Fixed 21 Dec 2026**, as Edwin set out that day: lessons are live classes, and tutoring is part of them. Teachers open
+> lesson scheduling and their live lesson sessions; learners open the live lessons page, with the lessons they signed
+> up for and the ones recommended to them.
+>
+> - The school sidebar's Lessons opens the school's own page, `/admin/lessons`, as Edwin asked the same evening: which
+>   lessons were held and which their teachers missed, who was on time, how many learners came, and each teacher's
+>   coverage. Maple records when a teacher opens their room (`live_session_hosts`), from Teach live, the host console,
+>   the teacher home and the calendar, or from the Microsoft Teams report.
+> - The teacher home's live class, tutoring and lesson links open Teach live or the calendar, and a teacher who follows
+>   an old link to `/learn/live` lands on Teach live. Teach live now lists the tutoring coming up with its rooms, and
+>   gives a request a parent paid for its time (or declines and refunds it), which had no screen.
+> - The learner's page offers the tutoring sessions teachers scheduled and opened, their own teachers' and their
+>   subjects' first (`GET /api/v1/tutoring/sessions/`), to enrol in and pay for. Tutoring at a set time is no longer
+>   called a Homework Rescue, an unpaid place says so and opens its payment, a booked one can have a reminder, and the
+>   tutor's room is given only once the place is paid for.
 
 - **Role and width:** headteacher and accountant (institution accounts). Desktop 1440×900.
 - **Route:** school sidebar › Academics › Lessons, which opens `/learn/live`.
@@ -94,6 +127,9 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-006 · P2 · School, Command and parent sidebars don't tell assistive technology which page is open
 
+> **Fixed 21 Dec 2026.** Every sidebar and drawer sets `aria-current="page"` on the open page, checked live for the school,
+> Command and parent, and `open-page-announced.test.ts` keeps it so.
+
 - **Role:** school admin, accountant, Command and parent. Desktop.
 - **Actual:**
   - The active sidebar item is drawn highlighted, for example "Lessons" in `INSTITUTION-desktop-10.png`.
@@ -103,6 +139,9 @@ Status is "open" for every finding: this audit changes no application code.
 - **Fix:** set `aria-current="page"` on the active item in `SchoolSidebar`, `CommandSidebar` and the parent sidebars. This is invisible, with no design change.
 
 ## F-007 · P2 · An accountant's Attendance page loses its weekly live-class summary
+
+> **Fixed 21 Dec 2026.** The register stays for the registrar; the live-class totals show only to the school's leaders, as the
+> API grants them.
 
 - **Role:** accountant (institution + registrar + bursar).
 - **Route:** `/admin/attendance`.
@@ -118,6 +157,7 @@ Status is "open" for every finding: this audit changes no application code.
 - **Observed:** tapping More in the bottom bar opens the side drawer over the current page. The address stays the same and Home stays highlighted. The drawer has its own "More ›" group. A separate `/more` page lists the same items.
 - **Assessment:** this works. Two places list the same pages, though: the drawer and `/more`.
 - **Recommendation:** none until Edwin confirms which is the approved behaviour. The phone tab bar design shows More, but not whether it opens a page or a drawer.
+- **Fixed (22 Dec 2026):** Edwin chose the full More page. More in the bottom bar now opens `/more` for learners and teachers (`d29df72d`); the menu button still opens the drawer. Checked on a real build at 390.
 
 ## F-009 · P0 · A newly registered parent's home page fails
 
@@ -150,6 +190,19 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-010 · P1 · Staff without finance rights see the whole Finance and Accounting menu
 
+> **Fixed 21 Dec 2026.** The API says with each school membership whether the person may read that school's money
+> (`sees_finances`, answered by `finaccess.Resolve`), and Finance and Accounting show for those people only: the head
+> teacher, and whoever holds a finance position.
+>
+> - Someone with a place at a school now follows their school role, whatever kind of account they signed up with. Only an
+>   institution account with no school yet opens every school page, except the money, to set its school up.
+> - Subscription & Billing is for the head teacher, deputy and registrar. Onboarding and Settings stay with all of the
+>   school's leaders, because the API lets each of them use both. This differs from the recommendation below, which gave
+>   them to the head teacher alone.
+> - A refused page shows its notice inside the account's own menu and top bar, in the school and parent portals, and the
+>   phone's tabs offer only pages the account may open.
+> - The registrar's dashboard no longer asks for `finance/summary`, and the notices name the finance staff.
+
 - **Roles:** registrar-only, director of studies (DOS) and exam officer, each a real member of school 1 created through invite and accept.
 - **Actual:**
   - All three see Finance (Fees & Finance, Student Ledger) and Accounting (Accounting Overview, Chart of Accounts, Journal Entries).
@@ -172,11 +225,20 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-011 · P2 · An exam officer's every school page calls an endpoint it is refused
 
+> **Fixed 21 Dec 2026.** The dashboard's Curriculum card asks for schemes of work, the library review and learner
+> arrangements only for the headteacher, deputy and DOS. Before, one refusal failed the whole card for an exam officer, who
+> now sees the subjects by class. The API's rule on who reads schemes is unchanged.
+
 - **Role:** exam officer (account role institution).
 - **Actual:** `GET /api/v1/curriculum/schemes/` returns 403 on every hop, from the frame or dashboard, on desktop, tablet and phone. The API grants it to the headteacher, DOS, teachers and class teachers, but not to the exam officer, registrar, librarian or counsellor.
 - **Recommendation:** request it only for roles that hold it. If exam officers should see schemes of work (they plan assessments), widen the API rule, which is Edwin's call.
 
 ## F-012 · P1 · The school's fee totals differ between the Dashboard and Fees & Finance
+
+> **Fixed 21 Dec 2026.** `finance/summary` follows Fees & Finance's rule: the active term's invoices with what the
+> school brought forward for that term, in the currency the school bills in. Both pages show UGX 185.6M (78%) and
+> 41.2M outstanding for the sample school, and a payment changes both. The design build's Dashboard sample was aligned
+> to the Fees & Finance sample. The 320 on Rosters is the number of rows in an import file, not the school's learners.
 
 - **Role:** headteacher, school 1, Term 3 2026. Desktop.
 - **Actual:**
@@ -192,6 +254,9 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-013 · P3 · An independent learner's Live Classes page asks for a school context and gets 409
 
+> **Fixed 21 Dec 2026.** The page says it can do without a context (`?optional=true`), so having no curriculum yet is an
+> empty answer (204). Pages that need one still get 409 `choose_curriculum`.
+
 - **Roles:** independent learner, and that learner's parent viewing the same page.
 - **Actual:** `/learn/live` loads, and `GET /api/v1/academic-context/` returns 409 (learner without a school). The page still works.
 - **Recommendation:** skip the call when the learner has no school, or have the API answer 200 with an independent context.
@@ -201,6 +266,12 @@ Status is "open" for every finding: this audit changes no application code.
 - Walk 3 and the design suite briefly ran at the same time and shared `mobile/test-results`. That caused 4 walk "failures" and 1 design-suite failure, each an `ENOENT` on a trace file, not a fault in the app. Every walk JSON was written in full. The design suite was rerun on its own (see 02-baseline.md).
 
 ## F-014 · P0 · A teacher's published work can reach no learners while the builder says it reached 32
+
+> **Fixed 21 Dec 2026.** A space's learners are counted from the people who joined it and those enrolled in its class
+> (`class_space_learners`); the stored count is gone. The builder lists the teacher's school classes beside their
+> spaces and says how many different learners the work reaches. Publishing to nobody is refused; a draft is kept. Join
+> codes and links now work (`/join`). The older form at `/new-assignment`, which never asked for a class, opens the
+> builder instead.
 
 - **Workflow:** 8.4, assignment lifecycle. Role: the design teacher (user 2, class teacher at schools 1 and 2).
 - **Steps:** as the teacher, create and publish work through `POST /api/v1/assessments/assessment/` with `builder_config.class_ids: [1]`, the payload the assignment builder sends.
@@ -221,6 +292,12 @@ Status is "open" for every finding: this audit changes no application code.
 
 ## F-015 · P1 · Real accounts are shown fixed sample counts and other people's photos
 
+> **Fixed 21 Dec 2026.** Every frame shows the person's own photo or their initial, counts what is really unread, and takes
+> the term and class from the child's records. The parent's Academics page reads the child's own work, marks, feedback,
+> teacher messages and published report cards, and opens each in place; a published card downloads as the school's PDF.
+> Only the stored sample family keeps the approved design's figures. The Assignments badge in the parent's menu counts the
+> same open work as that page.
+
 Several frame endpoints fall back to sample values when a real account has none of its own:
 
 | Endpoint (file) | Fallback shown to every real account |
@@ -240,6 +317,11 @@ Several frame endpoints fall back to sample values when a real account has none 
 
 ## F-016 · P2 · Learners and parents aren't notified when work is set or marked
 
+> **Fixed 21 Dec 2026.** Publishing work tells each learner it reaches, once, and each of their approved parents. Marking it
+> tells the learner and those parents the mark; saving the same mark again tells nobody, and a changed mark says so. Work
+> Maple marks as it is handed in tells the parents only. The learner's note opens the work or its result, and the parent's
+> opens Academics on that child. Drafts, and parents the school hasn't approved, get nothing (`api/internal/worknotes`).
+
 - **Workflow 8.4:**
   - After a learner submitted and the teacher marked work 169 (score 8, with feedback), the learner's `inbox/summary` stayed at 2 unread.
   - Neither `api/internal/learning` (publishing) nor teacher grading calls `inbox.Notify`.
@@ -248,10 +330,27 @@ Several frame endpoints fall back to sample values when a real account has none 
 
 ## F-017 · P3 · The API description of "create an assignment" leaves out the target classes
 
+> **Fixed 21 Dec 2026.** `builder_config` lists `class_ids` (class spaces) and `school_class_ids` (school classes) as typed
+> fields, and the app's own types are generated from them.
+
 - `openapi/maple.yaml` `NewAssessment` has no `builder_config`, but the handler reads the target classes from `builder_config.class_ids`.
 - **Fix:** document the field so clients and tests can set classes.
 
 ## F-018 · P2 · The visual regression baselines are from before the approved December designs
+
+> **Fixed 21 Dec 2026.** The 24 pictures in `e2e/visual.spec.ts-snapshots/` are recorded again from the sample build. Each new
+> one was compared by eye with the old one and shows the approved December design. All 24 picture tests and all 10
+> navigation tests pass.
+>
+> - The teacher's bar is now checked across six of the teacher menu's pages, and the learner's across five.
+> - "Messages opens a conversation" opens the teacher's Messages. A learner's list in the sample build is now empty, because
+>   their conversations come from their own records.
+> - The Command test measured the frame before `?as=command` had switched role, so it now waits for the switch. The real app
+>   never draws that first frame (traced in both builds).
+> - **For Edwin:** the teacher's Library, Attendance and Studio draw the top bar from their own approved designs. It is
+>   scaled, sits lower and lists other tabs than the bar on the other teacher pages, so it moves as a teacher goes between
+>   them. Making them one bar changes an approved design, so it is left as it is.
+> - **Not done:** the design-parity run is still separate from CI. It needs two web builds and a seeded API in one job.
 
 - **Run:** `npm run test:nav` on its own (`test-nav2.log`): 52 passed, 25 failed, 282 skipped.
 - **Visual failures:** 22 of them are `e2e/visual.spec.ts` screenshot comparisons, with 2–20% of pixels differing.
@@ -268,6 +367,16 @@ Several frame endpoints fall back to sample values when a real account has none 
   - Make the parity run part of CI, against a seeded database.
 
 ## F-019 · P2 · Learner counts for one school disagree, and 33 enrolled learners aren't school members
+
+> **Fixed 21 Dec 2026.** In a new seed, school 1 has 50 learners enrolled and 50 active student members (17 before).
+>
+> - The seeder makes each learner in a class an active member of that class's school, and stops with an error if anyone is
+>   left out (`cmd/seed-design/class_members.go`).
+> - The app had the same gap in one place. Suspending a learner's school membership left them active in that school's
+>   classes. Their places now pause with the membership and come back with it. A class they had already left stays left, and
+>   other schools' classes aren't touched (`institutions/paused_places_integration_test.go`). Adding a learner to a class
+>   already required a membership.
+> - "Total Students" was dealt with under F-012.
 
 School 1, scratch database seeded by this branch:
 
@@ -286,6 +395,10 @@ School 1, scratch database seeded by this branch:
   - Label the brought-forward "Total Students" as such (see F-012).
 
 ## F-020 · P3 · Many foreign-key columns have no index
+
+> **Fixed 21 Dec 2026.** Migration 00357 indexes the 63 school, learner, class and term columns that had none, and gives both
+> tables a primary key. A test fails if a new table leaves either out. Columns that only say who did something
+> (`created_by`, `approved_by` and the like) were left as they are, as the finding suggests starting with the list columns.
 
 - 492 single-column foreign keys (of 1,118) are not the leading column of any index.
 - 2 tables have no primary key: `command_security_alert_steps` and `school_timetable_requirements`.
@@ -308,6 +421,10 @@ School 1, scratch database seeded by this branch:
 
 ## F-022 · P3 · Sample names clash: the learner and the parent persona are both "Mary N."
 
+> **Fixed 21 Dec 2026.** The sample parent is Grace Namukasa on every parent page, as in the inbox, and Mary is one of the
+> children her pages list. The API used to leave out a linked child called "Mary N." whenever the parent had another child,
+> to hide the clash; that rule is gone, so no real child of that name can be hidden.
+
 - In the seeded data, learner 6 is named "Mary N.", while the parent design persona shown in the family frame is also "Mary N.".
 - Parent user 3's real name is Grace Namukasa, as the inbox shows: "Grace Namukasa wrote about Mary N.".
 - The teacher's message list therefore reads "Mary N." as the child, and the parent pages call the parent "Mary N.".
@@ -324,3 +441,16 @@ School 1, scratch database seeded by this branch:
 - **Recommendation:**
   - Give each run its own fresh copy of the seeded database, or have each test create and clean up its own records.
   - Seed the CBC journey data into the design seed.
+
+> **Fixed 22 Dec 2026.** `npm run test:real` copies the seeded design database for each run, starts its own API on the copy
+> and removes the copy afterwards, so the seed is only read (`scripts/real-copy.mjs`); CI keeps its own freshly seeded
+> database. The CBC journeys write the project and exercise they need through the API as the design teacher, store the one
+> outcome a syllabus would give, and remove all of it afterwards (`e2e/real/cbc-fixture.ts`). The payment tests look up
+> invoices that can still be paid instead of naming them (`e2e/real/invoices.ts`), and tests that change a record put it
+> back. All 38 tests passed twice in a row, each run on a fresh copy. The fresh accessibility run found 25 faults on
+> desktop and 17 on a phone, all now fixed: buttons and tabs named differently from the words they show (Q&A with
+> Learners, the new-assignment tiles and type cards, the account switcher) are named by their own words, and Helpful
+> on a Q&A answer uses Maple's darker amber so it can be read. Running the suite found five faults in the app as well,
+> also fixed: a book filled 83% of a 1440-pixel screen, a teacher who applied showed initials instead of their photo in
+> the Verification Queue, a parent's Assignments badge read 0, and ages and study-plan weeks were a day behind between
+> midnight and 3 am in Kampala.

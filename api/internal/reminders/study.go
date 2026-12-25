@@ -18,7 +18,7 @@ import (
 // learner chose begins on the school's clock, or within studyWindow of it if Maple was down then.
 const (
 	studyWindow = 3 * time.Hour
-	studyLink   = "/learn"
+	studyLink   = "/learn/plan"
 )
 
 // studyStarts are when each study time begins, and on which days.

@@ -1,4 +1,4 @@
-import { activeKey, fitPhoneTabs, forWorkspace, hiddenInWorkspace, isLearnerAccount, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, fitPhoneTabs, type NavItem, parentHomeMenu, forWorkspace, hiddenInWorkspace, isLearnerAccount, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -26,6 +26,17 @@ describe('portalsFor', () => {
 
   it('ignores memberships that are not active', () => {
     expect(portalsFor(person('teacher', [{ role: 'headteacher', status: 'suspended' }]))).toEqual(['teacher']);
+  });
+});
+
+// Audit D-08 (Edwin agreed, 22 Dec 2026): each item in a menu has its own address, so the item opened shows as open.
+describe('every menu item has its own address', () => {
+  const flat = (items: readonly NavItem[]): NavItem[] => items.flatMap((i) => [i, ...flat(i.children ?? [])]);
+  const menus: [string, readonly NavItem[]][] = [...PORTALS.map((p) => [p, navFor(p)] as [string, readonly NavItem[]]), ['parent home', parentHomeMenu()]];
+  it.each(menus)('%s', (_name, items) => {
+    const byHref = new Map<string, string[]>();
+    for (const i of flat(items)) byHref.set(i.href, [...(byHref.get(i.href) ?? []), i.key]);
+    expect([...byHref].filter(([, keys]) => keys.length > 1)).toEqual([]);
   });
 });
 
@@ -382,7 +393,7 @@ describe('the learner menu', () => {
   test("Career Compass carries every section of the design, each opening its tab", () => {
     const compass = items.find((i) => i.key === 'careers');
     expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Universities', 'Scholarships', 'Applications', 'Career Events', 'Communities']);
-    expect(compass?.children?.[0].href).toBe('/learn/careers');
+    expect(compass?.children?.[0].href).toBe('/learn/careers?tab=home');
     expect(compass?.children?.[2].href).toBe('/learn/careers?tab=explorer');
   });
 
@@ -402,11 +413,20 @@ describe('the learner menu', () => {
 describe('the teacher menu', () => {
   test('gives teachers clean primary tabs and groups secondary tools under More', () => {
     const sample = navFor('teacher', true);
-    expect(sample.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages', 'Library', 'Schedule', 'Students']);
+    expect(sample.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'Classes', 'Study Squads', 'Assignments', 'Messages', 'Library', 'Schedule', 'Students']);
+    // Until the Go API serves the page, a real build does not offer it.
+    expect(navFor('teacher', false).some((i) => i.key === 'study-squads')).toBe(false);
     expect([...new Set(sample.filter((i) => i.group).map((i) => i.group))]).toEqual(['More']);
     expect(tabBar(sample).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
     expect(tabBar(navFor('teacher', false)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
     expect(activeKey(sample, '/learners/14')).toBe('learners-heatmap');
+  });
+
+  test("lights Students on a learner's own page but not on /learners, which is a public page (audit D-05)", () => {
+    const sample = navFor('teacher', true);
+    expect(activeKey(sample, '/learners/14')).toBe('learners-heatmap');
+    expect(activeKey(sample, '/learners/14/progress')).toBe('learners-heatmap');
+    expect(activeKey(sample, '/learners')).toBeUndefined();
   });
 });
 
@@ -423,7 +443,7 @@ describe('where the menu goes', () => {
     const items = navFor('learner', true);
     const { tabs, more } = topBarSplit(items, 7);
     expect(tabs.map((i) => i.key)).toEqual(['home', 'plan', 'subjects', 'video-lessons', 'lessons', 'assignments', 'progress']);
-    expect(more.slice(0, 5).map((i) => i.key)).toEqual(['library', 'schools', 'careers', 'exams-registration', 'explore']);
+    expect(more.slice(0, 5).map((i) => i.key)).toEqual(['library', 'schools', 'careers', 'exams-registration', 'discover-schools']);
     expect(tabs.length + more.length).toBe(items.length);
     expect(topBarSplit(items, 99).tabs.map((i) => i.key)).not.toContain('explore');
   });

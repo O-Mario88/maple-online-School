@@ -65,7 +65,9 @@ type Store interface {
 	Bursaries(ctx context.Context, school int64) ([]Bursary, error)
 	AwardBursary(ctx context.Context, bursary int64, inv Invoice, by int64) (Award, error)
 	Statement(ctx context.Context, school, student int64) (Statement, error)
-	Summary(ctx context.Context, school int64, currency string) (Summary, error)
+	// Summary is a school's fee totals for a term (nil: the one Fees & Finance opens on) in a currency ("": the
+	// school's own).
+	Summary(ctx context.Context, school int64, term *int64, currency string) (Summary, error)
 	Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error)
 	BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error)
 	Adjust(ctx context.Context, inv Invoice, amount int64, reason string, by int64, at *time.Time) (Adjustment, error)
@@ -809,9 +811,22 @@ func (h *Handler) summary(w http.ResponseWriter, r *http.Request) {
 	}
 	currency := strings.ToUpper(r.URL.Query().Get("currency"))
 	if !currencyCode.MatchString(currency) {
-		currency = defaultCurrency
+		currency = ""
 	}
-	sum, err := h.store.Summary(r.Context(), school, currency)
+	var term *int64
+	if raw := r.URL.Query().Get("term"); raw != "" {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			badRequest(w, "Choose a term (?term=).")
+			return
+		}
+		term = &id
+	}
+	sum, err := h.store.Summary(r.Context(), school, term, currency)
+	if errors.Is(err, errNoFeesTerm) {
+		badRequest(w, "That term isn't this school's.")
+		return
+	}
 	if err != nil {
 		serverError(w, "summary", err)
 		return

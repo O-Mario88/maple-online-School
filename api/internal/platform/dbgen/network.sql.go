@@ -47,7 +47,7 @@ func (q *Queries) ApplyForm(ctx context.Context, schoolID int64) (ApplyFormRow, 
 const examCentres = `-- name: ExamCentres :many
 SELECT school_id, boards, exams, external, register_by, fee_ugx
 FROM network_exam_centres
-WHERE school_id = ANY($1::bigint[]) AND verified_at IS NOT NULL
+WHERE school_id = ANY($1::bigint[]) AND is_exam_centre(school_id)
 `
 
 type ExamCentresRow struct {
@@ -59,7 +59,7 @@ type ExamCentresRow struct {
 	FeeUgx     pgtype.Int8
 }
 
-// Verified exam centres among the given schools.
+// Exam centres among the given schools: those with a centre number that Maple verified as schools.
 func (q *Queries) ExamCentres(ctx context.Context, schoolIds []int64) ([]ExamCentresRow, error) {
 	rows, err := q.db.Query(ctx, examCentres, schoolIds)
 	if err != nil {

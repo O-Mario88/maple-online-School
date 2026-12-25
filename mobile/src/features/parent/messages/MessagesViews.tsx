@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
 import type { ChatMessage, ParentMessagesData, ParentMessagesPortalData, Thread } from '@/features/portal/portalTypes';
-import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, SELECT, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET, SELECT, WHITE } from '@/features/portal/tokens';
 import { Overlay } from '@/constants/palette';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -17,6 +17,7 @@ import {
   HelpCard,
   MESSAGE_TABS,
   MeetingsCard,
+  rescheduleSlots,
   type MessageTab,
   TeachersCard,
   ThreadRow,
@@ -24,8 +25,8 @@ import {
 } from './MessagesParts';
 
 /** The conversation state both layouts share: the open thread, the tab, and what's been said in each. */
-function useInbox(m: ParentMessagesData, live?: ParentMessagesLive) {
-  const [tab, setTab] = useState<MessageTab>('All');
+function useInbox(m: ParentMessagesData, live?: ParentMessagesLive, startTab: MessageTab = 'All') {
+  const [tab, setTab] = useState<MessageTab>(startTab);
   const [openId, setOpenId] = useState(m.threads[0]?.id ?? '');
   const [sent, setSent] = useState<Readonly<Record<string, readonly ChatMessage[]>>>({});
   const open = m.threads.find((t) => t.id === openId) ?? m.threads[0];
@@ -65,9 +66,9 @@ function useInbox(m: ParentMessagesData, live?: ParentMessagesLive) {
 }
 
 /** Audited Parent–Teacher Messaging & Meeting Booker on the desktop reference. */
-export function MessagesDesk({ p, live }: { p: ParentMessagesPortalData; live?: ParentMessagesLive }) {
+export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; live?: ParentMessagesLive; tab?: MessageTab }) {
   const m = p.messages;
-  const inbox = useInbox(m, live);
+  const inbox = useInbox(m, live, tab);
   const [query, setQuery] = useState('');
   const [childFilter, setChildFilter] = useState<string>('All');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -136,7 +137,7 @@ export function MessagesDesk({ p, live }: { p: ParentMessagesPortalData; live?: 
         </Card>
         <View style={[styles.side, styles.colSide]}>
           <BookingCard b={m.booking} teacherOverride={bookTeacher} modeOverride={bookMode} onBook={live?.onBookMeeting} />
-          <MeetingsCard meetings={m.meetings} onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
+          <MeetingsCard meetings={m.meetings} slots={rescheduleSlots(m.booking)} onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
         </View>
       </View>
       <View style={styles.bottom}>
@@ -183,9 +184,9 @@ export function MessagesDesk({ p, live }: { p: ParentMessagesPortalData; live?: 
 }
 
 /** The phone reference: tabs, Book a Meeting, the conversations and upcoming meetings; a thread or the booker opens full screen. */
-export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?: ParentMessagesLive }) {
+export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; live?: ParentMessagesLive; tab?: MessageTab }) {
   const m = p.messages;
-  const inbox = useInbox(m, live);
+  const inbox = useInbox(m, live, tab);
   const [view, setView] = useState<'list' | 'chat' | 'book'>('list');
   const [bookTeacher, setBookTeacher] = useState<string | undefined>(undefined);
   const [bookMode, setBookMode] = useState<string | undefined>(undefined);
@@ -219,7 +220,7 @@ export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?:
           </Pressable>
           <View style={styles.phoneBody}>
             <BookingCard b={m.booking} teacherOverride={bookTeacher} modeOverride={bookMode} onBook={live?.onBookMeeting} phone />
-            <MeetingsCard meetings={m.meetings} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
+            <MeetingsCard meetings={m.meetings} slots={rescheduleSlots(m.booking)} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
           </View>
         </ScrollView>
       </View>
@@ -259,7 +260,7 @@ export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?:
               />
             ))}
           </View>
-          <MeetingsCard meetings={m.meetings} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
+          <MeetingsCard meetings={m.meetings} slots={rescheduleSlots(m.booking)} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
         </View>
       </ScrollView>
     </View>
@@ -268,7 +269,7 @@ export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?:
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  title: { fontSize: 34, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
+  title: PAGE_TITLE_TYPE,
   subtitle: { marginTop: 6, fontSize: 16, color: BODY },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginTop: 20 },
   colInbox: { flex: 1.8 },
@@ -291,15 +292,15 @@ const styles = StyleSheet.create({
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneChat: { flex: 1, backgroundColor: WHITE },
   phoneScroll: { paddingBottom: 32 },
-  phoneTitle: { marginTop: 6, paddingHorizontal: 20, fontSize: 28, fontWeight: '800', color: NAVY, letterSpacing: -0.5 },
-  phoneTabs: { marginTop: 10, marginHorizontal: 20, paddingHorizontal: 14 },
-  phoneBody: { gap: 18, paddingHorizontal: 20, paddingTop: 18 },
+  phoneTitle: { ...PAGE_TITLE_TYPE_PHONE, marginTop: 6, paddingHorizontal: PHONE_INSET },
+  phoneTabs: { marginTop: 10, marginHorizontal: PHONE_INSET, paddingHorizontal: 14 },
+  phoneBody: { gap: 18, paddingHorizontal: PHONE_INSET, paddingTop: 18 },
   bookRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 14, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   bookTile: { width: 50, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: BLUE },
   bookRowTitle: { fontSize: 17, fontWeight: '700', color: NAVY },
   bookRowSub: { marginTop: 2, fontSize: 14, color: BODY },
   threads: { marginTop: -6 },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 10 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: PHONE_INSET, paddingTop: 10 },
   backText: { fontSize: 17, fontWeight: '600', color: NAVY },
   modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, backgroundColor: WHITE, padding: 20, gap: 10, borderWidth: 1, borderColor: LINE },

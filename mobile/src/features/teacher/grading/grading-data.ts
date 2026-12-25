@@ -4,6 +4,7 @@
  */
 import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { RACE } from '@/lib/cbc';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
 export type GradingStatus = 'needs_review' | 'ai_scored' | 'graded';
@@ -11,7 +12,7 @@ export type QueueFilter = 'toGrade' | 'graded' | 'all';
 export type AvatarSource = number | { readonly uri: string };
 
 export interface RubricCriterionDef {
-  readonly key: 'correctness' | 'method' | 'communication' | 'presentation';
+  readonly key: string;
   readonly title: string;
   readonly description: string;
   readonly weight: number; // sums to 1.0
@@ -44,6 +45,12 @@ export const RUBRIC_DEFS: readonly RubricCriterionDef[] = [
   },
 ] as const;
 
+/** RACE, for work done in the Assignment Workspace: the learner is shown these four before they submit. */
+export const RACE_DEFS: readonly RubricCriterionDef[] = RACE.map((r) => ({ key: r.key, title: r.label, description: `${r.hint}.`, weight: 1 / RACE.length }));
+
+/** Where the sample's unmarked paper starts, as the design draws it. Real work nobody has marked starts at nothing. */
+const SAMPLE_STARTING_SHARE = 0.78;
+
 export const QUICK_COMMENTS = [
   'Great effort!',
   'Check this step',
@@ -70,6 +77,16 @@ export interface WorkedStep {
   readonly highlight: string;
 }
 
+/** What the learner handed in from their Assignment Workspace. */
+export interface HandIn {
+  readonly solution: string;
+  readonly finalAnswer: string;
+  readonly graph: string;
+  readonly code: string;
+  readonly codeLanguage: string;
+  readonly files: readonly { readonly key: string; readonly name: string; readonly kind: 'text' | 'image' | 'audio' | 'other'; readonly sizeBytes: number; readonly path: string }[];
+}
+
 export interface GradingSubmission {
   readonly id: number;
   readonly assessmentId: number;
@@ -81,6 +98,8 @@ export interface GradingSubmission {
   readonly submittedAt: string | null;
   readonly filename: string;
   readonly answerText: string;
+  /** Null when the work came another way, such as answers to questions. */
+  readonly handIn: HandIn | null;
   readonly steps: readonly WorkedStep[];
   readonly score: number | null;
   readonly suggestedScore: number | null;
@@ -112,51 +131,61 @@ export function initialsOf(name: string): string {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
-export function criterionMaxes(maxScore: number): Record<RubricCriterionDef['key'], number> {
+/** The rubric a piece of work is marked with; one already marked keeps the rubric it was marked under. */
+export function rubricFor(sub: Pick<GradingSubmission, 'handIn' | 'rubricScores'> | null): readonly RubricCriterionDef[] {
+  if (!sub || typeof sub.rubricScores.correctness === 'number') return RUBRIC_DEFS;
+  return sub.handIn || typeof sub.rubricScores.relevance === 'number' ? RACE_DEFS : RUBRIC_DEFS;
+}
+
+/** Each criterion's marks. RACE shares them evenly, what is left over going one each to the first; the API reads them so too. */
+export function criterionMaxes(maxScore: number, defs: readonly RubricCriterionDef[] = RUBRIC_DEFS): Record<string, number> {
   const total = Math.max(1, Math.round(maxScore));
-  const correctness = Math.round(total * 0.4);
-  const method = Math.round(total * 0.3);
-  const communication = Math.round(total * 0.2);
-  const presentation = Math.max(0, total - correctness - method - communication);
-  return { correctness, method, communication, presentation };
-}
-
-export function initialRubricFor(
-  sub: GradingSubmission,
-): Record<RubricCriterionDef['key'], number> {
-  const maxes = criterionMaxes(sub.maxScore);
-  if (
-    sub.rubricScores &&
-    typeof sub.rubricScores.correctness === 'number' &&
-    typeof sub.rubricScores.method === 'number'
-  ) {
-    return {
-      correctness: Math.min(maxes.correctness, Math.max(0, sub.rubricScores.correctness)),
-      method: Math.min(maxes.method, Math.max(0, sub.rubricScores.method)),
-      communication: Math.min(maxes.communication, Math.max(0, sub.rubricScores.communication ?? 0)),
-      presentation: Math.min(maxes.presentation, Math.max(0, sub.rubricScores.presentation ?? 0)),
-    };
+  if (defs === RACE_DEFS) {
+    const each = Math.floor(total / defs.length);
+    return Object.fromEntries(defs.map((d, i) => [d.key, each + (i < total % defs.length ? 1 : 0)]));
   }
-  const target = sub.score ?? sub.suggestedScore ?? Math.round(sub.maxScore * 0.78);
-  const ratio = sub.maxScore > 0 ? Math.min(1, Math.max(0, target / sub.maxScore)) : 0.78;
-  const correctness = Math.min(maxes.correctness, Math.round(maxes.correctness * ratio));
-  const method = Math.min(maxes.method, Math.round(maxes.method * ratio));
-  const communication = Math.min(maxes.communication, Math.round(maxes.communication * ratio));
-  const presentation = Math.min(
-    maxes.presentation,
-    Math.max(0, target - correctness - method - communication),
-  );
-  return { correctness, method, communication, presentation };
+  const rounded = defs.slice(0, -1).map((d) => [d.key, Math.round(total * d.weight)] as const);
+  const used = rounded.reduce((sum, [, marks]) => sum + marks, 0);
+  return Object.fromEntries([...rounded, [defs[defs.length - 1].key, Math.max(0, total - used)]]);
 }
 
-export function sumRubric(rubric: Readonly<Record<string, number>>): number {
-  return (
-    (rubric.correctness ?? 0) +
-    (rubric.method ?? 0) +
-    (rubric.communication ?? 0) +
-    (rubric.presentation ?? 0)
-  );
+/** A mark shared out over the criteria: each takes its share, the later ones making up what rounding left out. */
+function shareOut(target: number, maxScore: number, defs: readonly RubricCriterionDef[]): Record<string, number> {
+  const maxes = criterionMaxes(maxScore, defs);
+  const ratio = maxScore > 0 ? Math.min(1, Math.max(0, target / maxScore)) : 0;
+  const last = defs.length - 1;
+  return defs.reduce<Record<string, number>>((marks, d, i) => {
+    const left = Math.max(0, target - sumRubric(marks));
+    return { ...marks, [d.key]: Math.min(maxes[d.key], i === last ? left : Math.min(left, Math.round(maxes[d.key] * ratio))) };
+  }, {});
 }
+
+const hasRubricScores = (sub: Pick<GradingSubmission, 'rubricScores'>, defs: readonly RubricCriterionDef[]): boolean =>
+  typeof sub.rubricScores[defs[0].key] === 'number' && typeof sub.rubricScores[defs[1].key] === 'number';
+
+/**
+ * Whether the page opens this work with a score on it: one the teacher gave, or a suggestion the server
+ * holds for the teacher to keep or change. Work with neither has no score until the teacher gives one,
+ * and cannot be saved before then.
+ */
+export function startsScored(sub: GradingSubmission): boolean {
+  return sub.score !== null || sub.suggestedScore !== null || hasRubricScores(sub, rubricFor(sub));
+}
+
+export function initialRubricFor(sub: GradingSubmission): Record<string, number> {
+  const defs = rubricFor(sub);
+  if (hasRubricScores(sub, defs)) {
+    const maxes = criterionMaxes(sub.maxScore, defs);
+    return Object.fromEntries(defs.map((d) => [d.key, Math.min(maxes[d.key], Math.max(0, sub.rubricScores[d.key] ?? 0))]));
+  }
+  // Nothing marked and nothing suggested: every criterion waits at nothing for the teacher.
+  return shareOut(sub.score ?? sub.suggestedScore ?? 0, sub.maxScore, defs);
+}
+
+export const sumRubric = (rubric: Readonly<Record<string, number>>): number => Object.values(rubric).reduce((sum, marks) => sum + marks, 0);
+
+/** What stands where the band goes while work has no score. */
+export const UNSCORED_BAND = { label: 'Not scored yet', tone: 'neutral' } as const;
 
 export function gradeBand(score: number, maxScore: number): { label: string; tone: 'good' | 'warning' | 'danger' } {
   const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
@@ -204,6 +233,18 @@ export function filterQueue(
   });
 }
 
+function handInOf(s: components['schemas']['TeacherGradingPage']['submissions'][number]): HandIn | null {
+  if (!s.solution && !s.final_answer && !s.code && s.files.length === 0) return null;
+  return {
+    solution: s.solution,
+    finalAnswer: s.final_answer,
+    graph: s.graph,
+    code: s.code,
+    codeLanguage: s.code_language,
+    files: s.files.map((f) => ({ key: f.key, name: f.name, kind: f.kind, sizeBytes: f.size_bytes, path: f.path })),
+  };
+}
+
 export function fromApi(data: components['schemas']['TeacherGradingPage']): GradingViewModel {
   const assignments: GradingAssignment[] = data.assignments.map((a) => ({
     id: a.id,
@@ -236,6 +277,7 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
     submittedAt: s.submitted_at ?? null,
     filename: s.filename,
     answerText: s.answer_text,
+    handIn: handInOf(s),
     steps: s.steps.map((st) => ({
       question: st.question,
       working: st.working,
@@ -286,6 +328,7 @@ export function fromMock(g: SpeedGrader, dueAt: string = g.dueAt): GradingViewMo
       status,
       submittedAt: s.submittedAt,
       filename: s.filename,
+      handIn: null,
       answerText: `Completed all 3 quadratic problems (${s.filename}).`,
       steps: g.steps,
       score: s.score,
@@ -293,7 +336,8 @@ export function fromMock(g: SpeedGrader, dueAt: string = g.dueAt): GradingViewMo
       maxScore: s.maxScore,
       feedback: status === 'graded' ? 'Solid factorisation on Q1 and Q2. Double-check Q3 sign.' : '',
       gradedAt: status === 'graded' ? '2026-10-28T12:00:00Z' : null,
-      rubricScores: {},
+      // The design draws the paper waiting for review part-scored; that is the sample's own figure.
+      rubricScores: s.score === null ? shareOut(Math.round(s.maxScore * SAMPLE_STARTING_SHARE), s.maxScore, RUBRIC_DEFS) : {},
       quickComments: status === 'graded' ? ['Great effort!'] : [],
     };
   });

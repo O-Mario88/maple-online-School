@@ -6,7 +6,7 @@ import { ViewedSkillTree } from '@/features/learner/progress/ViewedProgressScree
 import { ChildCards, DeskHost, ParentDesk, ParentTopBar } from '@/features/portal/PortalFrame';
 import { Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
 import type { ParentAcademicsPortalData } from '@/features/portal/portalTypes';
-import { BLUE, BODY, CANVAS, NAVY } from '@/features/portal/tokens';
+import { BLUE, BODY, CANVAS, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET } from '@/features/portal/tokens';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
 import { ACADEMICS_TABS, type AcademicsTab, academicsStartTab, type ParentAcademicsLive } from './academics-data';
@@ -23,6 +23,9 @@ import {
 } from './AcademicsCards';
 
 const TABS = ACADEMICS_TABS;
+
+/** How many rows of a list the Overview shows; its own tab shows them all. */
+const OVERVIEW_ROWS = 4;
 type Tab = AcademicsTab;
 
 /** The tablet reference (no sidebar) is drawn at this width and scaled to the window. */
@@ -35,12 +38,25 @@ function useTab(): [Tab, (t: string) => void] {
   return [tab, (t: string) => setTab(t as Tab)];
 }
 
+/** What the cards open on a real page: the work in a sheet, the Skill Tree in its tab. A design build has its own. */
+function openers(a: ParentAcademicsPortalData['academics'], live: ParentAcademicsLive | undefined, setTab: (t: string) => void) {
+  if (!live) return {};
+  const latest = a.grades.find((g) => g.id === a.feedback.gradeId);
+  return {
+    homework: live.onOpenHomework,
+    grade: live.onOpenGrade,
+    subject: () => setTab('Skill Tree'),
+    feedback: latest ? () => live.onOpenGrade(latest) : undefined,
+    grades: () => setTab('Grades'),
+  };
+}
+
 /** The page heading: title with its line beside it, and the term picker on the right. */
 function Heading({ p, wide, live }: { p: ParentAcademicsPortalData; wide: boolean; live?: ParentAcademicsLive }) {
   return (
     <View style={styles.headRow}>
       <View style={[styles.headText, wide && styles.headTextWide]}>
-        <Text style={[styles.title, wide && styles.titleWide]} {...PAGE_TITLE}>
+        <Text style={styles.title} {...PAGE_TITLE}>
           Academics
         </Text>
         <Text style={styles.subtitle}>{wide ? 'Track assignments, view grades, and download report cards.' : 'Track assignments, view grades, access feedback, and download report cards.'}</Text>
@@ -54,6 +70,7 @@ function Heading({ p, wide, live }: { p: ParentAcademicsPortalData; wide: boolea
 export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
   const [tab, setTab] = useTab();
   const a = p.academics;
+  const open = openers(a, live, setTab);
   return (
     <ParentDesk list={p.children} me={p.me} search="Search assignments, grades, or resources..." active="Academics">
       <Heading p={p} wide={false} live={live} />
@@ -63,11 +80,11 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
           <View style={styles.row}>
             <Card style={[styles.col, styles.colSubjects, styles.gap]}>
               <CardHead title="Subject Performance" link={live ? 'Skill Tree' : undefined} onLink={() => setTab('Skill Tree')} />
-              <SubjectGrid subjects={a.subjects} size="small" />
+              <SubjectGrid subjects={a.subjects} size="small" onOpen={open.subject} />
             </Card>
             <Card style={[styles.col, styles.colAssign, styles.gap]}>
               <CardHead title="Upcoming Assignments" link="View All" onLink={() => setTab('Assignments')} />
-              <HomeworkTable items={a.homework} />
+              <HomeworkTable items={a.homework.slice(0, OVERVIEW_ROWS)} onOpen={open.homework} />
             </Card>
             <View style={[styles.col, styles.colNotes]}>
               <TeacherNotesCard notes={a.teacherNotes} layout="phone" />
@@ -76,10 +93,10 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
           <View style={styles.row}>
             <Card style={[styles.col, styles.colGrades, styles.gap]}>
               <CardHead title="Recent Grades" link="View All" onLink={() => setTab('Grades')} />
-              <GradesTable rows={a.grades} feedback />
+              <GradesTable rows={a.grades.slice(0, OVERVIEW_ROWS)} onOpen={open.grade} feedback />
             </Card>
             <View style={[styles.col, styles.colFeedback]}>
-              <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" primary />
+              <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" primary onOpen={open.feedback} onAll={open.grades} />
             </View>
             <View style={[styles.col, styles.colReports]}>
               <ReportCardsCard a={a} title="Report Cards" compact={false} phone live={live} onViewAll={() => setTab('Report Cards')} />
@@ -87,7 +104,7 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
           </View>
         </>
       ) : (
-        <FocusedTab tab={tab} p={p} live={live} />
+        <FocusedTab tab={tab} setTab={setTab} p={p} live={live} />
       )}
     </ParentDesk>
   );
@@ -107,14 +124,15 @@ function SkillTreeTab({ p, live }: { p: ParentAcademicsPortalData; live?: Parent
 }
 
 /** One tab on its own (Assignments, Grades, Report Cards or Skill Tree), full width. */
-function FocusedTab({ tab, p, live }: { tab: Tab; p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
+function FocusedTab({ tab, setTab, p, live }: { tab: Tab; setTab: (t: string) => void; p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
   const a = p.academics;
+  const open = openers(a, live, setTab);
   if (tab === 'Skill Tree') return <SkillTreeTab p={p} live={live} />;
   if (tab === 'Assignments') {
     return (
       <Card style={[styles.gap, styles.focus]}>
         <CardHead title="Upcoming Assignments" subtitle="Homework and tasks set for this term, soonest first." />
-        <HomeworkTable items={a.homework} />
+        <HomeworkTable items={a.homework} onOpen={open.homework} />
       </Card>
     );
   }
@@ -123,10 +141,10 @@ function FocusedTab({ tab, p, live }: { tab: Tab; p: ParentAcademicsPortalData; 
       <View style={styles.row}>
         <Card style={[styles.col, styles.colGrades, styles.gap]}>
           <CardHead title="Recent Grades" subtitle="Released marks, newest first." />
-          <GradesTable rows={a.grades} feedback />
+          <GradesTable rows={a.grades} onOpen={open.grade} feedback />
         </Card>
         <View style={[styles.col, styles.colFeedback]}>
-          <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" />
+          <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" onOpen={open.feedback} onAll={open.grades} />
         </View>
       </View>
     );
@@ -142,6 +160,7 @@ function FocusedTab({ tab, p, live }: { tab: Tab; p: ParentAcademicsPortalData; 
 export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
   const [tab, setTab] = useTab();
   const a = p.academics;
+  const open = openers(a, live, setTab);
   return (
     <DeskHost minWidth={TABLET_WIDTH}>
       <ParentTopBar list={p.children} me={p.me} />
@@ -153,19 +172,19 @@ export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; liv
             <View style={[styles.col, styles.tCol1]}>
               <Card style={styles.gap}>
                 <CardHead title="Academic Overview" size={20} link={live ? 'Skill Tree' : undefined} onLink={() => setTab('Skill Tree')} />
-                <SubjectGrid subjects={a.subjects} />
+                <SubjectGrid subjects={a.subjects} onOpen={open.subject} />
               </Card>
               <Card style={styles.gap}>
                 <CardHead title="Recent Grades" size={20} link="View All" onLink={() => setTab('Grades')} />
-                <GradesTable rows={a.grades} />
+                <GradesTable rows={a.grades.slice(0, OVERVIEW_ROWS)} onOpen={open.grade} />
               </Card>
             </View>
             <View style={[styles.col, styles.tCol2]}>
               <Card style={styles.gap}>
                 <CardHead title="Upcoming Assignments" size={20} link="View All" onLink={() => setTab('Assignments')} />
-                <HomeworkList items={a.homework} />
+                <HomeworkList items={a.homework.slice(0, OVERVIEW_ROWS)} onOpen={open.homework} />
               </Card>
-              <FeedbackCard f={a.feedback} title="Latest Feedback" layout="stack" />
+              <FeedbackCard f={a.feedback} title="Latest Feedback" layout="stack" onOpen={open.feedback} onAll={open.grades} />
             </View>
             <View style={[styles.col, styles.tCol3]}>
               <TeacherNotesCard notes={a.teacherNotes} layout="stack" />
@@ -173,7 +192,7 @@ export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; liv
             </View>
           </View>
         ) : (
-          <FocusedTab tab={tab} p={p} live={live} />
+          <FocusedTab tab={tab} setTab={setTab} p={p} live={live} />
         )}
       </View>
     </DeskHost>
@@ -199,6 +218,7 @@ function SectionHead({ title, onAll }: { title: string; onAll?: () => void }) {
 export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
   const [tab, setTab] = useTab();
   const a = p.academics;
+  const open = openers(a, live, setTab);
   const show = (t: Tab) => tab === 'Overview' || tab === t;
   return (
     <View style={styles.phoneRoot}>
@@ -215,17 +235,17 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
           {show('Assignments') ? (
             <View style={styles.phoneSectionWrap}>
               <SectionHead title="Upcoming Homework" onAll={tab === 'Overview' ? () => setTab('Assignments') : undefined} />
-              <HomeworkList items={a.homework} size="phone" />
+              <HomeworkList items={tab === 'Overview' ? a.homework.slice(0, OVERVIEW_ROWS) : a.homework} onOpen={open.homework} size="phone" />
             </View>
           ) : null}
           {show('Grades') ? (
             <View style={styles.phoneSectionWrap}>
               <SectionHead title="Recent Grades" onAll={tab === 'Overview' ? () => setTab('Grades') : undefined} />
-              <GradesList rows={a.grades} />
+              <GradesList rows={tab === 'Overview' ? a.grades.slice(0, OVERVIEW_ROWS) : a.grades} onOpen={open.grade} />
             </View>
           ) : null}
           {tab === 'Overview' ? <TeacherNotesCard notes={a.teacherNotes} layout="phone" /> : null}
-          {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" /> : null}
+          {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" onOpen={open.feedback} onAll={open.grades} /> : null}
           {show('Report Cards') ? <ReportCardsCard a={a} title="Term Report Cards" compact={false} phone live={live} /> : null}
           {tab === 'Skill Tree' ? <SkillTreeTab p={p} live={live} /> : null}
           {tab === 'Overview' && live ? (
@@ -248,8 +268,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   headText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 18, flexWrap: 'wrap' },
   headTextWide: { gap: 32 },
-  title: { fontSize: 32, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
-  titleWide: { fontSize: 40 },
+  title: PAGE_TITLE_TYPE,
   subtitle: { fontSize: 16, color: BODY },
   tabs: { marginTop: 6, marginBottom: 22 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 20, marginBottom: 20 },
@@ -269,11 +288,11 @@ const styles = StyleSheet.create({
   tCol3: { flex: 1.05 },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { paddingBottom: 40 },
-  phoneTitle: { marginTop: 6, marginBottom: 12, paddingHorizontal: 20, fontSize: 28, fontWeight: '800', color: NAVY, letterSpacing: -0.5 },
+  phoneTitle: { ...PAGE_TITLE_TYPE_PHONE, marginTop: 6, marginBottom: 12, paddingHorizontal: PHONE_INSET },
   phoneTabsScroll: { marginTop: 14, flexGrow: 0 },
-  phoneTabsRow: { flexGrow: 1, paddingHorizontal: 20 },
+  phoneTabsRow: { flexGrow: 1, paddingHorizontal: PHONE_INSET },
   phoneTabs: { flexGrow: 1, gap: 16 },
-  phoneBody: { gap: 22, paddingHorizontal: 20, paddingTop: 22 },
+  phoneBody: { gap: 22, paddingHorizontal: PHONE_INSET, paddingTop: 22 },
   phoneSectionWrap: { gap: 14 },
   phoneHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   phoneSection: { fontSize: 21, fontWeight: '800', color: NAVY, letterSpacing: -0.3 },

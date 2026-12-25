@@ -277,7 +277,7 @@ function Exams({ x }: { x: X }) {
         <View style={[s.box, ex.external && s.boxOn]}>{ex.external ? <Icon name="tick" size={13} color={WHITE} /> : null}</View>
         <Text style={s.body}>Accept external (private) candidates</Text>
       </Pressable>
-      <Text style={s.small}>Your exam-board authorisation is checked by Maple. Registration is always confirmed by your centre, never by Maple.</Text>
+      <Text style={s.small}>Your school becomes a centre by giving its exam centre number in School Onboarding. Registration is always confirmed by your centre, never by Maple.</Text>
     </Card>
   );
 }
@@ -400,7 +400,6 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
   return (
     <>
       <HubHeader
-        icon="building"
         title="School Profile Management"
         subtitle="Create and manage your school’s public profile on the Maple School Network."
         phone={phone}

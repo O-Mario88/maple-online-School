@@ -22,11 +22,15 @@ type families struct {
 	link, otherLink                       int64
 }
 
+func familyRouter(w *testkit.World, store *PostgresStore) chi.Router {
+	r := chi.NewRouter()
+	NewHandler(store, w.Auth.RequireUser).Mount(r)
+	return r
+}
+
 func newFamilies(t *testing.T) families {
 	w := testkit.New(t)
-	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
-	w.Router = r
+	w.Router = familyRouter(w, NewPostgresStore(w.Pool))
 	f := families{w: w, school: w.School("Family School"), other: w.School("Other Family School")}
 	f.registrar = w.Person("teacher", "registrar", f.school)
 	f.head = w.Person("teacher", "headteacher", f.school)

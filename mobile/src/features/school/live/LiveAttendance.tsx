@@ -18,7 +18,7 @@ import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
 import { saveFile } from '@/lib/files/save-file';
 import { useUnreadCount } from '@/lib/inbox/queries';
-import { admissionsSchools, type SchoolRef } from '@/lib/roles';
+import { admissionsSchools, leaderSchools, type SchoolRef } from '@/lib/roles';
 import { adminMe } from '@/lib/school/admin-me';
 import { attendanceCsv, attendanceDesign } from '@/lib/school/attendance-design';
 import { useAttendancePage } from '@/lib/school/queries';
@@ -57,6 +57,9 @@ function SchoolAttendance({ school }: { school: SchoolRef }) {
   const design = useMemo(() => (page.data ? attendanceDesign(page.data, API_URL) : null), [page.data]);
   const person = me.data ? { ...adminMe(me.data, school.id, unread.data ?? 0), avatar: undefined } : { name: '', role: '', initial: '', notifications: 0 };
 
+  // The register is the registrar's too; the live-class totals are for the school's leaders (the API refuses others).
+  const leads = leaderSchools(me.data?.memberships ?? []).some((s) => s.id === school.id);
+
   const live = useMemo<AttendanceLive | null>(() => {
     if (!design) return null;
     return {
@@ -72,9 +75,9 @@ function SchoolAttendance({ school }: { school: SchoolRef }) {
           .catch(() => toast('Couldn’t save the report; please try again.'));
       },
       printBadges: () => void printBadges(school),
-      extra: <LiveClassAttendance school />,
+      extra: leads ? <LiveClassAttendance school /> : undefined,
     };
-  }, [design, school]);
+  }, [design, school, leads]);
 
   if (design && live) {
     const a: AttendanceData = { me: person, campuses: CAMPUSES, attendance: design.attendance };

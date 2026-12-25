@@ -7,6 +7,7 @@ import type { MockData } from '@/mock';
 
 type SiteHelp = components['schemas']['SiteHelp'];
 type SampleHelp = MockData['publicPages']['help'];
+type SampleStatus = MockData['publicPages']['status'];
 
 export interface HelpArticle {
   title: string;
@@ -43,4 +44,32 @@ export function searchHelp(topics: readonly HelpTopic[], query: string): HelpTop
   return topics
     .map((t) => ({ ...t, articles: t.articles.filter((a) => `${a.title} ${a.answer}`.toLowerCase().includes(q)) }))
     .filter((t) => t.articles.length > 0);
+}
+
+/** One row of the service status panel. */
+export interface ServiceRow {
+  service: string;
+  state: string;
+  working: boolean;
+}
+
+/** How support answers a request to chat on WhatsApp. */
+export interface WhatsAppSupport {
+  reply: string;
+  hours: string;
+}
+
+/** The status panel Maple posted, in order. */
+export function statusFromApi(page: SiteHelp): ServiceRow[] {
+  return page.status.map(({ service, state, working }) => ({ service, state, working }));
+}
+
+/** The design's sample status panel; a service is working when the sample says "Working". */
+export function statusFromSample(sample: SampleStatus): ServiceRow[] {
+  return sample.map((s) => ({ service: s.service, state: s.state, working: s.state === 'Working' }));
+}
+
+/** What the page says once support has the request. */
+export function whatsappNote(w: WhatsAppSupport): string {
+  return `Support will message you on WhatsApp ${w.reply} (${w.hours}).`;
 }

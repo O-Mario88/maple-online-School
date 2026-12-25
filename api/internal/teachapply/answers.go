@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 // The limits on what an application holds.
@@ -225,15 +227,6 @@ func validDate(s string) bool {
 	return err == nil
 }
 
-// ageOn is how old someone born on birth is on day.
-func ageOn(birth, day time.Time) int {
-	age := day.Year() - birth.Year()
-	if day.YearDay() < birth.YearDay() {
-		age--
-	}
-	return age
-}
-
 // Missing lists what still has to be answered or uploaded before the application can be submitted, in the
 // form's order; it is empty when the application is ready. docs counts the documents of each kind.
 func (a Answers) Missing(docs map[string]int, photo bool, today time.Time) []string {
@@ -248,7 +241,7 @@ func (a Answers) Missing(docs map[string]int, photo bool, today time.Time) []str
 	need(a.City == "", "your city or town")
 	birth, err := time.Parse(time.DateOnly, a.BirthDate)
 	need(err != nil, "your date of birth")
-	need(err == nil && ageOn(birth, today) < adultAge, "teachers on Maple must be 18 or older")
+	need(err == nil && schoolday.AgeOn(birth, today) < adultAge, "teachers on Maple must be 18 or older")
 	need(a.Gender == "", "your gender")
 	need(!photo, "a profile photo")
 	need(a.Bio == "", "a short bio")

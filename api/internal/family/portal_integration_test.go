@@ -17,6 +17,10 @@ const (
 func TestParentSettingsPreferencesAccountAndGuardians(t *testing.T) {
 	f := newFamilies(t)
 	ctx := context.Background()
+	// The school has approved the parent's link: a learner is in the portal only while that stands.
+	if code, body := f.decide(f.registrar, f.link, "approve"); code != http.StatusOK {
+		t.Fatalf("approve the link: %d %v", code, body)
+	}
 
 	// Seed a linked child in parent_portal_children and one guardian for f.parent.
 	if _, err := f.w.Pool.Exec(ctx, `
@@ -106,6 +110,10 @@ func TestParentSettingsPreferencesAccountAndGuardians(t *testing.T) {
 func TestParentAcademicsAndReportCardDownload(t *testing.T) {
 	f := newFamilies(t)
 	ctx := context.Background()
+	// The school has approved the parent's link: a learner is in the portal only while that stands.
+	if code, body := f.decide(f.registrar, f.link, "approve"); code != http.StatusOK {
+		t.Fatalf("approve the link: %d %v", code, body)
+	}
 
 	// Seed two children and academic data for f.parent.
 	if _, err := f.w.Pool.Exec(ctx, `

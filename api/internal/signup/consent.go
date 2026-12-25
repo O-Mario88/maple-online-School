@@ -19,10 +19,13 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 // Guardian consent: a learner under 18 who signs up alone waits for a parent or guardian. They name one by email;
-// Maple emails a private link to /consent, where the guardian agrees or declines without signing in.
+// Maple emails a private link to /consent, where the guardian agrees or declines without signing in, and chooses
+// what the learner may do (the page's three switches). No name is asked: the answer is kept against the address the
+// link went to (Edwin, 23 Dec 2026). A parent who claims the learner opens the account too (migration 00363).
 const (
 	consentPath     = "/api/v1/guardian-consent/"
 	consentLifetime = 7 * 24 * time.Hour
@@ -30,12 +33,58 @@ const (
 	consentWindow   = time.Minute
 	maxConsentNote  = 500
 	maxAsksADay     = 5
-	maxGuardianName = 120
 	consentTerms    = "guardian-consent-2026-12"
 	consentApproved = "approved"
 	consentDeclined = "declined"
 	consentPending  = "pending"
 )
+
+// Permissions is what a guardian allows on /consent.
+type Permissions struct {
+	// VideoOff: the learner joins live classes with video off by default.
+	VideoOff bool
+	// MessageTeachers: the learner may write to teachers.
+	MessageTeachers bool
+	// Leaderboards: the learner's points appear on leaderboards.
+	Leaderboards bool
+}
+
+// The switches as the page shows them, in order, with the keys the API takes.
+const (
+	askVideoOff        = "video_off"
+	askMessageTeachers = "message_teachers"
+	askLeaderboards    = "leaderboards"
+)
+
+// defaultPermissions is how the switches stand until the guardian moves them.
+var defaultPermissions = Permissions{VideoOff: true, MessageTeachers: true, Leaderboards: false}
+
+// asks lists the switches for the page: key, the page's wording and how each stands.
+func (p Permissions) asks() []map[string]any {
+	return []map[string]any{
+		{"key": askVideoOff, "label": "Join live classes with video off by default", "on": p.VideoOff},
+		{"key": askMessageTeachers, "label": "Message teachers (you can read every message)", "on": p.MessageTeachers},
+		{"key": askLeaderboards, "label": "Appear on class leaderboards", "on": p.Leaderboards},
+	}
+}
+
+// permissionsFrom reads the switches a guardian sent over the defaults; ok is false when one isn't a switch.
+func permissionsFrom(sent map[string]bool) (Permissions, bool) {
+	p := defaultPermissions
+	for key, on := range sent {
+		switch key {
+		case askVideoOff:
+			p.VideoOff = on
+		case askMessageTeachers:
+			p.MessageTeachers = on
+		case askLeaderboards:
+			p.Leaderboards = on
+		default:
+			return Permissions{}, false
+		}
+	}
+	return p, true
+}
 
 // consentToken is a token as issued: 32 random bytes, base64url without padding.
 var consentToken = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
@@ -191,27 +240,30 @@ func (h *Handler) openConsent(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	view := map[string]any{"learner": firstName(link.LearnerName), "school": link.School, "status": consentPending, "expires_at": link.ExpiresAt}
+	view := map[string]any{
+		"learner": firstName(link.LearnerName), "school": link.School, "status": consentPending, "expires_at": link.ExpiresAt,
+		"asks": defaultPermissions.asks(),
+	}
 	if link.DateOfBirth != nil {
-		view["age"] = ageOn(*link.DateOfBirth, h.now())
+		view["age"] = schoolday.AgeOn(*link.DateOfBirth, h.now())
 	}
 	httpx.WriteJSON(w, http.StatusOK, view)
 }
 
 type decisionInput struct {
-	Agree        bool   `json:"agree"`
-	GuardianName string `json:"guardian_name"`
+	Agree       bool            `json:"agree"`
+	Permissions map[string]bool `json:"permissions"`
 }
 
 func (h *Handler) decideConsent(w http.ResponseWriter, r *http.Request) {
 	var in decisionInput
 	if err := httpx.DecodeJSON(r, &in); err != nil {
-		badRequest(w, "Send agree and guardian_name.")
+		badRequest(w, "Send agree, and permissions for the switches you changed.")
 		return
 	}
-	name := strings.TrimSpace(in.GuardianName)
-	if name == "" || len([]rune(name)) > maxGuardianName {
-		badRequest(w, "Enter your full name.")
+	allowed, ok := permissionsFrom(in.Permissions)
+	if !ok {
+		badRequest(w, "permissions takes video_off, message_teachers and leaderboards.")
 		return
 	}
 	link, ok := h.openLink(w, r)
@@ -222,7 +274,7 @@ func (h *Handler) decideConsent(w http.ResponseWriter, r *http.Request) {
 	if in.Agree {
 		decision = consentApproved
 	}
-	err := h.store.DecideConsent(r.Context(), link, decision, name)
+	err := h.store.DecideConsent(r.Context(), link, decision, allowed)
 	if errors.Is(err, ErrLinkGone) {
 		linkGone(w)
 		return
@@ -312,12 +364,12 @@ func (s *PostgresStore) ConsentLink(ctx context.Context, tokenHash []byte) (Cons
 	return link, nil
 }
 
-// DecideConsent records the guardian's answer once; agreeing opens the learner's account.
-func (s *PostgresStore) DecideConsent(ctx context.Context, link ConsentLink, decision, guardianName string) error {
+// DecideConsent records the guardian's answer once; agreeing opens the learner's account and keeps what they allow.
+func (s *PostgresStore) DecideConsent(ctx context.Context, link ConsentLink, decision string, allowed Permissions) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		n, err := q.DecideConsentRequest(ctx, dbgen.DecideConsentRequestParams{
-			ID: link.ID, Decision: pgtype.Text{String: decision, Valid: true}, GuardianName: guardianName, TermsVersion: consentTerms,
+			ID: link.ID, Decision: pgtype.Text{String: decision, Valid: true}, TermsVersion: consentTerms,
 		})
 		if err != nil {
 			return fmt.Errorf("decide consent: %w", err)
@@ -327,6 +379,12 @@ func (s *PostgresStore) DecideConsent(ctx context.Context, link ConsentLink, dec
 		}
 		if decision != consentApproved {
 			return nil
+		}
+		if err := q.SetGuardianPermissions(ctx, dbgen.SetGuardianPermissionsParams{
+			LearnerID: link.LearnerID, VideoOff: allowed.VideoOff, MessageTeachers: allowed.MessageTeachers,
+			Leaderboards: allowed.Leaderboards, ConsentRequestID: pgtype.Int8{Int64: link.ID, Valid: true},
+		}); err != nil {
+			return fmt.Errorf("keep permissions: %w", err)
 		}
 		return q.ApproveGuardian(ctx, link.LearnerID)
 	})
@@ -362,14 +420,4 @@ func firstName(full string) string {
 		return f[0]
 	}
 	return ""
-}
-
-// ageOn is a person's age in whole years on now's date.
-func ageOn(dob, now time.Time) int {
-	now = now.UTC()
-	age := now.Year() - dob.Year()
-	if now.Month() < dob.Month() || (now.Month() == dob.Month() && now.Day() < dob.Day()) {
-		age--
-	}
-	return age
 }

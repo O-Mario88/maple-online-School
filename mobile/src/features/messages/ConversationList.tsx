@@ -108,6 +108,7 @@ export function FolderRail({ threads, folder, onFolder, marks, me, horizontal = 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.railBar}
         contentContainerStyle={styles.railRow}
         accessibilityRole="tablist">
         {items}
@@ -275,6 +276,8 @@ const styles = StyleSheet.create({
   monoTextStrong: { color: Maple.white },
 
   rail: { gap: Space.xxs, paddingBottom: Space.sm },
+  // Only as tall as its folders: a scroll view would otherwise grow to share the column's height with the list.
+  railBar: { flexGrow: 0 },
   railRow: { gap: Space.xs, alignItems: 'center' },
   railDivider: {
     height: 1,

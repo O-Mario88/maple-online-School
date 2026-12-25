@@ -35,6 +35,7 @@ import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
+import { HandInWork } from './HandInWork';
 import { useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
   criterionMaxes,
@@ -47,15 +48,19 @@ import {
   initialsOf,
   initialRubricFor,
   QUICK_COMMENTS,
-  RUBRIC_DEFS,
+  rubricFor,
+  startsScored,
   statusLabel,
   sumRubric,
+  UNSCORED_BAND,
   type GradingStatus,
   type GradingSubmission,
   type GradingViewModel,
   type QueueFilter,
-  type RubricCriterionDef,
 } from './grading-data';
+
+/** Criteria worth more than this move two marks at a time. */
+const SMALL_CRITERION = 10;
 
 type MarkingTab = 'assignments' | 'activities' | 'projects';
 
@@ -305,7 +310,8 @@ interface BoardProps {
   ) => Promise<void>;
 }
 
-function TeacherSpeedGraderBoard({
+/** The marking board itself, drawn by the real page and by the sample; exported so its rules can be tested. */
+export function TeacherSpeedGraderBoard({
   vm,
   embedded = false,
   initialSubmissionId,
@@ -331,9 +337,11 @@ function TeacherSpeedGraderBoard({
     Record<
       number,
       {
-        rubric: Record<RubricCriterionDef['key'], number>;
+        rubric: Record<string, number>;
         feedback: string;
         quickSelected: Record<string, boolean>;
+        /** False while the work has no score: nothing to save yet. */
+        scored: boolean;
       }
     >
   >({});
@@ -360,9 +368,10 @@ function TeacherSpeedGraderBoard({
   const activeDraft = useMemo(() => {
     if (!currentSub) {
       return {
-        rubric: { correctness: 0, method: 0, communication: 0, presentation: 0 },
+        rubric: {} as Record<string, number>,
         feedback: '',
         quickSelected: {} as Record<string, boolean>,
+        scored: false,
       };
     }
     const existing = drafts[currentSub.id];
@@ -373,10 +382,11 @@ function TeacherSpeedGraderBoard({
       rubric: initialRubricFor(currentSub),
       feedback: currentSub.feedback,
       quickSelected: quickMap,
+      scored: startsScored(currentSub),
     };
   }, [currentSub, drafts]);
 
-  const { rubric, feedback, quickSelected } = activeDraft;
+  const { rubric, feedback, quickSelected, scored } = activeDraft;
 
   const updateDraft = (
     updater: (cur: typeof activeDraft) => typeof activeDraft,
@@ -389,14 +399,17 @@ function TeacherSpeedGraderBoard({
   };
 
   const maxScore = currentSub?.maxScore ?? vm.activeAssignment?.maxScore ?? 100;
-  const maxes = useMemo(() => criterionMaxes(maxScore), [maxScore]);
+  const criteria = rubricFor(currentSub);
+  const maxes = useMemo(() => criterionMaxes(maxScore, criteria), [maxScore, criteria]);
   const totalScore = sumRubric(rubric);
-  const band = gradeBand(totalScore, maxScore);
+  // Work has no total and no band until it has a score: a mark is the teacher's to give.
+  const band = scored ? gradeBand(totalScore, maxScore) : UNSCORED_BAND;
+  const totalText = scored ? String(totalScore) : '–';
 
-  function adjustCriterion(key: RubricCriterionDef['key'], delta: number) {
+  function adjustCriterion(key: string, delta: number) {
     updateDraft((cur) => {
-      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta));
-      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
+      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta * (maxes[key] > SMALL_CRITERION ? 2 : 1)));
+      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal }, scored: true };
     });
   }
 
@@ -429,7 +442,7 @@ function TeacherSpeedGraderBoard({
   }
 
   async function handleSave(advanceNext: boolean) {
-    if (!currentSub) return;
+    if (!currentSub || !scored) return;
     setSaveError(null);
     const chosenQuick = Object.entries(quickSelected)
       .filter(([, on]) => on)
@@ -708,7 +721,9 @@ function TeacherSpeedGraderBoard({
                   ) : null}
 
                   {/* Worked Steps Sheet */}
-                  {currentSub.steps.length > 0 ? (
+                  {currentSub.handIn ? (
+                    <HandInWork work={currentSub.handIn} name={currentSub.studentName} />
+                  ) : currentSub.steps.length > 0 ? (
                     <View style={styles.stepsList}>
                       {currentSub.steps.map((st, idx) => {
                         const needsCheck = /check|cannot|sign|error/i.test(st.highlight);
@@ -763,7 +778,7 @@ function TeacherSpeedGraderBoard({
                     {currentSub.steps.length > 0
                       ? ` · ${currentSub.steps.length} worked step${currentSub.steps.length === 1 ? '' : 's'}`
                       : ''}
-                    {` · Rubric total ${totalScore}/${maxScore}`}
+                    {scored ? ` · Rubric total ${totalScore}/${maxScore}` : ' · Rubric total not scored yet'}
                   </Type>
                   <View style={styles.paperFooterActions}>
                     <Button
@@ -794,7 +809,9 @@ function TeacherSpeedGraderBoard({
                     <View style={styles.flexOne}>
                       <Type role="meta">Total Score</Type>
                       <View style={styles.scoreNumberRow}>
-                        <Type role="pageTitle">{totalScore}</Type>
+                        <Type role="pageTitle" heading={false}>
+                          {totalText}
+                        </Type>
                         <Type role="meta">/ {maxScore}</Type>
                       </View>
                     </View>
@@ -813,7 +830,7 @@ function TeacherSpeedGraderBoard({
                   {/* Rubric Criteria Steppers */}
                   <View style={styles.rubricList}>
                     <Type role="label">Rubric Breakdown</Type>
-                    {RUBRIC_DEFS.map((cr) => {
+                    {criteria.map((cr) => {
                       const val = rubric[cr.key] ?? 0;
                       const max = maxes[cr.key];
                       const pct = max > 0 ? Math.round((val / max) * 100) : 0;
@@ -827,7 +844,7 @@ function TeacherSpeedGraderBoard({
                             <View style={styles.critStepper}>
                               <Tap
                                 label={`Decrease ${cr.title}`}
-                                onPress={() => adjustCriterion(cr.key, -2)}
+                                onPress={() => adjustCriterion(cr.key, -1)}
                                 style={styles.critBtn}>
                                 <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
                               </Tap>
@@ -836,7 +853,7 @@ function TeacherSpeedGraderBoard({
                               </Text>
                               <Tap
                                 label={`Increase ${cr.title}`}
-                                onPress={() => adjustCriterion(cr.key, 2)}
+                                onPress={() => adjustCriterion(cr.key, 1)}
                                 style={styles.critBtn}>
                                 <Text style={[TypeScale.label, { color: Maple.navy }]}>+</Text>
                               </Tap>
@@ -895,6 +912,7 @@ function TeacherSpeedGraderBoard({
                     label="Save & Next Student"
                     icon="check"
                     busy={busy}
+                    disabled={!scored}
                     onPress={() => void handleSave(true)}
                   />
                   <Button
@@ -902,6 +920,7 @@ function TeacherSpeedGraderBoard({
                     variant="secondary"
                     compact
                     busy={busy}
+                    disabled={!scored}
                     onPress={() => void handleSave(false)}
                   />
                 </View>
@@ -922,14 +941,14 @@ function TeacherSpeedGraderBoard({
               <View style={styles.flexOne}>
                 <Type role="meta">{vm.activeAssignment?.title}</Type>
                 <Type role="sectionTitle">
-                  {totalScore} / {maxScore}
+                  {totalText} / {maxScore}
                 </Type>
               </View>
               <Badge label={band.label} tone={band.tone} />
             </View>
             <View style={styles.sectionBlock}>
               <Type role="label">Rubric Summary</Type>
-              {RUBRIC_DEFS.map((cr) => (
+              {criteria.map((cr) => (
                 <View key={cr.key} style={styles.previewRow}>
                   <Type role="meta">{cr.title}</Type>
                   <Text style={[TypeScale.label, { color: Maple.navy }]}>
@@ -960,7 +979,7 @@ function TeacherSpeedGraderBoard({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,

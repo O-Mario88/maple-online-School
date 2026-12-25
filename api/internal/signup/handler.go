@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
@@ -40,10 +41,11 @@ type Store interface {
 	AccountByEmail(ctx context.Context, email string) (Account, error)
 	MarkVerified(ctx context.Context, id int64) error
 	SetPassword(ctx context.Context, id int64, hash string) error
+	AcceptInvitations(ctx context.Context, id int64) error
 	AskGuardian(ctx context.Context, learner int64, email, note string, tokenHash []byte, expires time.Time) (time.Time, error)
 	LatestConsentRequest(ctx context.Context, learner int64) (ConsentRequest, error)
 	ConsentLink(ctx context.Context, tokenHash []byte) (ConsentLink, error)
-	DecideConsent(ctx context.Context, link ConsentLink, decision, guardianName string) error
+	DecideConsent(ctx context.Context, link ConsentLink, decision string, allowed Permissions) error
 }
 
 // Handler serves sign-up, email verification and password reset.
@@ -79,6 +81,8 @@ type signupInput struct {
 	Password    string `json:"password"`
 	Role        string `json:"role"`
 	DateOfBirth string `json:"date_of_birth"`
+	// Journey is the app's id for the visit (PUT /signup-journeys/{id}/), if it sent one.
+	Journey string `json:"journey"`
 }
 
 // account checks the fields and hashes the password. It returns a message for a 400.
@@ -113,7 +117,7 @@ func (in signupInput) account(role string) (NewAccount, string) {
 	if err != nil {
 		return NewAccount{}, "Something went wrong. Please try again."
 	}
-	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob}, ""
+	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob, Journey: in.Journey}, ""
 }
 
 // adultAge is the age from which a learner may sign up alone (D5).
@@ -121,7 +125,7 @@ const adultAge = 18
 
 // under18 reports whether a learner's account is for someone under adultAge on now's date.
 func (a NewAccount) under18(now time.Time) bool {
-	return a.Role == "student" && a.DateOfBirth != nil && a.DateOfBirth.After(now.UTC().AddDate(-adultAge, 0, 0))
+	return a.Role == "student" && a.DateOfBirth != nil && schoolday.AgeOn(*a.DateOfBirth, now) < adultAge
 }
 
 // under18 refuses a learner's onboarding by someone else when they are under 18: they sign up themselves and
@@ -332,6 +336,14 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Choosing a password from a school's invitation is how the invitee accepts it (Edwin, 22 Dec 2026): they join
+	// every school that is waiting for them.
+	if purpose == Invite {
+		if err := h.store.AcceptInvitations(r.Context(), acct.ID); err != nil {
+			serverError(w, "accept invitations", err)
+			return
+		}
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"message": "Password changed. You can now sign in.", "email": acct.Email})
 }
 
@@ -358,10 +370,7 @@ func (h *Handler) checkLink(w http.ResponseWriter, r *http.Request, token string
 // ---- email ----------------------------------------------------------------------
 
 func (h *Handler) sendActivation(ctx context.Context, acct Account) {
-	link := fmt.Sprintf("%s/activate?token=%s", h.appURL, h.links.Make(Activate, acct, h.now()))
-	h.send(ctx, Message{To: acct.Email, Subject: "Activate your Maple Online School account", Body: fmt.Sprintf(
-		"Hi %s,\n\nWelcome to Maple Online School. Activate your account by opening this link within 7 days:\n\n%s\n\n"+
-			"If you didn't sign up, ignore this email.\n", acct.FullName, link)})
+	h.send(ctx, activation(acct, h.appURL, h.links, h.now()))
 }
 
 func (h *Handler) sendParentWelcome(ctx context.Context, parent Account, studentName string) {

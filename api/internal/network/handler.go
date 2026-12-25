@@ -58,6 +58,7 @@ type Store interface {
 type Handler struct {
 	store       Store
 	requireUser func(http.Handler) http.Handler
+	files       *Files
 }
 
 func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handler {
@@ -75,6 +76,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/network/applications/", h.applications)
 		r.Get("/api/v1/network/prefs/", h.prefs)
 		r.Get("/api/v1/network/plans/", h.plans)
+		if h.files != nil {
+			r.Get("/api/v1/network/applications/{id}/documents/{key}/", h.openFile)
+		}
 		r.Group(func(r chi.Router) {
 			r.Use(httpx.RateLimit(writeLimit, time.Minute))
 			r.Put("/api/v1/network/schools/{id}/save/", h.save(true))
@@ -83,6 +87,9 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Post("/api/v1/network/applications/{id}/submit/", h.submit)
 			r.Put("/api/v1/network/applications/{id}/draft/", h.saveDraft)
 			r.Put("/api/v1/network/prefs/", h.setPrefs)
+			if h.files != nil {
+				r.Post("/api/v1/network/applications/{id}/documents/", h.attachFile)
+			}
 		})
 	})
 }
@@ -214,6 +221,12 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	shared, problem := req.shared(form, time.Now().UTC())
+	if problem == "" {
+		if shared, problem, err = h.withFiles(r.Context(), app.ID, shared); err != nil {
+			serverError(w, "read attached files", err)
+			return
+		}
+	}
 	if problem != "" {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", problem)
 		return

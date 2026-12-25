@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   choiceValue: { flexShrink: 1, fontWeight: '400' },
   stepTitle: { fontSize: 17, fontWeight: '700', color: INK },
   stepSub: { fontSize: 12.5, color: BODY, marginTop: 2 },
-  stepSubSmall: { fontSize: 10 },
+  stepSubSmall: { fontSize: 10.3 },
   tabs: { flexDirection: 'row', marginTop: 14, borderBottomWidth: 1, borderColor: LINE },
   tab: { paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 3, borderColor: 'transparent' },
   tabOn: { borderColor: BLUE },

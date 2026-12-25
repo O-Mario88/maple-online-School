@@ -26,10 +26,12 @@ var evidenceKinds = []string{"index_number", "registration_receipt", "board_lett
 
 func admissionsRoles() []string { return roles.Admissions }
 
-// verifiedCentre is whether Maple verified the school as an examination centre; a school can't award itself that.
-func verifiedCentre(ctx context.Context, db pgx.Tx, school int64) (bool, error) {
+const notCentre = "Your school isn't an examination centre on Maple yet. Add its centre number in School Onboarding; Maple verifies the school."
+
+// isCentre is whether the school gave its centre number and Maple verified the school.
+func isCentre(ctx context.Context, db pgx.Tx, school int64) (bool, error) {
 	var ok bool
-	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM network_exam_centres WHERE school_id = $1 AND verified_at IS NOT NULL)`, school).Scan(&ok)
+	err := db.QueryRow(ctx, `SELECT is_exam_centre($1)`, school).Scan(&ok)
 	return ok, err
 }
 
@@ -61,19 +63,22 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		verified, err := verifiedCentre(ctx, tx, school)
+		centre, err := isCentre(ctx, tx, school)
 		if err != nil {
 			return fmt.Errorf("centre: %w", err)
 		}
-		if !verified {
-			return conflict("Maple hasn't verified your school as an examination centre yet.")
+		if !centre {
+			return conflict(notCentre)
 		}
 		var offered bool
 		if err := tx.QueryRow(ctx, `SELECT $2 = ANY(exams) FROM network_exam_centres WHERE school_id = $1`, school, in.Exam).Scan(&offered); err != nil {
 			return fmt.Errorf("exams: %w", err)
 		}
 		if !offered {
-			return conflict("Your centre isn't verified for that examination.")
+			return conflict("Your centre doesn't hold that examination.")
+		}
+		if err := placesHeld(ctx, tx, school, in.Exam, in.Year, in.Capacity); err != nil {
+			return err
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO exam_centre_offers (school_id, exam_code, exam_year, capacity, centre_charge_ugx, register_by,
 			    updated_by, practical_subjects)
@@ -91,17 +96,33 @@ func (h *Handler) setOffer(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"saved": true})
 }
 
-// centre is the school's examination centre as its staff manage it: verification, offers and times.
+// placesHeld refuses fewer places than the candidates the centre has accepted. The offer stays locked until it is saved.
+func placesHeld(ctx context.Context, tx pgx.Tx, school int64, exam string, year, capacity int) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM exam_centre_offers WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3 FOR UPDATE`, school, exam, year); err != nil {
+		return fmt.Errorf("offer: %w", err)
+	}
+	var taken int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM exam_registration_applications WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3 AND status = ANY($4)`,
+		school, exam, year, holdsPlace).Scan(&taken); err != nil {
+		return fmt.Errorf("places held: %w", err)
+	}
+	if capacity < taken {
+		return conflict(fmt.Sprintf("Your centre has accepted %s candidates for this sitting, so it needs at least as many places.", grouped(taken)))
+	}
+	return nil
+}
+
+// centre is the school's examination centre as its staff manage it: its number, offers and times.
 func (h *Handler) centre(w http.ResponseWriter, r *http.Request) {
 	_, school, ok := h.staff(w, r)
 	if !ok {
 		return
 	}
 	ctx := r.Context()
-	var verifiedAt *time.Time
+	var number *string
 	var exams []string
-	var external bool
-	err := h.pool.QueryRow(ctx, `SELECT verified_at, exams, external FROM network_exam_centres WHERE school_id = $1`, school).Scan(&verifiedAt, &exams, &external)
+	var external, centre bool
+	err := h.pool.QueryRow(ctx, `SELECT centre_number, exams, external, is_exam_centre(school_id) FROM network_exam_centres WHERE school_id = $1`, school).Scan(&number, &exams, &external, &centre)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"centre": nil, "offers": []any{}, "slots": []any{}})
 		return
@@ -128,7 +149,7 @@ func (h *Handler) centre(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"centre": map[string]any{"verified": verifiedAt != nil, "verified_at": verifiedAt, "exams": exams, "external": external},
+		"centre": map[string]any{"centre_number": number, "verified": centre, "exams": exams, "external": external},
 		"offers": offers, "slots": slots,
 	})
 }
@@ -146,90 +167,18 @@ func (h *Handler) rows(ctx context.Context, query string, args ...any) ([]map[st
 	return nonNil(out), nil
 }
 
-// addSlot adds a time when the centre sees candidates in person.
-func (h *Handler) addSlot(w http.ResponseWriter, r *http.Request) {
-	u, school, ok := h.staff(w, r)
-	var in struct {
-		StartsAt time.Time `json:"starts_at"`
-		EndsAt   time.Time `json:"ends_at"`
-		Places   int       `json:"places"`
-		Location string    `json:"location"`
-		Office   string    `json:"office"`
-	}
-	if !ok || !decode(w, r, &in) {
-		return
-	}
-	if !in.EndsAt.After(in.StartsAt) || !in.StartsAt.After(time.Now()) || in.Places < 1 || in.Places > maxSlotPlaces || strings.TrimSpace(in.Location) == "" {
-		fail(w, r, bad("Give a future time, its end, from 1 to 500 places and where to come."))
-		return
-	}
-	ctx := r.Context()
-	var id int64
-	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		verified, err := verifiedCentre(ctx, tx, school)
-		if err != nil {
-			return err
-		}
-		if !verified {
-			return conflict("Maple hasn't verified your school as an examination centre yet.")
-		}
-		return tx.QueryRow(ctx, `INSERT INTO exam_appointment_slots (school_id, starts_at, ends_at, places, location, office, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, school, in.StartsAt, in.EndsAt, in.Places, strings.TrimSpace(in.Location),
-			strings.TrimSpace(in.Office), u.ID).Scan(&id)
-	})
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id})
-}
-
-// schoolApps lists the applications sent to the centre (never a learner's unsent draft).
-func (h *Handler) schoolApps(w http.ResponseWriter, r *http.Request) {
-	_, school, ok := h.staff(w, r)
-	if !ok {
-		return
-	}
-	where := "a.school_id = $1 AND a.status <> 'draft'"
-	args := []any{school}
-	if st := r.URL.Query().Get("status"); st != "" {
-		where += " AND a.status = $2"
-		args = append(args, st)
-	}
-	rows, err := h.pool.Query(r.Context(), appSelect+" WHERE "+where+" ORDER BY a.submitted_at DESC NULLS LAST, a.id DESC LIMIT 500", args...)
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	defer rows.Close()
-	out := []application{}
-	for rows.Next() {
-		a, err := scanApp(rows)
-		if err != nil {
-			fail(w, r, err)
-			return
-		}
-		out = append(out, a)
-	}
-	if err := rows.Err(); err != nil {
-		fail(w, r, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
-}
-
-func (h *Handler) schoolApp(w http.ResponseWriter, r *http.Request) {
-	_, school, ok := h.staff(w, r)
-	if ok {
-		h.writeApp(w, r, http.StatusOK, "a.id = $1 AND a.school_id = $2 AND a.status <> 'draft'", pathID(r, "app"), school)
-	}
-}
-
 type decision struct {
 	Note         string `json:"note"`
 	EvidenceKind string `json:"evidence_kind"`
 	EvidenceRef  string `json:"evidence_ref"`
-	EvidenceDoc  *int64 `json:"evidence_document"`
+	// EvidenceOn is the date on the evidence, and the two centres the numbers it names.
+	EvidenceOn         string `json:"evidence_on"`
+	RegistrationCentre string `json:"registration_centre"`
+	SittingCentre      string `json:"sitting_centre"`
+	// CorrectionDue is when the school needs a correction by, when it asks for one.
+	CorrectionDue *time.Time `json:"correction_due"`
+	// Documents are the files a correction sends back, each to be replaced before the learner submits again.
+	Documents []int64 `json:"documents"`
 }
 
 // decide moves an application on as the centre decides. Accepting holds one of the sitting's places, and
@@ -252,11 +201,14 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name == "confirm" {
-		in.EvidenceRef = strings.TrimSpace(in.EvidenceRef)
-		if !slices.Contains(evidenceKinds, in.EvidenceKind) || in.EvidenceRef == "" || len(in.EvidenceRef) > maxEvidence {
-			fail(w, r, bad("Record the board's evidence: the candidate's index number, the registration receipt or the board's letter, with its reference."))
+		if err := in.checkEvidence(); err != nil {
+			fail(w, r, err)
 			return
 		}
+	}
+	if err := in.checkCorrection(act.to); err != nil {
+		fail(w, r, err)
+		return
 	}
 	app := pathID(r, "app")
 	ctx := r.Context()
@@ -275,8 +227,29 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 		if !slices.Contains(act.from, status) {
 			return conflict(fmt.Sprintf("An application that is %s can't be moved that way.", strings.ReplaceAll(status, "_", " ")))
 		}
+		if in.CorrectionDue != nil {
+			if err := correctionDate(ctx, tx, app, *in.CorrectionDue); err != nil {
+				return err
+			}
+		}
+		if err := sendBack(ctx, tx, app, in, u.ID); err != nil {
+			return err
+		}
 		if act.to == stAccepted {
+			if err := acceptDocuments(ctx, tx, app, u.ID); err != nil {
+				return err
+			}
 			if err := placeLeft(ctx, tx, school, exam, year); err != nil {
+				return err
+			}
+		}
+		if act.to == stVerified {
+			if err := visitDone(ctx, tx, app, school); err != nil {
+				return err
+			}
+		}
+		if act.to == stMissed {
+			if err := notHere(ctx, tx, app); err != nil {
 				return err
 			}
 		}
@@ -300,13 +273,27 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 	h.writeApp(w, r, http.StatusOK, "a.id = $1", app)
 }
 
-// placeLeft locks the centre's offer for the sitting and refuses when its places are all held.
+// correctionDate checks the date a school sets for a correction: still to come, and while registration is open.
+func correctionDate(ctx context.Context, tx pgx.Tx, app int64, due time.Time) error {
+	var inTime bool
+	if err := tx.QueryRow(ctx, `SELECT $2::timestamptz > now() AND $2::timestamptz < COALESCE(q.late_closes_on, q.closes_on) + 1
+		FROM exam_registration_applications a JOIN national_exam_requirements q ON q.id = a.requirement_id WHERE a.id = $1`, app, due).Scan(&inTime); err != nil {
+		return fmt.Errorf("correction date: %w", err)
+	}
+	if !inTime {
+		return bad("Give a date to come, before registration for the sitting closes.")
+	}
+	return nil
+}
+
+// placeLeft locks the centre's offer for the sitting and refuses when its places are all held. A centre that has set no
+// places has no limit.
 func placeLeft(ctx context.Context, tx pgx.Tx, school int64, exam string, year int) error {
 	var capacity, taken int
 	err := tx.QueryRow(ctx, `SELECT capacity FROM exam_centre_offers WHERE school_id = $1 AND exam_code = $2 AND exam_year = $3 FOR UPDATE`,
 		school, exam, year).Scan(&capacity)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return conflict("Your centre has no places set for this sitting.")
+		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("offer: %w", err)
@@ -323,21 +310,9 @@ func placeLeft(ctx context.Context, tx pgx.Tx, school int64, exam string, year i
 
 func (h *Handler) apply(ctx context.Context, tx pgx.Tx, app int64, to string, in decision, by int64) error {
 	if to == stOfficial {
-		if in.EvidenceDoc != nil {
-			var ours bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM exam_application_documents WHERE id = $1 AND application_id = $2)`, *in.EvidenceDoc, app).Scan(&ours); err != nil {
-				return fmt.Errorf("evidence document: %w", err)
-			}
-			if !ours {
-				return bad("That evidence document isn't part of this application.")
-			}
-		}
-		_, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, evidence_kind = $3, evidence_ref = $4,
-			evidence_document_id = $5, confirmed_by = $6, confirmed_at = now(), updated_at = now() WHERE id = $1`,
-			app, to, in.EvidenceKind, in.EvidenceRef, in.EvidenceDoc, by)
-		return err
+		return confirmOfficial(ctx, tx, app, in, by)
 	}
 	_, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, updated_at = now(),
-		school_note = CASE WHEN $3 = '' THEN school_note ELSE $3 END WHERE id = $1`, app, to, in.Note)
+		school_note = CASE WHEN $3 = '' THEN school_note ELSE $3 END, correction_due_at = $4 WHERE id = $1`, app, to, in.Note, in.CorrectionDue)
 	return err
 }

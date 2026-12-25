@@ -579,6 +579,43 @@ func (q *Queries) ListVisibleClasses(ctx context.Context, arg ListVisibleClasses
 	return items, nil
 }
 
+const pauseClassPlaces = `-- name: PauseClassPlaces :exec
+UPDATE classes_classenrollment e SET status = 'paused'
+FROM classes_class c
+WHERE c.id = e.enrolled_class_id AND c.institution_id = $1 AND e.student_id = $2 AND e.status = 'active'
+  AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                  WHERE m.user_id = e.student_id AND m.institution_id = c.institution_id AND m.role = 'student' AND m.status = 'active')
+`
+
+type PauseClassPlacesParams struct {
+	SchoolID  int64
+	StudentID int64
+}
+
+// A learner who isn't an active member of the school waits outside its classes; a class they had already left stays left.
+func (q *Queries) PauseClassPlaces(ctx context.Context, arg PauseClassPlacesParams) error {
+	_, err := q.db.Exec(ctx, pauseClassPlaces, arg.SchoolID, arg.StudentID)
+	return err
+}
+
+const resumeClassPlaces = `-- name: ResumeClassPlaces :exec
+UPDATE classes_classenrollment e SET status = 'active'
+FROM classes_class c
+WHERE c.id = e.enrolled_class_id AND c.institution_id = $1 AND e.student_id = $2 AND e.status = 'paused'
+  AND EXISTS (SELECT 1 FROM institutions_institutionmembership m
+              WHERE m.user_id = e.student_id AND m.institution_id = c.institution_id AND m.role = 'student' AND m.status = 'active')
+`
+
+type ResumeClassPlacesParams struct {
+	SchoolID  int64
+	StudentID int64
+}
+
+func (q *Queries) ResumeClassPlaces(ctx context.Context, arg ResumeClassPlacesParams) error {
+	_, err := q.db.Exec(ctx, resumeClassPlaces, arg.SchoolID, arg.StudentID)
+	return err
+}
+
 const suspendEnrollment = `-- name: SuspendEnrollment :exec
 UPDATE classes_classenrollment SET status = 'suspended' WHERE id = $1
 `

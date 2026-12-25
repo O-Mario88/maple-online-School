@@ -17,6 +17,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const (
@@ -32,6 +33,16 @@ const (
 type Discovery struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	files       FileLinks
+}
+
+// FileLinks signs links to the files schools share.
+type FileLinks interface{ File(id string) string }
+
+// WithFiles lets a prospectus link to the school's files.
+func (d *Discovery) WithFiles(files FileLinks) *Discovery {
+	d.files = files
+	return d
 }
 
 // NewDiscovery serves discovery from pool.
@@ -45,6 +56,7 @@ func (d *Discovery) Mount(r chi.Router) {
 		r.Use(d.requireUser)
 		r.Get("/api/v1/network/discover/", d.discover)
 		r.Get("/api/v1/network/compare/", d.compare)
+		r.Get("/api/v1/network/prospectus/{slug}/", d.prospectus)
 		r.Put("/api/v1/network/sponsored/", d.sponsor)
 	})
 }
@@ -62,6 +74,15 @@ type schoolFacts struct {
 	Fees       map[string]any `json:"fees"`
 	Pass       map[string]any `json:"pass"`
 	ExamCentre map[string]any `json:"exam_centre"`
+	// DistanceKm is the straight line from the learner's district, nil when either place isn't known.
+	DistanceKm *float64 `json:"distance_km"`
+	// Learners and Teachers are nil until the school records them.
+	Learners *int     `json:"learners"`
+	Teachers *int     `json:"teachers"`
+	Sports   []string `json:"sports"`
+	// Projects are the titles of the first projects the school published.
+	Projects []string `json:"projects"`
+	Photo    *string  `json:"photo"`
 }
 
 // evidenceSelect gathers each listed school's evidence. $1 is the learner's district, empty when unknown.
@@ -85,7 +106,10 @@ const evidenceSelect = `
 	                    + cos(radians(x.lat::float8)) * cos(radians(y.lat::float8)) * power(sin(radians((y.lng - x.lng)::float8) / 2), 2)))
 	                  FROM network_district_centres x, network_district_centres y
 	                  WHERE lower(x.district) = lower(p.district) AND lower(y.district) = lower($1)) END,
-	       COALESCE(ec.verified_at IS NOT NULL AND ec.external, false), COALESCE(ec.exams, '{}')
+	       COALESCE(is_exam_centre(p.school_id) AND ec.external, false), COALESCE(ec.exams, '{}'), COALESCE(ec.centre_number, ''),
+	       p.sports, COALESCE(p.gallery[1], ''),
+	       ARRAY(SELECT n.title FROM network_projects n WHERE n.school_id = p.school_id AND n.published_at IS NOT NULL
+	             ORDER BY n.position, n.id LIMIT 3)
 	FROM network_profiles p
 	JOIN institutions_institution i ON i.id = p.school_id
 	LEFT JOIN network_exam_centres ec ON ec.school_id = p.school_id
@@ -99,34 +123,75 @@ func scanFacts(rows pgx.Rows) (schoolFacts, error) {
 	var passYear *int16
 	var centre bool
 	var exams []string
+	var number, photo string
 	if err := rows.Scan(&f.School, &f.Name, &f.Slug, &f.Town, &f.District, &f.Stay, &f.Mode, &f.Levels, &f.Curricula,
 		&feeMin, &feeMax, &e.PassRate, &passExam, &passYear, &passSource, &e.Learners, &e.Teachers, &e.Facilities,
 		&e.Scholarships, &e.Subjects, &e.ProjectsDone, &e.Resources, &e.CoKinds, &e.Accommodations, &e.PassChange,
-		&e.DistanceKm, &centre, &exams); err != nil {
+		&e.DistanceKm, &centre, &exams, &number, &f.Sports, &photo, &f.Projects); err != nil {
 		return f, fmt.Errorf("school evidence: %w", err)
 	}
 	f.Ranking = rank(e)
+	f.DistanceKm = e.DistanceKm
 	f.Fees = map[string]any{"min_ugx": feeMin, "max_ugx": feeMax}
 	f.Pass = map[string]any{"rate": e.PassRate, "exam": passExam, "year": passYear, "source": passSource}
-	f.ExamCentre = map[string]any{"verified": centre, "exams": exams}
+	f.ExamCentre = map[string]any{"verified": centre, "exams": exams, "number": number}
+	f.Learners, f.Teachers = known(e.Learners), known(e.Teachers)
+	if photo != "" {
+		link := site.AssetURL(photo)
+		f.Photo = &link
+	}
 	return f, nil
 }
 
-// learnerDistrict is the district to measure distance from: the one asked for, or the learner's saved preference.
-func (d *Discovery) learnerDistrict(ctx context.Context, r *http.Request) (string, error) {
-	if near := strings.TrimSpace(r.URL.Query().Get("near")); near != "" {
+// known is a count the school has recorded, or nil: none recorded is not a school of nobody.
+func known(n int) *int {
+	if n <= 0 {
+		return nil
+	}
+	return &n
+}
+
+// District is the district to measure distance from: the one asked for, or the learner's saved preference.
+func District(ctx context.Context, pool *pgxpool.Pool, user int64, asked string) (string, error) {
+	if near := strings.TrimSpace(asked); near != "" {
 		return near, nil
 	}
 	var district string
-	err := d.pool.QueryRow(ctx, `SELECT COALESCE(district, '') FROM network_prefs WHERE user_id = $1`, identity.UserFrom(ctx).ID).Scan(&district)
+	err := pool.QueryRow(ctx, `SELECT COALESCE(district, '') FROM network_prefs WHERE user_id = $1`, user).Scan(&district)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
-	return district, err
+	if err != nil {
+		return "", fmt.Errorf("the learner's district: %w", err)
+	}
+	return district, nil
 }
 
-func (d *Discovery) facts(ctx context.Context, near, where string, args ...any) ([]schoolFacts, error) {
-	rows, err := d.pool.Query(ctx, evidenceSelect+where, append([]any{near}, args...)...)
+func learnerDistrict(ctx context.Context, d *Discovery, r *http.Request) (string, error) {
+	return District(ctx, d.pool, identity.UserFrom(ctx).ID, r.URL.Query().Get("near"))
+}
+
+// Standing is a listed school's place in discovery: its score, and how far it is from the learner's district.
+type Standing struct {
+	Score      float64
+	DistanceKm *float64
+}
+
+// Standings are the standings of the listed schools among ids, by the same evidence and weights as discovery.
+func Standings(ctx context.Context, pool *pgxpool.Pool, near string, ids []int64) (map[int64]Standing, error) {
+	list, err := facts(ctx, pool, near, " AND p.school_id = ANY($2)", ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]Standing, len(list))
+	for _, f := range list {
+		out[f.School] = Standing{Score: f.Score, DistanceKm: f.DistanceKm}
+	}
+	return out, nil
+}
+
+func facts(ctx context.Context, pool *pgxpool.Pool, near, where string, args ...any) ([]schoolFacts, error) {
+	rows, err := pool.Query(ctx, evidenceSelect+where, append([]any{near}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("discover: %w", err)
 	}
@@ -157,7 +222,7 @@ func (d *Discovery) discover(w http.ResponseWriter, r *http.Request) {
 		{"district", " AND lower(p.district) = lower($%d)"},
 		{"level", " AND $%d = ANY(p.levels)"},
 		{"curriculum", " AND $%d = ANY(p.curricula)"},
-		{"exam", " AND ec.verified_at IS NOT NULL AND ec.external AND upper($%d) = ANY(ec.exams)"},
+		{"exam", " AND is_exam_centre(p.school_id) AND ec.external AND upper($%d) = ANY(ec.exams)"},
 	} {
 		v := strings.TrimSpace(q.Get(f.param))
 		if v == "" {
@@ -170,12 +235,12 @@ func (d *Discovery) discover(w http.ResponseWriter, r *http.Request) {
 		args = append(args, v)
 		where += fmt.Sprintf(f.clause, len(args)+1)
 	}
-	near, err := d.learnerDistrict(ctx, r)
+	near, err := learnerDistrict(ctx, d, r)
 	if err != nil {
 		failed(w, r, err)
 		return
 	}
-	list, err := d.facts(ctx, near, where, args...)
+	list, err := facts(ctx, d.pool, near, where, args...)
 	if err != nil {
 		failed(w, r, err)
 		return
@@ -240,12 +305,12 @@ func (d *Discovery) compare(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Compare two to four schools.")
 		return
 	}
-	near, err := d.learnerDistrict(ctx, r)
+	near, err := learnerDistrict(ctx, d, r)
 	if err != nil {
 		failed(w, r, err)
 		return
 	}
-	list, err := d.facts(ctx, near, " AND p.school_id = ANY($2)", ids)
+	list, err := facts(ctx, d.pool, near, " AND p.school_id = ANY($2)", ids)
 	if err != nil {
 		failed(w, r, err)
 		return

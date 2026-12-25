@@ -16,6 +16,7 @@ SELECT a.id, a.kind, a.title, a.subject_id, a.due_at, (a.origin <> 'maple')::boo
        COALESCE((SELECT array_agg(t.topic_id ORDER BY t.topic_id) FROM learning_activity_topics t WHERE t.activity_id = a.id), '{}')::bigint[] AS topic_ids
 FROM learning_activities a
 WHERE a.class_level_id = $1 AND a.status = 'published' AND a.kind IN ('integration', 'project', 'practical')
+  AND NOT a.follow_up_only AND (a.opens_at IS NULL OR a.opens_at <= now())
   AND ($2::bigint IS NULL OR a.subject_id = $2)
   AND (a.origin = 'maple' OR a.institution_id = $3)
 ORDER BY a.due_at NULLS LAST, a.id
@@ -162,6 +163,7 @@ const supportEvidence = `-- name: SupportEvidence :many
 SELECT DISTINCT ON (ev.learner_id, ev.competency_id) ev.learner_id, ev.competency_id, ev.level
 FROM competency_evidence ev
 WHERE ev.learner_id = ANY($1::bigint[]) AND ev.competency_id = ANY($2::bigint[])
+  AND ev.superseded_at IS NULL
 ORDER BY ev.learner_id, ev.competency_id, ev.recorded_at DESC, ev.id DESC
 `
 
@@ -319,6 +321,45 @@ func (q *Queries) SupportLearners(ctx context.Context, classID int64) ([]Support
 	for rows.Next() {
 		var i SupportLearnersRow
 		if err := rows.Scan(&i.ID, &i.FullName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const supportNotGiven = `-- name: SupportNotGiven :many
+SELECT a.id AS activity_id, l.learner_id::bigint AS learner_id
+FROM learning_activities a
+CROSS JOIN unnest($1::bigint[]) AS l(learner_id)
+WHERE a.id = ANY($2::bigint[]) AND a.audience <> 'level' AND NOT learning_activity_given(a.id, l.learner_id)
+`
+
+type SupportNotGivenParams struct {
+	LearnerIds  []int64
+	ActivityIds []int64
+}
+
+type SupportNotGivenRow struct {
+	ActivityID int64
+	LearnerID  int64
+}
+
+// The learners each activity was not given to, for work given to a class, to squads or to chosen learners, so that
+// nobody is counted as missing work they were never set.
+func (q *Queries) SupportNotGiven(ctx context.Context, arg SupportNotGivenParams) ([]SupportNotGivenRow, error) {
+	rows, err := q.db.Query(ctx, supportNotGiven, arg.LearnerIds, arg.ActivityIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SupportNotGivenRow{}
+	for rows.Next() {
+		var i SupportNotGivenRow
+		if err := rows.Scan(&i.ActivityID, &i.LearnerID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -49,6 +49,24 @@ func TestTheCardPreviewsTheTermBeforeItIsPublished(t *testing.T) {
 	s.card(t, s.head, stranger, http.StatusNotFound)
 }
 
+// Audit D-30: a card made for a secondary subject class (titled "English") names the learner's class, S3, not the subject.
+func TestACardFromASubjectClassNamesTheLevel(t *testing.T) {
+	s := setup(t)
+	level := s.ClassLevelNamed("S3")
+	subject := scalar[int64](t, s.World, `INSERT INTO institutions_institutionsubject (institution_id, subject_id, is_offered) VALUES ($1, $2, true) RETURNING id`, s.school, s.eng)
+	t.Cleanup(func() {
+		_, _ = s.Pool.Exec(context.Background(), `UPDATE classes_class SET institution_subject_id = NULL WHERE id = $1`, s.class)
+		_, _ = s.Pool.Exec(context.Background(), `DELETE FROM institutions_institutionsubject WHERE id = $1`, subject)
+	})
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE classes_class SET title = 'English', class_level_id = $2, institution_subject_id = $3 WHERE id = $1`, s.class, level, subject); err != nil {
+		t.Fatal(err)
+	}
+	s.mark(t, s.eng, s.amy, 84)
+	if c := s.card(t, s.head, s.amy, http.StatusOK); c["class"] != "S3" {
+		t.Errorf("the card's class: %v, want S3", c["class"])
+	}
+}
+
 func TestAPublishedCardIsSignedAndAnyoneCanCheckIt(t *testing.T) {
 	s := setup(t)
 	s.call(t, s.classTeacher, http.MethodPut, "stamps/", map[string]any{"kind": "signature", "media": s.image(t, s.classTeacher)}, http.StatusOK)
@@ -105,5 +123,47 @@ func TestAPublishedCardIsSignedAndAnyoneCanCheckIt(t *testing.T) {
 	}
 	if got := check(id, http.StatusOK); got["valid"] != false {
 		t.Fatalf("a card changed after signing doesn't check out: %v", got)
+	}
+}
+
+// A parent downloads the card the school published, even after their child changed class; nobody else does.
+func TestAParentDownloadsTheirChildsPublishedCard(t *testing.T) {
+	s := setup(t)
+	parent, stranger := s.Person("parent", "", 0), s.Person("parent", "", 0)
+	s.LinkParent(parent, s.amy, "approved")
+	s.LinkParent(stranger, s.amy, "pending")
+	for _, m := range [][3]any{{s.maths, s.amy, 92.0}, {s.eng, s.amy, 84.0}, {s.maths, s.ben, 60.0}, {s.eng, s.ben, 70.0}} {
+		s.mark(t, m[0].(int64), m[1].(int64), m[2].(float64))
+	}
+	s.signOff(t, s.head, "moderation", http.StatusOK)
+	s.signOff(t, s.classTeacher, "class_teacher", http.StatusOK)
+	s.signOff(t, s.head, "head_teacher", http.StatusOK)
+	s.call(t, s.head, http.MethodPost, "publish/", map[string]any{"term": s.term, "class": s.class}, http.StatusOK)
+	id := scalar[int64](t, s.World, `SELECT id FROM grading_reportcard WHERE student_id = $1 AND term_id = $2`, s.amy, s.term)
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE classes_classenrollment SET status = 'withdrawn' WHERE student_id = $1`, s.amy); err != nil {
+		t.Fatal(err)
+	}
+	get := func(who int64) (int, string) {
+		req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("/api/v1/family/report-cards/%d.pdf", id), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.Raw(who, req)
+	}
+	for name, who := range map[string]int64{"the linked parent": parent, "the learner": s.amy} {
+		if code, body := get(who); code != http.StatusOK || !strings.HasPrefix(body, "%PDF") {
+			t.Errorf("%s: %d %.80q", name, code, body)
+		}
+	}
+	for name, who := range map[string]int64{"a parent whose link isn't approved": stranger, "another learner": s.ben, "a head elsewhere": s.outsider} {
+		if code, _ := get(who); code != http.StatusNotFound {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE grading_reportcard SET is_published = false WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := get(parent); code != http.StatusNotFound {
+		t.Errorf("a card that isn't published: %d", code)
 	}
 }

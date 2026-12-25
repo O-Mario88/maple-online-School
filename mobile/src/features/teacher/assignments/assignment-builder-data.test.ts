@@ -1,12 +1,42 @@
 import {
   apiTypeForFormat,
   buildAssignmentPayload,
+  type AssignableClass,
+  classLine,
   computeDueDate,
   dueInDays,
   generateRubricFor,
+  learnersReached,
+  publishedLine,
+  startingChoice,
   normalizeRubricWeights,
   totalRubricWeight,
 } from './assignment-builder-data';
+
+const cls = (kind: AssignableClass['kind'], id: number, learnerIds: number[]): AssignableClass => ({ kind, id, title: `${kind} ${id}`, detail: 'Term 3 (2026)', learnerIds });
+
+describe('who the work reaches', () => {
+  const maths = cls('space', 1, [7, 8, 9]);
+  const school = cls('school_class', 1, [8, 9, 10]);
+  const empty = cls('space', 2, []);
+
+  it('counts a learner in two of the classes once', () => {
+    expect(learnersReached([maths, school, empty])).toBe(4);
+    expect(learnersReached([empty])).toBe(0);
+  });
+
+  it('starts with the first two classes that have learners, never an empty one', () => {
+    expect(startingChoice([empty, maths, school])).toEqual([maths, school]);
+    expect(startingChoice([empty])).toEqual([]);
+  });
+
+  it('says how many are in a class and how many the work went to', () => {
+    expect(classLine(maths)).toBe('Term 3 (2026) • 3 students');
+    expect(classLine(cls('space', 3, [4]))).toBe('Term 3 (2026) • 1 student');
+    expect(publishedLine('Set 3', 4, 2)).toBe('Published “Set 3” to 4 students in 2 classes.');
+    expect(publishedLine('Set 3', 1, 1)).toBe('Published “Set 3” to 1 student in 1 class.');
+  });
+});
 
 describe('assignment-builder-data', () => {
   it('generates 100%-balanced rubrics for every assessment format with and without Viva', () => {
@@ -53,14 +83,16 @@ describe('assignment-builder-data', () => {
       allowResubmit: false,
       showModelAnswer: true,
       timeLimitMinutes: null,
-      classIds: [1, 2],
+      classes: [cls('space', 1, [7]), cls('space', 2, [8]), cls('school_class', 1, [9])],
       attachments: [{ name: 'Set3.pdf', meta: 'PDF · 1.1 MB' }],
       rubric,
     });
     expect(built.error).toBeUndefined();
     expect(built.payload?.type).toBe('assignment');
     expect(built.payload?.builder_config.format).toBe('homework');
+    // A space and a school class can share a number, so each kind has its own list.
     expect(built.payload?.builder_config.class_ids).toEqual([1, 2]);
+    expect(built.payload?.builder_config.school_class_ids).toEqual([1]);
   });
 
   it('rejects empty title, invalid max score, or rubric not summing to 100%', () => {
@@ -79,11 +111,34 @@ describe('assignment-builder-data', () => {
       allowResubmit: false,
       showModelAnswer: true,
       timeLimitMinutes: null,
-      classIds: [],
+      classes: [],
       attachments: [],
       rubric,
     });
     expect(bad.error).toContain('60%');
+  });
+
+  it('won’t publish to nobody, but keeps the draft', () => {
+    const input = {
+      title: 'Test',
+      instructions: 'Do work',
+      format: 'homework' as const,
+      maxScore: 100,
+      isPublished: true,
+      dueAt: null,
+      requireViva: false,
+      allowLate: false,
+      peerReview: false,
+      plagiarismCheck: true,
+      allowResubmit: false,
+      showModelAnswer: true,
+      timeLimitMinutes: null,
+      attachments: [],
+      rubric: generateRubricFor('homework', false),
+    };
+    expect(buildAssignmentPayload({ ...input, classes: [] }).error).toContain('Choose a class');
+    expect(buildAssignmentPayload({ ...input, classes: [cls('space', 2, [])] }).error).toContain('Nobody has joined');
+    expect(buildAssignmentPayload({ ...input, isPublished: false, classes: [] }).error).toBeUndefined();
   });
 
   it('puts a due date that many days ahead at the time given, like the presets', () => {

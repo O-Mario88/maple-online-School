@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Icon } from '@/components/icon';
 import { Image, type Picture } from '@/components/picture';
+import { MAIN_ID } from '@/components/shell/skip-target';
 import { Tap } from '@/components/ui';
 import type { NavItem, NavSection } from '@/lib/network/feed';
 
@@ -37,7 +38,7 @@ const TOP_BAR = 58;
 
 function NavRow({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <Tap onPress={() => router.push(item.href as Href)} label={item.label} selected={active} style={[s.item, active && s.itemActive]} hoverStyle={!active && s.itemHover}>
+    <Tap onPress={() => router.push(item.href as Href)} selected={active} style={[s.item, active && s.itemActive]} hoverStyle={!active && s.itemHover}>
       <Icon name={item.icon} size={18} color={Qa.onNavy} strokeWidth={1.8} />
       <Text style={s.itemLabel} numberOfLines={2}>
         {item.label}
@@ -61,7 +62,7 @@ function Rail({ sections, active, trialDays }: Pick<QaDeskFrameProps, 'sections'
           <Text style={s.brandSub}>School Network</Text>
         </View>
       </View>
-      <ScrollView style={s.flex} contentContainerStyle={s.menu} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.flex} contentContainerStyle={s.menu} showsVerticalScrollIndicator={false} role="navigation" accessibilityLabel="Network">
         {sections.map((sec) => (
           <View key={sec.title} style={s.section}>
             <Text style={s.sectionTitle}>{sec.title?.toUpperCase()}</Text>
@@ -82,7 +83,7 @@ function Rail({ sections, active, trialDays }: Pick<QaDeskFrameProps, 'sections'
           </Tap>
         </View>
       ) : null}
-      <Tap onPress={() => router.push('/settings' as Href)} label="Settings" style={s.settings} hoverStyle={s.itemHover}>
+      <Tap onPress={() => router.push('/teach/storefront?section=settings' as Href)} label="Settings" style={s.settings} hoverStyle={s.itemHover}>
         <Icon name="settings" size={18} color={Qa.onNavy} />
         <Text style={s.itemLabel}>Settings</Text>
       </Tap>
@@ -126,7 +127,7 @@ function TopBar({ person }: { person: QaPerson }) {
         <Icon name="chat" size={22} color={Qa.ink} />
       </Tap>
       <View style={s.topRule} />
-      <Tap onPress={() => router.push('/profile' as Href)} label={`${person.name}, ${person.role}`} style={s.account}>
+      <Tap onPress={() => router.push('/teach/storefront' as Href)} label={`${person.name}, ${person.role}`} style={s.account}>
         <Image decorative source={person.avatar} style={s.avatar} contentFit="cover" />
         <View>
           <Text style={s.accountName}>{person.name}</Text>
@@ -144,7 +145,7 @@ export function QaDeskFrame({ person, sections, active, trialDays, children }: Q
       <Rail sections={sections} active={active} trialDays={trialDays} />
       <View style={s.main}>
         <TopBar person={person} />
-        <ScrollView style={s.flex} contentContainerStyle={s.page}>
+        <ScrollView style={s.flex} contentContainerStyle={s.page} role="main" nativeID={MAIN_ID}>
           {children}
         </ScrollView>
       </View>
@@ -180,7 +181,8 @@ const s = StyleSheet.create({
   top: { height: TOP_BAR, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 22, paddingRight: 20, backgroundColor: Qa.white, borderBottomWidth: 1, borderBottomColor: Qa.line },
   topIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   dot: { position: 'absolute', top: 8, right: 10, width: 7, height: 7, borderRadius: 4, backgroundColor: Qa.red, borderWidth: 1, borderColor: Qa.white },
-  search: { width: 586, height: 38, marginLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 13, paddingRight: 6, borderRadius: 10, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.white },
+  // 586 wide as designed, giving way on a narrower window so the account button stays on screen (audit D-39).
+  search: { width: 586, flexShrink: 1, minWidth: 220, height: 38, marginLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 13, paddingRight: 6, borderRadius: 10, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.white },
   searchInput: { flex: 1, height: 36, color: Qa.ink, fontSize: 14 },
   kbd: { paddingHorizontal: 7, height: 24, borderRadius: 6, backgroundColor: Qa.chip, justifyContent: 'center' },
   kbdText: { color: Qa.body, fontSize: 12, fontWeight: '600' },

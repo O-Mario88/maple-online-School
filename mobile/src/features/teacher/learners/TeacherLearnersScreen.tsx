@@ -20,12 +20,14 @@ import {
   Tap,
   Type,
   useShell,
+  useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { MasteryHeatmap } from '@/mock/teacher-learners';
@@ -232,6 +234,7 @@ function TeacherLearnersBoard({
   onUpdateScore,
   onSkillTree,
 }: BoardProps) {
+  const page = useStandardPage();
   const { wide } = useShell();
   const [mainTab, setMainTab] = useState<MainTab>('heatmap');
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('overview');
@@ -528,11 +531,13 @@ function TeacherLearnersBoard({
   ];
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       {/* Page Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Type role="sectionTitle">Class Mastery Heatmap</Type>
+          <Text style={[page.title, styles.pageTitle]} {...PAGE_TITLE}>
+            Class Mastery Heatmap
+          </Text>
           <Type role="meta">
             {vm.activeCohort
               ? `${vm.activeCohort.title} · ${vm.activeCohort.term} · ${vm.kpis.total} students`
@@ -1453,7 +1458,7 @@ function TeacherLearnersBoard({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
@@ -1473,6 +1478,7 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   headerLeft: { flex: 1, minWidth: 220, gap: Space.xxs },
+  pageTitle: { color: Maple.navy, fontWeight: '800' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
 
   cohortRow: { gap: Space.xs, paddingVertical: Space.xxs },

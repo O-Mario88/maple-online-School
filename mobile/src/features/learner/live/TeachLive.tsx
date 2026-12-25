@@ -2,7 +2,8 @@ import { type ReactNode, useMemo } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { useShell } from '@/components/ui';
+import { useShell, usePageTitle } from '@/components/ui';
+import { MAIN_ID } from '@/components/shell/skip-target';
 import { useMe } from '@/lib/auth/auth-context';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
@@ -10,8 +11,11 @@ import { LiveClassAttendance } from '@/features/live-attendance/LiveClassAttenda
 import { useLessons, useLiveSessions, useMakeTeamsMeeting, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
+import { useRescueBookings } from '@/lib/tutoring/queries';
+import { teachingFrom } from '@/lib/tutoring/teaching';
 
 import { TeachPanel } from './TeachPanel';
+import { TeachTutoring } from './TeachTutoring';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -19,7 +23,7 @@ const INK = Maple.navy;
 const BODY = Maple.body;
 const BLUE = Maple.blue;
 const RED = Maple.error;
-const LINE = Maple.blueSelected;
+const LINE = Maple.border;
 
 async function openLink(href: string) {
   try {
@@ -108,29 +112,33 @@ function SessionRow({ s, replay, staff = false }: { s: LiveSession; replay?: str
  * replays and live attendance, on the real API.
  */
 export function TeachLive() {
+  const titleType = usePageTitle();
   const { wide } = useShell();
   const me = useMe();
   const staff = me.data ? isStaff(me.data.memberships) : false;
   const sessions = useLiveSessions();
   const lessons = useLessons();
+  const bookings = useRescueBookings();
   const now = useMemo(() => new Date(), []);
   const g = useMemo(() => groupSessions(sessions.data ?? [], now), [sessions.data, now]);
   const planned = useMemo(() => upcomingLessons(lessons.data ?? [], now).filter((l) => l.access_mode !== 'draft'), [lessons.data, now]);
   const pending = sessions.isPending || lessons.isPending;
   const error = sessions.error ?? lessons.error;
   const replays = g.past.filter((s) => s.replay_url);
-  const nothing = !pending && !error && g.live.length + g.upcoming.length + planned.length + replays.length === 0;
+  const tutoring = teachingFrom(bookings.data ?? [], me.data?.id ?? 0, now);
+  const nothing = !pending && !error && !bookings.isPending && tutoring.requests.length + tutoring.sessions.length + g.live.length + g.upcoming.length + planned.length + replays.length === 0;
 
   return (
-    <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
+    <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]} role="main" nativeID={MAIN_ID}>
       <View style={styles.hero}>
-        <Text style={styles.h1} {...PAGE_TITLE}>
+        <Text style={[styles.h1, titleType]} {...PAGE_TITLE}>
           Teach live
         </Text>
         <Text style={styles.body}>Plan lessons, open your live classes and their Teams meetings, and see who attended.</Text>
       </View>
       {pending ? <ActivityIndicator color={BLUE} accessibilityLabel="Loading your classes" /> : null}
       {error ? <Text style={styles.error}>{error.message}</Text> : null}
+      <TeachTutoring />
       {staff ? <TeachPanel /> : null}
       {staff ? <LiveClassAttendance /> : null}
       {nothing ? (
@@ -189,7 +197,7 @@ export function TeachLive() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bg: { flex: 1, backgroundColor: Maple.blueSoft },
+  bg: { flex: 1, backgroundColor: Maple.canvas },
   page: { gap: 22, padding: 16, paddingBottom: 110 },
   pageWide: { width: '100%', maxWidth: 1160, alignSelf: 'center', padding: 24 },
   hero: { gap: 8, padding: 22, borderRadius: 14, backgroundColor: Maple.blueSelected },

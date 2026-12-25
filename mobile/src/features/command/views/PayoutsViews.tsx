@@ -440,7 +440,6 @@ export function PayoutsDesk({ c, live }: { c: PayoutsData; live?: PayoutsLive })
   return (
     <CommandDesk me={c.me} search="Search payouts, teachers, or transaction IDs..." active="Finance" sub="Payouts">
       <CmdHead
-        icon="wallet"
         title="Teacher Payout Approvals, Disbursals & Dispute Center"
         subtitle="Approve high-value payouts, track disbursals, manage refunds and disputes, and ensure secure teacher payments."
         right={

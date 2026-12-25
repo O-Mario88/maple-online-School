@@ -44,15 +44,17 @@ interface RecordingProps {
   jump: Jump | null;
   /** Told the learner's place as they watch. */
   keep: (seconds: number, finished: boolean) => void;
+  /** Plays at once, when the learner has just pressed play on its picture. */
+  playNow?: boolean;
 }
 
-export function useRecording({ url, total, start, jump, keep }: RecordingProps): RecordingPlayback {
+export function useRecording({ url, total, start, jump, keep, playNow = false }: RecordingProps): RecordingPlayback {
   const player = useVideoPlayer(apiLink(url, API_URL), (p) => {
     apply(p, { timeUpdateEventInterval: 1, currentTime: start });
   });
   const [pos, setPos] = useState(start);
   const [running, setRunning] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(playNow);
   const [speed, setSpeed] = useState<Speed>(1);
   const [muted, setMuted] = useState(false);
   const kept = useRef(start);
@@ -66,6 +68,9 @@ export function useRecording({ url, total, start, jump, keep }: RecordingProps):
   useEffect(() => {
     keeper.current = keep;
   }, [keep]);
+  useEffect(() => {
+    if (playNow) player.play();
+  }, [playNow, player]);
   useEffect(() => {
     if (!jump) return;
     apply(player, { currentTime: jump.to });

@@ -1,3 +1,4 @@
+import Head from 'expo-router/head';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -38,7 +39,19 @@ export function ConversationPane({ threadId, meId, meName, onBack }: PaneProps) 
   }, [threadId, last]);
 
   if (thread.isPending) return <Loading label="Opening conversation" />;
-  if (thread.isError) return <ErrorText message={thread.error.message} />;
+  if (thread.isError) {
+    return (
+      <View style={styles.errorState}>
+        {/* On its own page the failure names the page (audit D-41). */}
+        {onBack ? (
+          <Type role="sectionTitle" pageTitle>
+            This conversation can’t be opened
+          </Type>
+        ) : null}
+        <ErrorText message={thread.error.message} />
+      </View>
+    );
+  }
   const t = thread.data;
 
   const toggleStar = () => {
@@ -117,7 +130,13 @@ function Header({
 
       <View style={styles.headText}>
         <View style={styles.headTitleRow}>
-          <Type role="cardTitle" lines={1} style={styles.headTitle}>
+          {/* On its own page the subject is the page's heading and title (audit D-40, D-41). */}
+          {onBack ? (
+            <Head>
+              <title>{`${t.subject} · Maple`}</title>
+            </Head>
+          ) : null}
+          <Type role="cardTitle" lines={1} style={styles.headTitle} pageTitle={Boolean(onBack)}>
             {t.subject}
           </Type>
           <Badge label={categoryLabel(t.category)} tone="info" />
@@ -250,6 +269,7 @@ function Composer({ threadId }: { threadId: number }) {
 }
 
 const styles = StyleSheet.create({
+  errorState: { gap: Space.sm },
   flex: { flex: 1 },
   flexOne: { flex: 1, minWidth: 0 },
   pane: { flex: 1, minWidth: 0, justifyContent: 'space-between' },

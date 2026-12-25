@@ -31,10 +31,31 @@ func helpFromExport(raw json.RawMessage) (site.Help, error) {
 	return site.Help{Topics: topics}, nil
 }
 
+// statusFromExport reads the sample's service status; a service is working when the design says "Working".
+func statusFromExport(raw json.RawMessage) ([]site.ServiceStatus, error) {
+	var rows []struct {
+		Service string `json:"service"`
+		State   string `json:"state"`
+	}
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, fmt.Errorf("read the sample service status: %w", err)
+	}
+	out := make([]site.ServiceStatus, 0, len(rows))
+	for _, r := range rows {
+		if r.Service == "" || r.State == "" {
+			return nil, fmt.Errorf("a sample service status needs its service and state: %+v", r)
+		}
+		out = append(out, site.ServiceStatus{Service: r.Service, State: r.State, Working: r.State == "Working"})
+	}
+	return out, nil
+}
+
 // seedHelp stores the sample's help centre; it returns how many answers it holds.
 func seedHelp(ctx context.Context, pool *pgxpool.Pool, pages pagesExport) (int, error) {
 	var public struct {
-		Help json.RawMessage `json:"help"`
+		Help     json.RawMessage       `json:"help"`
+		Status   json.RawMessage       `json:"status"`
+		WhatsApp *site.WhatsAppSupport `json:"whatsappSupport"`
 	}
 	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil || len(public.Help) == 0 {
 		return 0, fmt.Errorf("the export has no sample help: %v", err)
@@ -43,6 +64,13 @@ func seedHelp(ctx context.Context, pool *pgxpool.Pool, pages pagesExport) (int, 
 	if err != nil {
 		return 0, err
 	}
+	if h.Status, err = statusFromExport(public.Status); err != nil {
+		return 0, err
+	}
+	if public.WhatsApp == nil || public.WhatsApp.Reply == "" || public.WhatsApp.Hours == "" {
+		return 0, fmt.Errorf("the export has no sample WhatsApp support")
+	}
+	h.WhatsApp = public.WhatsApp
 	body, err := json.Marshal(h)
 	if err != nil {
 		return 0, fmt.Errorf("help content: %w", err)

@@ -25,11 +25,12 @@ const appSelect = `
 	SELECT a.id, a.learner_id, u.full_name, a.school_id, i.name, a.exam_code, a.exam_year, a.status, a.draft_step,
 	       a.personal, a.academic, a.subjects, a.guardian, a.school_note, a.requirement_id, q.version, q.board_fee_ugx, q.registration_fee_ugx,
 	       COALESCE(o.centre_charge_ugx, 0), q.documents, COALESCE(a.evidence_kind, ''), COALESCE(a.evidence_ref, ''),
-	       a.confirmed_at, a.submitted_at, a.created_at, a.updated_at, a.slot_id,
+	       a.confirmed_at, to_char(a.evidence_on, 'YYYY-MM-DD'), a.submitted_at, a.created_at, a.updated_at, a.slot_id,
 	       s.starts_at, s.ends_at, COALESCE(s.location, ''), COALESCE(s.office, ''),
 	       COALESCE(c.centre_number, ''), v.id, COALESCE(v.code, ''), COALESCE(v.name, ''), COALESCE(v.hall, ''),
 	       COALESCE(v.address, ''), COALESCE(v.capacity, 0),
-	       a.guardian_consent_requested_at, COALESCE(a.guardian_consent_decision, ''), COALESCE(cu.full_name, ''), a.guardian_consent_at
+	       a.guardian_consent_requested_at, COALESCE(a.guardian_consent_decision, ''), COALESCE(cu.full_name, ''), a.guardian_consent_at,
+	       a.correction_due_at, to_char(COALESCE(q.late_closes_on, q.closes_on), 'YYYY-MM-DD'), to_char(q.exams_start_on, 'YYYY-MM-DD'), q.candidate_category
 	FROM exam_registration_applications a
 	JOIN accounts_user u ON u.id = a.learner_id
 	LEFT JOIN accounts_user cu ON cu.id = a.guardian_consent_by
@@ -70,11 +71,16 @@ type application struct {
 	Missing         []string        `json:"missing_documents"`
 	Evidence        map[string]any  `json:"evidence"`
 	Appointment     map[string]any  `json:"appointment"`
-	SubmittedAt     *time.Time      `json:"submitted_at"`
-	CreatedAt       time.Time       `json:"created_at"`
-	UpdatedAt       time.Time       `json:"updated_at"`
+	// CorrectionDueAt is when the school asked for the correction by, while one is asked for.
+	CorrectionDueAt *time.Time `json:"correction_due_at"`
+	SubmittedAt     *time.Time `json:"submitted_at"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 	docSpecs        []docSpec
 	slot            *int64
+	// The booked visit, as the appointment pass prints it.
+	visitStarts, visitEnds     *time.Time
+	visitLocation, visitOffice string
 }
 
 // sittingCentre is a venue a centre's candidates sit at: the centre itself or its annex, with the board's code.
@@ -91,6 +97,8 @@ type document struct {
 	ID       int64     `json:"id"`
 	Key      string    `json:"key"`
 	FileName string    `json:"file_name"`
+	MimeType string    `json:"mime_type"`
+	Size     int64     `json:"size_bytes"`
 	Status   string    `json:"status"`
 	Note     string    `json:"note"`
 	At       time.Time `json:"at"`
@@ -107,17 +115,17 @@ func scanApp(row pgx.Row) (application, error) {
 	var boardFee, registrationFee, charge int64
 	var kind, ref string
 	var confirmed *time.Time
-	var starts, ends *time.Time
-	var location, office string
 	var venueID *int64
 	var venue sittingCentre
 	var consentAsked, consentAt *time.Time
-	var consentDecision, consentBy string
+	var consentDecision, consentBy, closesOn string
+	var examsStart, evidenceOn *string
+	var category string
 	err := row.Scan(&a.ID, &a.Learner, &a.LearnerName, &a.School, &a.SchoolName, &a.Exam, &a.Year, &a.Status, &a.DraftStep,
 		&a.Personal, &a.Academic, &a.Subjects, &a.Guardian, &a.SchoolNote, &reqID, &version, &boardFee, &registrationFee, &charge, &a.docSpecs,
-		&kind, &ref, &confirmed, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &starts, &ends, &location, &office,
+		&kind, &ref, &confirmed, &evidenceOn, &a.SubmittedAt, &a.CreatedAt, &a.UpdatedAt, &a.slot, &a.visitStarts, &a.visitEnds, &a.visitLocation, &a.visitOffice,
 		&a.CentreNumber, &venueID, &venue.Code, &venue.Name, &venue.Hall, &venue.Address, &venue.Capacity,
-		&consentAsked, &consentDecision, &consentBy, &consentAt)
+		&consentAsked, &consentDecision, &consentBy, &consentAt, &a.CorrectionDueAt, &closesOn, &examsStart, &category)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, errNotFound
 	}
@@ -131,14 +139,16 @@ func scanApp(row pgx.Row) (application, error) {
 		a.Sitting = &venue
 	}
 	a.NextParty, a.NextAction, a.Official = nextParty(a.Status), nextAction[a.Status], a.Status == stOfficial
-	a.Requirement = map[string]any{"id": reqID, "version": version, "documents": a.docSpecs}
+	a.Requirement = map[string]any{"id": reqID, "version": version, "documents": a.docSpecs,
+		"registration_closes_on": closesOn, "exams_start_on": examsStart, "category": category}
 	a.Fees = map[string]any{"board_fee_ugx": boardFee, "registration_fee_ugx": registrationFee,
 		"examination_fee_ugx": boardFee - registrationFee, "centre_charge_ugx": charge, "total_ugx": boardFee + charge}
 	if a.Official {
-		a.Evidence = map[string]any{"kind": kind, "ref": ref, "confirmed_at": confirmed}
+		a.Evidence = map[string]any{"kind": kind, "ref": ref, "confirmed_at": confirmed, "on": evidenceOn}
 	}
-	if starts != nil {
-		a.Appointment = map[string]any{"starts_at": starts, "ends_at": ends, "location": location, "office": office,
+	if a.visitStarts != nil {
+		a.Appointment = map[string]any{"slot": a.slot, "starts_at": a.visitStarts, "ends_at": a.visitEnds,
+			"location": a.visitLocation, "office": a.visitOffice,
 			"bring": "Your original documents and this application's reference."}
 	}
 	return a, nil
@@ -150,27 +160,96 @@ func load(ctx context.Context, db dbgen.DBTX, where string, args ...any) (applic
 	if err != nil {
 		return a, err
 	}
-	rows, err := db.Query(ctx, `SELECT id, doc_key, file_name, status, review_note, created_at FROM exam_application_documents
-		WHERE application_id = $1 AND status <> 'replaced' ORDER BY id`, a.ID)
+	list := []application{a}
+	err = attachDocuments(ctx, db, list)
+	return list[0], err
+}
+
+// loadAll is every application the query finds, each with its documents.
+func loadAll(ctx context.Context, db dbgen.DBTX, where string, args ...any) ([]application, error) {
+	rows, err := db.Query(ctx, appSelect+" WHERE "+where, args...)
 	if err != nil {
-		return a, fmt.Errorf("documents: %w", err)
+		return nil, fmt.Errorf("applications: %w", err)
 	}
 	defer rows.Close()
-	a.Documents = []document{}
+	list := []application{}
 	for rows.Next() {
-		var d document
-		if err := rows.Scan(&d.ID, &d.Key, &d.FileName, &d.Status, &d.Note, &d.At); err != nil {
-			return a, fmt.Errorf("document: %w", err)
+		a, err := scanApp(rows)
+		if err != nil {
+			return nil, err
 		}
-		a.Documents = append(a.Documents, d)
+		list = append(list, a)
 	}
-	a.Missing = []string{}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("applications: %w", err)
+	}
+	return list, attachDocuments(ctx, db, list)
+}
+
+// attachDocuments gives each application its current documents, and which the sitting asks for are still missing.
+func attachDocuments(ctx context.Context, db dbgen.DBTX, list []application) error {
+	ids := make([]int64, len(list))
+	for i := range list {
+		ids[i] = list[i].ID
+	}
+	rows, err := db.Query(ctx, `SELECT application_id, id, doc_key, file_name, mime_type, size_bytes, status, review_note, created_at
+		FROM exam_application_documents WHERE application_id = ANY($1) AND doc_key <> $2 AND status <> 'replaced' ORDER BY id`, ids, evidenceKey)
+	if err != nil {
+		return fmt.Errorf("documents: %w", err)
+	}
+	defer rows.Close()
+	sent := map[int64][]document{}
+	for rows.Next() {
+		var app int64
+		var d document
+		if err := rows.Scan(&app, &d.ID, &d.Key, &d.FileName, &d.MimeType, &d.Size, &d.Status, &d.Note, &d.At); err != nil {
+			return fmt.Errorf("document: %w", err)
+		}
+		sent[app] = append(sent[app], d)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("documents: %w", err)
+	}
+	for i := range list {
+		list[i].Documents = nonNil(sent[list[i].ID])
+		list[i].Missing = missingDocuments(list[i])
+	}
+	return nil
+}
+
+// missingDocuments names the required documents not sent, or sent back by the school.
+func missingDocuments(a application) []string {
+	missing := []string{}
 	for _, spec := range a.docSpecs {
 		if spec.Required && !slices.ContainsFunc(a.Documents, func(d document) bool { return d.Key == spec.Key && d.Status != "rejected" }) {
-			a.Missing = append(a.Missing, spec.Label)
+			missing = append(missing, spec.Label)
 		}
 	}
-	return a, rows.Err()
+	return missing
+}
+
+// documentsReady refuses an application still missing a document the sitting asks for (or whose file was rejected).
+func (a application) documentsReady() error {
+	if len(a.Missing) == 0 {
+		return nil
+	}
+	return bad("Add the required documents first: " + strings.Join(a.Missing, ", ") + ".")
+}
+
+// patchDocuments checks the documents when a PATCH moves the draft on to Review.
+func patchDocuments(ctx context.Context, db dbgen.DBTX, me, app int64, in patchIn) error {
+	if in.DraftStep == nil || *in.DraftStep != stepReview {
+		return nil
+	}
+	a, err := load(ctx, db, "a.id = $1 AND a.learner_id = $2", app, me)
+	if errors.Is(err, errNotFound) {
+		// The update that follows answers for an application that isn't theirs.
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return a.documentsReady()
 }
 
 // event records a change of status on the application's timeline.
@@ -223,13 +302,13 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 			return conflict("You already have an application for this examination and year.")
 		}
 		var offers bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM exam_centre_offers o JOIN network_exam_centres c USING (school_id)
-			WHERE o.school_id = $1 AND o.exam_code = $2 AND o.exam_year = $3 AND c.verified_at IS NOT NULL AND c.external)`,
-			in.School, in.Exam, in.Year).Scan(&offers); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM network_exam_centres
+			WHERE school_id = $1 AND $2 = ANY(exams) AND external AND is_exam_centre(school_id))`,
+			in.School, in.Exam).Scan(&offers); err != nil {
 			return fmt.Errorf("centre: %w", err)
 		}
 		if !offers {
-			return bad("That school isn't a verified centre for this sitting.")
+			return bad("That school isn't an examination centre for this sitting.")
 		}
 		if err := tx.QueryRow(ctx, `INSERT INTO exam_registration_applications (learner_id, school_id, exam_code, exam_year, requirement_id)
 			VALUES ($1, $2, $3, $4, $5) RETURNING id`, u.ID, in.School, in.Exam, in.Year, req).Scan(&id); err != nil {
@@ -278,22 +357,8 @@ func (h *Handler) mine(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := h.pool.Query(r.Context(), appSelect+" WHERE a.learner_id = $1 ORDER BY a.id DESC", u.ID)
+	out, err := loadAll(r.Context(), h.pool, "a.learner_id = $1 ORDER BY a.updated_at DESC, a.id DESC", u.ID)
 	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	defer rows.Close()
-	out := []application{}
-	for rows.Next() {
-		a, err := scanApp(rows)
-		if err != nil {
-			fail(w, r, err)
-			return
-		}
-		out = append(out, a)
-	}
-	if err := rows.Err(); err != nil {
 		fail(w, r, err)
 		return
 	}
@@ -343,6 +408,10 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	if err := patchDocuments(r.Context(), h.pool, me, app, in); err != nil {
+		fail(w, r, err)
+		return
+	}
 	var subjects any
 	if store != nil {
 		subjects = store
@@ -350,7 +419,7 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 	if in.SittingCentre != nil {
 		var ours bool
 		if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM exam_sitting_centres v
-			JOIN exam_registration_applications a ON a.school_id = v.school_id WHERE v.id = $1 AND a.id = $2)`,
+			JOIN exam_registration_applications a ON a.school_id = v.school_id WHERE v.id = $1 AND a.id = $2 AND is_exam_centre(v.school_id))`,
 			*in.SittingCentre, app).Scan(&ours); err != nil {
 			fail(w, r, err)
 			return
@@ -402,10 +471,21 @@ func lockOwn(ctx context.Context, tx pgx.Tx, app, me int64) (string, int64, erro
 	return status, school, err
 }
 
-// submit sends the application to the centre once its required documents are there and the window is open.
+// submitNote keeps on the timeline that the learner declared what they sent is true.
+const submitNote = "Declared the information true and correct."
+
+// submit sends the application to the centre once its required documents are there and the window is open. The
+// learner declares that what they send is true; the timeline keeps it.
 func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	me, app, ok := h.own(w, r)
-	if !ok {
+	var in struct {
+		Declaration bool `json:"declaration"`
+	}
+	if !ok || !decode(w, r, &in) {
+		return
+	}
+	if !in.Declaration {
+		fail(w, r, bad("Confirm that the information in your application is true and correct."))
 		return
 	}
 	ctx := r.Context()
@@ -421,8 +501,8 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if len(a.Missing) > 0 {
-			return bad("Add the required documents first: " + strings.Join(a.Missing, ", ") + ".")
+		if err := a.documentsReady(); err != nil {
+			return err
 		}
 		var open bool
 		if err := tx.QueryRow(ctx, `SELECT current_date BETWEEN opens_on AND COALESCE(late_closes_on, closes_on), guardian_required
@@ -438,10 +518,10 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		if err := subjectsReady(ctx, tx, app); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, submitted_at = now(), updated_at = now() WHERE id = $1`, app, stSubmitted); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, submitted_at = now(), correction_due_at = NULL, updated_at = now() WHERE id = $1`, app, stSubmitted); err != nil {
 			return fmt.Errorf("submit: %w", err)
 		}
-		if err := event(ctx, tx, app, status, stSubmitted, me, ""); err != nil {
+		if err := event(ctx, tx, app, status, stSubmitted, me, submitNote); err != nil {
 			return err
 		}
 		return tellSchool(ctx, tx, school, fmt.Sprintf("%s applied to sit %s %d at your centre.", a.LearnerName, a.Exam, a.Year), app)
@@ -479,7 +559,7 @@ func tellSchool(ctx context.Context, tx pgx.Tx, school int64, body string, app i
 		return fmt.Errorf("school staff: %w", err)
 	}
 	q := dbgen.New(tx)
-	link := fmt.Sprintf("/school/exam-applications/%d", app)
+	link := fmt.Sprintf("%s?application=%d", schoolAppsLink, app)
 	for _, id := range staff {
 		if err := inbox.Notify(ctx, q, id, inbox.Note{Kind: noteKind, Title: "Examination application", Body: body, Link: link}); err != nil {
 			return err
@@ -502,7 +582,7 @@ func (h *Handler) withdraw(w http.ResponseWriter, r *http.Request) {
 		if isClosed(status) || status == stOfficial {
 			return conflict("This application can't be withdrawn now.")
 		}
-		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, slot_id = NULL, updated_at = now() WHERE id = $1`, app, stWithdrawn); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE exam_registration_applications SET status = $2, slot_id = NULL, correction_due_at = NULL, updated_at = now() WHERE id = $1`, app, stWithdrawn); err != nil {
 			return fmt.Errorf("withdraw: %w", err)
 		}
 		if err := event(ctx, tx, app, status, stWithdrawn, me, ""); err != nil {

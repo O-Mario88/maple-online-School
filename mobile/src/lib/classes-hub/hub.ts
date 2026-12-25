@@ -11,6 +11,20 @@ import type { HubIcon } from '@/lib/tutoring/from-api';
 
 export type { HubIcon };
 
+/** A tutoring session a teacher scheduled and opened, which the learner can enrol in. */
+export interface HubOffer {
+  tutor: number;
+  mode: 'one' | 'group';
+  /** The instant it starts, which books it. */
+  startsAt: string;
+  priceUGX: number;
+  minutes: number;
+  subject: string;
+  photo: Picture;
+  /** The learner's own teacher runs it, or it is in a subject they study. */
+  recommended: boolean;
+}
+
 export interface HubSession {
   id: string;
   day: string;
@@ -38,6 +52,12 @@ export interface HubSession {
   liveId?: number;
   /** What a reminder is for ("live:12"), when one can be set. */
   remindItem?: string;
+  /** Tutoring at a time the teacher set, rather than help now. */
+  scheduled?: boolean;
+  /** A place not paid for yet: due, or waiting for the payer to approve it on their phone. */
+  payment?: { booking: number; state: 'due' | 'waiting' };
+  /** On offer, not on the schedule: enrolling books it. */
+  offer?: HubOffer;
 }
 
 export interface HubLiveClass {
@@ -94,6 +114,8 @@ export interface ClassesHub {
   sessions: HubSession[];
   /** Sessions on offer this week that the learner can add to their calendar. */
   thisWeek: HubSession[];
+  /** Every tutoring session open to the learner, on its day under Instant Tutors. */
+  offers?: HubSession[];
   liveClasses: HubLiveClass[];
   tutors: HubTutor[];
   sessionMinutes: number;

@@ -11,7 +11,7 @@ import type { RosterRow, RosterStatus } from '@/mock/school-admin';
 import { AdminDesk, type AdminMe, AdminPhone, Cell, type Column, DataTable, ListCard, ListRow, MiniBtn, PageHead, Search, Segments, StatusCell, Steps, useSelection } from '../kit/AdminKit';
 import { Donut, DonutLabel } from '../kit/Charts';
 import { filtered, filterLabel, NO_FILTER, type RosterFilter, RosterFilters, RowMenu } from './RosterMenus';
-import { Maple } from '@/constants/maple';
+import { Maple, Radii } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
 type Roster = RosterDesign;
@@ -544,6 +544,6 @@ const styles = StyleSheet.create({
   quickHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   quickTitle: { fontSize: 17, fontWeight: '700', color: BLUE },
   quickRow: { flexDirection: 'row', gap: 10 },
-  quickTile: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 4, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
+  quickTile: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 4, borderRadius: Radii.tile, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   quickText: { fontSize: 13.5, color: BLUE },
 });

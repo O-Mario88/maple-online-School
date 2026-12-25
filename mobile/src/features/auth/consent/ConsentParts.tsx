@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   tick: { width: 20, height: 20, borderRadius: 10, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
   channels: { flexDirection: 'row', gap: 10 },
   channelsP: { gap: 7 },
-  channel: { flex: 1, height: 106, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Brand.surface },
+  channel: { flex: 1, height: 106, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Brand.surface },
   channelP: { height: 86 },
   channelOn: { borderWidth: 2, borderColor: Brand.blue },
   logo: { width: 40, height: 40, borderRadius: 20, marginBottom: 6 },

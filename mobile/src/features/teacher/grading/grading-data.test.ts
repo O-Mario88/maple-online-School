@@ -8,13 +8,39 @@ import {
   fromMock,
   gradeBand,
   initialRubricFor,
+  RACE_DEFS,
+  RUBRIC_DEFS,
+  rubricFor,
+  startsScored,
   sumRubric,
+  UNSCORED_BAND,
 } from './grading-data';
 
 describe('teacher grading speed-grader helpers', () => {
   it('scales rubric maximums cleanly to any max score', () => {
     expect(criterionMaxes(100)).toEqual({ correctness: 40, method: 30, communication: 20, presentation: 10 });
     expect(criterionMaxes(50)).toEqual({ correctness: 20, method: 15, communication: 10, presentation: 5 });
+  });
+
+  it('marks work done in the Assignment Workspace with RACE, an even share each', () => {
+    const [sample] = fromMock(speedGrader).submissions;
+    const handIn = { solution: 'F = ma', finalAnswer: '9 m/s²', graph: '', code: '', codeLanguage: '', files: [] };
+    const fresh = { ...sample, handIn, score: null, suggestedScore: null, maxScore: 20, rubricScores: {} };
+    expect(rubricFor(fresh)).toBe(RACE_DEFS);
+    expect(criterionMaxes(20, RACE_DEFS)).toEqual({ relevance: 5, accuracy: 5, coherence: 5, excellence: 5 });
+    expect(criterionMaxes(22, RACE_DEFS)).toEqual({ relevance: 6, accuracy: 6, coherence: 5, excellence: 5 });
+    const marked = { ...fresh, score: 18, rubricScores: { relevance: 5, accuracy: 3, coherence: 5, excellence: 5 } };
+    expect(initialRubricFor(marked)).toEqual(marked.rubricScores);
+    expect(sumRubric(initialRubricFor(marked))).toBe(18);
+    // A mark kept without its criteria still opens on that mark.
+    expect(sumRubric(initialRubricFor({ ...fresh, score: 13 }))).toBe(13);
+  });
+
+  it('keeps the rubric work was already marked with, and the general one for everything else', () => {
+    const [sample] = fromMock(speedGrader).submissions;
+    expect(rubricFor(sample)).toBe(RUBRIC_DEFS);
+    const handIn = { solution: 'x', finalAnswer: '', graph: '', code: '', codeLanguage: '', files: [] };
+    expect(rubricFor({ ...sample, handIn, rubricScores: { correctness: 8, method: 6, communication: 4, presentation: 2 } })).toBe(RUBRIC_DEFS);
   });
 
   it('computes grade bands cleanly', () => {
@@ -59,6 +85,12 @@ describe('teacher grading speed-grader helpers', () => {
           submitted_at: '2026-10-28T10:14:00Z',
           filename: 'Amina.pdf',
           answer_text: 'Solved all 3 problems.',
+          solution: '',
+          final_answer: '',
+          graph: '',
+          code: '',
+          code_language: '',
+          files: [],
           steps: [],
           score: null,
           suggested_score: null,
@@ -79,6 +111,12 @@ describe('teacher grading speed-grader helpers', () => {
           submitted_at: '2026-10-28T09:00:00Z',
           filename: 'Peter.pdf',
           answer_text: 'Done.',
+          solution: '',
+          final_answer: '',
+          graph: '',
+          code: '',
+          code_language: '',
+          files: [],
           steps: [],
           score: 82,
           suggested_score: null,
@@ -127,5 +165,80 @@ describe('the board and the other teacher samples', () => {
 
   it("has Problem Set 1 overdue, as the home's overdue marking", () => {
     expect(card('Quadratic Equations – Problem Set 1')?.dueInDays).toBeLessThan(0);
+  });
+
+  it('keeps what a learner handed in from their workspace, and nothing for other work', () => {
+    const page = (over: object) => ({ assignments: [], active_assignment: null, counts: { to_grade: 1, graded: 0, total: 1 }, submissions: [{ id: 1, assessment_id: 1, student_id: 1, student_name: 'Daniel', student_email: '', avatar_url: '', status: 'needs_review', submitted_at: null, filename: '', answer_text: 'x', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [], score: null, suggested_score: null, max_score: 20, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], ...over }] }) as unknown as Parameters<typeof fromApi>[0];
+
+    const typed = fromApi(page({ solution: 'Area', files: [{ key: 'scans', name: 'Pages.pdf', kind: 'image', size_bytes: 900, path: '/p' }] })).submissions[0].handIn;
+
+    expect(typed).toMatchObject({ solution: 'Area', files: [{ name: 'Pages.pdf', sizeBytes: 900, path: '/p' }] });
+    expect(fromApi(page({})).submissions[0].handIn).toBeNull();
+  });
+});
+
+/**
+ * The audit of 24 December 2026 (F-49) found every unmarked hand-in opening already scored at 78 of
+ * 100 with Save ready: the starting share the sample is drawn with had been left in the real page.
+ * A mark is the teacher's judgement, so work nobody has marked opens with nothing scored.
+ */
+describe('work nobody has marked yet', () => {
+  const unmarked = (over: Record<string, unknown> = {}) =>
+    fromApi({
+      assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 }],
+      active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 },
+      counts: { to_grade: 1, graded: 0, total: 1 },
+      submissions: [
+        {
+          id: 7,
+          assessment_id: 1,
+          student_id: 3,
+          student_name: 'Amina K.',
+          student_email: 'amina@example.test',
+          avatar_url: '',
+          status: 'needs_review',
+          submitted_at: '2026-12-24T08:00:00Z',
+          filename: '',
+          answer_text: 'My answers.',
+          solution: '',
+          final_answer: '',
+          graph: '',
+          code: '',
+          code_language: '',
+          files: [],
+          steps: [],
+          score: null,
+          suggested_score: null,
+          max_score: 100,
+          feedback: '',
+          graded_at: null,
+          rubric_scores: {},
+          quick_comments: [],
+          ...over,
+        },
+      ],
+    }).submissions[0];
+
+  it('opens with every criterion at nothing and is not yet scored', () => {
+    const sub = unmarked();
+    expect(initialRubricFor(sub)).toEqual({ correctness: 0, method: 0, communication: 0, presentation: 0 });
+    expect(startsScored(sub)).toBe(false);
+    expect(UNSCORED_BAND).toEqual({ label: 'Not scored yet', tone: 'neutral' });
+  });
+
+  it('opens on a suggestion or a mark the server holds, which the teacher may then keep or change', () => {
+    const suggested = unmarked({ status: 'ai_scored', suggested_score: 64 });
+    expect(sumRubric(initialRubricFor(suggested))).toBe(64);
+    expect(startsScored(suggested)).toBe(true);
+    const marked = unmarked({ status: 'graded', score: 0 });
+    expect(sumRubric(initialRubricFor(marked))).toBe(0);
+    expect(startsScored(marked)).toBe(true);
+  });
+
+  it('leaves the sample as the design draws it, 78 of 100 on the paper waiting for review', () => {
+    const [waiting] = fromMock(speedGrader).submissions;
+    expect(waiting.status).toBe('needs_review');
+    expect(initialRubricFor(waiting)).toEqual({ correctness: 31, method: 23, communication: 16, presentation: 8 });
+    expect(startsScored(waiting)).toBe(true);
   });
 });

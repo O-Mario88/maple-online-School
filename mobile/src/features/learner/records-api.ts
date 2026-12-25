@@ -1,11 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
-import type { Picture } from '@/components/picture';
-import type { Feedback } from '@/features/learner/feedback/FeedbackParts';
+import { iconArt, type Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
-import type { Room } from '@/features/learner/squad/useSquad';
-import type { Work } from '@/features/learner/work/useWork';
-import type { WorkUploadItem } from '@/mock/assignment-work';
+import type { Room, SquadLive } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -212,11 +210,13 @@ export interface ApiLearnerSquadsResponse {
     /** Mates who switched the squad leaderboard off: no points, not on the board. */
     offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
-    chat: { id: string; who: string; time: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
+    chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
     sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string }[];
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
   }[];
+  /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
+  discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean }[];
 }
 
 export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; avatar: Picture } {
@@ -229,39 +229,42 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
     people,
     squads: (raw.squads ?? []).map((sq) => ({
       ...sq,
-      icon: pic(sq.icon) as unknown as number,
+      // A squad its teacher made has no picture of its own.
+      icon: (sq.icon ? pic(sq.icon) : iconArt('people', 'blue')) as unknown as number,
       chat: sq.chat.map((c) => ({
         ...c,
         image: c.image ? (pic(c.image) as unknown as number) : undefined,
       })),
       sessions: sq.sessions.map((s) => ({
         ...s,
-        icon: pic(s.icon) as unknown as number,
+        icon: iconArt('calendar', 'blue') as unknown as number,
       })),
     })),
+    discover: (raw.discover ?? []).map((d) => ({ ...d, icon: (d.icon ? pic(d.icon) : iconArt('people', 'blue')) as unknown as number })),
+    // Interface icons are vectors, the ones the design's table (mock/icon-art.ts) names for its crops.
     headerIcon: learnerAsset('sq-squads.png') as unknown as number,
     icons: {
-      target: learnerAsset('sq-target.png') as unknown as number,
-      flame: learnerAsset('sq-flame.png') as unknown as number,
-      trophy: learnerAsset('sq-trophy.png') as unknown as number,
-      chat: learnerAsset('sq-chat.png') as unknown as number,
-      medal: learnerAsset('sq-medal.png') as unknown as number,
-      crown: learnerAsset('sq-crown.png') as unknown as number,
-      calendar: learnerAsset('sq-cal-head.png') as unknown as number,
-      resources: learnerAsset('sq-res-head.png') as unknown as number,
+      target: iconArt('target', 'blue') as unknown as number,
+      flame: iconArt('bolt', 'amber') as unknown as number,
+      trophy: iconArt('trophy', 'amber') as unknown as number,
+      chat: iconArt('chat', 'blue') as unknown as number,
+      medal: iconArt('award', 'amber') as unknown as number,
+      crown: iconArt('crown', 'amber') as unknown as number,
+      calendar: iconArt('calendar', 'blue') as unknown as number,
+      resources: iconArt('folder', 'blue') as unknown as number,
       hero: learnerAsset('sq-hero.jpg') as unknown as number,
     },
     resourceIcons: {
-      pdf: learnerAsset('sq-res-pdf.png') as unknown as number,
-      video: learnerAsset('sq-res-video.png') as unknown as number,
-      link: learnerAsset('sq-res-link.png') as unknown as number,
-      sheet: learnerAsset('sq-res-sheet.png') as unknown as number,
+      pdf: iconArt('doc', 'red') as unknown as number,
+      video: iconArt('video', 'teal') as unknown as number,
+      link: iconArt('link', 'blue') as unknown as number,
+      sheet: iconArt('grid', 'green') as unknown as number,
     },
     activityIcons: {
-      questions: learnerAsset('sq-act-questions.png') as unknown as number,
-      sessions: learnerAsset('sq-act-sessions.png') as unknown as number,
-      resources: learnerAsset('sq-act-resources.png') as unknown as number,
-      messages: learnerAsset('sq-act-messages.png') as unknown as number,
+      questions: iconArt('help', 'blue') as unknown as number,
+      sessions: iconArt('video', 'teal') as unknown as number,
+      resources: iconArt('folder', 'amber') as unknown as number,
+      messages: iconArt('chat', 'green') as unknown as number,
     },
   };
   return { room, avatar: pic(raw.avatar) };
@@ -274,227 +277,37 @@ export function useLearnerSquads() {
   });
 }
 
-// ---- 5. Learner Assignment Work & Feedback -----------------------------------
+type ApiSquadMessage = ApiLearnerSquadsResponse['squads'][number]['chat'][number];
 
-export function useLearnerAssignmentWork(ref: string) {
-  const safeRef = ref.trim() || 'default';
-  return useQuery<Work>({
-    queryKey: ['learner', 'assignment-work', safeRef],
-    queryFn: async () => {
-      const raw = await apiJson<Record<string, unknown>>(
-        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/work/`,
-      );
-      const resources = ((raw.resources as { title: string; meta: string; icon: string; action: string }[]) ?? []).map((r) => ({
-        ...r,
-        icon: pic(r.icon) as unknown as number,
-      }));
-      const pages = ((raw.pages as string[]) ?? []).map((p) => pic(p) as unknown as number);
-      const vivaRaw = (raw.viva as { frame?: string; seconds?: number; max?: number }) ?? {};
-      const diagramRaw = typeof raw.diagram === 'string' && raw.diagram ? pic(raw.diagram) : undefined;
-      const graphRaw = typeof raw.graph === 'string' && raw.graph ? pic(raw.graph) : undefined;
-      return {
-        ...(raw as unknown as Work),
-        diagram: diagramRaw as unknown as number,
-        graph: graphRaw as unknown as number,
-        steps: Array.isArray(raw.steps) ? (raw.steps as Work['steps']) : [],
-        checklist: Array.isArray(raw.checklist) ? (raw.checklist as Work['checklist']) : [],
-        submitFiles: Array.isArray(raw.submitFiles) ? (raw.submitFiles as Work['submitFiles']) : [],
-        uploads: Array.isArray(raw.uploads) ? (raw.uploads as WorkUploadItem[]) : [],
-        heroBlueprint: learnerAsset('assign-hero-blueprint.png') as unknown as number,
-        finalAnswer: typeof raw.finalAnswer === 'string' ? raw.finalAnswer : '',
-        code: typeof raw.code === 'string' ? raw.code : '',
-        codeLanguage: typeof raw.codeLanguage === 'string' && raw.codeLanguage ? raw.codeLanguage : 'Python 3',
-        codeFilename: typeof raw.codeFilename === 'string' && raw.codeFilename ? raw.codeFilename : 'main.py',
-        expectedOutput: typeof raw.expectedOutput === 'string' ? raw.expectedOutput : '',
-        expectedOutputHint: typeof raw.expectedOutputHint === 'string' ? raw.expectedOutputHint : '',
-        weight: typeof raw.weight === 'string' && raw.weight ? raw.weight : String(raw.countsToward ?? '10%'),
-        competencyTag: typeof raw.competencyTag === 'string' ? raw.competencyTag : '',
-        competencyTags: Array.isArray(raw.competencyTags) ? (raw.competencyTags as string[]) : ['Application', 'Problem solving'],
-        status: (typeof raw.status === 'string' ? raw.status : 'draft') as Work['status'],
-        receiptCode: typeof raw.receiptCode === 'string' ? raw.receiptCode : '',
-        submittedAtLabel: typeof raw.submittedAtLabel === 'string' ? raw.submittedAtLabel : '',
-        resources,
-        pages,
-        viva: {
-          frame: pic(vivaRaw.frame) as unknown as number,
-          seconds: vivaRaw.seconds ?? 0,
-          max: vivaRaw.max ?? 60,
-        },
-        fileIcons: {
-          text: learnerAsset('work-file-text.png') as unknown as number,
-          image: learnerAsset('work-file-image.png') as unknown as number,
-          video: learnerAsset('work-file-video.png') as unknown as number,
-        },
-      };
-    },
-  });
-}
+/** What a report from the squad's menu says: the menu has no box to write in. */
+const MENU_REPORT = "Reported from the squad's menu, with no message chosen.";
 
-export interface SaveOrSubmitWorkInput {
-  action?: 'save_draft' | 'submit';
-  response_text: string;
-  code_text?: string;
-  code_language?: string;
-  final_answer?: string;
-  checklist?: readonly { key: string; title: string; sub: string; done: boolean }[];
-  files?: readonly unknown[];
-  viva_seconds?: number;
-}
-
-export interface SubmitWorkResult {
-  id?: number;
-  assignment: string;
-  attempts_used: number;
-  status: string;
-  saved_at?: string;
-  receipt_code?: string;
-  submitted_at_label?: string;
-}
-
-export function useSubmitLearnerAssignment(ref: string) {
+/**
+ * The squad page's calls to the API: send a message, tick a task, report a problem. A sent message joins the
+ * squad's chat as the server stored it; a refusal rejects with the server's reason.
+ */
+export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?: number }[]): SquadLive {
   const qc = useQueryClient();
-  const safeRef = ref.trim() || 'default';
-  return useMutation({
-    mutationFn: (input: SaveOrSubmitWorkInput) =>
-      apiJson<SubmitWorkResult>(
-        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/submit/`,
-        { method: 'POST', body: JSON.stringify(input) },
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
-      void qc.invalidateQueries({ queryKey: ['learner', 'work'] });
-      void qc.invalidateQueries({ queryKey: ['learner-work'] });
-    },
-  });
-}
-
-export interface UploadAssignmentFileInput {
-  file: Blob;
-  filename: string;
-  kind: 'file' | 'scan' | 'voice';
-  durationSecs?: number;
-}
-
-export function useUploadAssignmentFile(ref: string) {
-  const qc = useQueryClient();
-  const safeRef = ref.trim() || 'default';
-  return useMutation({
-    mutationFn: async (input: UploadAssignmentFileInput): Promise<WorkUploadItem> => {
-      const form = new FormData();
-      form.append('file', input.file, input.filename);
-      form.append('kind', input.kind);
-      if (input.durationSecs != null && input.durationSecs > 0) {
-        form.append('duration_secs', String(Math.round(input.durationSecs)));
-      }
-      const res = await session.fetch(
-        new Request(`${API_URL}/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/uploads/`, {
-          method: 'POST',
-          body: form,
-        }),
-      );
-      if (!res.ok) {
-        let msg = `Upload failed (${res.status})`;
-        try {
-          const err = (await res.json()) as { detail?: string };
-          if (err?.detail) msg = err.detail;
-        } catch {
-          // ignore
-        }
-        throw new Error(msg);
-      }
-      return (await res.json()) as WorkUploadItem;
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
-    },
-  });
-}
-
-export function useDeleteAssignmentUpload(ref: string) {
-  const qc = useQueryClient();
-  const safeRef = ref.trim() || 'default';
-  return useMutation({
-    mutationFn: (uploadId: number) =>
-      apiJson<{ deleted: boolean; id: number }>(
-        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/uploads/${uploadId}`,
-        { method: 'DELETE' },
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
-    },
-  });
-}
-
-/** Fetches an authenticated upload URL with JWT auth and returns a browser Object URL for preview/playback. */
-export async function fetchAuthorizedMediaUrl(path: string): Promise<string | null> {
-  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
-  const full = path.startsWith('http://') || path.startsWith('https://') ? path : `${API_URL}${path.startsWith('/') ? path : `/${path}`}`;
-  const res = await session.fetch(new Request(full, { method: 'GET' }));
-  if (!res.ok) return null;
-  const blob = await res.blob();
-  return URL.createObjectURL(blob);
-}
-
-export function useLearnerAssignmentFeedback(ref: string) {
-  const safeRef = ref.trim() || 'default';
-  return useQuery<Feedback>({
-    queryKey: ['learner', 'assignment-feedback', safeRef],
-    queryFn: async () => {
-      const raw = await apiJson<Record<string, unknown>>(
-        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/feedback/`,
-      );
-      const teacher = (raw.teacher as Record<string, unknown>) ?? {};
-      const video = (raw.video as Record<string, unknown>) ?? {};
-      const pages = ((raw.pages as { image: string; thumb: string; note: string | null }[]) ?? []).map((p) => ({
-        image: pic(p.image) as unknown as number,
-        thumb: pic(p.thumb) as unknown as number,
-        note: p.note,
-      }));
-      const next = ((raw.next as { key: string; title: string; sub: string; action: string; icon: string }[]) ?? []).map((n) => ({
-        ...n,
-        icon: pic(n.icon) as unknown as number,
-      }));
-      return {
-        ...(raw as unknown as Feedback),
-        sub: typeof raw.sub === 'string' && raw.sub ? raw.sub : 'S3 · Physics',
-        scoreObtained: typeof raw.scoreObtained === 'number' ? raw.scoreObtained : 18,
-        scoreMax: typeof raw.scoreMax === 'number' ? raw.scoreMax : 20,
-        raceMaxPerCriterion: typeof raw.raceMaxPerCriterion === 'number' ? raw.raceMaxPerCriterion : 5,
-        cbcLevel: typeof raw.cbcLevel === 'string' ? raw.cbcLevel : 'CBC · Exceeding expectations',
-        correctionFormula: typeof raw.correctionFormula === 'string' ? raw.correctionFormula : '',
-        revisitSkill: typeof raw.revisitSkill === 'string' ? raw.revisitSkill : '',
-        nextStepsSummary: typeof raw.nextStepsSummary === 'string' ? raw.nextStepsSummary : '',
-        practiceResult: (raw.practiceResult as Feedback['practiceResult']) ?? null,
-        teacher: {
-          ...(teacher as unknown as Feedback['teacher']),
-          country: typeof teacher.country === 'string' ? teacher.country : 'Uganda',
-          verified: teacher.verified !== false,
-          photo: pic(teacher.photo as string) as unknown as number,
-        },
-        video: {
-          ...(video as unknown as Feedback['video']),
-          title: typeof video.title === 'string' && video.title ? video.title : 'Video walkthrough',
-          subtitle: typeof video.subtitle === 'string' ? video.subtitle : '',
-          frame: pic(video.frame as string) as unknown as number,
-        },
-        pages,
-        next,
-      };
-    },
-  });
-}
-
-export function useSaveRemedialPractice(ref: string) {
-  const qc = useQueryClient();
-  const safeRef = ref.trim() || 'default';
-  return useMutation({
-    mutationFn: (input: { correct: number; total: number; picks: readonly (number | null)[] }) =>
-      apiJson<{ correct: number; total: number; picks: (number | null)[]; completedAt: string }>(
-        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/practice/`,
-        { method: 'POST', body: JSON.stringify(input) },
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-feedback', safeRef] });
-    },
-  });
+  return useMemo<SquadLive>(() => {
+    const base = `/api/v1/learner/squads/${encodeURIComponent(slug)}`;
+    return {
+      send: async (text) => {
+        const { held, ...stored } = await apiJson<Omit<ApiSquadMessage, 'reactions'> & { held?: boolean }>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text }) });
+        if (held) return { held: true };
+        qc.setQueryData<ApiLearnerSquadsResponse>(['learner', 'squads'], (old) =>
+          old ? { ...old, squads: old.squads.map((q) => (q.id === slug ? { ...q, chat: [...q.chat, { ...stored, reactions: {} }] } : q)) } : old,
+        );
+        return { held: false };
+      },
+      setTask: async (id, done) => {
+        const record = tasks.find((t) => t.id === id)?.db_id;
+        if (!record) throw new Error('This task cannot be ticked yet.');
+        await apiJson<{ id: number; done: boolean }>(`${base}/tasks/${record}/`, { method: 'PATCH', body: JSON.stringify({ done }) });
+      },
+      report: async () => {
+        const out = await apiJson<{ id: number; notified: boolean }>(`${base}/reports/`, { method: 'POST', body: JSON.stringify({ reason: MENU_REPORT }) });
+        return { notified: out.notified };
+      },
+    };
+  }, [qc, slug, tasks]);
 }

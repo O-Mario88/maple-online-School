@@ -13,7 +13,7 @@ const onboardingSampleJSON = `{
 			"profile": {
 				"name": "Green Valley Primary School", "type": "Primary School", "country": "Uganda", "city": "Kampala",
 				"address": "123 Acacia Road, Kampala", "motto": "Learning Today, Leading Tomorrow",
-				"website": "https://www.greenvalley.edu.ug", "primary": "#223A58", "secondary": "#D97706",
+				"website": "https://www.greenvalley.edu.ug", "examCentreNumber": "P0417", "primary": "#223A58", "secondary": "#D97706",
 				"crest": {"$asset": "assets/images/mock/sa-crest.png"}, "banner": {"$asset": "assets/images/mock/sa-banner.png"}
 			},
 			"plans": [
@@ -34,6 +34,9 @@ func TestTheOnboardingSampleIsAPrimarySchoolInUgandaWithItsPictures(t *testing.T
 	}
 	if o.school.Town != "Kampala" || o.school.Address != "123 Acacia Road, Kampala" || o.school.Website != "https://www.greenvalley.edu.ug" {
 		t.Errorf("profile basics = %+v", o.school)
+	}
+	if o.centreNumber != "P0417" {
+		t.Errorf("exam centre number = %q", o.centreNumber)
 	}
 	if o.motto != "Learning Today, Leading Tomorrow" || o.primary != "#223A58" || o.secondary != "#D97706" {
 		t.Errorf("motto and colours = %q %q %q", o.motto, o.primary, o.secondary)

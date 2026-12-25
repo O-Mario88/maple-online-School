@@ -13,16 +13,21 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { useTopics } from '@/features/command/alignment/alignment-api';
 import { useTopicOutcomes } from '@/features/teacher/activities/activities-api';
+import type { Submitted } from '@/lib/api/use-submit';
 import { toggled } from '@/lib/curriculum/alignment';
 import { useProgramme } from '@/lib/curriculum/queries';
 import { toast } from '@/lib/toast';
 
+import type { SavedAssignment } from './assignment-builder-api';
 import {
   ASSESSMENT_FORMATS,
   type AssessmentFormatKey,
   type AssignableClass,
   type AssignmentAttachment,
   buildAssignmentPayload,
+  classesLabel,
+  classKey,
+  classLine,
   computeDueDate,
   type CreateAssignmentPayload,
   type CurriculumAlignmentRef,
@@ -32,8 +37,12 @@ import {
   formatDueSummary,
   formatOptionByKey,
   generateRubricFor,
+  learnersReached,
   normalizeRubricWeights,
+  publishedLine,
   type RubricRow,
+  startingChoice,
+  studentsLabel,
   TIME_LIMIT_OPTIONS,
   totalRubricWeight,
 } from './assignment-builder-data';
@@ -52,10 +61,12 @@ interface ModalProps {
   seed?: CreateAssignmentDraftSeed;
   classes: readonly AssignableClass[];
   classesLoading: boolean;
+  classesError: string | null;
   libraryItems: readonly AssignmentAttachment[];
   busy: boolean;
   onClose: () => void;
-  onSubmit: (payload: CreateAssignmentPayload) => Promise<number>;
+  /** Saves the work once however often it is pressed, and says how many learners published work went to. */
+  onSubmit: (payload: CreateAssignmentPayload) => Promise<Submitted<SavedAssignment>>;
 }
 
 export function CreateAssignmentModal({
@@ -63,6 +74,7 @@ export function CreateAssignmentModal({
   seed,
   classes,
   classesLoading,
+  classesError,
   libraryItems,
   busy,
   onClose,
@@ -78,6 +90,7 @@ export function CreateAssignmentModal({
           seed={seed}
           classes={classes}
           classesLoading={classesLoading}
+          classesError={classesError}
           libraryItems={libraryItems}
           busy={busy}
           onClose={onClose}
@@ -92,6 +105,7 @@ function CreateAssignmentDialogBody({
   seed,
   classes,
   classesLoading,
+  classesError,
   libraryItems,
   busy,
   onClose,
@@ -122,7 +136,7 @@ function CreateAssignmentDialogBody({
   const [rubric, setRubric] = useState<RubricRow[]>(() => generateRubricFor(initialFmt, initialViva));
 
   const [classQuery, setClassQuery] = useState('');
-  const [selectedClassIds, setSelectedClassIds] = useState<Record<number, boolean>>({});
+  const [selectedClasses, setSelectedClasses] = useState<Record<string, boolean> | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Inline sub-forms inside the floating dialog (avoids nested Modals on web/native)
@@ -172,41 +186,28 @@ function CreateAssignmentDialogBody({
         }
       : undefined;
 
-  const effectiveSelected = useMemo(() => {
-    const hasExplicit = Object.keys(selectedClassIds).length > 0;
-    const map: Record<number, boolean> = {};
-    classes.forEach((c, idx) => {
-      map[c.id] = hasExplicit ? Boolean(selectedClassIds[c.id]) : idx < 2;
-    });
-    return map;
-  }, [classes, selectedClassIds]);
-
-  const chosenClassIds = useMemo(
-    () => classes.filter((c) => effectiveSelected[c.id]).map((c) => c.id),
-    [classes, effectiveSelected],
+  // Until the teacher ticks or clears a class, the first classes with learners in them are chosen.
+  const chosenClasses = useMemo(
+    () => (selectedClasses ? classes.filter((c) => selectedClasses[classKey(c)]) : startingChoice(classes)),
+    [classes, selectedClasses],
   );
-
-  const totalStudentsReached = useMemo(
-    () => classes.filter((c) => effectiveSelected[c.id]).reduce((sum, c) => sum + c.studentCount, 0),
-    [classes, effectiveSelected],
-  );
+  const chosenKeys = useMemo(() => new Set(chosenClasses.map(classKey)), [chosenClasses]);
+  const totalStudentsReached = useMemo(() => learnersReached(chosenClasses), [chosenClasses]);
 
   const filteredClasses = useMemo(() => {
     const q = classQuery.trim().toLowerCase();
-    return q ? classes.filter((c) => `${c.title} ${c.subtitle}`.toLowerCase().includes(q)) : classes;
+    return q ? classes.filter((c) => `${c.title} ${c.detail}`.toLowerCase().includes(q)) : classes;
   }, [classes, classQuery]);
 
-  const allClassesSelected = classes.length > 0 && classes.every((c) => effectiveSelected[c.id]);
+  const allClassesSelected = classes.length > 0 && classes.every((c) => chosenKeys.has(classKey(c)));
 
   const toggleAllClasses = () => {
     const nextVal = !allClassesSelected;
-    const map: Record<number, boolean> = {};
-    for (const c of classes) map[c.id] = nextVal;
-    setSelectedClassIds(map);
+    setSelectedClasses(Object.fromEntries(classes.map((c) => [classKey(c), nextVal])));
   };
 
-  const toggleClass = (id: number) => {
-    setSelectedClassIds({ ...effectiveSelected, [id]: !effectiveSelected[id] });
+  const toggleClass = (key: string) => {
+    setSelectedClasses(Object.fromEntries(classes.map((c) => [classKey(c), chosenKeys.has(classKey(c)) !== (classKey(c) === key)])));
   };
 
   const handleSelectFormat = (next: AssessmentFormatKey) => {
@@ -311,7 +312,7 @@ function CreateAssignmentDialogBody({
       allowResubmit,
       showModelAnswer,
       timeLimitMinutes,
-      classIds: chosenClassIds,
+      classes: chosenClasses,
       attachments,
       rubric,
       curriculum: curriculumRef,
@@ -320,17 +321,18 @@ function CreateAssignmentDialogBody({
       setSubmitError(built.error ?? 'Check your assignment details.');
       return;
     }
-    try {
-      await onSubmit(built.payload);
-      toast(
-        publishNow
-          ? `Published "${built.payload.title}" to ${chosenClassIds.length || 1} class${chosenClassIds.length === 1 ? '' : 'es'}.`
-          : `Saved "${built.payload.title}" as draft.`,
-      );
-      onClose();
-    } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : 'Could not save assignment.');
+    const saved = await onSubmit(built.payload);
+    if (saved.status === 'ignored') return;
+    if (saved.status === 'failed') {
+      setSubmitError(saved.error.message);
+      return;
     }
+    toast(
+      publishNow
+        ? publishedLine(built.payload.title, saved.value.learnersReached ?? totalStudentsReached, chosenClasses.length)
+        : `Saved "${built.payload.title}" as draft.`,
+    );
+    onClose();
   };
 
   return (
@@ -357,11 +359,6 @@ function CreateAssignmentDialogBody({
         contentContainerStyle={styles.dialogBody}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        {submitError ? (
-          <View style={styles.errorBox}>
-            <ErrorText message={submitError} />
-          </View>
-        ) : null}
 
         {/* STEP 1: Format */}
         <View style={styles.section}>
@@ -379,7 +376,6 @@ function CreateAssignmentDialogBody({
                   return (
                     <Tap
                       key={item.key}
-                      label={`Select ${item.title}`}
                       selected={on}
                       onPress={() => handleSelectFormat(item.key)}
                       style={[styles.formatCard, on && styles.formatCardOn]}>
@@ -611,7 +607,6 @@ function CreateAssignmentDialogBody({
                 <View style={styles.subHeadRow}>
                   <Type role="label">Attachments ({attachments.length})</Type>
                   <Tap
-                    label="Add resource attachment"
                     onPress={() => {
                       setLinkError(null);
                       setAddingAttach((v) => !v);
@@ -788,7 +783,7 @@ function CreateAssignmentDialogBody({
                 <View style={styles.flexOne}>
                   <Type role="label">Assign to Classes</Type>
                   <Type role="meta">
-                    {chosenClassIds.length} classes · {totalStudentsReached} students
+                    {classesLabel(chosenClasses.length)} · {studentsLabel(totalStudentsReached)}
                   </Type>
                 </View>
                 {classes.length > 0 ? (
@@ -813,17 +808,21 @@ function CreateAssignmentDialogBody({
 
               {classesLoading ? (
                 <Loading label="Loading classes" />
+              ) : classesError ? (
+                <ErrorText message={classesError} />
+              ) : classes.length === 0 ? (
+                <Type role="meta">You have no classes yet. Make one in Class Spaces and share its join code.</Type>
               ) : (
                 <View style={styles.classList}>
                   {filteredClasses.map((c) => {
-                    const checked = Boolean(effectiveSelected[c.id]);
+                    const checked = chosenKeys.has(classKey(c));
                     return (
                       <Tap
-                        key={c.id}
+                        key={classKey(c)}
                         role="checkbox"
                         checked={checked}
                         label={`Assign to ${c.title}`}
-                        onPress={() => toggleClass(c.id)}
+                        onPress={() => toggleClass(classKey(c))}
                         style={[styles.classRow, checked && styles.classRowOn]}>
                         <View style={[styles.checkbox, checked && styles.checkboxOn]}>
                           {checked ? <Icon name="check" size={10} color={Maple.white} /> : null}
@@ -833,7 +832,7 @@ function CreateAssignmentDialogBody({
                             {c.title}
                           </Type>
                           <Type role="meta" lines={1}>
-                            {c.subtitle}
+                            {classLine(c)}
                           </Type>
                         </View>
                       </Tap>
@@ -878,6 +877,12 @@ function CreateAssignmentDialogBody({
 
       {/* Sticky Dialog Footer */}
       <View style={styles.dialogFoot}>
+        {/* Beside the buttons, so the reason is on screen wherever the form is scrolled to. */}
+        {submitError ? (
+          <View style={styles.footError}>
+            <ErrorText message={submitError} />
+          </View>
+        ) : null}
         <Button label="Cancel" variant="secondary" compact onPress={onClose} />
         <View style={styles.footRight}>
           <Button
@@ -969,13 +974,6 @@ const styles = StyleSheet.create({
 
   dialogScroll: { flex: 1 },
   dialogBody: { padding: Space.md, gap: Space.md },
-  errorBox: {
-    padding: Space.sm,
-    borderRadius: Radii.control,
-    backgroundColor: Maple.errorSoft,
-    borderWidth: 1,
-    borderColor: Maple.error,
-  },
 
   section: {
     padding: Space.sm,
@@ -1162,5 +1160,6 @@ const styles = StyleSheet.create({
     borderTopColor: Maple.border,
     backgroundColor: Maple.surface,
   },
+  footError: { width: '100%' },
   footRight: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
 });

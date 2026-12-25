@@ -13,6 +13,8 @@ export interface LocalFile {
   uri: string;
   name: string;
   type: string;
+  /** Its size in bytes, when the picker says. */
+  size?: number;
   /** The browser's own file, when the picker gives one. */
   file?: Blob;
 }

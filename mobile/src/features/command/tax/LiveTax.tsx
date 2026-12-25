@@ -181,7 +181,7 @@ export function LiveTax(_: { title?: string }) {
   );
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Finance" sub="Tax & Compliance">
-      <CmdHead icon="balance" section="Finance" title="Tax & Compliance" subtitle="Manage VAT, withholding tax, eFRIS compliance, regulatory reports, and financial controls for institutions and independent students." />
+      <CmdHead title="Tax & Compliance" subtitle="Manage VAT, withholding tax, eFRIS compliance, regulatory reports, and financial controls for institutions and independent students." />
       {body}
     </CommandDesk>
   ) : (

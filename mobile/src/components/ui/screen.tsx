@@ -3,33 +3,22 @@
  * header (back link, eyebrow, title, subtitle and actions).
  */
 import { router } from 'expo-router';
+import Head from 'expo-router/head';
 import { type ReactNode, useContext } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
-import { createAppContext } from '@/lib/dev-context';
-import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
 import { useSwitcher } from '@/lib/switcher-context';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { ShellContext, useLaptopPage, useShell } from './page-title';
 
-export interface ShellState {
-  /** True inside the signed-in app shell (sidebar or tab bar). */
-  inShell: boolean;
-  /** True when the sidebar is showing. */
-  wide: boolean;
-  /** Width left for the page beside the sidebar; unset means the whole window. */
-  contentWidth?: number;
-}
-
-export const ShellContext = createAppContext<ShellState>('SHELL', { inShell: false, wide: false });
-
-export function useShell(): ShellState {
-  return useContext(ShellContext);
-}
+export { PageTitle, ShellContext, type ShellState, usePageTitle, useShell } from './page-title';
 
 /** The width a page has to lay out in: the window, less the sidebar when one is showing. */
 export function useContentWidth(): number {
@@ -57,13 +46,17 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
   const shell = useShell();
   // In the shell the tab bar owns the bottom inset and the sidebar the left.
   const edges: Edge[] = shell.inShell ? (shell.wide ? ['top', 'right'] : ['top', 'left', 'right']) : ['top', 'left', 'right', 'bottom'];
-  // Wide pages share the platform's page width (lib/layout); narrow ones are forms and lists.
-  const maxWidth = width === 'wide' ? PAGE_MAX_WIDTH : NARROW_WIDTH;
+  // Every page beside a menu shares the platform's page width (lib/layout), so its title starts where the
+  // Accounting page's does. A form or short list keeps a narrow column, starting at that same left edge. A page
+  // with nothing beside it (a public page) keeps its narrow column in the middle.
+  const narrow = width !== 'wide';
+  const leftColumn = narrow && shell.inShell && shell.wide;
+  const maxWidth = narrow && !leftColumn ? NARROW_WIDTH : PAGE_MAX_WIDTH;
   const box = [styles.container, shell.wide && styles.containerWide, hero ? styles.underHero : null, { maxWidth }];
   const content = (
     <>
       {back || title ? <PageHeader title={title} subtitle={subtitle} eyebrow={eyebrow} back={back} actions={actions} /> : null}
-      {children}
+      {leftColumn ? <View style={styles.column}>{children}</View> : children}
     </>
   );
   return (
@@ -74,6 +67,45 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
         {hero ? <View style={box}>{content}</View> : content}
       </PageScroll>
     </SafeAreaView>
+  );
+}
+
+/** The narrowest a page's content can be and still take the rail beside it. */
+const COLUMNS_MIN_WIDTH = 900;
+const RAIL_WIDTH = 360;
+
+interface PageColumnsProps {
+  /** What sits at the top of the rail on a laptop, and above the main content on a phone. */
+  railTop?: ReactNode;
+  /** The rest of the rail on a laptop; below the main content on a phone. */
+  rail?: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * The Accounting page's two columns, the design standard: the page's main content with a 360 rail on its right for
+ * totals, notes and the page's actions. On a phone or a narrow window they stack in reading order.
+ */
+export function PageColumns({ railTop, rail, children }: PageColumnsProps) {
+  const { styles } = useStyles(makeStyles);
+  const beside = useContentWidth() >= COLUMNS_MIN_WIDTH;
+  if (!beside) {
+    return (
+      <>
+        {railTop}
+        {children}
+        {rail}
+      </>
+    );
+  }
+  return (
+    <View style={styles.columns}>
+      <View style={styles.columnMain}>{children}</View>
+      <View style={styles.columnRail}>
+        {railTop}
+        {rail}
+      </View>
+    </View>
   );
 }
 
@@ -104,9 +136,27 @@ export function ModeButton({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
+/**
+ * The Accounting page's title and page box, for a page that draws its own header and scroll instead of `Screen`:
+ * a 32 title on a laptop and 27 on a phone, in a box 26 in and 22 down beside a menu and 18 in on a phone.
+ * The title has no colour of its own; the page gives it one.
+ */
+export function useStandardPage(): { laptop: boolean; title: TextStyle; box: ViewStyle } {
+  const laptop = useLaptopPage();
+  return { laptop, title: laptop ? standardPage.titleLaptop : standardPage.titlePhone, box: laptop ? standardPage.boxLaptop : standardPage.boxPhone };
+}
+
+const standardPage = StyleSheet.create({
+  titleLaptop: Type.display,
+  titlePhone: Type.displayPhone,
+  boxLaptop: { paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP },
+  boxPhone: { paddingHorizontal: PAGE_GUTTER_PHONE, paddingTop: Spacing.three },
+});
+
 export function PageHeader({ title, subtitle, eyebrow, back, actions }: PageHeaderProps) {
   const { theme, styles } = useStyles(makeStyles);
   const { wide } = useShell();
+  const largeTitle = useLaptopPage();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={styles.header}>
@@ -126,9 +176,15 @@ export function PageHeader({ title, subtitle, eyebrow, back, actions }: PageHead
         <View style={wide ? styles.titleBlock : styles.titleBlockStack}>
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
           {title ? (
-            <Text style={styles.title} {...PAGE_TITLE}>
-              {title}
-            </Text>
+            <>
+              {/* The page's heading names its browser tab too (audit D-40). */}
+              <Head>
+                <title>{`${title} · Maple`}</title>
+              </Head>
+              <Text style={largeTitle ? styles.title : styles.titlePhone} {...PAGE_TITLE}>
+                {title}
+              </Text>
+            </>
           ) : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
@@ -145,13 +201,18 @@ function makeStyles(t: Theme) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.background },
     container: {
-      padding: Spacing.three,
+      paddingHorizontal: PAGE_GUTTER_PHONE,
+      paddingTop: Spacing.three,
       paddingBottom: Spacing.six,
       gap: Spacing.four,
       width: '100%',
       alignSelf: 'center',
     },
-    containerWide: { paddingHorizontal: PAGE_GUTTER, paddingTop: Spacing.five },
+    containerWide: { paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP },
+    column: { width: '100%', maxWidth: NARROW_WIDTH, alignSelf: 'flex-start', gap: Spacing.four },
+    columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
+    columnMain: { flex: 1, minWidth: 0, gap: Spacing.three },
+    columnRail: { width: RAIL_WIDTH, flexShrink: 0, gap: Spacing.three },
     underHero: { paddingTop: Spacing.three },
     header: { gap: Spacing.two },
     back: {
@@ -172,6 +233,7 @@ function makeStyles(t: Theme) {
     titleBlock: { flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: Spacing.one },
     eyebrow: { ...Type.overline, color: t.accentText },
     title: { ...Type.display, color: t.text },
+    titlePhone: { ...Type.displayPhone, color: t.text },
     subtitle: { ...Type.body, color: t.textSecondary },
     actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
     mode: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, maxWidth: 240, minHeight: 36, paddingHorizontal: Spacing.three, borderRadius: 999, borderWidth: 1, borderColor: t.border, backgroundColor: t.backgroundElement },

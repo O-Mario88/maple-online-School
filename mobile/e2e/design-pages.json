@@ -31,6 +31,11 @@
   "role": "NONE"
  },
  {
+  "route": "/admin/academics",
+  "url": "/admin/academics",
+  "role": "INSTITUTION"
+ },
+ {
   "route": "/admin/admissions",
   "url": "/admin/admissions",
   "role": "INSTITUTION"
@@ -247,9 +252,8 @@
  },
  {
   "route": "/counseling/[session]",
-  "url": "/counseling/session-s1",
+  "url": "/counseling/900001",
   "role": "STUDENT",
-  "live": "/counseling/900001",
   "sampleClock": "2026-11-09T15:00",
   "clock": "T15:00"
  },
@@ -265,8 +269,9 @@
  },
  {
   "route": "/p/digest/[token]",
-  "url": "/p/digest/ZTPixHOOMqaSVSNVh50NRjqQ5BSFkSqpP5htPxn0_hk",
-  "role": "NONE"
+  "url": "/p/digest/eyJjaGlsZCI6ImRhbmllbC1va2VsbG8iLCJ3ZWVrIjoiMjAyNi0xMS0wMiIsImV4cCI6MTc5NDg2Mjc0MDAwMH0.demo-signature",
+  "role": "NONE",
+  "live": "/p/digest/ZTPixHOOMqaSVSNVh50NRjqQ5BSFkSqpP5htPxn0_hk"
  },
  {
   "route": "/event",
@@ -331,17 +336,20 @@
  {
   "route": "/learn/assignments/[id]",
   "url": "/learn/assignments/1",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "liveWork": "Designing a school garden"
  },
  {
   "route": "/learn/assignments/[id]",
   "url": "/learn/assignments/2",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "liveWork": "Designing a school garden"
  },
  {
   "route": "/learn/assignments/[id]/feedback",
   "url": "/learn/assignments/1/feedback",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "liveWork": "Forces in motion"
  },
  {
   "route": "/learn/careers",
@@ -534,8 +542,9 @@
  },
  {
   "route": "/pay/[token]",
-  "url": "/pay/BegzIqZ8Cw6h6dkmjr9WO7zkCK-MNlBFrVMNVneBt2E",
-  "role": "NONE"
+  "url": "/pay/eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDA0OTIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature",
+  "role": "NONE",
+  "live": "/pay/BegzIqZ8Cw6h6dkmjr9WO7zkCK-MNlBFrVMNVneBt2E"
  },
  {
   "route": "/qr-login",

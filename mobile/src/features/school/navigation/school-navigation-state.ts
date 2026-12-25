@@ -1,6 +1,6 @@
 /**
  * Persistent state store for the Institution Admin sidebar (shared across AdminDesk,
- * AcademicsFrame, BooksDesk, and mobile More menu).
+ * BooksDesk, and mobile More menu).
  */
 import { useSyncExternalStore } from 'react';
 

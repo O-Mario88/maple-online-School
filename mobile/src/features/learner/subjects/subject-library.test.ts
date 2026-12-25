@@ -38,6 +38,9 @@ const subject = (over: Partial<LibrarySubject> = {}): LibrarySubject => ({
   kinds: {},
   lessons: 0,
   done: 0,
+  activities: 0,
+  exercises: 0,
+  latest_topic: '',
   ...over,
 });
 

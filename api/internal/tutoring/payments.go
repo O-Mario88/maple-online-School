@@ -29,6 +29,8 @@ const (
 	statusPaymentFailed   = "payment_failed"
 	statusRequested       = "requested"
 	statusInvited         = "invited"
+	statusBooked          = "booked"
+	statusDone            = "done"
 	kindRescue            = "rescue"
 	kindRequest           = "request"
 	methodCard            = "card"

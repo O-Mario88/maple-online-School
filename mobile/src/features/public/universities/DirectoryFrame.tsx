@@ -1,6 +1,7 @@
 import Head from 'expo-router/head';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SignedInPhoneTop } from '@/components/shell/PhoneTop';
@@ -12,6 +13,7 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { HomeNav } from '@/features/public/HomeNav';
 import { LightOnly } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth/auth-context';
+import { PortalProvider } from '@/lib/portal-context';
 
 import { useUniversities } from './universities-api';
 
@@ -35,19 +37,24 @@ export function DirectoryFrame({ title, description, children }: { title: string
     </Head>
   );
   if (status === 'signedIn') {
-    return phone ? (
-      <View style={s.phoneRoot}>
-        {head}
-        <SignedInPhoneTop />
-        <ScrollView contentContainerStyle={s.phone}>{children(true)}</ScrollView>
-      </View>
-    ) : (
-      <LearnerChrome>
-        <LightFrame>
-          {head}
-          {children(false)}
-        </LightFrame>
-      </LearnerChrome>
+    // The directory is outside the signed-in app, so its bars are told here which portal the person is using.
+    return (
+      <PortalProvider>
+        {phone ? (
+          <View style={s.phoneRoot}>
+            {head}
+            <SignedInPhoneTop />
+            <ScrollView contentContainerStyle={s.phone}>{children(true)}</ScrollView>
+          </View>
+        ) : (
+          <LearnerChrome>
+            <LightFrame>
+              {head}
+              {children(false)}
+            </LightFrame>
+          </LearnerChrome>
+        )}
+      </PortalProvider>
     );
   }
   return (

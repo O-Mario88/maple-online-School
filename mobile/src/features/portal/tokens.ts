@@ -19,6 +19,14 @@ export const WHITE = Maple.surface;
 export const RED = Maple.error;
 export const GREEN = Maple.success;
 
+/**
+ * The Accounting page's title (the design standard for every page, Edwin 23 Dec 2026): 32 on a laptop and 27 on a
+ * phone, where a page starts 18 in from the edge.
+ */
+export const PAGE_TITLE_TYPE = { fontSize: 32, fontWeight: '800', color: NAVY, letterSpacing: -0.6 } as const;
+export const PAGE_TITLE_TYPE_PHONE = { fontSize: 27, fontWeight: '800', color: NAVY, letterSpacing: -0.5 } as const;
+export const PHONE_INSET = 18;
+
 export type Tone = 'blue' | 'red' | 'orange' | 'purple' | 'green' | 'grey';
 
 /** Each tone's strong colour (icons, bars), its soft tint (tiles, pills) and its text colour. */

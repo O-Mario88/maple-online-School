@@ -211,9 +211,9 @@ func (s *PostgresStore) ParentHome(ctx context.Context, userID int64) (ParentHom
 		       teacher_heading, teacher_name, teacher_role, teacher_avatar_asset, teacher_duration, teacher_quote,
 		       home_tips_subtitle, home_tips_json, subjects_json, upcoming_activities_json,
 		       recent_work_json, achievements_json, continue_reading_json, completed_reading_json
-		  FROM parent_home_child_profiles
-		 WHERE parent_user_id = $1
-		 ORDER BY is_claimable ASC, sort_order ASC, id ASC`, userID)
+		  FROM parent_home_child_profiles r
+		 WHERE r.parent_user_id = $1 AND `+childKeyStands+`
+		 ORDER BY r.is_claimable ASC, r.sort_order ASC, r.id ASC`, userID)
 	if err != nil {
 		return resp, fmt.Errorf("load parent home profiles: %w", err)
 	}
@@ -263,9 +263,9 @@ func (s *PostgresStore) ClaimParentHomeChild(ctx context.Context, userID int64, 
 
 	// Find matching claimable (or already-linked) profile owned by this parent.
 	rows, err := s.pool.Query(ctx, `
-		UPDATE parent_home_child_profiles
+		UPDATE parent_home_child_profiles r
 		   SET is_claimable = FALSE, updated_at = NOW()
-		 WHERE parent_user_id = $1
+		 WHERE r.parent_user_id = $1 AND `+childKeyStands+`
 		   AND (
 		     UPPER(claim_token) = $2
 		     OR LOWER(child_key) = LOWER($2)
@@ -296,7 +296,7 @@ func (s *PostgresStore) ClaimParentHomeChild(ctx context.Context, userID int64, 
 	// Also ensure the claimed child appears in parent_portal_children (for Settings & Academics).
 	_, _ = s.pool.Exec(ctx, `
 		INSERT INTO parent_portal_children (parent_user_id, child_key, display_name, level_label, school_name, avatar_asset, active_term, sort_order)
-		VALUES ($1, $2, $3, $4, $5, $6, 'Term 2, 2026',
+		VALUES ($1, $2, $3, $4, $5, $6, COALESCE((SELECT active_term FROM parent_portal_children WHERE parent_user_id = $1 ORDER BY sort_order, id LIMIT 1), ''),
 		        COALESCE((SELECT MAX(sort_order) + 1 FROM parent_portal_children WHERE parent_user_id = $1), 1))
 		ON CONFLICT (parent_user_id, child_key) DO NOTHING`,
 		userID, c.ID, c.TabName, c.TabGrade, c.School, strings.TrimPrefix(c.Avatar, "/api/v1/site/assets/"),

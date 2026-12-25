@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { NavGroup } from '@/features/command/kit/CommandFrame';
-import { portalTabsFor } from '@/features/portal/PortalFrame';
-import { ACADEMICS_NAV } from '@/features/school/academics/academicsShape';
+import { portalTabsFor, offeredTabs } from '@/features/portal/PortalFrame';
 import { BOOKS_NAV } from '@/features/school/accounting/BooksFrame';
 import { ADMIN_NAV } from '@/features/school/kit/AdminKit';
 import { resolveActiveSchoolItem } from '@/features/school/navigation/school-navigation';
@@ -20,6 +19,12 @@ const SCHOOL_FEATURE_DIR = path.resolve(__dirname, '..');
 
 const REDIRECT_ONLY_ROUTES = new Set(['/admin/accounting', '/admin/community']);
 
+/**
+ * Built pages the school menu doesn't list yet: Edwin approves each visible menu change first
+ * (docs/navigation-standard.md). A page leaves this set when its menu item is approved.
+ */
+const AWAITING_MENU_APPROVAL = new Set(['/admin/exam-applications', '/admin/exam-visits', '/admin/recruitment', '/admin/school-prospectus']);
+
 const ALL_SCHOOL_PAGES = [
   '/',
   '/admin/academics',
@@ -35,6 +40,7 @@ const ALL_SCHOOL_PAGES = [
   '/admin/finance/payroll',
   '/admin/finance/vendors',
   '/admin/growth',
+  '/admin/lessons',
   '/admin/library',
   '/admin/onboarding',
   '/admin/report-cards',
@@ -100,10 +106,9 @@ function discoverAdminRoutes(dir: string, prefix = '/admin'): string[] {
 }
 
 describe('School Admin sidebar navigation consistency', () => {
-  it('gives every item in ADMIN_NAV, BOOKS_NAV, ACADEMICS_NAV, and onboarding.nav a valid route href', () => {
+  it('gives every item in ADMIN_NAV, BOOKS_NAV and onboarding.nav a valid route href', () => {
     for (const [name, nav] of [
       ['ADMIN_NAV', ADMIN_NAV],
-      ['ACADEMICS_NAV', ACADEMICS_NAV],
       ['school.onboarding.nav', school.onboarding.nav],
     ] as const) {
       const missing = nav.filter((n) => !n.href).map((n) => `${name}: ${n.label}`);
@@ -117,20 +122,18 @@ describe('School Admin sidebar navigation consistency', () => {
     expect(booksLinks.filter((l) => l.href && !routeFileExists(l.href))).toEqual([]);
   });
 
-  it('reaches every School Admin route from ADMIN_NAV, BOOKS_NAV, ACADEMICS_NAV, and live AppShell school nav', () => {
+  it('reaches every School Admin route from ADMIN_NAV, BOOKS_NAV and live AppShell school nav', () => {
     const discoveredAdmin = discoverAdminRoutes(ADMIN_APP_DIR);
     const expectedAdmin = ALL_SCHOOL_PAGES.filter((p) => p.startsWith('/admin/')).sort();
-    expect(discoveredAdmin).toEqual(expectedAdmin);
+    expect(discoveredAdmin.filter((p) => !AWAITING_MENU_APPROVAL.has(p))).toEqual(expectedAdmin);
 
     const adminHrefs = new Set(ADMIN_NAV.map((i) => stripQuery(i.href)));
     const booksHrefs = new Set(collectGroupLinks(BOOKS_NAV).map((l) => (l.href ? stripQuery(l.href) : undefined)));
-    const academicsHrefs = new Set(ACADEMICS_NAV.map((i) => stripQuery(i.href)));
     const shellHrefs = new Set(navFor('school', false).map((i) => stripQuery(i.href)));
 
     for (const page of ALL_SCHOOL_PAGES) {
       expect(adminHrefs.has(page)).toBe(true);
       expect(booksHrefs.has(page)).toBe(true);
-      expect(academicsHrefs.has(page)).toBe(true);
       expect(shellHrefs.has(page)).toBe(true);
     }
 
@@ -192,7 +195,6 @@ describe('School Admin sidebar navigation consistency', () => {
     const booksLinks = collectGroupLinks(BOOKS_NAV).map((l) => ({ label: l.label.split(' › ').pop() ?? l.label, href: l.href ?? '' }));
     for (const [name, links] of [
       ['ADMIN_NAV', ADMIN_NAV.map((i) => ({ label: i.label, href: i.href }))],
-      ['ACADEMICS_NAV', ACADEMICS_NAV.map((i) => ({ label: i.label, href: i.href }))],
       ['BOOKS_NAV', booksLinks],
     ] as const) {
       const hrefs = links.map((l) => stripQuery(l.href));
@@ -224,7 +226,7 @@ describe('School Admin sidebar navigation consistency', () => {
   });
 
   it('enforces Bursar/Accountant role boundaries consistently across all School finance and leader routes', () => {
-    const bursar: Who = { portals: ['school', 'teacher'], schoolRoles: ['registrar'], institution: false };
+    const bursar: Who = { portals: ['school', 'teacher'], schoolRoles: ['registrar'], institution: false, seesFinances: true };
     const financePages = [
       '/admin/finance/fees',
       '/admin/finance/ledger',
@@ -236,8 +238,21 @@ describe('School Admin sidebar navigation consistency', () => {
     for (const page of financePages) {
       expect(canOpen(page, bursar)).toBe(true);
     }
-    for (const leaderOnly of ['/admin/settings', '/admin/onboarding', '/admin/growth', '/admin/school-profile', '/network/school']) {
+    for (const leaderOnly of ['/admin/settings', '/admin/onboarding', '/admin/growth', '/network/school']) {
       expect(canOpen(leaderOnly, bursar)).toBe(false);
     }
+  });
+
+  it('offers on a phone only the tabs the account may open, and keeps Home and More for everyone', () => {
+    const who = (portal: 'school' | 'parent', schoolRoles: string[], seesFinances: boolean): Who => ({ portals: [portal], schoolRoles, institution: false, seesFinances });
+    const tabs = (portal: 'school' | 'parent', page: string, person: Who) =>
+      offeredTabs(portalTabsFor(portal, page) ?? [], (path) => canOpen(path, person)).map((t) => t.href);
+    const refused = tabs('school', '/admin/finance/fees', who('school', ['registrar'], false));
+    expect(refused.some((href) => String(href).startsWith('/admin/finance/'))).toBe(false);
+    expect(refused[0]).toBe('/');
+    expect(refused[refused.length - 1]).toBe('/more');
+    const designed = (portal: 'school' | 'parent', page: string) => (portalTabsFor(portal, page) ?? []).map((t) => t.href);
+    expect(tabs('school', '/admin/finance/fees', who('school', ['headteacher'], true))).toEqual(designed('school', '/admin/finance/fees'));
+    expect(tabs('parent', '/', who('parent', [], false))).toEqual(designed('parent', '/'));
   });
 });

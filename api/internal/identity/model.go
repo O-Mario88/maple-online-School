@@ -24,6 +24,13 @@ type User struct {
 	GuardianStatus string
 	// PhotoKey is the site image of the person's photo, if they have one.
 	PhotoKey *string
+	// TokensFrom is when the person was last signed out everywhere: tokens issued up to then no longer work.
+	TokensFrom *time.Time
+}
+
+// accepts reports whether a token issued at the given moment still works for the user.
+func (u User) accepts(issued time.Time) bool {
+	return u.IsActive && (u.TokensFrom == nil || issued.After(u.TokensFrom.Truncate(time.Second)))
 }
 
 // Membership is a user's role inside one school.
@@ -32,6 +39,8 @@ type Membership struct {
 	InstitutionName string `json:"institution_name"`
 	Role            string `json:"role"`
 	Status          string `json:"status"`
+	// SeesFinances says the person may read this school's money (internal/finaccess): the menus follow it.
+	SeesFinances bool `json:"sees_finances"`
 }
 
 // Child is a student a parent may see, through an approved guardian link.

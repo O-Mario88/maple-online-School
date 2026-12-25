@@ -1,74 +1,46 @@
-import { StyleSheet, Text, View } from 'react-native';
+/** A line of an assignment with its maths: letters slanted, figures raised and lowered. For words set by Maple or a teacher. */
+import { Platform, StyleSheet, Text, type TextStyle } from 'react-native';
 
-import { parseDoc, parseMath } from '@/lib/assignment-work';
-import { Maple } from '@/constants/maple';
+import { TypeScale } from '@/constants/maple';
+import { isFraction, parseRuns, plainRuns, type Run } from '@/lib/solution-text';
 
-export const INK = Maple.navy;
-export const BODY = Maple.body;
-export const BLUE = Maple.blue;
-export const GREEN = Maple.successText;
-export const RED = Maple.error;
-export const ORANGE = Maple.warning;
+const SERIF = Platform.select({ ios: 'Times New Roman', android: 'serif', default: 'Cambria Math, Cambria, STIX Two Text, Times New Roman, serif' });
+/** A serif face looks smaller than Inter at the same size. */
+const SERIF_SIZE = 1.1;
+/** Letters are slanted in maths and everything else stands upright. */
+const LETTERS = /([A-Za-zα-ωΑ-Ω]+)/;
 
-function Frac({ num, den, size, color }: { num: string; den: string; size: number; color: string }) {
-  const s = size * 0.82;
+function MathRun({ run, size }: { run: Run; size: number }) {
+  if (isFraction(run)) return <Text>{plainRuns([run])}</Text>;
+  const text = run.sup || run.sub ? plainRuns([run]) : run.text;
+  const style: TextStyle[] = [...(run.bold ? [styles.bold] : []), ...(run.italic ? [styles.italic] : []), ...(run.underline ? [styles.underline] : [])];
+  if (!run.math) return <Text style={style}>{text}</Text>;
   return (
-    <View style={styles.frac} accessible accessibilityLabel={`${num} over ${den}`}>
-      <Text style={{ fontSize: s, lineHeight: s * 1.1, color }}>{num}</Text>
-      <View style={[styles.bar, { backgroundColor: color }]} />
-      <Text style={{ fontSize: s, lineHeight: s * 1.1, color }}>{den}</Text>
-    </View>
-  );
-}
-
-/** One line of the light maths markup: "2/3" draws as a stacked fraction, with bold, italic and underline marks. */
-export function MathLine({ text, size = 14, color = INK, bold = false }: { text: string; size?: number; color?: string; bold?: boolean }) {
-  return (
-    <View style={[styles.line, { columnGap: size * 0.3 }]}>
-      {parseMath(text).map((t, i) =>
-        t.kind === 'frac' ? (
-          <View key={i} style={styles.fracWrap}>
-            <Frac num={t.num} den={t.den} size={size} color={color} />
-            {t.after ? <Text style={{ fontSize: size, color }}>{t.after}</Text> : null}
-          </View>
-        ) : (
-          <Text
-            key={i}
-            style={[
-              { fontSize: size, lineHeight: size * 1.45, color },
-              (bold || t.bold) && styles.bold,
-              t.italic && styles.italic,
-              t.underline && styles.underline,
-            ]}>
-            {t.text}
-          </Text>
-        ),
-      )}
-    </View>
-  );
-}
-
-/** A whole answer: "# " headings and paragraphs. */
-export function MathDoc({ text, size = 14.5 }: { text: string; size?: number }) {
-  return (
-    <View style={styles.doc}>
-      {parseDoc(text).map((l, i) => (
-        <View key={i} style={l.heading && i > 0 ? styles.headGap : undefined}>
-          <MathLine text={l.text} size={l.heading ? size + 1.5 : size} bold={l.heading} />
-        </View>
+    <Text style={[styles.math, { fontSize: size * SERIF_SIZE }, ...style]}>
+      {/* A short piece of maths stays on one line. */}
+      {text.replace(/ /g, '\u00A0').split(LETTERS).map((piece, i) => (
+        <Text key={i} style={i % 2 === 1 ? styles.italic : undefined}>
+          {piece}
+        </Text>
       ))}
-    </View>
+    </Text>
+  );
+}
+
+export function MathText({ text, style, lead }: { text: string; style?: TextStyle; lead?: string }) {
+  return (
+    <Text style={style}>
+      {lead ? <Text style={styles.bold}>{`${lead} `}</Text> : null}
+      {parseRuns(text).map((run, i) => (
+        <MathRun key={i} run={run} size={style?.fontSize ?? TypeScale.body.fontSize} />
+      ))}
+    </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 4 },
-  frac: { alignItems: 'center', paddingHorizontal: 1 },
-  fracWrap: { flexDirection: 'row', alignItems: 'center' },
-  bar: { alignSelf: 'stretch', height: 1, marginVertical: 1 },
   bold: { fontWeight: '700' },
   italic: { fontStyle: 'italic' },
   underline: { textDecorationLine: 'underline' },
-  doc: { gap: 12 },
-  headGap: { marginTop: 10 },
+  math: { fontFamily: SERIF },
 });

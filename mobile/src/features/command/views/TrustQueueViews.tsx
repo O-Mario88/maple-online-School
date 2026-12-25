@@ -411,7 +411,6 @@ export function TrustQueueDesk({ c, live }: { c: TrustQueueData; live?: TrustQue
   return (
     <CommandDesk me={c.me} search="Search teachers, schools, applications, or reference numbers..." active="Trust & Safety" sub="Verification Queue">
       <CmdHead
-        icon="verified"
         title="Trust, Safety & Teacher Verification Queue"
         subtitle="Review AI pre-screened teacher applications, subject quality, copyright checks and safeguarding alerts."
         right={

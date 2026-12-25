@@ -404,6 +404,7 @@ func TestATeacherFormsGroupsAndAssessesEachMemberOnTheirOwn(t *testing.T) {
 	}
 }
 
+// An independent learner's proposal needs no approval, and their project is assessed by their subject teacher.
 func TestAnIndependentLearnersProposalNeedsNoApproval(t *testing.T) {
 	aw := newActivityWorld(t)
 	admin := aw.w.Person("admin", "", 0)
@@ -422,6 +423,43 @@ func TestAnIndependentLearnersProposalNeedsNoApproval(t *testing.T) {
 	}
 	if _, waiting := aw.staff(aw.teacher2, http.MethodGet, "projects/", nil); len(list(waiting["results"])) != 0 {
 		t.Fatalf("an independent learner's project waits for a school: %v", waiting)
+	}
+
+	// Their final report is assessed by the teacher who set them work in the subject and class (Edwin, 23 Dec 2026).
+	for _, m := range milestoneIDs(created) {
+		aw.projectCall(aw.learner, http.MethodPost, id, fmt.Sprintf("milestones/%d/submit/", m), map[string]string{"text": "Done"})
+	}
+	code, view = aw.projectCall(aw.learner, http.MethodPost, id, "final/submit/", map[string]string{"text": "Bed A fed the most."})
+	if code != http.StatusOK || teamOf(view)["status"] != "final_submitted" {
+		t.Fatalf("an independent learner's final report = %d %v", code, view)
+	}
+	teamID := num(teamOf(view)["id"])
+	tutor := aw.w.Person("teacher", "", 0)
+	work := aw.scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions,
+		is_published, title, topic_id) VALUES ('assignment', 'teacher', 20, now(), $1, '', true, 'Set work', $2) RETURNING id`, tutor, aw.topics[0])
+	aw.exec(`INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
+		VALUES ('submitted', now(), '{}', 0, $1, $2)`, work, aw.learner)
+	if _, waiting := aw.staff(aw.teacher2, http.MethodGet, "projects/", nil); len(list(waiting["results"])) != 0 {
+		t.Errorf("the school's teacher sees the independent learner's project: %v", waiting)
+	}
+	_, waiting := aw.staff(tutor, http.MethodGet, "projects/", nil)
+	if rows := list(waiting["results"]); len(rows) != 1 || num(rows[0]["id"]) != teamID {
+		t.Fatalf("their subject teacher's waiting teams = %v", waiting)
+	}
+	code, staffTeam := aw.staff(tutor, http.MethodGet, fmt.Sprintf("projects/%d/", teamID), nil)
+	members := list(staffTeam["members"])
+	if code != http.StatusOK || len(members) != 1 {
+		t.Fatalf("the team as their subject teacher sees it = %d %v", code, staffTeam)
+	}
+	attempt, _ := members[0]["attempt"].(map[string]any)
+	rubric, _ := created["rubric"].(map[string]any)
+	var results []map[string]any
+	for _, c := range list(rubric["criteria"]) {
+		results = append(results, map[string]any{"criterion_id": num(c["id"]), "level": "developing", "marks": 6})
+	}
+	if code, body := aw.staff(tutor, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", num(attempt["id"])),
+		map[string]any{"outcome": "assessed", "feedback": "Well measured.", "criteria": results}); code != http.StatusCreated {
+		t.Fatalf("their subject teacher assessing the project = %d %v", code, body)
 	}
 }
 

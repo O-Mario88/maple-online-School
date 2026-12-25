@@ -99,7 +99,7 @@ function Panel({ title, children, style }: { title: string; children: ReactNode;
   );
 }
 
-/** Step 1, Basic Information: the school's name, type, place, motto and website. */
+/** Step 1, Basic Information: the school's name, type, place, motto, website and exam centre number. */
 export function BasicInfo({ p, set, style }: { p: Profile; set: (patch: Partial<Profile>) => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Panel title="Basic Information" style={style}>
@@ -116,6 +116,7 @@ export function BasicInfo({ p, set, style }: { p: Profile; set: (patch: Partial<
       <Field label="Address" value={p.address} onChange={(address) => set({ address })} />
       <Field label="School Motto" optional value={p.motto} onChange={(motto) => set({ motto })} />
       <Field label="Website" optional value={p.website} onChange={(website) => set({ website })} />
+      <Field label="Exam Centre Number" optional value={p.examCentreNumber} onChange={(examCentreNumber) => set({ examCentreNumber })} />
     </Panel>
   );
 }

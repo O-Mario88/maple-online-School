@@ -99,6 +99,54 @@ export const Categorical = {
   navy: '#101E45',
 } as const;
 
+/** Users & Growth's charts and marks (Edwin's references, 21 Dec 2026): teal bars, amber where people are lost, soft tints. */
+export const Growth = {
+  teal: '#1AADA9',
+  tealLight: '#3AC5BB',
+  tealDeep: '#147987',
+  tealEnd: '#0FB4A2',
+  tealText: '#0C7F73',
+  amber: '#F7C452',
+  amberBar: '#E9A133',
+  amberFill: '#FBCF67',
+  amberSoft: '#FBF1DC',
+  amberTint: '#FFEFCB',
+  amberText: '#8A5206',
+  mint: '#DCF7EC',
+  mintText: '#0B6B4B',
+  mintDot: '#0A7C57',
+  chip: '#E4EAF2',
+  track: '#EDF2F6',
+  daily: '#E2A03F',
+  weekly: '#4A7FC6',
+  monthly: '#3A9E94',
+  /** Retention's cohort table: the share still here on days 1, 7, 14, 30, 60, 90 and in the second term. */
+  heat: ['#1A5A7A', '#287BA1', '#7AC7EC', '#A1DAFA', '#BAE6FC', '#CFEEFD', '#CEECFD'],
+  heatPhone: ['#126892', '#437C98', '#80AEC4', '#97BCCF', '#B5CFDC', '#C9DDE6'],
+  heatRule: '#D5DBE5',
+  school: '#1B9A8E',
+  schoolLabel: '#0B7A70',
+  independent: '#D69817',
+  independentLabel: '#A0690A',
+  terms: ['#21ADA5', '#44B5AC', '#0B9B92', '#077771'],
+  avatars: ['#D4F3E7', '#DDE3F8', '#D6EDFD', '#FDEBBF', '#DDF3E9', '#C9E8FE', '#B9E2FA', '#FCE4D4'],
+  avatarsPhone: ['#E1ECFC', '#CEEFE8'],
+  /** Regions' map, its marks and the health of Maple's servers. */
+  land: '#D3DAE5',
+  market: '#D4E9E6',
+  marketFar: '#A6E5D4',
+  people: '#14AC88',
+  bands: ['#8EDECB', '#7BD9C3', '#6AD3B8', '#14AC88'],
+  picked: '#2F6BD8',
+  note: '#132642',
+  tile: '#D9F9F0',
+  tileIcon: '#0F8F74',
+  rise: '#0B8261',
+  demand: '#17AA8C',
+  head: '#EAEEF4',
+  slow: '#C27D33',
+} as const;
+
 /**
  * The book reader's own colours: the three highlight colours a learner picks (see-through, so the words
  * show through) with a solid swatch for each, a search hit, a selection, and the three reading
@@ -113,6 +161,26 @@ export const Reader = {
   desk: { light: '#E6ECF4', sepia: '#E6DAC0', dark: '#0F1724' },
   paper: { light: '#FFFFFF', sepia: '#F8F0DE', dark: '#1B2433' },
   pageShadow: 'rgba(16, 30, 69, 0.14)',
+} as const;
+
+/** The pens a learner can write their work with; each reads at 4.5:1 or more on white. */
+export const Pen = {
+  blue: '#1D4ED8',
+  red: '#B42318',
+  green: '#0F7A38',
+  orange: '#B45309',
+  purple: '#6D28D9',
+  grey: '#596880',
+} as const;
+
+/** The tinted tiles that mark a study squad's subject and an event's kind (Edwin's mockups of 24 Dec 2026); each icon reads at 4.5:1 on its tint. */
+export const MarkTile = {
+  green: { bg: '#E3F5EA', fg: '#0F7A38' },
+  purple: { bg: '#EEE9FC', fg: '#6D28D9' },
+  peach: { bg: '#FDEBDD', fg: '#B45309' },
+  blue: { bg: '#E4EEFB', fg: '#2D4A6E' },
+  gold: { bg: '#FBF1DC', fg: '#8A5206' },
+  red: { bg: '#FDECEE', fg: '#B42318' },
 } as const;
 
 /** 4px spacing scale. */
@@ -135,7 +203,10 @@ export const Space = {
 export const Radii = {
   control: 8,
   controlLarge: 10,
-  card: 12,
+  /** A card, as on the Accounting page (the design standard for every page). */
+  card: 16,
+  /** A tinted figure tile, as on the Accounting page. */
+  tile: 14,
   panel: 16,
   pill: 999,
 } as const;

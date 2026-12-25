@@ -342,7 +342,7 @@ func (q *Queries) FailTutoringPayment(ctx context.Context, arg FailTutoringPayme
 
 const getBooking = `-- name: GetBooking :one
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
+       b.minutes, b.price_minor, b.currency, b.status, b.kind, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
@@ -362,6 +362,7 @@ type GetBookingRow struct {
 	PriceMinor  int64
 	Currency    string
 	Status      string
+	Kind        string
 	MeetingLink string
 	PayerID     int64
 }
@@ -381,6 +382,7 @@ func (q *Queries) GetBooking(ctx context.Context, id int64) (GetBookingRow, erro
 		&i.PriceMinor,
 		&i.Currency,
 		&i.Status,
+		&i.Kind,
 		&i.MeetingLink,
 		&i.PayerID,
 	)
@@ -468,7 +470,7 @@ func (q *Queries) LockWalletOwner(ctx context.Context, id int64) error {
 
 const myBookings = `-- name: MyBookings :many
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
+       b.minutes, b.price_minor, b.currency, b.status, b.kind, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
@@ -490,6 +492,7 @@ type MyBookingsRow struct {
 	PriceMinor  int64
 	Currency    string
 	Status      string
+	Kind        string
 	MeetingLink string
 	PayerID     int64
 }
@@ -517,6 +520,7 @@ func (q *Queries) MyBookings(ctx context.Context, learnerID int64) ([]MyBookings
 			&i.PriceMinor,
 			&i.Currency,
 			&i.Status,
+			&i.Kind,
 			&i.MeetingLink,
 			&i.PayerID,
 		); err != nil {

@@ -93,6 +93,7 @@ type profileSample struct {
 		Boards   []string `json:"boards"`
 		Exams    []string `json:"exams"`
 		External bool     `json:"external"`
+		Number   string   `json:"centreNumber"`
 	} `json:"exams"`
 	Contact struct {
 		Phone   string `json:"phone"`
@@ -105,12 +106,13 @@ type profileSample struct {
 }
 
 // profileDetails is what School Profile shows beyond what School Growth needed: the school's type, ownership,
-// registration, country and address, its public contact details, its crest and its verified exam centre.
+// registration, country and address, its public contact details, its crest and its exam centre.
 type profileDetails struct {
 	schoolType, ownership, registration, country, address string
 	phone, email, website                                 string
 	crestKey, crestPath                                   string
 	centre, external                                      bool
+	centreNumber                                          string
 	boards, exams                                         []string
 }
 
@@ -118,13 +120,13 @@ func listingDetails(p profileSample) (profileDetails, error) {
 	b, c, x := p.Basic, p.Contact, p.Exams
 	d := profileDetails{schoolType: b.Type, ownership: b.Ownership, registration: b.Registration, country: b.Country,
 		address: b.Address, phone: c.Phone, email: c.Email, website: c.Website, centre: x.Centre, external: x.External,
-		boards: x.Boards, exams: x.Exams}
+		centreNumber: x.Number, boards: x.Boards, exams: x.Exams}
 	if p.Preview.Crest.Path != "" {
 		d.crestPath = p.Preview.Crest.Path
 		d.crestKey = networkPhotos + path.Base(d.crestPath)
 	}
-	if x.Centre && (len(x.Boards) == 0 || len(x.Exams) == 0) {
-		return d, errors.New("the profile sample's exam centre names no boards or exams")
+	if x.Centre && (x.Number == "" || len(x.Boards) == 0 || len(x.Exams) == 0) {
+		return d, errors.New("the profile sample's exam centre has no number, boards or exams")
 	}
 	return d, nil
 }
@@ -263,7 +265,7 @@ func storeGrowthProfile(ctx context.Context, tx pgx.Tx, school int64, p profileS
 }
 
 // storeProfileDetails puts School Profile's own details on the listing, unpublished as the sample has it, with the
-// School Network policies accepted and its verified exam centre. A draft left by earlier testing is dropped so the
+// School Network policies accepted and its exam centre. A draft left by earlier testing is dropped so the
 // page shows the sample again.
 func storeProfileDetails(ctx context.Context, tx pgx.Tx, school int64, d profileDetails) error {
 	_, err := tx.Exec(ctx, `UPDATE network_profiles SET school_type = $2, ownership = $3, registration = NULLIF($4, ''),
@@ -283,12 +285,28 @@ func storeProfileDetails(ctx context.Context, tx pgx.Tx, school int64, d profile
 		}
 		return nil
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO network_exam_centres (school_id, boards, exams, external, verified_at)
-		VALUES ($1, $2, $3, $4, now())
+	return storeCentreNumber(ctx, tx, school, sampleCentre{number: d.centreNumber, address: d.address, boards: d.boards, exams: d.exams, external: d.external})
+}
+
+type sampleCentre struct {
+	number, address string
+	boards, exams   []string
+	external        bool
+}
+
+// storeCentreNumber makes the school an exam centre as giving its number at onboarding does: its candidates sit at the
+// school itself.
+func storeCentreNumber(ctx context.Context, tx pgx.Tx, school int64, c sampleCentre) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO network_exam_centres (school_id, boards, exams, external, centre_number)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (school_id) DO UPDATE SET boards = EXCLUDED.boards, exams = EXCLUDED.exams, external = EXCLUDED.external,
-			verified_at = COALESCE(network_exam_centres.verified_at, EXCLUDED.verified_at)`, school, d.boards, d.exams, d.external)
-	if err != nil {
+			centre_number = EXCLUDED.centre_number`, school, c.boards, c.exams, c.external, c.number); err != nil {
 		return fmt.Errorf("the exam centre: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO exam_sitting_centres (school_id, code, name, kind, address)
+		SELECT id, $2, name, 'main', $3 FROM institutions_institution WHERE id = $1
+		ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, address = EXCLUDED.address`, school, c.number, c.address); err != nil {
+		return fmt.Errorf("the exam centre's venue: %w", err)
 	}
 	return nil
 }

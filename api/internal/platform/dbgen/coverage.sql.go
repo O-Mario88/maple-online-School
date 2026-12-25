@@ -52,6 +52,7 @@ JOIN curriculum_topiccompetency tc ON tc.id = ce.competency_id
 JOIN curriculum_topic tp ON tp.id = tc.topic_id
 WHERE tp.class_level_id = $1 AND tc.curriculum_version_id = $2
   AND ($3::bigint IS NULL OR tp.subject_id = $3)
+  AND ce.superseded_at IS NULL
 GROUP BY ce.competency_id
 `
 

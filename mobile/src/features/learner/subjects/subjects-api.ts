@@ -16,8 +16,9 @@ import { useMemo } from 'react';
 import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
+import { REPORT_REACHED_NOBODY } from '@/lib/squad';
 
-import type { ActivityAttemptInput, LearnerActivity } from './activity';
+import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type ActivityDiscussion, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
@@ -87,11 +88,76 @@ export function useLearnerActivity(key: string, activity: number) {
  * The learner's work on an activity: start, save, hand in and reflect. Each answers with the activity and the work
  * as they now stand, which replace the cached read; the subject's list is refetched for its status badges.
  */
+/**
+ * The follow-ups a teacher scheduled for the learner in the subject that have opened: the task to do, the activity
+ * whose work it follows, its window and how it went.
+ */
+export function useActivityFollowUps(key: string, enabled = true) {
+  return useQuery({
+    queryKey: ['learner', 'subjects', key, 'follow-ups'],
+    enabled: enabled && key !== '',
+    queryFn: async (): Promise<ActivityFollowUp[]> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/follow-ups/', { params: { path: { key } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load your follow-ups.'));
+      return data.results;
+    },
+  });
+}
+
+/** How often an open discussion is read again, so a learner sees what their squad and teacher wrote. */
+const DISCUSSION_REFRESH_MS = 20_000;
+
+const discussionKey = (key: string, activity: number) => ['learner', 'subjects', key, 'activities', activity, 'discussion'];
+
+/**
+ * The learner's study squad's discussion of an activity. It is asked for only while the activity's own read says
+ * the discussion is open to the learner: the server decides that on every request, and sends nothing of a closed one.
+ */
+export function useActivityDiscussion(key: string, activity: number, enabled: boolean) {
+  return useQuery({
+    queryKey: discussionKey(key, activity),
+    enabled: enabled && key !== '',
+    queryFn: async (): Promise<ActivityDiscussion> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/activities/{activity}/discussion/', { params: { path: { key, activity } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load the discussion.'));
+      return data;
+    },
+    // Read afresh whenever it opens again (after a hand-in there is more to read), then on the interval.
+    staleTime: 0,
+    refetchInterval: DISCUSSION_REFRESH_MS,
+  });
+}
+
+/**
+ * Writing in the discussion and reporting a problem in it. A message is shown only as the server stored it: the
+ * discussion is read again once it is taken. A report goes to the squad's reports, which the class's teacher and
+ * the school's leaders read; it rejects with what to do next when the squad has nobody who was told.
+ */
+export function useActivityDiscussionActions(key: string, activity: number) {
+  const client = useQueryClient();
+  const say = useMutation({
+    mutationFn: async (body: { text: string; reply_to: number | null }): Promise<void> => {
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/discussion/messages/', { params: { path: { key, activity } }, body });
+      if (error || !data) throw new Error(problem(error, 'Not sent. Check your connection and try again.'));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: discussionKey(key, activity) }),
+  });
+  const report = useMutation({
+    mutationFn: async (told: { slug: string; reason: string }): Promise<void> => {
+      const { data, error } = await api.POST('/api/v1/learner/squads/{slug}/reports/', { params: { path: { slug: told.slug } }, body: { reason: told.reason } });
+      if (error || !data) throw new Error(problem(error, 'Not sent. Check your connection and try again.'));
+      if (!data.notified) throw new Error(REPORT_REACHED_NOBODY);
+    },
+  });
+  return { say, report };
+}
+
 export function useActivityWork(key: string, activity: number) {
   const client = useQueryClient();
   const path = { key, activity };
+  const read = ['learner', 'subjects', key, 'activities', activity];
   const settle = (view: LearnerActivity) => {
-    client.setQueryData(['learner', 'subjects', key, 'activities', activity], view);
+    client.setQueryData(read, view);
     return client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true });
   };
   const start = useMutation({
@@ -104,7 +170,8 @@ export function useActivityWork(key: string, activity: number) {
   });
   const save = useMutation({
     mutationFn: async (body: ActivityAttemptInput): Promise<LearnerActivity> => {
-      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path }, body });
+      const header = readRevision(client.getQueryData<LearnerActivity>(read));
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path, header }, body });
       if (error || !data) throw new Error(problem(error, 'Could not save your work.'));
       return data;
     },
@@ -112,11 +179,15 @@ export function useActivityWork(key: string, activity: number) {
   });
   const submit = useMutation({
     mutationFn: async (): Promise<LearnerActivity> => {
-      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/', { params: { path } });
+      const handIn = handInKey(client.getQueryData<LearnerActivity>(read));
+      const header = handIn ? { 'Idempotency-Key': handIn } : {};
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/', { params: { path, header } });
       if (error || !data) throw new Error(problem(error, 'Could not hand in your work.'));
       return data;
     },
     onSuccess: settle,
+    // A hand-in whose answer was lost may have landed: read the work again, so the page shows what Maple holds.
+    onError: () => client.invalidateQueries({ queryKey: read }),
   });
   const reflect = useMutation({
     mutationFn: async (reflection: string): Promise<LearnerActivity> => {
@@ -126,7 +197,28 @@ export function useActivityWork(key: string, activity: number) {
     },
     onSuccess: settle,
   });
-  return { start, save, submit, reflect };
+  const saveSecond = useMutation({
+    mutationFn: async (body: SecondPartInput): Promise<LearnerActivity> => {
+      const header = readRevision(client.getQueryData<LearnerActivity>(read));
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/', { params: { path, header }, body });
+      if (error || !data) throw new Error(problem(error, 'Could not save your answer to the second part.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  const submitSecond = useMutation({
+    mutationFn: async (): Promise<LearnerActivity> => {
+      const handIn = secondHandInKey(client.getQueryData<LearnerActivity>(read));
+      const header = handIn ? { 'Idempotency-Key': handIn } : {};
+      const { data, error } = await api.POST('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/submit/', { params: { path, header } });
+      if (error || !data) throw new Error(problem(error, 'Could not hand in the second part.'));
+      return data;
+    },
+    onSuccess: settle,
+    // As for the first part: a hand-in whose answer was lost may have landed, so read the work again.
+    onError: () => client.invalidateQueries({ queryKey: read }),
+  });
+  return { start, save, submit, reflect, saveSecond, submitSecond };
 }
 
 export function useLearnerExercise(key: string, exercise: number) {

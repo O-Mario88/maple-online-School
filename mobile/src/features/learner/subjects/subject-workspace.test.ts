@@ -28,6 +28,9 @@ const PAGE: SubjectPage = {
     kinds: { textbook: 1, notes: 1, video: 1, worksheet: 1 },
     lessons: 2,
     done: 1,
+    activities: 0,
+    exercises: 0,
+    latest_topic: '',
   },
   topics: [
     { id: 101, name: 'Whole Numbers and Operations', strand: 'Number', school_choice: '' },

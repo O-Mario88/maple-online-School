@@ -476,8 +476,12 @@ func TestLearnersSeeOnlyWorkSetForTheirOwnClasses(t *testing.T) {
 		t.Fatalf("create: %d %v", code, set)
 	}
 	_, unset := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{
-		"title": "For nobody yet", "instructions": "x", "max_score": "10", "is_published": true,
+		"title": "For nobody yet", "instructions": "x", "max_score": "10", "is_published": false,
 	})
+	// Published work for no class can't be made any more, but older work like it exists.
+	if _, err := w.pool.Exec(context.Background(), `UPDATE assessments_assessment SET is_published = true WHERE id = $1`, idOf(unset)); err != nil {
+		t.Fatal(err)
+	}
 	detail := func(id int64) string { return fmt.Sprintf("%s%d/", assessmentsURL, id) }
 
 	// The learner in the class sees it and can hand it in; work set for no class reaches no learner.
@@ -568,5 +572,47 @@ func TestTeachersCanListOnlyTheWorkTheySet(t *testing.T) {
 	}
 	if count, _ := own["count"].(float64); int(count) != 1 {
 		t.Fatalf("?mine=1 count: want 1, got %v", own["count"])
+	}
+}
+
+// A hand-in keeps what the learner wrote and nothing the server alone may say about it. The audit of 24 December 2026
+// (F-07) handed in a wrong answer with ai_suggested_score beside it and the teacher's queue showed the work as scored.
+func TestAHandInKeepsNoFieldTheServerOwns(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Hand-in School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	student := w.person("student", "student", school)
+	space := w.class(teacher, school, student)
+	code, created := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{
+		"title": "Profit and loss", "instructions": "Work out the profit.", "type": "assignment", "max_score": "20", "is_published": true,
+	}, space))
+	if code != http.StatusCreated {
+		t.Fatalf("create: %d %v", code, created)
+	}
+	code, sub := w.call(student, http.MethodPost, submissionsURL, map[string]any{
+		"assessment":   idOf(created),
+		"answers_data": map[string]any{"text": "Profit is 50%", "ai_suggested_score": 20, "avatar_key": "teacher-grading/amina.png"},
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("submit: %d %v", code, sub)
+	}
+	var kept map[string]any
+	var raw []byte
+	if err := w.pool.QueryRow(context.Background(), `SELECT answers_data FROM assessments_submission WHERE id = $1`, idOf(sub)).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &kept); err != nil {
+		t.Fatal(err)
+	}
+	if kept["text"] != "Profit is 50%" {
+		t.Errorf("the learner's own answer was not kept: %v", kept)
+	}
+	for _, key := range []string{"ai_suggested_score", "avatar_key"} {
+		if _, ok := kept[key]; ok {
+			t.Errorf("the hand-in kept %q, which only the server may write", key)
+		}
+	}
+	if answers, _ := sub["answers_data"].(map[string]any); answers["ai_suggested_score"] != nil {
+		t.Errorf("the answer to the hand-in still carries the score: %v", answers)
 	}
 }

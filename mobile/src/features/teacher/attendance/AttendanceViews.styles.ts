@@ -5,14 +5,12 @@ import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
 /** Styles for AttendanceViews (kept apart so the view file stays readable). */
-export const ATTENDANCE_REF_WIDTH = 1220;
+export const ATTENDANCE_REF_WIDTH = 1110;
 
 export const s = StyleSheet.create({
   page: {
     width: ATTENDANCE_REF_WIDTH,
-    padding: 12,
-    gap: 10,
-    backgroundColor: Maple.blueSelected,
+    gap: 12,
   },
   body: {
     flexDirection: 'row',
@@ -23,8 +21,8 @@ export const s = StyleSheet.create({
   /* Left Sidebar */
   leftSide: {
     width: 182,
-    borderRadius: 10,
-    backgroundColor: Overlay.whiteA78,
+    borderRadius: 16,
+    backgroundColor: Maple.surface,
     borderWidth: 1,
     borderColor: LINE,
     padding: 10,
@@ -206,6 +204,7 @@ export const s = StyleSheet.create({
   },
   tableTopBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,

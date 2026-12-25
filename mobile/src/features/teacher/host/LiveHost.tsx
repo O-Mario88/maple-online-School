@@ -4,13 +4,15 @@
  */
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { EmptyState, Loading, Screen, useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
+import { recordRoomOpened } from '@/lib/lessons/room';
 
 import { hostFromApi, pickHostSession } from './host-data';
 import { openLink, shareLink, useEndClass, useHostConsole, useHostSessions } from './host-api';
@@ -32,11 +34,14 @@ export function LiveHost() {
   const live: HostLive = useMemo(
     () => ({
       invite: () => void shareLink(link),
-      openRoom: () => void openLink(link),
+      openRoom: () => {
+        if (link) recordRoomOpened(id);
+        void openLink(link);
+      },
       present: (m) => void openLink(m.url),
       endClass,
     }),
-    [link, endClass],
+    [link, id, endClass],
   );
 
   if (sessions.isPending && named === null) return <Loading label="Loading your live sessions" />;

@@ -24,6 +24,8 @@ type NewAccount struct {
 	DateOfBirth                                      *time.Time
 	// GuardianPending marks a learner under 18 who must wait for a parent or guardian to agree.
 	GuardianPending bool
+	// Journey is the app's random id for the visit that led here, or ""; it only counts how people sign up.
+	Journey string
 }
 
 // ParentInput is the parent named during student onboarding.
@@ -52,10 +54,27 @@ func (s *PostgresStore) CreateAccount(ctx context.Context, a NewAccount) (Accoun
 	var out Account
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		out, _, err = createIn(ctx, s.q.WithTx(tx), a)
-		return err
+		q := s.q.WithTx(tx)
+		if out, _, err = createIn(ctx, q, a); err != nil {
+			return err
+		}
+		return linkJourney(ctx, q, a, out.ID)
 	})
 	return out, err
+}
+
+// linkJourney ties the account to the visit it came from. Something that isn't an id the app made is passed over: the
+// account counts, the visit doesn't.
+func linkJourney(ctx context.Context, q *dbgen.Queries, a NewAccount, user int64) error {
+	var id pgtype.UUID
+	if a.Journey == "" || id.Scan(a.Journey) != nil {
+		return nil
+	}
+	err := q.JourneyMadeAccount(ctx, dbgen.JourneyMadeAccountParams{UserID: pgtype.Int8{Int64: user, Valid: true}, Role: a.Role, ID: id})
+	if err != nil {
+		return fmt.Errorf("link the visit: %w", err)
+	}
+	return nil
 }
 
 // createIn adds the account and its profile; it returns the student profile
@@ -168,6 +187,15 @@ func (s *PostgresStore) AccountByEmail(ctx context.Context, email string) (Accou
 func (s *PostgresStore) MarkVerified(ctx context.Context, id int64) error {
 	if err := s.q.MarkEmailVerified(ctx, id); err != nil {
 		return fmt.Errorf("mark verified: %w", err)
+	}
+	return nil
+}
+
+// AcceptInvitations makes every school invitation waiting for the account an active membership.
+func (s *PostgresStore) AcceptInvitations(ctx context.Context, id int64) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE institutions_institutionmembership SET status = 'active'
+		WHERE user_id = $1 AND status = 'pending'`, id); err != nil {
+		return fmt.Errorf("accept invitations: %w", err)
 	}
 	return nil
 }

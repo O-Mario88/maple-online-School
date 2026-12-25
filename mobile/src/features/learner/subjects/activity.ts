@@ -13,6 +13,10 @@ export type ActivityDetail = components['schemas']['Activity'];
 export type ActivityAttempt = components['schemas']['ActivityAttempt'];
 export type LearnerActivity = components['schemas']['LearnerActivity'];
 export type ActivityAttemptInput = components['schemas']['ActivityAttemptInput'];
+/** A task a teacher scheduled to follow a learner's assessed work, as the learner reads it. */
+export type ActivityFollowUp = components['schemas']['ActivityFollowUp'];
+export type ActivityDiscussion = components['schemas']['ActivityDiscussion'];
+export type ActivityDiscussionMessage = components['schemas']['ActivityDiscussionMessage'];
 export type ActivityLevel = components['schemas']['ActivityLevel'];
 export type EvidenceKind = components['schemas']['ActivityEvidenceKind'];
 export type PracticalVerification = components['schemas']['PracticalVerification'];
@@ -25,6 +29,8 @@ export const EVIDENCE_LABELS: Readonly<Record<EvidenceKind, string>> = {
   recommended_solution: 'Recommended solution',
   analysis: 'Analysis',
   conclusion: 'Conclusion',
+  comparison_table: 'Comparison table',
+  research_report: 'Research report',
 };
 
 /** What each kind of evidence asks the learner to write. */
@@ -35,6 +41,8 @@ export const EVIDENCE_PROMPTS: Readonly<Record<EvidenceKind, string>> = {
   recommended_solution: 'Say what should be done and why it solves the problem.',
   analysis: 'Explain what your results show and why.',
   conclusion: 'Answer the aim: what did you find out?',
+  comparison_table: 'Set the options side by side, one fact on each line.',
+  research_report: 'Say what you looked into, where you looked, and what you found.',
 };
 
 const SEEN: Readonly<Record<PracticalVerification['method'], string>> = { in_person: 'in person', live_lesson: 'in a live lesson' };
@@ -99,6 +107,33 @@ export function canChange(activity: Pick<ActivityDetail, 'status'>, attempt: Pic
   if (activity.status !== 'published') return false;
   return attempt === null || attempt.status === 'in_progress' || attempt.status === 'returned';
 }
+
+/**
+ * The header a save sends: the revision of the work as this device last read it. The API refuses a save that names an
+ * older one, so work saved on another device is never replaced unseen. Nothing is sent before the work has been read.
+ */
+export function readRevision(view: Pick<LearnerActivity, 'attempt'> | undefined): { 'If-Match'?: string } {
+  const revision = view?.attempt?.revision;
+  return revision === undefined ? {} : { 'If-Match': `"${revision}"` };
+}
+
+/**
+ * The Idempotency-Key a hand-in is sent with: one for each hand-in of the work (its first, its second after being
+ * returned), so every try at the same hand-in carries the same key and the API hands it in once. A try whose answer
+ * was lost gets the first answer back. None before the work has been read.
+ */
+export function handInKey(view: Pick<LearnerActivity, 'attempt'> | undefined): string | null {
+  const attempt = view?.attempt;
+  return attempt ? `hand-in-${attempt.id}-${attempt.submissions + 1}` : null;
+}
+
+/** The Idempotency-Key of the second part's hand-in: it is handed in once, so every try carries the same key. */
+export function secondHandInKey(view: Pick<LearnerActivity, 'attempt'> | undefined): string | null {
+  return view?.attempt ? `hand-in-${view.attempt.id}-part-2` : null;
+}
+
+/** What a save of the second part sends: an answer for each question it asks, or words where it is a prompt alone. */
+export type SecondPartInput = { response: string } | { answers: components['schemas']['ActivityPartAnswer'][] };
 
 /** The learner's work as they edit it: evidence as plain text by kind, and their own view of each criterion. */
 export interface ActivityDraft {

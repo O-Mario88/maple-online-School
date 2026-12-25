@@ -66,6 +66,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(basePath+"stamps/", h.setStamp)
 		r.Get(basePath+"cards/{student}/", h.cardPage)
 		r.Get(basePath+"cards/{student}.pdf", h.cardPDF)
+		r.Get(familyPath+"{id}.pdf", h.familyPDF)
 	})
 }
 

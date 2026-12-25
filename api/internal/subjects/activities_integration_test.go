@@ -293,7 +293,10 @@ func TestALearnerDoesAnActivityAndATeacherAssessesItAgainstTheRubric(t *testing.
 	}
 }
 
-func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T) {
+// An independent learner's work is assessed by the teachers who teach them the subject and set them its work
+// (Edwin, 23 Dec 2026): a teacher who set them a test or assignment in that subject and class. A school's teacher
+// who doesn't, and a teacher who set them work in another subject, never see it.
+func TestAnIndependentLearnersMapleActivityIsAssessedByTheirSubjectTeacher(t *testing.T) {
 	aw := newActivityWorld(t)
 	admin := aw.w.Person("admin", "", 0)
 	_, created := aw.staff(admin, http.MethodPost, "", aw.water(true))
@@ -311,7 +314,7 @@ func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T)
 		t.Errorf("another school's teacher opening the school's activity = %d", code)
 	}
 
-	// Without a school, Maple's activity stays, the school's goes, and their work is nobody's to assess.
+	// Without a school, Maple's activity stays and the school's goes.
 	aw.exec(`UPDATE institutions_institutionmembership SET status = 'inactive' WHERE user_id = $1`, aw.learner)
 	listed := aw.subjectActivities()
 	if len(listed) != 1 || num(listed[0]["id"]) != id {
@@ -323,8 +326,42 @@ func TestAnIndependentLearnerSeesMapleActivitiesButIsNeverAssessed(t *testing.T)
 	if code, body := aw.learnerCall(http.MethodPost, path+"submit/", nil); code != http.StatusOK {
 		t.Fatalf("an independent learner submitting = %d %v", code, body)
 	}
-	if _, waiting := aw.staff(aw.teacher2, http.MethodGet, "attempts/", nil); len(list(waiting["results"])) != 0 {
-		t.Fatalf("an independent learner's work is waiting for a school: %v", waiting)
+
+	setWork := func(teacher, topic int64) {
+		work := aw.scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions,
+			is_published, title, topic_id) VALUES ('assignment', 'teacher', 20, now(), $1, '', true, 'Set work', $2) RETURNING id`, teacher, topic)
+		aw.exec(`INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
+			VALUES ('submitted', now(), '{}', 0, $1, $2)`, work, aw.learner)
+	}
+	tutor := aw.w.Person("teacher", "", 0)
+	setWork(tutor, aw.topics[0])
+	otherSubject := aw.w.Person("teacher", "", 0)
+	setWork(otherSubject, aw.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Cells', 1, $1, $2) RETURNING id`,
+		aw.level, aw.science))
+
+	for name, teacher := range map[string]int64{"the school's teacher": aw.teacher2, "a teacher of another subject": otherSubject} {
+		if _, waiting := aw.staff(teacher, http.MethodGet, "attempts/", nil); len(list(waiting["results"])) != 0 {
+			t.Errorf("%s sees the independent learner's work: %v", name, waiting)
+		}
+	}
+	_, waiting := aw.staff(tutor, http.MethodGet, "attempts/", nil)
+	rows := list(waiting["results"])
+	if len(rows) != 1 || num(rows[0]["learner"]) != aw.learner {
+		t.Fatalf("their subject teacher's waiting work = %v", waiting)
+	}
+	attempt := num(rows[0]["id"])
+	if code, _ := aw.staff(otherSubject, http.MethodGet, fmt.Sprintf("attempts/%d/", attempt), nil); code != http.StatusNotFound {
+		t.Errorf("a teacher of another subject opening the work = %d", code)
+	}
+	rubric, _ := created["rubric"].(map[string]any)
+	var results []map[string]any
+	for _, c := range list(rubric["criteria"]) {
+		results = append(results, map[string]any{"criterion_id": num(c["id"]), "level": "demonstrating", "marks": 5})
+	}
+	code, assessed := aw.staff(tutor, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", attempt),
+		map[string]any{"outcome": "assessed", "feedback": "A fair plan.", "criteria": results})
+	if code != http.StatusCreated || assessed["status"] != "assessed" {
+		t.Fatalf("their subject teacher assessing = %d %v", code, assessed)
 	}
 }
 
@@ -494,5 +531,67 @@ func TestBasesAndConstructsBelongToSubjectsAssessedByConstructs(t *testing.T) {
 	rubric["bases"] = fiveBases()
 	if code, got := aw.staff(aw.teacher2, http.MethodPost, "", body); code != http.StatusBadRequest {
 		t.Errorf("bases on a Lower Secondary activity = %d %v", code, got)
+	}
+}
+
+// A learner has the activity open on a laptop and a phone. Each save carries the revision that device last read
+// (If-Match, as the saved menus do). The phone saves first, so the laptop's save is refused and the phone's work
+// stays; once the laptop has read the newer draft it may save. A client that sends no revision saves as it always did.
+func TestASecondDeviceCannotOverwriteALearnersNewerDraft(t *testing.T) {
+	aw := newActivityWorld(t)
+	_, created := aw.staff(aw.teacher2, http.MethodPost, "", aw.water(true))
+	path := fmt.Sprintf("/api/v1/learner/subjects/class-%d/activities/%d/", aw.class, num(created["id"]))
+	save := func(plan, ifMatch string) (int, map[string]any) {
+		var headers map[string]string
+		if ifMatch != "" {
+			headers = map[string]string{"If-Match": ifMatch}
+		}
+		return aw.w.CallWithHeaders(aw.learner, http.MethodPut, path+"attempt/", map[string]any{"plan": plan}, headers)
+	}
+	revisionOf := func(view map[string]any) (int64, bool) {
+		work, _ := view["attempt"].(map[string]any)
+		v, ok := work["revision"].(float64)
+		return int64(v), ok
+	}
+	storedPlan := func() string {
+		var plan string
+		if err := aw.w.Pool.QueryRow(context.Background(), `SELECT plan FROM activity_attempts WHERE learner_id = $1`, aw.learner).Scan(&plan); err != nil {
+			t.Fatalf("read the stored plan: %v", err)
+		}
+		return plan
+	}
+
+	_, started := aw.w.Call(aw.learner, http.MethodPost, path+"attempt/", nil)
+	read, ok := revisionOf(started)
+	if !ok || read != 0 {
+		t.Fatalf("a started attempt's revision = %d (present %v), want 0: %v", read, ok, started)
+	}
+
+	code, phone := save("From the phone: count people per family.", fmt.Sprint(read))
+	if next, _ := revisionOf(phone); code != http.StatusOK || next != read+1 {
+		t.Fatalf("the phone's save = %d, revision %d, want 200 and %d: %v", code, next, read+1, phone)
+	}
+	code, refused := save("From the laptop: share by family.", fmt.Sprint(read))
+	if code != http.StatusPreconditionFailed || refused["code"] != "stale_revision" {
+		t.Fatalf("the laptop's stale save = %d %v, want 412 stale_revision", code, refused)
+	}
+	if plan := storedPlan(); plan != "From the phone: count people per family." {
+		t.Fatalf("the stale save changed the stored plan to %q", plan)
+	}
+
+	_, reread := aw.w.Call(aw.learner, http.MethodGet, path, nil)
+	latest, _ := revisionOf(reread)
+	if code, saved := save("From the laptop, after reading the phone's plan.", fmt.Sprintf(`"%d"`, latest)); code != http.StatusOK {
+		t.Fatalf("the laptop's save with the revision it reread = %d %v", code, saved)
+	}
+	code, old := save("From a client that sends no revision.", "")
+	if next, _ := revisionOf(old); code != http.StatusOK || next != latest+2 {
+		t.Errorf("a save with no revision = %d, revision %d, want 200 and %d", code, next, latest+2)
+	}
+	if code, body := save("Unreadable revision.", "latest"); code != http.StatusBadRequest || body["code"] != "revision_required" {
+		t.Errorf("a save with an unreadable revision = %d %v, want 400 revision_required", code, body)
+	}
+	if plan := storedPlan(); plan != "From a client that sends no revision." {
+		t.Errorf("the stored plan = %q", plan)
 	}
 }

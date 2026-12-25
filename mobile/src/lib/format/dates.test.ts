@@ -1,4 +1,4 @@
-import { dayMonthYear, designClock, designWhen, dueInDays, dueLabel, isOverdue, longDate, monthDayYear, parseDay, parseDueDay, parsePastDay, shortDate, timeOfDay, typedDay, whenLabel } from './dates';
+import { dayMonthYear, shortDayMonth, designClock, designWhen, dueInDays, dueLabel, isOverdue, longDate, monthDayYear, parseDay, parseDueDay, parsePastDay, shortDate, timeOfDay, typedDay, whenLabel } from './dates';
 
 // 09:00 on Saturday 7 November 2026 in Kampala (06:00 UTC).
 const NOW = new Date('2026-11-07T06:00:00Z');
@@ -123,5 +123,13 @@ describe('the designed pages’ activity times', () => {
   });
   it('counts the day in Kampala, not on the device', () => {
     expect(designWhen('2026-12-13T21:30:00Z', now)).toBe('Today, 12:30 AM');
+  });
+});
+
+describe('shortDayMonth', () => {
+  it('writes a due date as the day and month in Kampala, with the year when it is another year', () => {
+    const now = new Date('2026-12-24T08:00:00Z');
+    expect(shortDayMonth('2026-12-28T20:59:00Z', now)).toBe('28 Dec');
+    expect(shortDayMonth('2026-12-31T22:30:00Z', now)).toBe('1 Jan 2027');
   });
 });

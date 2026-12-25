@@ -207,7 +207,7 @@ export function LiveJournal() {
   if (me.data && !school) {
     return (
       <Screen title={TITLE}>
-        <EmptyState icon="wallet" title="For the school's head, deputy and registrar" body="The people who keep a school's books see its journal entries here." />
+        <EmptyState icon="wallet" title="For the school's finance staff" body="The people who keep a school's books see its journal entries here." />
       </Screen>
     );
   }

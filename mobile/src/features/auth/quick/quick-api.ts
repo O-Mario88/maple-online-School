@@ -1,7 +1,8 @@
 /**
  * Quick sign-in on the API, for a real build:
- * - a shared computer shows a code (POST /api/v1/auth/qr-sessions/) and polls until a signed-in phone approves it
- *   (POST …/approve/), then takes over the tokens handed to it once (GET …/{poll}/);
+ * - a shared computer shows a code (POST /api/v1/auth/qr-sessions/), as a QR code and in letters, and polls until a
+ *   signed-in phone scans or types it and approves it (POST …/approve/), then takes over the tokens handed to it
+ *   once (GET …/{poll}/);
  * - a school learner signs in with their badge's code and PIN (POST /api/v1/auth/badge/), which the school's
  *   leaders make and take away on Rosters (POST and DELETE /api/v1/schools/{school}/learners/{learner}/badge/).
  */
@@ -14,10 +15,11 @@ import type { TokenPair } from '@/lib/auth/session';
 
 export const POLL_MS = 2_000;
 const CODE = /^[A-HJ-NP-Z2-9]{4}$/;
+const SHOWN_CODE = /^MPL-[A-HJ-NP-Z2-9]{4}$/;
 
 export type QrState =
   | { status: 'starting' }
-  | { status: 'showing'; code: string; expiresAt: number }
+  | { status: 'showing'; code: string; device: string; expiresAt: number }
   | { status: 'expired' }
   | { status: 'failed' }
   | { status: 'signedIn' };
@@ -40,6 +42,42 @@ export function typedCode(raw: string): string | null {
   const s = raw.toUpperCase().replace(/[\s-]/g, '').replace(/^MPL/, '');
   return CODE.test(s) ? `MPL-${s}` : null;
 }
+
+/**
+ * The code in a QR code a phone scanned, or null when it isn't a sign-in code. Only the code as the computer shows it
+ * counts: a link is never followed or read for one, so a QR code sent by someone else can't fill this in.
+ */
+export function scannedCode(raw: string): string | null {
+  const s = raw.trim();
+  return SHOWN_CODE.test(s) ? s : null;
+}
+
+const BROWSERS: readonly (readonly [RegExp, string])[] = [
+  [/Edg\//, 'Edge'],
+  [/OPR\//, 'Opera'],
+  [/Firefox\//, 'Firefox'],
+  [/Chrome\//, 'Chrome'],
+  [/Safari\//, 'Safari'],
+];
+const MACHINES: readonly (readonly [RegExp, string])[] = [
+  [/CrOS/, 'a Chromebook'],
+  [/Windows/, 'a Windows computer'],
+  [/iPhone|iPad/, 'an iPhone or iPad'],
+  [/Android/, 'an Android device'],
+  [/Macintosh/, 'a Mac'],
+  [/Linux/, 'a Linux computer'],
+];
+const named = (ua: string, names: readonly (readonly [RegExp, string])[]) => names.find(([seen]) => seen.test(ua))?.[1];
+
+/** What to call the computer showing the code, from its browser: "Chrome on a Mac". It isn't signed in, so it has no other name. */
+export function deviceLabel(userAgent: string): string {
+  const browser = named(userAgent, BROWSERS);
+  const machine = named(userAgent, MACHINES);
+  if (browser && machine) return `${browser} on ${machine}`;
+  return browser ?? 'This device';
+}
+
+const thisDevice = () => deviceLabel(typeof navigator === 'undefined' ? '' : (navigator.userAgent ?? ''));
 
 const detailOf = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
 
@@ -79,7 +117,7 @@ export function useQrSignIn(): { state: QrState; renew: () => void } {
         const { data, error } = await api.POST('/api/v1/auth/qr-sessions/');
         if (!live) return;
         if (error || !data) return setState({ status: 'failed' });
-        setState({ status: 'showing', code: data.code, expiresAt: Date.parse(data.expires_at) });
+        setState({ status: 'showing', code: data.code, device: thisDevice(), expiresAt: Date.parse(data.expires_at) });
         timer = setTimeout(() => void poll(data.poll), POLL_MS);
       } catch {
         if (live) setState({ status: 'failed' });

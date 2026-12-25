@@ -6,6 +6,7 @@ import { Children, type ReactNode, useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Radii } from '@/constants/maple';
 import { Elevation, Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import { gridColumns, initials } from '@/lib/layout';
@@ -110,27 +111,6 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessible={false}>
       <Text style={[styles.avatarText, { fontSize: Math.round(size * 0.38) }]}>{initials(name)}</Text>
-    </View>
-  );
-}
-
-interface EmptyProps {
-  icon: IconName;
-  title: string;
-  body?: string;
-  action?: ReactNode;
-}
-
-export function EmptyState({ icon, title, body, action }: EmptyProps) {
-  const { theme, styles } = useStyles(makeStyles);
-  return (
-    <View style={styles.empty}>
-      <View style={styles.emptyIcon}>
-        <Icon name={icon} size={22} color={theme.textSecondary} />
-      </View>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
-      {action}
     </View>
   );
 }
@@ -244,11 +224,10 @@ function makeStyles(t: Theme) {
       alignItems: 'center',
       minHeight: 150,
       borderWidth: 1,
-      borderRadius: Radius.lg,
+      borderRadius: Radii.tile,
       paddingVertical: Spacing.three + 2,
       paddingHorizontal: Spacing.two,
       gap: Spacing.one,
-      ...Elevation.card,
     },
     statLabel: { minHeight: 34, fontSize: 13, fontWeight: '600', textAlign: 'center' },
     statValue: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
@@ -262,27 +241,6 @@ function makeStyles(t: Theme) {
     fill: { height: 8, borderRadius: Radius.pill },
     avatar: { backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: t.accentText, fontWeight: '700' },
-    empty: {
-      alignItems: 'center',
-      gap: Spacing.two,
-      paddingVertical: Spacing.five,
-      paddingHorizontal: Spacing.four,
-      borderRadius: Radius.lg,
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: t.borderStrong,
-    },
-    emptyIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: t.backgroundSelected,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: Spacing.one,
-    },
-    emptyTitle: { ...Type.bodyStrong, color: t.text, textAlign: 'center' },
-    emptyBody: { ...Type.small, color: t.textSecondary, textAlign: 'center', maxWidth: 420 },
     banner: {
       flexDirection: 'row',
       alignItems: 'flex-start',

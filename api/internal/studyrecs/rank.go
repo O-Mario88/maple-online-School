@@ -12,6 +12,9 @@ import (
 	"time"
 )
 
+// eat is Uganda's clock: the plan's day is the learner's day, whatever zone the server is in.
+var eat = time.FixedZone("EAT", 3*60*60)
+
 // weeklyMinutes is the learner's study time a plan fills before further suggestions wait for next week.
 const weeklyMinutes = 150
 
@@ -80,7 +83,7 @@ func (r *Ranker) remote(ctx context.Context, cands []candidate) (order, error) {
 		return order{}, errNoAnalytics
 	}
 	body, err := json.Marshal(map[string]any{"candidates": cands, "budget_minutes": weeklyMinutes,
-		"today": time.Now().Format(time.DateOnly)})
+		"today": time.Now().In(eat).Format(time.DateOnly)})
 	if err != nil {
 		return order{}, fmt.Errorf("rank body: %w", err)
 	}

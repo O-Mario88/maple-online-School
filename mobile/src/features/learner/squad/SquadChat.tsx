@@ -1,9 +1,11 @@
 import { Image } from '@/components/picture';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { usePlayback } from '@/features/learner/exam/Walkthrough';
 import { mmss, waveform } from '@/lib/feedback';
+import { dayName } from '@/lib/format/dates';
 
 import type { Message, SquadState } from './useSquad';
 import { Maple } from '@/constants/maple';
@@ -87,14 +89,22 @@ function Bubble({ s, m, phone }: { s: SquadState; m: Message; phone: boolean }) 
   );
 }
 
+/** The day a message is listed under. The sample's messages carry no day: they are today's. */
+function dayOf(m: Message): string {
+  return m.sent ? dayName(m.sent) : 'Today';
+}
+
 /** The moderated squad chat: messages, voice notes, reactions and a composer that checks every message. */
 export function SquadChat({ s, phone = false, onAttach }: { s: SquadState; phone?: boolean; onAttach: () => void }) {
   return (
     <View style={styles.wrap}>
-      <Text style={styles.day}>Today</Text>
       <View style={styles.list}>
-        {s.chat.map((m) => (
-          <Bubble key={m.id} s={s} m={m} phone={phone} />
+        {s.chat.length === 0 ? <Text style={styles.day}>Today</Text> : null}
+        {s.chat.map((m, i) => (
+          <Fragment key={m.id}>
+            {i === 0 || dayOf(m) !== dayOf(s.chat[i - 1]) ? <Text style={styles.day}>{dayOf(m)}</Text> : null}
+            <Bubble s={s} m={m} phone={phone} />
+          </Fragment>
         ))}
       </View>
       {s.held ? (
@@ -107,12 +117,12 @@ export function SquadChat({ s, phone = false, onAttach }: { s: SquadState; phone
         <Pressable onPress={onAttach} accessibilityRole="button" accessibilityLabel="Share a resource" hitSlop={6}>
           <Icon name="link" size={18} color={BODY} />
         </Pressable>
-        <TextInput style={styles.input} value={s.draft} onChangeText={s.setDraft} onSubmitEditing={s.send} placeholder="Type a message..." placeholderTextColor={Maple.secondary} returnKeyType="send" accessibilityLabel="Message the squad" />
+        <TextInput style={styles.input} value={s.draft} onChangeText={s.setDraft} onSubmitEditing={() => void s.send()} placeholder="Type a message..." placeholderTextColor={Maple.secondary} returnKeyType="send" accessibilityLabel="Message the squad" />
         {phone ? null : <Text style={styles.emoji}>🙂</Text>}
         <Pressable onPress={() => s.toast('Hold to record a voice note in the app')} accessibilityRole="button" accessibilityLabel="Record a voice note" hitSlop={6}>
           <Icon name="mic" size={18} color={BODY} />
         </Pressable>
-        <Pressable style={styles.send} onPress={s.send} accessibilityRole="button" accessibilityLabel="Send">
+        <Pressable style={styles.send} onPress={() => void s.send()} accessibilityRole="button" accessibilityLabel="Send">
           <Icon name="send" size={18} color={Maple.surface} />
         </Pressable>
       </View>
@@ -125,7 +135,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1 },
   initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSelected },
   initialsText: { fontWeight: '700', color: NAVY },
-  day: { alignSelf: 'center', marginBottom: 6, fontSize: 10.5, color: BODY },
+  day: { alignSelf: 'center', marginBottom: -8, fontSize: 10.5, color: BODY },
   list: { flex: 1, gap: 14 },
   msg: { flexDirection: 'row', gap: 12 },
   msgBody: { flex: 1, alignItems: 'flex-start', gap: 6 },
@@ -137,7 +147,7 @@ const styles = StyleSheet.create({
   textMe: { backgroundColor: Maple.blueSoft },
   photo: { width: 232, height: 74, borderRadius: 6 },
   photoP: { width: 210, height: 67 },
-  voice: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected },
+  voice: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: Maple.border },
   play: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: Maple.blue },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 1.5, height: 22 },
   bar: { width: 2, borderRadius: 1 },
@@ -145,14 +155,14 @@ const styles = StyleSheet.create({
   speed: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 4, backgroundColor: Maple.blueSelected },
   speedText: { fontSize: 10.5, fontWeight: '600', color: BLUE },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  reaction: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  reaction: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   reactionOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSoft },
   reactionText: { fontSize: 11, color: INK },
   addReaction: { paddingHorizontal: 5, paddingVertical: 2, borderRadius: 10, opacity: 0.45 },
   addReactionText: { fontSize: 11 },
   held: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, padding: 8, borderRadius: 6, backgroundColor: Maple.warningSoft },
   heldText: { flex: 1, fontSize: 11.5, color: Palette.orange800b },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, paddingLeft: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, paddingLeft: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   input: { flex: 1, height: 44, paddingVertical: 0, fontSize: 12.5, color: INK },
   emoji: { fontSize: 17 },
   send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: Maple.blue },

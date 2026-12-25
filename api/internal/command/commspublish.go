@@ -6,6 +6,7 @@ package command
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -326,17 +327,46 @@ func (h *Handler) publishAnnouncement(w http.ResponseWriter, r *http.Request) {
 	dateLabel := fmt.Sprintf("%s\n%s", nowEat.Format("Jan 2, 2006"), nowEat.Format("03:04 PM"))
 	pubAt := fmt.Sprintf("%s, %s by %s", nowEat.Format("Jan 2, 2006"), nowEat.Format("03:04 PM"), by)
 
-	tag, err := h.pool.Exec(r.Context(), `
-		UPDATE command_announcements
-		SET status = 'Published', date_label = $1, published_at = $2,
-			reach = COALESCE(reach, 0), engagement = COALESCE(engagement, 0), clicks = COALESCE(clicks, 0)
-		WHERE ref_id = $3`, dateLabel, pubAt, refID)
+	// Publishing delivers the announcement to its audience once: an announcement already published is refused,
+	// so it never reaches anyone twice. Reach is the number of people it was delivered to.
+	var found, published bool
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		var title, body, audience, status string
+		err := tx.QueryRow(r.Context(), `
+			SELECT title, body, audience, status FROM command_announcements WHERE ref_id = $1 FOR UPDATE`, refID).
+			Scan(&title, &body, &audience, &status)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		found = true
+		if status == "Published" {
+			published = true
+			return nil
+		}
+		reach, err := deliverToAudience(r.Context(), tx, audience, "announcement", title, body)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(r.Context(), `
+			UPDATE command_announcements
+			SET status = 'Published', date_label = $1, published_at = $2, reach = $3,
+				engagement = COALESCE(engagement, 0), clicks = COALESCE(clicks, 0)
+			WHERE ref_id = $4`, dateLabel, pubAt, reach, refID)
+		return err
+	})
 	if err != nil {
 		fail(w, "publish announcement", err)
 		return
 	}
-	if tag.RowsAffected() == 0 {
+	if !found {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Announcement not found.")
+		return
+	}
+	if published {
+		httpx.WriteError(w, http.StatusConflict, "already_published", "This announcement is already published.")
 		return
 	}
 	page, err := h.loadAnnouncements(r.Context())
@@ -623,7 +653,7 @@ func (h *Handler) createBroadcast(w http.ResponseWriter, r *http.Request) {
 		Channels  []string `json:"channels"`
 		When      string   `json:"when"`
 		WhenLabel string   `json:"when_label"`
-		Reach     int      `json:"reach"`
+		Reach     int      `json:"reach"` // sent by the page, ignored: reach is counted from the deliveries
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "bad_request", "Invalid broadcast payload.")
@@ -652,19 +682,12 @@ func (h *Handler) createBroadcast(w http.ResponseWriter, r *http.Request) {
 	later := req.When == "later"
 	status := "Sending"
 	whenLabel := "Sending now"
-	var reachPtr *int
 	if later {
 		status = "Scheduled"
 		whenLabel = strings.TrimSpace(req.WhenLabel)
 		if whenLabel == "" {
 			whenLabel = "Oct 28, 2026\n10:00 AM"
 		}
-	} else {
-		rVal := req.Reach
-		if rVal < 0 {
-			rVal = 0
-		}
-		reachPtr = &rVal
 	}
 	preview := content
 	if len(preview) > 44 {
@@ -685,6 +708,17 @@ func (h *Handler) createBroadcast(w http.ResponseWriter, r *http.Request) {
 		}
 		refID := fmt.Sprintf("bc-%d-%d", now.UnixMilli(), nextSeq)
 		thumbKey := fmt.Sprintf("comms/ann-thumb-%d.png", ((nextSeq+2)%10)+1)
+		// A broadcast sent now reaches its audience's inboxes at once; its reach is the people it reached, never
+		// the figure the page sent. A scheduled one has no reach until it is sent.
+		var reachPtr *int
+		if !later {
+			reached, err := deliverToAudience(r.Context(), tx, audience, "broadcast", title, content)
+			if err != nil {
+				return err
+			}
+			n := int(reached)
+			reachPtr = &n
+		}
 		_, err := tx.Exec(r.Context(), `
 			INSERT INTO command_broadcasts (
 				ref_id, seq_no, title, preview, content, audience, channels, status,

@@ -1,12 +1,17 @@
 package schoolreportcards
 
 import (
+	"context"
 	"math"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/gradescale"
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
 
-// PassMark is the mark below which a learner's mark needs review before the term is signed off.
+// PassMark is the pass mark of Maple's own scales: a mark below it needs review before the term is signed off. A
+// school's own scale carries its own pass mark.
 const PassMark = 50
 
 // grade is a mark's letter and descriptor.
@@ -41,7 +46,38 @@ func gradeOf(mark float64, primary bool) grade {
 	return primaryBands[len(primaryBands)-1].grade
 }
 
-// Grade is a mark's letter and descriptor, on the primary scale for a primary class, else on NCDC's.
+// scale grades a class's marks and holds the pass mark below which a mark needs review.
+type scale struct {
+	pass  float64
+	grade func(mark float64) grade
+}
+
+// scaleFor is the scale the class's marks are graded on: the one its school has in use for the class's level, or,
+// where the school has none, Maple's primary scale for a primary class and Uganda's NCDC scale for any other.
+func scaleFor(ctx context.Context, tx pgx.Tx, class int64) (scale, error) {
+	own, ok, err := gradescale.ForClass(ctx, tx, class)
+	if err != nil {
+		return scale{}, err
+	}
+	if ok {
+		return scale{pass: own.PassMark, grade: func(mark float64) grade {
+			g := own.Of(mark)
+			return grade{g.Letter, g.Descriptor}
+		}}, nil
+	}
+	primary, err := isPrimary(ctx, tx, class)
+	if err != nil {
+		return scale{}, err
+	}
+	return mapleScale(primary), nil
+}
+
+// mapleScale is Maple's own scale: the primary scale for a primary class, else Uganda's NCDC scale.
+func mapleScale(primary bool) scale {
+	return scale{pass: PassMark, grade: func(mark float64) grade { return gradeOf(mark, primary) }}
+}
+
+// Grade is a mark's letter and descriptor on Maple's own scales: the primary scale for a primary class, else NCDC's.
 func Grade(mark float64, primary bool) (letter, descriptor string) {
 	g := gradeOf(mark, primary)
 	return g.letter, g.descriptor

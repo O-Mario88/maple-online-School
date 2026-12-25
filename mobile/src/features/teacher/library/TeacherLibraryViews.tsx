@@ -7,11 +7,7 @@ import { Button, ErrorText, Type } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { ThumbnailUploadField } from '@/features/learner/library/ThumbnailUploadField';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
-import {
-  TeacherGrowSideNav,
-  type TeacherMe,
-  TeacherTopBar,
-} from '@/features/teacher/frame/TeacherFrame';
+import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
 import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { toast } from '@/lib/toast';
@@ -19,6 +15,8 @@ import type { LibraryFileCard, LibraryPicture, TeacherLibrary } from './library-
 import { TEACHER_LIBRARY_REF_WIDTH, s, s as deskS } from './TeacherLibraryViews.styles';
 import { phoneS } from './TeacherLibraryViews.phoneStyles';
 import { Maple, Space } from '@/constants/maple';
+import { PAGE_TITLE } from '@/lib/fonts/type';
+import { useTitleType } from '@/lib/page-scale';
 
 export { TEACHER_LIBRARY_REF_WIDTH };
 
@@ -62,7 +60,6 @@ export interface TeacherLibraryLive {
  */
 export function TeacherLibraryDesk({
   lib,
-  me,
   phone = false,
   live,
 }: {
@@ -71,8 +68,10 @@ export function TeacherLibraryDesk({
   phone?: boolean;
   live?: TeacherLibraryLive;
 }) {
-  // Phones: the same page without the desktop top bar and side menu, stacked in one column.
+  // Phones: the same page stacked in one column.
   const s = phone ? phoneS : deskS;
+  // On a desk the title is written so it is the Accounting page's 32 on screen; a phone has its own 27.
+  const type = useTitleType();
   const [activeCategory, setActiveCategory] = useState('all');
   const [activeLeftFolder, setActiveLeftFolder] = useState('lf-1');
   const [searchQuery, setSearchQuery] = useState('');
@@ -137,44 +136,16 @@ export function TeacherLibraryDesk({
 
   return (
     <View style={s.page}>
-      {phone ? null : (
-        <TeacherTopBar
-          active={null}
-          tabsVariant="live"
-          me={me}
-          placeholder="Search students, classes, or resources..."
-        />
-      )}
-
       <View style={s.body}>
-        {/* Left Sidebar with Storage Usage Card */}
-        {phone ? null : (
-          <TeacherGrowSideNav active="Library" growItems={lib.growNav}>
-            <View style={s.storageCard}>
-              <Text style={s.storageTitle}>Storage Usage</Text>
-              <Text style={s.storageSub}>{lib.storageUsed}</Text>
-              <View style={s.storageTrack}>
-                <View
-                  style={[s.storageFill, { width: `${lib.storagePct}%` }]}
-                />
-              </View>
-              <Pressable
-                style={s.upgradeStorageBtn}
-                onPress={() => (live ? live.upgradeStorage() : toast('Upgrading Educator Cloud Storage to 100 GB.'))}>
-                <Icon name="trophy" size={11} color={BLUE} />
-                <Text style={s.upgradeStorageText}>Upgrade Storage</Text>
-              </Pressable>
-            </View>
-          </TeacherGrowSideNav>
-        )}
-
         {/* Center Main Column */}
         <View style={s.centerCol}>
           {/* Header Row */}
           <View style={s.headerRow}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.pageTitle}>Resource Library</Text>
-              <Text style={s.pageSub}>
+              <Text style={phone ? s.pageTitle : [s.pageTitle, type.title]} {...PAGE_TITLE}>
+                Resource Library
+              </Text>
+              <Text style={phone ? s.pageSub : [s.pageSub, type.line]}>
                 Manage your teaching resources, organize files, and collaborate with colleagues.
               </Text>
             </View>
@@ -654,6 +625,25 @@ export function TeacherLibraryDesk({
               ))}
             </View>
           </Panel>
+
+          {/* Card 3: Storage Usage (a desk's rail; a phone has no room for it) */}
+          {phone ? null : (
+            <View style={s.storageCard}>
+              <Text style={s.storageTitle}>Storage Usage</Text>
+              <Text style={s.storageSub}>{lib.storageUsed}</Text>
+              <View style={s.storageTrack}>
+                <View
+                  style={[s.storageFill, { width: `${lib.storagePct}%` }]}
+                />
+              </View>
+              <Pressable
+                style={s.upgradeStorageBtn}
+                onPress={() => (live ? live.upgradeStorage() : toast('Upgrading Educator Cloud Storage to 100 GB.'))}>
+                <Icon name="trophy" size={11} color={BLUE} />
+                <Text style={s.upgradeStorageText}>Upgrade Storage</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
 
@@ -699,7 +689,7 @@ export function TeacherLibraryDesk({
 
 export function TeacherLibraryPhone({ lib, me, live }: { lib: TeacherLibrary; me: TeacherMe; live?: TeacherLibraryLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
+    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <TeacherLibraryDesk lib={lib} me={me} phone live={live} />
     </ScrollView>
   );

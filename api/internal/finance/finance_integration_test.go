@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -411,7 +412,8 @@ func TestCashIsRecordedOnTheDayItWasReceived(t *testing.T) {
 		t.Errorf("received_on must look like 2026-11-07: %d %v", code, res)
 	}
 	code, res := pay("today", today.Format(time.DateOnly))
-	if code != http.StatusCreated || !strings.HasPrefix(res["created_at"].(string), today.Format(time.DateOnly)) {
+	at, err := time.Parse(time.RFC3339, fmt.Sprint(res["created_at"]))
+	if code != http.StatusCreated || err != nil || at.In(kampala).Format(time.DateOnly) != today.Format(time.DateOnly) {
 		t.Errorf("cash received today is recorded today: %d %v", code, res)
 	}
 }

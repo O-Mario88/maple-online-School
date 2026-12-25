@@ -395,5 +395,5 @@ const s = StyleSheet.create({
   suggest: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   suggestIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: BRAND_SOFT },
   joinSmall: { height: 32, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radii.control, borderWidth: 1.5, borderColor: Maple.blueLine },
-  guide: { gap: 8, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.blueSoft },
+  guide: { gap: 8, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.blueSoft },
 });

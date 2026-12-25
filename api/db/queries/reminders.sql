@@ -19,6 +19,11 @@ WHERE s.id = $1;
 -- name: OpenClassForReminder :one
 SELECT title, starts_at FROM open_classes WHERE id = $1 AND published;
 
+-- name: TutoringForReminder :one
+-- A tutoring session the learner has a paid place in.
+SELECT ('Tutoring: ' || subject)::text AS title, starts_at::timestamptz AS starts_at FROM tutor_bookings
+WHERE id = $1 AND learner_id = $2 AND status = 'booked' AND starts_at IS NOT NULL;
+
 -- name: AddReminder :exec
 -- One per person and item, so a second tap changes nothing.
 INSERT INTO learner_reminders (user_id, item, title, starts_at, send_at)

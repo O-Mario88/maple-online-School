@@ -335,16 +335,19 @@ func (q *Queries) MarkThreadRead(ctx context.Context, arg MarkThreadReadParams) 
 }
 
 const messageContacts = `-- name: MessageContacts :many
-SELECT DISTINCT u.id, u.full_name,
-       CASE WHEN c.teacher_id IS NOT NULL THEN 'teacher' ELSE m.role END::text AS role
-FROM accounts_user u
-LEFT JOIN classes_class c ON c.teacher_id = u.id AND EXISTS (
-    SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.student_id = $1::bigint AND e.status = 'active')
-LEFT JOIN institutions_institutionmembership m ON m.user_id = u.id AND m.status = 'active' AND m.role = ANY($2::text[])
-  AND m.institution_id IN (SELECT institution_id FROM institutions_institutionmembership
-                           WHERE user_id = $1::bigint AND role = 'student' AND status = 'active')
-WHERE (c.id IS NOT NULL OR m.id IS NOT NULL) AND u.is_active
-ORDER BY u.full_name
+SELECT id, full_name, role FROM (
+    SELECT DISTINCT ON (u.id) u.id, u.full_name,
+           CASE WHEN c.teacher_id IS NOT NULL THEN 'teacher' ELSE m.role END::text AS role
+    FROM accounts_user u
+    LEFT JOIN classes_class c ON c.teacher_id = u.id AND EXISTS (
+        SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.student_id = $1::bigint AND e.status = 'active')
+    LEFT JOIN institutions_institutionmembership m ON m.user_id = u.id AND m.status = 'active' AND m.role = ANY($2::text[])
+      AND m.institution_id IN (SELECT institution_id FROM institutions_institutionmembership
+                               WHERE user_id = $1::bigint AND role = 'student' AND status = 'active')
+    WHERE (c.id IS NOT NULL OR m.id IS NOT NULL) AND u.is_active
+    ORDER BY u.id, c.id IS NULL, array_position($2::text[], m.role)
+) contacts
+ORDER BY full_name, id
 `
 
 type MessageContactsParams struct {
@@ -358,7 +361,8 @@ type MessageContactsRow struct {
 	Role     string
 }
 
-// Staff a learner's family can write to: their teachers and their school's leaders.
+// Staff a learner's family can write to: their teachers and their school's leaders, each person once, as their
+// teacher if they teach the learner, else by their senior leader role (audit D-32).
 func (q *Queries) MessageContacts(ctx context.Context, arg MessageContactsParams) ([]MessageContactsRow, error) {
 	rows, err := q.db.Query(ctx, messageContacts, arg.Student, arg.LeaderRoles)
 	if err != nil {
@@ -377,6 +381,18 @@ func (q *Queries) MessageContacts(ctx context.Context, arg MessageContactsParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const messagingOff = `-- name: MessagingOff :one
+SELECT EXISTS (SELECT 1 FROM guardian_permissions WHERE learner_id = $1 AND NOT message_teachers)
+`
+
+// A learner whose parent or guardian switched "Message teachers" off on /consent (migration 00363).
+func (q *Queries) MessagingOff(ctx context.Context, learnerID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, messagingOff, learnerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const pageTeacher = `-- name: PageTeacher :one

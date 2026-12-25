@@ -13,7 +13,7 @@ import { ChildCards, ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, IconTile } from '@/features/portal/PortalParts';
 import type { FeePayment, ParentFeesData, ParentFeesPortalData } from '@/features/portal/portalTypes';
 import type { Tone } from '@/features/portal/tokens';
-import { BLUE, BODY, CANVAS, LINE, NAVY, SELECT, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, CANVAS, LINE, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET, SELECT, WHITE } from '@/features/portal/tokens';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 import type { IconName } from '@/lib/icons';
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 20, marginBottom: 26 },
   headPhone: { flexDirection: 'column', alignItems: 'stretch', gap: 14, marginBottom: 0 },
   headText: { flex: 1, minWidth: 0, gap: 6 },
-  title: { fontSize: 38, fontWeight: '800', color: NAVY, letterSpacing: -0.8 },
+  title: PAGE_TITLE_TYPE,
   who: { fontSize: 19, color: BODY },
   whoPhone: { fontSize: 16 },
   slash: { color: BODY },
@@ -425,6 +425,6 @@ const styles = StyleSheet.create({
   receiptsText: { fontSize: 17, fontWeight: '600', color: BLUE },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { paddingBottom: 40 },
-  phoneTitle: { marginTop: 6, marginBottom: 12, paddingHorizontal: 20, fontSize: 26, fontWeight: '800', color: NAVY, letterSpacing: -0.5 },
-  phoneBody: { gap: 18, paddingHorizontal: 20, paddingTop: 18 },
+  phoneTitle: { ...PAGE_TITLE_TYPE_PHONE, marginTop: 6, marginBottom: 12, paddingHorizontal: PHONE_INSET },
+  phoneBody: { gap: 18, paddingHorizontal: PHONE_INSET, paddingTop: 18 },
 });

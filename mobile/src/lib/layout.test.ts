@@ -1,4 +1,4 @@
-import { gridColumns, initials, isNarrowPhone, PAGE_CONTENT_MAX_WIDTH, PAGE_MAX_WIDTH, pageContentWidth, pageWidth, refFit } from './layout';
+import { gridColumns, initials, isNarrowPhone, PAGE_CONTENT_MAX_WIDTH, PAGE_GUTTER, PAGE_MAX_WIDTH, pageContentWidth, pageWidth, refFit } from './layout';
 
 describe('gridColumns', () => {
   it('fits as many equal columns as the minimum width allows', () => {
@@ -24,9 +24,11 @@ describe('initials', () => {
 
 describe('page width', () => {
   test('wide web pages stop at one centred width, with the gutter on each side', () => {
-    expect(PAGE_MAX_WIDTH).toBe(1448);
-    expect(pageWidth(2000)).toBe(1448);
-    expect(pageWidth(1448)).toBe(1448);
+    // 1400 of content and the Accounting page's 26 gutter on each side.
+    expect(PAGE_GUTTER).toBe(26);
+    expect(PAGE_MAX_WIDTH).toBe(1452);
+    expect(pageWidth(2000)).toBe(1452);
+    expect(pageWidth(1452)).toBe(1452);
     expect(pageWidth(1200)).toBe(1200);
     expect(pageWidth(0)).toBe(0);
   });
@@ -36,9 +38,9 @@ describe('page content width', () => {
   test("a page's content spans the top bar's row: the page width less the gutter on each side", () => {
     expect(PAGE_CONTENT_MAX_WIDTH).toBe(1400);
     expect(pageContentWidth(1920)).toBe(1400);
-    expect(pageContentWidth(1448)).toBe(1400);
-    expect(pageContentWidth(1280)).toBe(1232);
-    expect(pageContentWidth(1024)).toBe(976);
+    expect(pageContentWidth(1452)).toBe(1400);
+    expect(pageContentWidth(1280)).toBe(1228);
+    expect(pageContentWidth(1024)).toBe(972);
   });
 
   test('never below nothing', () => {

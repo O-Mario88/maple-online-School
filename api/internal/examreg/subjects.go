@@ -24,10 +24,13 @@ import (
 const (
 	practicalAvailable   = "available"
 	practicalUnavailable = "unavailable"
+
+	stepDocuments = "documents"
+	stepReview    = "review"
 )
 
 // pastSubjects are the draft steps after Subjects: moving to one needs a choice the examination accepts.
-var pastSubjects = []string{"documents", "review"}
+var pastSubjects = []string{stepDocuments, stepReview}
 
 type examSubject struct {
 	Code string `json:"code"`
@@ -215,12 +218,12 @@ func (c examClass) check(codes []string, p practicals) error {
 	return nil
 }
 
-// practicals are the sitting's subjects with a practical paper and those the centre can run.
+// practicals are the sitting's subjects with a practical paper and those the centre can run, nil until it has said.
 type practicals struct{ needs, runs []string }
 
 func (p practicals) of(code string) string {
 	switch {
-	case !slices.Contains(p.needs, code):
+	case !slices.Contains(p.needs, code), p.runs == nil:
 		return ""
 	case slices.Contains(p.runs, code):
 		return practicalAvailable
@@ -238,7 +241,7 @@ type appSubjects struct {
 
 func loadAppSubjects(ctx context.Context, db dbgen.DBTX, where string, args ...any) (appSubjects, error) {
 	var a appSubjects
-	err := db.QueryRow(ctx, `SELECT a.exam_code, a.subjects, q.practical_subjects, COALESCE(o.practical_subjects, '{}')
+	err := db.QueryRow(ctx, `SELECT a.exam_code, a.subjects, q.practical_subjects, o.practical_subjects
 		FROM exam_registration_applications a
 		JOIN national_exam_requirements q ON q.id = a.requirement_id
 		LEFT JOIN exam_centre_offers o ON o.school_id = a.school_id AND o.exam_code = a.exam_code AND o.exam_year = a.exam_year

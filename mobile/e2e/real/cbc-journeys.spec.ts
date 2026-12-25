@@ -6,13 +6,14 @@
  * library and their learning progress, and is refused a teacher's page. Every page is checked for a crash, a
  * missing page or an error, for scrolling sideways, and scanned with axe-core (WCAG 2.x A and AA); the counts
  * per page and width are written to test-results/real/cbc-journeys.json for the register
- * (docs/curriculum-cbc-tests.md). The one exercise it needs is written by the design teacher through the API
- * and deleted afterwards with anything the learner saved for it.
+ * (docs/curriculum-cbc-tests.md). The outcome, project and exercise it needs are written for the run and deleted
+ * afterwards with anything the learner saved for them (cbc-fixture.ts).
  */
 import { type BrowserContextOptions, expect, type Page, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { EXERCISES, exerciseBody, type Item, post, removeExercise, removeOutcome, removeProject, type SubjectRow, writeExercise, writeOutcome, writeProject } from './cbc-fixture';
 import { accessToken, API, DESKTOP, inspect, OUT, PHONE, settle, shown, signIn } from './kit';
 import { apiGet, sql } from './records';
 
@@ -25,17 +26,6 @@ const WIDTHS: readonly [string, BrowserContextOptions][] = [
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-interface Item {
-  id: number;
-  title: string;
-}
-interface SubjectRow {
-  key: string;
-  name: string;
-  subject: number | null;
-  class: number | null;
-  level: { id: number; name: string };
-}
 interface SubjectPage {
   topics: { id: number; name: string }[];
   lessons: Item[];
@@ -52,59 +42,33 @@ interface World {
   exerciseBody: string;
 }
 
-/** A one-question exercise on the topic's first outcome, published, for the class's school (the design teacher teaches at more than one). */
-function exerciseBody(subject: SubjectRow, topic: number, outcome: number, title: string): string {
-  const school = Number(sql(`SELECT institution_id FROM classes_class WHERE id = ${Math.trunc(subject.class ?? 0)}`).trim());
-  return JSON.stringify({
-    title,
-    school_id: school,
-    instructions: 'Answer the question, then check your work.',
-    class_level_id: subject.level.id,
-    subject_id: subject.subject,
-    topic_id: topic,
-    outcome_id: outcome,
-    difficulty: 'standard',
-    questions: [{ type: 'multiple_choice', prompt: 'Which one is a gas?', options: ['Oxygen', 'Iron'], answer: 0, explanation: 'Oxygen is a gas.' }],
-    publish: true,
-  });
-}
+/** What this run wrote, newest last, so it is removed in the opposite order even when a later step fails. */
+const written: (() => void)[] = [];
 
-/** Posts an exercise as the given account. */
-const postExercise = async (token: string, body: string) =>
-  fetch(`${API}/api/v1/activities/exercises/`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body });
-
-/** Writes the exercise as the design teacher. */
-async function writeExercise(body: string, title: string): Promise<Item> {
-  const res = await postExercise(await accessToken('TEACHER'), body);
-  const made = (await res.json()) as { id?: number };
-  if (res.status !== 201 || !made.id) throw new Error(`The design teacher could not write the exercise (${res.status}).`);
-  return { id: made.id, title };
-}
-
-/** A subject of the learner's with a recorded lesson, an Activity of Integration and a project, and an exercise on its first topic. */
+/** A subject of the learner's with a recorded lesson and an Activity of Integration, and an outcome, a project and an exercise on its first topic. */
 async function arrange(): Promise<World> {
   const learner = await accessToken('STUDENT');
   const { subjects } = await apiGet<{ subjects: SubjectRow[] }>(learner, '/api/v1/learner/subjects/');
   for (const subject of subjects.filter((s) => s.class !== null && s.subject !== null)) {
     const page = await apiGet<SubjectPage>(learner, `/api/v1/learner/subjects/${subject.key}/`);
-    if (!page.lessons.length || !page.activities.length || !page.projects.length || !page.topics.length) continue;
+    if (!page.lessons.length || !page.activities.length || !page.topics.length) continue;
     const topic = page.topics[0].id;
-    const { outcomes } = await apiGet<{ outcomes: { id: number }[] }>(learner, `/api/v1/learner/subjects/${subject.key}/topics/${topic}/`);
-    if (!outcomes.length) continue;
-    const title = `Journey check ${Date.now().toString(36)}`;
-    const body = exerciseBody(subject, topic, outcomes[0].id, title);
-    const exercise = await writeExercise(body, title);
-    return { subject, lesson: page.lessons[0], activity: page.activities[0], project: page.projects[0], exercise, exerciseBody: body };
+    const run = Date.now().toString(36);
+    const outcome = writeOutcome(topic);
+    written.push(() => removeOutcome(outcome));
+    const project = await writeProject(subject, topic, outcome, `Journey project ${run}`);
+    written.push(() => removeProject(project.id));
+    const body = exerciseBody(subject, topic, outcome, `Journey check ${run}`);
+    const exercise = await writeExercise(body);
+    written.push(() => removeExercise(exercise.id));
+    return { subject, lesson: page.lessons[0], activity: page.activities[0], project, exercise, exerciseBody: JSON.stringify(body) };
   }
-  throw new Error('No subject of the design learner has a lesson, an activity, a project and a topic with outcomes.');
+  throw new Error('No subject of the design learner has a lesson, an activity and a topic.');
 }
 
-function removeExercise(id: number): void {
-  const n = Math.trunc(id);
-  sql(`DELETE FROM exercise_attempts WHERE exercise_id = ${n}`);
-  sql(`DELETE FROM exercise_questions WHERE exercise_id = ${n}`);
-  sql(`DELETE FROM exercises WHERE id = ${n}`);
-}
+test.afterEach(() => {
+  while (written.length) written.pop()?.();
+});
 
 interface Visit {
   width: string;
@@ -233,12 +197,11 @@ test('A learner’s §81 journeys work at a desk, a tablet and a phone', async (
       expect(notTheirs.status).toBe(404);
       // A learner teaches at no school: writing an exercise is forbidden, and naming the class's school is refused too.
       const { school_id: _school, ...anySchool } = JSON.parse(w.exerciseBody) as Record<string, unknown>;
-      expect((await postExercise(learner, JSON.stringify(anySchool))).status).toBe(403);
-      expect((await postExercise(learner, w.exerciseBody)).status).toBe(400);
+      expect((await post(learner, EXERCISES, JSON.stringify(anySchool))).status).toBe(403);
+      expect((await post(learner, EXERCISES, w.exerciseBody)).status).toBe(400);
       expect(sql(`SELECT count(*) FROM exercises WHERE title = '${w.exercise.title}'`).trim()).toBe('1');
     });
   } finally {
-    removeExercise(w.exercise.id);
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, 'cbc-journeys.json'), `${JSON.stringify(visits, null, 2)}\n`);
   }

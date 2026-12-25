@@ -143,3 +143,77 @@ func TestASupportTicketIsEscalatedNotedReassignedAndClosedOnce(t *testing.T) {
 		t.Errorf("a ticket not on the desk: %d", code)
 	}
 }
+
+// D-19: a learner's safety report (ticket SAFE-n) follows the ticket. Escalating it puts the report in review, and
+// closing it marks the report resolved and tells the learner the resolution, never the staff's notes.
+func TestClosingASafetyTicketTellsTheLearnerWhoReportedIt(t *testing.T) {
+	w := commandWorld(t)
+	admin, learner := w.Person("admin", "", 0), w.Person("student", "", 0)
+	supportTeam(t, w)
+	var report int64
+	if err := w.Pool.QueryRow(t.Context(), `INSERT INTO shared_concern_reports (reporter_user_id, kind, description, attach_screen, screen_path, status)
+		VALUES ($1, 'Bullying', 'Someone keeps posting about me.', false, '', 'received') RETURNING id`, learner).Scan(&report); err != nil {
+		t.Fatal(err)
+	}
+	ref := fmt.Sprintf("SAFE-%d", report)
+	var ticket int64
+	if err := w.Pool.QueryRow(t.Context(), `INSERT INTO command_support_tickets (ref, position, subject, category, requester, email, tenant, priority, status, created_at, sla_hours, level, description, room)
+		VALUES ($1, 1, 'Concern report: Bullying', 'Safeguarding', 'A learner', '', 'Platform', 'High', 'Escalated', now(), 4, 'L2 Safeguarding', 'x', '') RETURNING id`, ref).Scan(&ticket); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM command_support_tickets WHERE id = $1`, ticket)
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM shared_concern_reports WHERE id = $1`, report)
+	})
+	status := func() string {
+		var s string
+		if err := w.Pool.QueryRow(t.Context(), `SELECT status FROM shared_concern_reports WHERE id = $1`, report).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	act := func(what string, body any) int {
+		code, _ := w.Call(admin, http.MethodPost, fmt.Sprintf("%stickets/%s/%s/", supportPath, ref, what), body)
+		return code
+	}
+
+	if code := act("note", map[string]string{"note": "Spoke to the school's counsellor in confidence."}); code != http.StatusOK {
+		t.Fatalf("note: %d", code)
+	}
+	if code := act("reassign", nil); code != http.StatusOK || status() != "in_review" {
+		t.Fatalf("reassign: %d, report %q; want it in review", code, status())
+	}
+	if n := w.Notes(learner, "concern_report"); n != 0 {
+		t.Errorf("the learner is told only the outcome, got %d notices before it", n)
+	}
+	if code := act("close", map[string]string{"resolution": "The posts are removed and the account that made them is suspended."}); code != http.StatusOK || status() != "resolved" {
+		t.Fatalf("close: %d, report %q; want it resolved", code, status())
+	}
+	var title, body, link string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT title, body, link FROM inbox_notifications WHERE user_id = $1 AND kind = 'concern_report'`, learner).Scan(&title, &body, &link); err != nil {
+		t.Fatalf("the learner's notice: %v", err)
+	}
+	if !strings.Contains(body, "The posts are removed") || strings.Contains(body, "counsellor") || link != "/report-concern" {
+		t.Errorf("notice %q / %q / %q: want the resolution only, opening their reports", title, body, link)
+	}
+}
+
+// Audit D-29: a note leaves a ticket's status as it was. (A safety report's ticket is opened already escalated, for
+// the 4-hour promise, which is what the audit saw after its note.)
+func TestANoteLeavesATicketsStatus(t *testing.T) {
+	w := commandWorld(t)
+	admin := w.Person("admin", "", 0)
+	agent, _ := supportTeam(t, w)
+	ref, id := supportTicket(t, w, "Technical Issue", "Open", agent, securityDay, 3)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM command_support_tickets WHERE id = $1`, id)
+	})
+	code, got := w.Call(admin, http.MethodPost, fmt.Sprintf("%stickets/%s/note/", supportPath, ref), map[string]string{"note": "Asked for a screenshot."})
+	if code != http.StatusOK || got["status"] != "Open" {
+		t.Errorf("note on a new ticket: %d %v; want it still Open", code, got["status"])
+	}
+	var status string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT status FROM command_support_tickets WHERE id = $1`, id).Scan(&status); err != nil || status != "Open" {
+		t.Errorf("stored status %q (%v); want Open", status, err)
+	}
+}

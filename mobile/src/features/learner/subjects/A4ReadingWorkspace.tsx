@@ -734,7 +734,7 @@ const st = StyleSheet.create({
     borderRadius: Radii.card,
     backgroundColor: Maple.blueSoft,
     borderWidth: 1,
-    borderColor: Maple.blueSelected,
+    borderColor: Maple.border,
     gap: Space.xxs,
   },
   summaryBox: {

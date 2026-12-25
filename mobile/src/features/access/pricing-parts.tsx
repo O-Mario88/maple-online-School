@@ -6,20 +6,18 @@ import { Icon } from '@/components/icon';
 import { useAccess } from '@/lib/access/access-context';
 import { type PaywallState, paywallCopy } from '@/lib/access/paywall-copy';
 import { dayLabel, planOverride } from '@/lib/access/trial';
-import { useMe } from '@/lib/auth/auth-context';
 import { formatMoney } from '@/lib/finance/fees';
-import { DESIGN_DATA, mockData } from '@/lib/mock';
-import { navFor, PORTAL_LABELS } from '@/lib/navigation';
+import { mockData } from '@/lib/mock';
+import { PORTAL_LABELS } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { toast } from '@/lib/toast';
 import type { PayPlan } from '@/mock/access';
 import { Maple } from '@/constants/maple';
 
-/** The student on both designs, cut from the reference with soft edges. */
+/** The student on both layouts, cut from the reference with soft edges. */
 export const STUDENT = require('@/assets/images/paywall-student.png') as number;
-export const LOGO = require('@/assets/images/maple-leaf.png') as number;
 
-/** The reference's colours. */
+/** The page's colours: the Accounting page's ground, border and two text colours, with the plans' own gold and green. */
 export const C = {
   navy: Maple.navyDeep,
   ink: Maple.navy,
@@ -27,15 +25,14 @@ export const C = {
   muted: Maple.secondary,
   blue: Maple.blue,
   blueDeep: Maple.blue,
-  line: Maple.blueSelected,
-  canvas: Maple.blueSoft,
+  line: Maple.border,
+  canvas: Maple.canvas,
   white: Maple.surface,
   gold: Maple.warning,
   goldLine: Maple.warning,
   goldSoft: Maple.warningSoft,
   green: Maple.successText,
   soft: Maple.blueSoft,
-  softLine: Maple.blueSelected,
 } as const;
 const TONES = { red: { bg: Maple.errorSoft, fg: Maple.errorText }, blue: { bg: Maple.blueSoft, fg: C.blue }, green: { bg: Maple.successSoft, fg: C.green } } as const;
 
@@ -46,7 +43,6 @@ export const per = (school: boolean) => (school ? '/ learner a month' : '/ month
 export function usePricing() {
   const a = useAccess();
   const { portal } = usePortal();
-  const me = useMe();
   const mock = mockData();
   const sample = mock?.shared.access;
   // ?need= says which plan a locked feature needs (an upgrade link sends people here with it).
@@ -89,10 +85,6 @@ export function usePricing() {
     browseFree,
     extension,
     modeLabel: `Continue in ${PORTAL_LABELS[portal]} Mode`,
-    name: me.data?.full_name ?? 'Guest',
-    avatar: learner ? mock?.learner.learnerHome.avatar : undefined,
-    /** The design's short learner menu; other modes keep their own. */
-    nav: learner && sample ? sample.deskNav : navFor(portal, DESIGN_DATA).map((i) => ({ key: i.key, label: i.label, icon: i.icon, href: String(i.href) })),
     freeCard,
     modeBody,
     /** The free shelf is a learner's, so it links only in Learner Mode. */

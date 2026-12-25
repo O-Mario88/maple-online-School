@@ -230,8 +230,6 @@ export function SecurityDesk({ c, live }: { c: SecurityData; live?: SecurityLive
   return (
     <CommandDesk me={c.me} search="Search users, schools, incidents, audit logs, or reference IDs..." active="Security" sub="Security Dashboard">
       <CmdHead
-        icon="shield"
-        section="Security"
         title="Security Incidents, RLS Tenant Audit & Escalations"
         subtitle="Privileged admin actions, cross-tenant security alerts, data-retention and erasure requests, and escalated AI Copilot tickets."
         right={

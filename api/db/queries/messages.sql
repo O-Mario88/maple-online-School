@@ -147,17 +147,21 @@ WHERE m.thread_id = $1
 ORDER BY m.created_at, m.id;
 
 -- name: MessageContacts :many
--- Staff a learner's family can write to: their teachers and their school's leaders.
-SELECT DISTINCT u.id, u.full_name,
-       CASE WHEN c.teacher_id IS NOT NULL THEN 'teacher' ELSE m.role END::text AS role
-FROM accounts_user u
-LEFT JOIN classes_class c ON c.teacher_id = u.id AND EXISTS (
-    SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.student_id = sqlc.arg(student)::bigint AND e.status = 'active')
-LEFT JOIN institutions_institutionmembership m ON m.user_id = u.id AND m.status = 'active' AND m.role = ANY(sqlc.arg(leader_roles)::text[])
-  AND m.institution_id IN (SELECT institution_id FROM institutions_institutionmembership
-                           WHERE user_id = sqlc.arg(student)::bigint AND role = 'student' AND status = 'active')
-WHERE (c.id IS NOT NULL OR m.id IS NOT NULL) AND u.is_active
-ORDER BY u.full_name;
+-- Staff a learner's family can write to: their teachers and their school's leaders, each person once, as their
+-- teacher if they teach the learner, else by their senior leader role (audit D-32).
+SELECT id, full_name, role FROM (
+    SELECT DISTINCT ON (u.id) u.id, u.full_name,
+           CASE WHEN c.teacher_id IS NOT NULL THEN 'teacher' ELSE m.role END::text AS role
+    FROM accounts_user u
+    LEFT JOIN classes_class c ON c.teacher_id = u.id AND EXISTS (
+        SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.student_id = sqlc.arg(student)::bigint AND e.status = 'active')
+    LEFT JOIN institutions_institutionmembership m ON m.user_id = u.id AND m.status = 'active' AND m.role = ANY(sqlc.arg(leader_roles)::text[])
+      AND m.institution_id IN (SELECT institution_id FROM institutions_institutionmembership
+                               WHERE user_id = sqlc.arg(student)::bigint AND role = 'student' AND status = 'active')
+    WHERE (c.id IS NOT NULL OR m.id IS NOT NULL) AND u.is_active
+    ORDER BY u.id, c.id IS NULL, array_position(sqlc.arg(leader_roles)::text[], m.role)
+) contacts
+ORDER BY full_name, id;
 
 -- name: StaffMessageRecipients :many
 -- Learners a teacher teaches (or all learners at schools the viewer leads), with primary class & parent name.
@@ -228,3 +232,7 @@ INSERT INTO msg_threads (kind, student_id, staff_id, subject, category, created_
 VALUES ('direct', sqlc.arg(student)::bigint, sqlc.arg(staff)::bigint, sqlc.arg(subject)::text, 'academic', sqlc.arg(created_by)::bigint)
 ON CONFLICT (staff_id, student_id) WHERE kind = 'direct' DO UPDATE SET last_message_at = msg_threads.last_message_at
 RETURNING id;
+
+-- name: MessagingOff :one
+-- A learner whose parent or guardian switched "Message teachers" off on /consent (migration 00363).
+SELECT EXISTS (SELECT 1 FROM guardian_permissions WHERE learner_id = $1 AND NOT message_teachers);

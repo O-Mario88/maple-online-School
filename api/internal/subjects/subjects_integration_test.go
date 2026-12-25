@@ -366,3 +366,51 @@ func TestOnlyLearnersHaveASubjectLibrary(t *testing.T) {
 		t.Errorf("a teacher's GET subjects = %d, want 403", code)
 	}
 }
+
+// The Assignments page's subject cards count the activities and exercises the learner may open in each subject and
+// name the topic the newest of them is on.
+func TestALibrarySubjectCountsItsActivitiesAndExercises(t *testing.T) {
+	l := newLibraryWorld(t)
+	version := l.scalar(`SELECT id FROM curriculum_curriculumversion ORDER BY id LIMIT 1`)
+	rubric := l.scalar(`INSERT INTO assessment_rubrics (title, objective, origin) VALUES ('Rubric', 'Objective', 'maple_formative') RETURNING id`)
+	elsewhere := l.w.School("Another School")
+	t.Cleanup(func() {
+		_, _ = l.w.Pool.Exec(context.Background(), `DELETE FROM learning_activities WHERE subject_id = $1`, l.maths)
+		_, _ = l.w.Pool.Exec(context.Background(), `DELETE FROM exercises WHERE subject_id = $1`, l.maths)
+		_, _ = l.w.Pool.Exec(context.Background(), `DELETE FROM assessment_rubrics WHERE id = $1`, rubric)
+	})
+	activity := func(status string, school any, topic int64, daysAgo int) {
+		id := l.scalar(`INSERT INTO learning_activities (kind, title, curriculum_version_id, class_level_id, subject_id, rubric_id, origin, institution_id, status, published_at)
+			VALUES ('integration', 'Activity', $1, $2, $3, $4, CASE WHEN $5::bigint IS NULL THEN 'maple' ELSE 'school' END, $5, $6, now() - make_interval(days => $7)) RETURNING id`,
+			version, l.level, l.maths, rubric, school, status, daysAgo)
+		l.exec(`INSERT INTO learning_activity_topics (activity_id, topic_id) VALUES ($1, $2)`, id, topic)
+	}
+	exercise := func(status string, school any) {
+		l.exec(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, institution_id, status, published_at)
+			VALUES ('Exercise', $1, $2, $3, $4, 'standard', CASE WHEN $5::bigint IS NULL THEN 'maple' ELSE 'school' END, $5, $6, now() - interval '9 days')`,
+			version, l.level, l.maths, l.topics[0], school, status)
+	}
+	activity("published", nil, l.topics[0], 5)
+	activity("published", l.school, l.topics[1], 2)
+	activity("published", elsewhere, l.topics[0], 1)
+	activity("draft", nil, l.topics[0], 0)
+	exercise("published", nil)
+	exercise("published", elsewhere)
+	exercise("draft", nil)
+
+	_, body := l.get(l.learner, "")
+
+	for _, s := range list(body["subjects"]) {
+		got := fmt.Sprint(s["activities"], "|", s["exercises"], "|", s["latest_topic"])
+		switch s["subject"] {
+		case float64(l.science):
+			if got != "0|0|" {
+				t.Errorf("a subject with no practice: %q", got)
+			}
+		case float64(l.maths):
+			if got != "2|1|Decimals" {
+				t.Errorf("the activities and exercises the learner may open, and the newest one's topic: %q", got)
+			}
+		}
+	}
+}

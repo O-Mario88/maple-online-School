@@ -10,11 +10,11 @@ import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 import { CARD_SHADOW } from '../palette';
 import { ACCENT, type Gutter, LinkButton, STATS_OVERLAP } from '../about/AboutHero';
 import type { TeachersCard, TeachersPage } from './teachers';
+import { PageTitle } from '@/components/ui';
 
 const PHONE_PHOTO_HEIGHT = 220;
 const TILE = 52;
@@ -57,12 +57,12 @@ export function TeachersHero({ page, wide, gutter }: { page: TeachersPage; wide:
             <Icon name="cap" size={IconSize.inline} color={ACCENT} />
             <Text style={s.eyebrowText}>{page.eyebrow.toUpperCase()}</Text>
           </View>
-          <Text style={wide ? s.title : s.titlePhone} {...PAGE_TITLE}>
+          <PageTitle style={wide ? s.title : s.titlePhone}>
             {page.headline.lead}
             {'\n'}
             {page.headline.pre}
             <Text style={s.accent}>{page.headline.accent}</Text>
-          </Text>
+          </PageTitle>
           <Text style={wide ? s.sub : s.subPhone}>{page.sub}</Text>
           {!wide ? <Highlights items={page.highlights} wide={false} /> : null}
           {page.cta || page.second ? (
@@ -126,8 +126,8 @@ const s = StyleSheet.create({
     backgroundColor: Maple.onBlueTint,
   },
   eyebrowText: { ...TypeScale.eyebrow, color: Maple.white },
-  title: { ...TypeScale.displayTitle, color: Maple.white },
-  titlePhone: { ...TypeScale.displayTitlePhone, color: Maple.white },
+  title: { color: Maple.white },
+  titlePhone: { color: Maple.white },
   accent: { color: ACCENT },
   sub: { ...TypeScale.lead, color: Maple.white, marginTop: Space.xs },
   subPhone: { ...TypeScale.bodySecondary, color: Maple.onBlueMuted, marginTop: Space.xs },

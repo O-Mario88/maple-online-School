@@ -311,35 +311,62 @@ export const photos = {
   } as Readonly<Record<string, Photo>>,
   /** Graded feedback reference: the annotated page (zoom buttons removed), page thumbnails, teacher video frame and face, next-step icons. */
   feedback: {
-    'next-chat': require('@/assets/images/mock/fb-next-chat.png') as Photo,
-    'next-practice': require('@/assets/images/mock/fb-next-practice.png') as Photo,
-    'next-tutor': require('@/assets/images/mock/fb-next-tutor.png') as Photo,
-    'page-1': require('@/assets/images/mock/fb-physics-page-1.png') as Photo,
-    'page-2': require('@/assets/images/mock/fb-physics-page-2.png') as Photo,
-    'page-3': require('@/assets/images/mock/fb-physics-page-3.png') as Photo,
-    'teacher': require('@/assets/images/mock/fb-grace-teacher.jpg') as Photo,
-    'thumb-1': require('@/assets/images/mock/fb-physics-page-1.png') as Photo,
-    'thumb-2': require('@/assets/images/mock/fb-physics-page-2.png') as Photo,
-    'thumb-3': require('@/assets/images/mock/fb-physics-page-3.png') as Photo,
-    'video': require('@/assets/images/mock/fb-grace-video.jpg') as Photo,
+    'page-1': require('@/assets/images/mock/fb-marked-page-1.jpg') as Photo,
+    'page-2': require('@/assets/images/mock/fb-marked-page-2.jpg') as Photo,
+    'page-3': require('@/assets/images/mock/fb-marked-page-3.jpg') as Photo,
+    'teacher': require('@/assets/images/mock/fb-teacher-grace.jpg') as Photo,
+    'thumb-1': require('@/assets/images/mock/fb-thumb-1.jpg') as Photo,
+    'thumb-2': require('@/assets/images/mock/fb-thumb-2.jpg') as Photo,
+    'thumb-3': require('@/assets/images/mock/fb-thumb-3.jpg') as Photo,
+    'video': require('@/assets/images/mock/fb-walkthrough.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
-  /** Assignment workspace reference: scanned pages, diagrams, the viva frame (printed buttons removed), resource and file icons. */
+  /** Learner's activity page (Edwin's mockups of 24 Dec 2026): the hero drawing, the table's pictures, faces and lesson thumbnails. */
+  activity: {
+    'hero-stall': require('@/assets/images/mock/act-hero-stall.png') as Photo,
+    'maize': require('@/assets/images/mock/act-maize.png') as Photo,
+    'beans': require('@/assets/images/mock/act-beans.png') as Photo,
+    'teacher-kato': require('@/assets/images/mock/act-teacher-kato.jpg') as Photo,
+    'face-amina': require('@/assets/images/mock/act-face-amina.jpg') as Photo,
+    'face-joel': require('@/assets/images/mock/act-face-joel.jpg') as Photo,
+    'face-kato': require('@/assets/images/mock/act-face-kato.jpg') as Photo,
+    'thumb-costs': require('@/assets/images/mock/act-thumb-costs.jpg') as Photo,
+    'thumb-profit': require('@/assets/images/mock/act-thumb-profit.jpg') as Photo,
+    'book-arithmetic': require('@/assets/images/mock/act-book-arithmetic.png') as Photo,
+  } as Readonly<Record<string, Photo>>,
+  /** Assignment workspace reference: the diagram and graph cut from it, two pages of workings and Maple's own worksheet. */
   work: {
-    'file-image': require('@/assets/images/mock/work-file-image.png') as Photo,
-    'file-text': require('@/assets/images/mock/work-file-text.png') as Photo,
-    'file-video': require('@/assets/images/mock/work-file-video.png') as Photo,
     'garden-diagram': require('@/assets/images/mock/work-garden-diagram.png') as Photo,
     'hero-blueprint': require('@/assets/images/mock/assign-hero-blueprint.png') as Photo,
     'parabola-graph': require('@/assets/images/mock/work-parabola-graph.png') as Photo,
     'page-1': require('@/assets/images/mock/work-page-1.jpg') as Photo,
     'page-2': require('@/assets/images/mock/work-page-2.jpg') as Photo,
-    'page-3': require('@/assets/images/mock/work-page-3.jpg') as Photo,
-    'res-chat': require('@/assets/images/mock/work-res-chat.png') as Photo,
-    'res-guide': require('@/assets/images/mock/work-res-guide.png') as Photo,
-    'res-pdf': require('@/assets/images/mock/work-res-pdf.png') as Photo,
-    'res-video': require('@/assets/images/mock/work-res-video.png') as Photo,
-    'viva': require('@/assets/images/mock/work-viva.jpg') as Photo,
+    'worksheet': require('@/assets/images/mock/worksheet-school-garden.pdf') as Photo,
   } as Readonly<Record<string, Photo>>,
+  /** Pictures of the sample schools' projects, from Edwin's School Connect mockup 04. */
+  prospectus: {
+    cover: require('@/assets/images/mock/prospectus-campus.jpg') as Photo,
+    sports: require('@/assets/images/mock/prospectus-football.jpg') as Photo,
+    campus: {
+      dormitory: require('@/assets/images/mock/prospectus-dormitory.jpg') as Photo,
+      library: require('@/assets/images/mock/prospectus-library.jpg') as Photo,
+      dining: require('@/assets/images/mock/prospectus-dining.jpg') as Photo,
+      innovation: require('@/assets/images/mock/prospectus-innovation.jpg') as Photo,
+      wellness: require('@/assets/images/mock/prospectus-wellness.jpg') as Photo,
+      commons: require('@/assets/images/mock/prospectus-commons.jpg') as Photo,
+    },
+    projects: {
+      irrigation: require('@/assets/images/mock/prospectus-irrigation.jpg') as Photo,
+      solar: require('@/assets/images/mock/prospectus-solar.jpg') as Photo,
+      jam: require('@/assets/images/mock/prospectus-jam.jpg') as Photo,
+    },
+  },
+  /** The sample exam candidate's own documents: illustrative, marked as samples, with no board's or government's marks. */
+  examDocs: {
+    identity: require('@/assets/images/mock/exam-doc-id.jpg') as Photo,
+    report: require('@/assets/images/mock/exam-doc-report.jpg') as Photo,
+    photo: require('@/assets/images/mock/exam-doc-photo.jpg') as Photo,
+    ple: require('@/assets/images/mock/exam-doc-ple.jpg') as Photo,
+  } as const,
   /** Live classes hub reference: hero (printed card removed), subject icons, tutor photos, class thumbnails, faces and bootcamp icons. */
   liveHub: {
     'camp-1': require('@/assets/images/mock/livehub-camp-1.png') as Photo,
@@ -561,6 +588,14 @@ export const photos = {
     chatAmina: require('@/assets/images/mock/host-chat-amina.png') as Photo,
     chatDaniel: require('@/assets/images/mock/host-chat-daniel.png') as Photo,
     chatSarah: require('@/assets/images/mock/host-chat-sarah.png') as Photo,
+  },
+  /** The teacher's Study Squads mockups: the live session's cameras, each cut above its printed name. */
+  squadLive: {
+    teacher: require('@/assets/images/mock/squad-live-teacher.jpg') as Photo,
+    amina: require('@/assets/images/mock/squad-live-amina.jpg') as Photo,
+    joel: require('@/assets/images/mock/squad-live-joel.jpg') as Photo,
+    grace: require('@/assets/images/mock/squad-live-grace.jpg') as Photo,
+    daniel: require('@/assets/images/mock/squad-live-daniel.jpg') as Photo,
   },
   /** Course builder reference: the course thumbnail, the lesson video still and the content-block icons. */
   courseBuilder: {

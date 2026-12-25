@@ -1,18 +1,16 @@
 import { StyleSheet } from 'react-native';
 
-import { BLUE, BODY, INK, LINE } from '@/features/teacher/frame/TeacherParts';
+import { BLUE, BODY, INK, LINE, MUTED } from '@/features/teacher/frame/TeacherParts';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
 /** Styles for TeacherLibraryViews (kept apart so the view file stays readable). */
-export const TEACHER_LIBRARY_REF_WIDTH = 1220;
+export const TEACHER_LIBRARY_REF_WIDTH = 1052;
 
 export const s = StyleSheet.create({
   page: {
     width: TEACHER_LIBRARY_REF_WIDTH,
-    padding: 12,
-    gap: 10,
-    backgroundColor: Maple.blueSelected,
+    gap: 12,
   },
   body: {
     flexDirection: 'row',
@@ -28,7 +26,6 @@ export const s = StyleSheet.create({
     backgroundColor: Maple.surface,
     padding: 9,
     gap: 5,
-    marginTop: 8,
   },
   storageTitle: {
     fontSize: 10.5,
@@ -88,7 +85,8 @@ export const s = StyleSheet.create({
   },
   pageSub: {
     fontSize: 10.5,
-    color: BODY,
+    color: MUTED,
+    marginTop: 2,
   },
   headerBtns: {
     flexDirection: 'row',

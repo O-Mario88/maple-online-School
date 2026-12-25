@@ -5,13 +5,19 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { Icon } from '@/components/icon';
 import { Avatar, Btn, Card, CardHead, CountBadge, IconTile, Pill, PlayButton, Wave } from '@/features/portal/PortalParts';
-import type { AnnouncementItem, BookingConfig, ChatMessage, MeetingItem, TeacherSummaryItem, Thread } from '@/features/portal/portalTypes';
+import type { AnnouncementItem, BookingConfig, BookingDay, BookingWeek, ChatMessage, MeetingItem, TeacherSummaryItem, Thread } from '@/features/portal/portalTypes';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
 export const MESSAGE_TABS = ['All', 'Teachers', 'Announcements'] as const;
 export type MessageTab = (typeof MESSAGE_TABS)[number];
+
+/** The tab an address opens (/messages?tab=teachers), or All. */
+export function messageTabFrom(param: unknown): MessageTab {
+  if (typeof param !== 'string') return 'All';
+  return MESSAGE_TABS.find((t) => t.toLowerCase() === param.toLowerCase()) ?? 'All';
+}
 
 /** The conversations a tab shows: teachers only, school notices only, or everything. */
 export function threadsFor(threads: readonly Thread[], tab: MessageTab): readonly Thread[] {
@@ -22,7 +28,7 @@ export function threadsFor(threads: readonly Thread[], tab: MessageTab): readonl
 
 /** A conversation's picture: the teacher's photo with a presence dot, or an icon for school channels. */
 function ThreadFace({ t, size }: { t: Thread; size: number }) {
-  if (t.avatar) return <Avatar source={t.avatar} size={size} badge={t.online ? 'online' : 'none'} />;
+  if (t.avatar) return <Avatar source={t.avatar} name={t.name} size={size} badge={t.online ? 'online' : 'none'} />;
   return (
     <View style={[styles.channel, { width: size, height: size, borderRadius: size * 0.3 }]}>
       <Icon name={t.kind === 'announcements' ? 'megaphone' : 'people'} size={size * 0.48} color={BLUE} />
@@ -254,6 +260,25 @@ const NEXT_WEEK_DAYS = [
   { dow: 'Fri', date: '7 Nov', slots: ['10:00 AM', '11:00 AM'] },
 ] as const;
 
+const RESCHEDULE_SLOTS = [
+  'Wed, 29 Oct 2026 • 1:00 PM',
+  'Thu, 30 Oct 2026 • 11:00 AM',
+  'Fri, 31 Oct 2026 • 2:00 PM',
+] as const;
+
+const SAMPLE_YEAR = 2026;
+const NO_TEACHER = 'Your child’s teachers appear here once they or your child start a conversation.';
+
+/** The weeks a parent may ask for a meeting in. */
+const weeksOf = (b: BookingConfig): readonly BookingWeek[] =>
+  b.weeks ?? [{ range: b.range, days: b.days }, { range: 'Nov 3 – Nov 7, 2026', days: NEXT_WEEK_DAYS }];
+
+const slotKey = (d: BookingDay, time: string) => `${d.dow}, ${d.date} ${d.year ?? SAMPLE_YEAR} • ${time}`;
+
+/** One time on each of the first days, to move a meeting to. */
+export const rescheduleSlots = (b: BookingConfig): readonly string[] =>
+  b.weeks ? b.days.slice(-RESCHEDULE_SLOTS.length).map((d) => slotKey(d, d.slots[0])) : RESCHEDULE_SLOTS;
+
 /** Book a Meeting: meeting type, a week of free slots, how to meet, and the button. */
 export function BookingCard({
   b,
@@ -272,32 +297,30 @@ export function BookingCard({
 }) {
   const [type, setType] = useState(0);
   const [weekIdx, setWeekIdx] = useState(0);
-  const [slot, setSlot] = useState('Tue 28 Oct|3:00 PM');
+  const [slot, setSlot] = useState(() => (b.days[1] ? slotKey(b.days[1], b.days[1].slots[0]) : ''));
   const [localMode, setLocalMode] = useState<string | null>(null);
   const [confirmedNote, setConfirmedNote] = useState<string | null>(null);
 
   const teacher = teacherOverride || b.teacher;
   const mode = localMode ?? modeOverride ?? b.modes[0]?.key ?? 'video';
-  const days = weekIdx === 0 ? b.days : NEXT_WEEK_DAYS;
-  const range = weekIdx === 0 ? b.range : 'Nov 3 – Nov 7, 2026';
+  const weeks = weeksOf(b);
+  const { days, range } = weeks[weekIdx];
 
   const shiftWeek = (delta: number) => {
-    const next = Math.max(0, Math.min(1, weekIdx + delta));
+    const next = Math.max(0, Math.min(weeks.length - 1, weekIdx + delta));
     setWeekIdx(next);
-    const first = (next === 0 ? b.days : NEXT_WEEK_DAYS)[0];
+    const first = weeks[next].days[0];
     if (first && first.slots[0]) {
-      setSlot(`${first.dow} ${first.date}|${first.slots[0]}`);
+      setSlot(slotKey(first, first.slots[0]));
     }
   };
 
   const book = () => {
-    const [day, time] = slot.split('|');
-    const when = `${day.replace(' ', ', ')} 2026 • ${time}`;
     const mType = b.types[type] ?? b.types[0];
     if (onBook) {
-      onBook({ teacher, meeting_type: mType, mode, when });
+      onBook({ teacher, meeting_type: mType, mode, when: slot });
     } else {
-      setConfirmedNote(`Booked ${mType} with ${teacher} (${when})`);
+      setConfirmedNote(`Booked ${mType} with ${teacher} (${slot})`);
     }
   };
 
@@ -309,7 +332,7 @@ export function BookingCard({
         </View>
         <View style={styles.flex}>
           <Text style={styles.bookTitle}>Book a Meeting</Text>
-          <Text style={styles.bookSub}>{phone ? `Schedule a parent–teacher meeting with ${teacher}` : `Schedule a parent–teacher meeting\nwith ${teacher}`}</Text>
+          <Text style={styles.bookSub}>{`Schedule a parent–teacher meeting${teacher ? `${phone ? ' ' : '\n'}with ${teacher}` : ''}`}</Text>
         </View>
       </View>
       <Text style={styles.label}>Select Meeting Type</Text>
@@ -324,7 +347,7 @@ export function BookingCard({
         </Pressable>
         <Text style={styles.range}>{range}</Text>
         <Pressable onPress={() => shiftWeek(1)} accessibilityRole="button" accessibilityLabel="Next week" hitSlop={8}>
-          <Icon name="chevronRight" size={18} color={weekIdx === 1 ? MUTED : BLUE} />
+          <Icon name="chevronRight" size={18} color={weekIdx === weeks.length - 1 ? MUTED : BLUE} />
         </Pressable>
       </View>
       <View style={styles.days}>
@@ -333,7 +356,7 @@ export function BookingCard({
             <Text style={styles.dow}>{d.dow}</Text>
             <Text style={styles.date}>{d.date}</Text>
             {d.slots.map((s) => {
-              const key = `${d.dow} ${d.date}|${s}`;
+              const key = slotKey(d, s);
               const on = key === slot;
               return (
                 <Pressable key={s} style={[styles.slot, phone && styles.slotPhone, on && styles.slotOn]} onPress={() => setSlot(key)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${d.dow} ${d.date}, ${s}`}>
@@ -361,26 +384,27 @@ export function BookingCard({
         })}
       </View>
       {confirmedNote ? <Text style={styles.confirmNote}>{confirmedNote}</Text> : null}
-      <Btn label="Book Meeting" onPress={book} height={54} textStyle={styles.bookBtnText} />
+      {teacher ? null : <Text style={styles.confirmNote}>{NO_TEACHER}</Text>}
+      <Btn label="Book Meeting" onPress={book} disabled={!teacher} hint={teacher ? undefined : NO_TEACHER} height={54} textStyle={styles.bookBtnText} />
     </>
   );
   return bare ? <View style={styles.bookBare}>{body}</View> : <Card style={styles.bookCard}>{body}</Card>;
 }
 
-const RESCHEDULE_SLOTS = [
-  'Wed, 29 Oct 2026 • 1:00 PM',
-  'Thu, 30 Oct 2026 • 11:00 AM',
-  'Fri, 31 Oct 2026 • 2:00 PM',
-] as const;
+/** A meeting the teacher hasn't agreed to yet. */
+const isRequest = (m: MeetingItem) => m.status === 'Requested';
 
 /** Upcoming Meetings: who, when, its status and how to join. */
 export function MeetingsCard({
   meetings,
+  slots = RESCHEDULE_SLOTS,
   phone = false,
   onReschedule,
   onCancel,
 }: {
   meetings: readonly MeetingItem[];
+  /** The times a meeting can move to. */
+  slots?: readonly string[];
   phone?: boolean;
   onReschedule?: (id: number, when: string) => void;
   onCancel?: (id: number) => void;
@@ -396,7 +420,7 @@ export function MeetingsCard({
       {visible.map((m) => (
         <View key={m.id ? `mt-${m.id}` : m.when} style={[styles.meeting, phone && styles.meetingPhone]}>
           <View style={styles.meetingTop}>
-            <Avatar source={m.avatar} size={phone ? 50 : 72} badge="check" />
+            <Avatar source={m.avatar} name={m.teacher} size={phone ? 50 : 72} badge={isRequest(m) ? 'none' : 'check'} />
             <View style={styles.flex}>
               <Text style={[styles.meetingName, phone && styles.meetingNamePhone]} numberOfLines={phone ? 2 : undefined}>
                 {m.teacher}
@@ -410,9 +434,9 @@ export function MeetingsCard({
                 </Text>
               </View>
             </View>
-            {phone ? null : <Pill label={m.status} tone="green" size={14} style={styles.confirmed} />}
+            {phone ? null : <Pill label={m.status} tone={isRequest(m) ? 'orange' : 'green'} size={14} style={styles.confirmed} />}
           </View>
-          {phone ? <Pill label={m.status} tone="green" size={13} style={styles.confirmedPhone} /> : null}
+          {phone ? <Pill label={m.status} tone={isRequest(m) ? 'orange' : 'green'} size={13} style={styles.confirmedPhone} /> : null}
           <View style={styles.meetingBtns}>
             <Btn label="Reschedule" kind="outline" onPress={() => setEditing(m)} style={[styles.flex, phone && styles.meetingBtnPhone]} textStyle={phone ? styles.meetingBtnText : undefined} height={46} />
             <Btn label="Join Meeting" icon="video" onPress={() => setJoining(m)} style={[styles.flex, phone && styles.meetingBtnPhone]} textStyle={phone ? styles.meetingBtnText : undefined} height={46} />
@@ -425,7 +449,7 @@ export function MeetingsCard({
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{`Reschedule with ${editing?.teacher ?? ''}`}</Text>
             <Text style={styles.modalSub}>Pick a new available time slot or cancel this booking.</Text>
-            {RESCHEDULE_SLOTS.map((slot) => (
+            {slots.map((slot) => (
               <Pressable
                 key={slot}
                 style={styles.slotChoice}
@@ -457,7 +481,7 @@ export function MeetingsCard({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{`Meeting with ${joining?.teacher ?? ''}`}</Text>
-            <Text style={styles.modalSub}>{`${joining?.when ?? ''} • ${joining?.subject ?? ''}. The secure Maple meeting room opens 10 minutes before the scheduled start.`}</Text>
+            <Text style={styles.modalSub}>{joining && isRequest(joining) ? `${joining.when}. ${joining.teacher} hasn’t agreed to this time yet. They answer in your messages.` : `${joining?.when ?? ''} • ${joining?.subject ?? ''}. The secure Maple meeting room opens 10 minutes before the scheduled start.`}</Text>
             <Btn label="Got it" onPress={() => setJoining(null)} height={44} />
           </View>
         </View>
@@ -524,7 +548,7 @@ export function TeachersCard({
       />
       {teachers.map((t, i) => (
         <View key={t.name} style={[styles.teacher, i > 0 && styles.noticeLine]}>
-          <Avatar source={t.avatar} size={50} badge="online" />
+          <Avatar source={t.avatar} name={t.name} size={50} badge="online" />
           <View style={styles.flex}>
             <Text style={styles.noticeTitle} numberOfLines={1}>
               {t.name}

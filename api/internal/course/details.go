@@ -188,10 +188,15 @@ func (h *Handler) cohort(ctx context.Context, learner int64, c *Course) error {
 	}
 	var squad int64
 	var slug string
+	// The learner's own squad in the class; where they are in none, the class's squad when it has just one. Where
+	// the teacher made several, the teacher places the learners, so a learner in none is shown none.
 	err := h.pool.QueryRow(ctx, `
-		SELECT s.id, s.slug, EXISTS (SELECT 1 FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id = $2),
-		       (SELECT count(*)::int FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id <> $2)
-		FROM study_squads s WHERE s.class_id = $1 ORDER BY s.id LIMIT 1`, c.ID, learner).Scan(&squad, &slug, &out.Joined, &out.Members)
+		SELECT q.id, q.slug, q.mine, q.others FROM (
+		  SELECT s.id, s.slug, EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2) AS mine,
+		         (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id <> $2) AS others,
+		         count(*) OVER () AS squads
+		    FROM study_squads s WHERE s.class_id = $1 AND s.ended_at IS NULL) q
+		 WHERE q.mine OR q.squads = 1 ORDER BY q.mine DESC, q.id LIMIT 1`, c.ID, learner).Scan(&squad, &slug, &out.Joined, &out.Members)
 	if errors.Is(err, pgx.ErrNoRows) {
 		c.Cohort = out
 		return nil
@@ -201,7 +206,7 @@ func (h *Handler) cohort(ctx context.Context, learner int64, c *Course) error {
 	}
 	out.Squad = &slug
 	rows, err := h.pool.Query(ctx, `
-		SELECT avatar_asset FROM study_squad_members
+		SELECT avatar_asset FROM study_squad_standing_members
 		WHERE squad_id = $1 AND user_id <> $2 AND avatar_asset <> '' ORDER BY sort_order, user_id LIMIT $3`, squad, learner, squadFaces)
 	if err != nil {
 		return fmt.Errorf("read the squad's pictures: %w", err)
@@ -242,7 +247,7 @@ func (h *Handler) badges(ctx context.Context, learner int64, c *Course) error {
 	return rows.Err()
 }
 
-// joinSquad adds the learner to their class's study squad; joining again changes nothing.
+// joinSquad adds the learner to their class's study squad, where the class has one; joining again changes nothing.
 func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
 	if user.Role != learnerRole {
@@ -265,7 +270,8 @@ func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var squad int64
-	err = h.pool.QueryRow(ctx, `SELECT id FROM study_squads WHERE class_id = $1 ORDER BY id LIMIT 1`, class).Scan(&squad)
+	var squads int
+	err = h.pool.QueryRow(ctx, `SELECT min(id), count(*)::int FROM study_squads WHERE class_id = $1 AND ended_at IS NULL HAVING count(*) > 0`, class).Scan(&squad, &squads)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Your class has no study squad yet.")
 		return
@@ -274,13 +280,37 @@ func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, "join squad", err)
 		return
 	}
-	if _, err := h.pool.Exec(ctx, `
+	// Where the teacher made several squads, the teacher decides who is in which.
+	if squads > 1 {
+		httpx.WriteError(w, http.StatusConflict, "placed_by_teacher", "Your teacher places learners in this class's study squads. Ask them which one is yours.")
+		return
+	}
+	// A learner their teacher took out of the squad does not let themselves back in.
+	var removed bool
+	if err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM study_squad_members
+		WHERE squad_id = $1 AND user_id = $2 AND removed_at IS NOT NULL)`, squad, user.ID).Scan(&removed); err != nil {
+		h.fail(w, "join squad", err)
+		return
+	}
+	if removed {
+		httpx.WriteError(w, http.StatusForbidden, "removed", "Your teacher has taken you out of this squad. Ask them to put you back.")
+		return
+	}
+	done, err := h.pool.Exec(ctx, `
 		INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order)
 		SELECT $1, u.id, 'u' || u.id, $3, COALESCE($4 || NULLIF(u.photo_key, ''), ''),
 		       COALESCE((SELECT max(m.sort_order) + 1 FROM study_squad_members m WHERE m.squad_id = $1), 0)
-		FROM accounts_user u WHERE u.id = $2
-		ON CONFLICT (squad_id, user_id) DO NOTHING`, squad, user.ID, shortName(user.FullName), site.AssetPrefix); err != nil {
+		FROM accounts_user u, study_squads s
+		WHERE u.id = $2 AND s.id = $1
+		  AND (EXISTS (SELECT 1 FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id = u.id)
+		       OR (SELECT count(*) FROM study_squad_standing_members m WHERE m.squad_id = s.id) < s.max_members)
+		ON CONFLICT (squad_id, user_id) DO UPDATE SET user_id = EXCLUDED.user_id`, squad, user.ID, shortName(user.FullName), site.AssetPrefix)
+	if err != nil {
 		h.fail(w, "join squad", err)
+		return
+	}
+	if done.RowsAffected() == 0 {
+		httpx.WriteError(w, http.StatusConflict, "full", "This squad is full. Ask your teacher for a place.")
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"joined": true})

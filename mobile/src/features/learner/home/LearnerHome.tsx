@@ -4,7 +4,8 @@
  * reads it from the API (dashboardFromApi) and saves the term target the learner sets.
  */
 import { type ReactNode, useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Image } from '@/components/picture';
@@ -211,7 +212,7 @@ export function LiveDashboard({ firstName }: { firstName: string }) {
 }
 
 const s = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: Maple.blueSoft },
+  bg: { flex: 1, backgroundColor: Maple.canvas },
   deskWrap: { alignItems: 'center', padding: Space.xl },
   phoneWrap: { paddingBottom: 110 },
   desk: { width: '100%', maxWidth: PAGE_CONTENT_MAX_WIDTH, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.xl },
@@ -233,7 +234,7 @@ const s = StyleSheet.create({
     padding: Space.md,
     borderRadius: Radii.panel,
     borderWidth: 1,
-    borderColor: Maple.blueSelected,
+    borderColor: Maple.border,
     backgroundColor: Maple.surface,
   },
   setupText: { flex: 1, minWidth: 220, gap: Space.xxs },

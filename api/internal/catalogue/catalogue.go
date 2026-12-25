@@ -49,6 +49,8 @@ type Item struct {
 
 type Store interface {
 	Items(ctx context.Context) ([]Item, error)
+	// BroughtForward is, for each kind, how many items Maple had before its records began.
+	BroughtForward(ctx context.Context) (map[string]int64, error)
 	LearnerItems(ctx context.Context, learner int64, requested string) (LearnerCatalogue, error)
 	Course(ctx context.Context, slug string) (Course, error)
 }
@@ -68,6 +70,19 @@ func assetURL(key pgtype.Text) *string {
 // Items are the published catalogue, most popular first.
 func (s *PostgresStore) Items(ctx context.Context) ([]Item, error) {
 	return s.items(ctx, pgtype.Int8{})
+}
+
+// BroughtForward is, for each kind, how many items Maple had before its records began; empty when none is stored.
+func (s *PostgresStore) BroughtForward(ctx context.Context) (map[string]int64, error) {
+	rows, err := s.q.CatalogueBroughtForward(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("catalogue brought forward: %w", err)
+	}
+	out := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		out[r.Kind] = r.Amount
+	}
+	return out, nil
 }
 
 func (s *PostgresStore) items(ctx context.Context, track pgtype.Int8) ([]Item, error) {
@@ -123,5 +138,11 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(items), "next": nil, "previous": nil, "results": items})
+	forward, err := h.store.BroughtForward(r.Context())
+	if err != nil {
+		slog.Error("catalogue: list", "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(items), "next": nil, "previous": nil, "results": items, "brought_forward": forward})
 }

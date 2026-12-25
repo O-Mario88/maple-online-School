@@ -3,7 +3,7 @@
  * - Centralized idempotent learning events (POST /api/v1/learning/events/)
  * - Teacher learner effort-vs-mastery support case & interventions
  * - Parent automated "Week in Learning" report & private Send Encouragement
- * - Institution cohort-safe Academic Intelligence aggregate
+ * The school's cohort-safe Academic Intelligence aggregate is read by lib/school/intelligence.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -73,32 +73,6 @@ export interface ParentWeeklyReport {
   analytics_pending?: boolean;
 }
 
-export interface InstitutionIntelligence {
-  institution_id: string;
-  enrolled_learners: number;
-  learners_with_sufficient_evidence: number;
-  evidence_coverage_pct: number;
-  average_mastery_pct: number | null;
-  average_attendance_pct: number | null;
-  active_interventions: number;
-  interventions_showing_improvement: number;
-  class_subject_breakdown: {
-    class_name: string;
-    subject_name: string;
-    enrolled_count: number;
-    assessed_count: number;
-    evidence_coverage_pct: number;
-    average_mastery_pct: number | null;
-    cohort_suppressed: boolean;
-    active_interventions: number;
-  }[];
-  privacy_boundary: {
-    independent_learners_excluded: number;
-    other_institution_learners_excluded: number;
-    min_cohort_size: number;
-  };
-}
-
 const MOCK_TEACHER_CASE: TeacherSupportCase = {
   learner_id: 202,
   learner_name: 'Daniel Okello',
@@ -166,28 +140,6 @@ const MOCK_PARENT_WEEKLY: ParentWeeklyReport = {
     'I’m proud of the effort you’re putting into your studies, Daniel. Keep asking questions, keep practising and celebrate every improvement!',
   privacy_notice:
     'Reflects Maple activity only. Excludes private reading notes, peer Study Squad conversations, and restricted assessment answers.',
-};
-
-const MOCK_INSTITUTION: InstitutionIntelligence = {
-  institution_id: 'school-kampala-hill',
-  enrolled_learners: 420,
-  learners_with_sufficient_evidence: 368,
-  evidence_coverage_pct: 87.6,
-  average_mastery_pct: 73.4,
-  average_attendance_pct: 91.2,
-  active_interventions: 24,
-  interventions_showing_improvement: 18,
-  class_subject_breakdown: [
-    { class_name: 'Senior 3', subject_name: 'Mathematics', enrolled_count: 68, assessed_count: 64, evidence_coverage_pct: 94.1, average_mastery_pct: 75.2, cohort_suppressed: false, active_interventions: 5 },
-    { class_name: 'Senior 3', subject_name: 'Physics', enrolled_count: 68, assessed_count: 58, evidence_coverage_pct: 85.3, average_mastery_pct: 61.8, cohort_suppressed: false, active_interventions: 9 },
-    { class_name: 'Senior 3', subject_name: 'Biology', enrolled_count: 68, assessed_count: 65, evidence_coverage_pct: 95.6, average_mastery_pct: 83.5, cohort_suppressed: false, active_interventions: 2 },
-    { class_name: 'Primary 6', subject_name: 'Mathematics', enrolled_count: 54, assessed_count: 49, evidence_coverage_pct: 90.7, average_mastery_pct: 78.1, cohort_suppressed: false, active_interventions: 4 },
-  ],
-  privacy_boundary: {
-    independent_learners_excluded: 1450,
-    other_institution_learners_excluded: 0,
-    min_cohort_size: 5,
-  },
 };
 
 export function formatMinutes(mins: number): string {
@@ -281,29 +233,6 @@ export function useSendEncouragement(childId?: number) {
       );
       if (!res.ok) throw new Error(`Could not send encouragement (${res.status}).`);
       return res.json();
-    },
-  });
-}
-
-export function useInstitutionIntelligence() {
-  const isMock = Boolean(mockData());
-  return useQuery({
-    queryKey: ['institution-intelligence', isMock],
-    queryFn: async (): Promise<InstitutionIntelligence> => {
-      if (isMock) return MOCK_INSTITUTION;
-      const res = await session.fetch(
-        new Request(`${API_URL}/api/v1/institution/intelligence/`, { method: 'GET' }),
-      );
-      if (!res.ok) return MOCK_INSTITUTION;
-      const body = (await res.json()) as Partial<InstitutionIntelligence>;
-      return {
-        ...MOCK_INSTITUTION,
-        ...body,
-        class_subject_breakdown: body.class_subject_breakdown?.length
-          ? body.class_subject_breakdown
-          : MOCK_INSTITUTION.class_subject_breakdown,
-        privacy_boundary: { ...MOCK_INSTITUTION.privacy_boundary, ...(body.privacy_boundary ?? {}) },
-      };
     },
   });
 }

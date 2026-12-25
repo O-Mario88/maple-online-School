@@ -576,6 +576,19 @@ func (q *Queries) FeeItemsByID(ctx context.Context, ids []int64) ([]FinFeeItem, 
 	return items, nil
 }
 
+const feesTerm = `-- name: FeesTerm :one
+SELECT id FROM scheduling_academicterm WHERE institution_id = $1
+ORDER BY is_active DESC, CASE WHEN is_active THEN start_date END, start_date DESC LIMIT 1
+`
+
+// The term Fees & Finance opens on: the active one, else the latest.
+func (q *Queries) FeesTerm(ctx context.Context, institutionID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, feesTerm, institutionID)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const financeClass = `-- name: FinanceClass :one
 
 SELECT id, institution_id, title FROM classes_class WHERE id = $1
@@ -1769,6 +1782,19 @@ func (q *Queries) SchoolBursaries(ctx context.Context, schoolID int64) ([]School
 	return items, nil
 }
 
+const schoolFeesCurrency = `-- name: SchoolFeesCurrency :one
+SELECT COALESCE((SELECT i.currency FROM fin_invoices i WHERE i.school_id = $1 AND i.status <> 'void'
+  GROUP BY i.currency ORDER BY count(*) DESC, i.currency LIMIT 1), '')::text
+`
+
+// The currency most of the school's invoices are in; empty when it has billed nobody.
+func (q *Queries) SchoolFeesCurrency(ctx context.Context, schoolID int64) (string, error) {
+	row := q.db.QueryRow(ctx, schoolFeesCurrency, schoolID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const schoolInstallments = `-- name: SchoolInstallments :many
 
 SELECT id, school_id, term_id, position, title, due_date, percent FROM fin_installments
@@ -1842,17 +1868,25 @@ func (q *Queries) SchoolStaffInRoles(ctx context.Context, arg SchoolStaffInRoles
 }
 
 const schoolSummary = `-- name: SchoolSummary :one
-SELECT
-  COALESCE((SELECT sum(total_minor) FROM fin_invoices WHERE school_id = $1::bigint AND status <> 'void' AND currency = $2::text), 0)::bigint AS billed_minor,
-  COALESCE((SELECT sum(amount_minor) FROM fin_payments WHERE school_id = $1::bigint AND status = 'successful' AND currency = $2::text), 0)::bigint AS collected_minor,
-  COALESCE((SELECT sum(e.debit_minor - e.credit_minor) FROM fin_entries e JOIN fin_accounts a ON a.id = e.account_id
-            WHERE a.school_id = $1::bigint AND a.role = 'receivable' AND e.currency = $2::text), 0)::bigint AS outstanding_minor,
+WITH billed AS (
+  SELECT i.total_minor,
+    COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0) AS paid,
+    COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+      + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0) AS credited
+  FROM fin_invoices i
+  WHERE i.school_id = $1::bigint AND i.status <> 'void' AND i.currency = $2::text
+    AND ($3::bigint IS NULL OR i.term_id = $3::bigint)
+)
+SELECT COALESCE(sum(total_minor), 0)::bigint AS billed_minor, COALESCE(sum(paid), 0)::bigint AS collected_minor,
+  COALESCE(sum(total_minor - paid - credited), 0)::bigint AS outstanding_minor,
   (SELECT count(*) FROM fin_payments WHERE school_id = $1::bigint AND status = 'pending')::bigint AS pending_payments
+FROM billed
 `
 
 type SchoolSummaryParams struct {
 	SchoolID int64
 	Currency string
+	TermID   pgtype.Int8
 }
 
 type SchoolSummaryRow struct {
@@ -1862,8 +1896,10 @@ type SchoolSummaryRow struct {
 	PendingPayments  int64
 }
 
+// What the term's invoices bill, what was paid on them and what they still owe; every invoice when the school has no
+// terms. Payments still pending count for the whole school.
 func (q *Queries) SchoolSummary(ctx context.Context, arg SchoolSummaryParams) (SchoolSummaryRow, error) {
-	row := q.db.QueryRow(ctx, schoolSummary, arg.SchoolID, arg.Currency)
+	row := q.db.QueryRow(ctx, schoolSummary, arg.SchoolID, arg.Currency, arg.TermID)
 	var i SchoolSummaryRow
 	err := row.Scan(
 		&i.BilledMinor,

@@ -152,6 +152,10 @@ func TestALearnerWhoAskedIsRemindedAtTheirStudyTimeOnceADay(t *testing.T) {
 	if n := notes(asked); n != 1 {
 		t.Errorf("the learner who asked is reminded once at their study time: %d", n)
 	}
+	// D-43: the reminder opens the learner's study plan, a page they have.
+	if n := scalar(t, w, `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'study_reminder' AND link = '/learn/plan'`, asked); n != 1 {
+		t.Errorf("the study reminder opens My Plan: %d", n)
+	}
 	if n := notes(didNot) + notes(evening); n != 0 {
 		t.Errorf("no reminder for a learner who didn't ask, or whose study time hasn't come: %d", n)
 	}
@@ -160,5 +164,32 @@ func TestALearnerWhoAskedIsRemindedAtTheirStudyTimeOnceADay(t *testing.T) {
 	}
 	if n := notes(asked); n != 2 {
 		t.Errorf("and again the next day: %d", n)
+	}
+}
+
+// A tutoring session is on the learner's schedule once it is booked, so it can have a reminder like any other class.
+func TestABookedTutoringSessionCanHaveAReminder(t *testing.T) {
+	w, _, _ := newWorld(t)
+	tutor, learner := w.Person("teacher", "", 0), w.Person("student", "", 0)
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO tutor_profiles (user_id, subject, price_minor, currency, session_minutes, meeting_link, available)
+		VALUES ($1, 'Mathematics', 25000, 'UGX', 50, 'https://meet.google.com/abc-defg-hij', true)`, tutor); err != nil {
+		t.Fatal(err)
+	}
+	book := func(status string) int64 {
+		return scalar(t, w, `INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, kind)
+			VALUES ($1, $2, 'Fractions clinic', now() + interval '1 day', 60, 15000, 'UGX', $3, $3, 'group') RETURNING id`, learner, tutor, status)
+	}
+	booked, invited := book("booked"), book("invited")
+	remind := func(user, id int64) (int, map[string]any) {
+		return w.Call(user, http.MethodPost, "/api/v1/reminders/", map[string]any{"item": fmt.Sprintf("tutoring:%d", id)})
+	}
+	if code, res := remind(learner, booked); code != http.StatusCreated || res["title"] != "Tutoring: Fractions clinic" {
+		t.Errorf("their booked session: %d %v", code, res)
+	}
+	if code, _ := remind(learner, invited); code != http.StatusNotFound {
+		t.Errorf("an unpaid place isn't on the schedule: %d", code)
+	}
+	if code, _ := remind(w.Person("student", "", 0), booked); code != http.StatusNotFound {
+		t.Errorf("someone else's session: %d", code)
 	}
 }

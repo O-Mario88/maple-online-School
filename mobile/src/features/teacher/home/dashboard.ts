@@ -26,6 +26,8 @@ export interface TeacherNextClass {
   shortTopic: string;
   meetingLink: string;
   thumb: Picture | null;
+  /** The live session behind it, whose start Maple records when the teacher opens the room; null for tutoring. */
+  liveSessionId: number | null;
   /** The live session Maple can make a Microsoft Teams meeting for: a live session not on Teams yet, else null. */
   teamsSessionId: number | null;
 }
@@ -112,7 +114,7 @@ export type ApiTeacherHome = components['schemas']['TeacherHome'];
 
 /** The design's Quick Actions (mock/teacher-home.ts), in its colours. */
 const QUICK_ACTIONS: readonly TeacherQuickAction[] = [
-  { label: 'Create Assignment', icon: 'notes', color: Maple.blue, soft: Maple.blueSoft, go: '/new-assignment' },
+  { label: 'Create Assignment', icon: 'notes', color: Maple.blue, soft: Maple.blueSoft, go: '/teach/assignments/new' },
   { label: 'Send Message', icon: 'chat', color: Maple.blue, soft: Maple.blueSoft, go: '/messages/new' },
   { label: 'Open Resources', icon: 'book', color: Maple.successText, soft: Maple.successSoft, go: '/learn/library' },
   { label: 'View Analytics', icon: 'chart', color: Maple.warning, soft: Palette.orange100, go: 'analytics' },
@@ -156,15 +158,15 @@ function shortenTopic(topic: string): string {
 
 function slotLook(source: string, kind: string): { icon: IconName; color: string; soft: string; go: TeacherDest } {
   if (source === 'tutoring' || /tutor|call/i.test(kind)) {
-    return { icon: 'help', color: Maple.successText, soft: Maple.successSoft, go: '/learn/live' };
+    return { icon: 'help', color: Maple.successText, soft: Maple.successSoft, go: '/teach-live' };
   }
   if (/group|squad/i.test(kind)) {
-    return { icon: 'people', color: Palette.orange600, soft: Palette.orange100, go: '/learn/live' };
+    return { icon: 'people', color: Palette.orange600, soft: Palette.orange100, go: '/teach/calendar' };
   }
   if (source === 'bootcamp_session') {
-    return { icon: 'book', color: Categorical.teal, soft: Palette.teal100b, go: '/learn/live' };
+    return { icon: 'book', color: Categorical.teal, soft: Palette.teal100b, go: '/teach/calendar' };
   }
-  return { icon: 'video', color: Maple.blue, soft: Maple.blueSoft, go: '/learn/live' };
+  return { icon: 'video', color: Maple.blue, soft: Maple.blueSoft, go: '/teach-live' };
 }
 
 function analyticsDest(firstClassId: number | null): TeacherDest {
@@ -194,6 +196,7 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
         shortTopic: shortenTopic(api.next_class.topic),
         meetingLink: api.next_class.meeting_link,
         thumb: pic(api.next_class.thumb),
+        liveSessionId: api.next_class.source === 'live_session' ? api.next_class.id : null,
         teamsSessionId:
           api.next_class.source === 'live_session' && providerFor(api.next_class.meeting_link) !== 'microsoft_teams' ? api.next_class.id : null,
       }
@@ -257,7 +260,7 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
       icon: 'calendar',
       color: Categorical.teal,
       soft: Palette.teal100b,
-      go: '/learn/live',
+      go: '/teach-live',
     });
   }
   if (api.tomorrow_lesson) {
@@ -275,7 +278,7 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
       icon: 'notes',
       color: Maple.successText,
       soft: Maple.successSoft,
-      go: '/learn/live',
+      go: '/teach-live',
     });
   }
 
@@ -424,6 +427,7 @@ export function teacherDashboardFromSample(h: SampleTeacherHomeInput, now: Date)
       shortTopic: h.nextClass.shortTopic,
       meetingLink: 'https://meet.maple.school/o-level-maths',
       thumb: h.nextClass.thumb,
+      liveSessionId: null,
       teamsSessionId: null,
     },
     ungraded: h.ungraded,

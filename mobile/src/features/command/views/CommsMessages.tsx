@@ -542,8 +542,6 @@ export function MessagesDesk({ c, live }: { c: MessagesData; live?: MessagesLive
   return (
     <CommandDesk me={c.me} search="Search users, schools, classes, messages, or reference IDs..." active="Communications" sub="Messages">
       <CmdHead
-        icon="chat"
-        section="Communications"
         title="Communications"
         subtitle="Manage conversations, announcements, and notifications across teachers, students, parents, and schools."
         right={

@@ -43,10 +43,10 @@ WHERE p.school_id = sqlc.arg(school_id)::bigint
   AND i.is_active AND p.verified_at IS NOT NULL AND p.published_at IS NOT NULL;
 
 -- name: ExamCentres :many
--- Verified exam centres among the given schools.
+-- Exam centres among the given schools: those with a centre number that Maple verified as schools.
 SELECT school_id, boards, exams, external, register_by, fee_ugx
 FROM network_exam_centres
-WHERE school_id = ANY(sqlc.arg(school_ids)::bigint[]) AND verified_at IS NOT NULL;
+WHERE school_id = ANY(sqlc.arg(school_ids)::bigint[]) AND is_exam_centre(school_id);
 
 -- name: SchoolVacancies :many
 -- Open vacancies among the given schools.

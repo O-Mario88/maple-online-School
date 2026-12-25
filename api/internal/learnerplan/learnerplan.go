@@ -161,10 +161,9 @@ func fresh(t Template) Mine {
 	return tidy(Mine{Goal: first(t.Goals), Target: first(t.Targets), Weeks: weeks, Style: first(t.Styles)})
 }
 
-// weekOf is the plan's week on day today for a plan started on started, from 1 to its length.
-func weekOf(started, today time.Time, weeks int) int {
-	days := int(today.Sub(started).Hours() / 24)
-	return min(max(days/daysPerWeek+1, 1), max(weeks, 1))
+// weekOf is the plan's week at now for a plan started on started, from 1 to its length.
+func weekOf(started, now time.Time, weeks int) int {
+	return min(max(schoolday.DaysSince(started, now)/daysPerWeek+1, 1), max(weeks, 1))
 }
 
 func served(t Template) Template {
@@ -280,8 +279,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 	out := Plan{Plan: served(t), Mine: fresh(t), Week: 1}
 	if ok {
-		today := time.Now().In(schoolday.Zone)
-		out.Mine, out.Week = s.mine, weekOf(s.started, today, s.mine.Weeks)
+		out.Mine, out.Week = s.mine, weekOf(s.started, time.Now(), s.mine.Weeks)
 	}
 	out.Subjects = subjectRows(setUp, s.before, out.Mine.Subjects)
 	httpx.WriteJSON(w, http.StatusOK, out)

@@ -138,11 +138,11 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 		return nil
 	}
 	out.CanMark = role.marks(out.Subject.ID)
-	primary, err := isPrimary(ctx, tx, out.Class.ID)
+	graded, err := scaleFor(ctx, tx, out.Class.ID)
 	if err != nil {
 		return err
 	}
-	if out.Learners, err = learners(ctx, tx, out.Class.ID, out.Term.ID, out.Subject.ID, primary); err != nil {
+	if out.Learners, err = learners(ctx, tx, out.Class.ID, out.Term.ID, out.Subject.ID, graded); err != nil {
 		return err
 	}
 	out.Counts.Learners = len(out.Learners)
@@ -320,7 +320,7 @@ func subjects(ctx context.Context, tx pgx.Tx, class, term int64) ([]subjectJSON,
 	})
 }
 
-// isPrimary is whether the class is at a primary level, where the primary grading scale applies.
+// isPrimary is whether the class is at a primary level, where Maple's primary scale grades a school without its own.
 func isPrimary(ctx context.Context, tx pgx.Tx, class int64) (bool, error) {
 	var primary bool
 	err := tx.QueryRow(ctx, `SELECT coalesce(el.name ILIKE 'primary%', false) FROM classes_class c
@@ -333,7 +333,7 @@ func isPrimary(ctx context.Context, tx pgx.Tx, class int64) (bool, error) {
 }
 
 // learners are the class's learners, by admission number, with their mark in the subject this term.
-func learners(ctx context.Context, tx pgx.Tx, class, term, subject int64, primary bool) ([]learnerJSON, error) {
+func learners(ctx context.Context, tx pgx.Tx, class, term, subject int64, graded scale) ([]learnerJSON, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id, u.full_name, coalesce(sp.student_id_number, ''), g.total_score::float8,
 		  coalesce(g.teacher_remarks, ''), EXISTS (SELECT 1 FROM school_report_moderations m WHERE m.mark_id = g.id)
 		FROM classes_classenrollment e
@@ -350,20 +350,20 @@ func learners(ctx context.Context, tx pgx.Tx, class, term, subject int64, primar
 		if err := row.Scan(&l.ID, &l.Name, &l.Admission, &l.Mark, &l.Comment, &l.Moderated); err != nil {
 			return l, err
 		}
-		l.Status = statusOf(l.Mark, l.Moderated)
+		l.Status = statusOf(l.Mark, l.Moderated, graded.pass)
 		if l.Mark != nil {
-			l.Grade = gradeOf(*l.Mark, primary).letter
+			l.Grade = graded.grade(*l.Mark).letter
 		}
 		return l, nil
 	})
 }
 
-// statusOf is Pending with no mark, Needs Review below the pass mark until moderated, else Submitted.
-func statusOf(mark *float64, moderated bool) string {
+// statusOf is Pending with no mark, Needs Review below the scale's pass mark until moderated, else Submitted.
+func statusOf(mark *float64, moderated bool, pass float64) string {
 	switch {
 	case mark == nil:
 		return statusPending
-	case *mark < PassMark && !moderated:
+	case *mark < pass && !moderated:
 		return statusNeedsReview
 	default:
 		return statusSubmitted

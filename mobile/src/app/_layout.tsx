@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DefaultTheme, type Href, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import Head from 'expo-router/head';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -7,11 +7,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { SkipLink } from '@/components/shell/SkipLink';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
+import { useReportActivity } from '@/lib/activity';
+import { takeAfterSignIn } from '@/lib/auth/after-sign-in';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
 import { useReportPresence } from '@/lib/presence';
+import { pageTitle } from '@/lib/page-title';
 import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
 import { DESIGN_DATA, DESIGN_FROM_DATABASE, mockData } from '@/lib/mock';
 import { DesignPagesGate } from '@/components/shell/DesignPagesGate';
@@ -65,6 +69,7 @@ function RootNavigator() {
   useReportPresence(mockData() == null);
   const current = sessionOf(status, demo);
   const path = usePathname();
+  useReportActivity(path, mockData() == null);
   const previous = useRef(current);
   // Set when someone has just signed in: signing in closes the sign-in page and the app falls back to
   // its anchor (on the web, the homepage), so the dashboard opens once that fall-back has happened.
@@ -81,7 +86,11 @@ function RootNavigator() {
   useEffect(() => {
     if (!goHome.current || status !== 'signedIn' || path === '/sign-in' || path === '/sign-up') return;
     goHome.current = false;
-    if (path !== '/') router.replace('/');
+    // Someone who had to sign in to open a link goes back to it, still open underneath; anyone else to their dashboard.
+    const link = takeAfterSignIn();
+    if (link) {
+      if (path !== link) router.dismissTo(link as Href);
+    } else if (path !== '/') router.replace('/');
   }, [path, status]);
 
   // The splash screen stays up while the saved session is checked. Pages anyone can open draw at once,
@@ -92,58 +101,67 @@ function RootNavigator() {
 
   const signedIn = status === 'signedIn';
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {/* Visitors browsing free get the app's pages too; each one shows them only what is free. */}
-      <Stack.Protected guard={signedIn || guest}>
-        <Stack.Screen name="(app)" />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn}>
-        {/* The live classroom takes the whole screen, outside the app shell. */}
-        <Stack.Screen name="classroom/[slug]" />
-        {/* A counseling call takes the whole screen too. */}
-        <Stack.Screen name="counseling/[session]" />
-      </Stack.Protected>
-      {/* Open to visitors, including the design sample's demo learner, so Sign in and Get started reach them. */}
-      <Stack.Protected guard={opensSignIn(current)}>
-        <Stack.Screen name="sign-in" />
-        <Stack.Screen name="sign-up" />
-        <Stack.Screen name="forgot-password" />
-      </Stack.Protected>
-      {/* Opened from emailed links, whether or not someone is signed in. */}
-      <Stack.Screen name="activate" />
-      <Stack.Screen name="reset-password" />
-      {/* Public pages (PUBLIC_PREVIEWS in lib/public-previews): open to everyone. */}
-      <Stack.Screen name="welcome" />
-      <Stack.Screen name="courses/[slug]" />
-      <Stack.Screen name="universities/index" />
-      <Stack.Screen name="universities/[slug]" />
-      <Stack.Screen name="explore" />
-      <Stack.Screen name="schools" />
-      <Stack.Screen name="p/digest/[token]" />
-      <Stack.Screen name="pay/[token]" />
-      <Stack.Screen name="shorts" />
-      <Stack.Screen name="live/[slug]" />
-      <Stack.Screen name="past-papers/[board]/[subject]/[year]" />
-      {/* Teacher storefronts at /@handle; other unknown addresses show "Page not found" there. */}
-      <Stack.Screen name="[handle]" />
-      <Stack.Screen name="event" />
-      <Stack.Screen name="digest" />
-      <Stack.Screen name="pay" />
-      <Stack.Screen name="verify" />
-      <Stack.Screen name="help" />
-      <Stack.Screen name="get-started" />
-      <Stack.Screen name="qr-sign-in" />
-      <Stack.Screen name="qr-login" />
-      <Stack.Screen name="consent" />
-      <Stack.Screen name="guardian-consent" />
-      <Stack.Screen name="claim-child" />
-      <Stack.Screen name="pricing" />
-      <Stack.Screen name="curriculums" />
-      <Stack.Screen name="teachers" />
-      <Stack.Screen name="teachers/apply" />
-      <Stack.Screen name="about" />
-      <Stack.Screen name="terms" />
-      <Stack.Screen name="privacy" />
-    </Stack>
+    <>
+      {/* Each page's own title (audit D-40); signed-in pages name it from the person's menu in (app)/_layout. */}
+      <Head>
+        <title>{pageTitle(path, null)}</title>
+      </Head>
+      <SkipLink />
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* Visitors browsing free get the app's pages too; each one shows them only what is free. */}
+        <Stack.Protected guard={signedIn || guest}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn}>
+          {/* The live classroom takes the whole screen, outside the app shell. */}
+          <Stack.Screen name="classroom/[slug]" />
+          {/* A counseling call takes the whole screen too. */}
+          <Stack.Screen name="counseling/[session]" />
+        </Stack.Protected>
+        {/* Open to visitors, including the design sample's demo learner, so Sign in and Get started reach them. */}
+        <Stack.Protected guard={opensSignIn(current)}>
+          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="sign-up" />
+          <Stack.Screen name="forgot-password" />
+        </Stack.Protected>
+        {/* Opened from emailed links, whether or not someone is signed in. */}
+        <Stack.Screen name="activate" />
+        <Stack.Screen name="reset-password" />
+        {/* Public pages (PUBLIC_PREVIEWS in lib/public-previews): open to everyone. */}
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="courses/[slug]" />
+        <Stack.Screen name="universities/index" />
+        <Stack.Screen name="universities/[slug]" />
+        <Stack.Screen name="explore" />
+        <Stack.Screen name="schools" />
+        <Stack.Screen name="p/digest/[token]" />
+        <Stack.Screen name="pay/[token]" />
+        <Stack.Screen name="shorts" />
+        <Stack.Screen name="live/[slug]" />
+        <Stack.Screen name="past-papers/[board]/[subject]/[year]" />
+        {/* Teacher storefronts at /@handle; other unknown addresses show "Page not found" there. */}
+        <Stack.Screen name="[handle]" />
+        <Stack.Screen name="event" />
+        <Stack.Screen name="digest" />
+        <Stack.Screen name="pay" />
+        <Stack.Screen name="verify" />
+        <Stack.Screen name="help" />
+        <Stack.Screen name="get-started" />
+        <Stack.Screen name="qr-sign-in" />
+        <Stack.Screen name="qr-login" />
+        <Stack.Screen name="consent" />
+        <Stack.Screen name="guardian-consent" />
+        <Stack.Screen name="claim-child" />
+        <Stack.Screen name="join/index" />
+        <Stack.Screen name="join/[code]" />
+        <Stack.Screen name="pricing" />
+        <Stack.Screen name="curriculums" />
+        <Stack.Screen name="teachers" />
+        <Stack.Screen name="teachers/apply" />
+        <Stack.Screen name="about" />
+        <Stack.Screen name="terms" />
+        <Stack.Screen name="privacy" />
+      </Stack>
+    </>
   );
 }

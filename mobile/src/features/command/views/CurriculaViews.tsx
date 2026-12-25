@@ -556,7 +556,6 @@ export function CurriculaDesk({ c, live }: { c: CurriculaData; live?: CurriculaL
   return (
     <CommandDesk me={c.me} search="Search curricula, subjects, grades, or past papers..." active="Curricula">
       <CmdHead
-        icon="library"
         title="Global Curriculum & Living Past-Paper Master Taxonomies"
         subtitle="Manage shared national curriculum templates, subject taxonomies, and living past-paper banks for schools and teachers to clone from."
         right={<PrimaryBtn label="Add Curriculum" icon="plus" chevron onPress={u.newCurriculum} />}

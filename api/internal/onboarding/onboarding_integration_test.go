@@ -254,8 +254,14 @@ func TestTheCurriculumImportAndPlanStepsAreRecorded(t *testing.T) {
 	if code, out := put(s.head, "curriculum", map[string]any{"curriculum": "gcse"}); code != http.StatusBadRequest {
 		t.Errorf("an unknown template: %d %v", code, out)
 	}
-	if code, out := put(s.head, "curriculum", map[string]any{"curriculum": "kcse"}); code != http.StatusOK || !strings.Contains(fmt.Sprint(out["detail"]), "Maple") {
-		t.Errorf("a template Maple sets up with the school: %d %v", code, out)
+	// D-21: a template the page marks as not ready isn't stored; the school keeps no curriculum until it picks a ready one.
+	if code, out := put(s.head, "curriculum", map[string]any{"curriculum": "kcse"}); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(out["detail"]), "isn't ready") {
+		t.Errorf("a template that isn't ready: %d %v", code, out)
+	}
+	var stored string
+	_ = s.Pool.QueryRow(context.Background(), `SELECT coalesce(curriculum, '') FROM school_onboarding WHERE school_id = $1`, s.school).Scan(&stored)
+	if stored == "kcse" {
+		t.Errorf("a template that isn't ready was stored")
 	}
 	if code, out := put(s.head, "curriculum", map[string]any{"curriculum": "uneb"}); code != http.StatusOK {
 		t.Errorf("UNEB: %d %v", code, out)

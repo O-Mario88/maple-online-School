@@ -52,7 +52,7 @@ func (s *seeder) seedFamilyTerm() error {
 		SELECT 'present', ls.duration_minutes, ls.scheduled_start + make_interval(mins => ls.duration_minutes), ls.lesson_id, $1
 		FROM live_sessions_livesession ls JOIN lessons_lesson l ON l.id = ls.lesson_id
 		JOIN classes_classenrollment e ON e.enrolled_class_id = l.parent_class_id AND e.student_id = $1 AND e.status = 'active'
-		WHERE ls.status = 'completed' AND ls.scheduled_start BETWEEN $2 AND $3
+		WHERE ls.replay_url IS NOT NULL AND ls.scheduled_start BETWEEN $2 AND $3
 		  AND NOT EXISTS (SELECT 1 FROM lessons_lessonattendance a WHERE a.lesson_id = ls.lesson_id AND a.student_id = $1)`,
 		learner, termStart(now), now); err != nil {
 		return fmt.Errorf("attendance at held classes: %w", err)
@@ -95,7 +95,7 @@ func (s *seeder) termClasses(learner int64) ([]termClass, error) {
 }
 
 // earlyLiveClasses are live classes in the learner's subject classes in turn, each on the next topic of its subject,
-// held and attended.
+// held and attended. No recording of them is posted, so they aren't complete (lessoncompletion).
 func (s *seeder) earlyLiveClasses(learner int64, now time.Time) error {
 	classes, err := s.termClasses(learner)
 	if err != nil {
@@ -126,7 +126,7 @@ func (s *seeder) earlyLiveClasses(learner int64, now time.Time) error {
 		}
 		if err := s.exec(`INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes, capacity,
 			  enrolled_count, status, artifact_sync_status, lesson_id)
-			VALUES ($1, $2, $3, $4, $5, 0, 'completed', 'none', $6)`, hubRoom, liveProvider, at, earlyClassMinutes, hubCapacity, lesson); err != nil {
+			VALUES ($1, $2, $3, $4, $5, 0, 'scheduled', 'none', $6)`, hubRoom, liveProvider, at, earlyClassMinutes, hubCapacity, lesson); err != nil {
 			return fmt.Errorf("live class %s: %w", title, err)
 		}
 		if err := s.exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id)

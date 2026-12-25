@@ -69,7 +69,7 @@ export function LiveRevenue(_: { title?: string }) {
   );
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Finance" sub="Revenue & Escrow">
-      <CmdHead icon="database" title={TITLE} subtitle="Reconcile payment settlement batches, track escrowed teacher liabilities, and monitor Maple net revenue." />
+      <CmdHead title={TITLE} subtitle="Reconcile payment settlement batches, track escrowed teacher liabilities, and monitor Maple net revenue." />
       {body}
     </CommandDesk>
   ) : (

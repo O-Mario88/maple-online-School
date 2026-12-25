@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -17,21 +19,6 @@ type resultsWorld struct {
 }
 
 const resultsTestEmail = "test-results-%s@example.test"
-
-func clearResultsWorld(run func(string)) {
-	for _, q := range []string{
-		`DELETE FROM grading_graderecord WHERE submission_id IN (SELECT s.id FROM assessments_submission s JOIN assessments_assessment a ON a.id = s.assessment_id WHERE a.title LIKE 'Test results%')`,
-		`DELETE FROM assessments_submission WHERE assessment_id IN (SELECT id FROM assessments_assessment WHERE title LIKE 'Test results%')`,
-		`DELETE FROM assessments_assessment WHERE title LIKE 'Test results%'`,
-		`DELETE FROM attendance_dailyregister WHERE institution_id IN (SELECT id FROM institutions_institution WHERE name LIKE 'Test Results%')`,
-		`DELETE FROM institutions_institutionmembership WHERE institution_id IN (SELECT id FROM institutions_institution WHERE name LIKE 'Test Results%')`,
-		`DELETE FROM scheduling_academicterm WHERE institution_id IN (SELECT id FROM institutions_institution WHERE name LIKE 'Test Results%')`,
-		`DELETE FROM institutions_institution WHERE name LIKE 'Test Results%'`,
-		`DELETE FROM accounts_user WHERE email LIKE 'test-results-%@example.test'`,
-	} {
-		run(q)
-	}
-}
 
 func (r resultsWorld) school(name, slug string, active bool) (int64, int64) {
 	school := r.exec(`INSERT INTO institutions_institution (name, slug, logo, primary_color, secondary_color, country_code, curriculum_track,
@@ -69,14 +56,18 @@ func (r resultsWorld) register(school, term, learner int64, daysAgo int, status 
 func TestSchoolResultsAreWorkedOutFromSchoolsOwnRecords(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	q := dbgen.New(w.Pool)
-	run := func(query string) { _, _ = w.Pool.Exec(context.Background(), query) }
-	clearResultsWorld(run)
-	t.Cleanup(func() { clearResultsWorld(run) })
+	// The figures cover every school, so they are read before and after inside one snapshot: what other tests write
+	// to the same database meanwhile is not counted, and nothing written here stays.
+	tx, err := w.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+	q := dbgen.New(tx)
 	r := resultsWorld{exec: func(query string, args ...any) int64 {
 		t.Helper()
 		var id int64
-		if err := w.Pool.QueryRow(ctx, query, args...).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, query, args...).Scan(&id); err != nil {
 			t.Fatalf("%s: %v", query, err)
 		}
 		return id

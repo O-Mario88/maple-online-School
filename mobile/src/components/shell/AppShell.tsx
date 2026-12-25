@@ -1,11 +1,12 @@
 import { type Href, router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, ShellContext } from '@/components/ui';
-import { Breakpoints, SidebarWidth, type Theme } from '@/constants/theme';
+import { Breakpoints, SidebarWidth, Spacing, type Theme } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import { useAccess } from '@/lib/access/access-context';
 import { useCanOpen } from '@/lib/access/use-role';
@@ -14,7 +15,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { buildLayoutFrame, drawsPortalTabs, hidesAppBars, ownFrame as pageFrame } from '@/lib/portal-frame';
+import { buildLayoutFrame, drawsPortalTabs, hidesAppBars, ownFrame as pageFrame, refusedFrame, USERS_GROWTH_PATHS } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -25,7 +26,7 @@ import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
 import { SignedInPhoneTop } from './PhoneTop';
-import { type FrameRule, FrameRuleContext } from './PortalScreen';
+import { type FrameRule, FrameRuleContext, PortalScreen } from './PortalScreen';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
 import { useSavedChild } from '@/features/parent/frame-api';
@@ -76,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [pricingPage, ended, markPricingSeen]);
   // The frame a designed page draws itself (lib/portal-frame): the learner's reference pages, the parent
   // home, Academics, Messages and Settings, every school-admin and Command page (and the school dashboard),
-  // and the teacher pages that draw the teacher top bar in any mode.
+  // and the teacher's live host console.
   const own = pageFrame(portal, path);
   const parentFrame = own === 'parent';
   const schoolFrame = own === 'school';
@@ -91,18 +92,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   // classroom, the host console and a book holding the screen, in any build) and a page that draws its
   // own bars, such as Q&A with Learners.
   const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus || noBars;
-  const phoneTop = !wide && !fullScreen;
+  // Users & Growth's pages draw a navy bar of their own over a navy tab bar.
+  const navyBars = !wide && !locked && !forbidden && USERS_GROWTH_PATHS.includes(path);
+  const phoneTop = !wide && !fullScreen && !navyBars;
   // The phone host console has a dark header: white status bar icons there, the theme's (over the white
   // top bar) everywhere else. Set here from the route so leaving the console always puts them back.
-  const darkHeader = !locked && !wide && design && hostConsole;
+  const darkHeader = navyBars || (!locked && !wide && design && hostConsole);
   // The top bar owns the notch, so the page under it lays out with no top inset of its own.
   const insets = useSafeAreaInsets();
   const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
   const designed = (design || isLiveDesign(path, portal)) && !locked;
-  // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
-  // (PortalScreen), so the frame never swaps as you move around the portal. Real builds frame the school
-  // portal only for now (lib/portal-frame buildLayoutFrame).
+  // Every other page in the school and parent portals gets its portal's frame from the layout
+  // (PortalScreen), so the frame never swaps as you move around the portal.
   const layout = !locked ? buildLayoutFrame(portal, path, design) : null;
   const { lockFor } = access;
   const phase = access.access?.phase ?? null;
@@ -115,9 +117,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
     [design, phase, lockFor, pricingSeen, portal],
   );
-  // The Pricing page draws its own frame (its design) on wide screens.
-  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage);
-  // The unified white top bar / collapsible sidebar for learners and teachers (except full-screen rooms and Pricing).
+  // A page the role can't open shows its notice in the account's own frame, not the refused page's.
+  const refused = forbidden && !locked;
+  const noticeFrame = refused ? refusedFrame(portal) : null;
+  const pageOwnsFrame = ((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars;
+  const ownFrame = wide && (refused ? noticeFrame !== null : pageOwnsFrame);
+  // The unified white top bar / collapsible sidebar for learners and teachers (except full-screen rooms).
   const learnerChrome = wide && (portal === 'learner' || portal === 'teacher') && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.
   const sideWidth = learnerChrome && mode === 'sidebar' ? learnerSideWidth(width) : 0;
@@ -129,8 +134,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => ({ inShell: true, wide, contentWidth: centred ? pageWidth(beside) : undefined }),
     [wide, centred, beside],
   );
-  // The teacher references don't show the shared tab bar: they have their own white one.
-  const teacherRef = (teacherFrame && designed) || layout === 'teacher';
+  // The live host console doesn't show the shared tab bar: it has its own white one. Every other teacher page has the shared one.
+  const teacherRef = teacherFrame && designed;
   // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance;
   // a school page in the school layout frame gets the school's.
   const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path, parentKind)) : null;
@@ -158,16 +163,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SafeAreaInsetsContext.Provider value={phoneTop ? pageInsets : insets}>{children}</SafeAreaInsetsContext.Provider>
               </View>
               {locked ? <View style={styles.paywall} /> : null}
-              {forbidden && !locked ? (
+              {refused ? (
                 <View style={styles.paywall}>
-                  <NotForRole />
+                  <FrameRuleContext.Provider value={() => noticeFrame}>
+                    <PortalScreen path={path}>
+                      <View style={styles.notice}>
+                        <NotForRole />
+                      </View>
+                    </PortalScreen>
+                  </FrameRuleContext.Provider>
                 </View>
               ) : null}
             </View>
             {!wide && !locked ? <AdBanner /> : null}
             {!wide && !noBars && !pricingPage ? <TrialStrip /> : null}
           </View>
-          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} menu={tabsMenu} /> : <TabBar />}
+          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} menu={tabsMenu} navy={navyBars} /> : <TabBar />}
         </View>
       </FrameRuleContext.Provider>
     </ShellContext.Provider>
@@ -178,6 +189,7 @@ function makeStyles(t: Theme) {
   return StyleSheet.create({
     page: { flex: 1 },
     paywall: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: t.background },
+    notice: { padding: Spacing.four },
     frame: { flex: 1, backgroundColor: t.background },
     frameWide: { flexDirection: 'row' },
     content: { flex: 1, minWidth: 0 },

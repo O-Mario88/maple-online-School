@@ -20,7 +20,8 @@ export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ACCOUNTAN
 
 export const API = process.env.REAL_API_URL ?? 'http://localhost:8088';
 const ROOT = join(__dirname, '..', '..', '..');
-export const OUT = join(__dirname, '..', '..', 'test-results', 'real');
+/** Where the measurements are kept; REAL_OUT lets parts of a sweep run side by side without sharing a folder. */
+export const OUT = process.env.REAL_OUT ?? join(__dirname, '..', '..', 'test-results', 'real');
 const LIMITS_FILE = join(__dirname, 'limits.json');
 const SIGN_IN_WAIT_MS = 61_000;
 const SIGN_IN_TRIES = 4;
@@ -30,7 +31,7 @@ export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, ha
 
 /** The design accounts' sign-ins, from the git-ignored file `npm run db:design` writes. */
 function accounts(): Record<string, string> {
-  const text = readFileSync(join(ROOT, '.local', 'design-accounts.env'), 'utf8');
+  const text = readFileSync(process.env.DESIGN_ACCOUNTS_FILE ?? join(ROOT, '.local', 'design-accounts.env'), 'utf8');
   return Object.fromEntries(
     text
       .split('\n')
@@ -54,6 +55,7 @@ export async function accessToken(role: Exclude<Role, 'NONE'>): Promise<string> 
 async function tokens(role: Exclude<Role, 'NONE'>): Promise<{ access: string; refresh: string }> {
   const a = accounts();
   const password = process.env.DESIGN_PASSWORD ?? a.DESIGN_PASSWORD;
+  if (!password) throw new Error('No password for the design accounts. The accounts file leaves it out when the seed was given one: set DESIGN_PASSWORD to it.');
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${API}/api/v1/auth/token/`, {
       method: 'POST',
@@ -150,7 +152,22 @@ export function layout(page: Page): Promise<Layout> {
 /** The served pages grouped by the account that opens them, for the specs that visit each once. */
 export function byRole<T extends { role: string }>(items: readonly T[]): [Role, T[]][] {
   const roles: Role[] = ['NONE', 'STUDENT', 'TEACHER', 'PARENT', 'INSTITUTION', 'ADMIN'];
-  return roles.map((role) => [role, items.filter((i) => i.role === role)] as [Role, T[]]).filter(([, list]) => list.length > 0);
+  const all = roles.map((role) => [role, items.filter((i) => i.role === role)] as [Role, T[]]);
+  return onlyPart(all).filter(([, list]) => list.length > 0);
+}
+
+/**
+ * REAL_PART narrows a sweep to some accounts' pages ("ADMIN,NONE"), optionally a slice of them ("INSTITUTION:0-12"), so
+ * a long sweep can be run in parts and resumed. Unset, every page is visited, as the gated runs do.
+ */
+function onlyPart<T>(groups: [Role, T[]][]): [Role, T[]][] {
+  const part = process.env.REAL_PART;
+  if (!part) return groups;
+  const [accounts, range] = part.split(':');
+  const [from, to] = (range ?? '').split('-').map(Number);
+  return groups
+    .filter(([r]) => accounts.split(',').includes(r))
+    .map(([r, list]) => [r, range ? list.slice(from, to) : list] as [Role, T[]]);
 }
 
 /**

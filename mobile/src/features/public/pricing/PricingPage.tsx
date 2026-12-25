@@ -4,7 +4,8 @@
  * mock/pricing.ts; real builds draw the page Maple stored, with today's passes, from the API.
  */
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PageScroll } from '@/components/shell/PageScroll';

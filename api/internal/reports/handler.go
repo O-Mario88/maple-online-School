@@ -36,6 +36,7 @@ type Store interface {
 	ListReports(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]Report, int64, error)
 	GetReport(ctx context.Context, staff, learners []int64, id int64) (Report, error)
 	UpdateReport(ctx context.Context, id int64, c ReportChange) error
+	PublishReport(ctx context.Context, r Report) error
 	ClassConstructs(ctx context.Context, c ClassInfo) (ClassConstructs, error)
 }
 
@@ -350,6 +351,12 @@ func (h *Handler) updateReport(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if req.IsPublished != nil && *req.IsPublished && !report.IsPublished {
+		if !h.publish(w, r, report) {
+			return
+		}
+		req.IsPublished = nil
+	}
 	if err := h.store.UpdateReport(r.Context(), id, ReportChange(req)); err != nil {
 		serverError(w, "update report", err)
 		return
@@ -360,6 +367,25 @@ func (h *Handler) updateReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, updated)
+}
+
+// publish puts one card out to the family the way the Report Cards page does (D-18): only with marks, only once the
+// class's moderation and both approvals are signed for the term, and telling the learner's parents.
+func (h *Handler) publish(w http.ResponseWriter, r *http.Request, report Report) bool {
+	if len(report.Subjects) == 0 {
+		httpx.WriteError(w, http.StatusConflict, "marks_missing", "A report card needs its marks before it is published.")
+		return false
+	}
+	err := h.store.PublishReport(r.Context(), report)
+	if errors.Is(err, ErrNotSignedOff) {
+		httpx.WriteError(w, http.StatusConflict, "not_signed_off", "Moderation and both approvals come before publishing.")
+		return false
+	}
+	if err != nil {
+		serverError(w, "publish report", err)
+		return false
+	}
+	return true
 }
 
 // ---- helpers ---------------------------------------------------------------------

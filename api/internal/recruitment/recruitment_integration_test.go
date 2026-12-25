@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -19,6 +21,7 @@ type world struct {
 	independent, moving   int64
 	browsing, declined    int64
 	apps                  map[int64]int64
+	blobs                 media.DiskBlobs
 }
 
 func listed(w *testkit.World, name string) int64 {
@@ -51,9 +54,10 @@ func apply(w *testkit.World, school, learner int64, submitted bool) int64 {
 func newWorld(t *testing.T) world {
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	blobs := media.DiskBlobs{Dir: t.TempDir()}
+	NewHandler(w.Pool, w.Auth.RequireUser).WithBlobs(blobs).Mount(r)
 	w.Router = r
-	s := world{w: w, apps: map[int64]int64{}}
+	s := world{w: w, apps: map[int64]int64{}, blobs: blobs}
 	s.school = listed(w, "Recruiting College")
 	s.other = listed(w, "Other College")
 	s.registrar = w.Person("teacher", "registrar", s.school)
@@ -108,8 +112,8 @@ func TestAdmittingAndConfirmingEnrolmentCountsATransitionOnce(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("page: %d %v", code, page)
 	}
-	if got := names(page["prospective"]); len(got) != 3 {
-		t.Errorf("only applicants who sent their details are named, never someone who only started: %v", got)
+	if got := names(page["prospective"]); len(got) != 4 {
+		t.Errorf("the three who applied and the one filling in the form are listed: %v", got)
 	}
 	if code, _ := s.act(s.browsing, "admit"); code != http.StatusNotFound {
 		t.Errorf("an unsent application can't be admitted: %d", code)
@@ -171,7 +175,47 @@ func TestAdmittingAndConfirmingEnrolmentCountsATransitionOnce(t *testing.T) {
 	if funnel["engaged"] != nil {
 		t.Errorf("visitor figures under five people stay hidden: %v", funnel)
 	}
+	if kpis["active_enrolments"] != float64(2) || kpis["active_enrolments_before"] != float64(0) {
+		t.Errorf("the two who joined are the school's only learners, and nobody was a month ago: %v", kpis)
+	}
 	if len(page["trend"].([]any)) != 12 || len(page["admitted"].([]any)) != 0 {
 		t.Errorf("twelve months of trend, nobody left awaiting confirmation: %v", page)
+	}
+}
+
+// D-22: the school opens the very files a learner attached to the application they sent it, and no other school can.
+func TestTheSchoolOpensTheFilesAnApplicantAttached(t *testing.T) {
+	s := newWorld(t)
+	ctx := context.Background()
+	file := func(app int64, key, text string) {
+		blob := fmt.Sprintf("network-applications/%d/%s", app, key)
+		if err := s.blobs.Put(ctx, blob, []byte(text)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.w.Pool.Exec(ctx, `INSERT INTO network_application_files (application_id, doc_key, file_name, mime_type, size_bytes, blob_key)
+			VALUES ($1, $2, $3, 'application/pdf', $4, $5)`, app, key, key+".pdf", len(text), blob); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sent, started := s.apps[s.independent], s.apps[s.browsing]
+	file(sent, "report", "%PDF-1.4 the learner's report")
+	file(started, "report", "%PDF-1.4 not sent yet")
+	open := func(user, school, app int64) (int, string) {
+		return s.w.Raw(user, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/v1/schools/%d/recruitment/applications/%d/documents/report/", school, app), nil))
+	}
+	if code, body := open(s.registrar, s.school, sent); code != http.StatusOK || body != "%PDF-1.4 the learner's report" {
+		t.Errorf("the registrar opens the file: %d %q", code, body)
+	}
+	if code, _ := open(s.otherStaff, s.school, sent); code != http.StatusForbidden {
+		t.Errorf("another school's registrar: want 403, got %d", code)
+	}
+	if code, _ := open(s.otherStaff, s.other, sent); code != http.StatusNotFound {
+		t.Errorf("another school asking through its own page: want 404, got %d", code)
+	}
+	if code, _ := open(s.teacher, s.school, sent); code != http.StatusForbidden {
+		t.Errorf("a teacher: want 403, got %d", code)
+	}
+	if code, _ := open(s.registrar, s.school, started); code != http.StatusNotFound {
+		t.Errorf("a file on an application not yet sent: want 404, got %d", code)
 	}
 }

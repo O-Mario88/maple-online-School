@@ -20,6 +20,15 @@ const activity: Activity = {
   id: ID,
   kind: 'integration',
   construct: null,
+  second_part: null,
+  has_second_part: false,
+  total_marks: null,
+  situation: null,
+  hero_picture: '',
+  learning_goals: [],
+  discussion: 'after_hand_in',
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, task_details: [],
+  follow_up_only: false,
   project: null,
   practical: null,
   title: 'Sharing the borehole water fairly',
@@ -75,6 +84,8 @@ const activity: Activity = {
         evidence: 'The table of each family’s share and the working.',
         descriptors: descriptors('Some shares are worked out, with help.', 'Most shares are right; some working is missing.', 'Every share is right and the working is clear.'),
         max_marks: 10,
+        second_part: false,
+        part: '',
       },
       {
         id: 12,
@@ -85,6 +96,8 @@ const activity: Activity = {
         evidence: 'The recommendation and the reasons for it.',
         descriptors: descriptors('A plan is given without reasons.', 'A plan is given with some reasons.', 'A fair plan is explained with clear reasons from the numbers.'),
         max_marks: 5,
+        second_part: false,
+        part: '',
       },
     ],
   },
@@ -93,7 +106,7 @@ const activity: Activity = {
 let attempt: Attempt | null = null;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const view = () => json({ activity, attempt });
+const view = () => json({ activity, attempt, guidance: null });
 const notHere = () => json({ detail: 'That activity isn’t here, or isn’t yours to open.' }, 404);
 const now = () => new Date().toISOString();
 
@@ -120,6 +133,7 @@ function assess(work: Attempt): Attempt {
       feedback: 'A fair plan, clearly worked out. Next time, show how you checked that everyone gets 15 litres.',
       assessed_at: now(),
       assessor_name: 'Ms. Sarah N.',
+      corrected: false,
       scores: null,
       basis_scores: [],
       bases: null,
@@ -135,16 +149,17 @@ function change(rest: string, method: string, body: BodyInit | null | undefined,
   if (rest === 'attempt/' && method === 'PUT') {
     if (work.status !== 'in_progress' && work.status !== 'returned') return json({ detail: 'You’ve handed this in.' }, 400);
     const input = read<AttemptInput>(body);
-    attempt = { ...work, plan: input.plan ?? '', response: input.response ?? '', evidence: input.evidence ?? {}, self_assessment: input.self_assessment ?? {}, saved_at: now() };
+    attempt = { ...work, understanding: input.understanding ?? work.understanding, plan: input.plan ?? '', response: input.response ?? '', evidence: input.evidence ?? {}, self_assessment: input.self_assessment ?? {}, saved_at: now(), revision: work.revision + 1 };
     return view();
   }
   if (rest === 'attempt/submit/' && method === 'POST') {
     if (activity.evidence_kinds.some((k) => !work.evidence[k]?.text)) return json({ detail: 'Add every kind of evidence before you hand it in.' }, 400);
-    attempt = assess({ ...work, status: 'submitted', submissions: work.submissions + 1, submitted_at: now() });
+    const handed = { work: null, number: work.submissions + 1, revision: work.revision + 1, understanding: work.understanding, plan: work.plan, response: work.response, evidence: work.evidence, self_assessment: work.self_assessment, submitted_at: now() };
+    attempt = assess({ ...work, status: 'submitted', submissions: handed.number, submitted_at: handed.submitted_at, revision: handed.revision, handed_in: [...work.handed_in, handed] });
     return view();
   }
   if (rest === 'attempt/reflection/' && method === 'PUT') {
-    attempt = { ...work, reflection: read<{ reflection: string }>(body).reflection ?? '' };
+    attempt = { ...work, reflection: read<{ reflection: string }>(body).reflection ?? '', revision: work.revision + 1 };
     return view();
   }
   return notHere();
@@ -158,7 +173,7 @@ export function sampleActivityResponse(rest: string, method: string, body: BodyI
   const tail = m[2];
   if (tail === '' && method === 'GET') return view();
   if (tail === 'attempt/' && method === 'POST') {
-    attempt ??= { id: 1, status: 'in_progress', verification: null, plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), submitted_at: null, assessment: null };
+    attempt ??= { id: 1, status: 'in_progress', revision: 0, verification: null, work: null, second_answers: [], understanding: '', plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0, started_at: now(), saved_at: now(), second_response: '', second_handed_in_at: null, submitted_at: null, assessment: null, handed_in: [] };
     return view();
   }
   return attempt ? change(tail, method, body, attempt) : notHere();

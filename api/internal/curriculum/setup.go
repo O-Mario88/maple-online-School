@@ -205,6 +205,9 @@ func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in
 		if err := q.SaveResidence(ctx, dbgen.SaveResidenceParams{AccountID: account, Country: home, TimeZone: zone}); err != nil {
 			return fmt.Errorf("save residence: %w", err)
 		}
+		if err := q.WaitForHomeCurriculum(ctx, account); err != nil {
+			return fmt.Errorf("wait for the home curriculum: %w", err)
+		}
 		if err := q.ClearAccountSetupSubjects(ctx, account); err != nil {
 			return fmt.Errorf("clear subjects: %w", err)
 		}

@@ -223,6 +223,17 @@ func (c *Client) ValidatePolicy(ctx context.Context, policy PolicyPayload) (bool
 	return out.Valid, out.Errors, nil
 }
 
+// statusError is the intelligence service answering with a status that is not success.
+type statusError struct {
+	path string
+	code int
+	body string
+}
+
+func (e *statusError) Error() string {
+	return fmt.Sprintf("intelligence service %s returned %d: %s", e.path, e.code, e.body)
+}
+
 func (c *Client) postJSON(ctx context.Context, path string, payload any) (map[string]any, error) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -243,7 +254,7 @@ func (c *Client) postJSON(ctx context.Context, path string, payload any) (map[st
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("intelligence service %s returned %d: %s", path, resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, &statusError{path: path, code: resp.StatusCode, body: strings.TrimSpace(string(body))}
 	}
 	var out map[string]any
 	if err := json.Unmarshal(body, &out); err != nil {

@@ -83,17 +83,38 @@ jobs:
     name: Real-build tests (${{ matrix.shard.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    # Three shards in parallel, each on its own seeded database, so a push gets its answer sooner.
+    # Shards in parallel, each on its own seeded database, so a push gets its answer sooner.
     strategy:
       fail-fast: false
       matrix:
         shard:
           - name: pages
+            artifact: pages
             specs: crawl.spec.ts axe.spec.ts responsive.spec.ts money.spec.ts flash.spec.ts navigation.spec.ts
-          - name: controls
+          # Every control on every page, one account at a time: together they no longer fit in a job's time.
+          - name: controls, learner
+            artifact: controls-learner
             specs: controls.spec.ts
+            accounts: STUDENT
+          - name: controls, teacher
+            artifact: controls-teacher
+            specs: controls.spec.ts
+            accounts: TEACHER
+          - name: controls, parent
+            artifact: controls-parent
+            specs: controls.spec.ts
+            accounts: PARENT
+          - name: controls, school
+            artifact: controls-school
+            specs: controls.spec.ts
+            accounts: INSTITUTION
+          - name: controls, Maple's staff and visitors
+            artifact: controls-staff-visitors
+            specs: controls.spec.ts
+            accounts: ADMIN,NONE
           # Presses that save real records (audit PV-001, TC-002): each test deletes what it made.
           - name: writes
+            artifact: writes
             specs: double-submit.spec.ts duplicate-payment.spec.ts
     services:
       postgres:
@@ -144,12 +165,16 @@ jobs:
           nohup "$RUNNER_TEMP/maple-api" > "$RUNNER_TEMP/api.log" 2>&1 &
       - name: Real-build tests
         working-directory: mobile
+        # The API started above, on this job's own freshly seeded database: nothing to copy.
+        env:
+          REAL_API_URL: http://localhost:8088
+          REAL_PART: ${{ matrix.shard.accounts }}
         run: npm run test:real -- ${{ matrix.shard.specs }}
       - name: Keep the measurements and the API log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-build-${{ matrix.shard.name }}
+          name: real-build-${{ matrix.shard.artifact }}
           path: |
             mobile/test-results/real/
             ${{ runner.temp }}/api.log

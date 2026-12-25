@@ -1,7 +1,8 @@
 import { Image } from '@/components/picture';
 import { type Href, router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -182,6 +183,7 @@ function Item({
       onPress={onPress}
       accessibilityRole="link"
       accessibilityState={{ selected: active }}
+      aria-current={active ? 'page' : undefined}
       accessibilityLabel={item.label}>
       <Icon name={item.icon} size={sub ? 16 : 21} color={active ? (sub ? C.blue : C.white) : C.ink} />
       {!rail ? (
@@ -301,7 +303,7 @@ export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: 
   };
   return (
     <>
-      <ScrollView contentContainerStyle={s.nav} accessibilityRole="menu">
+      <ScrollView contentContainerStyle={s.nav} role="navigation" accessibilityLabel="Main menu">
         {main.map((i) => (
           <View key={i.key}>
             <Item item={i} active={i.key === active} rail={rail} onPress={() => go(i.href)} />
@@ -364,7 +366,7 @@ function TopTabs({ portal }: { portal: Portal }) {
   const [open, setOpen] = useState(false);
   const moreOn = more.some((i) => i.key === active);
   return (
-    <View style={s.topTabs}>
+    <View style={s.topTabs} role="navigation" accessibilityLabel="Main menu">
       {/* The tablist holds only the page tabs; More opens a menu, so it sits beside the list, not in it. */}
       <View style={s.topTabList} accessibilityRole="tablist">
         {tabs.map((i) => {

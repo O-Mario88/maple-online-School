@@ -21,6 +21,12 @@ describe('where the learner is in a book that scrolls', () => {
     expect(scrollFor(tops, height, { page: 9, offset: 0 }, 900)).toBe(2032 - 300);
   });
 
+  it('says the page it was sent to on every screen height, though a scroll position is a whole number', () => {
+    for (let viewport = 600; viewport < 640; viewport += 1) {
+      for (const page of [2, 3]) expect(pageAt(tops, height, scrollFor(tops, height, { page, offset: 0 }, viewport), viewport)).toEqual({ page, offset: 0 });
+    }
+  });
+
   it('draws only the pages within a screen of what is showing', () => {
     expect(pagesNear(tops, height, 0, 900)).toEqual([1, 2]);
     expect(pagesNear(tops, height, 2032, 900)).toEqual([2, 3]);

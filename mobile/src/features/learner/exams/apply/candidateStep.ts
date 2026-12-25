@@ -68,7 +68,7 @@ export const CHOICES = {
 /** Every field but these must be filled before Continue. */
 const OPTIONAL = new Set(['academic.previous_school', 'academic.enrolled_to']);
 const EDITABLE = new Set(['draft', 'info_required', 'returned']);
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function text(v: unknown): string {
@@ -99,7 +99,7 @@ export function dateLabel(ymd: string): string {
   return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : '';
 }
 
-function consentCard(c: ApiApplication['guardian_consent'], editable: boolean): ConsentCard {
+export function consentCard(c: ApiApplication['guardian_consent'], editable: boolean): ConsentCard {
   switch (c.status) {
     case 'approved':
       return { tone: 'good', title: 'Consent received', line: `${c.by || 'Your guardian'} approved on ${c.at ? whenLabel(c.at) : 'Maple'}.`, canAsk: false };

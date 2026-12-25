@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -183,4 +185,10 @@ func (h *Handler) checkAudit(w http.ResponseWriter, r *http.Request) {
 		answer.LastHash = links[len(links)-1].Hash
 	}
 	httpx.WriteJSON(w, http.StatusOK, answer)
+}
+
+// RecordAudit links what the signed-in admin did into the platform's log, for Command pages kept in other packages.
+// It runs in the caller's transaction, so the action and its record commit together.
+func RecordAudit(tx pgx.Tx, r *http.Request, kind, action, resource string) (string, error) {
+	return appendAudit(dbgen.New(tx), r, kind, action, resource)
 }

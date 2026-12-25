@@ -406,3 +406,29 @@ func TestACurriculumIsKnownByItsCodeAndOldNames(t *testing.T) {
 		t.Errorf("two curricula can't share a code")
 	}
 }
+
+func TestSettingUpWhereMapleIsNotOpenYetJoinsTheWaitingListOnce(t *testing.T) {
+	w := setupWorld(t)
+	abroad, home := w.Person("student", "", 0), w.Person("student", "", 0)
+	track, p7, subjects := ugandaClass(t, w, "P7")
+	waiting := func(user int64) (n int, curriculum string) {
+		t.Helper()
+		if err := w.Pool.QueryRow(context.Background(), `SELECT count(*), COALESCE(max(country || ' ' || curriculum), '') FROM launch_waitlist WHERE account_id = $1`, user).Scan(&n, &curriculum); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	for user, country := range map[int64]string{abroad: "TZ", home: "UG"} {
+		for range 2 {
+			if code, b := w.Call(user, http.MethodPut, "/api/v1/curriculum/setup/", map[string]any{"home_country": country, "track_id": track, "class_level_id": p7, "subject_ids": subjects}); code != http.StatusOK {
+				t.Fatalf("set-up in %s: %d %v", country, code, b)
+			}
+		}
+	}
+	if n, what := waiting(abroad); n != 1 || what != "TZ NECTA" {
+		t.Errorf("someone in Tanzania waits %d times for %q, want once for TZ NECTA", n, what)
+	}
+	if n, _ := waiting(home); n != 0 {
+		t.Errorf("someone in Uganda, which is open, waits %d times", n)
+	}
+}

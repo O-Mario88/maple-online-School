@@ -68,17 +68,16 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     order: 2,
   },
 
-  // ---- Users & Growth (4 planned destinations) -------------------------------
+  // ---- Users & Growth -------------------------------
   {
     id: 'users-management',
     label: 'User Management',
     href: '/command/growth',
     parent: 'users-growth',
     icon: 'people',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 1,
-    unavailableReason: 'Dedicated User Management view is scheduled for a future release.',
   },
   {
     id: 'users-engagement',
@@ -86,10 +85,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     href: '/command/engagement',
     parent: 'users-growth',
     icon: 'sparkle',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 2,
-    unavailableReason: 'Dedicated Engagement analytics view is scheduled for a future release.',
   },
   {
     id: 'users-retention',
@@ -97,10 +95,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     href: '/command/retention',
     parent: 'users-growth',
     icon: 'sync',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 3,
-    unavailableReason: 'Dedicated Retention analytics view is scheduled for a future release.',
   },
   {
     id: 'users-regions',
@@ -108,10 +105,9 @@ export const COMMAND_NAV_ITEMS: readonly CommandNavItem[] = [
     href: '/command/regions',
     parent: 'users-growth',
     icon: 'globe',
-    status: 'unavailable',
+    status: 'available',
     placement: 'primary',
     order: 4,
-    unavailableReason: 'Dedicated Regional analytics view is scheduled for a future release.',
   },
 
   // ---- Institutions ----------------------------------------------------------

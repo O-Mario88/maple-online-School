@@ -10,15 +10,21 @@ import type { Me } from '@/lib/api/client';
 import { SchoolCurriculumCard } from './SchoolCurriculumCard';
 
 let mockLoaded = true;
+const mockAsked = { schemes: false, reviews: false };
 const answer = (data: unknown) => () =>
   mockLoaded ? { data, isPending: false, isError: false, error: null } : { data: undefined, isPending: true, isError: false, error: null };
 
 jest.mock('@/lib/curriculum/schemes-queries', () => ({
-  useSchemes: () =>
-    mockAnswer({ schemes: [{ school_id: 5, status: 'submitted' }, { school_id: 5, status: 'approved' }, { school_id: 9, status: 'submitted' }] })(),
+  useSchemes: (enabled: boolean) => {
+    mockAsked.schemes = enabled;
+    return mockAnswer({ schemes: [{ school_id: 5, status: 'submitted' }, { school_id: 5, status: 'approved' }, { school_id: 9, status: 'submitted' }] })();
+  },
 }));
 jest.mock('@/lib/library/queries', () => ({
-  useReviewQueue: () => mockAnswer({ items: [{ owner_institution: 5 }, { owner_institution: 9 }], reviewed_libraries: [5] })(),
+  useReviewQueue: (enabled: boolean) => {
+    mockAsked.reviews = enabled;
+    return mockAnswer({ items: [{ owner_institution: 5 }, { owner_institution: 9 }], reviewed_libraries: [5] })();
+  },
 }));
 jest.mock('@/lib/school/offerings-queries', () => ({
   useSchoolOfferings: () => mockAnswer({ classes: [{ set: true }, { set: false }, { set: true }] })(),
@@ -58,5 +64,14 @@ describe('the school leader’s curriculum card', () => {
     await render(<SchoolCurriculumCard user={leader} />);
     expect(screen.queryByText('Up to date')).toBeNull();
     expect(screen.queryByText(/\d+ of \d+ classes/)).toBeNull();
+  });
+
+  // Audit finding F-011: the API refuses an exam officer the schemes and the review queue, and the whole card failed.
+  it('asks an exam officer’s school only for what the role may read', async () => {
+    await render(<SchoolCurriculumCard user={{ memberships: [{ ...leader.memberships[0], role: 'exam_officer' }] } as unknown as Me} />);
+    expect(mockAsked).toEqual({ schemes: false, reviews: false });
+    expect(screen.getByText(/2 of 3 classes have their subjects set/)).toBeTruthy();
+    expect(screen.queryByText('Schemes of work')).toBeNull();
+    expect(screen.queryByText('Library review')).toBeNull();
   });
 });

@@ -49,7 +49,7 @@ RETURNING id;
 
 -- name: GetBooking :one
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
+       b.minutes, b.price_minor, b.currency, b.status, b.kind, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
@@ -59,7 +59,7 @@ WHERE b.id = $1;
 -- name: MyBookings :many
 -- A learner's bookings, a tutor's, or the ones a parent paid for: requests waiting for a time first, then newest.
 SELECT b.id, b.learner_id, l.full_name AS learner_name, b.tutor_id, t.full_name AS tutor_name, b.subject, b.starts_at,
-       b.minutes, b.price_minor, b.currency, b.status, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
+       b.minutes, b.price_minor, b.currency, b.status, b.kind, p.meeting_link, COALESCE(b.payer_id, 0)::bigint AS payer_id
 FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id

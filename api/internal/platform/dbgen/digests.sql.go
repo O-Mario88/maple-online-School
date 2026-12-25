@@ -178,7 +178,7 @@ const digestCompetencies = `-- name: DigestCompetencies :many
 WITH latest AS (
     SELECT DISTINCT ON (ev.competency_id) ev.competency_id, ev.level, ev.recorded_at
     FROM competency_evidence ev
-    WHERE ev.learner_id = $1
+    WHERE ev.learner_id = $1 AND ev.superseded_at IS NULL
     ORDER BY ev.competency_id, ev.recorded_at DESC, ev.id DESC
 )
 SELECT tc.id, tc.description, t.name AS topic_name, COALESCE(s.name, '')::text AS subject_name, latest.recorded_at
@@ -434,6 +434,16 @@ func (q *Queries) ListClassPhotos(ctx context.Context, classID int64) ([]ListCla
 		return nil, err
 	}
 	return items, nil
+}
+
+const openDigest = `-- name: OpenDigest :exec
+UPDATE digest_links SET opened_at = now() WHERE id = $1 AND opened_at IS NULL
+`
+
+// The family opened the digest: the first time is kept, for how many digests are read.
+func (q *Queries) OpenDigest(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, openDigest, id)
+	return err
 }
 
 const saveDigestVoiceNote = `-- name: SaveDigestVoiceNote :one

@@ -1,131 +1,128 @@
-/** Sample data for the learner Assignment Feedback page ("Forces in motion", authoritative reference Image 2). */
+/**
+ * Sample data for a learner's marked assignment ("Forces in motion"), from Edwin's reference of 21 Dec 2026, in the
+ * shape the Go API answers with (openapi MarkedWork). The voice note and video are Maple's own samples, read by a
+ * computer voice. api/cmd/seed-design stores it all; each score is out of an even share of the marks.
+ */
 import { photos } from './photos';
 
 const f = (n: string): number => photos.feedback[n];
 
-export interface PracticeQuestionItem {
-  readonly text: string;
-  readonly options: readonly string[];
-  readonly answer: number;
-  readonly explanation?: string;
-  readonly skillGroup?: string;
-}
-
-export interface PracticeResultState {
-  readonly correct: number;
-  readonly total: number;
-  readonly picks: readonly (number | null)[];
-  readonly completedAt?: string;
-}
-
 export const assignmentFeedback = {
-  id: 'm7',
-  crumbs: ['Assignments', 'Physics', 'Feedback'],
-  phoneCrumbs: ['Assignments', 'Physics', 'Feedback'],
+  ref: 'm7',
   title: 'Forces in motion',
-  sub: 'S3 · Physics',
-  submitted: 'Submitted Mon',
-  graded: 'Marked Wed',
-  kind: 'Activity of Integration',
-  scoreObtained: 18,
-  scoreMax: 20,
-  raceMaxPerCriterion: 5,
-  cbcLevel: 'CBC: Exceeding Expectations',
+  subject: 'Physics',
+  /** The weekdays it was handed in and marked. */
+  submitted: 'Mon',
+  marked: 'Wed',
+  score: 18,
+  max_score: 20,
+  percent: 90,
+  framework: 'CBC',
+  level: 'Exceeding Expectations',
   verdict: 'Excellent work',
-  verdictText: 'A strong and well-structured response. Your reasoning is clear and your calculations are mostly correct.',
-  revisitSkill: 'One skill to revisit · Accuracy',
-  correctionFormula: 'a = F / m = 36 N / 4 kg = 9 m/s²',
-  race: { relevance: 5, accuracy: 3, coherence: 5, excellence: 5 },
-  raceNotes: {
-    relevance: 'Fully addresses the question and applies the concept of force and acceleration appropriately.',
-    accuracy: 'Main method is correct, but there is a units error in the acceleration value.',
-    coherence: 'Logical, step-by-step presentation that is easy to follow.',
-    excellence: "Shows strong understanding and good application of Newton's second law (F = ma).",
-  },
-  skillsSeen: [
-    { key: 'newtons-laws', label: "Newton's laws", icon: 'flask', id: 3 as const },
-    { key: 'force-calc', label: 'Force calculations', icon: 'grid', id: 3 as const },
-    { key: 'units-si', label: 'Units & SI', icon: 'ruler', id: 2 as const },
-    { key: 'problem-solving', label: 'Problem solving', icon: 'settings', id: 3 as const },
+  summary: 'A strong and well-structured response. Your reasoning is clear and your calculations are mostly correct.',
+  comment:
+    'Well done! Your application of F = ma is mostly correct and your working is clear. The only improvement needed is the units of acceleration: use m/s² (metres per second squared) instead of m/s. Always include the correct SI units in your final answer.',
+  rubric: 'RACE',
+  criteria: [
+    { key: 'relevance', label: 'Relevance', score: 5, max: 5, note: 'Fully addresses the question and applies the concept of force and acceleration appropriately.' },
+    { key: 'accuracy', label: 'Accuracy', score: 3, max: 5, note: 'Main method is correct, but there is a units error in the acceleration value.' },
+    { key: 'coherence', label: 'Coherence', score: 5, max: 5, note: 'Logical, step-by-step presentation that is easy to follow.' },
+    { key: 'excellence', label: 'Excellence', score: 5, max: 5, note: 'Shows strong understanding and good application of Newton’s second law (F = ma).' },
   ],
-  valuesSeen: ['Precision', 'Scientific rigour'],
-  teacher: {
-    name: 'Grace Namusoke',
-    role: 'Physics Teacher · Maple Online School',
-    country: 'Uganda',
-    verified: true,
-    graded: 'Marked Wed',
-    phoneGraded: 'Marked Wed',
-    photo: f('teacher'),
-    voiceSeconds: 42,
-    comment:
-      'Well done! Your application of F = ma is mostly correct and your working is clear. The only improvement needed is the units of acceleration: use m/s² (metres per second squared) instead of m/s. Always include the correct SI units in your final answer.',
-  },
-  pages: [
-    { image: f('page-1'), thumb: f('thumb-1'), note: null },
-    { image: f('page-2'), thumb: f('thumb-2'), note: 'Page 2 · Q2 free-body diagram and net force workings' },
-    { image: f('page-3'), thumb: f('thumb-3'), note: "Page 3 · Q3 Newton's second law & SI units explanation" },
+  skills: [
+    { label: 'Newton’s laws', icon: 'flask' },
+    { label: 'Force calculations', icon: 'calculator' },
+    { label: 'Units & SI', icon: 'setSquare' },
+    { label: 'Problem solving', icon: 'settings' },
   ],
+  teacher: { name: 'Grace Namusoke', role: 'Physics Teacher · Maple Online School', country_code: 'UG', verified: true, photo: f('teacher') },
+  voice: { recording: require('@/assets/audio/forces-voice-note.m4a') as number, seconds: 42 },
   video: {
-    title: 'Video walkthrough',
-    subtitle: 'A step-by-step explanation of the solution, including the correct units and common mistakes to avoid.',
-    frame: f('video'),
+    recording: require('@/assets/video/forces-walkthrough.mp4') as number,
     seconds: 318,
+    title: 'Video walkthrough',
+    text: 'A step-by-step explanation of the solution, including the correct units and common mistakes to avoid.',
+    frame: f('video'),
     chapters: [
-      { at: 0, title: "Overview of Newton's second law (F = ma)" },
+      { at: 0, title: 'Overview of Newton’s second law (F = ma)' },
       { at: 72, title: 'Calculating acceleration from 36 N and 4 kg' },
       { at: 156, title: 'Why acceleration uses m/s² instead of m/s' },
       { at: 235, title: 'Checking SI units in your final answer' },
     ],
     transcript: [
-      { at: 0, text: 'Well done on Forces in motion. Start by listing the given quantities: F = 36 N and m = 4 kg.' },
-      { at: 72, text: "Apply Newton's second law F = ma, rearrange to a = F / m, and divide 36 by 4 to get 9." },
-      { at: 156, text: 'Check the units carefully: velocity changes every second, so acceleration is measured in m/s², not m/s.' },
-      { at: 235, text: 'Always verify SI units in your concluding sentence before submitting.' },
+      { at: 1, text: 'Hello, and well done on Forces in motion. In this video we go through question one together.' },
+      { at: 10, text: 'A force of 36 N acts on a cart of mass 4 kg. We want to find its acceleration.' },
+      { at: 21, text: 'Before any calculation, think about what is happening. The cart is being pushed, so it speeds up.' },
+      { at: 31, text: 'Newton’s second law tells us how quickly. Force equals mass times acceleration: F = ma.' },
+      { at: 42, text: 'A bigger force gives a bigger acceleration. A bigger mass gives a smaller one.' },
+      { at: 50, text: 'You feel this whenever you push an empty wheelbarrow, then push the same wheelbarrow full of sand.' },
+      { at: 60, text: 'Each letter has its own unit. Force is in newtons, mass is in kilograms, and acceleration is in m/s².' },
+      { at: 73, text: 'Now the calculation. Start by listing what you are given, as you did very well in your own work.' },
+      { at: 84, text: 'F = 36 N. m = 4 kg. The acceleration, a, is what we want.' },
+      { at: 97, text: 'Check that the units are ready to use. The force is already in newtons and the mass is already in kilograms, so nothing needs converting.' },
+      { at: 111, text: 'Next, make a the subject. F = ma. Divide both sides by m, and we get a = F / m.' },
+      { at: 124, text: 'Now put the numbers in. a = 36 / 4.' },
+      { at: 133, text: '36 divided by 4 is 9. So the number in your answer, 9, is right.' },
+      { at: 144, text: 'Notice how each step sits on its own line. That is why your work earned full marks for coherence.' },
+      { at: 157, text: 'Here is the one thing to put right. You wrote 9 m/s.' },
+      { at: 168, text: 'Metres per second is the unit of speed. It says how far something moves in each second.' },
+      { at: 180, text: 'Acceleration is different. It says how much the speed changes in each second.' },
+      { at: 191, text: 'So we take a change in speed, in m/s, and divide it by a time, in seconds.' },
+      { at: 204, text: 'Metres per second, per second. We write that as m/s².' },
+      { at: 216, text: 'For our cart, 9 m/s² means that after one second it moves at 9 m/s, after two seconds at 18 m/s, and after three seconds at 27 m/s.' },
+      { at: 236, text: 'Let us finish with a check you can use in every physics answer.' },
+      { at: 245, text: 'First, ask what the question wants. Here it wants an acceleration, so the unit must be m/s².' },
+      { at: 260, text: 'Second, test your answer. 4 kg × 9 m/s² = 36 N, which is the force we started with. So the answer is right.' },
+      { at: 277, text: 'Third, write a full sentence. The acceleration is 9 m/s².' },
+      { at: 289, text: 'Two mistakes are common. One is leaving the unit out. The other is using minutes when the unit needs seconds, so change minutes to seconds before you divide.' },
+      { at: 306, text: 'Now try the five practice questions on units. Well done again, and see you in class.' },
     ],
   },
-  nextStepsSummary: 'Build on your progress and address the units concept.',
-  next: [
-    { key: 'practice', title: 'Start remedial practice', sub: '5 questions on Units', action: 'Start remedial practice', icon: f('next-practice') },
-    { key: 'chat', title: 'Open chat', sub: 'Ask Grace Namusoke a follow-up question', action: 'Open chat', icon: f('next-chat') },
-    { key: 'tutor', title: 'Book live class', sub: 'Join a live Physics revision session', action: 'Book live class', icon: f('next-tutor') },
+  pages: [
+    { image: f('page-1'), note: 'Q1 · Acceleration of the cart' },
+    { image: f('page-2'), note: 'Q2 · Forces on the cart and the net force' },
+    { image: f('page-3'), note: 'Q3 · Newton’s second law and the units' },
   ],
-  practice: [
-    {
-      text: 'What is the correct SI unit for acceleration?',
-      options: ['m/s', 'm/s²', 'N·m', 'kg·m/s'],
-      answer: 1,
-      explanation: 'Correct. Acceleration measures change in velocity (m/s) per second, giving metres per second squared (m/s²).',
-      skillGroup: 'Acceleration units',
-    },
-    {
-      text: 'A cart gains 6 m/s of speed in 2 seconds. What is its average acceleration?',
-      options: ['3 m/s', '3 m/s²', '12 m/s²', '6 m/s²'],
-      answer: 1,
-      explanation: 'Correct. Divide the change in velocity by elapsed time. The units are metres per second squared.',
-      skillGroup: 'Acceleration units',
-    },
-    {
-      text: 'A net force of 24 N acts on a 6 kg trolley. What is its acceleration?',
-      options: ['4 m/s', '4 m/s²', '144 m/s²', '0.25 m/s²'],
-      answer: 1,
-      explanation: 'Correct. Using a = F / m = 24 N / 6 kg = 4 m/s².',
-      skillGroup: 'Acceleration units',
-    },
-    {
-      text: 'A cyclist speeds up by 12 m/s over 1 minute. What is the acceleration?',
-      options: ['12 m/s²', '0.2 m/s²', '2 m/s²', '0.2 m/s'],
-      answer: 1,
-      explanation: 'Convert minutes to seconds before calculating acceleration: 1 minute = 60 s, so a = 12 / 60 = 0.2 m/s².',
-      skillGroup: 'Converting time units',
-    },
-    {
-      text: 'A bus accelerates from rest to 18 m/s in half a minute. What is its acceleration?',
-      options: ['36 m/s²', '0.6 m/s²', '0.6 m/s', '9 m/s²'],
-      answer: 1,
-      explanation: 'Convert half a minute to 30 seconds first: a = 18 / 30 = 0.6 m/s².',
-      skillGroup: 'Converting time units',
-    },
-  ] as readonly PracticeQuestionItem[],
-  practiceResult: null as PracticeResultState | null,
+  next_steps: 'Build on your progress and address the units concept.',
+  practice: {
+    topic: 'Units',
+    questions: [
+      {
+        text: 'What is the correct SI unit for acceleration?',
+        options: ['m/s', 'm/s²', 'N·m', 'kg·m/s'],
+        answer: 1,
+        explanation: 'Acceleration is how much the speed (m/s) changes each second, so its unit is metres per second squared (m/s²).',
+        group: 'Acceleration units',
+      },
+      {
+        text: 'A cart gains 6 m/s of speed in 2 seconds. What is its average acceleration?',
+        options: ['3 m/s', '12 m/s²', '3 m/s²', '6 m/s²'],
+        answer: 2,
+        explanation: 'Divide the change in speed by the time: 6 ÷ 2 = 3 m/s².',
+        group: 'Acceleration units',
+      },
+      {
+        text: 'A net force of 24 N acts on a 6 kg trolley. What is its acceleration?',
+        options: ['4 m/s²', '4 m/s', '144 m/s²', '0.25 m/s²'],
+        answer: 0,
+        explanation: 'Use a = F ÷ m: 24 N ÷ 6 kg = 4 m/s².',
+        group: 'Acceleration units',
+      },
+      {
+        text: 'A cyclist speeds up by 12 m/s over 1 minute. What is the acceleration?',
+        options: ['12 m/s²', '2 m/s²', '0.2 m/s', '0.2 m/s²'],
+        answer: 3,
+        explanation: 'Change minutes to seconds first: 1 minute is 60 s, so 12 ÷ 60 = 0.2 m/s².',
+        group: 'Converting time units',
+      },
+      {
+        text: 'A bus accelerates from rest to 18 m/s in half a minute. What is its acceleration?',
+        options: ['36 m/s²', '0.6 m/s²', '0.6 m/s', '9 m/s²'],
+        answer: 1,
+        explanation: 'Half a minute is 30 s, so 18 ÷ 30 = 0.6 m/s².',
+        group: 'Converting time units',
+      },
+    ],
+  },
 };

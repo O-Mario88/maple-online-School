@@ -5,8 +5,10 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { Icon } from '@/components/icon';
 import { Bell, DeskHost } from '@/features/portal/PortalFrame';
+import { RefScale } from '@/features/public/home/RefScale';
+import { PAGE_GUTTER, PAGE_TOP } from '@/lib/layout';
 import type { PortalTab } from '@/features/portal/PortalFrame';
-import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
+import { BODY, CANVAS, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
 import { useOptionalCanOpen } from '@/lib/access/use-role';
 import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
@@ -14,6 +16,9 @@ import { toast } from '@/lib/toast';
 import { openMenuPage } from '@/lib/menu-nav';
 import { DESIGN_DATA } from '@/lib/mock';
 
+import { useTitleType } from '@/lib/page-scale';
+
+import { commandFit } from './command-fit';
 import { SIDEBAR, SIDEBAR_ACTIVE, SIDEBAR_TEXT } from './tokens';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -21,6 +26,8 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
 import { UnifiedCommandSidebar } from '@/features/command/navigation/CommandSidebar';
 import { searchCommandNav, toCommandNavGroups } from '@/features/command/navigation/command-navigation';
+
+export { useTitleType };
 
 
 export interface CmdMe {
@@ -67,6 +74,7 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
         onPress={() => go(g.href ?? g.children?.[0]?.href, g.label)}
         accessibilityRole="menuitem"
         accessibilityState={{ selected: on, expanded: g.children ? open : undefined }}
+        aria-current={on && !open ? 'page' : undefined}
         accessibilityLabel={g.label}>
         <Icon name={g.icon} size={19} color={WHITE} />
         <Text style={[styles.itemText, on && styles.itemTextOn]} numberOfLines={1}>
@@ -83,7 +91,8 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
                 style={({ hovered }) => [styles.child, here && styles.childOn, hovered && !here && styles.itemHover]}
                 onPress={() => go(c.href, c.label)}
                 accessibilityRole="menuitem"
-                accessibilityState={{ selected: here }}>
+                accessibilityState={{ selected: here }}
+                aria-current={here ? 'page' : undefined}>
                 <Text style={styles.bullet}>•</Text>
                 <Text style={[styles.childText, here && styles.itemTextOn]} numberOfLines={1}>
                   {c.label}
@@ -283,6 +292,28 @@ function CommandTopBar({ search, me, nav, unified }: { search: string; me: CmdMe
 }
 
 /**
+ * The page beside the sidebar: it starts where the Accounting page does (26 in, 22 below the top bar) and is drawn at
+ * the scale its room allows (see `commandFit`). Until its room is measured it is drawn unscaled in the room it has,
+ * so the server's page already holds the content.
+ */
+export function CommandPage({ children }: { children: ReactNode }) {
+  const [room, setRoom] = useState(0);
+  const fit = commandFit(room);
+  const page = <View style={styles.page}>{children}</View>;
+  return (
+    <View style={styles.main} onLayout={(e) => setRoom(Math.max(0, e.nativeEvent.layout.width - 2 * PAGE_GUTTER))}>
+      {room > 0 ? (
+        <RefScale width={room} refWidth={fit.layout}>
+          {page}
+        </RefScale>
+      ) : (
+        page
+      )}
+    </View>
+  );
+}
+
+/**
  * A dark-sidebar desktop page: the sidebar, the top bar and the page. Maple Command uses its own
  * menu; school accounting pages pass theirs with `nav` and `home`.
  */
@@ -296,7 +327,6 @@ export function CommandDesk({
   home = '/',
   top,
   footer,
-  width,
   folded = false,
 }: {
   me: CmdMe;
@@ -311,14 +341,12 @@ export function CommandDesk({
   top?: ReactNode;
   /** Replaces the sidebar's platform status card. */
   footer?: ReactNode;
-  /** Lay the page out at this reference width and scale it to the window (the finance references are 1672 wide). */
-  width?: number;
   /** Hides a custom sidebar when a non-Command top bar folds it away. */
   folded?: boolean;
 }) {
   const isUnifiedCommand = !nav || nav === CMD_NAV;
   return (
-    <DeskHost minWidth={width}>
+    <DeskHost>
       <View style={styles.desk}>
         {isUnifiedCommand ? (
           <UnifiedCommandSidebar fallbackActive={active} fallbackSub={sub} footer={footer} />
@@ -327,34 +355,26 @@ export function CommandDesk({
         )}
         <View style={styles.column}>
           {top ?? <CommandTopBar search={search} me={me} nav={nav} unified={isUnifiedCommand} />}
-          <View style={styles.main}>{children}</View>
+          <CommandPage>{children}</CommandPage>
         </View>
       </View>
     </DeskHost>
   );
 }
 
-/** The page title block: icon, "Maple Command › Section", the title and its line, and controls on the right. */
-export function CmdHead({ icon, title, subtitle, section, right, root = 'Maple Command' }: { icon: IconName; title: string; subtitle: string; section?: string; right?: ReactNode; root?: string }) {
+/**
+ * The page title block, as on the Accounting page: the title and its line starting at the page's left edge, and the
+ * page's controls on the right. The title is 32 on screen whatever scale the page is drawn at.
+ */
+export function CmdHead({ title, subtitle, right }: { title: string; subtitle: string; right?: ReactNode }) {
+  const type = useTitleType();
   return (
     <View style={styles.head}>
-      <View style={styles.headIcon}>
-        <Icon name={icon} size={34} color={BLUE} />
-      </View>
       <View style={styles.flex}>
-        <View style={styles.crumbs}>
-          <Text style={styles.crumb}>{root}</Text>
-          {section ? (
-            <>
-              <Icon name="chevronRight" size={12} color={MUTED} />
-              <Text style={styles.crumbOn}>{section}</Text>
-            </>
-          ) : null}
-        </View>
-        <Text style={styles.title} {...PAGE_TITLE} numberOfLines={1}>
+        <Text style={[styles.title, type.title]} {...PAGE_TITLE} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={styles.subtitle} numberOfLines={2}>
+        <Text style={[styles.subtitle, type.line]} numberOfLines={2}>
           {subtitle}
         </Text>
       </View>
@@ -442,14 +462,12 @@ const styles = StyleSheet.create({
   meInitialsText: { fontSize: 15, fontWeight: '800', color: NAVY },
   meName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   meRole: { marginTop: 1, fontSize: 12.5, color: BODY },
-  main: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 30, gap: 14 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 8 },
-  headIcon: { width: 48, alignItems: 'center' },
-  crumbs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  crumb: { fontSize: 12.5, color: NAVY },
-  crumbOn: { fontSize: 12.5, color: BODY },
-  title: { marginTop: 1, fontSize: 28, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
-  subtitle: { marginTop: 2, fontSize: 14.5, color: BODY },
+  main: { paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP, paddingBottom: 30 },
+  page: { gap: 14 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  // The sizes come from `useTitleType`: 32 and 15.5 on screen.
+  title: { fontWeight: '800', color: NAVY },
+  subtitle: { marginTop: 2, color: MUTED },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { padding: 16, paddingBottom: 30, gap: 14 },

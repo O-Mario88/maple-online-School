@@ -338,8 +338,8 @@ func (s *seeder) seedMemberships() error {
 	}
 	s.accountEmails["accountant"] = accountantEmail
 	// Teachers who only appear on the timetable or in messages teach subjects at the first school.
-	for name, role := range s.roles {
-		if role == "teacher" {
+	for _, name := range slices.Sorted(maps.Keys(s.roles)) {
+		if s.roles[name] == "teacher" {
 			if err := s.member(s.users[name], s.schools[1], "subject_teacher"); err != nil {
 				return err
 			}
@@ -354,13 +354,22 @@ func (s *seeder) member(user, school int64, role string) error {
 		WHERE NOT EXISTS (SELECT 1 FROM institutions_institutionmembership WHERE institution_id = $2 AND user_id = $3)`, role, school, user)
 }
 
+// childrenInSampleOrder lists the sample API's learners by its ids, so they are linked in the same order every run.
+func childrenInSampleOrder(fake map[int64]string) []string {
+	names := make([]string, 0, len(fake))
+	for _, id := range slices.Sorted(maps.Keys(fake)) {
+		names = append(names, fake[id])
+	}
+	return names
+}
+
 // seedFamilies links the demo parent to the four children the fake API gives her, approved.
 func (s *seeder) seedFamilies() error {
 	parent, err := s.user(s.data.Accounts["parent"].FullName)
 	if err != nil {
 		return err
 	}
-	for _, child := range s.fakeStudents {
+	for _, child := range childrenInSampleOrder(s.fakeStudents) {
 		student, err := s.user(child)
 		if err != nil {
 			return err

@@ -43,6 +43,11 @@ describe('Institution Admin authoritative navigation registry', () => {
     expect(new Set(shell.map((i) => i.href)).size).toBe(shell.length);
   });
 
+  it('follows how lessons are going on a page of the school’s own, and leaves the live page to learners (Edwin, 21 Dec 2026)', () => {
+    expect(SCHOOL_NAV_ITEMS.map((i) => i.href)).not.toContain('/learn/live');
+    expect(resolveActiveSchoolItem('/admin/lessons')?.item).toMatchObject({ id: 'school-lessons', label: 'Lessons', parent: 'academics', status: 'available' });
+  });
+
   it('tracks all 5 remaining Institution Admin and 5 School Network candidate missing destinations without misleading links', () => {
     expect(MISSING_SCHOOL_ADMIN_DESTINATIONS).toHaveLength(5);
     expect(MISSING_SCHOOL_NETWORK_DESTINATIONS).toHaveLength(5);
@@ -99,7 +104,7 @@ describe('Institution Admin authoritative navigation registry', () => {
   });
 
   it('enforces identical role-based visibility across sidebar tree and search', () => {
-    const librarian: Who = { portals: ['school', 'teacher'], schoolRoles: ['librarian'], institution: false };
+    const librarian: Who = { portals: ['school', 'teacher'], schoolRoles: ['librarian'], institution: false, seesFinances: false };
     const may = (href: string) => canOpen(href, librarian);
 
     const visible = buildVisibleSchoolNav({ may, showUnavailable: false });

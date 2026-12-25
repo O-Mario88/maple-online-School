@@ -17,6 +17,7 @@ const page: Page = {
     address: '123 Acacia Road, Kampala',
     motto: 'Learning Today, Leading Tomorrow',
     website: 'https://www.greenvalley.edu.ug',
+    exam_centre_number: 'P0417',
     primary: '#223A58',
     secondary: '#D97706',
     logo_url: '/api/v1/media/abc/?exp=1&sig=x',
@@ -71,6 +72,7 @@ describe('the onboarding page from the API', () => {
       address: '123 Acacia Road, Kampala',
       motto: 'Learning Today, Leading Tomorrow',
       website: 'https://www.greenvalley.edu.ug',
+      exam_centre_number: 'P0417',
       primary: '#223A58',
       secondary: '#D97706',
     });
@@ -84,5 +86,33 @@ describe('the classes import’s answer', () => {
     const skipped = [1, 2, 3, 4, 5].map((n) => ({ row: n + 1, problem: `Problem ${n}` }));
     expect(classesDetail({ detail: 'Created 2 classes.', skipped })).toBe('Created 2 classes. Row 2: Problem 1. Row 3: Problem 2. Row 4: Problem 3. And 2 more.');
     expect(classesDetail({ detail: 'Created 1 class.', skipped: [] })).toBe('Created 1 class.');
+  });
+});
+
+describe("the wizard's sidebar", () => {
+  /** The route file an address opens, or undefined when none does. */
+  function routeFile(href: string): string | undefined {
+    const { existsSync } = jest.requireActual<typeof import('fs')>('fs');
+    const path = jest.requireActual<typeof import('path')>('path');
+    const app = path.resolve(__dirname, '../../../app/(app)');
+    if (href === '/') return path.join(app, 'index.tsx');
+    const base = path.join(app, href);
+    return [`${base}.tsx`, path.join(base, 'index.tsx')].find((f) => existsSync(f));
+  }
+
+  test('opens a page for every item, never a redirect to somewhere else (audit D-07)', () => {
+    const { readFileSync } = jest.requireActual<typeof import('fs')>('fs');
+    for (const item of ONBOARDING_NAV) {
+      const file = routeFile(item.href);
+      expect({ item: item.label, file: file ? 'found' : 'missing' }).toEqual({ item: item.label, file: 'found' });
+      expect({ item: item.label, redirects: /<Redirect\b/.test(readFileSync(file as string, 'utf8')) }).toEqual({
+        item: item.label,
+        redirects: false,
+      });
+    }
+  });
+
+  test("puts Billing on the school's Subscription & Billing page", () => {
+    expect(ONBOARDING_NAV.find((i) => i.label === 'Billing')?.href).toBe('/admin/subscription');
   });
 });

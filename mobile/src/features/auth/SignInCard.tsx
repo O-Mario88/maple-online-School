@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, ErrorText, Field } from '@/components/ui';
+import { PageTitle } from '@/components/ui/page-title';
+import { Button, ErrorText, Field } from '@/components/ui/primitives';
 import { Brand } from '@/features/public/palette';
 import { useAuth, useStartFree } from '@/lib/auth/auth-context';
 import type { IconName } from '@/lib/icons';
@@ -137,9 +138,9 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         </Pressable>
       </View>
 
-      <Text style={[styles.title, p && styles.titleP]} accessibilityRole="header">
+      <PageTitle style={[styles.title, p && styles.titleP]}>
         Let’s get you in
-      </Text>
+      </PageTitle>
       <Text style={[styles.sub, p && styles.subP]}>
         {mode === 'email' ? 'Sign in with your email and password.' : 'Choose the easiest and most secure way to access your Maple account.'}
       </Text>
@@ -217,8 +218,8 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { width: 547, minHeight: 903, paddingHorizontal: 35, paddingTop: 22, paddingBottom: 30, borderRadius: 14, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
-  cardP: { width: '100%', height: 'auto', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, borderRadius: 14 },
+  card: { width: 547, minHeight: 903, paddingHorizontal: 35, paddingTop: 22, paddingBottom: 30, borderRadius: 18, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
+  cardP: { width: '100%', height: 'auto', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, borderRadius: 16 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.disabledSurface },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 14 },
   tabText: { fontSize: 18, color: Maple.body },
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
   subP: { marginTop: 6, fontSize: 12, lineHeight: 17 },
   list: { gap: 13, marginTop: 24 },
   listP: { gap: 9, marginTop: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingLeft: 20, paddingRight: 18, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Brand.surface },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingLeft: 20, paddingRight: 18, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: Brand.surface },
   rowP: { gap: 14, paddingLeft: 12, paddingRight: 12, borderRadius: 9 },
   tall: { height: 72 },
   short: { height: 59 },
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
   orTextP: { fontSize: 11 },
   soon: { marginTop: 14, fontSize: 13.5, color: Brand.blue, textAlign: 'center' },
   soonP: { fontSize: 12 },
-  secure: { flexDirection: 'row', alignItems: 'center', gap: 26, marginTop: 20, paddingLeft: 32, paddingRight: 24, paddingVertical: 22, borderRadius: 10, backgroundColor: Maple.blueSoft },
+  secure: { flexDirection: 'row', alignItems: 'center', gap: 26, marginTop: 20, paddingLeft: 32, paddingRight: 24, paddingVertical: 22, borderRadius: 16, backgroundColor: Maple.blueSoft },
   secureP: { gap: 14, marginTop: 14, paddingLeft: 16, paddingRight: 14, paddingVertical: 14 },
   secureTitle: { fontSize: 15, fontWeight: '700', color: Brand.ink },
   secureTitleP: { fontSize: 12 },
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
   browseFree: { alignSelf: 'center', marginTop: 4 },
   linkP: { fontSize: 13 },
   preview: { marginTop: 10, textAlign: 'center' },
-  demoBar: { marginTop: 12, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.blueSoft, gap: 6 },
+  demoBar: { marginTop: 12, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.blueSoft, gap: 6 },
   demoTitle: { fontSize: 11.5, fontWeight: '700', color: Palette.blue800 },
   demoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   demoPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: Maple.blue },

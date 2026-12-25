@@ -10,9 +10,8 @@ import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Button } from '@/components/ui';
+import { Button, PageTitle } from '@/components/ui';
 import { ControlHeight, IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 import { ResultsCard } from './ResultsCard';
 import { type SchoolsPage, titleParts } from './schools';
@@ -44,7 +43,7 @@ const ACROSS = { start: { x: 0, y: 0 }, end: { x: 1, y: 0 } } as const;
 function Title({ page, wide }: { page: SchoolsPage; wide: boolean }) {
   const lines = titleParts(page.title, page.highlight);
   return (
-    <Text style={wide ? s.title : s.titlePhone} {...PAGE_TITLE}>
+    <PageTitle style={wide ? s.title : s.titlePhone}>
       {lines.map((line, i) => (
         <Text key={`${i}-${line.before}`}>
           {line.before}
@@ -53,7 +52,7 @@ function Title({ page, wide }: { page: SchoolsPage; wide: boolean }) {
           {i < lines.length - 1 ? '\n' : ''}
         </Text>
       ))}
-    </Text>
+    </PageTitle>
   );
 }
 
@@ -153,8 +152,8 @@ const s = StyleSheet.create({
     backgroundColor: Maple.blueSelected,
   },
   badgeText: { ...TypeScale.meta, fontWeight: '700', letterSpacing: 0.6, color: Maple.blueText },
-  title: { ...TypeScale.displayStack, color: Maple.navy, marginBottom: Space.xs },
-  titlePhone: { ...TypeScale.displayTitlePhone, color: Maple.navy },
+  title: { color: Maple.navy, marginBottom: Space.xs },
+  titlePhone: { color: Maple.navy },
   accent: { color: Maple.blue },
   sub: { ...TypeScale.bodySecondary, color: Maple.body, marginBottom: Space.xs },
   promises: { gap: Space.xs },

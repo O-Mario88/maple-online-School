@@ -189,9 +189,9 @@ export function InterestSheet({ options, answers, onChange, onClose }: { options
 const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   strong: { fontSize: 13.5, fontWeight: '700', color: L.navy },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Maple.border },
   level: { width: 86, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, fontSize: 11.5, fontWeight: '600', color: BRAND_BLUE, backgroundColor: Maple.blueSoft, textAlign: 'center' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: Maple.border },
   advice: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 10, backgroundColor: Maple.blueSoft },
   actions: { flexDirection: 'row', gap: 10 },
   ghost: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: Radii.control, borderWidth: 1.5, borderColor: Maple.blueLine },

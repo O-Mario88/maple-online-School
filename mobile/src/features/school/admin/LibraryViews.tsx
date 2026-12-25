@@ -10,7 +10,7 @@ import type { MockData } from '@/mock';
 import type { LibraryRequest, Resource, ResourceKind } from '@/mock/school-admin';
 
 import { AdminDesk, type AdminMe, AdminPhone, ListCard, ListRow, MenuRow, PageHead, Search, SelectBox, Segments, useChoice } from '../kit/AdminKit';
-import { Maple } from '@/constants/maple';
+import { Maple, Radii } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 
 /** What the page draws: the signed-in admin and the school's library. */
@@ -511,13 +511,13 @@ const styles = StyleSheet.create({
   main: { flex: 1, minWidth: 0, gap: 16 },
   block: { gap: 14, padding: 16 },
   folders: { flexDirection: 'row', gap: 10 },
-  folder: { flex: 1, minWidth: 0, gap: 4, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  folder: { flex: 1, minWidth: 0, gap: 4, padding: 10, borderRadius: Radii.tile, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   folderTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   folderName: { marginTop: 6, fontSize: 12.5, fontWeight: '600', color: NAVY, textAlign: 'center' },
   folderCount: { fontSize: 11.5, color: BODY, textAlign: 'center' },
   resGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8, rowGap: 16 },
   resCell: { width: '25%', paddingHorizontal: 8 },
-  res: { gap: 5, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  res: { gap: 5, padding: 10, borderRadius: Radii.tile, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   cover: { width: '100%', aspectRatio: 1.35, borderRadius: 6 },
   resMenu: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: Overlay.whiteA90 },
   resTitle: { marginTop: 4, fontSize: 13.5, fontWeight: '600', color: NAVY },
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
   side: { width: 290, gap: 16 },
   sideCard: { gap: 12, padding: 16 },
   sideTitle: { fontSize: 17, fontWeight: '800', color: NAVY },
-  drop: { alignItems: 'center', gap: 5, padding: 16, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Maple.blueLine, backgroundColor: Maple.blueSoft },
+  drop: { alignItems: 'center', gap: 5, padding: 16, borderRadius: Radii.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Maple.blueLine, backgroundColor: Maple.blueSoft },
   dropTitle: { marginTop: 6, fontSize: 15, fontWeight: '700', color: NAVY },
   dropLink: { fontSize: 13.5, color: BLUE },
   dropNote: { fontSize: 12, color: BODY, textAlign: 'center' },
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   shareBody: { fontSize: 12, color: BODY },
   requests: { flexDirection: 'row', gap: 16 },
   reqList: { width: 280, gap: 8 },
-  req: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  req: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 10, borderRadius: Radii.tile, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   reqOn: { borderColor: Maple.blueLine, backgroundColor: SELECT },
   reqTitle: { fontSize: 14, fontWeight: '700', color: NAVY },
   reqMeta: { marginTop: 2, fontSize: 12.5, color: BODY },

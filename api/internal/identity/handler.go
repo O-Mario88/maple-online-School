@@ -29,6 +29,8 @@ type Handler struct {
 	requireVerified bool
 	// signedIn hears of each successful password sign-in (School admin › Settings logs staff sign-ins).
 	signedIn func(ctx context.Context, user int64, ip string)
+	// sessions keeps where people are signed in; nil keeps nothing.
+	sessions SessionKeeper
 }
 
 // WithSignIn reports each successful password sign-in to fn, with the request's address. fn runs before the
@@ -93,16 +95,16 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	if h.signedIn != nil {
 		h.signedIn(r.Context(), user.ID, remoteIP(r))
 	}
-	h.issue(w, user.ID)
+	h.issue(w, r, user.ID, "")
 }
 
 func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
-	userID, ok := h.consumeRefresh(w, r)
+	userID, claims, ok := h.consumeRefresh(w, r)
 	if !ok {
 		return
 	}
 	user, err := h.users.UserByID(r.Context(), userID)
-	if errors.Is(err, ErrNotFound) || (err == nil && !user.IsActive) {
+	if errors.Is(err, ErrNotFound) || (err == nil && !user.accepts(claims.IssuedAt)) {
 		writeInvalidToken(w)
 		return
 	}
@@ -110,45 +112,51 @@ func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 		h.serverError(w, "look up user", err)
 		return
 	}
-	h.issue(w, userID)
+	h.issue(w, r, userID, claims.TokenID)
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.consumeRefresh(w, r); !ok {
+	_, claims, ok := h.consumeRefresh(w, r)
+	if !ok {
 		return
+	}
+	if h.sessions != nil {
+		if err := h.sessions.EndSession(r.Context(), claims.TokenID); err != nil {
+			slog.Error("identity: end the session", "err", err)
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 // consumeRefresh verifies the refresh token in the body and revokes it, so
 // each refresh token works exactly once. It writes the error response itself
-// and returns the token's user ID.
-func (h *Handler) consumeRefresh(w http.ResponseWriter, r *http.Request) (int64, bool) {
+// and returns the token's user ID and claims.
+func (h *Handler) consumeRefresh(w http.ResponseWriter, r *http.Request) (int64, TokenClaims, bool) {
 	var req refreshRequest
 	if err := httpx.DecodeJSON(r, &req); err != nil || req.Refresh == "" {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "A refresh token is required.")
-		return 0, false
+		return 0, TokenClaims{}, false
 	}
 	claims, err := h.tokens.Parse(req.Refresh, TokenTypeRefresh)
 	if err != nil {
 		writeInvalidToken(w)
-		return 0, false
+		return 0, TokenClaims{}, false
 	}
 	userID, err := strconv.ParseInt(claims.UserID, 10, 64)
 	if err != nil {
 		writeInvalidToken(w)
-		return 0, false
+		return 0, TokenClaims{}, false
 	}
 	fresh, err := h.revoker.Revoke(r.Context(), claims.TokenID, userID, claims.ExpiresAt)
 	if err != nil {
 		h.serverError(w, "revoke refresh token", err)
-		return 0, false
+		return 0, TokenClaims{}, false
 	}
 	if !fresh {
 		writeInvalidToken(w)
-		return 0, false
+		return 0, TokenClaims{}, false
 	}
-	return userID, true
+	return userID, claims, true
 }
 
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
@@ -176,12 +184,14 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *Handler) issue(w http.ResponseWriter, userID int64) {
+// issue answers a new token pair. previousID is the refresh token it replaces, "" at a new sign-in.
+func (h *Handler) issue(w http.ResponseWriter, r *http.Request, userID int64, previousID string) {
 	pair, err := h.tokens.IssuePair(userID)
 	if err != nil {
 		h.serverError(w, "issue tokens", err)
 		return
 	}
+	Remember(r, h.sessions, h.tokens, userID, previousID, pair)
 	httpx.WriteJSON(w, http.StatusOK, pair)
 }
 
@@ -215,7 +225,7 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 			return
 		}
 		user, err := h.users.UserByID(r.Context(), id)
-		if errors.Is(err, ErrNotFound) || (err == nil && !user.IsActive) {
+		if errors.Is(err, ErrNotFound) || (err == nil && !user.accepts(claims.IssuedAt)) {
 			writeInvalidToken(w)
 			return
 		}

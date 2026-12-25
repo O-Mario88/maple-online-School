@@ -7,14 +7,22 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Tap } from '@/components/ui';
+import { Tap, usePageTitle } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
-export const APPLY_STEPS = ['centre', 'candidate', 'subjects', 'documents', 'review'] as const;
-export type ApplyStep = (typeof APPLY_STEPS)[number];
+import { APPLY_STEPS, type ApplyStep } from './applySteps';
+
 const STEP_LABEL: Record<ApplyStep, string> = { centre: 'Centre', candidate: 'Candidate', subjects: 'Subjects', documents: 'Documents', review: 'Review' };
+/** The line under each step's name, on the steps whose mockup draws it (09). */
+const STEP_DETAIL: Record<ApplyStep, string> = {
+  centre: 'Examination centre',
+  candidate: 'Personal details',
+  subjects: 'Select exam subjects',
+  documents: 'Upload and verify files',
+  review: 'Check and submit',
+};
 
 interface FrameProps {
   step: ApplyStep;
@@ -27,6 +35,8 @@ interface FrameProps {
   /** The step's own title and line under it, where its mockup names the step; Centre keeps the frame's. */
   title?: string;
   lead?: string;
+  /** Draws each step's line under its name. */
+  details?: boolean;
   children: ReactNode;
 }
 
@@ -51,22 +61,27 @@ function Crumbs({ onExams, here }: { onExams?: () => void; here: string }) {
   );
 }
 
-function Stepper({ step, reached = step, onStep, phone }: Pick<FrameProps, 'step' | 'reached' | 'onStep'> & { phone?: boolean }) {
+function Stepper({ step, reached = step, onStep, details, phone }: Pick<FrameProps, 'step' | 'reached' | 'onStep' | 'details'> & { phone?: boolean }) {
   const at = APPLY_STEPS.indexOf(step);
   const furthest = Math.max(APPLY_STEPS.indexOf(reached), at);
   return (
-    <View style={[s.stepper, phone && s.stepperPhone]}>
+    <View style={[s.stepper, details && s.stepperDetailed, phone && s.stepperPhone]}>
       <View style={s.stepRow} accessibilityRole="list" accessibilityLabel={`Step ${at + 1} of ${APPLY_STEPS.length}`}>
         {APPLY_STEPS.map((key, i) => {
           const on = i === at;
           const done = i < at;
           const open = !!onStep && !on && i <= furthest;
           const body = (
-            <View style={[s.step, on && s.stepOn, phone && s.stepPhone]}>
+            <View style={[s.step, details && !phone && s.stepDetailed, on && s.stepOn, phone && s.stepPhone]}>
               <View style={[s.num, on && s.numOn, done && s.numDone]}>
-                {done ? <Icon name="check" size={16} color={Maple.white} /> : <Text style={[s.numText, on && s.numTextOn]}>{i + 1}</Text>}
+                {done ? <Icon name="tick" size={20} color={Maple.white} /> : <Text style={[s.numText, on && s.numTextOn]}>{i + 1}</Text>}
               </View>
-              {phone ? null : <Text style={[s.stepText, on && s.stepTextOn]}>{STEP_LABEL[key]}</Text>}
+              {phone ? null : (
+                <View>
+                  <Text style={[s.stepText, (on || details) && s.stepTextOn]}>{STEP_LABEL[key]}</Text>
+                  {details ? <Text style={s.stepDetail}>{STEP_DETAIL[key]}</Text> : null}
+                </View>
+              )}
             </View>
           );
           return (
@@ -93,14 +108,15 @@ function Stepper({ step, reached = step, onStep, phone }: Pick<FrameProps, 'step
 }
 
 function Head({ phone, ...props }: Omit<FrameProps, 'children'> & { phone?: boolean }) {
+  const titleType = usePageTitle();
   return (
     <>
       <Crumbs onExams={props.onExams} here={props.title ? STEP_LABEL[props.step] : TITLE} />
-      <Text style={[s.title, phone && s.titlePhone, !!props.lead && s.titleTight]} {...PAGE_TITLE}>
+      <Text style={[s.title, phone && s.titlePhone, !!props.lead && s.titleTight, titleType]} {...PAGE_TITLE}>
         {props.title ?? TITLE}
       </Text>
       {props.lead ? <Text style={s.lead}>{props.lead}</Text> : null}
-      <Stepper step={props.step} reached={props.reached} onStep={props.onStep} phone={phone} />
+      <Stepper step={props.step} reached={props.reached} onStep={props.onStep} details={props.details} phone={phone} />
     </>
   );
 }
@@ -163,6 +179,9 @@ const s = StyleSheet.create({
   numText: { ...TypeScale.lead, color: L.navy },
   numTextOn: { color: Maple.white, fontWeight: '600' },
   stepText: { ...TypeScale.lead, color: L.navy },
+  stepDetail: { ...TypeScale.meta, color: L.body },
+  stepDetailed: { gap: Space.sm, paddingRight: Space.md, borderRadius: Radii.control },
+  stepperDetailed: { paddingHorizontal: Space.md },
   stepTextOn: { fontWeight: '700' },
   line: { flex: 1, height: 1, backgroundColor: Maple.borderStrong, marginHorizontal: Space.md },
 });

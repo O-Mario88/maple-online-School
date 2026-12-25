@@ -23,16 +23,6 @@ type SettingsMe struct {
 	Notifications int    `json:"notifications"`
 }
 
-func schoolAssetPath(key string) string {
-	if key == "" {
-		return ""
-	}
-	if strings.HasPrefix(key, "/") || strings.HasPrefix(key, "http://") || strings.HasPrefix(key, "https://") {
-		return key
-	}
-	return "/api/v1/site/assets/" + strings.TrimPrefix(key, "/")
-}
-
 func clientIP(r *http.Request) string {
 	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
 		return strings.TrimSpace(strings.Split(fwd, ",")[0])

@@ -64,6 +64,23 @@ func TestImagesHaveAPlaceToLive(t *testing.T) {
 	}
 }
 
+// A server may say which region it answers for, but only one Maple has.
+func TestAServerNamesARegionMapleHas(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://localhost/maple")
+	t.Setenv("APP_ENV", "")
+	for region, wants := range map[string]bool{"": true, "ea": true, "eu": true, "mars": false} {
+		t.Setenv("MAPLE_CELL", region)
+		cfg, err := Load()
+		if wants && (err != nil || cfg.Cell != region) {
+			t.Errorf("a server in %q starts: %q %v", region, cfg.Cell, err)
+		}
+		if !wants && (err == nil || !strings.Contains(err.Error(), "MAPLE_CELL")) {
+			t.Errorf("a server in %q must be told so: %v", region, err)
+		}
+	}
+}
+
 // Sealed audit packs and signed reports are kept for five years: production names the folder (a retention-locked
 // disk or mount) rather than keeping them somewhere temporary.
 func TestTheArchiveHasAPlaceToLive(t *testing.T) {

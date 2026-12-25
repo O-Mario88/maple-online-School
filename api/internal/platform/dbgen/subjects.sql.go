@@ -171,3 +171,75 @@ func (q *Queries) LearnerSubjectClasses(ctx context.Context, learnerID int64) ([
 	}
 	return items, nil
 }
+
+const learnerSubjectPractice = `-- name: LearnerSubjectPractice :many
+WITH places AS (
+    SELECT DISTINCT unnest($1::bigint[]) AS level_id, unnest($2::bigint[]) AS subject_id
+), practice AS (
+    SELECT a.class_level_id, a.subject_id, 'activity' AS kind, a.published_at, a.id,
+           (SELECT t.topic_id FROM learning_activity_topics t WHERE t.activity_id = a.id ORDER BY t.topic_id LIMIT 1) AS topic_id
+    FROM learning_activities a
+    WHERE a.status = 'published' AND (a.origin = 'maple' OR a.institution_id = ANY($3::bigint[]))
+      AND NOT a.follow_up_only AND learning_activity_reaches(a.id, $4)
+    UNION ALL
+    SELECT e.class_level_id, e.subject_id, 'exercise', e.published_at, e.id, e.topic_id
+    FROM exercises e
+    WHERE e.status = 'published' AND (e.origin = 'maple' OR e.institution_id = ANY($3::bigint[]))
+)
+SELECT p.level_id::bigint AS level_id, p.subject_id::bigint AS subject_id,
+       count(*) FILTER (WHERE x.kind = 'activity')::bigint AS activities,
+       count(*) FILTER (WHERE x.kind = 'exercise')::bigint AS exercises,
+       COALESCE((array_agg(t.name ORDER BY x.published_at DESC, x.id DESC) FILTER (WHERE t.id IS NOT NULL))[1], '')::text AS latest_topic
+FROM places p
+JOIN practice x ON x.class_level_id = p.level_id AND x.subject_id = p.subject_id
+LEFT JOIN curriculum_topic t ON t.id = x.topic_id
+GROUP BY p.level_id, p.subject_id
+`
+
+type LearnerSubjectPracticeParams struct {
+	LevelIds   []int64
+	SubjectIds []int64
+	Schools    []int64
+	LearnerID  int64
+}
+
+type LearnerSubjectPracticeRow struct {
+	LevelID     int64
+	SubjectID   int64
+	Activities  int64
+	Exercises   int64
+	LatestTopic string
+}
+
+// How many published activities (of every kind) and exercises the learner may open in each class level and subject,
+// and the topic the newest of them is on. Maple's own, or a school's the learner belongs to, as LearnerActivities.
+func (q *Queries) LearnerSubjectPractice(ctx context.Context, arg LearnerSubjectPracticeParams) ([]LearnerSubjectPracticeRow, error) {
+	rows, err := q.db.Query(ctx, learnerSubjectPractice,
+		arg.LevelIds,
+		arg.SubjectIds,
+		arg.Schools,
+		arg.LearnerID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LearnerSubjectPracticeRow{}
+	for rows.Next() {
+		var i LearnerSubjectPracticeRow
+		if err := rows.Scan(
+			&i.LevelID,
+			&i.SubjectID,
+			&i.Activities,
+			&i.Exercises,
+			&i.LatestTopic,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

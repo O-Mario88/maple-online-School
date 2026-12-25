@@ -270,7 +270,6 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
   return (
     <>
       <HubHeader
-        icon="chart"
         title="School Growth"
         subtitle="Your visibility, engagement, recommendations and admissions conversions on the Maple School Network."
         phone={phone}

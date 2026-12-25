@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 const (
@@ -71,7 +72,7 @@ type Invitee struct {
 
 // Inviter sends the invitation emails.
 type Inviter interface {
-	SendInvite(ctx context.Context, who Invitee, school, roleLabel string)
+	SendInvite(ctx context.Context, who Invitee, school, role string)
 }
 
 type Handler struct {
@@ -84,16 +85,12 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler, invite
 	return &Handler{store: store, requireUser: requireUser, invites: invites}
 }
 
-// roleLabel turns "class_teacher" into "class teacher".
-func roleLabel(role string) string { return strings.ReplaceAll(role, "_", " ") }
-
 // invitedSentence is the reply after inviting, such as "Invited 2 people as class teachers."
 func invitedSentence(n int, role string) string {
-	label := roleLabel(role)
 	if n == 1 {
-		return "Invited 1 person as a " + label + "."
+		return "Invited 1 person as " + roles.One(role) + "."
 	}
-	return "Invited " + strconv.Itoa(n) + " people as " + label + "s."
+	return "Invited " + strconv.Itoa(n) + " people as " + roles.Many(role) + "."
 }
 
 // Mount registers the routes.
@@ -115,6 +112,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/institution-memberships/", h.listMemberships)
 		r.Patch("/api/v1/institution-memberships/{id}/", h.updateMembership)
 		r.Post("/api/v1/institution-memberships/{id}/accept/", h.accept)
+		r.Post("/api/v1/institution-memberships/{id}/decline/", h.decline)
 	})
 	r.HandleFunc("/api/v1/institution-memberships/*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
@@ -310,7 +308,7 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, who := range invited {
-		h.invites.SendInvite(r.Context(), who, school, roleLabel(req.Role))
+		h.invites.SendInvite(r.Context(), who, school, roles.One(req.Role))
 	}
 	n := len(invited)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"invited": n, "role": req.Role, "detail": invitedSentence(n, req.Role)})
@@ -364,14 +362,21 @@ func (h *Handler) updateMembership(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Role must be a school role and status active or suspended.")
 		return
 	}
-	if m.Status == "pending" && req.Status != nil && *req.Status == "active" {
+	// Only the invitee answers an invitation: the school can't make one active while it waits, or after it was declined.
+	if (m.Status == "pending" || m.Status == "inactive") && req.Status != nil && *req.Status == "active" {
 		httpx.WriteError(w, http.StatusForbidden, "consent_required", "The invited person must accept the invitation themselves.")
 		return
 	}
 	h.saveMembership(w, r, m, req.Role, req.Status)
 }
 
-func (h *Handler) accept(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) accept(w http.ResponseWriter, r *http.Request) { h.answer(w, r, "active") }
+
+// decline turns down the invitee's own pending invitation; the school sees it as inactive.
+func (h *Handler) decline(w http.ResponseWriter, r *http.Request) { h.answer(w, r, "inactive") }
+
+// answer settles the invitee's own pending invitation, once.
+func (h *Handler) answer(w http.ResponseWriter, r *http.Request, status string) {
 	user := identity.UserFrom(r.Context())
 	m, ok := h.membership(w, r)
 	if !ok {
@@ -381,8 +386,7 @@ func (h *Handler) accept(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "There's no pending invitation for you here.")
 		return
 	}
-	active := "active"
-	h.saveMembership(w, r, m, nil, &active)
+	h.saveMembership(w, r, m, nil, &status)
 }
 
 func (h *Handler) saveMembership(w http.ResponseWriter, r *http.Request, m MembershipRef, role, status *string) {

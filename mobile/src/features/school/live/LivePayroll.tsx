@@ -22,7 +22,7 @@ import { useUnreadCount } from '@/lib/inbox/queries';
 import { adminMe } from '@/lib/school/admin-me';
 import { useBooksPeriod } from '@/lib/school/books-api';
 import { toast } from '@/lib/toast';
-import { Maple } from '@/constants/maple';
+import { Categorical, Maple } from '@/constants/maple';
 
 import {
   type SchoolTaxProfile,
@@ -286,7 +286,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
     <View style={styles.stack}>
       {/* KPI strip */}
       <View style={styles.kpiRow}>
-        <View style={[styles.kpiCard, { borderLeftColor: taxProfile.data?.verified ? GREEN : '#D97706' }]}>
+        <View style={[styles.kpiCard, { borderLeftColor: taxProfile.data?.verified ? GREEN : Maple.warning }]}>
           <Text style={styles.kpiLabel}>Tax Profile</Text>
           <Text style={styles.kpiValue}>
             {taxProfile.data?.verified ? 'Verified' : taxProfile.data ? 'Pending Verify' : 'Not Configured'}
@@ -300,7 +300,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
           <Text style={styles.kpiValue}>{activeStaffCount}</Text>
           <Text style={styles.kpiSub}>{empRows.length} total on register</Text>
         </View>
-        <View style={[styles.kpiCard, { borderLeftColor: '#0D9488' }]}>
+        <View style={[styles.kpiCard, { borderLeftColor: Categorical.teal }]}>
           <Text style={styles.kpiLabel}>Monthly Gross Base</Text>
           <Text style={styles.kpiValue}>{ugx(monthlyGrossBase)}</Text>
           <Text style={styles.kpiSub}>{runRows.length} payroll run{runRows.length === 1 ? '' : 's'} recorded</Text>
@@ -375,9 +375,9 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
                             <View
                               style={[
                                 styles.badge,
-                                { backgroundColor: approved ? Maple.successSoft : '#FEF3C7' },
+                                { backgroundColor: approved ? Maple.successSoft : Maple.warningSoft },
                               ]}>
-                              <Text style={[styles.badgeText, { color: approved ? GREEN : '#B45309' }]}>
+                              <Text style={[styles.badgeText, { color: approved ? GREEN : Maple.warningText }]}>
                                 {r.status}
                               </Text>
                             </View>
@@ -735,7 +735,6 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
     <BooksDesk a={frameData} sub={TITLE} search="Search payroll, staff, expenses, or vendors...">
       <BooksHead
         a={frameData}
-        icon="people"
         title={TITLE}
         subtitle={SUBTITLE}
         period={period}
@@ -840,7 +839,7 @@ const styles = StyleSheet.create({
     borderColor: LINE,
     backgroundColor: WHITE,
   },
-  rowCardSelected: { borderColor: BLUE, backgroundColor: '#F8FAFF' },
+  rowCardSelected: { borderColor: BLUE, backgroundColor: Maple.subtle },
   rowMain: { flex: 1, minWidth: 200, gap: 4 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
@@ -877,7 +876,7 @@ const styles = StyleSheet.create({
     backgroundColor: WHITE,
   },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
-  chipOn: { borderColor: BLUE, backgroundColor: '#EFF6FF' },
+  chipOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
   chipText: { fontSize: 12, fontWeight: '600', color: BODY },
   chipTextOn: { color: BLUE, fontWeight: '700' },
   formActions: { flexDirection: 'row', justifyContent: 'flex-end' },

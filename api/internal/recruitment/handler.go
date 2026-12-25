@@ -2,8 +2,9 @@
 // the School Network applications a school received, its offers of a place and its confirmed enrolments, the
 // discovery-to-admission funnel, and the learners who moved into the school, each counted once.
 //
-// Only the school's leaders and registrar (roles.Admissions) use it. A learner is named here only once they sent
-// the school their details; figures about visitors stay hidden below network.MinCohort people.
+// Only the school's leaders and registrar (roles.Admissions) use it. A learner is named once they take a step towards
+// the school (prospects.go), without contact details until they send an application; figures about visitors stay hidden
+// below network.MinCohort people.
 package recruitment
 
 import (
@@ -17,6 +18,8 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/network"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -35,6 +38,13 @@ var (
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	blobs       media.Blobs
+}
+
+// WithBlobs lets the school open the files applicants attached, from where network keeps them.
+func (h *Handler) WithBlobs(b media.Blobs) *Handler {
+	h.blobs = b
+	return h
 }
 
 // NewHandler serves recruitment from pool.
@@ -47,9 +57,13 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(basePath, h.page)
+		r.Post(basePath+"invitations/", h.invite)
 		r.Post(basePath+"applications/{app}/admit/", h.admit)
 		r.Post(basePath+"applications/{app}/decline/", h.decline)
 		r.Post(basePath+"applications/{app}/enrol/", h.enrol)
+		if h.blobs != nil {
+			r.Get(basePath+"applications/{app}/documents/{key}/", h.document)
+		}
 	})
 }
 
@@ -87,6 +101,10 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That application wasn't found.")
 	case errors.Is(err, errStage):
 		httpx.WriteError(w, http.StatusConflict, "wrong_stage", "That can't be done at this stage of the application.")
+	case errors.Is(err, errNotProspect):
+		httpx.WriteError(w, http.StatusBadRequest, "not_prospect", "Only learners who showed an interest and haven't applied yet can be invited. Refresh the page and try again.")
+	case errors.Is(err, errUnlisted):
+		httpx.WriteError(w, http.StatusConflict, "not_listed", "Learners can apply once your school's public profile is published.")
 	default:
 		slog.ErrorContext(r.Context(), "recruitment", "path", r.URL.Path, "err", err)
 		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
@@ -117,4 +135,17 @@ func note(w http.ResponseWriter, r *http.Request) (string, bool) {
 		return "", false
 	}
 	return in.Note, true
+}
+
+// document opens a file an applicant attached to the application they sent this school (audit D-22). Another
+// school's application, or one not yet sent, reads as not found.
+func (h *Handler) document(w http.ResponseWriter, r *http.Request) {
+	school, ok := h.school(w, r)
+	if !ok {
+		return
+	}
+	network.ServeFile(w, r, h.pool, h.blobs, `SELECT f.blob_key, f.mime_type, f.file_name FROM network_application_files f
+		JOIN network_applications a ON a.id = f.application_id
+		WHERE f.application_id = $1 AND f.doc_key = $2 AND a.school_id = $3 AND a.status <> 'started'`,
+		appID(r), chi.URLParam(r, "key"), school)
 }

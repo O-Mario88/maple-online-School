@@ -26,6 +26,8 @@ const (
 	maxKeyConcepts   = 6
 	maxConceptLength = 40
 	reminderKind     = "network_reminder"
+	questionKind     = "network_question"
+	feedbackKind     = "network_feedback"
 	// Where a reminded learner answers: their School Network learning space.
 	reminderLink       = "/network/learning"
 	keyConceptsProblem = "List up to 6 key concepts, each under 40 characters."
@@ -244,6 +246,29 @@ func dueWords(due pgtype.Timestamptz) string {
 		return ""
 	}
 	return " (due " + due.Time.In(kampala).Format("2 Jan, 3:04 PM") + ")"
+}
+
+// tellAudience gives each learner a question went to a notice of it (audit D-27).
+func (s *PostgresStore) tellAudience(ctx context.Context, author int64, in Input, post int64) error {
+	audience, err := s.q.QuestionAudience(ctx, dbgen.QuestionAudienceParams{Scope: in.Scope, ClassID: int8(in.Class), SchoolID: int8(in.School), LevelID: int8(in.Level), TeacherID: author})
+	if err != nil {
+		return fmt.Errorf("question audience: %w", err)
+	}
+	title := in.Title
+	if title == "" {
+		title = in.Body
+	}
+	due := pgtype.Timestamptz{}
+	if in.Due != nil {
+		due = pgtype.Timestamptz{Time: *in.Due, Valid: true}
+	}
+	note := inbox.Note{Kind: questionKind, Title: "New question: " + title, Body: "Your teacher asked a question" + dueWords(due) + ".", Link: reminderLink}
+	for _, id := range audience {
+		if err := inbox.Notify(ctx, s.q, id, note); err != nil {
+			return fmt.Errorf("question %d: %w", post, err)
+		}
+	}
+	return nil
 }
 
 // --- HTTP ---

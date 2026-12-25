@@ -5,7 +5,7 @@ import { PARENT_NAV, parentPhoneTabs, portalTabsFor } from '@/features/portal/Po
 import { activeKey, navFor, parentActiveLabel, parentHomeMenu, parentMenu, tabBar } from '@/lib/navigation';
 import { parentHome } from '@/mock/family';
 
-import { adaptParentHome, parentHomeNav } from './home-data';
+import { adaptParentHome, parentHomeNav, parentPage } from './home-data';
 
 const APP_DIR = path.resolve(__dirname, '../../app/(app)');
 const FAMILY_APP_DIR = path.join(APP_DIR, 'family');
@@ -129,6 +129,24 @@ describe('the parent home’s own sidebar (the approved parent home design)', ()
     for (const i of real) {
       expect(ALL_PARENT_PAGES as readonly string[]).toContain(i.href.split('?')[0]);
     }
+  });
+
+  it('opens the parent’s own page for every place the home’s cards point to', () => {
+    const cards = [
+      ...parentHome.quickLinks.map((q) => q.href),
+      ...parentHome.childrenProfiles.flatMap((c) => [...c.upcomingActivities, ...c.recentWork].map((x) => x.href)),
+      '/learn/progress',
+      '/learn/explore',
+      '/learn/assignments/a1/feedback',
+    ].map(String);
+    for (const page of cards.map(parentPage)) expect([...ALL_PARENT_PAGES, '/more'] as string[]).toContain(page.split('?')[0]);
+    // The cards and the sidebar agree on where a child's work, tests and results are.
+    const menu = Object.fromEntries(parentHomeMenu(false).map((i) => [i.label, i.href]));
+    expect(parentPage('/learn/assignments')).toBe(menu.Assignments);
+    expect(parentPage('/learn/paper')).toBe(menu['Tests & Quizzes']);
+    expect(parentPage('/learn/passport')).toBe(menu.Results);
+    expect(parentPage('/learn/assignments/a1/feedback')).toBe('/family/academics?tab=grades');
+    expect(parentPage('/family/academics?tab=grades')).toBe('/family/academics?tab=grades');
   });
 
   it('shows the API’s counts and never the design’s sample figures', () => {

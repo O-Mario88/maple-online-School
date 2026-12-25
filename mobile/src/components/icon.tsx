@@ -3,15 +3,28 @@ import type { ColorValue } from 'react-native';
 import ActivityGlyph from 'lucide-react-native/icons/activity';
 import AlignLeftGlyph from 'lucide-react-native/icons/text-align-start';
 import ArrowDownGlyph from 'lucide-react-native/icons/arrow-down';
+import ArrowDownRightGlyph from 'lucide-react-native/icons/arrow-down-right';
+import ArrowUpRightGlyph from 'lucide-react-native/icons/arrow-up-right';
 import ArrowLeftGlyph from 'lucide-react-native/icons/arrow-left';
 import ArrowLeftRightGlyph from 'lucide-react-native/icons/arrow-left-right';
 import ArrowRightGlyph from 'lucide-react-native/icons/arrow-right';
 import ArrowUpGlyph from 'lucide-react-native/icons/arrow-up';
 import ChartBarsUpGlyph from 'lucide-react-native/icons/chart-no-axes-column-increasing';
 import ChartPieGlyph from 'lucide-react-native/icons/chart-pie';
+import WifiGlyph from 'lucide-react-native/icons/wifi';
+import RiseGlyph from 'lucide-react-native/icons/chart-no-axes-combined';
 import MessageCircleGlyph from 'lucide-react-native/icons/message-circle';
 import Share2Glyph from 'lucide-react-native/icons/share-2';
+import SetSquareGlyph from 'lucide-react-native/icons/triangle-right';
 import TriangleGlyph from 'lucide-react-native/icons/triangle';
+import BotGlyph from 'lucide-react-native/icons/bot';
+import ChessKnightGlyph from 'lucide-react-native/icons/chess-knight';
+import MedalGlyph from 'lucide-react-native/icons/medal';
+import EighthNotesGlyph from 'lucide-react-native/icons/eighth-notes';
+import PaletteGlyph from 'lucide-react-native/icons/palette';
+import RugbyBallGlyph from 'lucide-react-native/icons/rugby-ball';
+import VolleyballGlyph from 'lucide-react-native/icons/volleyball';
+import WavesGlyph from 'lucide-react-native/icons/waves-horizontal';
 import AtomGlyph from 'lucide-react-native/icons/atom';
 import AudioLinesGlyph from 'lucide-react-native/icons/audio-lines';
 import AwardGlyph from 'lucide-react-native/icons/award';
@@ -41,6 +54,7 @@ import CircleHelpGlyph from 'lucide-react-native/icons/circle-question-mark';
 import CirclePlayGlyph from 'lucide-react-native/icons/circle-play';
 import CircleUserGlyph from 'lucide-react-native/icons/circle-user';
 import ClipboardListGlyph from 'lucide-react-native/icons/clipboard-list';
+import CopyGlyph from 'lucide-react-native/icons/copy';
 import ClockGlyph from 'lucide-react-native/icons/clock';
 import CloudCheckGlyph from 'lucide-react-native/icons/cloud-check';
 import CloudUploadGlyph from 'lucide-react-native/icons/cloud-upload';
@@ -84,6 +98,7 @@ import LibraryBigGlyph from 'lucide-react-native/icons/library-big';
 import LightbulbGlyph from 'lucide-react-native/icons/lightbulb';
 import LinkGlyph from 'lucide-react-native/icons/link';
 import ListGlyph from 'lucide-react-native/icons/list';
+import FunnelGlyph from 'lucide-react-native/icons/funnel';
 import ListFilterGlyph from 'lucide-react-native/icons/list-filter';
 import ListOrderedGlyph from 'lucide-react-native/icons/list-ordered';
 import LockGlyph from 'lucide-react-native/icons/lock';
@@ -125,6 +140,11 @@ import SettingsGlyph from 'lucide-react-native/icons/settings';
 import ShareGlyph from 'lucide-react-native/icons/share';
 import ShieldCheckGlyph from 'lucide-react-native/icons/shield-check';
 import ShoppingCartGlyph from 'lucide-react-native/icons/shopping-cart';
+import SquareCheckGlyph from 'lucide-react-native/icons/square-check-big';
+import SquarePlayGlyph from 'lucide-react-native/icons/square-play';
+import ScanGlyph from 'lucide-react-native/icons/scan';
+import UploadGlyph from 'lucide-react-native/icons/upload';
+import SquarePenGlyph from 'lucide-react-native/icons/square-pen';
 import SigmaGlyph from 'lucide-react-native/icons/sigma';
 import SmileGlyph from 'lucide-react-native/icons/face-slightly-smiling';
 import SparklesGlyph from 'lucide-react-native/icons/sparkles';
@@ -134,8 +154,18 @@ import StarGlyph from 'lucide-react-native/icons/star';
 import TargetGlyph from 'lucide-react-native/icons/target';
 import ThumbsDownGlyph from 'lucide-react-native/icons/thumbs-down';
 import ThumbsUpGlyph from 'lucide-react-native/icons/thumbs-up';
+import ArmchairGlyph from 'lucide-react-native/icons/armchair';
+import BanGlyph from 'lucide-react-native/icons/ban';
+import ZoomInGlyph from 'lucide-react-native/icons/zoom-in';
+import ZoomOutGlyph from 'lucide-react-native/icons/zoom-out';
+import ExternalLinkGlyph from 'lucide-react-native/icons/external-link';
+import IdCardGlyph from 'lucide-react-native/icons/id-card';
+import PrinterGlyph from 'lucide-react-native/icons/printer';
 import TicketGlyph from 'lucide-react-native/icons/ticket';
 import TimerGlyph from 'lucide-react-native/icons/timer';
+import HistoryGlyph from 'lucide-react-native/icons/rotate-ccw-clock';
+import DraftingCompassGlyph from 'lucide-react-native/icons/drafting-compass';
+import HangUpGlyph from 'lucide-react-native/icons/phone-off';
 import Trash2Glyph from 'lucide-react-native/icons/trash';
 import TriangleAlertGlyph from 'lucide-react-native/icons/triangle-alert';
 import TrophyGlyph from 'lucide-react-native/icons/trophy';
@@ -161,8 +191,21 @@ import ALargeSmallGlyph from 'lucide-react-native/icons/a-large-small';
 import BookAGlyph from 'lucide-react-native/icons/book-a';
 import Minimize2Glyph from 'lucide-react-native/icons/minimize-2';
 import CloudDownloadGlyph from 'lucide-react-native/icons/cloud-download';
+import CalendarDaysGlyph from 'lucide-react-native/icons/calendar-days';
+import PuzzleGlyph from 'lucide-react-native/icons/puzzle';
+import SproutGlyph from 'lucide-react-native/icons/sprout';
+import SaveGlyph from 'lucide-react-native/icons/save';
+import TruckGlyph from 'lucide-react-native/icons/truck';
+import ClipboardCheckGlyph from 'lucide-react-native/icons/clipboard-check';
+import CoinsGlyph from 'lucide-react-native/icons/coins';
+import ReplyGlyph from 'lucide-react-native/icons/reply';
+import PushPinGlyph from 'lucide-react-native/icons/pin';
+import CompassGlyph from 'lucide-react-native/icons/compass';
+import GripGlyph from 'lucide-react-native/icons/grip-vertical';
+import NetworkGlyph from 'lucide-react-native/icons/network';
 import type { LucideIcon } from 'lucide-react-native';
 
+import { MathsGlyph } from '@/components/maths-glyph';
 import { IconStroke } from '@/constants/maple';
 import { HIDDEN } from '@/lib/hidden';
 import type { IconName } from '@/lib/icons';
@@ -180,10 +223,22 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   wallet: { glyph: WalletGlyph },
   school: { glyph: LandmarkGlyph },
   chart: { glyph: ChartColumnGlyph },
+  wifi: { glyph: WifiGlyph },
+  rise: { glyph: RiseGlyph },
   people: { glyph: UsersGlyph },
   person: { glyph: CircleUserGlyph },
   calendar: { glyph: CalendarGlyph },
   clipboard: { glyph: ClipboardListGlyph },
+  copy: { glyph: CopyGlyph },
+  save: { glyph: SaveGlyph },
+  truck: { glyph: TruckGlyph },
+  clipboardCheck: { glyph: ClipboardCheckGlyph },
+  coins: { glyph: CoinsGlyph },
+  reply: { glyph: ReplyGlyph },
+  pushPin: { glyph: PushPinGlyph },
+  network: { glyph: NetworkGlyph },
+  compass: { glyph: CompassGlyph },
+  grip: { glyph: GripGlyph },
   check: { glyph: CircleCheckGlyph },
   alert: { glyph: TriangleAlertGlyph },
   info: { glyph: InfoGlyph },
@@ -228,6 +283,8 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   fingerprint: { glyph: FingerprintGlyph },
   shield: { glyph: ShieldCheckGlyph },
   expand: { glyph: Maximize2Glyph },
+  zoomIn: { glyph: ZoomInGlyph },
+  zoomOut: { glyph: ZoomOutGlyph },
   thumbUp: { glyph: ThumbsUpGlyph },
   thumbDown: { glyph: ThumbsDownGlyph },
   grid: { glyph: LayoutGridGlyph },
@@ -247,11 +304,15 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   send: { glyph: SendGlyph },
   close: { glyph: XGlyph },
   playFill: { glyph: PlayGlyph, filled: true },
+  playLine: { glyph: PlayGlyph },
   pause: { glyph: PauseGlyph, filled: true },
   volume: { glyph: Volume2Glyph },
   volumeOff: { glyph: VolumeXGlyph },
   captions: { glyph: CaptionsGlyph },
   timer: { glyph: TimerGlyph },
+  history: { glyph: HistoryGlyph },
+  draftingCompass: { glyph: DraftingCompassGlyph },
+  hangUp: { glyph: HangUpGlyph },
   bookmark: { glyph: BookmarkGlyph },
   bookmarkOn: { glyph: BookmarkGlyph, filled: true },
   undo: { glyph: Undo2Glyph },
@@ -278,6 +339,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   megaphone: { glyph: MegaphoneGlyph },
   paperclip: { glyph: PaperclipGlyph },
   filter: { glyph: ListFilterGlyph },
+  funnel: { glyph: FunnelGlyph },
   flask: { glyph: FlaskConicalGlyph },
   calculator: { glyph: CalculatorGlyph },
   campus: { glyph: Building2Glyph },
@@ -306,6 +368,8 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   inspect: { glyph: FileSearchGlyph },
   arrowUp: { glyph: ArrowUpGlyph },
   arrowDown: { glyph: ArrowDownGlyph },
+  arrowUpRight: { glyph: ArrowUpRightGlyph },
+  arrowDownRight: { glyph: ArrowDownRightGlyph },
   diamond: { glyph: GemGlyph },
   tick: { glyph: CheckGlyph },
   target: { glyph: TargetGlyph },
@@ -336,9 +400,32 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   sliders: { glyph: SlidersHorizontalGlyph },
   barsUp: { glyph: ChartBarsUpGlyph },
   triangle: { glyph: TriangleGlyph },
+  setSquare: { glyph: SetSquareGlyph },
   pie: { glyph: ChartPieGlyph },
   shareNodes: { glyph: Share2Glyph },
+  idCard: { glyph: IdCardGlyph },
+  chair: { glyph: ArmchairGlyph },
+  print: { glyph: PrinterGlyph },
+  external: { glyph: ExternalLinkGlyph },
+  ban: { glyph: BanGlyph },
   chatBubble: { glyph: MessageCircleGlyph },
+  ball: { glyph: VolleyballGlyph },
+  rugby: { glyph: RugbyBallGlyph },
+  medal: { glyph: MedalGlyph },
+  swim: { glyph: WavesGlyph },
+  knight: { glyph: ChessKnightGlyph },
+  robot: { glyph: BotGlyph },
+  music: { glyph: EighthNotesGlyph },
+  palette: { glyph: PaletteGlyph },
+  maths: { glyph: MathsGlyph as LucideIcon },
+  sprout: { glyph: SproutGlyph },
+  puzzle: { glyph: PuzzleGlyph },
+  calendarDays: { glyph: CalendarDaysGlyph },
+  squareCheck: { glyph: SquareCheckGlyph },
+  watch: { glyph: SquarePlayGlyph },
+  squarePen: { glyph: SquarePenGlyph },
+  uploadTray: { glyph: UploadGlyph },
+  scanFrame: { glyph: ScanGlyph },
 };
 
 interface IconProps {

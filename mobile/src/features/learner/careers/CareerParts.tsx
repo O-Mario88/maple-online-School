@@ -326,7 +326,7 @@ const s = StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: Maple.blueSelected,
+    borderBottomColor: Maple.border,
   },
   uni: {
     flexGrow: 1,

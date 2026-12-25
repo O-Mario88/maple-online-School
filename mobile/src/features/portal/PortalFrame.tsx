@@ -1,7 +1,8 @@
 import { Image, type Picture } from '@/components/picture';
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import { RefScale } from '@/features/public/home/RefScale';
@@ -13,6 +14,7 @@ import type { NavItem, PortalChild } from './portalTypes';
 import { openMenuPage } from '@/lib/menu-nav';
 import { isSchoolRefPath } from '@/lib/portal-frame';
 
+import { FacePhoto, Initial } from './FacePhoto';
 import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
@@ -78,23 +80,27 @@ export function SideNav({ heading, items, active }: { heading?: string; items: r
   // Only the pages this account's role may open (a class teacher sees no Finance, say).
   const may = useCanOpen();
   return (
-    <View style={styles.side} accessibilityRole="menu">
+    <View style={styles.side} role="navigation" accessibilityLabel="Main menu">
       {heading ? <Text style={styles.sideHeading}>{heading}</Text> : null}
-      {items.filter((n) => may(n.href)).map((n) => {
-        const on = n.label === active;
-        return (
-          <Pressable
-            key={n.label}
-            style={({ hovered }) => [styles.sideItem, on && styles.sideItemOn, hovered && !on && styles.sideItemHover]}
-            onPress={() => openMenuPage(n.href as never)}
-            accessibilityRole="menuitem"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={n.label}>
-            <Icon name={n.icon} size={21} color={on ? BLUE : BODY} />
-            <Text style={[styles.sideText, on && styles.sideTextOn]}>{n.label}</Text>
-          </Pressable>
-        );
-      })}
+      {/* A menu item is only read as one inside a menu. */}
+      <View style={styles.sideMenu} role="menu" aria-label="Pages" testID="side-menu">
+        {items.filter((n) => may(n.href)).map((n) => {
+          const on = n.label === active;
+          return (
+            <Pressable
+              key={n.label}
+              style={({ hovered }) => [styles.sideItem, on && styles.sideItemOn, hovered && !on && styles.sideItemHover]}
+              onPress={() => openMenuPage(n.href as never)}
+              accessibilityRole="menuitem"
+              accessibilityState={{ selected: on }}
+              aria-current={on ? 'page' : undefined}
+              accessibilityLabel={n.label}>
+              <Icon name={n.icon} size={21} color={on ? BLUE : BODY} />
+              <Text style={[styles.sideText, on && styles.sideTextOn]}>{n.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -163,15 +169,6 @@ export function MeChip({ name, role, avatar, initial }: { name: string; role: st
   );
 }
 
-/** A navy circle with a white initial (the admin's avatar in the onboarding reference). */
-export function Initial({ letter, size }: { letter: string; size: number }) {
-  return (
-    <View style={[styles.initial, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={[styles.initialText, { fontSize: size * 0.42 }]}>{letter}</Text>
-    </View>
-  );
-}
-
 // The child being looked at, shared by every parent page and kept while moving between them.
 let currentChild = 'daniel';
 const childListeners = new Set<() => void>();
@@ -195,28 +192,30 @@ function setCurrentChild(next: string): void {
   childListeners.forEach((cb) => cb());
 }
 
-/** The parent top bar's child switcher: one pill per child, then "Add Child". */
+/** The parent top bar's child switcher: one pill per child, then "Add Child". Pills the bar has no room for scroll sideways. */
 export function ChildPills({ list, compact = false }: { list: readonly PortalChild[]; compact?: boolean }) {
   const [current, setCurrent] = useCurrentChild();
   return (
-    <View style={styles.pills} accessibilityRole="radiogroup" accessibilityLabel="Your children">
-      {list.map((c) => {
-        const on = c.id === current;
-        return (
-          <Pressable
-            key={c.id}
-            style={[styles.pill, compact && styles.pillCompact, on && styles.pillOn]}
-            onPress={() => setCurrent(c.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}>
-            <Image decorative source={c.avatar} style={styles.pillAvatar} contentFit="cover" />
-            <View>
-              <Text style={styles.pillName}>{c.name}</Text>
-              <Text style={styles.pillLevel}>{c.level}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
+    <View style={styles.pills}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillScroll} contentContainerStyle={styles.pillRow} accessibilityRole="radiogroup" accessibilityLabel="Your children">
+        {list.map((c) => {
+          const on = c.id === current;
+          return (
+            <Pressable
+              key={c.id}
+              style={[styles.pill, compact && styles.pillCompact, on && styles.pillOn]}
+              onPress={() => setCurrent(c.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}>
+              <FacePhoto source={c.avatar} name={c.name} size={40} />
+              <View>
+                <Text style={styles.pillName}>{c.name}</Text>
+                <Text style={styles.pillLevel}>{c.level}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
       {isServed('/claim-child') ? (
         <Pressable style={styles.addChild} onPress={() => router.push('/claim-child')} accessibilityRole="button" accessibilityLabel="Add Child">
           <Icon name="plus" size={20} color={BLUE} />
@@ -304,11 +303,14 @@ export function SchoolTopBar({
   me,
   help = false,
   nav,
+  place,
 }: {
   search: string;
   me: { name: string; role: string; avatar?: Picture; initial: string; notifications: number };
   help?: boolean;
   nav?: readonly NavItem[];
+  /** The school and campus the page is about, shown beside the bell on pages whose design names it. */
+  place?: string;
 }) {
   return (
     <View style={[styles.top, styles.topLayer]}>
@@ -317,6 +319,14 @@ export function SchoolTopBar({
       </View>
       <SearchField placeholder={search} style={styles.schoolSearch} items={nav} />
       <View style={styles.flex} />
+      {place ? (
+        <View style={styles.place}>
+          <Icon name="pin" size={18} color={NAVY} />
+          <Text style={styles.placeText} numberOfLines={1}>
+            {place}
+          </Text>
+        </View>
+      ) : null}
       {help && isServed('/help') ? (
         <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
           <Icon name="help" size={28} color={NAVY} />
@@ -337,6 +347,7 @@ export function SchoolDesk({
   nav,
   active,
   sub,
+  place,
   children,
 }: {
   search: string;
@@ -345,11 +356,12 @@ export function SchoolDesk({
   nav: readonly NavItem[];
   active: string;
   sub?: string;
+  place?: string;
   children: ReactNode;
 }) {
   return (
     <DeskHost>
-      <SchoolTopBar search={search} me={me} help={help} nav={nav} />
+      <SchoolTopBar search={search} me={me} help={help} nav={nav} place={place} />
       <View style={styles.body}>
         <UnifiedSchoolSidebar fallbackActive={active} fallbackSub={sub} />
         <View style={styles.main}>{children}</View>
@@ -372,7 +384,7 @@ export function ChildCards({ list }: { list: readonly PortalChild[] }) {
             onPress={() => setCurrent(c.id)}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}>
-            <Image decorative source={c.avatar} style={styles.cardAvatar} contentFit="cover" />
+            <FacePhoto source={c.avatar} name={c.name} size={40} />
             <View>
               <Text style={styles.cardName}>{c.name}</Text>
               <Text style={styles.cardLevel}>{c.level}</Text>
@@ -455,27 +467,33 @@ export function portalTabsFor(portal: string, path: string, parentKind?: ParentK
   return null;
 }
 
+/** The designed tabs the account may open; other pages of its menu take the places of the rest. */
+export function offeredTabs(tabs: readonly PortalTab[], may: ((path: string) => boolean) | null): readonly PortalTab[] {
+  return may ? tabs.filter((t) => may(t.href)) : tabs;
+}
+
 /**
  * The white phone tab bar of the parent, school-admin and Command references, fitted to the phone: the designed tabs
  * where they fit, fewer on a small phone and more of the menu's pages on a wide one (phoneTabSlots).
  */
-export function PortalTabBar({ tabs, menu }: { tabs: readonly PortalTab[]; menu: Portal }) {
+export function PortalTabBar({ tabs, menu, navy = false }: { tabs: readonly PortalTab[]; menu: Portal; navy?: boolean }) {
   const path = usePathname();
   const { width } = useWindowDimensions();
   const pages = useOptionalPortalMenu(menu);
+  const may = useSafeCanOpen();
   const fitted = useMemo(
-    () => fitPhoneTabs(tabs, phoneTabSlots(width), pages.map((i): PortalTab => ({ label: i.short ?? i.label, icon: i.icon, href: i.href }))),
-    [tabs, width, pages],
+    () => fitPhoneTabs(offeredTabs(tabs, may), phoneTabSlots(width), pages.map((i): PortalTab => ({ label: i.short ?? i.label, icon: i.icon, href: i.href }))),
+    [tabs, width, pages, may],
   );
   return (
-    <FloatingTabBar canvas={CANVAS}>
+    <FloatingTabBar canvas={CANVAS} navy={navy}>
       {fitted.map((t) => {
         const on = t.href === path;
-        const color = on ? BLUE : BODY;
+        const color = navy ? WHITE : on ? BLUE : BODY;
         return (
           <Pressable key={t.href} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.badge} ${t.label} unread` : t.label}>
             <View>
-              <Icon name={t.icon} size={26} color={color} />
+              <Icon name={t.icon} size={navy ? 20 : 26} color={color} />
               {t.badge ? (
                 // The tab's name already says how many are unread (badge first, as drawn), so the number isn't read twice.
                 <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.tabBadgeAt}>
@@ -522,11 +540,15 @@ const styles = StyleSheet.create({
   jumpRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 9 },
   jumpLabel: { fontSize: 13.5, fontWeight: '600', color: NAVY },
   jumpEmpty: { paddingHorizontal: 14, paddingVertical: 10, fontSize: 12.5, color: MUTED },
-  topSearch: { width: 340 },
+  // A long name or a fourth child takes room from the search before the children.
+  topSearch: { width: 340, minWidth: 200, flexShrink: 20 },
   schoolSearch: { width: 600, marginLeft: 24 },
   topDivider: { width: 1, height: 40, backgroundColor: LINE },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, maxWidth: 360, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  placeText: { fontSize: 14, fontWeight: '600', color: NAVY, flexShrink: 1 },
   body: { flexDirection: 'row', flex: 1 },
   side: { width: 214, paddingTop: 24, paddingHorizontal: 14, gap: 4, borderRightWidth: 1, borderColor: LINE, backgroundColor: Overlay.whiteA55 },
+  sideMenu: { gap: 4 },
   sideHeading: { marginBottom: 6, marginLeft: 14, fontSize: 17, fontWeight: '800', color: NAVY },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 48, paddingHorizontal: 14, borderRadius: 12 },
   sideItemOn: { backgroundColor: SELECT },
@@ -535,27 +557,25 @@ const styles = StyleSheet.create({
   sideTextOn: { color: BLUE, fontWeight: '600' },
   main: { flex: 1, minWidth: 0, paddingHorizontal: 26, paddingTop: 22, paddingBottom: 36 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: Maple.blueSoft },
-  searchInput: { flex: 1, height: 48, paddingVertical: 0, fontSize: 15, color: NAVY },
+  searchInput: { flex: 1, minWidth: 0, height: 48, paddingVertical: 0, fontSize: 15, color: NAVY },
   me: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   meAvatar: { width: 52, height: 52, borderRadius: 26 },
   meName: { fontSize: 16, fontWeight: '700', color: NAVY },
   meRole: { fontSize: 14, color: BODY },
-  initial: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueHover },
-  initialText: { color: WHITE, fontWeight: '700' },
-  pills: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pills: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, minWidth: 0 },
+  pillScroll: { flexGrow: 0, flexShrink: 1 },
+  pillRow: { alignItems: 'center', gap: 12 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 11, width: 160, height: 58, paddingHorizontal: 10, borderRadius: 13, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   pillCompact: { width: 170 },
   pillOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },
-  pillAvatar: { width: 40, height: 40, borderRadius: 20 },
   pillName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   pillLevel: { fontSize: 13, color: BODY },
   addChild: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: 14, backgroundColor: Maple.blueSelected },
   addChildText: { fontSize: 15, fontWeight: '600', color: BLUE },
   // A 14px gap lets logo, bell and photo fit a 320px phone (20px pushed the photo 7px off screen).
   cards: { gap: 8, paddingHorizontal: 20, paddingVertical: 4, alignItems: 'center' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, width: 110, height: 60, paddingHorizontal: 7, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 110, height: 60, paddingHorizontal: 7, paddingRight: 10, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   cardOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },
-  cardAvatar: { width: 40, height: 40, borderRadius: 20 },
   cardName: { fontSize: 14, fontWeight: '700', color: NAVY },
   cardLevel: { fontSize: 12.5, color: BODY },
   cardMore: { width: 22, height: 60, alignItems: 'center', justifyContent: 'center' },

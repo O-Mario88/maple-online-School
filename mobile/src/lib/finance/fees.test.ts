@@ -8,12 +8,12 @@ describe('formatMoney', () => {
 });
 
 describe('financeSchools', () => {
-  it('lists schools where the person runs fees', () => {
+  it('lists schools whose finances the API lets the person read', () => {
     const memberships = [
-      { institution_id: 1, institution_name: 'Hill School', role: 'headteacher', status: 'active' },
-      { institution_id: 2, institution_name: 'Lake School', role: 'registrar', status: 'active' },
-      { institution_id: 3, institution_name: 'Old School', role: 'deputy', status: 'suspended' },
-      { institution_id: 4, institution_name: 'Valley School', role: 'subject_teacher', status: 'active' },
+      { institution_id: 1, institution_name: 'Hill School', role: 'headteacher', status: 'active', sees_finances: true },
+      { institution_id: 2, institution_name: 'Lake School', role: 'registrar', status: 'active', sees_finances: true },
+      { institution_id: 3, institution_name: 'Old School', role: 'headteacher', status: 'suspended', sees_finances: true },
+      { institution_id: 4, institution_name: 'Valley School', role: 'registrar', status: 'active', sees_finances: false },
     ];
     expect(financeSchools(memberships)).toEqual([
       { id: 1, name: 'Hill School' },

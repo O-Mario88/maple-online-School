@@ -264,6 +264,11 @@ const teacher: FeedFrame = {
 /** References 1–4: each role's home feed. */
 export const FEED_FRAMES = { learner, parent, school, teacher } as const;
 
+/** Where a feed card's "See all" goes: the learner's school list, or each other role's own School Network space. */
+export function seeAllHref(role: FeedHome['role']): string {
+  return { learner: MY_SCHOOL, teacher: '/network/teaching', school: '/network/school', parent: '/network/learning' }[role];
+}
+
 /** References 5 and 6: the teacher's own space. */
 const teacherSpace: FeedFrame = {
   role: 'teacher',

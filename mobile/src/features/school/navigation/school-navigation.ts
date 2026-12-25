@@ -169,11 +169,10 @@ export const SCHOOL_NAV_ITEMS: readonly SchoolNavItem[] = [
   {
     id: 'school-lessons',
     label: 'Lessons',
-    href: '/learn/live',
+    href: '/admin/lessons',
     parent: 'academics',
     icon: 'play',
     status: 'available',
-    aliases: ['Live Classes'],
     order: 9,
   },
   {
@@ -499,7 +498,7 @@ export function searchSchoolNav(
   return out.slice(0, 8);
 }
 
-/** Flat `PortalNavItem[]` projection for `ADMIN_NAV` and `ACADEMICS_NAV` consumers. */
+/** Flat `PortalNavItem[]` projection for `ADMIN_NAV` consumers. */
 export function toSchoolFlatNav(): readonly PortalNavItem[] {
   const tree = buildVisibleSchoolNav({ showUnavailable: false });
   return [

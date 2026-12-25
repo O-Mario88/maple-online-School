@@ -1,13 +1,14 @@
 /**
  * Messages workspace (/messages).
- * Standardized to match the learner side's smaller typography (<Type> / TypeScale),
- * flush PAGE_MAX_WIDTH + PAGE_GUTTER alignment on Maple.blueSoft, zero dead spaces,
+ * Its title, ground and insets follow the Accounting page, the design standard (useStandardPage);
+ * the lists use the learner side's smaller typography (<Type> / TypeScale), with zero dead spaces,
  * persisted folders (Academic, Events, Announcements, Admissions, Starred, Archived),
  * and an inline New Conversation composer backed by the live Go backend API.
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import {
@@ -19,12 +20,14 @@ import {
   Tap,
   Type,
   useContentWidth,
+  useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { useMe } from '@/lib/auth/auth-context';
-import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PAGE_MAX_WIDTH } from '@/lib/layout';
 import { useMarks } from '@/lib/messages/marks';
 import {
   type MessageCategory,
@@ -51,6 +54,7 @@ const ABOVE_CARD = 196;
 export function MessagesPage() {
   const width = useContentWidth();
   const { height } = useWindowDimensions();
+  const page = useStandardPage();
   const layout = width >= THREE_COLUMNS ? 'three' : width >= TWO_COLUMNS ? 'two' : 'phone';
   const phone = layout === 'phone';
 
@@ -122,11 +126,13 @@ export function MessagesPage() {
   const cardHeight = Math.min(CARD_MAX, Math.max(CARD_MIN, height - ABOVE_CARD));
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      {/* Compact Header Strip matching /teach/earnings typography */}
+    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]} keyboardShouldPersistTaps="handled">
+      {/* The Accounting page's title and line (the design standard). */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Text style={[TypeScale.pageTitle, styles.pageTitleBold]}>Messages</Text>
+          <Text style={[page.title, styles.pageTitle]} {...PAGE_TITLE}>
+            Messages
+          </Text>
           <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
             {totalActive} active {totalActive === 1 ? 'conversation' : 'conversations'}
             {totalUnread > 0 ? ` · ${totalUnread} unread` : ' · All caught up'}
@@ -431,13 +437,13 @@ function NewConversationSheet({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
+  // The insets come from the standard's page box (useStandardPage).
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
     alignSelf: 'center',
-    paddingHorizontal: PAGE_GUTTER,
-    paddingVertical: Space.lg,
+    paddingBottom: Space.lg,
     gap: Space.md,
   },
   headerRow: {
@@ -448,7 +454,7 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   headerLeft: { flex: 1, minWidth: 220, gap: 2 },
-  pageTitleBold: { color: Maple.navy, fontWeight: '800', letterSpacing: -0.4 },
+  pageTitle: { color: Maple.navy },
   pageSub: { color: Maple.secondary },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
 

@@ -198,9 +198,35 @@ func (s *PostgresStore) CreateSession(ctx context.Context, lesson LessonRef, d D
 		if err != nil {
 			return fmt.Errorf("create session: %w", err)
 		}
-		return reserve(ctx, q, newID, lesson.Teacher, lesson.Class, d)
+		if err := reserve(ctx, q, newID, lesson.Teacher, lesson.Class, d); err != nil {
+			return err
+		}
+		return tellLearners(ctx, tx, lesson.ID, d.ScheduledStart)
 	})
 	return newID, err
+}
+
+// eastAfrica is the clock the app's teachers set class times by.
+var eastAfrica = time.FixedZone("EAT", 3*60*60)
+
+// tellLearners gives each learner in the lesson's class a notice of the new live class (audit D-26), when they can
+// see the lesson: nobody is told about a draft.
+func tellLearners(ctx context.Context, tx pgx.Tx, lesson int64, start *time.Time) error {
+	when := ""
+	if start != nil {
+		when = " for " + start.In(eastAfrica).Format("Mon 2 Jan, 3:04 PM")
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+		SELECT DISTINCT e.student_id, 'live_class', 'New live class: ' || l.title, u.full_name || ' scheduled it' || $2::text || '.', '/learn/live'
+		FROM lessons_lesson l
+		JOIN classes_class c ON c.id = l.parent_class_id
+		JOIN accounts_user u ON u.id = c.teacher_id
+		JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
+		WHERE l.id = $1 AND l.access_mode <> 'draft'`, lesson, when)
+	if err != nil {
+		return fmt.Errorf("tell the learners: %w", err)
+	}
+	return nil
 }
 
 // UpdateSession saves the change and moves or frees the reserved time.
@@ -214,6 +240,12 @@ func (s *PostgresStore) UpdateSession(ctx context.Context, sess Session, d Draft
 		})
 		if err != nil {
 			return fmt.Errorf("update session: %w", err)
+		}
+		if err := forgetArrival(ctx, tx, sess.ID); err != nil {
+			return err
+		}
+		if sess.EndedAt != nil && sameTime(d.ScheduledStart, sess.ScheduledStart) {
+			return nil // The class is over: its time was freed when it ended.
 		}
 		return reserve(ctx, q, sess.ID, sess.teacher, sess.class, d)
 	})
@@ -391,7 +423,7 @@ func toSession(r dbgen.GetVisibleLiveSessionRow) Session {
 		ID: r.ID, MeetingLink: r.MeetingLink, ReplayURL: str(r.ReplayUrl), Provider: r.Provider,
 		ProviderEventID: str(r.ProviderEventID), ScheduledStart: start, DurationMinutes: r.DurationMinutes,
 		Capacity: r.Capacity, EnrolledCount: r.EnrolledCount, Status: r.Status, ArtifactSyncStatus: r.ArtifactSyncStatus,
-		Lesson: r.LessonID, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,
+		EndedAt: optTime(r.EndedAt), Lesson: r.LessonID, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,
 		ScheduledStartAlt: start, DurationAlt: r.DurationMinutes, EnrolledAlt: r.EnrolledCount,
 		school: r.InstitutionID, teacher: r.TeacherID, class: r.ParentClassID,
 	}

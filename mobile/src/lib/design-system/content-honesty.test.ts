@@ -14,8 +14,9 @@ import path from 'path';
 
 import { shippedFiles, SRC } from '../../../test/shipped-files';
 
+// A statistic has two digits or more: "5+ days", "2+ learners" and an ion's charge ("2+") claim nothing.
 const PHRASES: readonly { name: string; pattern: RegExp; today: number }[] = [
-  { name: 'statistic like "50,000+ Learners"', pattern: /\b\d[\d,]*\+\s*(learners|schools|resources|teachers|students|families|parents)\b|['"`]\d{1,3}(,\d{3})*\+['"`]/gi, today: 0 },
+  { name: 'statistic like "50,000+ Learners"', pattern: /\b\d[\d,]+\+\s*(learners|schools|resources|teachers|students|families|parents)\b|['"`]\d{2,3}(,\d{3})*\+['"`]/gi, today: 0 },
   { name: '"thousands of …"', pattern: /\bthousands of (learners|books|e-books|resources|schools|families|teachers)\b/gi, today: 0 },
   { name: 'anonymous testimonial ("— Parent, Kampala")', pattern: /\b(Parent|Teacher|Learner|Student|Head ?teacher), (Kampala|Entebbe|Jinja|Mbarara|Gulu|Wakiso)\b/g, today: 0 },
   { name: '"across Uganda and beyond"', pattern: /across Uganda (&|and) beyond/gi, today: 0 },

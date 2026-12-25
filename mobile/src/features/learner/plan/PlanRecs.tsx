@@ -220,7 +220,7 @@ const s = StyleSheet.create({
   bannerBtnText: { fontSize: 14, fontWeight: '700', color: BRAND_BLUE },
   next: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, paddingVertical: 10 },
   nextText: { flex: 1, minWidth: 180 },
-  divider: { borderTopWidth: 1, borderTopColor: Maple.blueSelected },
+  divider: { borderTopWidth: 1, borderTopColor: Maple.border },
   num: {
     width: 26,
     height: 26,

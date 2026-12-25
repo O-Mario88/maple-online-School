@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { useShell } from '@/components/ui';
 import { AcademicsDesk, AcademicsPhone, AcademicsTablet } from '@/features/parent/academics/AcademicsViews';

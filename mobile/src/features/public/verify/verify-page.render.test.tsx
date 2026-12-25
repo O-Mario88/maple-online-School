@@ -9,7 +9,7 @@ import VerifyScreen from '@/app/verify';
 
 import type { CertificateState, ReportCardState } from './verify-api';
 
-const genuine = { code: 'CERT-7F3K-21', holder: 'Daniel Okello', title: 'Algebra Foundations', issuer: 'Maple Online School', issued_on: '2026-08-14', competencies: ['Factorising'], status: 'valid' as const };
+const genuine = { code: 'CERT-7F3K-21', holder: 'Daniel Okello', title: 'Algebra Foundations', issuer: 'Maple Online School', issued_on: '2026-08-14', competencies: ['Factorising'], status: 'valid' as const, signature: 'Ed25519 · valid' as const, kind: 'skills' as const };
 let mockParams: { id?: string } = {};
 const mockStates: Record<string, CertificateState> = {
   'CERT-7F3K-21': { status: 'ready', certificate: genuine },
@@ -82,6 +82,34 @@ describe('the certificate check on a real build', () => {
     mockParams = { id: 'CERT-7F3K-21' };
     await draw();
     expect(screen.getByText('This certificate is genuine')).toBeTruthy();
+  });
+
+  it('shows the approved page for the ID its QR opens, with Maple’s signature check and no ID field', async () => {
+    mockParams = { id: 'CERT-7F3K-21' };
+    await draw();
+    expect(screen.getByText('Signature check: Ed25519 · valid')).toBeTruthy();
+    expect(screen.queryByLabelText('Certificate ID')).toBeNull();
+  });
+
+  it('lists a year-end certificate’s subjects and grades as such', async () => {
+    mockStates['CERT-YEAR-1'] = {
+      status: 'ready',
+      certificate: { ...genuine, code: 'CERT-YEAR-1', title: 'S2 2026: certificate of completion', competencies: ['Physics: B, Very Good (77.1 of 100)'], kind: 'year' },
+    };
+    mockParams = { id: 'CERT-YEAR-1' };
+    await draw();
+    expect(screen.getByText('Subjects and grades')).toBeTruthy();
+    expect(screen.getByText('Physics: B, Very Good (77.1 of 100)')).toBeTruthy();
+    expect(screen.queryByText('Skills shown')).toBeNull();
+  });
+
+  it('says when a certificate no longer matches Maple’s signature', async () => {
+    mockStates['CERT-EDIT-1'] = { status: 'ready', certificate: { ...genuine, code: 'CERT-EDIT-1', signature: 'Ed25519 · does not match' } };
+    await draw();
+    await check('CERT-EDIT-1');
+    expect(await screen.findByText('This certificate can’t be confirmed')).toBeTruthy();
+    expect(screen.getByText('Signature check: Ed25519 · does not match')).toBeTruthy();
+    expect(screen.queryByText('This certificate is genuine')).toBeNull();
   });
 
   it('says when Maple has withdrawn a certificate', async () => {

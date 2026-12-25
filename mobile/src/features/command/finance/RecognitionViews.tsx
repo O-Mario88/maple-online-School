@@ -379,7 +379,6 @@ export function RecognitionDesk({ c, live }: { c: CommandData | RecognitionData;
   return (
     <FinDesk c={c} sub="Revenue Recognition" search={RECOGNITION_SEARCH} promo={RECOGNITION_PROMO}>
       <FinHead
-        icon="layers"
         title="Revenue Recognition & Deferred Revenue"
         subtitle="Separate cash received from revenue earned. Manage prepaid subscriptions, subject access, marketplace commissions, discounts and cancellations."
         right={

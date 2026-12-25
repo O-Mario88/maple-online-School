@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/lessoncompletion"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -189,5 +190,45 @@ func TestLessonAttendance(t *testing.T) {
 	c.w.Call(c.teacher, http.MethodPost, notesURL, map[string]any{"lesson": empty, "content_blocks": map[string]any{}})
 	if code, _ := c.w.Call(c.teacher, http.MethodDelete, lessonsURL+itoa(empty)+"/", nil); code != http.StatusNoContent {
 		t.Errorf("an unused lesson can be deleted with its notes: %d", code)
+	}
+}
+
+// Edwin, 21 Dec 2026: a live lesson is complete by its recording. A length somebody typed doesn't complete it, and
+// taking away the recording Maple measured opens it again.
+func TestOnlyAMeasuredRecordingKeepsALessonComplete(t *testing.T) {
+	c := newClassroom(t)
+	ctx := t.Context()
+	lesson := c.lesson(t, "published")
+	if _, err := c.w.Pool.Exec(ctx, `INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes,
+		capacity, enrolled_count, status, artifact_sync_status, lesson_id)
+		VALUES ('', 'google_meet', now() - interval '2 hours', 60, 30, 0, 'scheduled', 'none', $1)`, lesson); err != nil {
+		t.Fatal(err)
+	}
+	status := func() string {
+		var s string
+		if err := c.w.Pool.QueryRow(ctx, `SELECT status FROM live_sessions_livesession WHERE lesson_id = $1`, lesson).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	if code, body := c.w.Call(c.teacher, http.MethodPost, recordingsURL, map[string]any{"lesson": lesson, "url": "https://video.example/1", "duration": 5400}); code != http.StatusCreated {
+		t.Fatalf("add recording: %d %v", code, body)
+	}
+	if got := status(); got != "scheduled" {
+		t.Errorf("a typed length: %s", got)
+	}
+	var recording int64
+	if err := c.w.Pool.QueryRow(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id, measured)
+		VALUES ('/api/v1/live-sessions/recordings/x.mp4', 2400, now(), $1, true) RETURNING id`, lesson).Scan(&recording); err != nil {
+		t.Fatal(err)
+	}
+	if err := lessoncompletion.Refresh(ctx, c.w.Pool, lesson); err != nil || status() != "completed" {
+		t.Fatalf("40 minutes measured: %s %v", status(), err)
+	}
+	if code, _ := c.w.Call(c.teacher, http.MethodDelete, recordingsURL+itoa(recording)+"/", nil); code != http.StatusNoContent {
+		t.Fatalf("delete recording: %d", code)
+	}
+	if got := status(); got != "scheduled" {
+		t.Errorf("without its recording: %s", got)
 	}
 }

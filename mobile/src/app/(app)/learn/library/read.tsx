@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 
-/** The first reader link (`/learn/library/read`) now opens "Our Environment" at its own address. */
+/** The first reader link (`/learn/library/read`) named no book, so it opens the learner's own library to pick one. */
 export default function BookReaderRedirect() {
-  return <Redirect href="/learn/library/our-environment" />;
+  return <Redirect href="/learn/library" />;
 }

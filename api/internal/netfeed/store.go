@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -177,6 +178,11 @@ func (s *PostgresStore) Create(ctx context.Context, v Viewer, in Input) (int64, 
 			return 0, "", err
 		}
 	}
+	if in.Kind == "question" && status == statusPublished {
+		if err := s.tellAudience(ctx, v.ID, in, id); err != nil {
+			return 0, "", err
+		}
+	}
 	return id, status, nil
 }
 
@@ -267,7 +273,13 @@ func (s *PostgresStore) Feedback(ctx context.Context, v Viewer, answer int64, te
 				return fmt.Errorf("feedback file: %w", err)
 			}
 		}
-		return nil
+		// The learner is told their answer has feedback (audit D-27).
+		var question string
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(NULLIF(title, ''), body) FROM net_posts WHERE id = $1`, a.PostID).Scan(&question); err != nil {
+			return fmt.Errorf("question title: %w", err)
+		}
+		return inbox.Notify(ctx, q, a.LearnerID, inbox.Note{Kind: feedbackKind, Title: "Feedback on your answer: " + question,
+			Body: "Your teacher left feedback on your answer.", Link: reminderLink})
 	})
 }
 

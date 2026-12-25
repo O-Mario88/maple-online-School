@@ -1,0 +1,109 @@
+/** The Assignment Workspace, from Edwin's reference: the brief, the learner's work and what is left to do, side by side. */
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
+
+import { PageScroll } from '@/components/shell/PageScroll';
+import { Maple, Space } from '@/constants/maple';
+
+import { InstructionsCard, ResourcesCard } from './BriefCards';
+import { EditorCard } from './EditorCard';
+import { ChecklistCard, DetailsCard, FilesCard } from './SideCards';
+import { SubmitReview } from './SubmitReview';
+import { useWorkspace } from './useWorkspace';
+import { card } from './work-style';
+import { WorkButton } from './WorkButton';
+import { WorkHead } from './WorkHead';
+import type { PageTab, WorkActions, WorkPage, WorkTab } from './workspace';
+
+/** Three columns from this width; the brief beside the work, with the rest below, from WIDE to there; one column under it. */
+const DESKTOP = 1180;
+const WIDE = 820;
+const PHONE = 640;
+
+/** Where marked work is read. The tab stays here while there is nothing to read. */
+function FeedbackWaiting({ handedIn }: { handedIn: boolean }) {
+  return (
+    <View style={card.card}>
+      <Text style={card.title} accessibilityRole="header">
+        Feedback
+      </Text>
+      <Text style={card.text}>{handedIn ? 'Your teacher has your work. Their marks and feedback appear here once they have marked it.' : 'Your teacher’s marks and feedback appear here after you submit and they mark your work.'}</Text>
+    </View>
+  );
+}
+
+export function WorkspacePage({ work, actions }: { work: WorkPage; actions: WorkActions }) {
+  const s = useWorkspace(work, actions);
+  const { width } = useWindowDimensions();
+  const [tab, setTab] = useState<PageTab>('work');
+  const [workTab, setWorkTab] = useState<WorkTab>('text');
+  const phone = width < PHONE;
+  const wide = width >= WIDE;
+
+  const onTab = (next: PageTab) => {
+    if (next === 'feedback' && work.status === 'graded') router.push({ pathname: '/learn/assignments/[id]/feedback', params: { id: work.ref } });
+    else setTab(next);
+  };
+  const onWork = (next: WorkTab) => {
+    setWorkTab(next);
+    setTab('work');
+  };
+  const side = { s, onTab, onWork };
+
+  const brief = (
+    <>
+      <InstructionsCard work={work} />
+      <ResourcesCard s={s} />
+    </>
+  );
+  const centre =
+    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />;
+  const rest = (
+    <>
+      <ChecklistCard {...side} tab={tab} />
+      <FilesCard {...side} />
+      <DetailsCard s={s} />
+    </>
+  );
+
+  return (
+    <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
+      <WorkHead s={s} tab={tab} onTab={onTab} phone={phone} />
+      {width >= DESKTOP ? (
+        <View style={styles.columns}>
+          <View style={styles.left}>{brief}</View>
+          <View style={styles.centre}>{centre}</View>
+          <View style={styles.right}>{rest}</View>
+        </View>
+      ) : wide ? (
+        <View style={styles.columns}>
+          <View style={styles.stack}>
+            {tab === 'instructions' ? null : centre}
+            {brief}
+          </View>
+          <View style={styles.rightWide}>{rest}</View>
+        </View>
+      ) : (
+        <View style={styles.stack}>
+          {tab === 'instructions' ? brief : centre}
+          {tab === 'work' ? rest : null}
+          {tab === 'instructions' ? <WorkButton label="Start my work" icon="squarePen" onPress={() => setTab('work')} /> : null}
+        </View>
+      )}
+    </PageScroll>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: Maple.canvas },
+  content: { paddingHorizontal: Space.lg, paddingTop: Space.xs, paddingBottom: Space.xl, gap: Space.sm },
+  contentPhone: { paddingHorizontal: Space.md },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
+  left: { flex: 575, minWidth: 0, gap: Space.sm },
+  centre: { flex: 1075, minWidth: 0, gap: Space.sm },
+  right: { flex: 600, minWidth: 0, gap: Space.sm },
+  rightWide: { width: 300, gap: Space.sm },
+  stack: { flex: 1, minWidth: 0, gap: Space.sm },
+});

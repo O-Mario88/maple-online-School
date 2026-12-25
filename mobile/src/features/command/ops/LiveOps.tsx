@@ -61,7 +61,7 @@ export function LiveOps(_: { title?: string }) {
   );
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Operations" sub="System Operations">
-      <CmdHead icon="building" title="System Operations, LiveKit Health & River Job Queues" subtitle="Monitor platform health, API performance, database, background jobs, and live class quality in real time." />
+      <CmdHead title="System Operations, LiveKit Health & River Job Queues" subtitle="Monitor platform health, API performance, database, background jobs, and live class quality in real time." />
       {body}
     </CommandDesk>
   ) : (

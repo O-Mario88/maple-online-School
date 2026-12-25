@@ -35,6 +35,13 @@ export function dayMonthYear(d: DateLike): string {
   return `${Number(p.day)} ${MONTH_SHORT[Number(p.month) - 1]} ${p.year}`;
 }
 
+/** "28 Dec": a due date in a line of facts, with the year when it isn't this year's. */
+export function shortDayMonth(d: DateLike, now: Date = new Date()): string {
+  const p = parts(d, { day: 'numeric', month: 'numeric', year: 'numeric' });
+  const sameYear = schoolDay(d).slice(0, 4) === schoolDay(now).slice(0, 4);
+  return [String(Number(p.day)), MONTH_SHORT[Number(p.month) - 1], sameYear ? null : p.year].filter(Boolean).join(' ');
+}
+
 /** "Oct 25, 2026": month first, as the designed finance pages date payments and deadlines. */
 export function monthDayYear(d: DateLike): string {
   const p = parts(d, { day: 'numeric', month: 'numeric', year: 'numeric' });
@@ -57,6 +64,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 function dayOffset(d: DateLike, now: Date): number {
   return Math.round((Date.parse(schoolDay(d)) - Date.parse(schoolDay(now))) / DAY_MS);
+}
+
+/** "Today", "Yesterday" or "23 Dec": the day a message or an event is listed under. */
+export function dayName(d: DateLike, now: Date = new Date()): string {
+  const offset = dayOffset(d, now);
+  if (offset === 0) return 'Today';
+  if (offset === -1) return 'Yesterday';
+  return shortDayMonth(d, now);
 }
 
 /** Whether work is past its due time; open-ended work never is. */
@@ -99,6 +114,12 @@ export const SCHOOL_DUE_HOUR = 17;
 /** 17:00 school time on a calendar day (year, month 1–12, day), as an ISO time. */
 function dueOn(year: number, month: number, day: number): string {
   return new Date(Date.UTC(year, month - 1, day, SCHOOL_DUE_HOUR - KAMPALA_UTC_OFFSET_HOURS)).toISOString();
+}
+
+/** A school-time hour on a day written YYYY-MM-DD, as an ISO time: work opens at 0 and falls due at SCHOOL_DUE_HOUR. */
+export function schoolTime(day: string, hour: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hour - KAMPALA_UTC_OFFSET_HOURS)).toISOString();
 }
 
 /** 17:00 school time, n school-calendar days from today: the quick picks on the new-assignment form. */

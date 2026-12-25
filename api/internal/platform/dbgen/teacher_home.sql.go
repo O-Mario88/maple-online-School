@@ -443,11 +443,15 @@ WHERE a.created_by_id = $1
   AND NOT EXISTS (SELECT 1 FROM grading_graderecord g WHERE g.submission_id = s.id)
   -- Workspace, as ListTeacherGradingAssignments: the school of the work's term or group.
   AND ($2::bigint = 0
-       OR ($2::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR ($2::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                           WHERE wa.assessment_id = a.id AND wc.institution_id IS NOT NULL))
        OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
                   WHERE wt.id = a.term_id AND wt.institution_id = $2::bigint)
        OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
-                  WHERE wg.id = a.target_group_id AND wg.institution_id = $2::bigint))
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $2::bigint)
+       OR EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
+                  WHERE wa.assessment_id = a.id AND wc.institution_id = $2::bigint))
 `
 
 type TeacherUngradedStatsParams struct {

@@ -102,6 +102,7 @@ const SHARED_MEMBERSHIPS = [
     institution_name: 'Maple Online School',
     role: 'headteacher',
     status: 'active' as const,
+    sees_finances: true,
   },
   {
     institution_id: 2,
@@ -328,6 +329,7 @@ export const accounts = [
 export const concern = {
   kinds: ['Someone made me feel unsafe', 'Bullying or unkind messages', 'Wrong or harmful content', 'Payment problem', 'Something else'],
   promise: 'A trained person reads every report within 24 hours. Safety reports go to the front of the queue.',
+  helpline: 'Call the Uganda child helpline on 116 (free).',
 };
 
 export const checkout = {
@@ -1449,11 +1451,13 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
   }
   if (path === '/api/v1/finance/summary/') {
     return jsonResponse({
+      // The same totals as the Fees & Finance sample (mock/school-admin.ts).
       school: 1,
+      term: 1,
       currency: 'UGX',
-      billed_minor: 10000000000,
-      collected_minor: 7100000000,
-      outstanding_minor: 2900000000,
+      billed_minor: 237_948_718,
+      collected_minor: 185_600_000,
+      outstanding_minor: 41_200_000,
       pending_payments: 3,
     });
   }

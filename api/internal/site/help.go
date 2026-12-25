@@ -28,8 +28,25 @@ type HelpTopic struct {
 	Articles []HelpArticle `json:"articles"`
 }
 
+// ServiceStatus is how one of Maple's services is running, as Maple posts it; Working says whether it is.
+type ServiceStatus struct {
+	Service string `json:"service"`
+	State   string `json:"state"`
+	Working bool   `json:"working"`
+}
+
+// WhatsAppSupport is how support answers a request to chat on WhatsApp: how soon, and in which hours.
+type WhatsAppSupport struct {
+	Reply string `json:"reply"`
+	Hours string `json:"hours"`
+}
+
 type Help struct {
 	Topics []HelpTopic `json:"topics"`
+	// Status is the service status panel; empty until Maple posts one.
+	Status []ServiceStatus `json:"status"`
+	// WhatsApp is nil while Maple offers no WhatsApp support, and the page then leaves its button out.
+	WhatsApp *WhatsAppSupport `json:"whatsapp"`
 }
 
 // mapleHref is an app path such as /qr-login or /learn/plans: never a script or another site.
@@ -37,7 +54,7 @@ var mapleHref = regexp.MustCompile(`^/[a-z0-9][a-z0-9/_-]*$`)
 
 // help keeps every answer and drops any link that isn't a Maple page.
 func help(stored Help) Help {
-	h := Help{Topics: make([]HelpTopic, 0, len(stored.Topics))}
+	h := Help{Topics: make([]HelpTopic, 0, len(stored.Topics)), Status: append([]ServiceStatus{}, stored.Status...), WhatsApp: stored.WhatsApp}
 	for _, t := range stored.Topics {
 		topic := HelpTopic{Topic: t.Topic, Articles: make([]HelpArticle, 0, len(t.Articles))}
 		for _, a := range t.Articles {

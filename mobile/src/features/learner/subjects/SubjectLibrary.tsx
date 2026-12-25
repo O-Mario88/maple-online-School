@@ -12,12 +12,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
 import { Image, type Tone } from '@/components/picture';
 import { Button, EmptyState, ErrorText, Loading, Screen, SearchField, Tap, Type, useShell } from '@/components/ui';
-import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { usePracticePapers } from '@/lib/learning/queries';
@@ -127,7 +128,7 @@ function Hero({ level, wide }: { level: SubjectLevel | null; wide: boolean }) {
           <Type role="label" tone="onDark">
             {level ? `YOUR CLASS • ${levelLabel(level.name).toUpperCase()}` : 'YOUR CLASS'}
           </Type>
-          <Type role="pageTitle" tone="onDark" style={wide ? st.heroTitle : undefined}>
+          <Type role="pageTitle" tone="onDark">
             Subject Library
           </Type>
           <Type role={wide ? 'bodySecondary' : 'body'} tone="onDark">
@@ -337,7 +338,6 @@ const st = StyleSheet.create({
   heroPhone: { overflow: 'hidden', padding: Space.md, paddingBottom: STRIP_OVERLAP + Space.md, gap: Space.md },
   heroText: { gap: Space.xxs },
   heroTextWide: { width: '48%', maxWidth: HERO_TEXT_WIDTH, gap: Space.xxs },
-  heroTitle: { ...TypeScale.heroTitlePhone },
   artWide: { position: 'absolute', right: PAGE_GUTTER, top: Space.md, width: '36%', maxWidth: ART_WIDTH, aspectRatio: HERO_ART_RATIO },
   artPhone: { width: '100%', aspectRatio: HERO_ART_RATIO },
   stripRow: { marginTop: -STRIP_OVERLAP, paddingHorizontal: Space.md },

@@ -17,6 +17,8 @@ const base: ApiWork = {
   submitted_at: null,
   score: null,
   marked_at: null,
+  steps_done: 0,
+  steps_total: 0,
 };
 
 describe('the Assignments rows from the API', () => {
@@ -25,9 +27,12 @@ describe('the Assignments rows from the API', () => {
       id: '1',
       title: base.title,
       subject: 'S3 · Mathematics · Quadratic Equations',
-      due: 'Fri 18 Dec · 23:59',
+      kind: 'assignment',
+      due: 'Fri · 23:59',
       state: 'due',
       max: 20,
+      stepsDone: 0,
+      stepsTotal: 0,
     });
   });
 
@@ -37,13 +42,20 @@ describe('the Assignments rows from the API', () => {
     expect(today.due).toBe('Today · 17:00');
   });
 
+  it('adds the date once the day is more than a week off, or past', () => {
+    const [later, late] = workFromApi([{ ...base, due_at: '2026-12-25T13:00:00Z' }, { ...base, due_at: '2026-12-14T13:00:00Z' }], NOW);
+    expect(later.due).toBe('Fri 25 Dec · 16:00');
+    expect(late.due).toBe('Mon 14 Dec · 16:00');
+  });
+
   it('leaves out a topic the work has none of, and says when nothing is due', () => {
     expect(workFromApi([{ ...base, topic: null, due_at: null }], NOW)[0].subject).toBe('S3 · Mathematics');
     expect(workFromApi([{ ...base, topic: null, due_at: null }], NOW)[0].due).toBe('No due date');
   });
 
-  it('gives a draft the day it is due', () => {
-    expect(workFromApi([{ ...base, state: 'draft', draft_saved_at: '2026-12-15T09:00:00Z' }], NOW)[0]).toMatchObject({ state: 'draft', due: 'Fri' });
+  it('gives a draft the day and time it is due, and the steps done on it', () => {
+    const draft = { ...base, state: 'draft' as const, draft_saved_at: '2026-12-15T09:00:00Z', steps_done: 3, steps_total: 4 };
+    expect(workFromApi([draft], NOW)[0]).toMatchObject({ state: 'draft', due: 'Fri · 23:59', stepsDone: 3, stepsTotal: 4 });
   });
 
   it('says when work was handed in and when it was marked, with its mark', () => {

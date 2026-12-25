@@ -44,7 +44,7 @@ Served on a real build: 194 pairs. Held (`mobile/src/lib/unbuilt.ts`, "Page not 
 | `/learn/subjects` and a subject's activities, exercises, projects and videos | Learner | `cbc-journeys`, `subject-library` |
 | `/learn/library/[id]` (reader) | Learner | `reader` |
 | `/` | Teacher | `navigation` |
-| `/new-assignment` | Teacher | `double-submit` (saves one draft) |
+| `/teach/assignments/new` | Teacher | `double-submit` (saves one draft) |
 | `/messages/new` | Teacher | `double-submit` (sends one message) |
 | `/learners/[id]` | Teacher | `double-submit` (one family note) |
 | `/learn/live` | Teacher | `double-submit` (saves one lesson) |

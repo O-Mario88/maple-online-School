@@ -97,6 +97,7 @@ function ChildRow({
       onPress={() => openItem(item)}
       accessibilityRole="menuitem"
       accessibilityState={{ selected, disabled }}
+      aria-current={selected ? 'page' : undefined}
       accessibilityLabel={disabled && item.unavailableReason ? `${item.label}. ${item.unavailableReason}` : item.label}>
       {selected ? <View style={styles.activeBar} /> : null}
       <View style={styles.childIndentDot} />
@@ -383,6 +384,7 @@ export function UnifiedCommandSidebar({
                 onPress={() => openItem(item)}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected }}
+                aria-current={selected ? 'page' : undefined}
                 accessibilityLabel={item.label}>
                 {selected ? <View style={styles.activeBar} /> : null}
                 <Icon name={item.icon} size={18} color={selected ? WHITE : SECONDARY_TEXT} />
@@ -449,6 +451,7 @@ export function UnifiedCommandSidebar({
               onPress={() => openItem(item)}
               accessibilityRole="menuitem"
               accessibilityState={{ selected, disabled }}
+              aria-current={selected ? 'page' : undefined}
               accessibilityLabel={item.label}>
               <Icon name={item.icon} size={18} color={disabled ? MUTED_DISABLED : SECONDARY_TEXT} />
               {collapsed ? null : (

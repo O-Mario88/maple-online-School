@@ -1,4 +1,4 @@
-import { activeLabel, buildLayoutFrame, drawsPortalTabs, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
+import { activeLabel, buildLayoutFrame, drawsPortalTabs, frameSideWidth, hidesAppBars, layoutFrame, ownFrame, refusedFrame, routePath } from './portal-frame';
 
 describe('routePath', () => {
   it('turns a screen name into the path it serves', () => {
@@ -24,7 +24,9 @@ describe('ownFrame', () => {
     // Fees & learning progress draws the parent frame (Edwin, 18 Dec 2026); a learner's Fees keeps the layout's.
     expect(ownFrame('parent', '/fees')).toBe('parent');
     expect(ownFrame('learner', '/fees')).toBeNull();
-    expect(ownFrame('learner', '/teach/studio')).toBe('teacher');
+    // The live host console is a room of its own; every other teacher page sits under the shell's one header.
+    expect(ownFrame('teacher', '/teach/host')).toBe('teacher');
+    expect(ownFrame('teacher', '/teach/live-host/42')).toBe('teacher');
     expect(ownFrame('learner', '/learn/library')).toBe('learner');
   });
 
@@ -33,6 +35,9 @@ describe('ownFrame', () => {
     expect(ownFrame('parent', '/family/attendance')).toBeNull();
     expect(ownFrame('teacher', '/')).toBeNull();
     expect(ownFrame('teacher', '/learn/live')).toBeNull();
+    for (const page of ['/teach/studio', '/teach/course-editor', '/teach/attendance', '/teach/attendance/7', '/teach/verification', '/teach/library']) {
+      expect(ownFrame('teacher', page)).toBeNull();
+    }
     expect(ownFrame('parent', '/learn/library')).toBeNull();
   });
 });
@@ -43,8 +48,6 @@ describe('layoutFrame', () => {
     expect(layoutFrame('school', '/more')).toBe('school');
     expect(layoutFrame('parent', '/family/attendance')).toBe('parent');
     expect(layoutFrame('parent', '/learn/library')).toBe('parent');
-    expect(layoutFrame('teacher', '/learn/live')).toBe('teacher');
-    expect(layoutFrame('teacher', '/more')).toBe('teacher');
   });
 
   it('draws nothing around a page that draws its own frame', () => {
@@ -61,17 +64,23 @@ describe('layoutFrame', () => {
     expect(layoutFrame('teacher', '/learn/library')).toBeNull();
   });
 
-  it('leaves full-screen rooms, the reader and Pricing alone', () => {
+  it('leaves full-screen rooms and the reader alone', () => {
     expect(layoutFrame('teacher', '/teach/host')).toBeNull();
     expect(layoutFrame('teacher', '/teach/live-host/42')).toBeNull();
     expect(layoutFrame('parent', '/learn/live-room')).toBeNull();
     expect(layoutFrame('parent', '/learn/library/7')).toBeNull();
-    expect(layoutFrame('school', '/plans')).toBeNull();
   });
 
-  it('draws nothing for the learner, whose header and sidebar come from the shell', () => {
+  it("draws the Plans page inside the role's own frame, as any other page", () => {
+    expect(layoutFrame('school', '/plans')).toBe('school');
+    expect(layoutFrame('parent', '/plans')).toBe('parent');
+  });
+
+  it('draws nothing for the learner and the teacher, whose one header and menu come from the shell on every page', () => {
     expect(layoutFrame('learner', '/messages')).toBeNull();
-    expect(layoutFrame('teacher', '/')).toBeNull();
+    for (const page of ['/', '/more', '/learn/live', '/curriculum', '/report/2', '/teach/shorts', '/teach/studio', '/teach/attendance/7', '/teach/library']) {
+      expect(layoutFrame('teacher', page)).toBeNull();
+    }
   });
 });
 
@@ -81,9 +90,9 @@ describe('buildLayoutFrame', () => {
     expect(buildLayoutFrame('school', '/learn/live', false)).toBe('school');
   });
 
-  it('draws the teacher frame around teacher pages in a real build too, naming the signed-in teacher', () => {
-    expect(buildLayoutFrame('teacher', '/learn/live', false)).toBe('teacher');
-    expect(buildLayoutFrame('teacher', '/learn/live', true)).toBe('teacher');
+  it('leaves a teacher page to the shell in every build', () => {
+    expect(buildLayoutFrame('teacher', '/learn/live', false)).toBeNull();
+    expect(buildLayoutFrame('teacher', '/learn/live', true)).toBeNull();
     expect(buildLayoutFrame('teacher', '/learn/library', false)).toBeNull();
   });
 
@@ -157,5 +166,24 @@ describe('drawsPortalTabs', () => {
   it('keeps the shared tab bar on a real page with no portal frame, and the portal bar on designed pages', () => {
     expect(drawsPortalTabs(false, null)).toBe(false);
     expect(drawsPortalTabs(true, null)).toBe(true);
+  });
+});
+
+describe('refusedFrame', () => {
+  it("keeps the account's own menu around a page its role can't open", () => {
+    expect(refusedFrame('school')).toBe('school');
+    expect(refusedFrame('parent')).toBe('parent');
+    for (const drawnByShell of ['learner', 'teacher', 'command']) expect(refusedFrame(drawnByShell)).toBeNull();
+  });
+});
+
+describe('frameSideWidth', () => {
+  it("gives the school frame its sidebar's full 232, so the menu is not cut at the right", () => {
+    expect(frameSideWidth('school')).toBe(232);
+  });
+
+  it('keeps the parent sidebar at 214 and gives a frame with no sidebar none', () => {
+    expect(frameSideWidth('parent')).toBe(214);
+    expect(frameSideWidth(null)).toBe(0);
   });
 });

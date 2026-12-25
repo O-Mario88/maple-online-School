@@ -2,7 +2,8 @@ import { Image } from '@/components/picture';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { type Href, router } from 'expo-router';
 import { type ComponentProps, type ReactNode, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';

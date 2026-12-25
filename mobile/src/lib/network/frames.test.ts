@@ -1,6 +1,6 @@
 import { iconArt } from '@/components/picture';
 
-import { FEED_FRAMES, feedHome, SPACE_FRAMES } from './frames';
+import { FEED_FRAMES, feedHome, seeAllHref, SPACE_FRAMES } from './frames';
 
 const person = { name: 'Ms. Achieng S.', role: 'Teacher', avatar: iconArt('person', 'slate') };
 const counts = (home: ReturnType<typeof feedHome>) => home.nav.flatMap((s) => s.items).filter((i) => i.count != null).map((i) => [i.key, i.count]);
@@ -45,5 +45,22 @@ describe("the teacher's network links (institution teacher proposal, 15 Dec 2026
   it("never sends staff to the learners' school browser for opportunities", () => {
     expect(links(SPACE_FRAMES.teacher)['Teaching Opportunities']).not.toBe('/learn/schools');
     expect(links(FEED_FRAMES.teacher).Opportunities).not.toBe('/learn/schools');
+  });
+});
+
+// D-42: a right-hand card's "See all" opens a page the viewer's account may use.
+describe('where a feed card\'s See all goes', () => {
+  it('is the learner\'s school list, and each other role\'s own School Network space', () => {
+    expect(seeAllHref('learner')).toBe('/learn/schools');
+    expect(seeAllHref('teacher')).toBe('/network/teaching');
+    expect(seeAllHref('school')).toBe('/network/school');
+    expect(seeAllHref('parent')).toBe('/network/learning');
+  });
+
+  it('is in each role\'s own menu, so the account may open it', () => {
+    for (const role of ['learner', 'teacher', 'school', 'parent'] as const) {
+      const hrefs = FEED_FRAMES[role].nav.flatMap((g) => g.items.map((i) => i.href));
+      expect(hrefs).toContain(seeAllHref(role));
+    }
   });
 });

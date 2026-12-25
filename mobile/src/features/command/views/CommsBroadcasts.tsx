@@ -493,7 +493,7 @@ export function BroadcastsDesk({ c, live }: { c: CommandData | BroadcastsData; l
   };
   return (
     <CommandDesk me={c.me} search={COMMS_SEARCH} active="Communications" sub="Broadcasts">
-      <CmdHead icon="send" section="Communications" title="Broadcasts" subtitle="Send targeted messages to teachers, students, parents, and schools across multiple channels." right={<PrimaryBtn label="New Broadcast" icon="plus" onPress={fresh} />} />
+      <CmdHead title="Broadcasts" subtitle="Send targeted messages to teachers, students, parents, and schools across multiple channels." right={<PrimaryBtn label="New Broadcast" icon="plus" onPress={fresh} />} />
       <View style={styles.row}>
         <View style={[styles.flex, styles.stack]}>
           <View style={styles.kpis}>

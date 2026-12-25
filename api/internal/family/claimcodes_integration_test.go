@@ -139,3 +139,21 @@ func TestGuessingCodesIsSlowedDown(t *testing.T) {
 		t.Errorf("after %d tries: want 429, got %d", claimAttempts, last)
 	}
 }
+
+// A learner who signed up alone waits for a parent or guardian; a parent who claims them is that approval (Edwin,
+// 23 Dec 2026: "approved by parents claiming the child should be ok").
+func TestAParentWhoClaimsAWaitingLearnerOpensTheirAccount(t *testing.T) {
+	f := newFamilies(t)
+	ctx := context.Background()
+	if _, err := f.w.Pool.Exec(ctx, `UPDATE accounts_user SET guardian_status = 'pending' WHERE id = $1`, f.student); err != nil {
+		t.Fatal(err)
+	}
+	claim := f.issue(t, f.registrar, f.student)
+	if code, link := f.w.Call(f.outsiderParent, http.MethodPost, claimURL+"claim/", map[string]any{"code": claim}); code != http.StatusOK {
+		t.Fatalf("claim: %d %v", code, link)
+	}
+	var status string
+	if err := f.w.Pool.QueryRow(ctx, `SELECT guardian_status FROM accounts_user WHERE id = $1`, f.student).Scan(&status); err != nil || status != "approved" {
+		t.Errorf("the claimed learner no longer waits for a guardian: %q %v", status, err)
+	}
+}

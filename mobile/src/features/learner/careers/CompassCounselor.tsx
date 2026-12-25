@@ -629,6 +629,6 @@ const s = StyleSheet.create({
   nextPhoto: { width: 62, height: 62, borderRadius: 31 },
   profilePhoto: { width: 86, height: 86, borderRadius: 16 },
   tip: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  how: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.blueSoft },
+  how: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.blueSoft },
   howArt: { width: 86, height: 78 },
 });

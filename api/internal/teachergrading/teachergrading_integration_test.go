@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -39,12 +41,17 @@ func TestTeacherGradingIndependentFlow(t *testing.T) {
 	`, teacher).Scan(&assignmentID); err != nil {
 		t.Fatal(err)
 	}
-	answers := `{"essay":"x^2 - 5x + 6 = 0 => (x-2)(x-3) = 0 => x = 2 or x = 3","filename":"Student_Work.pdf","ai_suggested_score":86,"avatar_key":"teacher-grading/amina.png"}`
+	answers := `{"essay":"x^2 - 5x + 6 = 0 => (x-2)(x-3) = 0 => x = 2 or x = 3","filename":"Student_Work.pdf","avatar_key":"teacher-grading/amina.png"}`
 	if err := w.Pool.QueryRow(ctx, `
 		INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
 		VALUES ('submitted', now(), $1::jsonb, $2, $3)
 		RETURNING id
 	`, answers, assignmentID, student).Scan(&submissionID); err != nil {
+		t.Fatal(err)
+	}
+
+	// A suggestion is a record the server keeps, never a field of the hand-in.
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO marking_suggestions (submission_id, suggested_score, source) VALUES ($1, 86, 'sample')`, submissionID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -75,6 +82,14 @@ func TestTeacherGradingIndependentFlow(t *testing.T) {
 	})
 	if code != http.StatusOK {
 		t.Fatalf("PUT grade = %d %v", code, saved)
+	}
+	// Audit finding F-016: the learner is told, and the note opens the marked work.
+	var title, body, link string
+	if err := w.Pool.QueryRow(ctx, `SELECT title, body, link FROM inbox_notifications WHERE user_id = $1`, student).Scan(&title, &body, &link); err != nil {
+		t.Fatalf("the learner's note about the mark: %v", err)
+	}
+	if want := "/learn/assignments/" + strconv.FormatInt(assignmentID, 10) + "/feedback"; body != "You got 88 out of 100." || link != want || title != "Marked: Quadratic Equations – Problem Set 2" {
+		t.Errorf("the learner's note = %q %q %q", title, body, link)
 	}
 	var outboxType, outboxStatus string
 	if err := w.Pool.QueryRow(ctx, `
@@ -164,6 +179,11 @@ func TestGradingStaysInItsSchool(t *testing.T) {
 	workA, _ := work(w.Term(a), "School A work")
 	_, subB := work(w.Term(b), "School B work")
 	own, _ := work(nil, "Own work")
+	// Work set for a class belongs to the class's school, whether or not it was given a term.
+	classWork, _ := work(nil, "Class work at A")
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, classWork, w.Class(a, teacher)); err != nil {
+		t.Fatal(err)
+	}
 
 	list := func(headers map[string]string) []int64 {
 		t.Helper()
@@ -178,11 +198,11 @@ func TestGradingStaysInItsSchool(t *testing.T) {
 		return ids
 	}
 	in := func(v string) map[string]string { return map[string]string{"X-Maple-School": v} }
-	if got := list(nil); len(got) != 3 {
+	if got := list(nil); len(got) != 4 {
 		t.Fatalf("no header lists all work, got %v", got)
 	}
-	if got := list(in(strconv.FormatInt(a, 10))); len(got) != 1 || got[0] != workA {
-		t.Fatalf("school A lists %v, want only %d", got, workA)
+	if got := list(in(strconv.FormatInt(a, 10))); len(got) != 2 || !slices.Contains(got, workA) || !slices.Contains(got, classWork) {
+		t.Fatalf("school A lists %v, want %d and %d", got, workA, classWork)
 	}
 	if got := list(in("personal")); len(got) != 1 || got[0] != own {
 		t.Fatalf("personal lists %v, want only %d", got, own)
@@ -194,5 +214,67 @@ func TestGradingStaysInItsSchool(t *testing.T) {
 	}
 	if code, _ := w.CallWithHeaders(teacher, http.MethodPut, path, map[string]any{"score": 50}, in(strconv.FormatInt(b, 10))); code != http.StatusOK {
 		t.Fatalf("mark school B work from B = %d, want 200", code)
+	}
+}
+
+// A learner's typed work and files, as the Assignment Workspace hands them in, reach the marking page.
+func TestAHandInsFilesReachTheMarkingPage(t *testing.T) {
+	got := parseAnswersData([]byte(`{"text":"Area is 100 m²","solution":"Area is **100** m^{2}","final_answer":"10 m","code":"print(1)","code_language":"Python 3","graph":"/g.png","filename":"Solution.docx",
+		"files":[{"key":"scans","name":"Scanned pages.pdf","kind":"image","pages":2,"size_bytes":900}]}`))
+	files := assignmentwork.SubmittedFiles(7, got.files)
+	if got.answerText != "Area is 100 m²" || got.solution != "Area is **100** m^{2}" || got.finalAnswer != "10 m" || got.code != "print(1)" || got.codeLanguage != "Python 3" || got.graph != "/g.png" || len(files) != 1 ||
+		files[0].Path != "/api/v1/teacher/submissions/7/files/scans" || files[0].Pages != 2 {
+		t.Errorf("hand-in = %+v, files %+v", got, files)
+	}
+}
+
+// The audit of 24 December 2026 (F-07) found the queue reading its "AI scored" status and suggested score from
+// ai_suggested_score inside the learner's own hand-in, so a learner could hand in a wrong answer with a score on it
+// and the teacher's page opened on that score. Whatever a hand-in holds, a suggestion is only what the server recorded.
+func TestASuggestedScoreIsNeverReadFromTheHandIn(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+	ctx := context.Background()
+	teacher := w.Person("teacher", "", 0)
+	student := w.Person("student", "", 0)
+
+	var assignmentID, submissionID int64
+	if err := w.Pool.QueryRow(ctx, `
+		INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title)
+		VALUES ('assignment', 'teacher', 20, now(), $1, 'Work out the profit.', true, 'Profit and loss') RETURNING id`, teacher).Scan(&assignmentID); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Pool.QueryRow(ctx, `
+		INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
+		VALUES ('submitted', now(), '{"text":"Profit is 50%","ai_suggested_score":20}'::jsonb, $1, $2) RETURNING id`, assignmentID, student).Scan(&submissionID); err != nil {
+		t.Fatal(err)
+	}
+
+	queue := func() SubmissionItem {
+		t.Helper()
+		code, raw := w.Call(teacher, http.MethodGet, "/api/v1/teacher/grading/", nil)
+		if code != http.StatusOK {
+			t.Fatalf("GET grading = %d %v", code, raw)
+		}
+		b, _ := json.Marshal(raw)
+		var resp GradingResponse
+		if err := json.Unmarshal(b, &resp); err != nil || len(resp.Submissions) != 1 {
+			t.Fatalf("queue = %+v, %v", resp, err)
+		}
+		return resp.Submissions[0]
+	}
+
+	if got := queue(); got.Status != "needs_review" || got.Suggested != nil || got.Score != nil {
+		t.Fatalf("a score written into the hand-in reached the queue: status %q, suggested %v, score %v", got.Status, got.Suggested, got.Score)
+	}
+
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO marking_suggestions (submission_id, suggested_score, source) VALUES ($1, 9, 'sample')`, submissionID); err != nil {
+		t.Fatal(err)
+	}
+	if got := queue(); got.Status != "ai_scored" || got.Suggested == nil || *got.Suggested != 9 {
+		t.Fatalf("the server's suggestion did not reach the queue: status %q, suggested %v", got.Status, got.Suggested)
 	}
 }

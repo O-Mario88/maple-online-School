@@ -9,7 +9,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 jest.mock('@/lib/mock', () => ({ ...jest.requireActual('@/lib/mock'), MOCK_DATA: false, mockData: () => null, mockApi: () => null }));
 const mockPost = jest.fn();
-jest.mock('@/lib/api/client', () => ({ ...jest.requireActual('@/lib/api/client'), api: { POST: (...args: unknown[]) => mockPost(...args) } }));
+const mockPut = jest.fn((..._: unknown[]) => Promise.resolve({}));
+jest.mock('@/lib/api/client', () => ({ ...jest.requireActual('@/lib/api/client'), api: { POST: (...args: unknown[]) => mockPost(...args), PUT: (...args: unknown[]) => mockPut(...args) } }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
@@ -62,5 +63,11 @@ describe('sign-up card in a real build', () => {
     await waitFor(() => expect(screen.getByText('Check your email')).toBeTruthy());
     expect(mockPost).toHaveBeenCalledWith('/api/v1/auth/register/', expect.objectContaining({ body: expect.objectContaining({ date_of_birth: `${born}-01-01` }) }));
     expect(screen.getByText(/parent or guardian/i)).toBeTruthy();
+    const reports = mockPut.mock.calls.map(([, call]) => call as { params: { path: { journey: string } }; body: object });
+    const visit = reports[0].params.path.journey;
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/auth/register/', expect.objectContaining({ body: expect.objectContaining({ journey: expect.any(String) }) }));
+    expect(visit).toMatch(/^[0-9a-f-]{36}$/);
+    expect(reports.some((c) => 'step' in c.body && c.body.step === 'class_choice')).toBe(true);
+    expect(JSON.stringify(reports)).not.toMatch(/joseph/i);
   });
 });

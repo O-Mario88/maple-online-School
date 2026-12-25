@@ -25,6 +25,7 @@ import {
   Tap,
   Type,
   useShell,
+  useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
@@ -36,6 +37,7 @@ import { useStaffExercises } from '@/features/teacher/activities/exercises-api';
 import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
 import { useTeacherCalendarApi } from '@/features/teacher/calendar/calendar-api';
 import { useTeacherHome } from '@/features/teacher/home/home-api';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { usePatronActivities } from '@/lib/school/cocurricular-queries';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { shareText } from '@/lib/save-text';
@@ -486,6 +488,7 @@ function TeacherClassesHub({
   onUpdate,
   onDelete,
 }: HubProps) {
+  const page = useStandardPage();
   const { wide } = useShell();
 
   const [hubTab, setHubTab] = useState<HubTab>('overview');
@@ -769,7 +772,7 @@ function TeacherClassesHub({
   ];
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       <View style={[styles.layout, wide && styles.layoutWide]}>
         {/* LEFT MAIN COLUMN */}
         <View style={styles.mainCol}>
@@ -777,7 +780,9 @@ function TeacherClassesHub({
           <View style={styles.heroCard}>
             <View style={styles.heroTopRow}>
               <View style={styles.heroCopy}>
-                <Text style={[TypeScale.pageTitle, styles.heroTitle]}>Classes</Text>
+                <Text style={[page.title, styles.heroTitle]} {...PAGE_TITLE}>
+                  Classes
+                </Text>
                 <Text style={[TypeScale.bodySecondary, styles.heroSub]}>
                   Create, manage and plan your online classes. Deliver curriculum-aligned learning, track progress and organize your teaching.
                 </Text>
@@ -1735,7 +1740,7 @@ function TeacherClassesHub({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  scroll: { flex: 1, backgroundColor: Maple.canvas },
   container: {
     width: '100%',
     maxWidth: PAGE_MAX_WIDTH,
@@ -2198,7 +2203,7 @@ const styles = StyleSheet.create({
   sheetActionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
 
   /* /teach/earnings typography standard */
-  heroTitle: { color: Maple.white, fontWeight: '800', letterSpacing: -0.4 },
+  heroTitle: { color: Maple.white, fontWeight: '800' },
   heroSub: { color: Maple.onBlueMuted },
   heroPillText: { color: Maple.white, fontWeight: '600' },
   tabLabelOn: { color: Maple.blue, fontWeight: '600' },

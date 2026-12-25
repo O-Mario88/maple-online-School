@@ -5,9 +5,6 @@ export type Payment = components['schemas']['Payment'];
 export type FeeItem = components['schemas']['FeeItem'];
 export type FinanceSummary = components['schemas']['FinanceSummary'];
 
-/** School roles that run fees. Matches the Go API's roles.Finance. */
-const FINANCE_ROLES = new Set(['headteacher', 'deputy', 'registrar']);
-
 /** "UGX 650,000". Amounts are whole minor units (for UGX, shillings). */
 export function formatMoney(minor: number, currency: string): string {
   return `${currency} ${Math.round(minor).toLocaleString('en-US')}`;
@@ -34,8 +31,9 @@ export function formatMoneyCompact(minor: number, currency: string, places?: num
 interface MembershipLike {
   institution_id: number;
   institution_name: string;
-  role: string;
   status: string;
+  /** Whether the API lets the person read this school's finances. */
+  sees_finances?: boolean;
 }
 
 export interface SchoolChoice {
@@ -43,12 +41,12 @@ export interface SchoolChoice {
   name: string;
 }
 
-/** Schools where the person runs fees (active headteacher, deputy or registrar). */
+/** Schools whose finances the API lets the person read: the headteacher, and whoever holds a finance position there. */
 export function financeSchools(memberships: readonly MembershipLike[]): SchoolChoice[] {
   const seen = new Set<number>();
   const out: SchoolChoice[] = [];
   for (const m of memberships) {
-    if (m.status === 'active' && FINANCE_ROLES.has(m.role) && !seen.has(m.institution_id)) {
+    if (m.status === 'active' && m.sees_finances === true && !seen.has(m.institution_id)) {
       seen.add(m.institution_id);
       out.push({ id: m.institution_id, name: m.institution_name });
     }

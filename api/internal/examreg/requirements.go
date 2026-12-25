@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -42,8 +41,10 @@ type requirementIn struct {
 	GuardianRequired   bool      `json:"guardian_required"`
 	// PracticalSubjects are the curriculum codes of the sitting's subjects that have a practical paper.
 	PracticalSubjects []string `json:"practical_subjects"`
-	SourceURL         string   `json:"source_url"`
-	VerifiedOn        string   `json:"verified_on"`
+	// ExamsStartOn is the day of the sitting's first paper, once the board has published it.
+	ExamsStartOn string `json:"exams_start_on"`
+	SourceURL    string `json:"source_url"`
+	VerifiedOn   string `json:"verified_on"`
 }
 
 func (in requirementIn) check() error {
@@ -61,13 +62,19 @@ func (in requirementIn) check() error {
 			return bad("Dates are YYYY-MM-DD.")
 		}
 	}
-	if in.LateClosesOn != "" {
-		if _, err := time.Parse(time.DateOnly, in.LateClosesOn); err != nil {
+	for _, d := range []string{in.LateClosesOn, in.ExamsStartOn} {
+		if d == "" {
+			continue
+		}
+		if _, err := time.Parse(time.DateOnly, d); err != nil {
 			return bad("Dates are YYYY-MM-DD.")
 		}
 	}
 	if in.ClosesOn < in.OpensOn || (in.LateClosesOn != "" && in.LateClosesOn < in.ClosesOn) {
 		return bad("The window must close after it opens.")
+	}
+	if in.ExamsStartOn != "" && in.ExamsStartOn < in.ClosesOn {
+		return bad("The papers start after registration closes.")
 	}
 	for _, d := range in.Documents {
 		if strings.TrimSpace(d.Key) == "" || strings.TrimSpace(d.Label) == "" {
@@ -128,13 +135,13 @@ func (h *Handler) setRequirement(w http.ResponseWriter, r *http.Request) {
 		err := tx.QueryRow(r.Context(), `
 			INSERT INTO national_exam_requirements (exam_code, exam_year, candidate_category, version, opens_on, closes_on,
 			    late_closes_on, late_surcharge_pct, board_fee_ugx, eligibility, documents, guardian_required, source_url,
-			    verified_on, verified_by, registration_fee_ugx, practical_subjects)
-			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
+			    verified_on, verified_by, registration_fee_ugx, practical_subjects, exams_start_on)
+			SELECT $1, $2, $3, COALESCE(MAX(version), 0) + 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
 			FROM national_exam_requirements WHERE exam_code = $1 AND exam_year = $2 AND candidate_category = $3
 			RETURNING id, version`,
 			in.Exam, in.Year, in.Category, in.OpensOn, in.ClosesOn, optDate(in.LateClosesOn), in.LateSurchargePct,
 			in.BoardFeeUGX, nonNil(in.Eligibility), docs, in.GuardianRequired, in.SourceURL, in.VerifiedOn, u.ID,
-			in.RegistrationFeeUGX, subjectCodes(in.PracticalSubjects)).Scan(&id, &version)
+			in.RegistrationFeeUGX, subjectCodes(in.PracticalSubjects), optDate(in.ExamsStartOn)).Scan(&id, &version)
 		if err != nil {
 			return fmt.Errorf("requirement: %w", err)
 		}
@@ -175,13 +182,13 @@ func windowState(today, opens, closes, late string) string {
 // last checked them.
 func (h *Handler) exams(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	today := time.Now().Format(time.DateOnly)
+	today := time.Now().In(eat).Format(time.DateOnly)
 	rows, err := h.pool.Query(ctx, `
 		SELECT t.code, t.board, t.name, t.level,
 		       COALESCE(jsonb_agg(jsonb_build_object(
 		           'id', q.id, 'year', q.exam_year, 'category', q.candidate_category, 'version', q.version,
 		           'opens_on', q.opens_on, 'closes_on', q.closes_on, 'late_closes_on', q.late_closes_on,
-		           'late_surcharge_pct', q.late_surcharge_pct, 'board_fee_ugx', q.board_fee_ugx,
+		           'exams_start_on', q.exams_start_on, 'late_surcharge_pct', q.late_surcharge_pct, 'board_fee_ugx', q.board_fee_ugx,
 		           'eligibility', q.eligibility, 'documents', q.documents, 'guardian_required', q.guardian_required,
 		           'source_url', q.source_url, 'verified_on', q.verified_on) ORDER BY q.exam_year, q.candidate_category)
 		         FILTER (WHERE q.id IS NOT NULL), '[]'::jsonb)
@@ -228,63 +235,4 @@ func liveRequirement(ctx context.Context, q pgx.Tx, exam string, year int, categ
 		return 0, 0, nil, conflict("Maple hasn't verified the requirements for that sitting yet.")
 	}
 	return id, fee, docs, err
-}
-
-// centres lists the verified centres that take external candidates for a sitting, with their places left and
-// the full fee: the board's fee and the centre's own approved charge.
-func (h *Handler) centres(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	exam := strings.ToUpper(q.Get("exam"))
-	year, err := strconv.Atoi(q.Get("year"))
-	category := q.Get("category")
-	if category == "" {
-		category = "private"
-	}
-	if exam == "" || err != nil || !contains(categories, category) {
-		fail(w, r, bad("Choose the examination and year."))
-		return
-	}
-	rows, err := h.pool.Query(r.Context(), `
-		SELECT i.id, i.name, p.town, p.district, p.slug, o.capacity, o.centre_charge_ugx,
-		       COALESCE(to_char(o.register_by, 'YYYY-MM-DD'), ''), q.board_fee_ugx,
-		       (SELECT count(*) FROM exam_registration_applications a WHERE a.school_id = o.school_id
-		          AND a.exam_code = o.exam_code AND a.exam_year = o.exam_year AND a.status = ANY($4))::int
-		FROM exam_centre_offers o
-		JOIN network_exam_centres c ON c.school_id = o.school_id
-		JOIN network_profiles p ON p.school_id = o.school_id
-		JOIN institutions_institution i ON i.id = o.school_id
-		LEFT JOIN national_exam_requirements q ON q.exam_code = o.exam_code AND q.exam_year = o.exam_year
-		    AND q.candidate_category = $3 AND q.active
-		WHERE o.exam_code = $1 AND o.exam_year = $2 AND c.verified_at IS NOT NULL AND c.external AND $1 = ANY(c.exams)
-		  AND p.verified_at IS NOT NULL AND p.published_at IS NOT NULL AND i.is_active
-		ORDER BY i.name, i.id`, exam, year, category, holdsPlace)
-	if err != nil {
-		fail(w, r, err)
-		return
-	}
-	defer rows.Close()
-	out := []map[string]any{}
-	for rows.Next() {
-		var school int64
-		var name, town, district, slug, registerBy string
-		var capacity, taken int
-		var charge int64
-		var boardFee *int64
-		if err := rows.Scan(&school, &name, &town, &district, &slug, &capacity, &charge, &registerBy, &boardFee, &taken); err != nil {
-			fail(w, r, err)
-			return
-		}
-		c := map[string]any{"school": school, "name": name, "town": town, "district": district, "slug": slug,
-			"verified": true, "capacity": capacity, "places_left": max(capacity-taken, 0), "centre_charge_ugx": charge,
-			"register_by": registerBy, "board_fee_ugx": boardFee, "total_fee_ugx": nil}
-		if boardFee != nil {
-			c["total_fee_ugx"] = *boardFee + charge
-		}
-		out = append(out, c)
-	}
-	if err := rows.Err(); err != nil {
-		fail(w, r, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
 }

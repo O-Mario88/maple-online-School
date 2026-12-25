@@ -36,6 +36,10 @@ export interface CriterionForm {
   developing: string;
   demonstrating: string;
   maxMarks: string;
+  /** Assesses the activity's second part. The form has no control for it; it is carried through an edit. */
+  secondPart?: boolean;
+  /** The step of the work it marks, as the newer form set it; this form keeps it. */
+  part?: StaffActivity['rubric']['criteria'][number]['part'];
 }
 
 export interface ActivityForm {
@@ -56,6 +60,10 @@ export interface ActivityForm {
   minutes: string;
   evidence: EvidenceKind[];
   teacherNotes: string;
+  /** A second part the learner meets after handing in. The form has no control for it; it is carried through an edit. */
+  secondPart?: { prompt: string; teacherNotes: string; detail?: NonNullable<StaffActivity['second_part']>['detail'] };
+  /** What the learner's activity page draws beyond the text: the situation's table and the picture. Carried through an edit too. */
+  page?: { situation: StaffActivity['situation']; heroPicture: string; learningGoals: readonly string[] };
   allowRevision: boolean;
   topics: number[];
   outcomes: number[];
@@ -225,6 +233,12 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
     competency_ids: f.outcomes,
     element_ids: f.elements,
     construct_id: onBases ? f.construct : null,
+    ...(f.secondPart && !project
+      ? { second_part: { prompt: f.secondPart.prompt, teacher_notes: f.secondPart.teacherNotes, ...(f.secondPart.detail ? { detail: f.secondPart.detail } : {}) } }
+      : {}),
+    ...(f.page?.situation ? { situation: f.page.situation } : {}),
+    ...(f.page?.heroPicture ? { hero_picture: f.page.heroPicture } : {}),
+    ...(f.page?.learningGoals.length ? { learning_goals: [...f.page.learningGoals] } : {}),
     rubric: {
       title: f.rubricTitle.trim(),
       objective: f.objective.trim(),
@@ -234,6 +248,8 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
         evidence: c.evidence.trim(),
         descriptors: { further_practice: c.furtherPractice.trim(), developing: c.developing.trim(), demonstrating: c.demonstrating.trim() },
         max_marks: wholeNumber(c.maxMarks, 1, MAX_MARKS),
+        ...(c.secondPart ? { second_part: true } : {}),
+        ...(c.part ? { part: c.part } : {}),
       })),
       score_grid: integration && !scale.byConstructs && f.scoreGrid ? trimGrid(f.scoreGrid) : null,
       bases: onBases && f.bases ? trimBases(f.bases) : [],
@@ -265,7 +281,7 @@ type Loadable = Pick<
   | 'elements'
   | 'rubric'
   | 'construct'
->;
+> & { second_part?: StaffActivity['second_part']; situation?: StaffActivity['situation']; hero_picture?: string; learning_goals?: readonly string[] };
 
 /** A saved activity back in the form, to edit a draft. */
 export function formFromActivity(a: Loadable): ActivityForm {
@@ -285,6 +301,12 @@ export function formFromActivity(a: Loadable): ActivityForm {
     minutes: a.minutes === null ? '' : String(a.minutes),
     evidence: [...a.evidence_kinds],
     teacherNotes: a.teacher_notes,
+    ...(a.second_part
+      ? { secondPart: { prompt: a.second_part.prompt, teacherNotes: a.second_part.teacher_notes, ...(a.second_part.detail ? { detail: a.second_part.detail } : {}) } }
+      : {}),
+    ...(a.situation || a.hero_picture || a.learning_goals?.length
+      ? { page: { situation: a.situation ?? null, heroPicture: a.hero_picture ?? '', learningGoals: a.learning_goals ?? [] } }
+      : {}),
     allowRevision: a.allow_revision,
     topics: a.topics.map((t) => t.id),
     outcomes: a.outcomes.map((o) => o.id),
@@ -299,6 +321,8 @@ export function formFromActivity(a: Loadable): ActivityForm {
       developing: c.descriptors.developing,
       demonstrating: c.descriptors.demonstrating,
       maxMarks: c.max_marks === null ? '' : String(c.max_marks),
+      ...(c.second_part ? { secondPart: true } : {}),
+      ...(c.part ? { part: c.part } : {}),
     })),
     scoreGrid: a.rubric.score_grid ?? null,
     bases: a.rubric.bases.length > 0 ? a.rubric.bases.map((b) => ({ ...b })) : null,

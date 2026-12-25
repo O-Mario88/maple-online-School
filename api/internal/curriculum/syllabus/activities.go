@@ -41,11 +41,18 @@ func (p *placeholders) construct(number int) int64      { return p.id(fmt.Sprint
 // the project's code for a project.
 func activityCode(t Topic) string { return t.Code + "-aoi" }
 
+// transferCode is the key a topic's transfer task is found by again.
+func transferCode(t Topic) string { return t.Code + "-transfer" }
+
 func criteria(cs []Criterion, ids ids) []activities.CriterionInput {
 	out := make([]activities.CriterionInput, 0, len(cs))
 	for _, c := range cs {
 		in := activities.CriterionInput{Name: c.Name, Evidence: c.Evidence, Descriptors: activities.Descriptors{
-			FurtherPractice: c.FurtherPractice, Developing: c.Developing, Demonstrating: c.Demonstrating}}
+			FurtherPractice: c.FurtherPractice, Developing: c.Developing, Demonstrating: c.Demonstrating}, SecondPart: c.SecondPart}
+		if c.Marks != 0 {
+			marks := int16(c.Marks)
+			in.MaxMarks = &marks
+		}
 		if c.Outcome != "" {
 			id := ids.outcome(c.Outcome)
 			in.CompetencyID = &id
@@ -76,16 +83,36 @@ func outcomeIDs(ids ids, codes []string) []int64 {
 
 // integrationInput is a topic's Activity of Integration as the activities package takes it, published.
 func integrationInput(class, subject int64, t Topic, ids ids) activities.ActivityInput {
-	a := t.Integration
+	return itemInput(class, subject, t, t.Integration, "Activity of Integration: "+t.Name, ids)
+}
+
+// transferInput is a topic's transfer task as the activities package takes it: published, as a follow-up task.
+func transferInput(class, subject int64, t Topic, ids ids) activities.ActivityInput {
+	in := itemInput(class, subject, t, t.Transfer, "Follow-up task: "+t.Name, ids)
+	followUp := true
+	in.FollowUpOnly = &followUp
+	return in
+}
+
+// itemInput is one of a topic's items, scored as an Activity of Integration is.
+func itemInput(class, subject int64, t Topic, a *Integration, framing string, ids ids) activities.ActivityInput {
 	minutes := int32(a.Minutes)
-	return activities.ActivityInput{Kind: activities.KindIntegration, Title: a.Title, Framing: "Activity of Integration: " + t.Name,
+	return activities.ActivityInput{Kind: activities.KindIntegration, Title: a.Title, Framing: framing,
 		ClassLevelID: class, SubjectID: subject, Scenario: a.Situation, SupportingInfo: a.Support, Tasks: a.Tasks,
 		ExpectedOutput: a.Output, Materials: a.Materials, Minutes: &minutes, EvidenceKinds: a.Evidence,
 		TeacherNotes: a.TeacherNotes, TopicIDs: []int64{ids.topic(t.Code)}, CompetencyIDs: outcomeIDs(ids, a.Outcomes),
 		ElementIDs: elementIDs(ids, a.Skills, a.Issues), ConstructID: constructID(ids, a.Construct),
 		Rubric: activities.RubricInput{Title: a.Title, Objective: a.Objective, Criteria: criteria(a.Criteria, ids),
 			ScoreGrid: scoreGrid(a.Grid), Bases: bases(a.Bases)},
-		Publish: true}
+		SecondPart: secondPart(a.SecondPart), Publish: true}
+}
+
+// secondPart is an item's second part as the activities package takes it; none stays none.
+func secondPart(p *SecondPart) *activities.SecondPartInput {
+	if p == nil {
+		return nil
+	}
+	return &activities.SecondPartInput{Prompt: p.Prompt, TeacherNotes: p.TeacherNotes}
 }
 
 // constructID is the id of the construct an item assesses; none stays none.
@@ -166,10 +193,11 @@ func (f File) validateAssessment() []error {
 			continue
 		}
 		errs = append(errs, assessed(where, t.Integration.Outcomes, topicOutcomes[t.Code], t.Integration.Skills, t.Integration.Criteria)...)
-		errs = append(errs, scale(where, advanced, t)...)
+		errs = append(errs, scale(where, advanced, t, t.Integration)...)
 		if _, err := activities.CheckActivity(integrationInput(1, 1, t, ph)); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", where, err))
 		}
+		errs = append(errs, transfer(t, advanced, topicOutcomes[t.Code], ph)...)
 	}
 	if len(f.Projects) == 0 && !advanced {
 		errs = append(errs, errors.New("no Project Work"))
@@ -205,8 +233,7 @@ const (
 
 // scale checks how an item is scored: an S5–S6 item on four to six whole bases of assessment for one of its topic's
 // constructs and never on the Lower Secondary grid (N5e); any other item takes no bases or construct.
-func scale(where string, advanced bool, t Topic) []error {
-	a := t.Integration
+func scale(where string, advanced bool, t Topic, a *Integration) []error {
 	if !advanced {
 		if len(a.Bases) > 0 || a.Construct != 0 {
 			return []error{fmt.Errorf("%s: only Advanced Secondary items are scored on bases of assessment", where)}
@@ -266,6 +293,28 @@ func assessed(where string, outcomes, allowed, skills []string, cs []Criterion) 
 	}
 	if len(missing) > 0 {
 		errs = append(errs, fmt.Errorf("%s: no criterion assesses %s", where, strings.Join(missing, ", ")))
+	}
+	return errs
+}
+
+// transfer checks a topic's transfer task as its Activity of Integration is checked, and that it can follow that
+// activity: one of its criteria assesses an outcome one of the activity's does.
+func transfer(t Topic, advanced bool, allowed []string, ph ids) []error {
+	if t.Transfer == nil {
+		return nil
+	}
+	where := fmt.Sprintf("topic %s: transfer task", t.Code)
+	errs := assessed(where, t.Transfer.Outcomes, allowed, t.Transfer.Skills, t.Transfer.Criteria)
+	errs = append(errs, scale(where, advanced, t, t.Transfer)...)
+	if _, err := activities.CheckActivity(transferInput(1, 1, t, ph)); err != nil {
+		errs = append(errs, fmt.Errorf("%s: %w", where, err))
+	}
+	first := map[string]bool{}
+	for _, c := range t.Integration.Criteria {
+		first[c.Outcome] = c.Outcome != ""
+	}
+	if !slices.ContainsFunc(t.Transfer.Criteria, func(c Criterion) bool { return first[c.Outcome] }) {
+		errs = append(errs, fmt.Errorf("%s: assesses no outcome its Activity of Integration assesses", where))
 	}
 	return errs
 }

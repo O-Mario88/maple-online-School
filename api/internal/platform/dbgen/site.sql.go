@@ -43,15 +43,20 @@ func (q *Queries) SiteContent(ctx context.Context, key string) ([]byte, error) {
 
 const siteFigures = `-- name: SiteFigures :one
 SELECT
-  (SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active)::bigint AS learners,
-  (SELECT count(*) FROM accounts_user WHERE role = 'teacher' AND is_active AND verified_at IS NOT NULL)::bigint AS teachers,
-  (SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL)::bigint AS schools,
-  (SELECT count(DISTINCT c) FROM (
+  ((SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active)
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'learners' AND period = 'all'), 0))::bigint AS learners,
+  ((SELECT count(*) FROM accounts_user WHERE role = 'teacher' AND is_active AND verified_at IS NOT NULL)
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'teachers' AND period = 'all'), 0))::bigint AS teachers,
+  ((SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL)
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'schools' AND period = 'all'), 0))::bigint AS schools,
+  ((SELECT count(DISTINCT c) FROM (
      SELECT country_code AS c FROM accounts_user WHERE is_active
      UNION SELECT country_code FROM institutions_institution WHERE is_active
-   ) x WHERE c <> '')::bigint AS countries,
+   ) x WHERE c <> '')
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'countries' AND period = 'all'), 0))::bigint AS countries,
   ((SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved')
-   + (SELECT count(*) FROM past_papers WHERE published))::bigint AS resources
+   + (SELECT count(*) FROM past_papers WHERE published)
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'resources' AND period = 'all'), 0))::bigint AS resources
 `
 
 type SiteFiguresRow struct {
@@ -64,7 +69,8 @@ type SiteFiguresRow struct {
 
 // The homepage's and about page's figures, counted: active learners, verified teachers, verified
 // schools, the countries active people and schools are in, and the books and resources Maple holds
-// (counted as SiteReach counts them).
+// (counted as SiteReach counts them). Each adds what Maple counted before its records began, brought forward
+// (maple_brought_forward, page 'site').
 func (q *Queries) SiteFigures(ctx context.Context) (SiteFiguresRow, error) {
 	row := q.db.QueryRow(ctx, siteFigures)
 	var i SiteFiguresRow
@@ -80,10 +86,13 @@ func (q *Queries) SiteFigures(ctx context.Context) (SiteFiguresRow, error) {
 
 const siteReach = `-- name: SiteReach :one
 SELECT
-  (SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active)::bigint AS learners,
-  (SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL)::bigint AS schools,
+  ((SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active)
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'learners' AND period = 'all'), 0))::bigint AS learners,
+  ((SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL)
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'schools' AND period = 'all'), 0))::bigint AS schools,
   ((SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved')
-   + (SELECT count(*) FROM past_papers WHERE published))::bigint AS resources
+   + (SELECT count(*) FROM past_papers WHERE published)
+   + COALESCE((SELECT amount FROM maple_brought_forward WHERE page = 'site' AND measure = 'resources' AND period = 'all'), 0))::bigint AS resources
 `
 
 type SiteReachRow struct {
@@ -92,7 +101,7 @@ type SiteReachRow struct {
 	Resources int64
 }
 
-// The sign-in and sign-up panel's figures, counted: active learners, verified schools, and the books
+// The sign-in and sign-up panel's figures, counted (with what Maple counted before its records began, D-14): active learners, verified schools, and the books
 // and resources Maple holds (published, approved library items and published past papers).
 func (q *Queries) SiteReach(ctx context.Context) (SiteReachRow, error) {
 	row := q.db.QueryRow(ctx, siteReach)

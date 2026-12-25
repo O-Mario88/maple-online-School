@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/cocurricular"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -169,6 +171,10 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 		if err != nil {
 			return fmt.Errorf("load roster: %w", err)
 		}
+		grade, err := grader(ctx, tx, c.ID)
+		if err != nil {
+			return err
+		}
 		enrolled := make(map[int64]bool, len(roster))
 		for _, id := range roster {
 			enrolled[id] = true
@@ -184,7 +190,7 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 			if published {
 				return ErrReportPublished
 			}
-			result := Band(e.Formative + e.Summative)
+			result := grade(e.Formative + e.Summative)
 			params := dbgen.UpsertSubjectGradeParams{
 				StudentID: e.Student, AssignedClassID: c.ID, TermID: term,
 				FormativeScore: numeric(e.Formative), SummativeScore: numeric(e.Summative), TotalScore: numeric(result.Total),
@@ -209,6 +215,10 @@ func (s *PostgresStore) Generate(ctx context.Context, c ClassInfo, term int64) (
 		if err != nil {
 			return fmt.Errorf("load roster: %w", err)
 		}
+		grade, err := grader(ctx, tx, c.ID)
+		if err != nil {
+			return err
+		}
 		for _, student := range roster {
 			avg, err := q.StudentTermAverage(ctx, dbgen.StudentTermAverageParams{StudentID: student, TermID: term, InstitutionID: c.Institution})
 			if err != nil {
@@ -216,7 +226,7 @@ func (s *PostgresStore) Generate(ctx context.Context, c ClassInfo, term int64) (
 			}
 			params := dbgen.UpsertDraftReportParams{InstitutionID: c.Institution, StudentID: student, TermID: term}
 			if avg.Subjects > 0 {
-				result := Band(avg.Average)
+				result := grade(avg.Average)
 				params.OverallScore, params.OverallGradeLetter = numeric(result.Total), text(&result.Grade)
 			}
 			n, err := q.UpsertDraftReport(ctx, params)
@@ -371,6 +381,42 @@ func (s *PostgresStore) UpdateReport(ctx context.Context, id int64, c ReportChan
 		return fmt.Errorf("update report: %w", err)
 	}
 	return nil
+}
+
+// ErrNotSignedOff refuses to publish a card before its class's moderation and both approvals for the term.
+var ErrNotSignedOff = errors.New("the class is not signed off for the term")
+
+// signOffSteps are the Report Cards page's sign-offs, all needed before a card goes to the family.
+var signOffSteps = []string{"moderation", "class_teacher", "head_teacher"}
+
+// PublishReport publishes one card once its class is signed off for the term, and tells the learner's parents.
+func (s *PostgresStore) PublishReport(ctx context.Context, r Report) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var signed int
+		// The card's own class when it has one; otherwise the best-signed class the learner is enrolled in.
+		err := tx.QueryRow(ctx, `SELECT coalesce(max(n), 0) FROM (
+			SELECT count(DISTINCT so.step) AS n FROM grading_reportcard c
+			JOIN classes_classenrollment e ON e.student_id = c.student_id AND e.status = 'active' AND (c.class_id IS NULL OR e.enrolled_class_id = c.class_id)
+			JOIN school_report_signoffs so ON so.class_id = e.enrolled_class_id AND so.term_id = c.term_id AND so.step = ANY($2)
+			WHERE c.id = $1 GROUP BY e.enrolled_class_id) signed`, r.ID, signOffSteps).Scan(&signed)
+		if err != nil {
+			return fmt.Errorf("the class's sign-offs: %w", err)
+		}
+		if signed < len(signOffSteps) {
+			return ErrNotSignedOff
+		}
+		tag, err := tx.Exec(ctx, `UPDATE grading_reportcard SET is_published = true, published_at = now() WHERE id = $1 AND NOT is_published`, r.ID)
+		if err != nil {
+			return fmt.Errorf("publish report: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return nil // published meanwhile: the family was told then
+		}
+		first := strings.Fields(r.StudentName + " ")[0]
+		note := inbox.Note{Kind: "report_card", Title: fmt.Sprintf("%s's %s report card", first, r.TermName),
+			Body: fmt.Sprintf("%s's report card for %s is ready.", first, r.TermName), Link: fmt.Sprintf("/report/%d", r.ID)}
+		return inbox.NotifyParents(ctx, dbgen.New(tx), r.Student, note)
+	})
 }
 
 // ---- conversions ---------------------------------------------------------------

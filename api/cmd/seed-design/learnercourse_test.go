@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -39,7 +40,7 @@ const sampleLearnerCourseJSON = `{
     {"title": "Module Notes", "meta": "PDF • 2 MB", "icon": {"$asset": "src/mock/images/course-file-1.png"}},
     {"title": "Workbook", "meta": "PDF • 4 MB", "icon": {"$asset": "src/mock/images/course-file-2.png"}}],
   "progressBreakdown": {"completed": 4, "inProgress": 2, "notStarted": 6},
-  "squad": {"learners": 12, "faces": {"$asset": "src/mock/images/course-squad.png"}, "more": 7},
+  "squad": {"learners": 12, "faces": {"$asset": "src/mock/images/course-squad.png"}, "more": 5},
   "badges": [{"title": "Lesson Streak", "detail": "3 days", "icon": {"$asset": "src/mock/images/course-badge-1.png"}}]
 }`
 
@@ -128,7 +129,7 @@ func TestTheSampleLearnerCourseReproducesItsFigures(t *testing.T) {
 	if len(c.classmates) != 11 || pct(total, 12*12) != 75 {
 		t.Errorf("classmates %v make %d%%", c.classmates, pct(total, 12*12))
 	}
-	if c.figures.endsInWeeks != 6 || c.cohort != 12 || c.squadMembers != 7 || len(c.badges) != 1 || len(c.files) != 2 || c.files[1].bytes != 4<<20 {
+	if c.figures.endsInWeeks != 6 || c.cohort != 12 || c.squadMembers != 5 || len(c.badges) != 1 || len(c.files) != 2 || c.files[1].bytes != 4<<20 {
 		t.Errorf("the rest: %+v %d %d %+v %+v", c.figures, c.cohort, c.squadMembers, c.badges, c.files)
 	}
 	if *c.topics[3].icon != (iconArt{Icon: "percent", Tone: "blue"}) || *c.badges[0].icon != (iconArt{Icon: "bolt", Tone: "amber"}) {
@@ -155,5 +156,17 @@ func TestASampleLearnerCourseNeedsItsModules(t *testing.T) {
 		if _, err := learnerCourseFromExport(json.RawMessage(raw), nil); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+// A class's squad holds learners of the class (a learner who is not in the class cannot read its squad), so a
+// sample whose squad is bigger than the class's other learners cannot be stored as drawn.
+func TestASampleCourseSquadFitsInItsClass(t *testing.T) {
+	tooMany := strings.Replace(sampleLearnerCourseJSON, `"more": 5}`, `"more": 7}`, 1)
+	if tooMany == sampleLearnerCourseJSON {
+		t.Fatal("the sample has no squad to enlarge")
+	}
+	if _, err := learnerCourseFromExport(json.RawMessage(tooMany), sampleCourseArt); err == nil || !strings.Contains(err.Error(), "squad") {
+		t.Errorf("a squad of 13 in a class with 11 other learners: %v", err)
 	}
 }

@@ -136,6 +136,19 @@ export function samplePlan(daysUsed: number, today: string, preview: TrialPrevie
   return { trialStart: addDays(today, -daysUsed) };
 }
 
+/** The page whose sample is a new school still being set up, in its free month (School Onboarding's Green Valley Primary). */
+const NEW_SCHOOL_PAGE = '/admin/onboarding';
+
+/**
+ * How a sample payer stands on a page, as the samples agree (audit D-36). The sample school has paid: Subscription &
+ * Billing shows it on Maple Growth, Active, with its invoices paid, so its pages carry no free-trial strip. The new
+ * school in School Onboarding, and the sample learners and teachers, are in their free month (null).
+ */
+export function sampleStanding(payer: 'learner' | 'teacher' | 'school', path: string): TrialPreview | null {
+  if (payer !== 'school') return null;
+  return path === NEW_SCHOOL_PAGE || path.startsWith(`${NEW_SCHOOL_PAGE}/`) ? null : 'paid';
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A plain day as people read it: "16 Nov 2026". */

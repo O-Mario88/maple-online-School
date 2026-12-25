@@ -5,9 +5,11 @@ package command
 // hand it to the next person on the team, or close it with a resolution. A resolved ticket stays closed.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -64,7 +67,8 @@ type ticketChange func(q *dbgen.Queries, t dbgen.SupportTicketForUpdateRow, by s
 func (h *Handler) changeTicket(w http.ResponseWriter, r *http.Request, what string, change ticketChange) {
 	ref := chi.URLParam(r, "ref")
 	var answer supportAnswer
-	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		t, err := q.SupportTicketForUpdate(r.Context(), ref)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return refused{http.StatusNotFound, "not_found", "That ticket isn't on the desk."}
@@ -91,7 +95,7 @@ func (h *Handler) changeTicket(w http.ResponseWriter, r *http.Request, what stri
 			return fmt.Errorf("ticket %s's note: %w", ref, err)
 		}
 		answer = supportAnswer{Ref: t.Ref, Status: next.Status, Assignee: next.Assignee}
-		return nil
+		return reportBack(r.Context(), tx, t.Ref, next.Status, note)
 	})
 	if err != nil {
 		fail(w, what, err)
@@ -212,5 +216,39 @@ func (h *Handler) closeTicket(w http.ResponseWriter, r *http.Request) {
 		next, err := unchanged(q, r, t)
 		next.Status = ticketResolved
 		return next, "Resolved: " + resolution, err
+	})
+}
+
+// safetyRef names the ticket a learner's concern report raised (account.postSharedConcern): SAFE-<report id>.
+const safetyRef = "SAFE-"
+
+// reportBack keeps a learner's concern report in step with its ticket (D-19). Once the desk works on it, the report
+// is in review; when the ticket is closed it is resolved, and the learner is told the resolution, which the desk
+// writes for them ("the user sees it"). The desk's own notes never reach the learner.
+func reportBack(ctx context.Context, tx pgx.Tx, ref, status, note string) error {
+	id, err := strconv.ParseInt(strings.TrimPrefix(ref, safetyRef), 10, 64)
+	if !strings.HasPrefix(ref, safetyRef) || err != nil {
+		return nil
+	}
+	state := "in_review"
+	if status == ticketResolved {
+		state = "resolved"
+	}
+	var reporter int64
+	err = tx.QueryRow(ctx, `UPDATE shared_concern_reports SET status = $2 WHERE id = $1 AND status <> $2 RETURNING reporter_user_id`, id, state).Scan(&reporter)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("concern report %d: %w", id, err)
+	}
+	if state != "resolved" {
+		return nil
+	}
+	return inbox.Notify(ctx, dbgen.New(tx), reporter, inbox.Note{
+		Kind:  "concern_report",
+		Title: "Maple has looked into your report",
+		Body:  fmt.Sprintf("Your report %s is closed. %s", ref, strings.TrimPrefix(note, "Resolved: ")),
+		Link:  "/report-concern",
 	})
 }

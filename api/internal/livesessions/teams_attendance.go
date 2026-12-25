@@ -105,7 +105,8 @@ func (s *PostgresStore) TeamsToSync(ctx context.Context, now time.Time) ([]Teams
 }
 
 // RecordTeamsAttendance marks the class's active learners who were in the meeting present, with their minutes. A
-// learner the teacher has already marked keeps that mark; learners Teams didn't see are left for the teacher.
+// learner the teacher has already marked keeps that mark; learners Teams didn't see are left for the teacher. It also
+// keeps that the class's teacher came.
 func (s *PostgresStore) RecordTeamsAttendance(ctx context.Context, c TeamsClass, people []msteams.Attendee) error {
 	emails := make([]string, len(people))
 	minutes := make([]int32, len(people))
@@ -121,6 +122,9 @@ func (s *PostgresStore) RecordTeamsAttendance(ctx context.Context, c TeamsClass,
 			WHERE NOT EXISTS (SELECT 1 FROM lessons_lessonattendance a WHERE a.lesson_id = $1 AND a.student_id = u.id)`,
 			c.Lesson, c.Class, emails, minutes); err != nil {
 			return fmt.Errorf("record teams attendance: %w", err)
+		}
+		if err := recordTeamsHost(ctx, tx, c, people); err != nil {
+			return err
 		}
 		return markSynced(ctx, tx, c.SessionID)
 	})

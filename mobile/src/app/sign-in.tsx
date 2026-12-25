@@ -1,6 +1,7 @@
 import { Image } from '@/components/picture';
 import { useMemo } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
   panel: { position: 'absolute', left: 18, top: 78 },
   card: { position: 'absolute', left: 625, top: 90 },
   phoneSafe: { flex: 1, backgroundColor: Brand.surface },
-  phoneScroll: { paddingBottom: 28, backgroundColor: Maple.blueSoft },
+  phoneScroll: { paddingBottom: 28, backgroundColor: Maple.canvas },
   phonePhoto: { width: '100%', aspectRatio: PHONE_PHOTO_RATIO },
   phoneCard: { marginHorizontal: 10, marginTop: 10 },
   phoneCardOverlap: { marginTop: -22 },

@@ -1,4 +1,4 @@
-import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, missingEvidence, parseActivity, toAttemptInput, type ActivitySummary, verificationLine } from './activity';
+import { activityLine, attemptBadge, type ActivityAttempt, type ActivityDetail, canChange, criterionResults, draftOf, EVIDENCE_LABELS, emptyDraft, LEVEL_LABELS, handInKey, missingEvidence, parseActivity, readRevision, toAttemptInput, type ActivitySummary, verificationLine } from './activity';
 
 const summary = (over: Partial<ActivitySummary> = {}): ActivitySummary => ({
   id: 7,
@@ -22,12 +22,23 @@ const criterion = (id: number, competency_id: number | null, max_marks: number |
   evidence: '',
   descriptors: { further_practice: 'With help', developing: 'Mostly', demonstrating: 'Fully' },
   max_marks,
+  second_part: false,
+  part: '' as const,
 });
 
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   id: 7,
   kind: 'integration',
   construct: null,
+  second_part: null,
+  has_second_part: false,
+  total_marks: null,
+  situation: null,
+  hero_picture: '',
+  learning_goals: [],
+  discussion: 'after_hand_in',
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, task_details: [],
+  follow_up_only: false,
   project: null,
   practical: null,
   title: 'Sharing water fairly',
@@ -66,7 +77,9 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
 const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   id: 3,
   status: 'in_progress',
+  revision: 3,
   verification: null,
+  understanding: '',
   plan: 'Count people first.',
   response: '',
   evidence: { data_calculations: { text: '600 ÷ 40 = 15' } },
@@ -77,6 +90,11 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   saved_at: '2026-12-02T08:00:00Z',
   submitted_at: null,
   assessment: null,
+  handed_in: [],
+  second_response: '',
+  second_handed_in_at: null,
+  work: null,
+  second_answers: [],
   ...over,
 });
 
@@ -174,6 +192,7 @@ describe('the teacher’s assessment as the learner reads it', () => {
         feedback: 'A fair plan.',
         assessed_at: '2026-12-04T08:00:00Z',
         assessor_name: 'Ms Nakato',
+        corrected: false,
         scores: null,
         basis_scores: [],
         bases: null,
@@ -188,5 +207,34 @@ describe('the teacher’s assessment as the learner reads it', () => {
       { id: 12, name: 'Criterion 12', competency: '', level: 'Developing', marks: '', comment: '', own: '' },
     ]);
     expect(criterionResults(activity(), attempt())).toEqual([]);
+  });
+});
+
+describe('the revision a save names', () => {
+  it('is the one this device last read, so a save after another device’s is refused and replaces nothing', () => {
+    expect(readRevision({ attempt: attempt({ revision: 3 }) })).toEqual({ 'If-Match': '"3"' });
+    expect(readRevision({ attempt: attempt({ revision: 0 }) })).toEqual({ 'If-Match': '"0"' });
+  });
+
+  it('is left out when this device has not read the work yet', () => {
+    expect(readRevision(undefined)).toEqual({});
+    expect(readRevision({ attempt: null })).toEqual({});
+  });
+});
+
+describe('the key a hand-in is sent with', () => {
+  it('is the same for every try at the same hand-in, so a retry after a lost answer hands in once', () => {
+    expect(handInKey({ attempt: attempt({ id: 3, submissions: 0 }) })).toBe('hand-in-3-1');
+    expect(handInKey({ attempt: attempt({ id: 3, submissions: 0 }) })).toBe(handInKey({ attempt: attempt({ id: 3, submissions: 0 }) }));
+  });
+
+  it('changes for the next hand-in of returned work, and for another learner’s or activity’s work', () => {
+    expect(handInKey({ attempt: attempt({ id: 3, submissions: 1, status: 'returned' }) })).toBe('hand-in-3-2');
+    expect(handInKey({ attempt: attempt({ id: 4, submissions: 0 }) })).toBe('hand-in-4-1');
+  });
+
+  it('is none before the work has been read', () => {
+    expect(handInKey(undefined)).toBeNull();
+    expect(handInKey({ attempt: null })).toBeNull();
   });
 });

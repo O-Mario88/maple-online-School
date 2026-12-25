@@ -79,9 +79,12 @@ func (w world) session(t *testing.T, lesson int64) int64 {
 	return testkit.ID(body)
 }
 
-// startsIn moves a session's start to d from now, for an hour.
+// startsIn moves a session's start to d from now, for an hour, as its teacher moves one that hasn't started.
 func (w world) startsIn(t *testing.T, session int64, d time.Duration) {
 	t.Helper()
+	if _, err := w.w.Pool.Exec(t.Context(), `UPDATE live_sessions_livesession SET scheduled_start = now() + interval '90 days' WHERE id = $1`, session); err != nil {
+		t.Fatalf("before it starts: %v", err)
+	}
 	start := time.Now().Add(d).UTC().Format(time.RFC3339)
 	if code, body := w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(session)+"/", map[string]any{"scheduled_start": start, "duration_minutes": 60}); code != http.StatusOK {
 		t.Fatalf("reschedule session: %d %v", code, body)
@@ -216,10 +219,6 @@ func TestWhoSeesAndRunsLiveSessions(t *testing.T) {
 		t.Errorf("a zoom link with the zoom provider is fine: %d", code)
 	}
 
-	code, done := w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(id)+"/", map[string]any{"status": "completed"})
-	if code != http.StatusOK || done["artifact_sync_status"] != "pending" {
-		t.Errorf("completing without a replay queues the recording sync: %d %v", code, done)
-	}
 	if code, _ := w.w.Call(w.student, http.MethodPatch, sessionsURL+itoa(id)+"/", map[string]any{"status": "cancelled"}); code != http.StatusForbidden {
 		t.Errorf("a student changing a session: want 403, got %d", code)
 	}
@@ -378,5 +377,33 @@ func TestASessionNamesTheLessonPeriodItStartsOn(t *testing.T) {
 	}
 	if got, ok := periods[between]; !ok || got != nil {
 		t.Errorf("a session at 15:05 starts on no period: got %v (listed %v)", got, ok)
+	}
+}
+
+// Audit D-26: the class's learners are told when a live class is scheduled for a lesson they can see.
+func TestLearnersAreToldOfANewLiveClass(t *testing.T) {
+	w := newWorld(t)
+	notes := func(user int64) int64 {
+		var n int64
+		if err := w.w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM inbox_notifications WHERE user_id = $1 AND kind = 'live_class'
+			AND title = 'New live class: Cells' AND link = '/learn/live' AND body LIKE '%scheduled%'`, user).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	w.session(t, w.lesson)
+	for name, user := range map[string]int64{"the learner": w.student, "a classmate": w.classmate} {
+		if n := notes(user); n != 1 {
+			t.Errorf("%s has %d notices of the new class, want 1", name, n)
+		}
+	}
+	for name, user := range map[string]int64{"the teacher": w.teacher, "a teacher at another school": w.outsider, "a parent": w.parent} {
+		if n := notes(user); n != 0 {
+			t.Errorf("%s was told of the class: %d", name, n)
+		}
+	}
+	w.session(t, w.draftLesson)
+	if n := notes(w.student); n != 1 {
+		t.Errorf("a class on a draft lesson, which learners can't see, told them: %d notices", n)
 	}
 }

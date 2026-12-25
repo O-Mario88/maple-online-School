@@ -73,16 +73,6 @@ export const landing = {
   },
 };
 
-export const liveEvent = {
-  title: 'UCE Biology revision bootcamp',
-  teacher: 'Ms. Grace Atim',
-  when: 'Saturday 7 Nov · 10:00–13:00 EAT',
-  seatsLeft: 38,
-  seats: 150,
-  priceUGX: 35000,
-  syllabus: ['Genetics in 40 minutes', 'Ecology essay questions', 'Paper 2 practicals', 'Live past-paper walkthrough'],
-};
-
 export const digest = {
   child: 'Amina Nakato',
   week: '26 Oct – 30 Oct',
@@ -144,6 +134,9 @@ export const status = [
   { service: 'Mobile money', state: 'Airtel slow (provider)' },
 ];
 
+/** How support answers "Chat with support on WhatsApp" on the help page. */
+export const whatsappSupport = { reply: 'within an hour', hours: '8am to 8pm EAT' };
+
 export const getStarted = {
   roles: ['Learner', 'Parent', 'Teacher', 'School leader'],
   curricula: ['Uganda NCDC (UNEB)', 'Kenya CBC (KNEC)', 'Cambridge IGCSE', 'IB Diploma'],
@@ -153,19 +146,22 @@ export const getStarted = {
 };
 
 export const qrSignIn = {
-  device: 'Classroom laptop · Kampala Hill School',
+  // A computer that isn't signed in has no name or school to show, so the card names its browser, as a real one does.
+  device: 'Chrome on a Mac',
   code: 'MPL-4K7Q',
   expiresInSeconds: 90,
 };
 
 export const consent = {
-  child: 'Joseph Nakato',
+  // A consent link names the child by first name only, in case it reaches the wrong address; the account keeps both.
+  child: 'Joseph',
+  familyName: 'Nakato',
   age: 11,
   school: 'Mengo Primary School',
   asks: [
-    { label: 'Join live classes with video off by default', on: true },
-    { label: 'Message teachers (you can read every message)', on: true },
-    { label: 'Appear on class leaderboards', on: false },
+    { key: 'video_off' as const, label: 'Join live classes with video off by default', on: true },
+    { key: 'message_teachers' as const, label: 'Message teachers (you can read every message)', on: true },
+    { key: 'leaderboards' as const, label: 'Appear on class leaderboards', on: false },
   ],
 };
 
@@ -296,7 +292,7 @@ export const catalogueCoursePage = 'complete-mathematics-primary-7';
 
 /** The Explore sidebar as the reference shows it: labels and the whole catalogue's counts. */
 export const catalogueFacets = {
-  total: 3482,
+  total: 3480,
   perPage: 24,
   kinds: [
     { value: 'course', label: 'Subjects', count: 1230 },

@@ -10,6 +10,7 @@
  */
 import { type Locator, type Page, test } from '@playwright/test';
 
+import { openParentPayment, owedInvoice } from './invoices';
 import { accessToken, holdToLimits, settle, signIn } from './kit';
 import { apiGet, everyPage, fieldAbove, type Gesture, HOLD_MS, holdPosts, idList, keepRuns, openPaymentSheet, type Paged, press, SETTLE_MS, sql, textbox, watchPosts, WIDTHS } from './records';
 
@@ -33,13 +34,12 @@ const FORMS: readonly Form[] = [
     name: 'assignment',
     post: /^\/api\/v1\/assessments\/assessment\/$/,
     fill: async (page, marker) => {
-      await page.goto('/new-assignment');
+      await page.goto('/teach/assignments/new');
       await settle(page);
       await textbox(page, 'Title').fill(marker);
       await textbox(page, 'Instructions').fill('Questions 1 to 5 on page 12.');
       // A draft, so no learner is told about a test record.
-      await page.getByRole('switch', { name: 'Publish now' }).click();
-      return page.getByRole('button', { name: 'Save draft' });
+      return page.getByRole('button', { name: 'Save Draft' });
     },
     saved: async (token, marker) => (await everyPage<{ id: number; title: string }>(token, '/api/v1/assessments/assessment/')).filter((a) => a.title === marker).map((a) => a.id),
     remove: (ids) => void sql(`DELETE FROM assessments_assessment WHERE id = ANY(${idList(ids)})`),
@@ -160,13 +160,13 @@ test('money forms send one request per hurried press, at both widths (PV-001, PC
     for (const gesture of ['double-click', 'triple tap'] as const) {
       const context = await browser.newContext(options);
       const school = await context.newPage();
-      await signIn(school, 'INSTITUTION');
+      await signIn(school, 'ACCOUNTANT');
       // The Fees & Finance board's "Record a payment" sheet: a quick action on a desktop, the phone
       // menu on a phone (audit SC-018).
       await school.goto('/admin/finance/fees');
       await settle(school);
       await openPaymentSheet(school, width);
-      await textbox(school, 'Learner or invoice number').fill('INV-000015');
+      await textbox(school, 'Learner or invoice number').fill(owedInvoice().number);
       await school.getByRole('button', { name: /owed$/ }).first().click();
       await textbox(school, 'Amount (UGX)').fill('100');
       await measure(school, '**/api/v1/finance/payments/', school.getByRole('button', { name: /^Record payment$/ }), `record payment sheet ${width} ${gesture}`, gesture);
@@ -179,9 +179,7 @@ test('money forms send one request per hurried press, at both widths (PV-001, PC
 
       const parent = await context.newPage();
       await signIn(parent, 'PARENT');
-      await parent.goto('/fees');
-      await settle(parent);
-      await parent.getByRole('button', { name: 'Pay INV-000004' }).click();
+      await openParentPayment(parent);
       await textbox(parent, /^Amount/).fill('1,000');
       await textbox(parent, 'Mobile money number').fill('+256700000000');
       await measure(parent, '**/finance/payments/checkout/', parent.getByRole('button', { name: 'Send payment prompt' }), `payment prompt ${width} ${gesture}`, gesture);

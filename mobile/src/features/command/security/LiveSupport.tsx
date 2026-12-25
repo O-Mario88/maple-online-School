@@ -71,8 +71,6 @@ export function LiveSupport(_: { title?: string }) {
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Security" sub="Support Escalations">
       <CmdHead
-        icon="verified"
-        section="Security"
         title="Support & Escalations"
         subtitle="Track, manage, and escalate user, teacher, school, and AI Copilot support requests with full visibility and SLA monitoring."
       />

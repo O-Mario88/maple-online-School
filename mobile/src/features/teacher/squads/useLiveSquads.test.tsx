@@ -1,0 +1,127 @@
+/**
+ * The Study Squads page with the Go API behind it: each control sends what the server expects, nothing is shown as
+ * done before the server has stored it, and what the server refuses reaches the page in the server's words.
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+const mockApi = { GET: jest.fn(), POST: jest.fn(), PUT: jest.fn(), PATCH: jest.fn(), DELETE: jest.fn() };
+// Read when a call is made, not when the module is mocked: the mock is hoisted above mockApi.
+jest.mock('@/lib/api/client', () => ({
+  get api() {
+    return mockApi;
+  },
+  session: { fetch: jest.fn() },
+  API_URL: 'http://api.test',
+}));
+
+// eslint-disable-next-line import/first -- load after the mocks
+import { useLiveSquads } from './useLiveSquads';
+
+const ROOT = '/api/v1/class-squads/';
+const setup = { class_active: true, learners_verified: true, moderator: 'Mr Daniel Kato', rules_set: true, reporting: true, server_moderation: true, permissions: true };
+const squads = [
+  { id: 7, class_id: 49, name: 'Business Arithmetic', subject: 'Mathematics', topic: 'Profit and loss', chat: 'open', people: [], setup },
+  { id: 8, class_id: 60, name: 'Forces', subject: 'Physics', topic: 'Forces', chat: 'closed', people: [], setup },
+];
+const classes = [
+  { id: 49, name: 'Senior 1 East', subject: 'Mathematics', own: true, teacher: 'Mr Daniel Kato' },
+  { id: 60, name: 'Senior 2', subject: 'Physics', own: false, teacher: 'Ms Ruth Auma' },
+];
+const settings = { name: 'Business Arithmetic', description: '', objective: '', max_members: 5, starts_on: '2026-12-01', ends_on: null, co_moderator_id: null, co_moderator: '', rules: '', allow_files: false, allow_video: false, allow_group_work: true };
+const ANSWERS: Readonly<Record<string, unknown>> = {
+  [ROOT]: { squads, classes },
+  [`${ROOT}cases/`]: { cases: [] },
+  [`${ROOT}tasks/`]: { tasks: [] },
+  [`${ROOT}log/`]: { events: [] },
+  [`${ROOT}roster/`]: { class_id: 49, learners: [], topics: [{ id: 11, name: 'Fractions', term: 1, outcomes: [] }], co_moderators: [], rules: '' },
+  [`${ROOT}{squad}/`]: { id: 7, outcomes: [], settings, members: [], messages: [] },
+  [`${ROOT}{squad}/resources/`]: { resources: [], library: [] },
+  [`${ROOT}{squad}/progress/`]: { learners: [] },
+};
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+async function ready(squad: number | null = null) {
+  const hook = await renderHook(() => useLiveSquads(squad), { wrapper });
+  await waitFor(() => expect(hook.result.current.state).toBe('ready'));
+  return () => {
+    const now = hook.result.current;
+    if (now.state !== 'ready') throw new Error(`the page is ${now.state}`);
+    return now;
+  };
+}
+
+beforeEach(() => {
+  mockApi.GET.mockReset().mockImplementation(async (path: string) => ({ data: ANSWERS[path] }));
+  mockApi.POST.mockReset().mockResolvedValue({ data: {} });
+  mockApi.PUT.mockReset().mockResolvedValue({ data: {} });
+});
+
+describe('the Study Squads page on the Go API', () => {
+  it('opens on the first class, and on the class of the squad its address names', async () => {
+    expect((await ready())().view.className).toBe('Senior 1 East');
+    expect((await ready(8))().view.className).toBe('Senior 2');
+  });
+
+  it('asks for the roster only of a class the caller teaches', async () => {
+    const page = await ready(8);
+
+    expect(mockApi.GET.mock.calls.filter(([path]) => path === `${ROOT}roster/`)).toHaveLength(0);
+    await expect(page().actions.suggest('mixed', 'Fractions', 5)).rejects.toThrow('Only the class’s teacher makes its study squads.');
+  });
+
+  it('opens a squad, posts and pins with the id the server gave', async () => {
+    const page = await ready();
+    await act(async () => page().actions.openRoom('7'));
+    await waitFor(() => expect(page().view.room?.squad).toBe('7'));
+    mockApi.POST.mockResolvedValueOnce({ data: { id: 31 } });
+
+    await act(async () => page().actions.room.post('Read page 4 first.', true));
+
+    expect(mockApi.POST.mock.calls.map(([path, init]) => [path, init.params.path, init.body])).toEqual([
+      [`${ROOT}{squad}/messages/`, { squad: 7 }, { text: 'Read page 4 first.' }],
+      [`${ROOT}{squad}/messages/{message}/pin/`, { squad: 7, message: 31 }, { pinned: true }],
+    ]);
+  });
+
+  it('reads the page again after a write, and shows the server’s words when it refuses', async () => {
+    const page = await ready();
+    const before = mockApi.GET.mock.calls.length;
+    await act(async () => page().actions.setChat('7', 'paused', 'Two learners are arguing.'));
+    expect(mockApi.GET.mock.calls.length).toBeGreaterThan(before);
+
+    mockApi.POST.mockResolvedValueOnce({ error: { code: 'conflict', detail: 'Finish the set-up first.' } });
+    await expect(page().actions.setChat('7', 'open', '')).rejects.toThrow('Finish the set-up first.');
+  });
+
+  it('reminds the learner by id on the task’s squad and activity', async () => {
+    const page = await ready();
+    await act(async () => page().actions.remind('7:16', '3'));
+
+    expect(mockApi.POST).toHaveBeenCalledWith(`${ROOT}{squad}/tasks/{activity}/remind/`, { params: { path: { squad: 7, activity: 16 } }, body: { learner_id: 3 } });
+  });
+
+  it('leaves a squad’s workspace when the squad is ended', async () => {
+    const page = await ready(7);
+    await waitFor(() => expect(page().view.room?.squad).toBe('7'));
+    mockApi.GET.mockClear();
+    await act(async () => page().actions.room.end('The topic is finished.'));
+
+    expect(page().view.room).toBeNull();
+    // The server no longer answers for an ended squad, so its room isn't asked for again.
+    expect(mockApi.GET).toHaveBeenCalledWith(ROOT);
+    expect(mockApi.GET.mock.calls.map(([path]) => path)).not.toContain(`${ROOT}{squad}/`);
+  });
+
+  it('says why it could not load', async () => {
+    mockApi.GET.mockImplementation(async (path: string) => (path === ROOT ? { error: { detail: 'Try later.' } } : { data: ANSWERS[path] }));
+    const hook = await renderHook(() => useLiveSquads(), { wrapper });
+
+    await waitFor(() => expect(hook.result.current).toMatchObject({ state: 'failed', message: 'Try later.' }));
+  });
+});

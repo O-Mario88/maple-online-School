@@ -140,6 +140,13 @@ func (w *World) Track(user int64) { w.users = append(w.users, user) }
 // TrackSchool removes, when the test ends, a school the code under test created.
 func (w *World) TrackSchool(school int64) { w.schools = append(w.schools, school) }
 
+// OpenSquadChat does what a squad's chat needs before learners write in it: rules, the class's teacher as its
+// moderator, and the opening itself.
+func (w *World) OpenSquadChat(squad int64) {
+	w.exec(`UPDATE study_squads s SET rules = 'Be kind.', chat = 'open', moderator_id = c.teacher_id
+		FROM classes_class c WHERE c.id = s.class_id AND s.id = $1`, squad)
+}
+
 // Enrol puts student in class.
 func (w *World) Enrol(class, student int64) {
 	w.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at) VALUES ($1, $2, 'active', now())`, class, student)

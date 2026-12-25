@@ -10,6 +10,7 @@ import { Linking } from 'react-native';
 import type { HubOps } from '@/features/learner/live/useLiveHub';
 import { useChosenChildLearner } from '@/features/parent/frame-api';
 import { api, API_URL } from '@/lib/api/client';
+import { useMe } from '@/lib/auth/auth-context';
 import { collectPages } from '@/lib/api/pages';
 import { newIdempotencyKey } from '@/lib/api/use-submit';
 import { useBootcamps, useBootcampSessions, useJoinBootcampSession } from '@/lib/bootcamps/queries';
@@ -19,7 +20,7 @@ import type { LiveSession } from '@/lib/lessons/live';
 import { useJoinLiveSession } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
 import type { ApiStudyCredits } from '@/lib/study-credits/queries';
-import { useBookRescue, useRescueBookings, useTutors } from '@/lib/tutoring/queries';
+import { useBookRescue, useBookTime, useOpenTutoring, useRescueBookings, useTutors } from '@/lib/tutoring/queries';
 
 import type { ClassesHub, HubCampRow, HubLiveClass, HubSession } from './hub';
 import { hubFromApi, type HubThumbs } from './hub-from-api';
@@ -76,7 +77,8 @@ function useHubOps(hub: ClassesHub | null): HubOps {
   const saveOpenClass = useSaveOpenClass();
   const setReminder = useSetReminder();
   const bookRescue = useBookRescue();
-  // One key per tutor until that booking goes through, so a second tap can't book twice.
+  const bookTime = useBookTime();
+  // One key per tutor or session until that booking goes through, so a second tap can't book twice.
   const keys = useRef(new Map<string, string>());
   const joinSession = async (x: HubSession | HubLiveClass) => {
     const through =
@@ -143,6 +145,21 @@ function useHubOps(hub: ClassesHub | null): HubOps {
         return false;
       }
     },
+    enrol: async (x, pay) => {
+      if (!x.offer) return false;
+      const { tutor, mode, startsAt } = x.offer;
+      const key = keys.current.get(x.id) ?? newIdempotencyKey();
+      keys.current.set(x.id, key);
+      try {
+        const b = await bookTime.mutateAsync({ tutor, mode, at: startsAt, key, ...pay });
+        keys.current.delete(x.id);
+        if (b.status === 'awaiting_payment') toast(`Approve the payment of UGX ${b.price_minor.toLocaleString('en-US')} on your phone. Your place is booked as soon as it goes through.`);
+        return true;
+      } catch (e) {
+        toast((e as Error).message);
+        return false;
+      }
+    },
   };
 }
 
@@ -155,15 +172,17 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
   const bookings = useRescueBookings();
   const credits = useHubCredits();
   const openClasses = useOpenClasses(addDays(today, -RANGE_DAYS), addDays(today, RANGE_DAYS));
+  const me = useMe();
+  const openTutoring = useOpenTutoring(me.data?.role === 'student');
   const reminders = useReminders();
   // The title names the learner's timetable; without the context the hub still opens, with its general title.
   // A parent's hub names the timetable of the child chosen in the top bar.
   const child = useChosenChildLearner();
   const curriculum = useMyCurriculum(child.learner, !child.waiting);
-  const queries = [live, campSessions, camps, tutors, bookings, credits, openClasses, reminders];
+  const queries = [live, campSessions, camps, tutors, bookings, credits, openClasses, openTutoring, reminders];
   const hub = useMemo(
     () =>
-      live.data && campSessions.data && camps.data && tutors.data && bookings.data && credits.data !== undefined && openClasses.data && reminders.data
+      live.data && campSessions.data && camps.data && tutors.data && bookings.data && credits.data !== undefined && openClasses.data && openTutoring.data && reminders.data
         ? hubFromApi({
             now: new Date(),
             apiBase: API_URL,
@@ -176,11 +195,12 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
             bookings: bookings.data,
             credits: credits.data,
             openClasses: openClasses.data,
+            openTutoring: openTutoring.data,
             reminders: reminders.data,
             curriculum: curriculum.data ?? null,
           })
         : null,
-    [live.data, campSessions.data, camps.data, tutors.data, bookings.data, credits.data, openClasses.data, reminders.data, curriculum.data],
+    [live.data, campSessions.data, camps.data, tutors.data, bookings.data, credits.data, openClasses.data, openTutoring.data, reminders.data, curriculum.data],
   );
   const ops = useHubOps(hub);
   return { pending: queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error ?? null, hub, ops };

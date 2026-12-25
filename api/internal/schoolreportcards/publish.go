@@ -162,16 +162,21 @@ type cardSubject struct {
 }
 
 // buildCards makes every learner's card from their marks, ranking the class by average.
+// cardClass is the class a card names (audit D-30): a homeroom by its title, such as Primary 4A, and a secondary
+// subject class, titled after its subject, by its level, such as S3. It reads classes_class c and curriculum_classlevel cl.
+const cardClass = `CASE WHEN c.institution_subject_id IS NULL THEN c.title ELSE COALESCE(cl.name, c.title) END`
+
 func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]card, error) {
 	var base card
-	if err := tx.QueryRow(ctx, `SELECT i.name, c.title, t.name, extract(year FROM t.start_date)::int
+	if err := tx.QueryRow(ctx, `SELECT i.name, `+cardClass+`, t.name, extract(year FROM t.start_date)::int
 		FROM classes_class c JOIN institutions_institution i ON i.id = c.institution_id
+		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		JOIN scheduling_academicterm t ON t.id = $2 WHERE c.id = $1`, class, term).Scan(&base.School, &base.Class, &base.Term, &base.Year); err != nil {
 		return nil, fmt.Errorf("the class and term: %w", err)
 	}
 	base.ClassID, base.TermID, base.SchoolID = class, term, school
 	base.termNumber = termNumber(base.Term, term)
-	primary, err := isPrimary(ctx, tx, class)
+	graded, err := scaleFor(ctx, tx, class)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +186,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	}
 	var cards []card
 	for _, s := range taught {
-		roster, err := learners(ctx, tx, class, term, s.ID, primary)
+		roster, err := learners(ctx, tx, class, term, s.ID, graded)
 		if err != nil {
 			return nil, err
 		}
@@ -209,7 +214,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 			total += s.Mark
 		}
 		c.Average = math.Round(total/float64(len(c.Subjects))*100) / 100
-		c.Grade = gradeOf(c.Average, primary).letter
+		c.Grade = graded.grade(c.Average).letter
 	}
 	rank(cards)
 	return cards, nil

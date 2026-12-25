@@ -17,7 +17,7 @@ WHERE (c.institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
 
 -- name: ListVisibleLiveSessions :many
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
-       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id,
+       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id, s.ended_at,
        l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
@@ -38,7 +38,7 @@ LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
 -- name: GetVisibleLiveSession :one
 SELECT s.id, s.meeting_link, s.replay_url, s.provider, s.provider_event_id, s.scheduled_start,
-       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id,
+       s.duration_minutes, s.capacity, s.enrolled_count, s.status, s.artifact_sync_status, s.lesson_id, s.ended_at,
        l.title, l.short_title, l.parent_class_id, c.institution_id, c.teacher_id, u.full_name AS host_name,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, '')::text AS subject_name
 FROM live_sessions_livesession s
@@ -70,7 +70,9 @@ RETURNING id;
 UPDATE live_sessions_livesession
 SET meeting_link = sqlc.arg(meeting_link), replay_url = sqlc.narg(replay_url), provider = sqlc.arg(provider),
     scheduled_start = sqlc.narg(scheduled_start), duration_minutes = sqlc.arg(duration_minutes),
-    capacity = sqlc.arg(capacity), status = sqlc.arg(status)::text,
+    capacity = sqlc.arg(capacity), status = CASE WHEN status = 'completed' THEN status ELSE sqlc.arg(status)::text END,
+    -- A class moved to another time hasn't ended.
+    ended_at = CASE WHEN scheduled_start IS DISTINCT FROM sqlc.narg(scheduled_start)::timestamptz THEN NULL ELSE ended_at END,
     artifact_sync_status = sqlc.arg(artifact_sync_status)::text
 WHERE id = sqlc.arg(id);
 

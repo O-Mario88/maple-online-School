@@ -60,11 +60,12 @@ type subjectInput struct {
 // pair is a class level and a curriculum subject: where an activity or exercise belongs.
 type pair struct{ level, subject int64 }
 
-func (s subjectInput) pair() (pair, bool) {
-	if s.Subject.Subject == nil {
+// pair is the class level and curriculum subject this is; false when it maps to no curriculum subject.
+func (s Subject) pair() (pair, bool) {
+	if s.Subject == nil {
 		return pair{}, false
 	}
-	return pair{s.Level.ID, *s.Subject.Subject}, true
+	return pair{s.Level.ID, *s.Subject}, true
 }
 
 func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {

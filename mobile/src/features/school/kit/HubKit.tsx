@@ -3,23 +3,24 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Card, IconTile, UnderTabs } from '@/features/portal/PortalParts';
-import { BODY, GREEN, NAVY, RED, type Tone } from '@/features/portal/tokens';
+import { BODY, GREEN, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, RED, type Tone } from '@/features/portal/tokens';
 import { change } from '@/features/school/growth/growth';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import { Maple } from '@/constants/maple';
 
-/** The title of a school-growth page: icon tile, title and line, with actions on the right. */
-export function HubHeader({ icon, title, subtitle, right, phone = false }: { icon: IconName; title: string; subtitle: string; right?: ReactNode; phone?: boolean }) {
+/**
+ * The title of a school-growth page: the Accounting page's title and line (the design standard), with actions on
+ * the right. On a phone the actions sit under it.
+ */
+export function HubHeader({ title, subtitle, right, phone = false }: { title: string; subtitle: string; right?: ReactNode; phone?: boolean }) {
   return (
     <View style={[s.head, phone && s.headP]}>
-      <View style={s.headMain}>
-        <IconTile icon={icon} tone="purple" size={phone ? 42 : 52} radius={12} solid />
-        <View style={s.flex}>
-          <Text style={[s.h1, phone && s.h1P]} accessibilityRole="header">
-            {title}
-          </Text>
-          <Text style={s.sub}>{subtitle}</Text>
-        </View>
+      <View style={s.flex}>
+        <Text style={[s.h1, phone && s.h1P]} {...PAGE_TITLE}>
+          {title}
+        </Text>
+        <Text style={[s.sub, phone && s.subP]}>{subtitle}</Text>
       </View>
       {right ? <View style={[s.actions, phone && s.actionsP]}>{right}</View> : null}
     </View>
@@ -79,12 +80,13 @@ export function PrivacyNote({ text }: { text: string }) {
 
 const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 14 },
-  headP: { flexDirection: 'column', alignItems: 'stretch' },
-  headMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  h1: { fontSize: 26, fontWeight: '800', color: NAVY },
-  h1P: { fontSize: 22 },
-  sub: { marginTop: 2, fontSize: 14, color: BODY },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginBottom: 18 },
+  headP: { flexDirection: 'column', alignItems: 'stretch', marginBottom: 14 },
+  // The Accounting page's title and line (AdminKit's PageHead).
+  h1: PAGE_TITLE_TYPE,
+  h1P: PAGE_TITLE_TYPE_PHONE,
+  sub: { marginTop: 4, fontSize: 15.5, color: BODY },
+  subP: { fontSize: 15, lineHeight: 21 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   actionsP: { flexWrap: 'wrap' },
   tabs: { alignSelf: 'flex-start', marginBottom: 16, paddingHorizontal: 8, paddingVertical: 0 },

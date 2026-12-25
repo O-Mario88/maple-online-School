@@ -132,7 +132,7 @@ func (q *Queries) AllMembersAssessed(ctx context.Context, teamID int64) (bool, e
 }
 
 const attemptByID = `-- name: AttemptByID :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at FROM activity_attempts WHERE id = $1
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding, second_response, second_submitted_at, work, second_answers FROM activity_attempts WHERE id = $1
 `
 
 func (q *Queries) AttemptByID(ctx context.Context, id int64) (ActivityAttempt, error) {
@@ -152,6 +152,13 @@ func (q *Queries) AttemptByID(ctx context.Context, id int64) (ActivityAttempt, e
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
+		&i.GuidanceID,
+		&i.Understanding,
+		&i.SecondResponse,
+		&i.SecondSubmittedAt,
+		&i.Work,
+		&i.SecondAnswers,
 	)
 	return i, err
 }
@@ -439,24 +446,55 @@ func (q *Queries) LockTeam(ctx context.Context, id int64) (ProjectTeam, error) {
 	return i, err
 }
 
+const logSquadWork = `-- name: LogSquadWork :exec
+INSERT INTO study_squad_events (squad_id, actor_id, kind, reason)
+SELECT k.squad_id, $1::bigint, $2::text, left(a.title, 300)
+FROM study_squad_projects k JOIN learning_activities a ON a.id = k.activity_id
+WHERE k.team_id = $3::bigint
+`
+
+type LogSquadWorkParams struct {
+	ActorID pgtype.Int8
+	Kind    string
+	TeamID  int64
+}
+
+// A line in the log of the study squad whose team this is; nothing for a team that is no squad's.
+func (q *Queries) LogSquadWork(ctx context.Context, arg LogSquadWorkParams) error {
+	_, err := q.db.Exec(ctx, logSquadWork, arg.ActorID, arg.Kind, arg.TeamID)
+	return err
+}
+
 const mayReviewTeam = `-- name: MayReviewTeam :one
 SELECT EXISTS (
     SELECT 1 FROM project_teams t
     JOIN learning_activities a ON a.id = t.activity_id
-    JOIN project_team_members m ON m.team_id = t.id
-    JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-    WHERE t.id = $1 AND lm.institution_id = ANY($2::bigint[])
-      AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))::bool
+    WHERE t.id = $1
+      AND (EXISTS (SELECT 1 FROM project_team_members m
+                   JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
+                   WHERE m.team_id = t.id AND lm.institution_id = ANY($2::bigint[])
+                     AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+           OR (a.origin = 'maple' AND EXISTS (
+              SELECT 1 FROM project_team_members im
+              WHERE im.team_id = t.id
+                AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
+                AND EXISTS (SELECT 1 FROM assessments_submission sub
+                            JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+                            JOIN curriculum_topic tp ON tp.id = asm.topic_id
+                            WHERE sub.student_id = im.learner_id AND asm.created_by_id = $3::bigint
+                              AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id)))))::bool
 `
 
 type MayReviewTeamParams struct {
-	ID      int64
-	Schools []int64
+	ID       int64
+	Schools  []int64
+	Assessor int64
 }
 
-// A teacher reviews a team when a member is active in one of their schools and the project is Maple's or that school's.
+// A teacher reviews a team when a member is active in one of their schools and the project is Maple's or that school's,
+// or, for Maple's project, when they set an independent member work in its subject and class.
 func (q *Queries) MayReviewTeam(ctx context.Context, arg MayReviewTeamParams) (bool, error) {
-	row := q.db.QueryRow(ctx, mayReviewTeam, arg.ID, arg.Schools)
+	row := q.db.QueryRow(ctx, mayReviewTeam, arg.ID, arg.Schools, arg.Assessor)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -741,6 +779,22 @@ func (q *Queries) SetMilestoneWorkStatus(ctx context.Context, arg SetMilestoneWo
 	return err
 }
 
+const setSquadTeam = `-- name: SetSquadTeam :exec
+UPDATE study_squad_projects SET team_id = $1::bigint
+WHERE squad_id = $2 AND activity_id = $3
+`
+
+type SetSquadTeamParams struct {
+	TeamID     int64
+	SquadID    int64
+	ActivityID int64
+}
+
+func (q *Queries) SetSquadTeam(ctx context.Context, arg SetSquadTeamParams) error {
+	_, err := q.db.Exec(ctx, setSquadTeam, arg.TeamID, arg.SquadID, arg.ActivityID)
+	return err
+}
+
 const setTeamAttempts = `-- name: SetTeamAttempts :exec
 UPDATE activity_attempts SET status = $1, saved_at = now(),
     submitted_at = CASE WHEN $1::text = 'submitted' THEN now() ELSE submitted_at END,
@@ -779,6 +833,92 @@ type SetTeamStatusParams struct {
 func (q *Queries) SetTeamStatus(ctx context.Context, arg SetTeamStatusParams) error {
 	_, err := q.db.Exec(ctx, setTeamStatus, arg.Status, arg.ID)
 	return err
+}
+
+const squadLearners = `-- name: SquadLearners :many
+SELECT m.user_id::bigint AS learner_id, sm.role
+FROM study_squad_standing_members m
+JOIN study_squad_members sm ON sm.squad_id = m.squad_id AND sm.user_id = m.user_id
+WHERE m.squad_id = $1 AND m.user_id IS NOT NULL
+ORDER BY m.user_id
+`
+
+type SquadLearnersRow struct {
+	LearnerID int64
+	Role      string
+}
+
+// A study squad's learners who are in its class today, with the responsibility their teacher gave them.
+func (q *Queries) SquadLearners(ctx context.Context, squadID int64) ([]SquadLearnersRow, error) {
+	rows, err := q.db.Query(ctx, squadLearners, squadID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SquadLearnersRow{}
+	for rows.Next() {
+		var i SquadLearnersRow
+		if err := rows.Scan(&i.LearnerID, &i.Role); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const squadsGiven = `-- name: SquadsGiven :one
+SELECT count(*)::int FROM study_squad_projects WHERE activity_id = $1
+`
+
+// How many study squads a project was given to.
+func (q *Queries) SquadsGiven(ctx context.Context, activityID int64) (int32, error) {
+	row := q.db.QueryRow(ctx, squadsGiven, activityID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const squadsWithoutTeam = `-- name: SquadsWithoutTeam :many
+SELECT k.squad_id, s.name, s.class_id::bigint AS class_id, k.given_by FROM study_squad_projects k JOIN study_squads s ON s.id = k.squad_id
+WHERE k.activity_id = $1 AND k.team_id IS NULL AND s.ended_at IS NULL AND s.class_id IS NOT NULL
+ORDER BY k.squad_id
+FOR UPDATE OF k
+`
+
+type SquadsWithoutTeamRow struct {
+	SquadID int64
+	Name    string
+	ClassID int64
+	GivenBy pgtype.Int8
+}
+
+// The study squads a project was given to that have no team on it yet.
+func (q *Queries) SquadsWithoutTeam(ctx context.Context, activityID int64) ([]SquadsWithoutTeamRow, error) {
+	rows, err := q.db.Query(ctx, squadsWithoutTeam, activityID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SquadsWithoutTeamRow{}
+	for rows.Next() {
+		var i SquadsWithoutTeamRow
+		if err := rows.Scan(
+			&i.SquadID,
+			&i.Name,
+			&i.ClassID,
+			&i.GivenBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const teamByID = `-- name: TeamByID :one
@@ -923,13 +1063,27 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
        OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
-  AND EXISTS (SELECT 1 FROM project_team_members m
-              JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-              WHERE m.team_id = t.id AND lm.institution_id = ANY($1::bigint[])
-                AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+  AND (EXISTS (SELECT 1 FROM project_team_members m
+               JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
+               WHERE m.team_id = t.id AND lm.institution_id = ANY($1::bigint[])
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+       OR (a.origin = 'maple' AND EXISTS (
+          SELECT 1 FROM project_team_members im
+          WHERE im.team_id = t.id
+            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
+            AND EXISTS (SELECT 1 FROM assessments_submission sub
+                        JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+                        JOIN curriculum_topic tp ON tp.id = asm.topic_id
+                        WHERE sub.student_id = im.learner_id AND asm.created_by_id = $2::bigint
+                          AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id))))
 ORDER BY waiting_since, t.id
 LIMIT 200
 `
+
+type TeamsWaitingParams struct {
+	Schools  []int64
+	Assessor int64
+}
 
 type TeamsWaitingRow struct {
 	ID                int64
@@ -945,8 +1099,8 @@ type TeamsWaitingRow struct {
 }
 
 // Teams waiting for a teacher: a proposal to approve, milestones to review, or a final report to assess, oldest first.
-func (q *Queries) TeamsWaiting(ctx context.Context, schools []int64) ([]TeamsWaitingRow, error) {
-	rows, err := q.db.Query(ctx, teamsWaiting, schools)
+func (q *Queries) TeamsWaiting(ctx context.Context, arg TeamsWaitingParams) ([]TeamsWaitingRow, error) {
+	rows, err := q.db.Query(ctx, teamsWaiting, arg.Schools, arg.Assessor)
 	if err != nil {
 		return nil, err
 	}

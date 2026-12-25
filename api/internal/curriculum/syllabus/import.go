@@ -85,7 +85,8 @@ func Import(ctx context.Context, tx pgx.Tx, name string, f File) (Report, error)
 	return report, nil
 }
 
-// importActivities writes each topic's Activity of Integration and the subject's Project Work as Maple activities.
+// importActivities writes each topic's Activity of Integration, its transfer task where it has one, and the subject's
+// Project Work as Maple activities.
 func importActivities(ctx context.Context, tx pgx.Tx, tg target, f File, report *Report) error {
 	for _, t := range f.Topics {
 		if t.Integration == nil { // an Advanced Secondary topic waiting for Maple's item (N5e)
@@ -94,6 +95,13 @@ func importActivities(ctx context.Context, tx pgx.Tx, tg target, f File, report 
 		_, did, err := activities.ImportMaple(ctx, tx, activityCode(t), integrationInput(tg.class, tg.subject, t, tg))
 		if err != nil {
 			return fmt.Errorf("topic %s: Activity of Integration: %w", t.Code, err)
+		}
+		report.Activities[did]++
+		if t.Transfer == nil {
+			continue
+		}
+		if _, did, err = activities.ImportMaple(ctx, tx, transferCode(t), transferInput(tg.class, tg.subject, t, tg)); err != nil {
+			return fmt.Errorf("topic %s: transfer task: %w", t.Code, err)
 		}
 		report.Activities[did]++
 	}

@@ -91,7 +91,7 @@ func creates() []create {
 			user: func(c classroom) int64 { return c.teacher },
 			path: func(classroom) string { return "/api/v1/assessments/assessment/" },
 			body: func(_ classroom, n int) map[string]any {
-				return map[string]any{"title": "Fractions " + strconv.Itoa(n), "instructions": "Questions 1 to 5.", "type": "assignment", "max_score": "100", "is_published": true}
+				return map[string]any{"title": "Fractions " + strconv.Itoa(n), "instructions": "Questions 1 to 5.", "type": "assignment", "max_score": "100", "is_published": false}
 			},
 			count: func(c classroom, n int) int {
 				return c.count(`SELECT count(*) FROM assessments_assessment WHERE created_by_id = $1 AND title = $2`, c.teacher, "Fractions "+strconv.Itoa(n))
@@ -241,7 +241,7 @@ func TestPressesArrivingTogetherSaveOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := json.Marshal(map[string]any{"title": "Together", "instructions": "Read page 4.", "type": "assignment", "max_score": "10", "is_published": true})
+	raw, _ := json.Marshal(map[string]any{"title": "Together", "instructions": "Read page 4.", "type": "assignment", "max_score": "10", "is_published": false})
 	const presses = 4
 	codes := make([]int, presses)
 	bodies := make([]string, presses)

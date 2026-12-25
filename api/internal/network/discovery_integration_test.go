@@ -1,6 +1,7 @@
 package network
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -104,6 +105,9 @@ func TestCompareShowsTheSameBreakdownSideBySide(t *testing.T) {
 			t.Errorf("compare shows %s: %v", k, first)
 		}
 	}
+	if fmt.Sprint(first["sports"], first["projects"]) != "[] []" || first["teachers"] != nil {
+		t.Errorf("nothing recorded is said as nothing, not guessed: %v", first)
+	}
 	if code, _ := w.Call(learner, http.MethodGet, fmt.Sprintf("%s?ids=%d", compareURL, a), nil); code != http.StatusBadRequest {
 		t.Errorf("compare needs two to four schools: %d", code)
 	}
@@ -112,5 +116,33 @@ func TestCompareShowsTheSameBreakdownSideBySide(t *testing.T) {
 	}
 	if code, _ := w.Call(learner, http.MethodGet, fmt.Sprintf("%s?ids=%d,%d", compareURL, a, hidden), nil); code != http.StatusNotFound {
 		t.Errorf("an unpublished school can't be compared: %d", code)
+	}
+}
+
+func TestCompareShowsEachSchoolsPeopleSportsAndPublishedProjects(t *testing.T) {
+	w := newDiscoveryWorld(t)
+	learner := w.Person("student", "", 0)
+	district := "Prospectus " + token()
+	a := listed(w, "A", profile{district: district})
+	b := listed(w, "B", profile{district: district})
+	ctx := context.Background()
+	if _, err := w.Pool.Exec(ctx, `UPDATE network_profiles SET sports = '{Football,Netball}', learners = 1240, teachers = 62,
+		gallery = '{media/campus.jpg}' WHERE school_id = $1`, a); err != nil {
+		t.Fatalf("prospectus: %v", err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO network_projects (school_id, title, position, published_at) VALUES
+		($1, 'Fourth', 4, now()), ($1, 'Second', 2, now()), ($1, 'First', 1, now()), ($1, 'Not ready', 0, NULL), ($1, 'Third', 3, now())`, a); err != nil {
+		t.Fatalf("projects: %v", err)
+	}
+	code, res := w.Call(learner, http.MethodGet, fmt.Sprintf("%s?ids=%d,%d", compareURL, a, b), nil)
+	if code != http.StatusOK {
+		t.Fatalf("compare: %d %v", code, res)
+	}
+	first := res["results"].([]any)[0].(map[string]any)
+	if fmt.Sprint(first["sports"]) != "[Football Netball]" || fmt.Sprint(first["projects"]) != "[First Second Third]" {
+		t.Errorf("its sports, and its first three published projects in the school's order: %v %v", first["sports"], first["projects"])
+	}
+	if first["learners"] != 1240.0 || first["teachers"] != 62.0 || first["photo"] == nil {
+		t.Errorf("its people and photo: %v", first)
 	}
 }

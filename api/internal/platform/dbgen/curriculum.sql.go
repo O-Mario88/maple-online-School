@@ -975,3 +975,16 @@ func (q *Queries) TreeRows(ctx context.Context) ([]TreeRowsRow, error) {
 	}
 	return items, nil
 }
+
+const waitForHomeCurriculum = `-- name: WaitForHomeCurriculum :exec
+INSERT INTO launch_waitlist (country, curriculum, account_id)
+SELECT l.country, l.curriculum, u.id FROM accounts_user u JOIN country_launches l ON l.country = u.country_code AND l.stage = 'waitlist'
+WHERE u.id = $1::bigint
+ON CONFLICT (account_id, curriculum) DO NOTHING
+`
+
+// Puts an account on the waiting list of its country's own curriculum while Maple hasn't opened it.
+func (q *Queries) WaitForHomeCurriculum(ctx context.Context, accountID int64) error {
+	_, err := q.db.Exec(ctx, waitForHomeCurriculum, accountID)
+	return err
+}

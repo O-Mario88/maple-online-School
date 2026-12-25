@@ -73,7 +73,9 @@ function PlanLesson() {
           <Choice key={c.id} label={c.title} on={c.id === chosen} onPress={() => setClassId(c.id)} />
         ))}
       </Choices>
-      <Input label="Title" value={title} onChangeText={setTitle} maxLength={255} placeholder="e.g. Photosynthesis, part 1" />
+      <FormRow>
+        <Input label="Title" value={title} onChangeText={setTitle} maxLength={255} placeholder="e.g. Photosynthesis, part 1" />
+      </FormRow>
       <FormRow>
         <Input label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-11-02" autoCorrect={false} />
         <Input label="Time (HH:MM)" value={time} onChangeText={setTime} placeholder="08:00" autoCorrect={false} />
@@ -117,7 +119,9 @@ function AddMeetingLink() {
           <Choice key={l.id} label={`${l.title} · ${lessonWhen(l.scheduled_at)}`} on={l.id === chosen} onPress={() => setLessonId(l.id)} />
         ))}
       </Choices>
-      <Input label="Meeting link" value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" placeholder="https://meet.google.com/…" />
+      <FormRow>
+        <Input label="Meeting link" value={link} onChangeText={setLink} autoCapitalize="none" keyboardType="url" placeholder="https://meet.google.com/…" />
+      </FormRow>
       <FormMessage text={problem ?? add.error?.message} />
       <PrimaryButton label="Add live session" busy={add.busy} onPress={save} />
     </FormCard>

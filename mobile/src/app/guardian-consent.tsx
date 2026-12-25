@@ -1,11 +1,12 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button, EmptyState, Field, Loading } from '@/components/ui';
+import { Button, EmptyState, Field, Loading, usePageTitle } from '@/components/ui';
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
 import { type ConsentStatus, useAskGuardian, useConsentStatus } from '@/features/auth/consent/consent-api';
 import { type Channel, ChannelPicker, CHANNELS, type Consent, CONSENT_STEPS, ContactField, MessageBox, WhyBox } from '@/features/auth/consent/ConsentParts';
@@ -14,11 +15,11 @@ import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import { API_URL } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
 
 const DESKTOP_MIN = 900;
@@ -53,13 +54,15 @@ function useConsentForm(c: Consent) {
 type Form = ReturnType<typeof useConsentForm>;
 
 function Heading({ c, phone = false }: { c: Consent; phone?: boolean }) {
+  // On a laptop the heading sits in a card of a fixed height, two lines deep: it keeps the size that fits there.
+  const titleType = usePageTitle();
   return (
     <>
       <View style={styles.headRow}>
         <Image decorative source={c.art.header} style={phone ? styles.headIconP : styles.headIcon} />
         <Text style={[styles.eyebrow, phone && styles.eyebrowP]}>GUARDIAN CONSENT REQUIRED</Text>
       </View>
-      <Text style={[styles.title, phone && styles.titleP]} {...PAGE_TITLE}>
+      <Text style={[styles.title, phone && styles.titleP, phone && titleType]} {...PAGE_TITLE}>
         {phone ? 'Let’s get your parent\nor guardian’s permission' : 'Let’s get your parent or guardian’s\npermission'}
       </Text>
       <Text style={[styles.body, phone && styles.bodyP]}>{`Because you’re under the age of digital majority in ${c.country}, we need a parent or guardian to confirm your account.${phone ? '' : ' We’ll send them a verification link.'}`}</Text>
@@ -257,13 +260,14 @@ function LiveSend({ phone }: { phone: boolean }) {
 }
 
 function LiveHeading({ phone }: { phone: boolean }) {
+  const titleType = usePageTitle();
   return (
     <>
       <View style={styles.headRow}>
         <Image decorative source={picture('header.png')} style={phone ? styles.headIconP : styles.headIcon} />
         <Text style={[styles.eyebrow, phone && styles.eyebrowP]}>GUARDIAN CONSENT REQUIRED</Text>
       </View>
-      <Text style={[styles.title, phone && styles.titleP]} {...PAGE_TITLE}>
+      <Text style={[styles.title, phone && styles.titleP, phone && titleType]} {...PAGE_TITLE}>
         Let’s get your parent or guardian’s permission
       </Text>
       <Text style={[styles.body, phone && styles.bodyP]}>Because you’re under 18, a parent or guardian needs to agree before you can use Maple. We’ll email them a link.</Text>
@@ -381,7 +385,7 @@ const styles = StyleSheet.create({
   gap16: { gap: 16, marginTop: 16 },
   sky: { flex: 1, backgroundColor: AUTH_SKY },
   bar: { position: 'absolute', left: 18, top: 5 },
-  page: { position: 'absolute', left: 18, top: 72, width: 1142, height: 921, backgroundColor: Maple.blueSoft, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  page: { position: 'absolute', left: 18, top: 72, width: 1142, height: 921, backgroundColor: Maple.canvas, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
   steps: { position: 'absolute', left: 66, top: 88 },
   panel: { position: 'absolute', left: 18, top: 142, width: 370, height: 851, overflow: 'hidden', borderBottomLeftRadius: 14 },
   promises: { position: 'absolute', left: 0, right: 0, top: 628, flexDirection: 'row' },
@@ -389,7 +393,7 @@ const styles = StyleSheet.create({
   promiseRule: { borderLeftWidth: 1, borderLeftColor: Overlay.whiteA18 },
   promiseTitle: { marginTop: 12, fontSize: 11.5, fontWeight: '700', color: Brand.surface, textAlign: 'center' },
   promiseBody: { marginTop: 8, fontSize: 9.5, lineHeight: 15, color: Maple.blueSelected, textAlign: 'center' },
-  card: { position: 'absolute', borderRadius: 10, backgroundColor: Brand.surface },
+  card: { position: 'absolute', borderRadius: 18, backgroundColor: Brand.surface },
   introCard: { left: 398, top: 142, width: 504, height: 305, paddingHorizontal: 17, paddingTop: 22 },
   sendCard: { left: 398, top: 460, width: 504, height: 433, paddingHorizontal: 17, paddingTop: 18 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
@@ -418,7 +422,7 @@ const styles = StyleSheet.create({
   sideTitle: { fontSize: 15, fontWeight: '700', color: Brand.ink, marginBottom: 10 },
   nextRow: { flexDirection: 'row', gap: 11 },
   nextIconCol: { alignItems: 'center' },
-  nextIcon: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: Maple.blueSelected, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.surface },
+  nextIcon: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: Maple.border, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.surface },
   nextIconDone: { backgroundColor: Maple.successText, borderColor: Maple.successText },
   nextLine: { width: 1, flex: 1, minHeight: 34, marginVertical: 4, backgroundColor: Maple.blueLine },
   nextTitle: { fontSize: 12.5, fontWeight: '600', color: Brand.ink },
@@ -427,7 +431,7 @@ const styles = StyleSheet.create({
   expiryText: { flex: 1, fontSize: 10, lineHeight: 15, color: Maple.navy },
   check: { flexDirection: 'row', gap: 10 },
   checkText: { flex: 1, fontSize: 11.5, lineHeight: 16, color: Maple.navy },
-  phoneSafe: { flex: 1, backgroundColor: Maple.blueSoft },
+  phoneSafe: { flex: 1, backgroundColor: Maple.canvas },
   phone: { gap: 14, padding: 16, paddingBottom: 32 },
   sendP: { height: 50, marginTop: 4 },
   error: { fontSize: 12.5, color: Maple.errorText },
@@ -438,7 +442,7 @@ const styles = StyleSheet.create({
   livePromises: { position: 'absolute', left: 0, right: 0, bottom: 32, flexDirection: 'row' },
   liveMain: { flex: 1, minWidth: 0, gap: 12 },
   liveSide: { width: 240, gap: 12 },
-  liveCard: { borderRadius: 10, backgroundColor: Brand.surface, padding: 18 },
+  liveCard: { borderRadius: 16, backgroundColor: Brand.surface, padding: 18 },
   liveCardP: { padding: 16 },
   gapChecks: { gap: 11 },
 });

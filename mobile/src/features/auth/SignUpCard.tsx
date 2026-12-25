@@ -9,11 +9,13 @@ import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
 import { apiRole, newAccountProblem, parseDob, roleFromLink, type SignUpRole } from '@/lib/auth/signup';
+import { useSignupJourney } from '@/lib/auth/signup-journey';
 import type { IconName } from '@/lib/icons';
 import { MOCK_DATA } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { PageTitle } from '@/components/ui';
 
 type Art = MockData['publicPages']['signUpArt'];
 type RegisterBody = components['schemas']['SignUpInput'];
@@ -75,8 +77,9 @@ function Field({ label, icon, children, phone, half = false }: { label: string; 
 /** The sign-up card: role, details, social sign-up, terms and the trust strip. Desktop sizes are the reference's pixels. */
 export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean }) {
   const p = phone;
-  const linked = useLocalSearchParams<{ role?: string }>().role;
-  const [role, setRole] = useState<SignUpRole>(() => roleFromLink(linked));
+  const link = useLocalSearchParams<{ role?: string; school?: string; ref?: string }>();
+  const [role, setRole] = useState<SignUpRole>(() => roleFromLink(link.role));
+  const [chose, setChose] = useState(false);
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [grade, setGrade] = useState('');
@@ -96,6 +99,8 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   const busy = register.busy;
   const [done, setDone] = useState<{ email: string; pendingVerification: boolean; needsGuardian: boolean } | null>(null);
   const learner = role === 'learner';
+  const started = chose || [first, last, grade, dob, email, password].some(Boolean);
+  const journey = useSignupJourney({ role, started, grade }, link);
 
   async function submit() {
     const today = new Date();
@@ -110,6 +115,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
       country_code: COUNTRY,
       password,
       role: accountRole,
+      journey,
       ...(born && 'iso' in born ? { date_of_birth: born.iso } : {}),
     });
     if (made.status === 'failed') return setProblem(made.error.message);
@@ -122,7 +128,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     return (
       <View style={[styles.card, p && styles.cardP, styles.doneCard]}>
         <Icon name="mail" size={40} color={BLUE} />
-        <Text style={[styles.title, p && styles.titleP]}>Check your email</Text>
+        <PageTitle style={[styles.title, p && styles.titleP]}>
+          Check your email
+        </PageTitle>
         <Text style={[styles.sub, p && styles.subP]}>{`We sent an activation link to ${done.email}. Open it to finish, then sign in.`}</Text>
         {done.pendingVerification ? (
           <Text style={[styles.sub, p && styles.subP]}>Your account is pending Maple verification before you can post, create a school or invite members.</Text>
@@ -139,9 +147,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
 
   return (
     <View style={[styles.card, p && styles.cardP]}>
-      <Text style={[styles.title, p && styles.titleP]} accessibilityRole="header">
+      <PageTitle style={[styles.title, p && styles.titleP]}>
         Create Your Account
-      </Text>
+      </PageTitle>
       <Text style={[styles.sub, p && styles.subP]}>Start your learning journey on Maple today.</Text>
 
       <View style={[styles.roles, p && styles.rolesP]} accessibilityRole="radiogroup">
@@ -153,6 +161,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
               style={[styles.role, p && styles.roleP, { backgroundColor: on ? Maple.blueSoft : r.fill }, on && styles.roleOn]}
               onPress={() => {
                 setRole(r.key);
+                setChose(true);
                 setProblem(null);
               }}
               accessibilityRole="radio"
@@ -308,8 +317,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   zTop: { zIndex: 10 },
   glyph: { alignItems: 'center', justifyContent: 'center' },
-  card: { width: 547, height: 903, paddingHorizontal: 34, paddingTop: 30, borderRadius: 14, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
-  cardP: { width: '100%', height: 'auto', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 18 },
+  card: { width: 547, height: 903, paddingHorizontal: 34, paddingTop: 30, borderRadius: 18, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
+  cardP: { width: '100%', height: 'auto', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 18, borderRadius: 16 },
   doneCard: { justifyContent: 'center', gap: 14 },
   title: { fontSize: 33, lineHeight: 40, fontWeight: '800', color: INK, letterSpacing: -0.8 },
   titleP: { fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
@@ -333,7 +342,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, height: 39, fontSize: 13, color: INK },
   choice: { lineHeight: 39 },
   placeholder: { color: Maple.muted },
-  menu: { position: 'absolute', top: 70, left: 0, right: 0, maxHeight: 230, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface, overflow: 'scroll' },
+  menu: { position: 'absolute', top: 70, left: 0, right: 0, maxHeight: 230, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, overflow: 'scroll' },
   menuP: { top: 62 },
   menuItem: { height: 28, justifyContent: 'center', paddingHorizontal: 12 },
   menuText: { fontSize: 12.5, color: INK },
@@ -348,7 +357,7 @@ const styles = StyleSheet.create({
   primaryText: { fontSize: 14, fontWeight: '600', color: Maple.surface },
   secondary: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine },
   secondaryText: { fontSize: 14, fontWeight: '600', color: BLUE },
-  parent: { gap: 10, marginTop: 20, padding: 16, borderRadius: 10, backgroundColor: Palette.pink50b },
+  parent: { gap: 10, marginTop: 20, padding: 16, borderRadius: 16, backgroundColor: Palette.pink50b },
   parentP: { marginTop: 14 },
   parentTitle: { fontSize: 15, fontWeight: '700', color: INK },
   parentText: { fontSize: 13, lineHeight: 19, color: BODY },
@@ -368,7 +377,7 @@ const styles = StyleSheet.create({
   link: { color: BLUE, fontWeight: '500' },
   signIn: { marginTop: 14, alignItems: 'center' },
   signInText: { fontSize: 13, color: BODY },
-  trust: { position: 'absolute', left: 26, right: 26, bottom: 28, height: 88, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: Maple.blueSoft },
+  trust: { position: 'absolute', left: 26, right: 26, bottom: 28, height: 88, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 16, backgroundColor: Maple.blueSoft },
   trustItem: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 8 },
   trustRule: { borderLeftWidth: 1, borderLeftColor: Maple.blueLine },
   trustTitle: { fontSize: 12, fontWeight: '700', color: INK },

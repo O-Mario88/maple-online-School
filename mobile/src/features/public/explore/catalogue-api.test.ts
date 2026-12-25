@@ -73,6 +73,14 @@ describe('Explore from the API', () => {
     expect(f.boards.map((b) => b.value)).toContain('UNEB');
   });
 
+  it('adds what Maple had before its records began to each kind and the total (D-14)', () => {
+    const f = facetsFor(entriesFromApi([item(1), item(2), item(3, { kind: 'live' })], 'http://api.test'), { course: 1228, paper: 980 });
+    expect(f.total).toBe(3 + 1228 + 980);
+    expect(f.kinds.find((k) => k.value === 'course')?.count).toBe(1230);
+    expect(f.kinds.find((k) => k.value === 'live')?.count).toBe(1);
+    expect(f.kinds.find((k) => k.value === 'paper')?.count).toBe(980);
+  });
+
   it('offers no blank board or level in the sidebar', () => {
     const f = facetsFor(entriesFromApi([item(1), item(2, { board: '', level: '' })], 'http://api.test'));
     expect(f.boards.map((b) => b.value)).toEqual(['UNEB']);

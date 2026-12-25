@@ -462,8 +462,6 @@ export function AnnouncementsDesk({ c, live }: { c: CommandData | AnnouncementsD
   return (
     <CommandDesk me={c.me} search={COMMS_SEARCH} active="Communications" sub="Announcements">
       <CmdHead
-        icon="megaphone"
-        section="Communications"
         title="Announcements"
         subtitle="Create and manage important announcements for teachers, students, parents, and schools."
         right={

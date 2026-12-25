@@ -1,5 +1,6 @@
 /** Learner fixtures (design builds only; never bundled in deployment). */
 
+import { assignmentFeedback } from './assignment-feedback';
 import { photos } from './photos';
 import { Maple } from '@/constants/maple';
 
@@ -209,44 +210,60 @@ export const classroom = {
 export type AssignmentState = 'due' | 'draft' | 'submitted' | 'graded';
 
 /**
- * Daniel's work in his S3 classes: the learner home's three pieces of work (learnerDashboard.work) among it, and his
- * twelve pieces of marked work (the home's "marked"), handed in one on each day of his streak, newest first. The
- * "Marked …" labels are what the list shows on Wednesday 16 December 2026.
+ * Daniel's assignments in his S3 classes, from Edwin's Assignments reference (21 Dec 2026). The two pieces of marked
+ * work and his ten topic checks (topicChecks) are the learner home's twelve pieces of marked work.
  */
 export const assignments = [
-  { id: 'a5', title: 'Designing a school garden', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Today · 23:59', state: 'due' as AssignmentState, max: 20 },
-  { id: 'a1', title: 'S3 Linear Motion — Applied Exercise', subject: 'S3 · Physics · Linear & Non-Linear Motion', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
-  { id: 'a6', title: 'Science Lab Report', subject: 'S3 · Physics', due: 'Sat 19 Dec · 17:00', state: 'due' as AssignmentState, max: 100 },
-  { id: 'a7', title: 'Algebra Worksheet', subject: 'S3 · Mathematics', due: 'Fri 18 Dec · 17:00', state: 'due' as AssignmentState, max: 100 },
-  { id: 'a2', title: 'S3 Respiration — Practical Evidence Report', subject: 'S3 · Biology · Respiration', due: 'Fri', state: 'draft' as AssignmentState, max: 30 },
-  { id: 'a8', title: 'Quadratic Equations – Problem Set 2', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 100 },
-  { id: 'a3', title: 'S3 Formal Letter to the Headteacher (AoI)', subject: 'S3 · English · Formal Writing', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 25 },
-  { id: 'm1', title: 'S3 Linear Motion — Topic Check', subject: 'S3 · Physics', due: 'Marked today', state: 'graded' as AssignmentState, max: 100, score: 82 },
-  { id: 'm2', title: 'S3 Respiration — Topic Check', subject: 'S3 · Biology', due: 'Marked yesterday', state: 'graded' as AssignmentState, max: 100, score: 90 },
-  { id: 'm3', title: 'S3 Acids, Bases and Salts — Topic Check', subject: 'S3 · Chemistry', due: 'Marked Mon', state: 'graded' as AssignmentState, max: 100, score: 88 },
-  { id: 'm4', title: 'S3 Formal Writing — Topic Check', subject: 'S3 · English', due: 'Marked Sun', state: 'graded' as AssignmentState, max: 100, score: 84 },
-  { id: 'm5', title: 'S3 Population and Settlement — Topic Check', subject: 'S3 · Geography', due: 'Marked Sat', state: 'graded' as AssignmentState, max: 100, score: 87 },
-  { id: 'm6', title: 'S3 Quadratic Equations — Topic Check', subject: 'S3 · Mathematics', due: 'Marked Fri', state: 'graded' as AssignmentState, max: 100, score: 92 },
-  { id: 'm7', title: 'Forces in motion', subject: 'S3 · Physics', due: 'Marked Wed', state: 'graded' as AssignmentState, max: 20, score: 18 },
+  { id: 'a5', kind: 'assignment', title: 'Designing a school garden', subject: 'S3 · Mathematics · Quadratic equations', due: 'Today · 23:59', state: 'draft' as AssignmentState, max: 20 },
+  { id: 'a1', kind: 'assignment', title: 'Cell division', subject: 'S3 · Biology · Mitosis and the cell cycle', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
+  { id: 'a2', kind: 'assignment', title: 'Persuasive writing', subject: 'S3 · English · Argument and persuasion', due: 'Fri · 16:00', state: 'due' as AssignmentState, max: 25 },
+  { id: 'a3', kind: 'assignment', title: 'Mapping rainfall', subject: 'S3 · Geography · Weather and climate', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 20 },
   {
-    id: 'a4',
-    title: 'S3 Factorising Expressions — Foundation Exercise',
-    subject: 'S3 · Mathematics · Quadratic Equations',
+    id: 'm7',
+    kind: 'assignment',
+    title: 'Forces in motion',
+    subject: 'S3 · Physics · Force, mass and acceleration',
     due: 'Marked last week',
     state: 'graded' as AssignmentState,
     max: 20,
-    score: 17,
-    feedback: 'Strong CBC competency working. Watch the sign when expanding −(x − 3).',
-    rubric: [
-      { criterion: 'Method', score: 8, max: 8 },
-      { criterion: 'Accuracy', score: 6, max: 8 },
-      { criterion: 'Presentation', score: 3, max: 4 },
-    ],
+    score: 18,
+    /** Set and marked by a Maple teacher, whose words and marks are the marked page's (assignment-feedback.ts). */
+    teacher: assignmentFeedback.teacher.name,
+    feedback: assignmentFeedback.comment,
   },
-  { id: 'm8', title: 'S3 Gaseous Exchange — Topic Check', subject: 'S3 · Biology', due: 'Marked last week', state: 'graded' as AssignmentState, max: 100, score: 90 },
-  { id: 'm9', title: 'S3 Rates of Reaction — Topic Check', subject: 'S3 · Chemistry', due: 'Marked last week', state: 'graded' as AssignmentState, max: 100, score: 88 },
-  { id: 'm10', title: 'S3 Comprehension — Topic Check', subject: 'S3 · English', due: 'Marked 2 Dec', state: 'graded' as AssignmentState, max: 100, score: 84 },
-  { id: 'm11', title: 'S3 Map Reading — Topic Check', subject: 'S3 · Geography', due: 'Marked 30 Nov', state: 'graded' as AssignmentState, max: 100, score: 87 },
+  {
+    id: 'a4',
+    kind: 'assignment',
+    title: 'Acid–base reactions',
+    subject: 'S3 · Chemistry · Acids, bases and neutralisation',
+    due: 'Marked last week',
+    state: 'graded' as AssignmentState,
+    max: 20,
+    score: 16,
+    feedback: 'Your equations are balanced and your method is clear. Name the salt formed in every reaction.',
+  },
+];
+
+/** Daniel's marked topic checks, handed in one on each day of his streak, newest first; the Assignments page keeps them behind its Filter. */
+export const topicChecks = [
+  { id: 'c1', kind: 'quiz', title: 'S3 Linear Motion — Topic Check', subject: 'S3 · Physics', due: 'Marked today', state: 'graded' as AssignmentState, max: 100, score: 82 },
+  { id: 'c2', kind: 'quiz', title: 'S3 Respiration — Topic Check', subject: 'S3 · Biology', due: 'Marked yesterday', state: 'graded' as AssignmentState, max: 100, score: 90 },
+  { id: 'c3', kind: 'quiz', title: 'S3 Acids, Bases and Salts — Topic Check', subject: 'S3 · Chemistry', due: 'Marked Mon', state: 'graded' as AssignmentState, max: 100, score: 88 },
+  { id: 'c4', kind: 'quiz', title: 'S3 Formal Writing — Topic Check', subject: 'S3 · English', due: 'Marked Sun', state: 'graded' as AssignmentState, max: 100, score: 84 },
+  { id: 'c5', kind: 'quiz', title: 'S3 Population and Settlement — Topic Check', subject: 'S3 · Geography', due: 'Marked Sat', state: 'graded' as AssignmentState, max: 100, score: 87 },
+  { id: 'c6', kind: 'quiz', title: 'S3 Quadratic Equations — Topic Check', subject: 'S3 · Mathematics', due: 'Marked Fri', state: 'graded' as AssignmentState, max: 100, score: 92 },
+  { id: 'c7', kind: 'quiz', title: 'S3 Gaseous Exchange — Topic Check', subject: 'S3 · Biology', due: 'Marked Thu', state: 'graded' as AssignmentState, max: 100, score: 90 },
+  { id: 'c8', kind: 'quiz', title: 'S3 Rates of Reaction — Topic Check', subject: 'S3 · Chemistry', due: 'Marked last week', state: 'graded' as AssignmentState, max: 100, score: 88 },
+  { id: 'c9', kind: 'quiz', title: 'S3 Comprehension — Topic Check', subject: 'S3 · English', due: 'Marked last week', state: 'graded' as AssignmentState, max: 100, score: 84 },
+  { id: 'c10', kind: 'quiz', title: 'S3 Map Reading — Topic Check', subject: 'S3 · Geography', due: 'Marked 4 Dec', state: 'graded' as AssignmentState, max: 100, score: 87 },
+];
+
+/** The activities and exercises in Daniel's subjects, on the topic each class is on now. */
+export const subjectPractice = [
+  { key: 'mathematics', name: 'Mathematics', level: 'S3', topics: 14, topic: 'Quadratic equations', activities: 42, exercises: 18 },
+  { key: 'biology', name: 'Biology', level: 'S3', topics: 13, topic: 'Cell division', activities: 36, exercises: 20 },
+  { key: 'english', name: 'English', level: 'S3', topics: 12, topic: 'Argument and persuasion', activities: 28, exercises: 14 },
+  { key: 'geography', name: 'Geography', level: 'S3', topics: 11, topic: 'Weather and climate', activities: 30, exercises: 16 },
 ];
 
 export type MasteryState = 'mastered' | 'review' | 'locked';
@@ -375,7 +392,8 @@ export const courseOverview = {
     { title: 'Key Points', meta: 'PDF • 1 MB', icon: co('file-4') },
   ],
   progressBreakdown: { completed: 4, inProgress: 2, notStarted: 6 },
-  squad: { learners: 12, faces: co('squad'), more: 7 },
+  // The squad is the class's other eleven learners: the six pictured and five more.
+  squad: { learners: 12, faces: co('squad'), more: 5 },
   badges: [
     { title: 'Lesson Streak', detail: '3 days', icon: co('badge-1') },
     { title: 'Quick Learner', detail: 'Completed 2 lessons', icon: co('badge-2') },
@@ -391,7 +409,8 @@ export { schoolFeed, teacherFeed } from './network-feeds-staff';
 export { schoolSpace, teacherSpace } from './network-spaces';
 export { riversideProfile } from './network-profile';
 export { assignmentWork } from './assignment-work';
-export { assignmentFeedback } from './assignment-feedback';
+export { activityPage } from './learner-activity';
+export { assignmentFeedback };
 export { learnerHome } from './learner-home';
 export { learnerDashboard } from './learner-dashboard';
 export { projectsPage } from './projects';
@@ -400,6 +419,7 @@ export { learnerPlan } from './learner-plan';
 export { videoHub } from './learner-video';
 export { schoolNetwork } from './school-network';
 export { examRegistration } from './exam-registration';
+export { schoolProspectus } from './school-prospectus';
 export { careerCompass } from './career-compass';
 export { progressMap } from './progress-map';
 export { squadRoom } from './squad-room';

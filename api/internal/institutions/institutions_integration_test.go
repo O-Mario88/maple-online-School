@@ -256,3 +256,71 @@ func TestUnverifiedFounderAndSchoolRequireVerification(t *testing.T) {
 		t.Fatalf("verified school invites members: got %d", code)
 	}
 }
+
+// Someone who already has an account answers a school's invitation from their invitations page: the notice opens it,
+// and they may decline as well as accept. Only the invitee answers, and only once.
+func TestAnInviteeWithAnAccountAcceptsOrDeclinesFromTheirInvitations(t *testing.T) {
+	w := newWorld(t)
+	school := w.School("Invitations Page School")
+	head := w.Person("institution", "headteacher", school)
+	accepter, decliner := w.Person("teacher", "", 0), w.Person("teacher", "", 0)
+	emails := []string{}
+	for _, who := range []int64{accepter, decliner} {
+		var email string
+		if err := w.Pool.QueryRow(context.Background(), `SELECT email FROM accounts_user WHERE id = $1`, who).Scan(&email); err != nil {
+			t.Fatal(err)
+		}
+		emails = append(emails, email)
+	}
+	if code, body := w.Call(head, http.MethodPost, fmt.Sprintf("%s%d/bulk_invite/", schoolsURL, school), map[string]any{"emails": emails, "role": "class_teacher"}); code != http.StatusOK {
+		t.Fatalf("invite: %d %v", code, body)
+	}
+	var link string
+	if err := w.Pool.QueryRow(context.Background(), `SELECT link FROM inbox_notifications WHERE user_id = $1 AND kind = 'school_invite'`, accepter).Scan(&link); err != nil || link != "/invitations" {
+		t.Errorf("the invitation notice opens the invitations page: %q %v", link, err)
+	}
+	mine := func(who int64) int64 {
+		_, list := w.Call(who, http.MethodGet, membershipsURL, nil)
+		rows := results(list)
+		if len(rows) != 1 {
+			t.Fatalf("one invitation each: %v", list)
+		}
+		return int64(rows[0].(map[string]any)["id"].(float64))
+	}
+	accepted, declined := mine(accepter), mine(decliner)
+
+	if code, _ := w.Call(accepter, http.MethodPost, fmt.Sprintf("%s%d/decline/", membershipsURL, declined), nil); code != http.StatusNotFound {
+		t.Errorf("only the invitee may decline: want 404, got %d", code)
+	}
+	if code, body := w.Call(decliner, http.MethodPost, fmt.Sprintf("%s%d/decline/", membershipsURL, declined), nil); code != http.StatusOK {
+		t.Fatalf("decline: %d %v", code, body)
+	}
+	if code, _ := w.Call(decliner, http.MethodPost, fmt.Sprintf("%s%d/accept/", membershipsURL, declined), nil); code != http.StatusNotFound {
+		t.Errorf("a declined invitation can't be accepted later: want 404, got %d", code)
+	}
+	if code, _ := w.Call(head, http.MethodPatch, fmt.Sprintf("%s%d/", membershipsURL, declined), map[string]any{"status": "active"}); code != http.StatusForbidden {
+		t.Errorf("the school can't make a declined invitation active: want 403, got %d", code)
+	}
+	if code, _ := w.Call(head, http.MethodPost, fmt.Sprintf("%s%d/bulk_invite/", schoolsURL, school), map[string]any{"emails": emails[1:], "role": "class_teacher"}); code != http.StatusOK {
+		t.Fatalf("invite again: %d", code)
+	}
+	if again := mine(decliner); again != declined {
+		t.Errorf("inviting again reopens the same invitation: %d, want %d", again, declined)
+	}
+	_, reopened := w.Call(decliner, http.MethodGet, membershipsURL, nil)
+	if st := results(reopened)[0].(map[string]any)["status"]; st != "pending" {
+		t.Errorf("a new invitation after declining waits for an answer again: %v", st)
+	}
+	if code, _ := w.Call(accepter, http.MethodPost, fmt.Sprintf("%s%d/accept/", membershipsURL, accepted), nil); code != http.StatusOK {
+		t.Fatalf("accept: %d", code)
+	}
+	if code, _ := w.Call(accepter, http.MethodPost, fmt.Sprintf("%s%d/decline/", membershipsURL, accepted), nil); code != http.StatusNotFound {
+		t.Errorf("an accepted invitation can't be declined: want 404, got %d", code)
+	}
+	if _, theirs := w.Call(decliner, http.MethodGet, schoolsURL, nil); testkit.Contains(testkit.IDs(theirs), school) {
+		t.Errorf("declining keeps them out of the school: %v", theirs)
+	}
+	if _, theirs := w.Call(accepter, http.MethodGet, schoolsURL, nil); !testkit.Contains(testkit.IDs(theirs), school) {
+		t.Errorf("accepting puts them in the school: %v", theirs)
+	}
+}

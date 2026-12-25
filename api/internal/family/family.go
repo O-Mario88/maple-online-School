@@ -92,7 +92,29 @@ type Store interface {
 
 // ---- store -------------------------------------------------------------------
 
-type PostgresStore struct{ pool *pgxpool.Pool }
+type PostgresStore struct {
+	pool   *pgxpool.Pool
+	photos PhotoLinks
+}
+
+// PhotoLinks signs people's profile photos, and other media files.
+type PhotoLinks interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
+	File(id string) string
+}
+
+// WithPhotos gives parents and children their own profile photos; without it they have none.
+func (s *PostgresStore) WithPhotos(p PhotoLinks) *PostgresStore {
+	return &PostgresStore{pool: s.pool, photos: p}
+}
+
+// photosOf maps each of these people who has a profile photo to a link to it.
+func (s *PostgresStore) photosOf(ctx context.Context, users ...int64) (map[int64]string, error) {
+	if s.photos == nil || len(users) == 0 {
+		return map[int64]string{}, nil
+	}
+	return s.photos.Links(ctx, users)
+}
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{pool: pool} }
 

@@ -186,13 +186,6 @@ const ENTRIES: Entry[] = [
   [g('squadRoom', 'trophy'), 'trophy', 'amber'],
 
   // Assignment workspace and feedback.
-  [g('work', 'file-text'), 'doc', 'blue'],
-  [g('work', 'file-image'), 'image', 'teal'],
-  [g('work', 'file-video'), 'video', 'red'],
-  [g('work', 'res-chat'), 'chat', 'blue'],
-  [g('work', 'res-guide'), 'clipboard', 'green'],
-  [g('work', 'res-pdf'), 'doc', 'red'],
-  [g('work', 'res-video'), 'play', 'teal'],
   [g('feedback', 'next-chat'), 'chat', 'blue'],
   [g('feedback', 'next-practice'), 'target', 'green'],
   [g('feedback', 'next-tutor'), 'headset', 'teal'],

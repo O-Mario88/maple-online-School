@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Type } from '@/components/ui';
+import { Type, useStandardPage } from '@/components/ui';
 import { IconSize, Maple, Space, TypeScale } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { greeting } from '@/lib/home';
@@ -29,11 +29,12 @@ export interface TeacherHomeContentProps {
  */
 export function TeacherHomeContent({ d, now, wide, busyIds, onIntervene, onChangeDate }: TeacherHomeContentProps) {
   const cd = useNextClassCountdown(d.nextClass?.startsAtMs ?? null);
+  const page = useStandardPage();
   return (
     <View style={wide ? s.desk : s.phone}>
       <View style={wide ? s.headerWide : s.headerPhone}>
         <View style={s.fill}>
-          <Text style={[wide ? TypeScale.pageTitle : TypeScale.sectionTitle, s.pageTitle]} {...PAGE_TITLE}>
+          <Text style={[page.title, s.pageTitle]} {...PAGE_TITLE}>
             {`${greeting(now)}, ${d.firstName}!`}
           </Text>
           {wide ? (
@@ -76,7 +77,7 @@ const s = StyleSheet.create({
   phone: { width: '100%', gap: Space.sm },
   headerWide: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md, zIndex: 5 },
   headerPhone: { gap: Space.xxs },
-  pageTitle: { color: Maple.navy, fontWeight: '800', letterSpacing: -0.4 },
+  pageTitle: { color: Maple.navy, fontWeight: '800' },
   sub: { marginTop: Space.xxs, color: Maple.secondary },
   datePhone: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, marginTop: Space.xxs },
   pair: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: Space.md },

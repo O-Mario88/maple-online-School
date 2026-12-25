@@ -147,7 +147,7 @@ export function LivePhone({ s, onRegister = register }: { s: Session; onRegister
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: Maple.blueSoft },
+  flex: { flex: 1, backgroundColor: Maple.canvas },
   top: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, backgroundColor: Brand.surface },
   logo: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   leaf: { width: 30, height: 30 },

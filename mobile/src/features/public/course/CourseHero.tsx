@@ -9,10 +9,10 @@ import { lengthSeconds, VideoSheet } from '@/features/shared/VideoSheet';
 import { Brand } from '../palette';
 import { crumbHref } from '@/features/public/HomeNav';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
 
 import type { CoursePage as Course } from './types';
+import { PageTitle } from '@/components/ui';
 
 function Trailer({ course, wide }: { course: Course; wide: boolean }) {
   const [playing, setPlaying] = useState(false);
@@ -76,9 +76,9 @@ export function CourseHero({ course, wide }: { course: Course; wide: boolean }) 
             <Icon name="trophy" size={14} color={Brand.ink} />
             <Text style={styles.badgeText}>{course.badge}</Text>
           </View>
-          <Text style={[styles.title, wide && styles.titleWide]} {...PAGE_TITLE}>
+          <PageTitle style={[styles.title, wide && styles.titleWide]}>
             {course.title}
-          </Text>
+          </PageTitle>
           <Text style={styles.sub}>{course.sub}</Text>
           <View style={styles.meta}>
             <Text style={styles.metaStrong}>

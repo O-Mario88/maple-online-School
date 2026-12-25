@@ -13,6 +13,7 @@ import type { CC } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { usePageTitle } from '@/components/ui';
 
 type View_ = 'overview' | 'programs' | 'events';
 const TABS: readonly { key: View_; label: string }[] = [
@@ -23,6 +24,7 @@ const TABS: readonly { key: View_; label: string }[] = [
 
 /** An institution's profile: who checked it and when, what it teaches (each program with its own accreditation), and its events. */
 export function UniversityProfile({ cc, id, phone, start, canSave = true }: { cc: CC; id: string; phone: boolean; start?: string; canSave?: boolean }) {
+  const titleType = usePageTitle();
   const d = useDirectory(cc, canSave);
   const [tab, setTab] = useState<View_>(start === 'programs' ? 'programs' : 'overview');
   const u = d.uni(id);
@@ -53,7 +55,7 @@ export function UniversityProfile({ cc, id, phone, start, canSave = true }: { cc
           </View>
           <View style={s.flex}>
             <View style={s.nameRow}>
-              <Text style={[s.title, phone && s.titleP]} {...PAGE_TITLE}>
+              <Text style={[s.title, phone && s.titleP, titleType]} {...PAGE_TITLE}>
                 {u.name}
               </Text>
               {u.verification.status === 'verified' ? <Icon name="verified" size={20} color={L.blue} /> : null}
@@ -136,7 +138,7 @@ const s = StyleSheet.create({
   stack: { gap: 14 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   link: { fontSize: 14, fontWeight: '600', color: BRAND_BLUE },
-  card: { overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
+  card: { overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   photo: { width: '100%', height: 260 },
   photoP: { height: 160 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, padding: 20 },
@@ -160,7 +162,7 @@ const s = StyleSheet.create({
   verify: { gap: 8, padding: 16, borderRadius: 14, backgroundColor: BRAND_SOFT },
   verifyD: { width: 360 },
   verifyTitle: { fontSize: 15, fontWeight: '700', color: L.navy },
-  event: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
+  event: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.border },
   strong: { fontSize: 14, fontWeight: '700', color: L.navy },
   empty: { alignItems: 'center', gap: 10, padding: 40 },
 });

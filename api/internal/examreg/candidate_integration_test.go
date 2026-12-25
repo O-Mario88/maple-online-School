@@ -80,7 +80,7 @@ func TestTheCandidateStepChecksDetailsAndTakesConsentOnlyFromALinkedParent(t *te
 		t.Fatalf("upload: %d %s", code, msg)
 	}
 	s.choose(t, s.learner, id(app["id"]))
-	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", nil); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(res["detail"]), "consent") {
+	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", declared); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(res["detail"]), "consent") {
 		t.Errorf("not without the parent's consent: %d %v", code, res)
 	}
 	code, res = s.w.Call(s.parent, http.MethodPost, decide, map[string]any{"decision": "approved"})
@@ -91,7 +91,7 @@ func TestTheCandidateStepChecksDetailsAndTakesConsentOnlyFromALinkedParent(t *te
 	if c := got["guardian_consent"].(map[string]any); c["status"] != "approved" || c["by"] == "" || c["at"] == nil {
 		t.Errorf("the learner sees who consented and when: %v", c)
 	}
-	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", nil); code != http.StatusOK {
+	if code, res := s.w.Call(s.learner, http.MethodPost, appURL+"submit/", declared); code != http.StatusOK {
 		t.Errorf("sent once consent is in: %d %v", code, res)
 	}
 	if code, _ := s.w.Call(s.parent, http.MethodPost, decide, map[string]any{"decision": "declined"}); code != http.StatusConflict {

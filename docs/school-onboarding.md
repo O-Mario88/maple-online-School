@@ -49,6 +49,10 @@ needs. The design stays as it is (CLAUDE.md, "Approved mock pages replace the li
       Classes it imports the classes and names the first rows left out. Download Template saves each template.
     - Step 3 is marked done once a roster or at least one class has gone in.
     - Claim Existing Spaces says it isn't available yet, until Edwin chooses how claiming works (open choice 2).
+    - Step 1 also asks for the school's exam centre number (Edwin, 21 Dec 2026), after the website and optional. It
+      replaces the exam centre setup and centre verification pages. A school counts as an examination centre once it has
+      given its number and Maple has verified the school itself (`is_exam_centre`, migration 00345); the exam pages show
+      no other school. It takes outside candidates only when its School Profile says so.
     - `LiveSetup` and its invitations card are retired; invitations are in Settings. Its family-links card has no
       place in the design, so the card is kept but no page shows it (see the registry).
     - The seed adds Green Valley Primary School, led by the sample's Admin User (`DESIGN_ONBOARDING_EMAIL`), at

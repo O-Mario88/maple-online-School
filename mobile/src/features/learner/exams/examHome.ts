@@ -111,9 +111,10 @@ export function journey(step: StepKey): readonly ExamHomeStep[] {
 }
 
 /** A bundled image as it is; a full address as it is; a path the API serves (/api/v1/site/assets/…) on the API. */
-function picture(p: string | number | null, apiUrl: string): Pic | undefined {
-  if (typeof p === 'number') return p;
+export function picture(p: string | number | null, apiUrl: string): Pic | undefined {
   if (!p) return undefined;
+  // A bundled image is a number on a phone and an object on the web.
+  if (typeof p !== 'string') return p;
   if (/^https?:\/\//i.test(p) || !p.startsWith('/')) return { uri: p };
   return { uri: `${apiUrl.replace(/\/+$/, '')}${p}` };
 }

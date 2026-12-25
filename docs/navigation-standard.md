@@ -23,6 +23,8 @@ design wins and the change waits for Edwin's approval.
    `EXPO_PUBLIC_DESIGN_DATA`) still shows the whole design.
 5. **The server decides access.** The app's menu filtering only tidies the menu. Every Go handler checks the role,
    the school and the record itself. A menu that hides an item is never the protection.
+   A school's finance pages follow the API's answer for that person (`sees_finances` on their membership), not their
+   school role: a deputy or registrar sees them only with a finance position.
 6. **Contexts are checked by the server.** A school context needs an active place at an active school, checked on
    every request. The places that count are:
    - for a teacher, a staff role at the school;
@@ -164,6 +166,9 @@ A reorganization is a visible change, so it needs approval before it is built.
   sidebar.
 - A school teacher's menu follows what their roles at the chosen school carry (`needs`). Storefront and Earnings show
   only in independent tutoring.
+- **The teacher's Study Squads (Edwin, 24 Dec 2026: "yes").** Study Squads sits after Classes and opens
+  `/teach/squads`. It needs `classes.read` and is not a phone tab; the top bar and the phone's More show it as Squads
+  where its whole name does not fit. Real builds offer it once the Go API serves the page (`preview` until then).
 - A learner's school fees show only when they have a school context. Everything else in the learner menu is the
   same in both contexts.
 - **Two parents, two menus (Edwin, 18 Dec 2026).** A school learner's parent pays the school; an independent
@@ -181,6 +186,11 @@ A reorganization is a visible change, so it needs approval before it is built.
   lights (Tests & Quizzes on Academics' Grades tab).
 - Children opens Settings on its Children tab (`/family/settings?tab=children`). Settings owns the page, so Settings
   lights there, as the approved settings page draws it.
+- Lessons are live classes, tutoring included (Edwin, 21 Dec 2026). Teachers schedule them on `/teach/calendar` and run
+  them on `/teach-live`; learners join and enrol on `/learn/live`. The school menu's Lessons is `/admin/lessons`,
+  where the school's leaders follow how lessons are going (Edwin, 21 Dec 2026): held and missed, punctuality,
+  attendance and coverage. Nobody schedules or joins a lesson there. A teacher who
+  opens `/learn/live` is taken to `/teach-live`.
 - Lessons (`/learn/live`) is not in the parent menu, as the design has no such item. Parents reach live classes from
   the home page's quick links.
 - In the independent parent's menu, in a real build:

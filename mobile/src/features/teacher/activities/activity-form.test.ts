@@ -131,7 +131,7 @@ describe('the Activity of Integration form', () => {
         objective: 'O',
         origin: 'school_formative',
         moderation_status: 'not_moderated',
-        criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null }],
+        criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '' as const }],
         score_grid: mapleGrid(),
         bases: [],
       },
@@ -203,5 +203,65 @@ describe('the Activity of Integration form', () => {
     expect(lower.construct_id).toBeNull();
     expect(lower.rubric?.score_grid).toEqual(mapleGrid());
     expect(formProblems(filled({ bases: [] }), true)).toEqual([]);
+  });
+
+  // An activity may carry a second part the learner meets after handing in (docs/learning-framework.md, step 6). The
+  // form has no control for it yet, so an edit must carry it through untouched and never drop it.
+  it('keeps an activity’s second part and the criteria that assess it through an edit', () => {
+    const criterion = (id: number, second_part: boolean) => ({ id, position: id, name: `C${id}`, competency_id: null, competency: '', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 2, second_part, part: '' as const });
+    const form = formFromActivity({
+      kind: 'integration',
+      project: null,
+      practical: null,
+      title: 'Maize or beans?',
+      framing: 'F',
+      class_level_id: 6,
+      subject_id: 1,
+      scenario: 'S',
+      supporting_info: '',
+      tasks: ['a'],
+      expected_output: 'E',
+      materials: '',
+      minutes: 80,
+      evidence_kinds: ['data_calculations'],
+      teacher_notes: 'N',
+      allow_revision: true,
+      topics: [{ id: 61, name: 'Business Arithmetic' }],
+      outcomes: [],
+      elements: [],
+      rubric: { id: 1, title: 'R', objective: 'O', origin: 'maple_formative', moderation_status: 'not_moderated', criteria: [criterion(11, false), criterion(12, true)], score_grid: null, bases: [] },
+      construct: null,
+      second_part: { prompt: 'Bean transport goes up.', teacher_notes: 'Maize now wins.', detail: null },
+    });
+    const input = toActivityInput(form, true, null);
+    expect(input.second_part).toEqual({ prompt: 'Bean transport goes up.', teacher_notes: 'Maize now wins.' });
+    expect(input.rubric?.criteria?.map((c) => c.second_part ?? false)).toEqual([false, true]);
+    expect('situation' in input).toBe(false);
+    expect('hero_picture' in input).toBe(false);
+    expect('learning_goals' in input).toBe(false);
+  });
+
+  // The learner's activity page draws the situation as a table and the second part as questions. The form has no
+  // control for those either, so an edit carries them through as they were stored.
+  it('keeps the situation’s table, the picture, what is learnt and the second part’s questions through an edit', () => {
+    const situation = { title: 'Business details', columns: [{ label: 'Maize', picture: '' }], rows: [{ label: 'Price', short: 'Price', cells: [{ amount: 80000, currency: 'UGX' }] }] };
+    const detail = { challenge: 'condition' as const, minutes: 10, show_percent: false, squad_before: false, title: 'What if the cost changes?', intro: '', heading: 'Revisit your decision', table_note: '', change: null, questions: [{ kind: 'text' as const, prompt: 'Which calculations will change?', placeholder: '', fields: [], options: [] }] };
+    const stored = {
+      kind: 'integration' as const, project: null, practical: null, title: 'Maize or beans?', framing: 'F', class_level_id: 6, subject_id: 1, scenario: 'S',
+      supporting_info: '', tasks: ['a'], expected_output: 'E', materials: '', minutes: 80, evidence_kinds: ['data_calculations' as const], teacher_notes: 'N',
+      allow_revision: true, topics: [{ id: 61, name: 'Business Arithmetic' }], outcomes: [], elements: [], construct: null,
+      rubric: { id: 1, title: 'R', objective: 'O', origin: 'maple_formative' as const, moderation_status: 'not_moderated' as const, criteria: [], score_grid: null, bases: [] },
+    };
+    const input = toActivityInput(formFromActivity({ ...stored, situation, hero_picture: '/api/v1/site/assets/learner/act-hero.png', learning_goals: ['Calculate total costs'], second_part: { prompt: 'P', teacher_notes: '', detail } }), true, null);
+    expect(input.situation).toEqual(situation);
+    expect(input.hero_picture).toBe('/api/v1/site/assets/learner/act-hero.png');
+    expect(input.learning_goals).toEqual(['Calculate total costs']);
+    expect(input.second_part).toEqual({ prompt: 'P', teacher_notes: '', detail });
+  });
+
+  it('sends no second part for an activity without one', () => {
+    const input = toActivityInput(filled(), true, null);
+    expect('second_part' in input).toBe(false);
+    expect(input.rubric?.criteria?.some((c) => 'second_part' in c)).toBe(false);
   });
 });

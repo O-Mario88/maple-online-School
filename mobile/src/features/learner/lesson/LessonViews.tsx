@@ -134,7 +134,9 @@ function LessonHead({ page, wide }: { page: LessonPage; wide: boolean }) {
           <Icon name={page.icon} size={IconSize.feature} color={Maple.navy} />
         </View>
         <View style={styles.flex}>
-          <Type role={wide ? 'displayTitle' : 'displayTitlePhone'}>{page.title}</Type>
+          <Type role={wide ? 'displayTitle' : 'displayTitlePhone'} pageTitle>
+            {page.title}
+          </Type>
           {page.summary ? <Type role="bodySecondary">{page.summary}</Type> : null}
         </View>
         {wide ? <Actions page={page} /> : null}

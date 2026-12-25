@@ -16,6 +16,14 @@ func TestGroupedAndEscape(t *testing.T) {
 	}
 }
 
+func TestABarFillsItsPlaceUnderTheCurrentLine(t *testing.T) {
+	p := New()
+	p.Bar(50, 1.5, 40)
+	if out := string(p.Bytes()); !strings.Contains(out, "50.00 750 1.50 40 re f") {
+		t.Errorf("a bar 40 points deep from the current line: %s", out)
+	}
+}
+
 func TestPagesBreakAtTheBottom(t *testing.T) {
 	p := New()
 	for range 60 {
@@ -41,5 +49,13 @@ func TestWidthMeasuresHelveticaSoFiguresLineUpOnTheRight(t *testing.T) {
 	p.TextRight(545, "1,000", false, 10)
 	if !strings.Contains(string(p.Bytes()), "520 790 Td (1,000)") {
 		t.Errorf("the figure ends at the right edge: %s", p.Bytes())
+	}
+}
+
+func TestALineIsDrawnThroughItsPointsUnderTheCurrentLine(t *testing.T) {
+	p := New()
+	p.Line([][2]float64{{50, 0}, {60, 10}, {70, 5}})
+	if out := string(p.Bytes()); !strings.Contains(out, "50.00 790.00 m 60.00 780.00 l 70.00 785.00 l S") {
+		t.Errorf("a line through three points: %s", out)
 	}
 }

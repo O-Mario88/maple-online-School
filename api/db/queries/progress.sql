@@ -40,6 +40,8 @@ JOIN (SELECT unnest(sqlc.arg(level_ids)::bigint[]) AS level_id, unnest(sqlc.arg(
   ON p.level_id = a.class_level_id AND p.subject_id = a.subject_id
 LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = sqlc.arg(learner_id)
 WHERE a.kind IN ('integration', 'project', 'practical')
+  -- A follow-up task is reported with the work it follows, never among the class's activities.
+  AND NOT a.follow_up_only AND learning_activity_reaches(a.id, sqlc.arg(learner_id))
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
 ORDER BY a.id;
@@ -113,7 +115,7 @@ LEFT JOIN activity_assessments x ON x.id = ev.source_id
 LEFT JOIN activity_attempts at ON at.id = x.attempt_id
 LEFT JOIN learning_activities a ON a.id = at.activity_id
 LEFT JOIN accounts_user u ON u.id = ev.verified_by
-WHERE ev.learner_id = sqlc.arg(learner_id)
+WHERE ev.learner_id = sqlc.arg(learner_id) AND ev.superseded_at IS NULL
 ORDER BY ev.recorded_at DESC, ev.id DESC;
 
 -- name: ProgressSkills :many

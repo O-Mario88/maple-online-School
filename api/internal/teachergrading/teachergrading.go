@@ -21,12 +21,14 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 const (
@@ -58,24 +60,32 @@ type AnswerStep struct {
 }
 
 type SubmissionItem struct {
-	ID            int64          `json:"id"`
-	AssessmentID  int64          `json:"assessment_id"`
-	StudentID     int64          `json:"student_id"`
-	StudentName   string         `json:"student_name"`
-	StudentEmail  string         `json:"student_email"`
-	AvatarURL     string         `json:"avatar_url"`
-	Status        string         `json:"status"`
-	SubmittedAt   *time.Time     `json:"submitted_at"`
-	Filename      string         `json:"filename"`
-	AnswerText    string         `json:"answer_text"`
-	Steps         []AnswerStep   `json:"steps"`
-	Score         *int           `json:"score"`
-	Suggested     *int           `json:"suggested_score"`
-	MaxScore      int            `json:"max_score"`
-	Feedback      string         `json:"feedback"`
-	GradedAt      *time.Time     `json:"graded_at"`
-	RubricScores  map[string]int `json:"rubric_scores"`
-	QuickComments []string       `json:"quick_comments"`
+	ID           int64      `json:"id"`
+	AssessmentID int64      `json:"assessment_id"`
+	StudentID    int64      `json:"student_id"`
+	StudentName  string     `json:"student_name"`
+	StudentEmail string     `json:"student_email"`
+	AvatarURL    string     `json:"avatar_url"`
+	Status       string     `json:"status"`
+	SubmittedAt  *time.Time `json:"submitted_at"`
+	Filename     string     `json:"filename"`
+	AnswerText   string     `json:"answer_text"`
+	// Solution and FinalAnswer are the learner's typed work with its marks (internal/solutiontext), and Files what they
+	// handed in: the solution as a document, their scanned pages, uploads and recording.
+	Solution      string                `json:"solution"`
+	FinalAnswer   string                `json:"final_answer"`
+	Graph         string                `json:"graph"` // the picture the typed work shows
+	Code          string                `json:"code"`
+	CodeLanguage  string                `json:"code_language"`
+	Files         []assignmentwork.File `json:"files"`
+	Steps         []AnswerStep          `json:"steps"`
+	Score         *int                  `json:"score"`
+	Suggested     *int                  `json:"suggested_score"`
+	MaxScore      int                   `json:"max_score"`
+	Feedback      string                `json:"feedback"`
+	GradedAt      *time.Time            `json:"graded_at"`
+	RubricScores  map[string]int        `json:"rubric_scores"`
+	QuickComments []string              `json:"quick_comments"`
 }
 
 type GradingResponse struct {
@@ -250,11 +260,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			resp.Counts.Graded++
 		} else {
 			resp.Counts.ToGrade++
-			if parsed.aiSuggested != nil {
+			// Only the server's own record makes work "AI scored"; nothing the hand-in says about itself does.
+			if sr.SuggestedScore >= 0 {
 				status = "ai_scored"
-				suggested = parsed.aiSuggested
-				v := *parsed.aiSuggested
-				score = &v
+				v, shown := int(sr.SuggestedScore), int(sr.SuggestedScore)
+				suggested, score = &v, &shown
 			} else if sr.TotalScore >= 0 {
 				v := int(math.Round(sr.TotalScore))
 				suggested = &v
@@ -289,6 +299,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			SubmittedAt:   submittedAt,
 			Filename:      parsed.filename,
 			AnswerText:    parsed.answerText,
+			Solution:      parsed.solution,
+			FinalAnswer:   parsed.finalAnswer,
+			Graph:         parsed.graph,
+			Code:          parsed.code,
+			CodeLanguage:  parsed.codeLanguage,
+			Files:         assignmentwork.SubmittedFiles(sr.ID, parsed.files),
 			Steps:         parsed.steps,
 			Score:         score,
 			Suggested:     suggested,
@@ -375,6 +391,10 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 	var saved SavedGradeResponse
 	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		tq := dbgen.New(tx)
+		before, err := worknotes.MarkBefore(ctx, tq, subID)
+		if err != nil {
+			return err
+		}
 		row, err := tq.UpsertTeacherGradeRecord(ctx, dbgen.UpsertTeacherGradeRecordParams{
 			SubmissionID:    subID,
 			Score:           numScore,
@@ -437,7 +457,7 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 			QuickComments: in.QuickComments,
 			GradedAt:      row.GradedAt.Time,
 		}
-		return nil
+		return worknotes.Marked(ctx, tq, subID, before, float64(in.Score))
 	})
 	if err != nil {
 		failed(w, err)
@@ -447,11 +467,15 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 }
 
 type parsedAnswer struct {
-	answerText  string
-	filename    string
-	avatarKey   string
-	aiSuggested *int
-	steps       []AnswerStep
+	answerText   string
+	filename     string
+	avatarKey    string
+	steps        []AnswerStep
+	solution     string
+	finalAnswer  string
+	graph, code  string
+	codeLanguage string
+	files        []assignmentwork.File
 }
 
 func parseAnswersData(raw []byte) parsedAnswer {
@@ -482,10 +506,11 @@ func parseAnswersData(raw []byte) parsedAnswer {
 	}
 	out.filename = str("filename")
 	out.avatarKey = str("avatar_key")
-	if rawSug, ok := m["ai_suggested_score"]; ok {
-		var n int
-		if json.Unmarshal(rawSug, &n) == nil && n >= 0 {
-			out.aiSuggested = &n
+	out.solution, out.finalAnswer, out.graph = str("solution"), str("final_answer"), str("graph")
+	out.code, out.codeLanguage = str("code"), str("code_language")
+	if rawFiles, ok := m["files"]; ok {
+		if err := json.Unmarshal(rawFiles, &out.files); err != nil {
+			slog.Error("teacher grading: read a hand-in's files", "err", err)
 		}
 	}
 	if rawSteps, ok := m["steps"]; ok {

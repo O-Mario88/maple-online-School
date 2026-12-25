@@ -1,0 +1,163 @@
+id,portal,key,label,href,owns,status,flags
+N-learner-home,learner,home,Home,/,,available,
+N-learner-plan,learner,plan,My Plan,/learn/plan,,available,
+N-learner-subjects,learner,subjects,Subjects,/learn/subjects,/learn/course,available,
+N-learner-video-lessons,learner,video-lessons,Video Lessons,/learn/lessons,/learn/lesson,available,
+N-learner-lessons,learner,lessons,Live Classes,/learn/live,/learn/live; /learn/live-room,available,
+N-learner-assignments,learner,assignments,Assignments,/learn/assignments,,available,
+N-learner-progress,learner,progress,Progress,/learn/progress,,available,
+N-learner-library,learner,library,Library,/learn/library,/learn/library; /learn/past-papers; /learn/offline,available,
+N-learner-schools,learner,schools,School Network,/network,/learn/schools; /learn/apply,available,
+N-learner-careers,learner,careers,Career Compass,/learn/careers,/universities,available,
+N-learner-careers-home,learner,careers-home,Home,/learn/careers,,available,child of careers
+N-learner-careers-interests,learner,careers-interests,Interests,/learn/careers?tab=interests,,available,child of careers
+N-learner-careers-explorer,learner,careers-explorer,Career Explorer,/learn/careers?tab=explorer,,available,child of careers
+N-learner-careers-counselor,learner,careers-counselor,Counselor,/learn/careers?tab=counselor,,available,child of careers
+N-learner-careers-programs,learner,careers-programs,Universities,/learn/careers?tab=programs,,available,child of careers
+N-learner-careers-scholarships,learner,careers-scholarships,Scholarships,/learn/careers?tab=scholarships,,available,child of careers
+N-learner-careers-applications,learner,careers-applications,Applications,/learn/careers?tab=applications,,available,child of careers
+N-learner-careers-events,learner,careers-events,Career Events,/learn/careers?tab=events,,available,child of careers
+N-learner-careers-communities,learner,careers-communities,Communities,/learn/careers?tab=communities,,available,child of careers
+N-learner-exams-registration,learner,exams-registration,National Exam Registration,/learn/exams,/learn/exams/apply; /learn/exams/visit; /learn/exams/pass; /learn/exams/confirmed,available,group:Examinations & Schools
+N-learner-discover-schools,learner,discover-schools,Discover Schools,/learn/exams/centres,/learn/exams/directory; /learn/exams/compare; /learn/exams/schools,available,group:Examinations & Schools
+N-learner-my-applications,learner,my-applications,My Applications,/learn/applications,,available,group:Examinations & Schools
+N-learner-explore,learner,explore,Explore,/learn/explore,,available,group:More
+N-learner-shorts,learner,shorts,Shorts,/learn/shorts,,available,group:More
+N-learner-exam,learner,exam,Exam Practice,/learn/paper,,available,group:More
+N-learner-past-papers,learner,past-papers,Past Papers,/learn/past-papers,,available,group:More
+N-learner-passport,learner,passport,Achievements,/learn/passport,,available,group:More
+N-learner-squad,learner,squad,Study Squads,/learn/squads,,available,group:More
+N-learner-projects,learner,projects,Projects,/learn/projects,,available,group:More
+N-learner-account,learner,account,My Account,/learn/account,,available,group:More
+N-learner-billing,learner,billing,Billing,/learn/billing,,available,group:More
+N-learner-fees,learner,fees,Fees,/fees,,available,group:More
+N-learner-curriculum,learner,curriculum,Curriculum,/curriculum,,available,group:More
+N-teacher-home,teacher,home,Home,/,,available,
+N-teacher-lessons,teacher,lessons,Classes,/teach/class-spaces,/teach/class-spaces; /learn/live; /learn/lessons,available,needs:classes.read
+N-teacher-grading,teacher,grading,Assignments,/teach/assignments,/teach/assignments; /teach/assignments/new; /teach/grading; /new-assignment,available,needs:assignments.grade
+N-teacher-messages,teacher,messages,Messages,/messages,,available,
+N-teacher-library,teacher,library,Library,/teach/library,/teach/library; /learn/library; /learn/past-papers,available,
+N-teacher-calendar,teacher,calendar,Schedule,/teach/calendar,/teach/calendar; /teach/new-session,available,
+N-teacher-learners-heatmap,teacher,learners-heatmap,Students,/teach/learners,/learners,available,needs:learners.read
+N-teacher-curriculum,teacher,curriculum,Curriculum,/curriculum,,available,group:More
+N-teacher-storefront,teacher,storefront,Storefront,/teach/storefront,,available,group:More; personalOnly
+N-teacher-earnings,teacher,earnings,Earnings,/teach/earnings,,available,group:More; personalOnly
+N-teacher-verification,teacher,verification,Verification,/teach/verification,,available,group:More
+N-teacher-library-review,teacher,library-review,Library review,/library-review,,available,group:More
+N-teacher-teach-live,teacher,teach-live,Teach live,/teach-live,,available,group:More
+N-teacher-attendance-register,teacher,attendance-register,Attendance,/teach/attendance,,available,group:More; needs:attendance.record
+N-teacher-course-editor,teacher,course-editor,Subject builder,/teach/course-editor,,available,group:More; needs:resources.author
+N-teacher-host,teacher,host,Live host,/teach/host,,available,group:More; needs:live.host
+N-teacher-studio,teacher,studio,AI studio,/teach/studio,,available,group:More; needs:resources.author
+N-teacher-shorts-creator,teacher,shorts-creator,Shorts creator,/teach/shorts,,available,group:More; needs:resources.author
+N-teacher-teacher-network,teacher,teacher-network,School Network,/network/teaching,,available,group:More
+N-parent-home,parent,home,Home,/,,available,
+N-parent-children,parent,children,Children,/family/settings?tab=children,,available,
+N-parent-family-academics,parent,family-academics,Academics,/family/academics,,available,
+N-parent-messages,parent,messages,Messages,/messages,,available,
+N-parent-attendance,parent,attendance,Calendar,/family/attendance,,available,
+N-parent-approvals,parent,approvals,Approvals,/family/approvals,,available,
+N-parent-fees,parent,fees,Fees,/fees,,available,
+N-parent-library,parent,library,Library,/learn/library,/learn/library; /learn/past-papers; /learn/offline,available,
+N-parent-family-settings,parent,family-settings,Settings,/family/settings,,available,
+N-parent-independent-home,parent-independent,home,Home,/,,available,
+N-parent-independent-home-classes,parent-independent,home-classes,Classes,/learn/live,,available,
+N-parent-independent-home-assignments,parent-independent,home-assignments,Assignments,/family/academics?tab=assignments,,available,designHref:/learn/assignments
+N-parent-independent-home-tests,parent-independent,home-tests,Tests & Quizzes,/family/academics?tab=grades,,available,designHref:/learn/paper
+N-parent-independent-home-progress,parent-independent,home-progress,Progress,/family/academics?tab=skill-tree,,available,designHref:/learn/progress
+N-parent-independent-home-results,parent-independent,home-results,Results,/family/academics?tab=report-cards,,available,designHref:/learn/passport
+N-parent-independent-home-library,parent-independent,home-library,Library,/learn/library,,available,
+N-parent-independent-home-live-classes,parent-independent,home-live-classes,Live Classes,/learn/live,,available,
+N-parent-independent-home-live-tutoring,parent-independent,home-live-tutoring,Live Tutoring,/learn/live,,available,
+N-parent-independent-home-teachers,parent-independent,home-teachers,My Teachers,/messages,,available,
+N-parent-independent-home-messages,parent-independent,home-messages,Messages,/messages,,available,
+N-parent-independent-home-settings,parent-independent,home-settings,Settings,/family/settings,,available,
+N-school-school-dashboard,school,school-dashboard,Dashboard,/,,available,
+N-school-school-admissions,school,school-admissions,Admissions,/admin/admissions,,available,group:people-admissions
+N-school-school-students-dir,school,school-students-dir,Students,/admin/students,,unavailable,group:people-admissions; reason:Dedicated Student Directory is scheduled for a future release; manage students in Rosters.
+N-school-school-teachers-dir,school,school-teachers-dir,Teachers,/admin/teachers,,unavailable,group:people-admissions; reason:Dedicated Teacher Directory is scheduled for a future release; manage teachers in Rosters.
+N-school-school-rosters,school,school-rosters,Rosters,/admin/rosters,,available,group:people-admissions
+N-school-school-academics,school,school-academics,Academic Structure,/admin/academics,,available,group:academics
+N-school-school-classes,school,school-classes,Classes & Streams,/admin/classes,,unavailable,group:academics; reason:Dedicated Classes & Streams view is scheduled for a future release.
+N-school-school-timetable,school,school-timetable,Timetable,/admin/timetable,,available,group:academics
+N-school-school-attendance,school,school-attendance,Attendance,/admin/attendance,,available,group:academics
+N-school-school-scan,school,school-scan,QR Scanner,/admin/scan,,available,group:academics
+N-school-school-report-cards,school,school-report-cards,Report Cards,/admin/report-cards,,available,group:academics
+N-school-school-library,school,school-library,Library,/admin/library,,available,group:academics
+N-school-school-curriculum,school,school-curriculum,Curriculum,/curriculum,,available,group:academics
+N-school-school-lessons,school,school-lessons,Lessons,/admin/lessons,,available,group:academics
+N-school-school-counselling,school,school-counselling,Counselling,/admin/counselling,,available,group:academics
+N-school-school-fees,school,school-fees,Fees & Finance,/admin/finance/fees,,available,group:finance
+N-school-school-ledger,school,school-ledger,Student Ledger,/admin/finance/ledger,,available,group:finance
+N-school-school-accounting-overview,school,school-accounting-overview,Accounting Overview,/admin/finance/accounting,,available,group:accounting
+N-school-school-chart-of-accounts,school,school-chart-of-accounts,Chart of Accounts,/admin/finance/chart-of-accounts,,available,group:accounting
+N-school-school-journal-entries,school,school-journal-entries,Journal Entries,/admin/finance/journal-entries,,available,group:accounting
+N-school-school-accounts-receivable,school,school-accounts-receivable,Accounts Receivable,/admin/finance/receivables,,unavailable,group:accounting; reason:Dedicated Accounts Receivable module is scheduled for a future release.
+N-school-school-expenses,school,school-expenses,Expenses,/admin/finance/expenses,,available,group:accounting
+N-school-school-vendors,school,school-vendors,Vendors,/admin/finance/vendors,,available,group:accounting
+N-school-school-payroll,school,school-payroll,Payroll,/admin/finance/payroll,,available,group:accounting
+N-school-school-profile,school,school-profile,School Profile,/admin/school-profile,,available,group:school-management
+N-school-school-growth,school,school-growth,School Growth,/admin/growth,,available,group:school-management
+N-school-school-reports,school,school-reports,School Reports,/admin/reports,,unavailable,group:school-management; reason:Dedicated School Reports hub is scheduled for a future release.
+N-school-school-network,school,school-network,School Network,/network/school,,available,group:school-management
+N-school-school-messages,school,school-messages,Messages,/messages,,available,
+N-school-school-onboarding,school,school-onboarding,Onboarding,/admin/onboarding,,available,group:administration
+N-school-school-subscription,school,school-subscription,Subscription & Billing,/admin/subscription,,available,group:administration
+N-school-school-settings,school,school-settings,Settings,/admin/settings,,available,group:administration
+N-command-command-home,command,command-home,Home,/,,available,placement:primary
+N-command-executive-overview,command,executive-overview,Executive Overview,/command/overview,,available,placement:primary
+N-command-users-management,command,users-management,User Management,/command/growth,,available,group:users-growth; placement:primary
+N-command-users-engagement,command,users-engagement,Engagement,/command/engagement,,available,group:users-growth; placement:primary
+N-command-users-retention,command,users-retention,Retention,/command/retention,,available,group:users-growth; placement:primary
+N-command-users-regions,command,users-regions,Regions,/command/regions,,available,group:users-growth; placement:primary
+N-command-institutions-onboarding,command,institutions-onboarding,Institutional Onboarding,/command/institutions,,available,group:institutions; placement:primary
+N-command-institutions-schools,command,institutions-schools,Schools,/command/schools,,unavailable,group:institutions; placement:primary; reason:Dedicated Schools directory is scheduled for a future release.
+N-command-learning-live-classes,command,learning-live-classes,Live Classes,/command/classes/live,,unavailable,group:learning-academic; placement:primary; reason:Dedicated Live Classes monitor is scheduled for a future release.
+N-command-learning-curricula,command,learning-curricula,Curricula,/command/curricula,,available,group:learning-academic; placement:primary
+N-command-learning-curriculum-review,command,learning-curriculum-review,Curriculum Review,/command/alignment,,available,group:learning-academic; placement:primary
+N-command-learning-digital-library,command,learning-digital-library,Digital Library,/learn/library,,available,group:learning-academic; placement:primary
+N-command-commerce-marketplace,command,commerce-marketplace,Marketplace & GMV,/command/commerce,,unavailable,group:commerce; placement:primary; reason:Dedicated Marketplace & GMV view is scheduled for a future release.
+N-command-finance-overview,command,finance-overview,Finance Overview,/command/finance,,unavailable,group:finance; subsection:overview; placement:primary; reason:Dedicated Finance Overview hub is scheduled for a future release.
+N-command-finance-revenue,command,finance-revenue,Revenue & Escrow,/command/finance/revenue,,available,group:finance; subsection:overview; placement:primary
+N-command-finance-subscriptions,command,finance-subscriptions,Subscriptions,/command/finance/subscriptions,,available,group:finance; subsection:billing-collections; placement:primary
+N-command-finance-transactions,command,finance-transactions,Transactions,/command/finance/transactions,,available,group:finance; subsection:billing-collections; placement:primary
+N-command-finance-invoices,command,finance-invoices,Invoices,/command/finance/invoices,,available,group:finance; subsection:billing-collections; placement:primary
+N-command-finance-receivables,command,finance-receivables,Receivables,/command/finance/receivables,,available,group:finance; subsection:billing-collections; placement:primary
+N-command-finance-settlements,command,finance-settlements,Settlements,/command/finance/settlements,,available,group:finance; subsection:billing-collections; placement:primary
+N-command-finance-payouts,command,finance-payouts,Payouts,/command/finance/payouts,,available,group:finance; subsection:payments-obligations; placement:primary
+N-command-finance-teacher-payables,command,finance-teacher-payables,Teacher Payables,/command/finance/teacher-payables,,available,group:finance; subsection:payments-obligations; placement:primary
+N-command-finance-expenses,command,finance-expenses,Expenses,/command/finance/expenses,,available,group:finance; subsection:payments-obligations; placement:primary
+N-command-finance-payroll,command,finance-payroll,Payroll,/command/finance/payroll,,available,group:finance; subsection:payments-obligations; placement:primary
+N-command-finance-contracts,command,finance-contracts,Contracts,/command/finance/contracts,,available,group:finance; subsection:payments-obligations; placement:primary
+N-command-finance-general-ledger,command,finance-general-ledger,General Ledger,/command/finance/accounting,,available,group:finance; subsection:accounting; placement:primary
+N-command-finance-auto-accountant,command,finance-auto-accountant,Auto Accountant,/command/finance/automation,,unavailable,group:finance; subsection:accounting; placement:primary; reason:Dedicated Auto Accountant workspace is scheduled for a future release.
+N-command-finance-revenue-recognition,command,finance-revenue-recognition,Revenue Recognition,/command/finance/revenue-recognition,,available,group:finance; subsection:accounting; placement:primary
+N-command-finance-periods,command,finance-periods,Financial Close & Periods,/command/finance/periods,,unavailable,group:finance; subsection:accounting; placement:primary; reason:Dedicated Financial Close & Periods view is scheduled for a future release.
+N-command-finance-tax,command,finance-tax,Tax & Compliance,/command/finance/tax,,available,group:finance; subsection:accounting; placement:primary
+N-command-finance-treasury,command,finance-treasury,Treasury,/command/finance/treasury,,available,group:finance; subsection:planning-reporting; placement:primary
+N-command-finance-forecasting,command,finance-forecasting,Forecasting,/command/finance/forecast,,available,group:finance; subsection:planning-reporting; placement:primary
+N-command-finance-reports,command,finance-reports,Financial Reports,/command/finance/reports,,available,group:finance; subsection:planning-reporting; placement:primary
+N-command-finance-profitability,command,finance-profitability,Profitability,/command/finance/profitability,,available,group:finance; subsection:planning-reporting; placement:primary
+N-command-finance-integrations,command,finance-integrations,Integrations,/command/finance/integrations,,available,group:finance; subsection:configuration; placement:primary
+N-command-ops-system,command,ops-system,System Operations,/command/ops,,available,group:operations; placement:primary
+N-command-ops-livekit,command,ops-livekit,LiveKit Health,/command/ops/livekit,,unavailable,group:operations; placement:primary; reason:Dedicated LiveKit Health view is scheduled for a future release.
+N-command-ops-queues,command,ops-queues,Job Queues,/command/ops/queues,,unavailable,group:operations; placement:primary; reason:Dedicated Job Queues view is scheduled for a future release.
+N-command-ops-infrastructure,command,ops-infrastructure,Infrastructure,/command/ops/infrastructure,,unavailable,group:operations; placement:primary; reason:Dedicated Infrastructure view is scheduled for a future release.
+N-command-ops-incidents,command,ops-incidents,Alerts & Incidents,/command/ops/incidents,,unavailable,group:operations; placement:primary; reason:Dedicated Alerts & Incidents view is scheduled for a future release.
+N-command-security-dashboard,command,security-dashboard,Security Dashboard,/command/security,,available,group:security; placement:primary
+N-command-security-audit-logs,command,security-audit-logs,Audit Logs,/command/security/audit-logs,,available,group:security; placement:primary
+N-command-security-data-requests,command,security-data-requests,Data Requests,/command/security/data-requests,,available,group:security; placement:primary
+N-command-security-support,command,security-support,Support Escalations,/command/security/support,,available,group:security; placement:primary
+N-command-trust-hub,command,trust-hub,Trust Hub,/command/trust,,available,group:trust-safety; placement:primary
+N-command-trust-verification-queue,command,trust-verification-queue,Verification Queue,/command/trust-queue,,available,group:trust-safety; placement:primary
+N-command-trust-flagged,command,trust-flagged,Flagged Content,/command/trust/flagged,,unavailable,group:trust-safety; placement:primary; reason:Dedicated Flagged Content view is scheduled for a future release.
+N-command-trust-safeguarding,command,trust-safeguarding,Safeguarding Alerts,/command/trust/safeguarding,,unavailable,group:trust-safety; placement:primary; reason:Dedicated Safeguarding Alerts view is scheduled for a future release.
+N-command-trust-appeals,command,trust-appeals,Appeals,/command/trust/appeals,,unavailable,group:trust-safety; placement:primary; reason:Dedicated Appeals view is scheduled for a future release.
+N-command-trust-policies,command,trust-policies,Policy Rules,/command/trust/policies,,unavailable,group:trust-safety; placement:primary; reason:Dedicated Policy Rules view is scheduled for a future release.
+N-command-comms-messages,command,comms-messages,Messages,/command/communications,,available,group:communications; placement:primary
+N-command-comms-announcements,command,comms-announcements,Announcements,/command/communications/announcements,,available,group:communications; placement:primary
+N-command-comms-broadcasts,command,comms-broadcasts,Broadcasts,/command/communications/broadcasts,,available,group:communications; placement:primary
+N-command-comms-templates,command,comms-templates,Templates,/command/communications/templates,,unavailable,group:communications; placement:primary; reason:Dedicated Templates manager is scheduled for a future release.
+N-command-comms-logs,command,comms-logs,Notification Logs,/command/communications/logs,,unavailable,group:communications; placement:primary; reason:Dedicated Notification Logs view is scheduled for a future release.
+N-command-platform-reports,command,platform-reports,Platform Reports,/command/reports,,unavailable,placement:primary; reason:Dedicated Platform Reports view is scheduled for a future release.
+N-command-platform-settings,command,platform-settings,Platform Settings,/command/settings,,unavailable,placement:utility; reason:Dedicated Platform Settings view is scheduled for a future release.

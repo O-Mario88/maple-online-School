@@ -99,7 +99,7 @@ export const teacherHome = {
     { time: '6:00 PM – 6:30 PM', title: 'Parent Check-in', kind: 'Video Call', icon: 'phone', color: Maple.successText, go: '/teach/calendar' },
   ] as Slot[],
   quick: [
-    { label: 'Create\nAssignment', icon: 'notes', color: Maple.blue, go: '/new-assignment' },
+    { label: 'Create\nAssignment', icon: 'notes', color: Maple.blue, go: '/teach/assignments/new' },
     { label: 'Send\nMessage', icon: 'chat', color: Maple.blue, go: '/messages/new' },
     { label: 'Open\nResources', icon: 'book', color: Maple.successText, go: '/learn/library' },
     { label: 'View\nAnalytics', icon: 'chart', color: Maple.warning, go: 'analytics' },

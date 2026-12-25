@@ -1,0 +1,23 @@
+[
+  {"text": "At 60 cards A = 20,000 + 60 x 500 = 50,000 and B = 60 x 750 = 45,000.", "held": ""},
+  {"text": "Solve 3(x - 2) = 2x + 7, then check with x = 13", "held": ""},
+  {"text": "0.125 - 0.0625 - 0.03125 = 0.03125", "held": ""},
+  {"text": "3.14159265 is pi to 8 places", "held": ""},
+  {"text": "(120 - 45) - (300 - 180) - 40 = ?", "held": ""},
+  {"text": "1 000 000 - 250 000 - 125 000", "held": ""},
+  {"text": "The test is on 12 - 05 - 2026 at 9", "held": ""},
+  {"text": "call me on +256 772 123 456", "held": "contact"},
+  {"text": "0772123456", "held": "contact"},
+  {"text": "my number is 0772 123 456", "held": "contact"},
+  {"text": "0772-123-456", "held": "contact"},
+  {"text": "0772 - 123 - 456", "held": "contact"},
+  {"text": "+256 - 772 - 123 - 456", "held": "contact"},
+  {"text": "(0772) 123.456", "held": "contact"},
+  {"text": "0772.123456", "held": "contact"},
+  {"text": "772123456", "held": "contact"},
+  {"text": "mail me at amina@example.com", "held": "contact"},
+  {"text": "look at https://example.com/x", "held": "link"},
+  {"text": "see www.answers.co", "held": "link"},
+  {"text": "you are so STUPID", "held": "unkind"},
+  {"text": "   ", "held": "empty"}
+]

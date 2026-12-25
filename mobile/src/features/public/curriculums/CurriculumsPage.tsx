@@ -1,17 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, Link, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button } from '@/components/ui';
+import { Button, PageTitle } from '@/components/ui';
 import { Image } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { LightOnly } from '@/hooks/use-theme';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { isServed } from '@/lib/served';
 
 import { HomeNav } from '../HomeNav';
@@ -83,10 +83,10 @@ function Hero({ wide, onWatch }: { wide: boolean; onWatch: () => void }) {
             <Text style={styles.eyebrowText}>{HERO_COPY.eyebrow}</Text>
             {wide ? <View style={styles.eyebrowRule} /> : null}
           </View>
-          <Text style={[styles.h1, !wide && styles.h1Phone]} {...PAGE_TITLE}>
+          <PageTitle style={[styles.h1, !wide && styles.h1Phone]}>
             {`${HERO_COPY.title} `}
             <Text style={styles.accent}>{HERO_COPY.accent}</Text>
-          </Text>
+          </PageTitle>
           <Text style={styles.lead}>{HERO_COPY.sub}</Text>
           <View style={styles.ctas}>
             {isServed(HERO_COPY.find.href) ? <Button variant="accent" size="large" icon="book" label={HERO_COPY.find.label} onPress={() => go(HERO_COPY.find.href)} /> : null}
@@ -202,8 +202,8 @@ const styles = StyleSheet.create({
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   eyebrowText: { ...TypeScale.eyebrow, color: Maple.surface, textTransform: 'uppercase' },
   eyebrowRule: { width: 120, height: 1, backgroundColor: Overlay.whiteA40 },
-  h1: { ...TypeScale.heroTitle, color: Maple.surface },
-  h1Phone: TypeScale.heroTitlePhone,
+  h1: { color: Maple.surface },
+  h1Phone: {},
   accent: { fontStyle: 'italic', color: Maple.goldSoft },
   lead: { ...TypeScale.lead, color: Overlay.whiteA92 },
   ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 8 },
@@ -218,8 +218,9 @@ const styles = StyleSheet.create({
   sectionHeadWide: { flexDirection: 'row', alignItems: 'center', gap: 56 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   slash: { width: 4, height: 38, borderRadius: Radii.pill, backgroundColor: Maple.gold, transform: [{ rotate: '22deg' }] },
-  h2: { ...TypeScale.displayTitle, color: Maple.navy },
-  h2Phone: TypeScale.displayTitlePhone,
+  // A section's heading is a step under the page's title.
+  h2: { ...TypeScale.kpi, fontWeight: '800', color: Maple.navy },
+  h2Phone: { ...TypeScale.displayCard, fontWeight: '800' },
   sectionSub: { ...TypeScale.body, color: Maple.body },
   sectionSubWide: { flex: 1 },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },

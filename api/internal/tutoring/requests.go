@@ -115,6 +115,14 @@ func (s *PostgresStore) Schedule(ctx context.Context, tutor, id int64, at time.T
 		if err != nil {
 			return err
 		}
+		// The tutor's own hours stay free of clashes, as when they create a session.
+		busy, err := clashes(ctx, tx, tutor, at, at.Add(time.Duration(b.Minutes)*time.Minute))
+		if err != nil {
+			return err
+		}
+		if busy {
+			return errClash
+		}
 		if err := q.ScheduleBooking(ctx, dbgen.ScheduleBookingParams{ID: id, StartsAt: pgtype.Timestamptz{Time: at, Valid: true}}); err != nil {
 			return fmt.Errorf("schedule: %w", err)
 		}
@@ -188,6 +196,8 @@ func walletRefund(ctx context.Context, q *dbgen.Queries, b dbgen.LockBookingRow)
 
 func bookingError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, errClash):
+		httpx.WriteError(w, http.StatusConflict, "collision", "That time clashes with something in your calendar. Pick a free slot.")
 	case errors.Is(err, errNotTutors):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 	case errors.Is(err, errNotRequested):

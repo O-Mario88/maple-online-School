@@ -54,7 +54,14 @@ type ParentMessageThread struct {
 type BookingDay struct {
 	Dow   string   `json:"dow"`
 	Date  string   `json:"date"`
+	Year  int      `json:"year"`
 	Slots []string `json:"slots"`
+}
+
+// BookingWeek is one school week of the times a parent may ask for.
+type BookingWeek struct {
+	Range string       `json:"range"`
+	Days  []BookingDay `json:"days"`
 }
 
 type BookingMode struct {
@@ -68,6 +75,7 @@ type ParentBookingConfig struct {
 	Types   []string      `json:"types"`
 	Range   string        `json:"range"`
 	Days    []BookingDay  `json:"days"`
+	Weeks   []BookingWeek `json:"weeks"`
 	Modes   []BookingMode `json:"modes"`
 }
 
@@ -131,29 +139,6 @@ type MeetingPatch struct {
 	Status *string `json:"status"`
 }
 
-func defaultBookingConfig(teacher string) ParentBookingConfig {
-	if teacher == "" {
-		teacher = "Ms. Sarah N."
-	}
-	return ParentBookingConfig{
-		Teacher: teacher,
-		Types:   []string{"Parent–Teacher Meeting", "Progress Review", "Wellbeing Check-in"},
-		Range:   "Oct 27 – Oct 31, 2026",
-		Days: []BookingDay{
-			{Dow: "Mon", Date: "27 Oct", Slots: []string{"10:00 AM", "11:00 AM", "2:00 PM"}},
-			{Dow: "Tue", Date: "28 Oct", Slots: []string{"3:00 PM", "4:00 PM"}},
-			{Dow: "Wed", Date: "29 Oct", Slots: []string{"10:00 AM", "1:00 PM"}},
-			{Dow: "Thu", Date: "30 Oct", Slots: []string{"11:00 AM", "3:00 PM"}},
-			{Dow: "Fri", Date: "31 Oct", Slots: []string{"10:00 AM", "2:00 PM"}},
-		},
-		Modes: []BookingMode{
-			{Key: "video", Label: "Video Call", Icon: "video"},
-			{Key: "phone", Label: "Phone Call", Icon: "phone"},
-			{Key: "person", Label: "In-Person\n(at school)", Icon: "inPerson"},
-		},
-	}
-}
-
 func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (ParentMessagesResponse, error) {
 	me, _, err := s.loadPortalMeAndPrefs(ctx, userID)
 	if err != nil {
@@ -169,7 +154,7 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 		Children:         children,
 		Threads:          []ParentMessageThread{},
 		MessagesByThread: map[string][]ParentChatMessage{},
-		Booking:          defaultBookingConfig("Ms. Sarah N."),
+		Booking:          bookingConfig(time.Now()),
 		Meetings:         []ParentMeeting{},
 		Announcements:    []ParentAnnouncement{},
 		Teachers:         []ParentTeacherSummary{},
@@ -226,10 +211,6 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 		return resp, err
 	}
 	resp.Me.UnreadMessages = totalUnread
-	if len(resp.Teachers) > 0 {
-		resp.Booking.Teacher = resp.Teachers[0].Name
-	}
-
 	// Messages per thread
 	mRows, err := s.pool.Query(ctx, `
 		SELECT m.id, m.thread_id, m.sender_side, m.body, m.time_label, m.voice_duration, m.file_name, m.file_size
@@ -262,6 +243,9 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 	if err := s.loadDirect(ctx, userID, &resp); err != nil {
 		return resp, err
 	}
+	if len(resp.Teachers) > 0 {
+		resp.Booking.Teacher = resp.Teachers[0].Name
+	}
 
 	// Meetings
 	mtRows, err := s.pool.Query(ctx, `
@@ -278,9 +262,6 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 		var avatar string
 		if err := mtRows.Scan(&m.ID, &m.Teacher, &m.Subject, &m.Child, &m.MeetingType, &m.Mode, &m.When, &m.Status, &avatar); err != nil {
 			return resp, err
-		}
-		if avatar == "" {
-			avatar = "parent/pp-sarah.png"
 		}
 		m.Avatar = assetPath(avatar)
 		resp.Meetings = append(resp.Meetings, m)
@@ -389,96 +370,6 @@ func (s *PostgresStore) MarkParentThreadRead(ctx context.Context, userID int64, 
 	return nil
 }
 
-func (s *PostgresStore) BookParentMeeting(ctx context.Context, userID int64, in BookMeetingInput) (ParentMeeting, error) {
-	teacher := strings.TrimSpace(in.Teacher)
-	if teacher == "" {
-		teacher = "Ms. Sarah N."
-	}
-	subject := strings.TrimSpace(in.Subject)
-	child := strings.TrimSpace(in.Child)
-	mType := strings.TrimSpace(in.MeetingType)
-	if mType == "" {
-		mType = "Parent–Teacher Meeting"
-	}
-	mode := strings.TrimSpace(in.Mode)
-	if mode == "" {
-		mode = "video"
-	}
-	when := strings.TrimSpace(in.When)
-
-	// Look up teacher avatar/subject/child from threads if omitted.
-	var avatar string
-	_ = s.pool.QueryRow(ctx, `
-		SELECT avatar_asset, COALESCE(NULLIF($3, ''), subject), COALESCE(NULLIF($4, ''), child_label)
-		  FROM parent_message_threads
-		 WHERE parent_user_id = $1 AND name = $2
-		 LIMIT 1`, userID, teacher, subject, child).Scan(&avatar, &subject, &child)
-	if avatar == "" {
-		avatar = "parent/pp-sarah.png"
-	}
-	if subject == "" {
-		subject = "Mathematics"
-	}
-	if child == "" {
-		child = "Daniel (O-Level)"
-	}
-
-	var m ParentMeeting
-	err := s.pool.QueryRow(ctx, `
-		INSERT INTO parent_teacher_meetings (parent_user_id, teacher_name, subject, child_label, meeting_type, mode, when_label, status, avatar_asset)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, 'Confirmed', $8)
-		ON CONFLICT (parent_user_id, teacher_name, when_label) DO UPDATE SET
-			meeting_type = EXCLUDED.meeting_type,
-			mode = EXCLUDED.mode,
-			status = 'Confirmed',
-			updated_at = NOW()
-		RETURNING id, teacher_name, subject, child_label, meeting_type, mode, when_label, status, avatar_asset`,
-		userID, teacher, subject, child, mType, mode, when, avatar,
-	).Scan(&m.ID, &m.Teacher, &m.Subject, &m.Child, &m.MeetingType, &m.Mode, &m.When, &m.Status, &avatar)
-	if err != nil {
-		return ParentMeeting{}, fmt.Errorf("book meeting: %w", err)
-	}
-	m.Avatar = assetPath(avatar)
-	return m, nil
-}
-
-func (s *PostgresStore) UpdateParentMeeting(ctx context.Context, userID, meetingID int64, patch MeetingPatch) (ParentMeeting, error) {
-	var m ParentMeeting
-	var avatar string
-	err := s.pool.QueryRow(ctx, `
-		UPDATE parent_teacher_meetings
-		   SET when_label = COALESCE($3, when_label),
-		       mode = COALESCE($4, mode),
-		       status = COALESCE($5, status),
-		       updated_at = NOW()
-		 WHERE id = $1 AND parent_user_id = $2
-		 RETURNING id, teacher_name, subject, child_label, meeting_type, mode, when_label, status, avatar_asset`,
-		meetingID, userID, patch.When, patch.Mode, patch.Status,
-	).Scan(&m.ID, &m.Teacher, &m.Subject, &m.Child, &m.MeetingType, &m.Mode, &m.When, &m.Status, &avatar)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ParentMeeting{}, ErrNotFound
-	}
-	if err != nil {
-		return ParentMeeting{}, fmt.Errorf("update meeting: %w", err)
-	}
-	if avatar == "" {
-		avatar = "parent/pp-sarah.png"
-	}
-	m.Avatar = assetPath(avatar)
-	return m, nil
-}
-
-func (s *PostgresStore) DeleteParentMeeting(ctx context.Context, userID, meetingID int64) error {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM parent_teacher_meetings WHERE id = $1 AND parent_user_id = $2`, meetingID, userID)
-	if err != nil {
-		return fmt.Errorf("delete meeting: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
-}
-
 // ---- HTTP handlers for Parent Messages & Meeting Booker ---------------------
 
 func (h *Handler) getMessages(w http.ResponseWriter, r *http.Request) {
@@ -547,11 +438,14 @@ func (h *Handler) postMeeting(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := identity.UserFrom(r.Context()).ID
 	m, err := h.store.BookParentMeeting(r.Context(), userID, in)
-	if err != nil {
+	switch {
+	case errors.Is(err, errNoSuchTeacher):
+		httpx.WriteError(w, http.StatusBadRequest, "no_teacher", "Choose one of your child's teachers to meet.")
+	case err != nil:
 		serverError(w, "book meeting", err)
-		return
+	default:
+		httpx.WriteJSON(w, http.StatusCreated, m)
 	}
-	httpx.WriteJSON(w, http.StatusCreated, m)
 }
 
 func (h *Handler) patchMeeting(w http.ResponseWriter, r *http.Request) {
@@ -565,7 +459,7 @@ func (h *Handler) patchMeeting(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Please provide valid meeting updates.")
 		return
 	}
-	if in.Status != nil && *in.Status != "Confirmed" && *in.Status != "Rescheduled" && *in.Status != "Cancelled" {
+	if in.Status != nil && *in.Status != "Rescheduled" && *in.Status != "Cancelled" {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_status", "Invalid meeting status.")
 		return
 	}

@@ -33,6 +33,9 @@ type world struct {
 	learner, second, parent int64
 }
 
+// declared is what a learner sends with their application.
+var declared = map[string]any{"declaration": true}
+
 func school(w *testkit.World, name string, verified bool) int64 {
 	w.T.Helper()
 	id := w.School(name)
@@ -44,16 +47,22 @@ func school(w *testkit.World, name string, verified bool) int64 {
 		id, fmt.Sprintf("exam-%d", id)); err != nil {
 		w.T.Fatalf("profile: %v", err)
 	}
-	verifiedAt := any(nil)
+	// A school is a centre by its number alone, once Maple has verified the school.
+	number := any(nil)
 	if verified {
-		verifiedAt = time.Now()
+		number = centreNumberOf(id)
 	}
-	if _, err := w.Pool.Exec(ctx, `INSERT INTO network_exam_centres (school_id, boards, exams, external, verified_at)
-		VALUES ($1, '{UNEB}', '{UCE,UACE}', true, $2)`, id, verifiedAt); err != nil {
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO network_exam_centres (school_id, boards, exams, external, centre_number)
+		VALUES ($1, '{UNEB}', '{UCE,UACE}', true, $2)`, id, number); err != nil {
 		w.T.Fatalf("centre: %v", err)
 	}
 	return id
 }
+
+func centreNumberOf(school int64) string { return fmt.Sprintf("X%d", school) }
+
+// number is the centre number of the school the learners apply to.
+func (s world) number() string { return centreNumberOf(s.centre) }
 
 func newWorld(t *testing.T) world {
 	w := testkit.New(t)
@@ -94,7 +103,7 @@ func (s world) requirement(t *testing.T) {
 		"eligibility":       []string{"Sat PLE and passed"},
 		"documents":         []map[string]any{{"key": "ple", "label": "PLE result slip", "required": true}, {"key": "photo", "label": "Passport photo", "required": false}},
 		"guardian_required": false, "practical_subjects": []string{"BIO", "CHE", "PHY", "ICT"}, "source_url": "https://www.monitor.co.ug/uganda/news/national/uneb-sets-june-30-deadline-for-2026-national-exams-registration-5477664",
-		"verified_on": today.Format(time.DateOnly),
+		"verified_on": today.Format(time.DateOnly), "exams_start_on": fmt.Sprintf("%d-05-10", s.year),
 	}
 	if code, res := s.w.Call(s.learner, http.MethodPut, examsURL+"requirements/", body); code != http.StatusForbidden {
 		t.Errorf("only Maple's administrators set requirements: %d %v", code, res)
@@ -139,7 +148,7 @@ func (s world) act(staff, school, app int64, action string, body any) (int, map[
 
 func id(v any) int64 { f, _ := v.(float64); return int64(f) }
 
-func TestOnlyVerifiedCentresOfferingTheSittingAreListed(t *testing.T) {
+func TestOnlySchoolsWithACentreNumberAreListedForTheSitting(t *testing.T) {
 	s := newWorld(t)
 	s.requirement(t)
 	if code, res := s.offer(t, s.unverified, s.registrar, 5); code != http.StatusForbidden {
@@ -147,7 +156,7 @@ func TestOnlyVerifiedCentresOfferingTheSittingAreListed(t *testing.T) {
 	}
 	unverifiedStaff := s.w.Person("teacher", "registrar", s.unverified)
 	if code, _ := s.offer(t, s.unverified, unverifiedStaff, 5); code != http.StatusConflict {
-		t.Errorf("a centre Maple hasn't verified can't take candidates: %d", code)
+		t.Errorf("a school without a centre number can't take candidates: %d", code)
 	}
 	if code, res := s.offer(t, s.centre, s.registrar, 2); code != http.StatusOK {
 		t.Fatalf("offer: %d %v", code, res)
@@ -173,11 +182,12 @@ func TestOnlyVerifiedCentresOfferingTheSittingAreListed(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("centres: %d %v", code, centres)
 	}
-	list := centres["results"].([]any)
-	if len(list) != 1 || id(list[0].(map[string]any)["school"]) != s.centre {
-		t.Fatalf("only the verified centre with an offer: %v", list)
+	for _, x := range centres["results"].([]any) {
+		if id(x.(map[string]any)["school"]) == s.unverified {
+			t.Errorf("a school without a centre number is listed: %v", x)
+		}
 	}
-	c := list[0].(map[string]any)
+	c := centreIn(t, centres, s.centre)
 	if id(c["places_left"]) != 2 || id(c["total_fee_ugx"]) != 194000 || c["verified"] != true {
 		t.Errorf("places, the board's fee plus the centre's charge, verified: %v", c)
 	}
@@ -206,14 +216,14 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if code, _ := s.w.Call(s.second, http.MethodGet, url, nil); code != http.StatusNotFound {
 		t.Errorf("another learner can't read it: %d", code)
 	}
-	code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", nil)
+	code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared)
 	if code != http.StatusBadRequest {
 		t.Errorf("the required PLE slip is missing: %d %v", code, res)
 	}
 	if code, body := s.upload(t, s.learner, appID, "ple"); code != http.StatusCreated {
 		t.Fatalf("upload: %d %s", code, body)
 	}
-	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", nil); code != http.StatusOK || res["status"] != "submitted" || res["next_party"] != "school" {
+	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK || res["status"] != "submitted" || res["next_party"] != "school" {
 		t.Fatalf("submit: %d %v", code, res)
 	}
 	if n := s.w.Notes(s.registrar, "exam_registration"); n != 1 {
@@ -239,9 +249,10 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if code, _ := s.upload(t, s.learner, appID, "ple"); code != http.StatusCreated {
 		t.Errorf("replace the slip: %d", code)
 	}
-	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", nil); code != http.StatusOK || res["status"] != "submitted" {
+	if code, res := s.w.Call(s.learner, http.MethodPost, url+"submit/", declared); code != http.StatusOK || res["status"] != "submitted" {
 		t.Fatalf("resubmit: %d %v", code, res)
 	}
+	s.openDocs(t, s.registrar, s.centre, appID)
 	if code, res := s.act(s.registrar, s.centre, appID, "accept", nil); code != http.StatusOK || res["status"] != "accepted" || res["official"] != false {
 		t.Fatalf("acceptance is not official registration: %d %v", code, res)
 	}
@@ -258,6 +269,7 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if ref, _ := booked["reference"].(string); ref == "" {
 		t.Errorf("an application reference to bring: %v", booked)
 	}
+	s.checkVisit(t, appID)
 	for _, step := range []string{"verified", "official_pending"} {
 		if code, res := s.act(s.registrar, s.centre, appID, step, nil); code != http.StatusOK {
 			t.Fatalf("%s: %d %v", step, code, res)
@@ -266,7 +278,8 @@ func TestALearnerAppliesThroughToOfficialRegistrationWithoutBeingEnrolled(t *tes
 	if code, res := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{}); code != http.StatusBadRequest {
 		t.Errorf("official registration needs the board's evidence: %d %v", code, res)
 	}
-	code, done := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0000/123"})
+	s.evidence(t, appID)
+	code, done := s.act(s.registrar, s.centre, appID, "confirm", map[string]any{"evidence_kind": "index_number", "evidence_ref": "U0000/123", "evidence_on": time.Now().Format(time.DateOnly), "registration_centre": s.number(), "sitting_centre": s.number()})
 	if code != http.StatusOK || done["status"] != "official_confirmed" || done["official"] != true {
 		t.Fatalf("confirm: %d %v", code, done)
 	}
@@ -299,14 +312,16 @@ func TestAppointmentsAndCentreCapacityCannotBeOverbooked(t *testing.T) {
 			t.Fatalf("upload")
 		}
 		s.choose(t, learner, app)
-		if code, res := s.w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", appsURL, app), nil); code != http.StatusOK {
+		if code, res := s.w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", appsURL, app), declared); code != http.StatusOK {
 			t.Fatalf("submit: %d %v", code, res)
 		}
 		apps = append(apps, app)
 	}
+	s.openDocs(t, s.registrar, s.centre, apps[0])
 	if code, _ := s.act(s.registrar, s.centre, apps[0], "accept", nil); code != http.StatusOK {
 		t.Fatalf("first accept")
 	}
+	s.openDocs(t, s.registrar, s.centre, apps[1])
 	if code, res := s.act(s.registrar, s.centre, apps[1], "accept", nil); code != http.StatusConflict {
 		t.Errorf("the centre's places are full: %d %v", code, res)
 	}

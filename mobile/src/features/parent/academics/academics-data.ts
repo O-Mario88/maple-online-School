@@ -1,4 +1,4 @@
-import type { ParentAcademicsPortalData, SubjectTone } from '@/features/portal/portalTypes';
+import type { GradeRow, Homework, ParentAcademicsPortalData, SubjectTone, VoiceFeedback } from '@/features/portal/portalTypes';
 import type { IconName } from '@/lib/icons';
 
 import { type ApiPortalChild, type ApiPortalMe, resolveSiteAsset } from '../settings/settings-data';
@@ -6,7 +6,7 @@ import { type ApiPortalChild, type ApiPortalMe, resolveSiteAsset } from '../sett
 export interface ApiAcademicSubject {
   subject: string;
   score: number;
-  delta: number;
+  delta: number | null;
   tone: string;
   icon: string;
 }
@@ -21,6 +21,8 @@ export interface ApiAcademicHomework {
   status: string;
   tone: string;
   icon: string;
+  teacher: string;
+  instructions: string;
 }
 
 export interface ApiAcademicGrade {
@@ -34,6 +36,11 @@ export interface ApiAcademicGrade {
   date: string;
   tone: string;
   icon: string;
+  teacher: string;
+  comment: string;
+  paper: string;
+  voice: string;
+  voice_seconds: number;
 }
 
 export interface ApiAcademicTeacherNote {
@@ -47,6 +54,8 @@ export interface ApiAcademicTeacherNote {
 }
 
 export interface ApiAcademicFeedback {
+  /** The mark in `grades` this is about; 0 when nothing is marked yet. */
+  grade_id: number;
   title: string;
   topic: string;
   status: string;
@@ -55,6 +64,8 @@ export interface ApiAcademicFeedback {
   duration: string;
   text: string;
   paper: string;
+  voice: string;
+  voice_seconds: number;
 }
 
 export interface ApiAcademicReportCard {
@@ -64,12 +75,14 @@ export interface ApiAcademicReportCard {
   status: string;
   date: string;
   size: string;
+  file: string;
 }
 
 export interface ApiAcademicPastReport {
   id: number;
   term: string;
   size: string;
+  file: string;
 }
 
 export interface ApiParentAcademicsResponse {
@@ -90,7 +103,9 @@ export interface ApiParentAcademicsResponse {
 export interface ParentAcademicsLive {
   availableTerms: readonly string[];
   onSelectTerm: (term: string) => void;
-  onDownloadReportCard: (reportId: number | undefined, title: string) => void;
+  onDownloadReportCard: (file: string, title: string) => void;
+  onOpenHomework: (h: Homework) => void;
+  onOpenGrade: (g: GradeRow) => void;
   /** The selected child's learner account, whose Skill Tree the Skill Tree tab reads; absent with none linked. */
   skillTree?: { learnerId: number; name: string };
 }
@@ -104,6 +119,11 @@ function toTone(raw: string): SubjectTone {
 function toStatus(raw: string): 'Due Today' | 'Upcoming' {
   return raw === 'Due Today' ? 'Due Today' : 'Upcoming';
 }
+
+/** What the term picker says for a child whose school keeps no terms on Maple. */
+export const NO_TERM = 'All work';
+
+const voiceOf = (url: string, seconds: number): VoiceFeedback | undefined => (url && seconds > 0 ? { url, seconds } : undefined);
 
 export function adaptParentAcademics(api: ApiParentAcademicsResponse, apiUrl: string): ParentAcademicsPortalData {
   return {
@@ -121,7 +141,7 @@ export function adaptParentAcademics(api: ApiParentAcademicsResponse, apiUrl: st
       school: c.school,
       avatar: resolveSiteAsset(c.avatar, apiUrl),
     })),
-    term: api.term || 'Term 2, 2026',
+    term: api.term || NO_TERM,
     academics: {
       subjects: api.subjects.map((s) => ({
         subject: s.subject,
@@ -139,6 +159,9 @@ export function adaptParentAcademics(api: ApiParentAcademicsResponse, apiUrl: st
         status: toStatus(h.status),
         tone: toTone(h.tone),
         icon: (h.icon || 'doc') as IconName,
+        id: h.id,
+        teacher: h.teacher,
+        instructions: h.instructions,
       })),
       grades: api.grades.map((g) => ({
         assessment: g.assessment,
@@ -150,6 +173,11 @@ export function adaptParentAcademics(api: ApiParentAcademicsResponse, apiUrl: st
         date: g.date,
         tone: toTone(g.tone),
         icon: (g.icon || 'doc') as IconName,
+        id: g.id,
+        teacher: g.teacher,
+        comment: g.comment,
+        paper: resolveSiteAsset(g.paper, apiUrl),
+        voice: voiceOf(g.voice, g.voice_seconds),
       })),
       teacherNotes: api.teacher_notes.map((n) => ({
         teacher: n.teacher,
@@ -168,6 +196,8 @@ export function adaptParentAcademics(api: ApiParentAcademicsResponse, apiUrl: st
         duration: api.feedback.duration,
         text: api.feedback.text,
         paper: resolveSiteAsset(api.feedback.paper, apiUrl),
+        gradeId: api.feedback.grade_id || undefined,
+        voice: voiceOf(api.feedback.voice, api.feedback.voice_seconds),
       },
       reportCard: {
         id: api.report_card.id,
@@ -175,11 +205,13 @@ export function adaptParentAcademics(api: ApiParentAcademicsResponse, apiUrl: st
         year: api.report_card.year,
         status: api.report_card.status,
         date: api.report_card.date,
+        file: api.report_card.file || undefined,
       },
       pastReports: api.past_reports.map((p) => ({
         id: p.id,
         term: p.term,
         size: p.size,
+        file: p.file || undefined,
       })),
     },
   };

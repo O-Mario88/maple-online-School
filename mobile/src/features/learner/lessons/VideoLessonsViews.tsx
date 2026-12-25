@@ -29,6 +29,7 @@ import {
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
+import { PageTitle, usePageTitle } from '@/components/ui';
 
 type Hub = VideoHub;
 const NOTHING_SAVED: readonly string[] = [];
@@ -394,9 +395,9 @@ export function VideoLessonsDesk({ hub, avatar, subject }: { hub: Hub; avatar?: 
           <Icon name="playFill" size={28} color={L.blue} />
         </View>
         <View>
-          <Text style={s.title} {...PAGE_TITLE}>
+          <PageTitle style={s.title}>
             Video Lessons
-          </Text>
+          </PageTitle>
           <Text style={s.sub}>Watch, learn and master topics with high-quality, exam-focused video lessons.</Text>
         </View>
       </View>
@@ -426,6 +427,7 @@ export function VideoLessonsDesk({ hub, avatar, subject }: { hub: Hub; avatar?: 
 
 /** Video Lessons on phones. */
 export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?: number; subject?: string }) {
+  const titleType = usePageTitle();
   const v = useVideoLessons(hub, subject);
   return (
     <View style={s.phoneRoot}>
@@ -435,7 +437,7 @@ export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?:
             <Icon name="playFill" size={22} color={L.blue} />
           </View>
           <View style={s.flex}>
-            <Text style={s.titleP} {...PAGE_TITLE}>
+            <Text style={[s.titleP, titleType]} {...PAGE_TITLE}>
               Video Lessons
             </Text>
             <Text style={s.subP}>Exam-focused lessons to watch at your own pace.</Text>
@@ -479,7 +481,7 @@ const s = StyleSheet.create({
   cols: { marginTop: 16, flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   left: { width: 931, gap: 16 },
   right: { flex: 1, gap: 16 },
-  cont: { flexDirection: 'row', gap: 22, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.blueSoft },
+  cont: { flexDirection: 'row', gap: 22, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.blueSoft },
   contP: { flexDirection: 'column', gap: 12, padding: 14 },
   contThumb: { width: 283 },
   contThumbP: { width: '100%' },
@@ -526,13 +528,13 @@ const s = StyleSheet.create({
   viewBtn: { width: 40, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 9, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   viewBtnOn: { borderColor: L.blue, backgroundColor: L.blue },
   gridWrap: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 21 },
-  card: { overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
+  card: { overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   cardBody: { gap: 5, padding: 10 },
   cardTitle: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: L.navy },
   cardMeta: { fontSize: 12, color: L.body },
   cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingBottom: 10 },
   rows: { marginTop: 12, gap: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 12, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowThumb: { width: '34%', maxWidth: 128 },
   more: { marginTop: 14, alignSelf: 'center' },

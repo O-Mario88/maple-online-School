@@ -32,6 +32,7 @@ type TokenPair struct {
 type TokenClaims struct {
 	UserID    string
 	TokenID   string
+	IssuedAt  time.Time
 	ExpiresAt time.Time
 }
 
@@ -108,5 +109,9 @@ func (ti *TokenIssuer) Parse(raw, wantType string) (TokenClaims, error) {
 	if err != nil || c.TokenType != wantType || c.UserID == "" || c.ID == "" {
 		return TokenClaims{}, ErrInvalidToken
 	}
-	return TokenClaims{UserID: c.UserID, TokenID: c.ID, ExpiresAt: c.ExpiresAt.Time}, nil
+	out := TokenClaims{UserID: c.UserID, TokenID: c.ID, ExpiresAt: c.ExpiresAt.Time}
+	if c.IssuedAt != nil {
+		out.IssuedAt = c.IssuedAt.Time
+	}
+	return out, nil
 }

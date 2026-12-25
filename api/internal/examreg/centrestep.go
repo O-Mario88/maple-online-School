@@ -16,14 +16,15 @@ type stepCentre struct {
 	School       int64  `json:"school"`
 	Name         string `json:"name"`
 	CentreNumber string `json:"centre_number"`
-	Capacity     int    `json:"capacity"`
-	PlacesLeft   int    `json:"places_left"`
-	Exam         string `json:"exam"`
-	ExamName     string `json:"exam_name"`
-	Board        string `json:"board"`
-	BoardName    string `json:"board_name"`
-	Country      string `json:"country"`
-	Year         int    `json:"year"`
+	// Capacity and PlacesLeft are null while the centre has set no limit.
+	Capacity   *int   `json:"capacity"`
+	PlacesLeft *int   `json:"places_left"`
+	Exam       string `json:"exam"`
+	ExamName   string `json:"exam_name"`
+	Board      string `json:"board"`
+	BoardName  string `json:"board_name"`
+	Country    string `json:"country"`
+	Year       int    `json:"year"`
 }
 
 type stepVenue struct {
@@ -47,7 +48,7 @@ func (h *Handler) applicationCentre(w http.ResponseWriter, r *http.Request) {
 	var c stepCentre
 	var taken int
 	err := h.pool.QueryRow(r.Context(), `
-		SELECT a.school_id, i.name, COALESCE(n.centre_number, ''), COALESCE(o.capacity, 0), t.code, t.name, t.board,
+		SELECT a.school_id, i.name, COALESCE(n.centre_number, ''), o.capacity, t.code, t.name, t.board,
 		       t.board_name, t.country, a.exam_year,
 		       (SELECT count(*) FROM exam_registration_applications x WHERE x.school_id = a.school_id
 		          AND x.exam_code = a.exam_code AND x.exam_year = a.exam_year AND x.status = ANY($3))::int
@@ -67,7 +68,7 @@ func (h *Handler) applicationCentre(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	c.PlacesLeft = max(c.Capacity-taken, 0)
+	c.PlacesLeft = placesLeft(c.Capacity, taken)
 	venues, err := h.venues(r, c.School)
 	if err != nil {
 		fail(w, r, err)
@@ -80,7 +81,7 @@ func (h *Handler) applicationCentre(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) venues(r *http.Request, school int64) ([]stepVenue, error) {
 	rows, err := h.pool.Query(r.Context(), `
 		SELECT id, code, name, kind, hall, address, capacity, map_lat::float8, map_lng::float8
-		FROM exam_sitting_centres WHERE school_id = $1
+		FROM exam_sitting_centres WHERE school_id = $1 AND is_exam_centre(school_id)
 		ORDER BY kind <> 'main', code, id`, school)
 	if err != nil {
 		return nil, err

@@ -52,6 +52,10 @@ func TestAFamilyOpensTheirChildsWeekFromTheDigestLink(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("digest = %d %v", code, week)
 	}
+	var opened bool
+	if err := aw.w.Pool.QueryRow(context.Background(), `SELECT opened_at IS NOT NULL FROM digest_links WHERE token_hash = $1`, HashDigestToken(token)).Scan(&opened); err != nil || !opened {
+		t.Errorf("the digest was opened: %v %v", opened, err)
+	}
 	if num(week["learner"].(map[string]any)["id"]) != aw.learner || week["week_start"] != monday.Format(dateLayout) {
 		t.Errorf("the digest is for %v, week %v", week["learner"], week["week_start"])
 	}

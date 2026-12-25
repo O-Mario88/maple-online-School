@@ -67,6 +67,11 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
   `/api/v1/live-sessions/recordings/{random}.mp4` with seeking. Its unguessable name is its key, the same way a Teams
   or Zoom recording link works. Needs the app permission `OnlineMeetingRecording.Read.All`. Tested against a stand-in
   Microsoft server.
+- **The recording completes the lesson.** Built 21 Dec 2026, Edwin's rule: once a lesson's recordings run 30 minutes
+  or more it is completed, by itself; under 30 minutes, or with none, it isn't. Nobody marks a lesson completed, and
+  once its time has come its teacher can't move, shorten or cancel it (a school leader who doesn't teach the class
+  can). End Class only closes the room. Only lengths Maple measured count, which today means Teams recordings; a Google
+  Meet or Zoom lesson has no recording Maple can fetch, so it stays held. `internal/lessoncompletion` holds the rule.
 - **Where Maple offers it.** Built 15 Dec 2026, Edwin's placement: a class's teacher gets **Make Teams meeting** on
   the teacher home's next class and on each upcoming session of the Live classes page (shown until the session is on
   Teams; until Maple is connected, the toast says to paste a Teams link). The learner home shows **Live Lessons for

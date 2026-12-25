@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -76,7 +77,7 @@ func (c workWorld) work(title string, published bool, createdDaysAgo int, topic 
 
 func TestALearnerSeesTheirClassWorkWithWhereTheyStand(t *testing.T) {
 	c := newWorkWorld(t)
-	// Listed open work first, then drafts, handed-in and marked work, whatever order it was set in.
+	// Listed work still open first, due or a draft, then handed-in and marked work, whatever order it was set in.
 	drafted := c.work("Practical Evidence Report", true, 0, false)
 	due := c.work("Activity of Integration", true, 1, true)
 	handed := c.work("Formal Letter", true, 2, false)
@@ -85,6 +86,7 @@ func TestALearnerSeesTheirClassWorkWithWhereTheyStand(t *testing.T) {
 	sub := c.scalar(`INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id) VALUES ('submitted', now() - interval '2 days', '{}', $1, $2) RETURNING id`, handed, c.learner)
 	graded := c.scalar(`INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id) VALUES ('graded', now() - interval '9 days', '{}', 17, $1, $2) RETURNING id`, marked, c.learner)
 	c.exec(`INSERT INTO grading_graderecord (score, teacher_feedback, graded_at, submission_id) VALUES (17, 'Good.', now() - interval '8 days', $1)`, graded)
+	c.exec(`UPDATE assessments_assessment SET due_at = now() + interval '3 days' WHERE id = $1`, drafted)
 	_ = sub
 
 	if code, body := c.w.Call(c.learner, http.MethodPut, fmt.Sprintf("/api/v1/learner/work/%d/draft/", drafted), map[string]any{"answers_data": map[string]any{"text": "My notes"}}); code != http.StatusOK || body["saved_at"] == nil {
@@ -141,5 +143,75 @@ func TestALearnerSeesTheirClassWorkWithWhereTheyStand(t *testing.T) {
 	}
 	if code, _ := c.w.Call(c.teacher, http.MethodGet, "/api/v1/learner/work/", nil); code != http.StatusForbidden {
 		t.Errorf("a teacher: %d", code)
+	}
+}
+
+// The Assignments page's "Up next" banner counts the steps the learner ticked in the work's own checklist; work
+// whose checklist isn't started has none, and another learner's checklist is never read.
+func TestWorkCarriesHowManyOfItsStepsTheLearnerHasDone(t *testing.T) {
+	c := newWorkWorld(t)
+	started, untouched := c.work("Designing a school garden", true, 0, true), c.work("Cell division", true, 1, false)
+	const steps = `[{"key": "a", "done": true}, {"key": "b", "done": true}, {"key": "c", "done": true}, {"key": "d", "done": false}]`
+	c.exec(`INSERT INTO learner_assignment_briefs (learner_user_id, ref_key, title, assessment_id, checklist_json) VALUES ($1, 'steps', 'Garden', $2, $3::jsonb)`, c.learner, started, steps)
+	c.exec(`INSERT INTO learner_assignment_briefs (learner_user_id, ref_key, title, assessment_id, checklist_json) VALUES ($1, 'steps', 'Garden', $2, $3::jsonb)`, c.other, untouched, steps)
+
+	_, body := c.w.Call(c.learner, http.MethodGet, "/api/v1/learner/work/", nil)
+
+	rows := body["results"].([]any)
+	first, second := rows[0].(map[string]any), rows[1].(map[string]any)
+	if fmt.Sprint(first["steps_done"], first["steps_total"]) != "3 4" {
+		t.Errorf("the learner's ticked steps: %v of %v", first["steps_done"], first["steps_total"])
+	}
+	if fmt.Sprint(second["steps_done"], second["steps_total"]) != "0 0" {
+		t.Errorf("work the learner hasn't opened: %v of %v", second["steps_done"], second["steps_total"])
+	}
+}
+
+// The list opens with what to do next: work still open by when it is due, a draft among the rest and work with no
+// due date last, then handed-in work and marked work, each with the latest first.
+func TestTheListOpensWithWhatIsDueNext(t *testing.T) {
+	now := time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
+	at := func(days int) *time.Time { d := now.AddDate(0, 0, days); return &d }
+	work := []Work{
+		{ID: 1, State: "graded", MarkedAt: at(-9)},
+		{ID: 2, State: "due"},
+		{ID: 3, State: "submitted", SubmittedAt: at(-4)},
+		{ID: 4, State: "due", DueAt: at(2)},
+		{ID: 5, State: "graded", MarkedAt: at(-1)},
+		{ID: 6, State: "submitted", SubmittedAt: at(-2)},
+		{ID: 7, State: "draft", DueAt: at(0)},
+		{ID: 8, State: "due", DueAt: at(1)},
+	}
+
+	got := ""
+	for _, w := range inListOrder(work) {
+		got += fmt.Sprint(w.ID)
+	}
+
+	if got != "78426351" {
+		t.Errorf("the list's order: %s", got)
+	}
+	if work[0].ID != 1 {
+		t.Error("the work handed in is left as it was")
+	}
+}
+
+// A draft becomes the hand-in, so it too keeps nothing the server alone may say about the work (audit of 24 December
+// 2026, F-07).
+func TestADraftKeepsNoFieldTheServerOwns(t *testing.T) {
+	c := newWorkWorld(t)
+	id := c.work("Profit and loss", true, 0, false)
+	code, body := c.w.Call(c.learner, http.MethodPut, fmt.Sprintf("/api/v1/learner/work/%d/draft/", id),
+		map[string]any{"answers_data": map[string]any{"text": "Profit is 50%", "ai_suggested_score": 20, "avatar_key": "x.png"}})
+	if code != http.StatusOK {
+		t.Fatalf("saving a draft: %d %v", code, body)
+	}
+	answers, _ := body["answers_data"].(map[string]any)
+	if answers["text"] != "Profit is 50%" || answers["ai_suggested_score"] != nil || answers["avatar_key"] != nil {
+		t.Errorf("draft = %v, want the learner's text and no field the server owns", answers)
+	}
+	var stored int
+	if err := c.w.Pool.QueryRow(context.Background(), `SELECT count(*) FROM learner_work_drafts WHERE assessment_id = $1 AND (answers_data ? 'ai_suggested_score' OR answers_data ? 'avatar_key')`, id).Scan(&stored); err != nil || stored != 0 {
+		t.Errorf("stored drafts carrying a server field = %d, %v", stored, err)
 	}
 }

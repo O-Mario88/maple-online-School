@@ -386,8 +386,6 @@ export function SupportDesk({ c, live }: { c: SupportData; live?: SupportLive })
   return (
     <CommandDesk me={c.me} search="Search users, schools, tickets, or reference IDs..." active="Security" sub="Support Escalations">
       <CmdHead
-        icon="verified"
-        section="Security"
         title="Support & Escalations"
         subtitle="Track, manage, and escalate user, teacher, school, and AI Copilot support requests with full visibility and SLA monitoring."
         right={

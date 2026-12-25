@@ -47,8 +47,11 @@ function Btn({ label, icon, kind, onPress, phone }: { label: string; icon?: Icon
   );
 }
 
-/** The session's button: join while live, "Upcoming" inside two hours, a reminder toggle later on, the recording once over. */
+/** The session's button: enrol in one on offer, pay for a place not paid for yet, join while live, "Upcoming" inside two hours, a reminder toggle later on, the recording once over. */
 export function SessionButton({ x, s, phone = false }: { x: Session; s: HubState; phone?: boolean }) {
+  if (x.offer) return <Btn label="Enrol" kind="outline" phone={phone} onPress={() => s.setEnrolling(x)} />;
+  const due = x.payment;
+  if (due) return due.state === 'waiting' ? <Btn label={phone ? 'Waiting' : 'Payment Waiting'} kind="soft" phone={phone} /> : <Btn label={phone ? 'Pay' : 'Pay Now'} kind="fill" phone={phone} onPress={() => s.payFor(due.booking)} />;
   const a = s.action(x);
   if (a === 'join') return <Btn label={phone ? 'Join' : 'Join Class'} icon="video" kind="fill" phone={phone} onPress={() => s.join(x)} />;
   if (a === 'soon') return <Btn label="Upcoming" kind="soft" phone={phone} />;
@@ -232,16 +235,16 @@ const styles = StyleSheet.create({
   monthDate: { fontSize: 13, color: INK },
   monthDot: { width: 5, height: 5, marginTop: 3, borderRadius: 3 },
   calHead: { height: 26, flexDirection: 'row', alignItems: 'center', gap: 7, zIndex: 2 },
-  today: { height: 26, paddingHorizontal: 10, justifyContent: 'center', marginLeft: 13, borderRadius: 5, borderWidth: 1, borderColor: Maple.blueSelected },
+  today: { height: 26, paddingHorizontal: 10, justifyContent: 'center', marginLeft: 13, borderRadius: 5, borderWidth: 1, borderColor: Maple.border },
   todayText: { fontSize: 12.5, color: INK },
-  arrow: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 5, borderWidth: 1, borderColor: Maple.blueSelected },
+  arrow: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 5, borderWidth: 1, borderColor: Maple.border },
   monthTitle: { marginLeft: 4, fontSize: 15, color: INK },
-  seg: { flexDirection: 'row', borderRadius: 5, borderWidth: 1, borderColor: Maple.blueSelected, overflow: 'hidden' },
+  seg: { flexDirection: 'row', borderRadius: 5, borderWidth: 1, borderColor: Maple.border, overflow: 'hidden' },
   segItem: { width: 55, height: 26, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: Maple.blue },
   segText: { fontSize: 12.5, color: INK },
-  filter: { height: 26, flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 3, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: Maple.blueSelected },
-  menu: { position: 'absolute', top: 30, right: 0, width: 160, paddingVertical: 4, borderRadius: 8, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.blueSelected, shadowColor: INK, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  filter: { height: 26, flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 3, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: Maple.border },
+  menu: { position: 'absolute', top: 30, right: 0, width: 160, paddingVertical: 4, borderRadius: 8, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border, shadowColor: INK, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   menuItem: { height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   menuText: { fontSize: 12.5, color: INK },
   menuOn: { color: BLUE, fontWeight: '600' },

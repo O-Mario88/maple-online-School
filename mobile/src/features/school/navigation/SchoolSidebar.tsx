@@ -42,7 +42,7 @@ export interface UnifiedSchoolSidebarProps {
   fallbackActive?: string;
   /** Fallback sub-item label (e.g. Chart of Accounts / Journal Entries). */
   fallbackSub?: string;
-  /** Optional header slot when rendered full-height (e.g. AcademicsFrame shows logo inside sidebar). */
+  /** Optional header slot when rendered full-height (the logo inside the sidebar). */
   showBrandHeader?: boolean;
   /** Optional contextual footer module (e.g. Academic Setup progress card). */
   footer?: ReactNode;
@@ -70,6 +70,7 @@ function SchoolChildRow({ item, selected }: { item: SchoolNavItem; selected: boo
       onPress={() => openSchoolItem(item)}
       accessibilityRole="menuitem"
       accessibilityState={{ selected, disabled }}
+      aria-current={selected ? 'page' : undefined}
       accessibilityLabel={disabled && item.unavailableReason ? `${item.label}. ${item.unavailableReason}` : item.label}>
       {selected ? <View style={styles.activeBar} /> : null}
       <Icon name={item.icon} size={16} color={selected ? BLUE : disabled ? MUTED : BODY} />
@@ -285,6 +286,7 @@ export function UnifiedSchoolSidebar({
                 onPress={() => openSchoolItem(item)}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected }}
+                aria-current={selected ? 'page' : undefined}
                 accessibilityLabel={item.label}>
                 {selected ? <View style={styles.activeBar} /> : null}
                 <Icon name={item.icon} size={18} color={selected ? BLUE : BODY} />
@@ -348,6 +350,7 @@ export function UnifiedSchoolSidebar({
                 onPress={() => openSchoolItem(item)}
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected }}
+                aria-current={selected ? 'page' : undefined}
                 accessibilityLabel={item.label}>
                 {selected ? <View style={styles.activeBar} /> : null}
                 <Icon name={item.icon} size={18} color={selected ? BLUE : BODY} />

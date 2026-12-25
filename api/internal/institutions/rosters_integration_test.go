@@ -29,6 +29,10 @@ func TestSchoolAdminRostersLifecycleAndIsolation(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("get rosters: %d %v", code, body)
 	}
+	// Never the sample admin's photo or count (audit finding F-015).
+	if me := body["me"].(map[string]any); me["avatar"] != "" || me["notifications"] != float64(0) {
+		t.Errorf("a leader with no photo or notifications: %v", me)
+	}
 
 	// 3. Add a row with a missing email -> starts as 'Missing email'.
 	code, added := w.Call(head, http.MethodPost, instRostersURL+"rows/", map[string]any{

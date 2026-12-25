@@ -206,3 +206,20 @@ export function toApplicationBody(f: ApplicationForm): Submission {
   };
   return Object.keys(current).length ? { ...body, current } : body;
 }
+
+/** What attaching a document needs: choosing a file, the application it goes on, and sending it there. */
+export interface AttachSteps<F> {
+  pick: () => Promise<F | null>;
+  /** Starts the application, or finds the one already started. */
+  start: (schoolId: number) => Promise<{ id: number }>;
+  send: (application: number, docKey: string, file: F) => Promise<{ file: string }>;
+}
+
+/** Sends the file the learner chooses for one of a school's documents (D-22): the name Maple kept, or null if they cancelled. */
+export async function attachDocument<F>(steps: AttachSteps<F>, schoolId: string, docKey: string): Promise<string | null> {
+  const file = await steps.pick();
+  if (!file) return null;
+  const app = await steps.start(Number(schoolId));
+  const kept = await steps.send(app.id, docKey, file);
+  return kept.file;
+}

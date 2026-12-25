@@ -106,9 +106,41 @@ func (h *Handler) trustQueue(w http.ResponseWriter, r *http.Request) {
 		fail(w, "trust queue", err)
 		return
 	}
+	if err := h.withQueuePhotos(r.Context(), page.Applications); err != nil {
+		fail(w, "trust queue", err)
+		return
+	}
 	page.Changes.Total = forwardFrom(fwd).get("change:total", allPeriods)
 	page.AsOf = h.now().In(eat).Format(time.DateOnly)
 	httpx.WriteJSON(w, http.StatusOK, page)
+}
+
+// withQueuePhotos gives each application made on Maple the photo its teacher put on it.
+func (h *Handler) withQueuePhotos(ctx context.Context, apps []QueueApplication) error {
+	users := []int64{}
+	for _, a := range apps {
+		if a.Maple != nil {
+			users = append(users, a.Maple.UserID)
+		}
+	}
+	links, err := h.applicantPhotos(ctx, users)
+	if err != nil {
+		return err
+	}
+	for i, a := range apps {
+		if link, ok := links[maple(a.Maple)]; ok && a.Photo == nil {
+			apps[i].Photo = &link
+		}
+	}
+	return nil
+}
+
+// maple is the teacher behind an application made on Maple, or 0 for a screened one.
+func maple(m *MapleApplication) int64 {
+	if m == nil {
+		return 0
+	}
+	return m.UserID
 }
 
 func trustQueueOf(ctx context.Context, q *dbgen.Queries) (TrustQueuePage, error) {

@@ -8,6 +8,7 @@
  */
 import { type Page, type Route, test } from '@playwright/test';
 
+import { openParentPayment, owedInvoice } from './invoices';
 import { DESKTOP, holdToLimits, settle, signIn } from './kit';
 
 const HOLD_MS = 1_500;
@@ -28,11 +29,11 @@ async function holdPosts(page: Page, glob: string): Promise<{ requests: number; 
 test('school "Record payment" double-click', async ({ browser }) => {
   const context = await browser.newContext(DESKTOP);
   const page = await context.newPage();
-  await signIn(page, 'INSTITUTION');
+  await signIn(page, 'ACCOUNTANT');
   await page.goto('/admin/finance/fees');
   await settle(page);
   await page.getByRole('button', { name: 'Record Manual Payment' }).click();
-  await page.getByRole('textbox', { name: 'Learner or invoice number' }).fill('INV-000015');
+  await page.getByRole('textbox', { name: 'Learner or invoice number' }).fill(owedInvoice().number);
   await page.getByRole('button', { name: /owed$/ }).first().click();
   await page.getByRole('textbox', { name: 'Amount (UGX)' }).fill('100');
   const seen = await holdPosts(page, '**/api/v1/finance/payments/');
@@ -46,9 +47,7 @@ test('parent "Send payment prompt" double-click', async ({ browser }) => {
   const context = await browser.newContext(DESKTOP);
   const page = await context.newPage();
   await signIn(page, 'PARENT');
-  await page.goto('/fees');
-  await settle(page);
-  await page.getByRole('button', { name: 'Pay INV-000004' }).click();
+  await openParentPayment(page);
   await page.getByRole('textbox', { name: /^Amount/ }).fill('1,000');
   await page.getByRole('textbox', { name: 'Mobile money number' }).fill('+256700000000');
   const seen = await holdPosts(page, '**/finance/payments/checkout/');

@@ -1,0 +1,198 @@
+route,path,file,params,redirect,verdict,opens,owns
+R-(app)/index,/,src/app/(app)/index.tsx,,,OPENED BY MENU,N-learner-home; N-teacher-home; N-parent-home; N-parent-independent-home; N-school-school-dashboard; N-command-command-home,
+R-[handle],/:handle,src/app/[handle].tsx,handle,,OWNED BY MENU ITEM,,N-teacher-learners-heatmap
+R-about,/about,src/app/about.tsx,,,NO MENU OWNER,,
+R-activate,/activate,src/app/activate.tsx,,,NO MENU OWNER,,
+R-(app)/admin/academics,/admin/academics,src/app/(app)/admin/academics.tsx,,,OPENED BY MENU,N-school-school-academics,
+R-(app)/admin/accounting,/admin/accounting,src/app/(app)/admin/accounting.tsx,,/admin/finance/accounting,REDIRECT,,
+R-(app)/admin/admissions,/admin/admissions,src/app/(app)/admin/admissions.tsx,,,OPENED BY MENU,N-school-school-admissions,
+R-(app)/admin/attendance,/admin/attendance,src/app/(app)/admin/attendance.tsx,,,OPENED BY MENU,N-school-school-attendance,
+R-(app)/admin/community,/admin/community,src/app/(app)/admin/community.tsx,,/network/school,REDIRECT,,
+R-(app)/admin/counselling,/admin/counselling,src/app/(app)/admin/counselling.tsx,,,OPENED BY MENU,N-school-school-counselling,
+R-(app)/admin/exam-applications,/admin/exam-applications,src/app/(app)/admin/exam-applications.tsx,,,NO MENU OWNER,,
+R-(app)/admin/exam-visits,/admin/exam-visits,src/app/(app)/admin/exam-visits.tsx,,,NO MENU OWNER,,
+R-(app)/admin/finance/accounting,/admin/finance/accounting,src/app/(app)/admin/finance/accounting.tsx,,,OPENED BY MENU,N-school-school-accounting-overview,
+R-(app)/admin/finance/chart-of-accounts,/admin/finance/chart-of-accounts,src/app/(app)/admin/finance/chart-of-accounts.tsx,,,OPENED BY MENU,N-school-school-chart-of-accounts,
+R-(app)/admin/finance/expenses,/admin/finance/expenses,src/app/(app)/admin/finance/expenses.tsx,,,OPENED BY MENU,N-school-school-expenses,
+R-(app)/admin/finance/fees,/admin/finance/fees,src/app/(app)/admin/finance/fees.tsx,,,OPENED BY MENU,N-school-school-fees,
+R-(app)/admin/finance/journal-entries,/admin/finance/journal-entries,src/app/(app)/admin/finance/journal-entries.tsx,,,OPENED BY MENU,N-school-school-journal-entries,
+R-(app)/admin/finance/ledger,/admin/finance/ledger,src/app/(app)/admin/finance/ledger.tsx,,,OPENED BY MENU,N-school-school-ledger,
+R-(app)/admin/finance/payroll,/admin/finance/payroll,src/app/(app)/admin/finance/payroll.tsx,,,OPENED BY MENU,N-school-school-payroll,
+R-(app)/admin/finance/vendors,/admin/finance/vendors,src/app/(app)/admin/finance/vendors.tsx,,,OPENED BY MENU,N-school-school-vendors,
+R-(app)/admin/growth,/admin/growth,src/app/(app)/admin/growth.tsx,,,OPENED BY MENU,N-school-school-growth,
+R-(app)/admin/lessons,/admin/lessons,src/app/(app)/admin/lessons.tsx,,,OPENED BY MENU,N-school-school-lessons,
+R-(app)/admin/library,/admin/library,src/app/(app)/admin/library.tsx,,,OPENED BY MENU,N-school-school-library,
+R-(app)/admin/onboarding,/admin/onboarding,src/app/(app)/admin/onboarding.tsx,,,OPENED BY MENU,N-school-school-onboarding,
+R-(app)/admin/recruitment,/admin/recruitment,src/app/(app)/admin/recruitment.tsx,,,NO MENU OWNER,,
+R-(app)/admin/report-cards,/admin/report-cards,src/app/(app)/admin/report-cards.tsx,,,OPENED BY MENU,N-school-school-report-cards,
+R-(app)/admin/rosters,/admin/rosters,src/app/(app)/admin/rosters.tsx,,,OPENED BY MENU,N-school-school-rosters,
+R-(app)/admin/scan,/admin/scan,src/app/(app)/admin/scan.tsx,,,OPENED BY MENU,N-school-school-scan,
+R-(app)/admin/school-profile,/admin/school-profile,src/app/(app)/admin/school-profile.tsx,,,OPENED BY MENU,N-school-school-profile,
+R-(app)/admin/school-prospectus,/admin/school-prospectus,src/app/(app)/admin/school-prospectus.tsx,,,NO MENU OWNER,,
+R-(app)/admin/settings,/admin/settings,src/app/(app)/admin/settings.tsx,,,OPENED BY MENU,N-school-school-settings,
+R-(app)/admin/subscription,/admin/subscription,src/app/(app)/admin/subscription.tsx,,,OPENED BY MENU,N-school-school-subscription,
+R-(app)/admin/timetable,/admin/timetable,src/app/(app)/admin/timetable.tsx,,,OPENED BY MENU,N-school-school-timetable,
+R-(app)/checkout,/checkout,src/app/(app)/checkout.tsx,,,NO MENU OWNER,,
+R-claim-child,/claim-child,src/app/claim-child.tsx,,,NO MENU OWNER,,
+R-classroom/[slug],/classroom/:slug,src/app/classroom/[slug].tsx,slug,,NO MENU OWNER,,
+R-(app)/command/alignment,/command/alignment,src/app/(app)/command/alignment.tsx,,,OPENED BY MENU,N-command-learning-curriculum-review,
+R-(app)/command/communications/index,/command/communications,src/app/(app)/command/communications/index.tsx,,,OPENED BY MENU,N-command-comms-messages,
+R-(app)/command/communications/announcements,/command/communications/announcements,src/app/(app)/command/communications/announcements.tsx,,,OPENED BY MENU,N-command-comms-announcements,N-command-comms-messages
+R-(app)/command/communications/broadcasts,/command/communications/broadcasts,src/app/(app)/command/communications/broadcasts.tsx,,,OPENED BY MENU,N-command-comms-broadcasts,N-command-comms-messages
+R-(app)/command/curricula,/command/curricula,src/app/(app)/command/curricula.tsx,,,OPENED BY MENU,N-command-learning-curricula,
+R-(app)/command/engagement,/command/engagement,src/app/(app)/command/engagement.tsx,,,OPENED BY MENU,N-command-users-engagement,
+R-(app)/command/finance/accounting,/command/finance/accounting,src/app/(app)/command/finance/accounting.tsx,,,OPENED BY MENU,N-command-finance-general-ledger,N-command-finance-overview
+R-(app)/command/finance/contracts,/command/finance/contracts,src/app/(app)/command/finance/contracts.tsx,,,OPENED BY MENU,N-command-finance-contracts,N-command-finance-overview
+R-(app)/command/finance/expenses,/command/finance/expenses,src/app/(app)/command/finance/expenses.tsx,,,OPENED BY MENU,N-command-finance-expenses,N-command-finance-overview
+R-(app)/command/finance/forecast,/command/finance/forecast,src/app/(app)/command/finance/forecast.tsx,,,OPENED BY MENU,N-command-finance-forecasting,N-command-finance-overview
+R-(app)/command/finance/integrations,/command/finance/integrations,src/app/(app)/command/finance/integrations.tsx,,,OPENED BY MENU,N-command-finance-integrations,N-command-finance-overview
+R-(app)/command/finance/invoices,/command/finance/invoices,src/app/(app)/command/finance/invoices.tsx,,,OPENED BY MENU,N-command-finance-invoices,N-command-finance-overview
+R-(app)/command/finance/payouts,/command/finance/payouts,src/app/(app)/command/finance/payouts.tsx,,,OPENED BY MENU,N-command-finance-payouts,N-command-finance-overview
+R-(app)/command/finance/payroll,/command/finance/payroll,src/app/(app)/command/finance/payroll.tsx,,,OPENED BY MENU,N-command-finance-payroll,N-command-finance-overview
+R-(app)/command/finance/profitability,/command/finance/profitability,src/app/(app)/command/finance/profitability.tsx,,,OPENED BY MENU,N-command-finance-profitability,N-command-finance-overview
+R-(app)/command/finance/receivables,/command/finance/receivables,src/app/(app)/command/finance/receivables.tsx,,,OPENED BY MENU,N-command-finance-receivables,N-command-finance-overview
+R-(app)/command/finance/reports,/command/finance/reports,src/app/(app)/command/finance/reports.tsx,,,OPENED BY MENU,N-command-finance-reports,N-command-finance-overview
+R-(app)/command/finance/revenue,/command/finance/revenue,src/app/(app)/command/finance/revenue.tsx,,,OPENED BY MENU,N-command-finance-revenue,N-command-finance-overview
+R-(app)/command/finance/revenue-recognition,/command/finance/revenue-recognition,src/app/(app)/command/finance/revenue-recognition.tsx,,,OPENED BY MENU,N-command-finance-revenue-recognition,N-command-finance-overview
+R-(app)/command/finance/settlements,/command/finance/settlements,src/app/(app)/command/finance/settlements.tsx,,,OPENED BY MENU,N-command-finance-settlements,N-command-finance-overview
+R-(app)/command/finance/subscriptions,/command/finance/subscriptions,src/app/(app)/command/finance/subscriptions.tsx,,,OPENED BY MENU,N-command-finance-subscriptions,N-command-finance-overview
+R-(app)/command/finance/tax,/command/finance/tax,src/app/(app)/command/finance/tax.tsx,,,OPENED BY MENU,N-command-finance-tax,N-command-finance-overview
+R-(app)/command/finance/teacher-payables,/command/finance/teacher-payables,src/app/(app)/command/finance/teacher-payables.tsx,,,OPENED BY MENU,N-command-finance-teacher-payables,N-command-finance-overview
+R-(app)/command/finance/transactions,/command/finance/transactions,src/app/(app)/command/finance/transactions.tsx,,,OPENED BY MENU,N-command-finance-transactions,N-command-finance-overview
+R-(app)/command/finance/treasury,/command/finance/treasury,src/app/(app)/command/finance/treasury.tsx,,,OPENED BY MENU,N-command-finance-treasury,N-command-finance-overview
+R-(app)/command/growth,/command/growth,src/app/(app)/command/growth.tsx,,,OPENED BY MENU,N-command-users-management,
+R-(app)/command/institutions,/command/institutions,src/app/(app)/command/institutions.tsx,,,OPENED BY MENU,N-command-institutions-onboarding,
+R-(app)/command/ops,/command/ops,src/app/(app)/command/ops.tsx,,,OPENED BY MENU,N-command-ops-system,
+R-(app)/command/overview,/command/overview,src/app/(app)/command/overview.tsx,,,OPENED BY MENU,N-command-executive-overview,
+R-(app)/command/payouts,/command/payouts,src/app/(app)/command/payouts.tsx,,/command/finance/payouts,REDIRECT,,
+R-(app)/command/regions,/command/regions,src/app/(app)/command/regions.tsx,,,OPENED BY MENU,N-command-users-regions,
+R-(app)/command/retention,/command/retention,src/app/(app)/command/retention.tsx,,,OPENED BY MENU,N-command-users-retention,
+R-(app)/command/revenue,/command/revenue,src/app/(app)/command/revenue.tsx,,/command/finance/revenue,REDIRECT,,
+R-(app)/command/school-approvals,/command/school-approvals,src/app/(app)/command/school-approvals.tsx,,,NO MENU OWNER,,
+R-(app)/command/security/index,/command/security,src/app/(app)/command/security/index.tsx,,,OPENED BY MENU,N-command-security-dashboard,
+R-(app)/command/security/audit-logs,/command/security/audit-logs,src/app/(app)/command/security/audit-logs.tsx,,,OPENED BY MENU,N-command-security-audit-logs,N-command-security-dashboard
+R-(app)/command/security/data-requests,/command/security/data-requests,src/app/(app)/command/security/data-requests.tsx,,,OPENED BY MENU,N-command-security-data-requests,N-command-security-dashboard
+R-(app)/command/security/support,/command/security/support,src/app/(app)/command/security/support.tsx,,,OPENED BY MENU,N-command-security-support,N-command-security-dashboard
+R-(app)/command/trust,/command/trust,src/app/(app)/command/trust.tsx,,,OPENED BY MENU,N-command-trust-hub,
+R-(app)/command/trust-queue,/command/trust-queue,src/app/(app)/command/trust-queue.tsx,,,OPENED BY MENU,N-command-trust-verification-queue,
+R-consent,/consent,src/app/consent.tsx,,,NO MENU OWNER,,
+R-counseling/[session],/counseling/:session,src/app/counseling/[session].tsx,session,,NO MENU OWNER,,
+R-courses/[slug],/courses/:slug,src/app/courses/[slug].tsx,slug,,NO MENU OWNER,,
+R-(app)/curriculum,/curriculum,src/app/(app)/curriculum.tsx,,,OPENED BY MENU,N-learner-curriculum; N-teacher-curriculum; N-school-school-curriculum,
+R-curriculums,/curriculums,src/app/curriculums.tsx,,,NO MENU OWNER,,
+R-(app)/design-system,/design-system,src/app/(app)/design-system.tsx,,,NO MENU OWNER,,
+R-digest,/digest,src/app/digest.tsx,,,NO MENU OWNER,,
+R-event,/event,src/app/event.tsx,,,NO MENU OWNER,,
+R-explore,/explore,src/app/explore.tsx,,,NO MENU OWNER,,
+R-(app)/family/academics,/family/academics,src/app/(app)/family/academics.tsx,,,OPENED BY MENU,N-parent-family-academics; N-parent-independent-home-assignments; N-parent-independent-home-tests; N-parent-independent-home-progress; N-parent-independent-home-results,
+R-(app)/family/approvals,/family/approvals,src/app/(app)/family/approvals.tsx,,,OPENED BY MENU,N-parent-approvals,
+R-(app)/family/attendance,/family/attendance,src/app/(app)/family/attendance.tsx,,,OPENED BY MENU,N-parent-attendance,
+R-(app)/family/settings,/family/settings,src/app/(app)/family/settings.tsx,,,OPENED BY MENU,N-parent-children; N-parent-family-settings; N-parent-independent-home-settings,
+R-(app)/fees,/fees,src/app/(app)/fees.tsx,,,OPENED BY MENU,N-learner-fees; N-parent-fees,
+R-forgot-password,/forgot-password,src/app/forgot-password.tsx,,,NO MENU OWNER,,
+R-get-started,/get-started,src/app/get-started.tsx,,,NO MENU OWNER,,
+R-guardian-consent,/guardian-consent,src/app/guardian-consent.tsx,,,NO MENU OWNER,,
+R-help,/help,src/app/help.tsx,,,NO MENU OWNER,,
+R-(app)/inbox,/inbox,src/app/(app)/inbox.tsx,,,NO MENU OWNER,,
+R-join/index,/join,src/app/join/index.tsx,,,NO MENU OWNER,,
+R-join/[code],/join/:code,src/app/join/[code].tsx,code,,NO MENU OWNER,,
+R-(app)/learn/account,/learn/account,src/app/(app)/learn/account.tsx,,,OPENED BY MENU,N-learner-account,
+R-(app)/learn/applications,/learn/applications,src/app/(app)/learn/applications.tsx,,,OPENED BY MENU,N-learner-my-applications,
+R-(app)/learn/apply,/learn/apply,src/app/(app)/learn/apply.tsx,,,OWNED BY MENU ITEM,,N-learner-schools
+R-(app)/learn/assignments/index,/learn/assignments,src/app/(app)/learn/assignments/index.tsx,,,OPENED BY MENU,N-learner-assignments,
+R-(app)/learn/assignments/[id]/index,/learn/assignments/:id,src/app/(app)/learn/assignments/[id]/index.tsx,id,,OWNED BY MENU ITEM,,N-learner-assignments
+R-(app)/learn/assignments/[id]/feedback,/learn/assignments/:id/feedback,src/app/(app)/learn/assignments/[id]/feedback.tsx,id,,OWNED BY MENU ITEM,,N-learner-assignments
+R-(app)/learn/billing,/learn/billing,src/app/(app)/learn/billing.tsx,,,OPENED BY MENU,N-learner-billing,
+R-(app)/learn/careers,/learn/careers,src/app/(app)/learn/careers.tsx,,,OPENED BY MENU,N-learner-careers; N-learner-careers-home; N-learner-careers-interests; N-learner-careers-explorer; N-learner-careers-counselor; N-learner-careers-programs; N-learner-careers-scholarships; N-learner-careers-applications; N-learner-careers-events; N-learner-careers-communities,
+R-(app)/learn/course,/learn/course,src/app/(app)/learn/course.tsx,,,OWNED BY MENU ITEM,,N-learner-subjects
+R-(app)/learn/exams/index,/learn/exams,src/app/(app)/learn/exams/index.tsx,,,OPENED BY MENU,N-learner-exams-registration,
+R-(app)/learn/exams/apply,/learn/exams/apply,src/app/(app)/learn/exams/apply.tsx,,,OWNED BY MENU ITEM,,N-learner-exams-registration
+R-(app)/learn/exams/centres,/learn/exams/centres,src/app/(app)/learn/exams/centres.tsx,,,OPENED BY MENU,N-learner-discover-schools,N-learner-exams-registration
+R-(app)/learn/exams/compare,/learn/exams/compare,src/app/(app)/learn/exams/compare.tsx,,,OWNED BY MENU ITEM,,N-learner-exams-registration; N-learner-discover-schools
+R-(app)/learn/exams/confirmed,/learn/exams/confirmed,src/app/(app)/learn/exams/confirmed.tsx,,,OWNED BY MENU ITEM,,N-learner-exams-registration
+R-(app)/learn/exams/directory,/learn/exams/directory,src/app/(app)/learn/exams/directory.tsx,,,OWNED BY MENU ITEM,,N-learner-exams-registration; N-learner-discover-schools
+R-(app)/learn/exams/pass,/learn/exams/pass,src/app/(app)/learn/exams/pass.tsx,,,OWNED BY MENU ITEM,,N-learner-exams-registration
+R-(app)/learn/exams/schools/[slug],/learn/exams/schools/:slug,src/app/(app)/learn/exams/schools/[slug].tsx,slug,,OWNED BY MENU ITEM,,N-learner-exams-registration; N-learner-discover-schools
+R-(app)/learn/exams/visit,/learn/exams/visit,src/app/(app)/learn/exams/visit.tsx,,,OWNED BY MENU ITEM,,N-learner-exams-registration
+R-(app)/learn/explore,/learn/explore,src/app/(app)/learn/explore.tsx,,,OPENED BY MENU,N-learner-explore,
+R-(app)/learn/lesson,/learn/lesson,src/app/(app)/learn/lesson.tsx,,,OWNED BY MENU ITEM,,N-learner-video-lessons
+R-(app)/learn/lessons,/learn/lessons,src/app/(app)/learn/lessons.tsx,,,OPENED BY MENU,N-learner-video-lessons,N-teacher-lessons
+R-(app)/learn/library/index,/learn/library,src/app/(app)/learn/library/index.tsx,,,OPENED BY MENU,N-learner-library; N-parent-library; N-parent-independent-home-library; N-command-learning-digital-library,N-teacher-library
+R-(app)/learn/library/[id],/learn/library/:id,src/app/(app)/learn/library/[id].tsx,id,,OWNED BY MENU ITEM,,N-learner-library; N-teacher-library; N-parent-library; N-parent-independent-home-library; N-command-learning-digital-library
+R-(app)/learn/library/read,/learn/library/read,src/app/(app)/learn/library/read.tsx,,/learn/library/our-environment,OWNED BY MENU ITEM,,N-learner-library; N-teacher-library; N-parent-library; N-parent-independent-home-library; N-command-learning-digital-library
+R-(app)/learn/live,/learn/live,src/app/(app)/learn/live.tsx,,,OPENED BY MENU,N-learner-lessons; N-parent-independent-home-classes; N-parent-independent-home-live-classes; N-parent-independent-home-live-tutoring,N-teacher-lessons
+R-(app)/learn/live-room,/learn/live-room,src/app/(app)/learn/live-room.tsx,,,OWNED BY MENU ITEM,,N-learner-lessons
+R-(app)/learn/offline,/learn/offline,src/app/(app)/learn/offline.tsx,,,OWNED BY MENU ITEM,,N-learner-library; N-parent-library
+R-(app)/learn/paper,/learn/paper,src/app/(app)/learn/paper.tsx,,,OPENED BY MENU,N-learner-exam,
+R-(app)/learn/passport,/learn/passport,src/app/(app)/learn/passport.tsx,,,OPENED BY MENU,N-learner-passport,
+R-(app)/learn/past-papers,/learn/past-papers,src/app/(app)/learn/past-papers.tsx,,,OPENED BY MENU,N-learner-past-papers,N-learner-library; N-teacher-library; N-parent-library
+R-(app)/learn/plan,/learn/plan,src/app/(app)/learn/plan.tsx,,,OPENED BY MENU,N-learner-plan,
+R-(app)/learn/progress,/learn/progress,src/app/(app)/learn/progress.tsx,,,OPENED BY MENU,N-learner-progress,
+R-(app)/learn/projects,/learn/projects,src/app/(app)/learn/projects.tsx,,,OPENED BY MENU,N-learner-projects,
+R-(app)/learn/schools,/learn/schools,src/app/(app)/learn/schools.tsx,,,OWNED BY MENU ITEM,,N-learner-schools
+R-(app)/learn/shorts,/learn/shorts,src/app/(app)/learn/shorts.tsx,,,OPENED BY MENU,N-learner-shorts,
+R-(app)/learn/squads/index,/learn/squads,src/app/(app)/learn/squads/index.tsx,,,OPENED BY MENU,N-learner-squad,
+R-(app)/learn/squads/[id],/learn/squads/:id,src/app/(app)/learn/squads/[id].tsx,id,,OWNED BY MENU ITEM,,N-learner-squad
+R-(app)/learn/subjects/index,/learn/subjects,src/app/(app)/learn/subjects/index.tsx,,,OPENED BY MENU,N-learner-subjects,
+R-(app)/learn/subjects/[key],/learn/subjects/:key,src/app/(app)/learn/subjects/[key].tsx,key,,OWNED BY MENU ITEM,,N-learner-subjects
+R-(app)/learners/[id],/learners/:id,src/app/(app)/learners/[id].tsx,id,,OWNED BY MENU ITEM,,N-teacher-learners-heatmap
+R-(app)/learners/progress/[id],/learners/progress/:id,src/app/(app)/learners/progress/[id].tsx,id,,OWNED BY MENU ITEM,,N-teacher-learners-heatmap
+R-(app)/library-review,/library-review,src/app/(app)/library-review.tsx,,,OPENED BY MENU,N-teacher-library-review,
+R-live/[slug],/live/:slug,src/app/live/[slug].tsx,slug,,NO MENU OWNER,,
+R-(app)/marks/[id],/marks/:id,src/app/(app)/marks/[id].tsx,id,,NO MENU OWNER,,
+R-(app)/messages/index,/messages,src/app/(app)/messages/index.tsx,,,OPENED BY MENU,N-teacher-messages; N-parent-messages; N-parent-independent-home-teachers; N-parent-independent-home-messages; N-school-school-messages,
+R-(app)/messages/[id],/messages/:id,src/app/(app)/messages/[id].tsx,id,,OWNED BY MENU ITEM,,N-teacher-messages; N-parent-messages; N-parent-independent-home-teachers; N-parent-independent-home-messages; N-school-school-messages
+R-(app)/messages/new,/messages/new,src/app/(app)/messages/new.tsx,,,OWNED BY MENU ITEM,,N-teacher-messages; N-parent-messages; N-parent-independent-home-teachers; N-parent-independent-home-messages; N-school-school-messages
+R-(app)/more,/more,src/app/(app)/more.tsx,,,NO MENU OWNER,,
+R-(app)/network/index,/network,src/app/(app)/network/index.tsx,,,OPENED BY MENU,N-learner-schools,
+R-(app)/network/learning,/network/learning,src/app/(app)/network/learning.tsx,,,OWNED BY MENU ITEM,,N-learner-schools
+R-(app)/network/questions/[id],/network/questions/:id,src/app/(app)/network/questions/[id].tsx,id,,OWNED BY MENU ITEM,,N-learner-schools
+R-(app)/network/school,/network/school,src/app/(app)/network/school.tsx,,,OPENED BY MENU,N-school-school-network,N-learner-schools
+R-(app)/network/schools/[slug],/network/schools/:slug,src/app/(app)/network/schools/[slug].tsx,slug,,OWNED BY MENU ITEM,,N-learner-schools
+R-(app)/network/teaching,/network/teaching,src/app/(app)/network/teaching.tsx,,,OPENED BY MENU,N-teacher-teacher-network,N-learner-schools
+R-(app)/new-assignment,/new-assignment,src/app/(app)/new-assignment.tsx,,/teach/assignments/new,OWNED BY MENU ITEM,,N-teacher-grading
+R-p/digest/[token],/p/digest/:token,src/app/p/digest/[token].tsx,token,,NO MENU OWNER,,
+R-past-papers/[board]/[subject]/[year],/past-papers/:board/:subject/:year,src/app/past-papers/[board]/[subject]/[year].tsx,board; subject; year,,NO MENU OWNER,,
+R-pay,/pay,src/app/pay.tsx,,,NO MENU OWNER,,
+R-pay/[token],/pay/:token,src/app/pay/[token].tsx,token,,NO MENU OWNER,,
+R-(app)/plans,/plans,src/app/(app)/plans.tsx,,,NO MENU OWNER,,
+R-pricing,/pricing,src/app/pricing.tsx,,,NO MENU OWNER,,
+R-privacy,/privacy,src/app/privacy.tsx,,,NO MENU OWNER,,
+R-qr-login,/qr-login,src/app/qr-login.tsx,,,NO MENU OWNER,,
+R-qr-sign-in,/qr-sign-in,src/app/qr-sign-in.tsx,,,NO MENU OWNER,,
+R-(app)/register/[id],/register/:id,src/app/(app)/register/[id].tsx,id,,NO MENU OWNER,,
+R-(app)/report-concern,/report-concern,src/app/(app)/report-concern.tsx,,,NO MENU OWNER,,
+R-(app)/report/[id],/report/:id,src/app/(app)/report/[id].tsx,id,,NO MENU OWNER,,
+R-reset-password,/reset-password,src/app/reset-password.tsx,,,NO MENU OWNER,,
+R-schools,/schools,src/app/schools.tsx,,,NO MENU OWNER,,
+R-schools/pricing,/schools/pricing,src/app/schools/pricing.tsx,,,NO MENU OWNER,,
+R-shorts,/shorts,src/app/shorts.tsx,,,NO MENU OWNER,,
+R-sign-in,/sign-in,src/app/sign-in.tsx,,,NO MENU OWNER,,
+R-sign-up,/sign-up,src/app/sign-up.tsx,,,NO MENU OWNER,,
+R-(app)/teach-live,/teach-live,src/app/(app)/teach-live.tsx,,,OPENED BY MENU,N-teacher-teach-live,
+R-(app)/teach/assignments/index,/teach/assignments,src/app/(app)/teach/assignments/index.tsx,,,OPENED BY MENU,N-teacher-grading,
+R-(app)/teach/assignments/new,/teach/assignments/new,src/app/(app)/teach/assignments/new.tsx,,,OWNED BY MENU ITEM,,N-teacher-grading
+R-(app)/teach/attendance/index,/teach/attendance,src/app/(app)/teach/attendance/index.tsx,,,OPENED BY MENU,N-teacher-attendance-register,
+R-(app)/teach/attendance/[sessionId],/teach/attendance/:sessionId,src/app/(app)/teach/attendance/[sessionId].tsx,sessionId,,OWNED BY MENU ITEM,,N-teacher-attendance-register
+R-(app)/teach/calendar,/teach/calendar,src/app/(app)/teach/calendar.tsx,,,OPENED BY MENU,N-teacher-calendar,
+R-(app)/teach/class-spaces,/teach/class-spaces,src/app/(app)/teach/class-spaces.tsx,,,OPENED BY MENU,N-teacher-lessons,
+R-(app)/teach/course-editor,/teach/course-editor,src/app/(app)/teach/course-editor.tsx,,,OPENED BY MENU,N-teacher-course-editor,
+R-(app)/teach/earnings,/teach/earnings,src/app/(app)/teach/earnings.tsx,,,OPENED BY MENU,N-teacher-earnings,
+R-(app)/teach/grading,/teach/grading,src/app/(app)/teach/grading.tsx,,,OWNED BY MENU ITEM,,N-teacher-grading
+R-(app)/teach/grading/[assignmentId],/teach/grading/:assignmentId,src/app/(app)/teach/grading/[assignmentId].tsx,assignmentId,,OWNED BY MENU ITEM,,N-teacher-grading
+R-(app)/teach/host,/teach/host,src/app/(app)/teach/host.tsx,,,OPENED BY MENU,N-teacher-host,
+R-(app)/teach/learners,/teach/learners,src/app/(app)/teach/learners.tsx,,,OPENED BY MENU,N-teacher-learners-heatmap,
+R-(app)/teach/library,/teach/library,src/app/(app)/teach/library.tsx,,,OPENED BY MENU,N-teacher-library,
+R-(app)/teach/live-host/[sessionId],/teach/live-host/:sessionId,src/app/(app)/teach/live-host/[sessionId].tsx,sessionId,,NO MENU OWNER,,
+R-(app)/teach/new-session,/teach/new-session,src/app/(app)/teach/new-session.tsx,,,OWNED BY MENU ITEM,,N-teacher-calendar
+R-(app)/teach/shorts,/teach/shorts,src/app/(app)/teach/shorts.tsx,,,OPENED BY MENU,N-teacher-shorts-creator,
+R-(app)/teach/storefront,/teach/storefront,src/app/(app)/teach/storefront.tsx,,,OPENED BY MENU,N-teacher-storefront,
+R-(app)/teach/studio,/teach/studio,src/app/(app)/teach/studio.tsx,,,OPENED BY MENU,N-teacher-studio,
+R-(app)/teach/verification,/teach/verification,src/app/(app)/teach/verification.tsx,,,OPENED BY MENU,N-teacher-verification,
+R-teachers,/teachers,src/app/teachers.tsx,,,NO MENU OWNER,,
+R-teachers/apply,/teachers/apply,src/app/teachers/apply.tsx,,,NO MENU OWNER,,
+R-terms,/terms,src/app/terms.tsx,,,NO MENU OWNER,,
+R-universities/index,/universities,src/app/universities/index.tsx,,,OWNED BY MENU ITEM,,N-learner-careers
+R-universities/[slug],/universities/:slug,src/app/universities/[slug].tsx,slug,,OWNED BY MENU ITEM,,N-learner-careers
+R-verify,/verify,src/app/verify.tsx,,,NO MENU OWNER,,
+R-welcome,/welcome,src/app/welcome.tsx,,,NO MENU OWNER,,

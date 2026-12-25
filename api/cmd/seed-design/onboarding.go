@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/onboarding"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -28,6 +30,7 @@ type onboardingSeed struct {
 	level, country, track     string
 	motto, primary, secondary string
 	crest, banner             string
+	centreNumber              string
 	plans                     []onboardingPlan
 }
 
@@ -43,17 +46,18 @@ func onboardingFromExport(portal json.RawMessage) (onboardingSeed, error) {
 					Name string `json:"name"`
 				} `json:"me"`
 				Profile struct {
-					Name      string      `json:"name"`
-					Type      string      `json:"type"`
-					Country   string      `json:"country"`
-					City      string      `json:"city"`
-					Address   string      `json:"address"`
-					Motto     string      `json:"motto"`
-					Website   string      `json:"website"`
-					Primary   string      `json:"primary"`
-					Secondary string      `json:"secondary"`
-					Crest     sampleAsset `json:"crest"`
-					Banner    sampleAsset `json:"banner"`
+					Name         string      `json:"name"`
+					Type         string      `json:"type"`
+					Country      string      `json:"country"`
+					City         string      `json:"city"`
+					Address      string      `json:"address"`
+					Motto        string      `json:"motto"`
+					Website      string      `json:"website"`
+					Primary      string      `json:"primary"`
+					Secondary    string      `json:"secondary"`
+					Crest        sampleAsset `json:"crest"`
+					Banner       sampleAsset `json:"banner"`
+					CentreNumber string      `json:"examCentreNumber"`
 				} `json:"profile"`
 				Plans []onboardingPlan `json:"plans"`
 			} `json:"onboarding"`
@@ -64,8 +68,8 @@ func onboardingFromExport(portal json.RawMessage) (onboardingSeed, error) {
 	}
 	o := page.School.Onboarding
 	p := o.Profile
-	if o.Me.Name == "" || p.Name == "" {
-		return onboardingSeed{}, errors.New("the onboarding sample names no school or administrator")
+	if o.Me.Name == "" || p.Name == "" || p.CentreNumber == "" {
+		return onboardingSeed{}, errors.New("the onboarding sample names no school, administrator or exam centre number")
 	}
 	level, code, track, err := onboarding.Place(p.Type, p.Country)
 	if err != nil {
@@ -79,7 +83,8 @@ func onboardingFromExport(portal json.RawMessage) (onboardingSeed, error) {
 		track:   track,
 		motto:   p.Motto, primary: p.Primary, secondary: p.Secondary,
 		crest: p.Crest.Asset, banner: p.Banner.Asset,
-		plans: o.Plans,
+		centreNumber: p.CentreNumber,
+		plans:        o.Plans,
 	}, nil
 }
 
@@ -119,6 +124,15 @@ func (s *seeder) seedOnboarding(pages pagesExport, appRoot string) (string, erro
 		}
 		if err := schoolprofile.SaveBasics(s.ctx, tx, school, admin, o.school); err != nil {
 			return fmt.Errorf("%s's profile draft: %w", o.school.Name, err)
+		}
+		if err := storeCentreNumber(s.ctx, tx, school, sampleCentre{number: o.centreNumber, address: o.school.Address, boards: []string{"UNEB"}, exams: []string{"PLE"}}); err != nil {
+			return fmt.Errorf("%s's exam centre number: %w", o.school.Name, err)
+		}
+		// The new school is as far into its free month as the sample's school is, so its free-trial strip reads as the
+		// design's does whatever day the seed runs (audit D-36).
+		start := pgtype.Date{Time: trialStartFor(time.Now(), s.data.Access.TrialDaysUsed["school"]), Valid: true}
+		if err := dbgen.New(tx).UpsertSchoolSubscription(s.ctx, dbgen.UpsertSchoolSubscriptionParams{SchoolID: pgtype.Int8{Int64: school, Valid: true}, TrialStart: start}); err != nil {
+			return fmt.Errorf("%s's free month: %w", o.school.Name, err)
 		}
 		return storeOnboardingPlans(s, tx, o.plans)
 	})

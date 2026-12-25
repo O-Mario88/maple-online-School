@@ -18,6 +18,11 @@ export const TABS: readonly { key: TabKey; label: string; phone?: string }[] = [
   { key: 'recordings', label: 'Recordings' },
 ];
 
+/** The tab an address opens (/learn/live?tab=bootcamp), or My Schedule. */
+export function hubTabFrom(param: unknown): TabKey {
+  return TABS.find((t) => t.key === param)?.key ?? 'all';
+}
+
 /**
  * What the hub's buttons do. The sample build opens the design's room and lesson pages and books
  * on the page; real builds pass these to open meeting rooms and replays and book through the API.
@@ -31,6 +36,8 @@ export interface HubOps {
   /** Sets or clears a reminder, or adds a "this week" session to the calendar; false if it couldn't. */
   remind: (x: Remindable, on: boolean) => Promise<boolean>;
   add: (x: Session, on: boolean) => Promise<boolean>;
+  /** Books a place in a tutoring session a teacher scheduled, paid by mobile money; false if it couldn't. */
+  enrol: (x: Session, pay: HubPay) => Promise<boolean>;
 }
 
 /** How a rescue is paid there and then: MTN or Airtel mobile money, from this number. */
@@ -56,23 +63,26 @@ function useSynced(from: Ids | undefined): [Ids, (f: (ids: Ids) => Ids) => void]
 const byStart = (a: Session, b: Session) => (a.day + a.start).localeCompare(b.day + b.start);
 
 /** The hub's state: the tab, the chosen day and view, reminders, sessions added from "this week" and booked tutors. */
-export function useLiveHub(hub: Hub, ops?: HubOps) {
-  const [tab, setTab] = useState<TabKey>('all');
+export function useLiveHub(hub: Hub, ops?: HubOps, startTab: TabKey = 'all') {
+  const [tab, setTab] = useState<TabKey>(startTab);
   const [day, setDay] = useState(hub.now.day);
   const [view, setView] = useState<View>('week');
   const [reminders, setReminders] = useSynced(hub.reminded);
   const [added, setAdded] = useSynced(hub.added);
   const [booked, setBooked] = useState<readonly Session[]>([]);
   const [booking, setBooking] = useState<Tutor | null>(null);
+  const [enrolling, setEnrolling] = useState<Session | null>(null);
   const [paying, setPaying] = useState(false);
   const [pay, setPay] = useState<HubPay>({ method: 'mtn_momo', phone: '' });
 
   const all = [...hub.sessions, ...hub.thisWeek.filter((x) => added.includes(x.id)), ...booked];
   const action = (x: { day: string; start: string; end: string }) => sessionAction(x, hub.now);
+  // Instant Tutors also lists the tutoring sessions open to the learner on that day.
+  const listed = tab === 'tutor' ? [...all, ...(hub.offers ?? [])] : all;
   const list =
     tab === 'recordings'
       ? all.filter((x) => x.recording && action(x) === 'ended').sort(byStart)
-      : all.filter((x) => x.day === day && (tab === 'all' || x.kind === tab)).sort(byStart);
+      : listed.filter((x) => x.day === day && (tab === 'all' || x.kind === tab)).sort(byStart);
   const toggle = (ids: readonly string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
   /** Flips an id on the page at once; real builds save it and flip it back if that fails. */
   const flip = (set: (f: (ids: readonly string[]) => readonly string[]) => void, id: string, save?: () => Promise<boolean>) => {
@@ -109,6 +119,8 @@ export function useLiveHub(hub: Hub, ops?: HubOps) {
     action,
     booking,
     setBooking,
+    enrolling,
+    setEnrolling,
     paying,
     pay,
     setPay,
@@ -124,7 +136,8 @@ export function useLiveHub(hub: Hub, ops?: HubOps) {
       const on = !added.includes(x.id);
       flip(setAdded, x.id, ops ? () => ops.add(x, on) : undefined);
     },
-    bookedWith: (t: Tutor) => all.find((x) => x.kind === 'tutor' && x.teacher === t.name && action(x) !== 'ended'),
+    // A session set for later is joined from the schedule; the tutor's card stays free for help now.
+    bookedWith: (t: Tutor) => all.find((x) => x.kind === 'tutor' && x.teacher === t.name && !x.payment && (x.scheduled ? action(x) === 'join' : action(x) !== 'ended')),
     join: (x: Session | HubLiveClass) => (ops ? ops.join(x) : router.push(`/learn/live-room?id=${x.id}`)),
     watch: (x: Session) => (ops ? ops.watch(x) : router.push('/learn/lesson')),
     joinCamp: (b: HubCampRow) => (ops ? ops.joinCamp(b) : router.push(`/learn/live-room?id=${b.id}`)),
@@ -140,6 +153,21 @@ export function useLiveHub(hub: Hub, ops?: HubOps) {
         setPaying(false);
       }
     },
+    /** Enrols in a tutoring session a teacher scheduled and shows its day. */
+    enrol: async (x: Session) => {
+      if (!ops) return;
+      setPaying(true);
+      try {
+        if (!(await ops.enrol(x, pay))) return;
+        setEnrolling(null);
+        setTab('all');
+        setDay(x.day);
+      } finally {
+        setPaying(false);
+      }
+    },
+    /** Opens the payment for a place not paid for yet. */
+    payFor: (booking: number) => router.push(`/checkout?booking=${booking}`),
     today: () => setDay(hub.now.day),
     shift: (n: number) => setDay((d) => (view === 'week' ? addDays(d, 7 * n) : addMonths(d, n))),
   };

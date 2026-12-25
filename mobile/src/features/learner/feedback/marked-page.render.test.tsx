@@ -1,0 +1,117 @@
+/**
+ * The marked assignment page: each tab shows what the teacher sent, what they didn't send is said or left out, practice
+ * is marked and kept, and a message to the teacher opens the conversation.
+ */
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { assignmentFeedback as f } from '@/mock/assignment-feedback';
+
+import type { MarkedActions, MarkedPageData } from './marked';
+import { MarkedPage } from './MarkedPage';
+
+const mockPush = jest.fn();
+const mockPlay = jest.fn();
+
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: (...a: unknown[]) => mockPush(...a) } }));
+jest.mock('expo-audio', () => ({
+  useAudioPlayer: () => ({ play: mockPlay, pause: jest.fn(), seekTo: jest.fn(), setPlaybackRate: jest.fn() }),
+  useAudioPlayerStatus: () => ({ playing: false, currentTime: 0, didJustFinish: false }),
+}));
+jest.mock('@/features/learner/lesson/RecordingVideo', () => ({
+  useRecording: () => ({ pos: 160, running: false, speed: 1, started: true, muted: false, toggle: jest.fn(), seek: jest.fn(), nextSpeed: jest.fn(), toggleMute: jest.fn(), view: null }),
+}));
+
+const work: MarkedPageData = {
+  ...f,
+  assessment_id: 1,
+  submitted_at: '2026-12-07T10:00:00+03:00',
+  marked_at: '2026-12-09T10:00:00+03:00',
+  criteria: [...f.criteria],
+  skills: [...f.skills],
+  teacher: { ...f.teacher, id: 5, handle: '' },
+  voice: { url: '/v', seconds: 42 },
+  video: { ...f.video, url: '/w' },
+  pages: f.pages,
+  pdf_path: '/pdf',
+  practice: { ...f.practice, result: null },
+  thread_id: null,
+};
+
+const actionsWith = (over: Partial<MarkedActions> = {}): MarkedActions => ({
+  practise: jest.fn(async (picks: number[]) => ({ picks, correct: 5, total: 5, completed_at: '' })),
+  message: jest.fn(async () => 9),
+  download: jest.fn(async () => undefined),
+  ...over,
+});
+
+const show = async (over: Partial<MarkedPageData> = {}, actions = actionsWith()) => {
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <MarkedPage work={{ ...work, ...over }} actions={actions} />
+    </SafeAreaProvider>,
+  );
+  return actions;
+};
+const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
+
+beforeEach(() => jest.clearAllMocks());
+
+it('shows the mark, the level, each criterion and the teacher', async () => {
+  await show();
+  expect(screen.getByText('18/20')).toBeTruthy();
+  expect(screen.getByText('CBC: Exceeding Expectations')).toBeTruthy();
+  expect(screen.getByText('3/5')).toBeTruthy();
+  expect(screen.getByText('Physics Teacher · Maple Online School')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Play Grace Namusoke’s voice note'));
+  expect(mockPlay).toHaveBeenCalled();
+});
+
+it('says where marks were lost', async () => {
+  await show();
+  await tab('Detailed feedback');
+  expect(screen.getByText('Accuracy: 2 marks')).toBeTruthy();
+});
+
+it('leaves out what the teacher did not send', async () => {
+  await show({ level: '', framework: '', voice: null, video: null, pages: [], pdf_path: '', practice: null, criteria: [], rubric: '', skills: [], next_steps: '', comment: '' });
+  expect(screen.queryByText(/RACE/)).toBeNull();
+  expect(screen.queryByLabelText(/voice note/)).toBeNull();
+  expect(screen.queryByText('Download PDF')).toBeNull();
+  expect(screen.queryByText('Start remedial practice')).toBeNull();
+  expect(screen.getByText('Your teacher marked this without a written comment.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('See what you handed in'));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: 'm7' } });
+  await tab('Voice & video');
+  expect(screen.getByText(/sent no voice note or video/)).toBeTruthy();
+  await tab('Remedial practice');
+  expect(screen.getByText(/set no practice/)).toBeTruthy();
+});
+
+it('keeps a finished practice, and says why when it could not', async () => {
+  const practise = jest.fn().mockRejectedValueOnce(new Error('No connection.')).mockResolvedValue({});
+  await show({}, actionsWith({ practise }));
+  await fireEvent.press(screen.getByText('Start remedial practice'));
+  for (const [i, q] of f.practice.questions.entries()) {
+    await fireEvent.press(screen.getAllByRole('radio')[q.answer]);
+    expect(screen.getByText('That’s right')).toBeTruthy();
+    if (i < f.practice.questions.length - 1) await fireEvent.press(screen.getByText('Next question'));
+  }
+  await fireEvent.press(screen.getByText('See my result'));
+  expect(screen.getByText('No connection.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('See my result'));
+  expect(practise).toHaveBeenLastCalledWith(f.practice.questions.map((q) => q.answer));
+});
+
+it('starts a conversation with the teacher, and opens the one there is', async () => {
+  const actions = await show();
+  await fireEvent.press(screen.getByText('Open chat'));
+  await fireEvent.changeText(screen.getByLabelText('Message to Grace Namusoke'), 'Why is it squared?');
+  await fireEvent.press(screen.getByText('Send message'));
+  expect(actions.message).toHaveBeenCalledWith('Why is it squared?');
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/messages/[id]', params: { id: '9' } });
+  await screen.unmount();
+  await show({ thread_id: 12 });
+  await fireEvent.press(screen.getByText('Open chat'));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/messages/[id]', params: { id: '12' } });
+});

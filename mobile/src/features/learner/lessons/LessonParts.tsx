@@ -144,7 +144,7 @@ const s = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 7 },
   chipText: { fontSize: 12.5, fontWeight: '600' },
   chipTextSmall: { fontSize: 11.5 },
-  picker: { height: 42, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: L.white },
+  picker: { height: 42, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: L.white },
   pickerText: { flex: 1, fontSize: 14, color: L.ink },
   pickerC: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: L.white },
   pickerTextC: { fontSize: 13, color: L.ink },

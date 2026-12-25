@@ -128,6 +128,13 @@ UPDATE accounts_user SET country_code = COALESCE(sqlc.narg(country)::text, count
                          time_zone = COALESCE(sqlc.narg(time_zone)::text, time_zone)
 WHERE id = sqlc.arg(account_id);
 
+-- name: WaitForHomeCurriculum :exec
+-- Puts an account on the waiting list of its country's own curriculum while Maple hasn't opened it.
+INSERT INTO launch_waitlist (country, curriculum, account_id)
+SELECT l.country, l.curriculum, u.id FROM accounts_user u JOIN country_launches l ON l.country = u.country_code AND l.stage = 'waitlist'
+WHERE u.id = sqlc.arg(account_id)::bigint
+ON CONFLICT (account_id, curriculum) DO NOTHING;
+
 -- name: ClearAccountSetupSubjects :exec
 DELETE FROM account_setup_subjects WHERE account_id = $1;
 

@@ -98,7 +98,7 @@ export function LiveTrustHub(_: { title?: string }) {
   );
   return wide ? (
     <CommandDesk me={person} search={SEARCH} active="Trust & Safety">
-      <CmdHead icon="verified" section="Security" title="Trust & Safety" subtitle="Ensure a safe, high-quality learning environment through AI-assisted review and human oversight." />
+      <CmdHead title="Trust & Safety" subtitle="Ensure a safe, high-quality learning environment through AI-assisted review and human oversight." />
       {body}
     </CommandDesk>
   ) : (

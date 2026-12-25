@@ -1,0 +1,110 @@
+/**
+ * What the activity page holds while the learner works: the tab, the step on screen, the answers being written, and
+ * what the server said when something could not be kept. The answers are the page's until they are saved; a save or a
+ * hand-in sends them and the page then shows what came back.
+ */
+import { useState } from 'react';
+
+import { type ActivityActions, type ActivityView, type Answer, type PageTab, type StepKey, tabsOf, type TabInfo, type WorkDraft } from './activity-page';
+
+export interface ActivityPageState {
+  readonly view: ActivityView;
+  readonly actions: ActivityActions;
+  readonly tabs: readonly TabInfo[];
+  readonly tab: PageTab;
+  readonly setTab: (tab: PageTab) => void;
+  readonly draft: WorkDraft;
+  readonly change: (next: Partial<WorkDraft>) => void;
+  /** The step on screen; the draft's own step is the furthest one reached. */
+  readonly showing: StepKey;
+  readonly show: (step: StepKey) => void;
+  /** Keep the draft and move to a step, reaching it if it is further than before. */
+  readonly moveTo: (step: StepKey) => Promise<void>;
+  readonly save: () => Promise<void>;
+  readonly handIn: () => Promise<void>;
+  readonly answers: readonly Answer[];
+  readonly answer: (index: number, next: Answer) => void;
+  readonly savePartTwo: () => Promise<void>;
+  readonly handInPartTwo: () => Promise<void>;
+  /** What the server answered when the last action failed, in its own words. */
+  readonly error: string | null;
+  /** True once this page has saved something, so "Draft saved" is shown even before the next read. */
+  readonly saved: boolean;
+}
+
+const messageOf = (e: unknown): string => (e instanceof Error && e.message ? e.message : 'That did not go through. Check your connection and try again.');
+
+/** The tab a learner lands on: the result once there is one, the second part while it is open, else the activity. */
+export function landingTab(view: ActivityView): PageTab {
+  const open = (key: PageTab) => tabsOf(view).some((t) => t.key === key && t.state === 'open');
+  if (open('results')) return 'results';
+  if (open('part2')) return 'part2';
+  return 'activity';
+}
+
+export function useActivityPage(view: ActivityView, actions: ActivityActions, startTab?: PageTab): ActivityPageState {
+  const tabs = tabsOf(view);
+  const [tab, setTab] = useState<PageTab>(() => (startTab && tabs.some((t) => t.key === startTab) ? startTab : landingTab(view)));
+  const [draft, setDraft] = useState<WorkDraft>(view.draft);
+  const [showing, setShowing] = useState<StepKey>(view.draft.step);
+  const [answers, setAnswers] = useState<readonly Answer[]>(() => view.partTwo?.answers ?? []);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  /** Run an action, keep its failure to show, and say whether it worked. */
+  const attempt = async (run: () => Promise<void>): Promise<boolean> => {
+    setError(null);
+    try {
+      await run();
+      return true;
+    } catch (e) {
+      setError(messageOf(e));
+      return false;
+    }
+  };
+
+  const keep = async (next: WorkDraft) => {
+    if (await attempt(() => actions.save(next))) setSaved(true);
+  };
+
+  const steps = view.steps.map((s) => s.key);
+  const moveTo = async (step: StepKey) => {
+    const further = steps.indexOf(step) > steps.indexOf(draft.step);
+    const next = further ? { ...draft, step } : draft;
+    setDraft(next);
+    setShowing(step);
+    if (view.editable) await keep(next);
+  };
+
+  return {
+    view,
+    actions,
+    tabs,
+    tab,
+    setTab: (next) => {
+      setError(null);
+      setTab(next);
+    },
+    draft,
+    change: (next) => setDraft((d) => ({ ...d, ...next })),
+    showing,
+    show: setShowing,
+    moveTo,
+    save: () => keep(draft),
+    handIn: async () => {
+      const sent = await attempt(() => actions.handIn(draft));
+      // "Submit Part 1" leads on: the second part opens with the hand-in, so that is where the learner goes.
+      if (sent && view.hasPartTwo) setTab('part2');
+    },
+    answers,
+    answer: (index, next) => setAnswers((all) => view.partTwo?.questions.map((_, i) => (i === index ? next : (all[i] ?? {}))) ?? all),
+    savePartTwo: async () => {
+      if (await attempt(() => actions.savePartTwo(answers))) setSaved(true);
+    },
+    handInPartTwo: async () => {
+      await attempt(() => actions.handInPartTwo(answers));
+    },
+    error,
+    saved,
+  };
+}

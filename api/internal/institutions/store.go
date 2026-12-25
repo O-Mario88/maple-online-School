@@ -151,8 +151,8 @@ func (s *PostgresStore) Invite(ctx context.Context, school int64, emails []strin
 			if err := inbox.Notify(ctx, q, user, inbox.Note{
 				Kind:  "school_invite",
 				Title: "Invitation from " + name,
-				Body:  name + " invited you to join as a " + strings.ReplaceAll(role, "_", " ") + ".",
-				Link:  "/",
+				Body:  name + " invited you to join as " + roles.One(role) + ".",
+				Link:  "/invitations",
 			}); err != nil {
 				return err
 			}
@@ -201,7 +201,8 @@ func (s *PostgresStore) Membership(ctx context.Context, id int64) (MembershipRef
 }
 
 // UpdateMembership changes the role or status, refusing to leave a school
-// without an active leader.
+// without an active leader. A learner's class places follow it, so nobody
+// learns in the classes of a school they aren't an active member of.
 func (s *PostgresStore) UpdateMembership(ctx context.Context, m MembershipRef, role, status *string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
@@ -221,6 +222,13 @@ func (s *PostgresStore) UpdateMembership(ctx context.Context, m MembershipRef, r
 		}
 		if err := q.UpdateMembership(ctx, dbgen.UpdateMembershipParams{ID: m.ID, Role: text(role), Status: text(status)}); err != nil {
 			return fmt.Errorf("update membership: %w", err)
+		}
+		// Only one of the two does anything: a learner's class places pause and resume with their membership.
+		if err := q.PauseClassPlaces(ctx, dbgen.PauseClassPlacesParams{SchoolID: m.Institution, StudentID: m.User}); err != nil {
+			return fmt.Errorf("pause class places: %w", err)
+		}
+		if err := q.ResumeClassPlaces(ctx, dbgen.ResumeClassPlacesParams{SchoolID: m.Institution, StudentID: m.User}); err != nil {
+			return fmt.Errorf("resume class places: %w", err)
 		}
 		return nil
 	})

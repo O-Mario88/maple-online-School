@@ -1,7 +1,6 @@
 import { Image } from '@/components/picture';
 import { type Href, router } from 'expo-router';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
@@ -10,13 +9,15 @@ import { formatMoney } from '@/lib/finance/fees';
 import { addDays, clock12, dayParts } from '@/lib/live-hub';
 
 import { BLUE, BODY, GREEN, INK, LiveBadge } from './HubSchedule';
-import type { Hub, HubState, Tutor } from './useLiveHub';
+import type { Hub, HubState, Session, Tutor } from './useLiveHub';
 import { Maple } from '@/constants/maple';
-import { Overlay, Palette } from '@/constants/palette';
+import { Palette } from '@/constants/palette';
 import { isServed } from '@/lib/served';
 
 const ugx = (n: number) => formatMoney(n, 'UGX');
 const STAR = Maple.warning;
+/** Keeps a price's currency and amount on one line. */
+const NBSP = '\u00a0';
 
 export function Head({ title, link, onLink, sub, small = false }: { title: string; link?: string; onLink?: () => void; sub?: string; small?: boolean }) {
   return (
@@ -91,76 +92,6 @@ export function TutorCard({ hub, t, s, phone = false }: { hub: Hub; t: Tutor; s:
       <Text style={[styles.price, phone && styles.priceP]}>{ugx(t.priceUGX)}</Text>
       {button}
     </View>
-  );
-}
-
-const PAY_METHODS = [
-  ['mtn_momo', 'MTN MoMo'],
-  ['airtel_money', 'Airtel Money'],
-] as const;
-
-/** Confirms a rescue booking: tutor, length, price, and the mobile money that pays for it there and then. */
-export function BookingSheet({ hub, s }: { hub: Hub; s: HubState }) {
-  const insets = useSafeAreaInsets();
-  const t = s.booking;
-  return (
-    <Modal visible={t != null} transparent animationType="fade" onRequestClose={() => s.setBooking(null)}>
-      <Pressable style={[styles.scrim, { paddingBottom: insets.bottom + 16 }]} onPress={() => s.setBooking(null)} accessibilityLabel="Close booking">
-        {t ? (
-          <Pressable style={styles.sheet} accessibilityRole="none">
-            <Text style={styles.sheetTitle}>{`Book a ${hub.sessionMinutes}-min Homework Rescue`}</Text>
-            <View style={styles.sheetTutor}>
-              <Image decorative source={t.photo} style={styles.sheetPhoto} contentFit="cover" />
-              <View style={styles.flex}>
-                <Text style={styles.tutorName}>{t.name}</Text>
-                <Text style={styles.tutorSub}>{`${t.subject} • ${t.levels}`}</Text>
-                <View style={styles.meta}>
-                  <Icon name="star" size={12} color={STAR} />
-                  <Text style={styles.metaText}>{`${t.rating} (${t.reviews} reviews) • Online now`}</Text>
-                </View>
-              </View>
-            </View>
-            {[
-              ['Session', `${hub.sessionMinutes} minutes, starts now`],
-              ['Price', ugx(t.priceUGX)],
-            ].map(([k, v]) => (
-              <View key={k} style={styles.sheetRow}>
-                <Text style={styles.sheetKey}>{k}</Text>
-                <Text style={styles.sheetValue}>{v}</Text>
-              </View>
-            ))}
-            <View style={styles.sheetRow}>
-              <Text style={styles.sheetKey}>Pay with</Text>
-              <View style={styles.payMethods} accessibilityRole="radiogroup">
-                {PAY_METHODS.map(([m, label]) => (
-                  <Pressable key={m} style={[styles.payMethod, s.pay.method === m && styles.payMethodOn]} onPress={() => s.setPay({ ...s.pay, method: m })} accessibilityRole="radio" accessibilityState={{ checked: s.pay.method === m }}>
-                    <Text style={[styles.sheetValue, s.pay.method === m && styles.payMethodTextOn]}>{label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-            <View style={styles.sheetRow}>
-              <Text style={styles.sheetKey}>Number</Text>
-              <TextInput
-                style={[styles.sheetValue, styles.payPhone]}
-                value={s.pay.phone}
-                onChangeText={(phone) => s.setPay({ ...s.pay, phone })}
-                placeholder="+256 772 000 111"
-                placeholderTextColor={BODY}
-                keyboardType="phone-pad"
-                accessibilityLabel="Mobile Money number that pays"
-              />
-            </View>
-            <Pressable style={[styles.confirm, s.pay.phone.trim() === '' && styles.confirmOff]} onPress={() => void s.book(t)} disabled={s.paying || s.pay.phone.trim() === ''} accessibilityRole="button" accessibilityState={{ disabled: s.paying || s.pay.phone.trim() === '', busy: s.paying }}>
-              <Text style={styles.confirmText}>{`Confirm and pay ${ugx(t.priceUGX)}`}</Text>
-            </Pressable>
-            <Pressable style={styles.cancel} onPress={() => s.setBooking(null)} accessibilityRole="button">
-              <Text style={styles.linkText}>Not now</Text>
-            </Pressable>
-          </Pressable>
-        ) : null}
-      </Pressable>
-    </Modal>
   );
 }
 
@@ -286,9 +217,8 @@ export function BootcampRow({ b, s }: { b: Camp; s: HubState }) {
   );
 }
 
-/** A session on offer this week; adding it puts it on the learner's calendar. */
+/** A session on offer this week: one to add to the learner's calendar, or a teacher's tutoring session to enrol in. */
 export function WeekRow({ hub, x, s, phone = false }: { hub: Hub; x: Hub['thisWeek'][number]; s: HubState; phone?: boolean }) {
-  const on = s.isAdded(x.id);
   return (
     <View style={styles.week}>
       <Pressable style={phone ? styles.weekDateP : styles.weekDate} onPress={() => s.setDay(x.day)} accessibilityRole="button" accessibilityLabel={`Show ${dayParts(x.day).long}`}>
@@ -299,12 +229,33 @@ export function WeekRow({ hub, x, s, phone = false }: { hub: Hub; x: Hub['thisWe
       <View style={styles.flex}>
         <Text style={styles.rowTitle}>{x.title}</Text>
         <Text style={styles.rowSub}>{x.teacher}</Text>
+        {x.offer ? <Text style={styles.rowSub}>{offerNote(x, x.offer)}</Text> : null}
       </View>
-      <Pressable style={[styles.addBtn, on && styles.classDone]} onPress={() => s.toggleAdded(x)} accessibilityRole="button" accessibilityState={{ selected: on }}>
-        {on ? <Icon name="check" size={12} color={GREEN} /> : null}
-        <Text style={[styles.addText, on && { color: GREEN }]}>{on ? 'Added' : phone ? 'Add' : 'Add to Calendar'}</Text>
-      </Pressable>
+      {x.offer ? <EnrolButton x={x} price={x.offer.priceUGX} s={s} /> : <AddButton x={x} s={s} phone={phone} />}
     </View>
+  );
+}
+
+/** "Recommended • Group tutoring • 3 seats left • UGX 15,000". */
+function offerNote(x: Session, offer: NonNullable<Session['offer']>): string {
+  return [offer.recommended ? 'Recommended' : null, x.context, ugx(offer.priceUGX).replace(' ', NBSP)].filter(Boolean).join(' • ');
+}
+
+function EnrolButton({ x, price, s }: { x: Session; price: number; s: HubState }) {
+  return (
+    <Pressable style={styles.addBtn} onPress={() => s.setEnrolling(x)} accessibilityRole="button" accessibilityLabel={`Enrol in ${x.title}, ${ugx(price)}`}>
+      <Text style={styles.addText}>Enrol</Text>
+    </Pressable>
+  );
+}
+
+function AddButton({ x, s, phone }: { x: Session; s: HubState; phone: boolean }) {
+  const on = s.isAdded(x.id);
+  return (
+    <Pressable style={[styles.addBtn, on && styles.classDone]} onPress={() => s.toggleAdded(x)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      {on ? <Icon name="check" size={12} color={GREEN} /> : null}
+      <Text style={[styles.addText, on && { color: GREEN }]}>{on ? 'Added' : phone ? 'Add' : 'Add to Calendar'}</Text>
+    </Pressable>
   );
 }
 
@@ -318,7 +269,7 @@ const styles = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   linkText: { fontSize: 12.5, color: BLUE },
   linkTextS: { fontSize: 11 },
-  tutor: { width: 136, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  tutor: { width: 136, padding: 8, borderRadius: 11, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   tutorP: { width: 104, padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   tutorPhoto: { width: 120, height: 93, borderRadius: 6 },
   tutorPhotoP: { width: 104, height: 66, borderRadius: 6 },
@@ -338,24 +289,7 @@ const styles = StyleSheet.create({
   joinBooked: { backgroundColor: GREEN },
   bookText: { fontSize: 13, fontWeight: '500', color: Maple.surface },
   bookTextP: { fontSize: 11.5 },
-  scrim: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
-  sheet: { width: '100%', maxWidth: 420, padding: 20, borderRadius: 14, backgroundColor: Maple.surface },
-  sheetTitle: { fontSize: 17, fontWeight: '700', color: INK },
-  sheetTutor: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, marginBottom: 8 },
-  sheetPhoto: { width: 64, height: 64, borderRadius: 32 },
-  sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
-  sheetKey: { fontSize: 13, color: BODY },
-  sheetValue: { fontSize: 13, fontWeight: '600', color: INK },
-  confirmOff: { opacity: 0.5 },
-  payMethods: { flexDirection: 'row', gap: 6 },
-  payMethod: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 4, borderWidth: 1, borderColor: Maple.blueSelected },
-  payMethodOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSelected },
-  payMethodTextOn: { color: Maple.blue },
-  payPhone: { minWidth: 150, textAlign: 'right', paddingVertical: 0 },
-  confirm: { height: 46, alignItems: 'center', justifyContent: 'center', marginTop: 12, borderRadius: 8, backgroundColor: Maple.blue },
-  confirmText: { fontSize: 15, fontWeight: '600', color: Maple.surface },
-  cancel: { height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  classCard: { width: 147, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface, overflow: 'hidden' },
+  classCard: { width: 147, borderRadius: 11, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, overflow: 'hidden' },
   thumb: { width: 147, height: 74 },
   thumbBadge: { position: 'absolute', left: 6, top: 6, width: 44, height: 18, backgroundColor: 'transparent' },
   classBody: { padding: 9 },

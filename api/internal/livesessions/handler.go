@@ -33,9 +33,13 @@ type Store interface {
 	MeetingLink(ctx context.Context, sessionID int64) (string, error)
 	// RecordJoin puts a learner on the session's register the first time they join its room.
 	RecordJoin(ctx context.Context, sessionID, studentID int64) error
+	// RecordHost keeps when the class's teacher first opened the session's room.
+	RecordHost(ctx context.Context, sessionID, teacherID int64) error
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
 	CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error)
 	UpdateSession(ctx context.Context, sess Session, d Draft) error
+	// EndSession keeps when the class ended and frees its time.
+	EndSession(ctx context.Context, sessionID int64) error
 	Reminders(ctx context.Context, sessionID int64) ([]Reminder, error)
 	CreateReminder(ctx context.Context, sessionID int64, at time.Time) (Reminder, error)
 	Reminder(ctx context.Context, id int64) (Reminder, error)
@@ -116,6 +120,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(sessionsPrefix+"{id}/", h.getSession)
 		r.Patch(sessionsPrefix+"{id}/", h.updateSession)
 		r.Post(sessionsPrefix+"{id}/join/", h.joinSession)
+		r.Post(sessionsPrefix+"{id}/end/", h.endSession)
 		r.Get(sessionsPrefix+"{id}/host/", h.hostConsole)
 		r.Post(sessionsPrefix+"{id}/teams-meeting/", h.teamsMeeting)
 		r.Get(remindersPrefix, h.listReminders)
@@ -207,12 +212,19 @@ func (h *Handler) joinSession(w http.ResponseWriter, r *http.Request) {
 		forbidden(w, "Only enrolled learners and the class's teachers can join the live room.")
 		return
 	}
+	now := time.Now()
+	if v.UserID == s.teacher && hostCame(s, now) {
+		if err := h.store.RecordHost(r.Context(), s.ID, v.UserID); err != nil {
+			serverError(w, "record the teacher coming", err)
+			return
+		}
+	}
 	link, err := h.store.MeetingLink(r.Context(), s.ID)
 	if err != nil {
 		serverError(w, "load meeting link", err)
 		return
 	}
-	problem := joinProblem(s, time.Now())
+	problem := joinProblem(s, now)
 	if problem == "" && link == "" {
 		problem = "This session has no room link yet."
 	}
@@ -300,6 +312,10 @@ func (h *Handler) updateSession(w http.ResponseWriter, r *http.Request) {
 	d, msg := in.merge(draftOf(s))
 	if msg != "" {
 		badRequest(w, msg)
+		return
+	}
+	if problem := changeProblem(s, d, v.leads(s.school, s.teacher), time.Now()); problem != "" {
+		httpx.WriteError(w, http.StatusConflict, "not_allowed_now", problem)
 		return
 	}
 	err := h.store.UpdateSession(r.Context(), s, d)

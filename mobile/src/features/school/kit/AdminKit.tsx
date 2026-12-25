@@ -6,7 +6,7 @@ import { Icon } from '@/components/icon';
 import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Bar, Card, CardHead, IconTile, Pill } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
-import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, SOFT, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, SOFT, type Tone, TONES, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
 import { useMe } from '@/lib/auth/auth-context';
 import { frameIdentity } from '@/lib/frame-identity';
@@ -35,10 +35,10 @@ export function useAdminMe(me: AdminMe): AdminMe {
 }
 
 /** A school-admin desktop page: the shared top bar and sidebar around the page. */
-export function AdminDesk({ me, search, active, sub, children }: { me: AdminMe; search: string; active: string; sub?: string; children: ReactNode }) {
+export function AdminDesk({ me, search, active, sub, place, children }: { me: AdminMe; search: string; active: string; sub?: string; place?: string; children: ReactNode }) {
   const shown = useAdminMe(me);
   return (
-    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active} sub={sub}>
+    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active} sub={sub} place={place}>
       {children}
     </SchoolDesk>
   );
@@ -205,8 +205,25 @@ export interface Column<T> {
   /** Share of the width; use `width` for a fixed column instead. */
   flex?: number;
   width?: number;
+  /** The least a share-of-the-width column needs; in a narrower card the table scrolls sideways instead of squeezing it. */
+  minWidth?: number;
   align?: 'left' | 'center' | 'right';
   render: (row: T, index: number) => ReactNode;
+}
+
+const TICK_OR_MENU_WIDTH = 30;
+const ROW_PADDING = 12;
+const ROW_PADDING_COMPACT = 10;
+
+/**
+ * The least width a table needs to draw every column: its fixed columns, each minimum a column names, the tick box,
+ * the menu and the row's side padding. Nothing when no column names a minimum: such a table is drawn at its card's
+ * width, as it always was.
+ */
+export function tableMinWidth<T>(columns: readonly Column<T>[], { check, menu, compact }: { check: boolean; menu: boolean; compact: boolean }): number {
+  if (!columns.some((c) => c.minWidth)) return 0;
+  const cells = columns.reduce((sum, c) => sum + (c.width ?? c.minWidth ?? 0), 0);
+  return cells + (check ? TICK_OR_MENU_WIDTH : 0) + (menu ? TICK_OR_MENU_WIDTH : 0) + 2 * (compact ? ROW_PADDING_COMPACT : ROW_PADDING);
 }
 
 /** A plain text cell (navy when strong). */
@@ -257,9 +274,13 @@ export function DataTable<T>({
   /** The row shown in that panel, tinted. */
   activeKey?: string;
 }) {
-  const cellStyle = (c: Column<T>) => [c.width ? { width: c.width } : { flex: c.flex ?? 1 }, styles.cell, c.align === 'right' && styles.right, c.align === 'center' && styles.center];
-  return (
-    <View style={styles.table}>
+  const minWidth = tableMinWidth(columns, { check, menu, compact });
+  // A table that may scroll is as wide as its contents, so a column sharing the width would stretch to its longest
+  // name and push the last column out of the card. It starts at its minimum instead and grows into the room left.
+  const share = (c: Column<T>) => (minWidth ? { width: c.minWidth ?? 0, flexGrow: c.flex ?? 1, flexShrink: 0 } : { flex: c.flex ?? 1 });
+  const cellStyle = (c: Column<T>) => [c.width ? { width: c.width } : share(c), styles.cell, c.align === 'right' && styles.right, c.align === 'center' && styles.center];
+  const body = (
+    <>
       <View style={[styles.tr, styles.th, dense && styles.trDense, compact && styles.thCompact]}>
         {check ? <View style={styles.checkCol} /> : null}
         {columns.map((c) => (
@@ -303,6 +324,16 @@ export function DataTable<T>({
           </Row>
         );
       })}
+    </>
+  );
+  if (!minWidth) return <View style={styles.table}>{body}</View>;
+  return (
+    <View style={styles.table}>
+      <ScrollView horizontal contentContainerStyle={styles.tableGrow}>
+        <View testID="table-body" style={[styles.tableGrow, { minWidth }]}>
+          {body}
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -506,8 +537,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginBottom: 18 },
   headPhone: { marginBottom: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontSize: 32, fontWeight: '800', color: NAVY, letterSpacing: -0.6 },
-  titlePhone: { fontSize: 27 },
+  title: PAGE_TITLE_TYPE,
+  titlePhone: PAGE_TITLE_TYPE_PHONE,
   subtitle: { marginTop: 4, fontSize: 15.5, color: BODY },
   subtitlePhone: { fontSize: 15, lineHeight: 21 },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -535,9 +566,11 @@ const styles = StyleSheet.create({
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, rowGap: 12 },
   half: { width: '50%', paddingHorizontal: 6 },
   table: { borderRadius: 12, borderWidth: 1, borderColor: LINE, overflow: 'hidden', backgroundColor: WHITE },
-  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: LINE },
+  // Fills the card when there is room and keeps its least width, scrolling sideways, when there is not.
+  tableGrow: { flexGrow: 1 },
+  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: ROW_PADDING, borderBottomWidth: 1, borderColor: LINE },
   trDense: { minHeight: 42 },
-  trCompact: { minHeight: 34, paddingHorizontal: 10 },
+  trCompact: { minHeight: 34, paddingHorizontal: ROW_PADDING_COMPACT },
   thCompact: { minHeight: 34 },
   thTextCompact: { fontSize: 12 },
   trOn: { backgroundColor: Maple.blueSoft },
@@ -551,10 +584,10 @@ const styles = StyleSheet.create({
   tdSmall: { fontSize: 11.5 },
   tdStrong: { color: NAVY, fontWeight: '600' },
   statusPill: { paddingHorizontal: 9, paddingVertical: 4 },
-  checkCol: { width: 30, justifyContent: 'center' },
+  checkCol: { width: TICK_OR_MENU_WIDTH, justifyContent: 'center' },
   box: { width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: Maple.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
   boxOn: { backgroundColor: BLUE, borderColor: BLUE },
-  menuCol: { width: 30, alignItems: 'center' },
+  menuCol: { width: TICK_OR_MENU_WIDTH, alignItems: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   searchInput: { flex: 1, minWidth: 0, height: 44, paddingVertical: 0, fontSize: 14.5, color: NAVY },
   mini: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 42, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, backgroundColor: WHITE },

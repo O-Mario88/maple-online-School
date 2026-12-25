@@ -45,6 +45,26 @@ func (q *Queries) ActiveSchoolIDs(ctx context.Context, userID int64) ([]int64, e
 	return items, nil
 }
 
+const countAssessmentLearners = `-- name: CountAssessmentLearners :one
+SELECT count(DISTINCT r.student_id)
+FROM (
+    SELECT l.student_id FROM assessment_classes t JOIN class_space_learners l ON l.space_id = t.space_id
+    WHERE t.assessment_id = $1
+    UNION ALL
+    SELECT e.student_id FROM assessment_classes t
+    JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
+    WHERE t.assessment_id = $1
+) r
+`
+
+// How many learners the work reaches through the classes it is set for, each counted once.
+func (q *Queries) CountAssessmentLearners(ctx context.Context, assessmentID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, countAssessmentLearners, assessmentID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countOwnClassSpaces = `-- name: CountOwnClassSpaces :one
 SELECT count(*)
 FROM teacher_class_spaces
@@ -58,6 +78,24 @@ type CountOwnClassSpacesParams struct {
 
 func (q *Queries) CountOwnClassSpaces(ctx context.Context, arg CountOwnClassSpacesParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countOwnClassSpaces, arg.TeacherID, arg.SpaceIds)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countOwnSchoolClasses = `-- name: CountOwnSchoolClasses :one
+SELECT count(*)
+FROM classes_class
+WHERE teacher_id = $1 AND id = ANY($2::bigint[])
+`
+
+type CountOwnSchoolClassesParams struct {
+	TeacherID int64
+	ClassIds  []int64
+}
+
+func (q *Queries) CountOwnSchoolClasses(ctx context.Context, arg CountOwnSchoolClassesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOwnSchoolClasses, arg.TeacherID, arg.ClassIds)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -817,6 +855,21 @@ UPDATE assessments_submission SET status = 'graded' WHERE id = $1
 
 func (q *Queries) MarkSubmissionGraded(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, markSubmissionGraded, id)
+	return err
+}
+
+const setAssessmentSchoolClasses = `-- name: SetAssessmentSchoolClasses :exec
+INSERT INTO assessment_classes (assessment_id, class_id)
+SELECT $1, unnest($2::bigint[])
+`
+
+type SetAssessmentSchoolClassesParams struct {
+	AssessmentID int64
+	ClassIds     []int64
+}
+
+func (q *Queries) SetAssessmentSchoolClasses(ctx context.Context, arg SetAssessmentSchoolClassesParams) error {
+	_, err := q.db.Exec(ctx, setAssessmentSchoolClasses, arg.AssessmentID, arg.ClassIds)
 	return err
 }
 

@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { api } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
 
-import type { Assessment, Grade, NewAssessment, Submission } from './types';
+import type { Assessment, Grade, Submission } from './types';
 
 const KEYS = {
   assignments: ['assignments'] as const,
@@ -75,18 +75,6 @@ export function useGrades(student?: number) {
       return data.results;
     },
   });
-}
-
-export function useCreateAssignment() {
-  const client = useQueryClient();
-  return useSubmit(
-    async (body: NewAssessment, key): Promise<Assessment> => {
-      const { data, error } = await api.POST('/api/v1/assessments/assessment/', { params: { header: { 'Idempotency-Key': key } }, body });
-      if (error || !data) fail(error, 'Could not create the assignment.');
-      return data;
-    },
-    () => client.invalidateQueries({ queryKey: KEYS.assignments }),
-  );
 }
 
 export function useSubmitWork() {

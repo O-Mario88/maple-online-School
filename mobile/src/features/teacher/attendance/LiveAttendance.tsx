@@ -6,14 +6,13 @@
  */
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';
-import { RefScale } from '@/features/public/home/RefScale';
-import { TeacherTopBar } from '@/features/teacher/frame/TeacherFrame';
+import { Maple } from '@/constants/maple';
 import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { TeacherPage } from '@/features/teacher/frame/TeacherPage';
 import { apiLink } from '@/lib/api/api-url';
 import { API_URL } from '@/lib/api/client';
 import { saveFile } from '@/lib/files/save-file';
@@ -21,8 +20,6 @@ import { saveFile } from '@/lib/files/save-file';
 import { useClassRegister, useRegisterActions } from './attendance-api';
 import { registerChange, registerFromApi } from './attendance-data';
 import { ATTENDANCE_REF_WIDTH, AttendanceDesk, AttendancePhone, type RegisterLive } from './AttendanceViews';
-
-const SEARCH = 'Search students, classes, or resources...';
 
 /** The session in the address, or null for the teacher's latest class. */
 function sessionOf(raw: string | string[] | undefined): number | null {
@@ -35,7 +32,6 @@ export function LiveAttendance() {
   const q = useClassRegister(sessionOf(sessionId));
   const act = useRegisterActions();
   const { wide } = useShell();
-  const { width } = useWindowDimensions();
   const person = useTeacherMe();
   const base = API_URL.replace(/\/+$/, '');
 
@@ -62,11 +58,9 @@ export function LiveAttendance() {
     // Keyed by the class, so moving to another class starts its register afresh.
     if (!wide) return <AttendancePhone key={session?.id} r={view} me={person} live={live} />;
     return (
-      <PageScroll style={styles.bg}>
-        <RefScale width={width} refWidth={ATTENDANCE_REF_WIDTH}>
-          <AttendanceDesk key={session?.id} r={view} me={person} live={live} />
-        </RefScale>
-      </PageScroll>
+      <TeacherPage refWidth={ATTENDANCE_REF_WIDTH}>
+        <AttendanceDesk key={session?.id} r={view} me={person} live={live} />
+      </TeacherPage>
     );
   }
 
@@ -82,13 +76,12 @@ export function LiveAttendance() {
   );
   return (
     <PageScroll style={styles.bg}>
-      {wide ? <TeacherTopBar active="Calendar" tabsVariant="live" me={person} placeholder={SEARCH} /> : null}
       <View style={styles.state}>{state}</View>
     </PageScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
+  bg: { backgroundColor: Maple.canvas },
   state: { padding: 32, gap: 12, alignItems: 'center' },
 });

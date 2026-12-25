@@ -1,102 +1,51 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { Banner, Button, Card, Chip, ChipRow, ErrorText, Field, KeyValue, Loading, Screen } from '@/components/ui';
+import { ErrorText, Loading, Screen } from '@/components/ui';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { InvitedCheckout, TimeCheckout } from '@/features/public/teacher/TimeCheckout';
+import { type CheckoutChoice, CheckoutView } from '@/features/shared/pages/CheckoutView';
 import { usePaySharedCheckout, useSharedCheckout } from '@/features/shared/shared-pages-api';
-import { formatMoney } from '@/lib/finance/fees';
 import { mockData } from '@/lib/mock';
 import { SAMPLE_CHECKOUT } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 
+const TITLE = 'Checkout';
+
+/** A real build: the approved checkout on the API's item, wallet and methods, paying through the API. */
 function LiveCheckout() {
   const query = useSharedCheckout();
   const pay = usePaySharedCheckout();
-  const [method, setMethod] = useState('MTN MoMo');
-  const [useWallet, setUseWallet] = useState(true);
-  const [phone, setPhone] = useState('');
   const [receipt, setReceipt] = useState<string | null>(null);
-
   const c = query.data;
-  const fromWallet = c && useWallet ? Math.min(c.wallet_ugx, c.price_ugx) : 0;
-  const due = c ? Math.max(0, c.price_ugx - fromWallet) : 0;
-
+  const send = ({ method, useWallet, phone }: CheckoutChoice) => {
+    if (!c) return;
+    if (method !== 'Card' && !phone) {
+      toast('Enter your mobile money phone number.');
+      return;
+    }
+    pay.mutate(
+      { item: c.item, seller: c.seller, price_ugx: c.price_ugx, use_wallet: useWallet, payment_method: method, phone_number: phone },
+      {
+        onSuccess: (order) => {
+          setReceipt(order.receipt_ref);
+          toast(`Payment confirmed (${order.receipt_ref}).`);
+        },
+        onError: (err) => toast(err.message),
+      },
+    );
+  };
   return (
-    <Screen back title="Checkout" width="narrow">
+    <Screen back title={TITLE} width="wide">
       {query.isPending && !c ? <Loading label="Loading checkout" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
-      {receipt ? (
-        <Banner
-          tone="good"
-          title="Payment confirmed"
-          body={`Receipt ${receipt} recorded via ${method}.`}
-        />
-      ) : null}
       {c ? (
-        <>
-          <Card title={c.item} subtitle={c.seller} icon="star">
-            <KeyValue
-              items={[
-                { label: 'Price', value: formatMoney(c.price_ugx, 'UGX') },
-                { label: 'From your wallet', value: fromWallet ? `− ${formatMoney(fromWallet, 'UGX')}` : '—' },
-                { label: 'To pay now', value: formatMoney(due, 'UGX') },
-              ]}
-            />
-            <Chip
-              label={`Use wallet balance (${formatMoney(c.wallet_ugx, 'UGX')})`}
-              selected={useWallet}
-              onPress={() => setUseWallet((w) => !w)}
-            />
-          </Card>
-          <Card title="Pay with" icon="wallet">
-            <ChipRow>
-              {c.methods
-                .filter((x) => x !== 'Maple wallet')
-                .map((x) => (
-                  <Chip key={x} label={x} selected={method === x} onPress={() => setMethod(x)} />
-                ))}
-            </ChipRow>
-            {method === 'Card' ? null : (
-              <Field
-                label="Phone number"
-                placeholder="07XX XXX XXX"
-                keyboardType="phone-pad"
-                value={phone}
-                onChangeText={setPhone}
-              />
-            )}
-            <Button
-              label={pay.isPending ? 'Processing…' : `Pay ${formatMoney(due, 'UGX')}`}
-              icon="lock"
-              disabled={pay.isPending}
-              onPress={() => {
-                if (method !== 'Card' && !phone.trim()) {
-                  toast('Enter your mobile money phone number.');
-                  return;
-                }
-                pay.mutate(
-                  {
-                    item: c.item,
-                    seller: c.seller,
-                    price_ugx: c.price_ugx,
-                    use_wallet: useWallet,
-                    payment_method: method,
-                    phone_number: phone.trim(),
-                  },
-                  {
-                    onSuccess: (order) => {
-                      setReceipt(order.receipt_ref);
-                      toast(`Payment confirmed (${order.receipt_ref}).`);
-                    },
-                    onError: (err) => toast(err.message),
-                  },
-                );
-              }}
-            />
-          </Card>
-          <Banner tone="good" title="Protected payment" body={c.guarantee} />
-        </>
+        <CheckoutView
+          c={{ item: c.item, seller: c.seller, priceUGX: c.price_ugx, walletUGX: c.wallet_ugx, methods: c.methods, guarantee: c.guarantee }}
+          onPay={send}
+          busy={pay.isPending}
+          receipt={receipt}
+        />
       ) : null}
     </Screen>
   );
@@ -104,46 +53,14 @@ function LiveCheckout() {
 
 /** Inventory 17: one checkout for courses, lessons and events, with mobile money first. */
 export default function CheckoutScreen() {
-  const [method, setMethod] = useState('MTN MoMo');
-  const [useWallet, setUseWallet] = useState(true);
   const mock = useMemo(() => mockData(), []);
   const booked = useLocalSearchParams<{ teacher?: string; mode?: string; at?: string; booking?: string }>();
   if (!mock && booked.teacher && booked.mode && booked.at) return <TimeCheckout handle={booked.teacher} mode={booked.mode} at={booked.at} />;
   if (!mock && Number(booked.booking) > 0) return <InvitedCheckout booking={Number(booked.booking)} />;
   if (!mock) return <LiveCheckout />;
   return (
-    <PreviewScreen back title="Checkout" width="narrow">
-      {(m) => {
-        const c = m.shared.checkout;
-        const fromWallet = useWallet ? Math.min(c.walletUGX, c.priceUGX) : 0;
-        const due = c.priceUGX - fromWallet;
-        return (
-          <>
-            <Card title={c.item} subtitle={c.seller} icon="star">
-              <KeyValue
-                items={[
-                  { label: 'Price', value: formatMoney(c.priceUGX, 'UGX') },
-                  { label: 'From your wallet', value: fromWallet ? `− ${formatMoney(fromWallet, 'UGX')}` : '—' },
-                  { label: 'To pay now', value: formatMoney(due, 'UGX') },
-                ]}
-              />
-              <Chip label={`Use wallet balance (${formatMoney(c.walletUGX, 'UGX')})`} selected={useWallet} onPress={() => setUseWallet((w) => !w)} />
-            </Card>
-            <Card title="Pay with" icon="wallet">
-              <ChipRow>
-                {c.methods
-                  .filter((x) => x !== 'Maple wallet')
-                  .map((x) => (
-                    <Chip key={x} label={x} selected={method === x} onPress={() => setMethod(x)} />
-                  ))}
-              </ChipRow>
-              {method === 'Card' ? null : <Field label="Phone number" placeholder="07XX XXX XXX" keyboardType="phone-pad" />}
-              <Button label={`Pay ${formatMoney(due, 'UGX')}`} icon="lock" onPress={() => router.push(SAMPLE_CHECKOUT)} />
-            </Card>
-            <Banner tone="good" title="Protected payment" body={c.guarantee} />
-          </>
-        );
-      }}
+    <PreviewScreen back title={TITLE} width="wide">
+      {(m) => <CheckoutView c={m.shared.checkout} onPay={() => router.push(SAMPLE_CHECKOUT)} />}
     </PreviewScreen>
   );
 }

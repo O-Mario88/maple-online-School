@@ -155,3 +155,42 @@ func TestVoiceNotesAndPDFsAreAcceptedOnlyWhenAskedFor(t *testing.T) {
 		t.Errorf("a PDF can't be your photo: %d", code)
 	}
 }
+
+// A school shares a prospectus or a bundle of guides: a PDF or a ZIP, up to 25 MB, and only when asked for.
+func TestAResourceIsAPDFOrAZipLargerThanAPicture(t *testing.T) {
+	w := newWorld(t)
+	owner := w.Person("teacher", "", 0)
+	zip := append([]byte("PK\x03\x04"), make([]byte, 6<<20)...)
+	pdf := append([]byte("%PDF-1.4\n"), make([]byte, 6<<20)...)
+	for want, file := range map[string][]byte{"application/zip": zip, "application/pdf": pdf} {
+		if code, body := uploadAs(w, owner, "resource", file); code != http.StatusCreated || field(body, "content_type") != want {
+			t.Errorf("a 6 MB resource (%s): %d %s", want, code, body)
+		}
+	}
+	if code, _ := uploadAs(w, owner, "resource", pngBytes(t)); code != http.StatusUnsupportedMediaType {
+		t.Errorf("a picture isn't a resource: %d", code)
+	}
+	if code, _ := uploadAs(w, owner, "document", zip); code != http.StatusRequestEntityTooLarge {
+		t.Errorf("a document keeps its own limit: %d", code)
+	}
+	if code, body := uploadAs(w, owner, "resource", append(pdf, make([]byte, 20<<20)...)); code != http.StatusRequestEntityTooLarge || !strings.Contains(body, "25 MB") {
+		t.Errorf("over 25 MB is refused, saying the limit: %d %s", code, body)
+	}
+}
+
+// iPhones ask for a recording a piece at a time and won't play one that comes back whole.
+func TestARecordingIsServedInPieces(t *testing.T) {
+	w := newWorld(t)
+	owner := w.Person("teacher", "", 0)
+	code, body := upload(w, owner, pngBytes(t), "image/png")
+	if code != http.StatusCreated {
+		t.Fatalf("upload = %d %s", code, body)
+	}
+	req := httptest.NewRequest(http.MethodGet, strings.ReplaceAll(field(body, "url"), `\u0026`, "&"), nil)
+	req.Header.Set("Range", "bytes=0-3")
+	rec := httptest.NewRecorder()
+	w.Router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusPartialContent || rec.Body.Len() != 4 || !strings.HasPrefix(rec.Header().Get("Content-Range"), "bytes 0-3/") {
+		t.Errorf("a piece = %d %q, %d bytes", rec.Code, rec.Header().Get("Content-Range"), rec.Body.Len())
+	}
+}

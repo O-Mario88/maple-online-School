@@ -6,7 +6,8 @@
  */
 import Head from 'expo-router/head';
 import { type ReactNode, useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PageScroll } from '@/components/shell/PageScroll';

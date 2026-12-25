@@ -41,23 +41,27 @@ export function Sidebar() {
         <ModeButton onDark />
       </View>
 
-      <ScrollView style={styles.navScroll} contentContainerStyle={styles.nav} accessibilityRole="menu">
-        {items.map((item) => {
-          const selected = item.key === active;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => openMenuPage(item.href as Href)}
-              style={({ hovered }) => [styles.item, selected && styles.itemOn, hovered && !selected && styles.itemHover]}
-              accessibilityRole="menuitem"
-              accessibilityState={{ selected }}
-              accessibilityLabel={item.label}>
-              <Icon name={item.icon} size={20} color={selected ? theme.sidebarText : theme.sidebarMuted} />
-              <Text style={[styles.itemText, selected && styles.itemTextOn]}>{item.label}</Text>
-              {selected ? <View style={styles.marker} /> : null}
-            </Pressable>
-          );
-        })}
+      <ScrollView style={styles.navScroll} contentContainerStyle={styles.nav} role="navigation" accessibilityLabel="Main menu">
+        {/* A menu item is only read as one inside a menu. */}
+        <View style={styles.menu} role="menu" aria-label="Pages" testID="side-menu">
+          {items.map((item) => {
+            const selected = item.key === active;
+            return (
+              <Pressable
+                key={item.key}
+                onPress={() => openMenuPage(item.href as Href)}
+                style={({ hovered }) => [styles.item, selected && styles.itemOn, hovered && !selected && styles.itemHover]}
+                accessibilityRole="menuitem"
+                accessibilityState={{ selected }}
+                aria-current={selected ? 'page' : undefined}
+                accessibilityLabel={item.label}>
+                <Icon name={item.icon} size={20} color={selected ? theme.sidebarText : theme.sidebarMuted} />
+                <Text style={[styles.itemText, selected && styles.itemTextOn]}>{item.label}</Text>
+                {selected ? <View style={styles.marker} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </ScrollView>
 
       {DESIGN_DATA ? <Text style={styles.mockNote}>Design preview · mock data</Text> : null}
@@ -118,7 +122,8 @@ function makeStyles(t: Theme) {
     modeWrap: { marginBottom: Spacing.two },
     portalName: { ...Type.overline, color: t.sidebarMuted, paddingHorizontal: Spacing.two, marginBottom: Spacing.two },
     navScroll: { flex: 1, marginHorizontal: -Spacing.one },
-    nav: { gap: 2, paddingHorizontal: Spacing.one, paddingBottom: Spacing.three },
+    nav: { paddingHorizontal: Spacing.one, paddingBottom: Spacing.three },
+    menu: { gap: 2 },
     mockNote: { ...Type.caption, color: t.warning, textAlign: 'center', marginBottom: Spacing.two },
     item: {
       flexDirection: 'row',

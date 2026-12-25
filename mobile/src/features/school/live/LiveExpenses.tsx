@@ -59,11 +59,11 @@ function statusColors(status: string): { bg: string; text: string } {
     case 'posted':
       return { bg: Maple.successSoft, text: GREEN };
     case 'approved':
-      return { bg: '#EFF6FF', text: BLUE };
+      return { bg: Maple.blueSoft, text: BLUE };
     case 'rejected':
       return { bg: Maple.errorSoft, text: RED };
     case 'pending':
-      return { bg: '#FEF3C7', text: '#B45309' };
+      return { bg: Maple.warningSoft, text: Maple.warningText };
     default:
       return { bg: SOFT, text: MUTED };
   }
@@ -240,7 +240,7 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
           <Text style={styles.kpiValue}>{ugx(summary.totalPosted)}</Text>
           <Text style={styles.kpiSub}>Booked operational spend</Text>
         </View>
-        <View style={[styles.kpiCard, { borderLeftColor: '#D97706' }]}>
+        <View style={[styles.kpiCard, { borderLeftColor: Maple.warning }]}>
           <Text style={styles.kpiLabel}>Awaiting Approval / Post</Text>
           <Text style={styles.kpiValue}>{ugx(summary.totalPending)}</Text>
           <Text style={styles.kpiSub}>{summary.pendingCount} open items</Text>
@@ -418,12 +418,12 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
                           <Text style={[styles.statusText, { color: badge.text }]}>{x.status}</Text>
                         </View>
                         {x.needs_approval && x.status === 'pending' ? (
-                          <View style={[styles.statusBadge, { backgroundColor: '#FEF3C7' }]}>
-                            <Text style={[styles.statusText, { color: '#B45309' }]}>Approval required</Text>
+                          <View style={[styles.statusBadge, { backgroundColor: Maple.warningSoft }]}>
+                            <Text style={[styles.statusText, { color: Maple.warningText }]}>Approval required</Text>
                           </View>
                         ) : null}
                         {x.repeat === 'monthly' ? (
-                          <View style={[styles.statusBadge, { backgroundColor: '#EFF6FF' }]}>
+                          <View style={[styles.statusBadge, { backgroundColor: Maple.blueSoft }]}>
                             <Text style={[styles.statusText, { color: BLUE }]}>Monthly</Text>
                           </View>
                         ) : null}
@@ -502,7 +502,6 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
     <BooksDesk a={frameData} sub={TITLE} search="Search expenses, vendors, accounts, or payroll...">
       <BooksHead
         a={frameData}
-        icon="receipt"
         title={TITLE}
         subtitle={SUBTITLE}
         period={period}
@@ -596,7 +595,7 @@ const styles = StyleSheet.create({
   smallChipText: { fontSize: 11, fontWeight: '600', color: BLUE },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
-  chipOn: { borderColor: BLUE, backgroundColor: '#EFF6FF' },
+  chipOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
   chipText: { fontSize: 12, fontWeight: '600', color: BODY },
   chipTextOn: { color: BLUE, fontWeight: '700' },
   formActions: { flexDirection: 'row', justifyContent: 'flex-end' },

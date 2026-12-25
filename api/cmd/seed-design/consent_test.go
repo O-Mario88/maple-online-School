@@ -19,14 +19,15 @@ func TestTheDesignConsentLinkIsOneTheAPIOpens(t *testing.T) {
 
 func TestTheConsentSampleComesFromThePages(t *testing.T) {
 	got, err := sampleConsent(pagesWith(`{
-		"consent": {"child": "Joseph Nakato", "age": 11, "school": "Mengo Primary School"},
+		"consent": {"child": "Joseph", "familyName": "Nakato", "age": 11, "school": "Mengo Primary School"},
 		"guardianConsent": {"defaultMessage": "Please approve it.", "art": {
 			"panel": {"$asset": "assets/images/mock/consent-panel.jpg"}, "header": {"$asset": "assets/images/mock/consent-header.png"},
 			"email": {"$asset": "assets/images/mock/consent-email.png"}, "whatsapp": {"$asset": "assets/images/mock/consent-whatsapp.png"}}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Child != "Joseph Nakato" || got.Age != 11 || got.Message != "Please approve it." {
+	// The page shows the first name, as a real link does; the account keeps the whole name.
+	if got.Child != "Joseph Nakato" || got.Age != 11 || got.School != "Mengo Primary School" || got.Message != "Please approve it." {
 		t.Errorf("the sample child = %+v", got)
 	}
 	want := map[string]string{

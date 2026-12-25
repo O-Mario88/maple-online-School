@@ -112,6 +112,11 @@ func (h *Handler) feedback(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Keep feedback under 2,000 characters.")
 		return
 	}
+	// Feedback with nothing in it would mark the answer reviewed without telling the learner anything (audit D-28).
+	if strings.TrimSpace(in.Feedback) == "" && len(in.Attachments) == 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Write your feedback, or add a voice note or a file.")
+		return
+	}
 	v, id, err := h.target(r)
 	if err == nil {
 		err = h.store.Feedback(r.Context(), v, id, strings.TrimSpace(in.Feedback), in.Helpful, in.Attachments)

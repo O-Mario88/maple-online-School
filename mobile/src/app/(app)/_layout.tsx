@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
+import Head from 'expo-router/head';
 
 import { AppShell } from '@/components/shell/AppShell';
 import { SwitcherProvider } from '@/components/shell/ContextSwitcher';
@@ -6,7 +7,10 @@ import { PortalScreen } from '@/components/shell/PortalScreen';
 import { ScreenBoundary } from '@/components/shell/ScreenBoundary';
 import { AccessProvider } from '@/lib/access/access-context';
 import { GuardianGate } from '@/lib/auth/guardian-gate';
-import { PortalProvider } from '@/lib/portal-context';
+import { DESIGN_DATA } from '@/lib/mock';
+import { navFor } from '@/lib/navigation';
+import { pageTitle } from '@/lib/page-title';
+import { PortalProvider, usePortal } from '@/lib/portal-context';
 import { useReducedMotion } from '@/lib/motion';
 import { routePath } from '@/lib/portal-frame';
 
@@ -20,6 +24,7 @@ export default function SignedInLayout() {
   return (
     <GuardianGate>
       <PortalProvider>
+        <PageTitle />
         <SwitcherProvider>
           <AccessProvider>
             <AppShell>
@@ -42,5 +47,16 @@ export default function SignedInLayout() {
         </SwitcherProvider>
       </PortalProvider>
     </GuardianGate>
+  );
+}
+
+/** The page's title, named from the person's menu where it lists the page (audit D-40). */
+function PageTitle() {
+  const { portal } = usePortal();
+  const path = usePathname();
+  return (
+    <Head>
+      <title>{pageTitle(path, navFor(portal, DESIGN_DATA))}</title>
+    </Head>
   );
 }

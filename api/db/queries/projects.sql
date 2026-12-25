@@ -172,14 +172,25 @@ SELECT m.attempt_id, sqlc.arg(assessor_id), 'returned', sqlc.arg(feedback)
 FROM project_team_members m WHERE m.team_id = sqlc.arg(team_id);
 
 -- name: MayReviewTeam :one
--- A teacher reviews a team when a member is active in one of their schools and the project is Maple's or that school's.
+-- A teacher reviews a team when a member is active in one of their schools and the project is Maple's or that school's,
+-- or, for Maple's project, when they set an independent member work in its subject and class.
 SELECT EXISTS (
     SELECT 1 FROM project_teams t
     JOIN learning_activities a ON a.id = t.activity_id
-    JOIN project_team_members m ON m.team_id = t.id
-    JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-    WHERE t.id = sqlc.arg(id) AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-      AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))::bool;
+    WHERE t.id = sqlc.arg(id)
+      AND (EXISTS (SELECT 1 FROM project_team_members m
+                   JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
+                   WHERE m.team_id = t.id AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
+                     AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+           OR (a.origin = 'maple' AND EXISTS (
+              SELECT 1 FROM project_team_members im
+              WHERE im.team_id = t.id
+                AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
+                AND EXISTS (SELECT 1 FROM assessments_submission sub
+                            JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+                            JOIN curriculum_topic tp ON tp.id = asm.topic_id
+                            WHERE sub.student_id = im.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
+                              AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id)))))::bool;
 
 -- name: TeamsWaiting :many
 -- Teams waiting for a teacher: a proposal to approve, milestones to review, or a final report to assess, oldest first.
@@ -196,10 +207,19 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
        OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
-  AND EXISTS (SELECT 1 FROM project_team_members m
-              JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-              WHERE m.team_id = t.id AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+  AND (EXISTS (SELECT 1 FROM project_team_members m
+               JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
+               WHERE m.team_id = t.id AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+       OR (a.origin = 'maple' AND EXISTS (
+          SELECT 1 FROM project_team_members im
+          WHERE im.team_id = t.id
+            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
+            AND EXISTS (SELECT 1 FROM assessments_submission sub
+                        JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+                        JOIN curriculum_topic tp ON tp.id = asm.topic_id
+                        WHERE sub.student_id = im.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
+                          AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id))))
 ORDER BY waiting_since, t.id
 LIMIT 200;
 
@@ -222,3 +242,33 @@ ORDER BY name, u.id;
 
 -- name: AttemptByID :one
 SELECT * FROM activity_attempts WHERE id = $1;
+
+-- name: SquadsGiven :one
+-- How many study squads a project was given to.
+SELECT count(*)::int FROM study_squad_projects WHERE activity_id = $1;
+
+-- name: SquadsWithoutTeam :many
+-- The study squads a project was given to that have no team on it yet.
+SELECT k.squad_id, s.name, s.class_id::bigint AS class_id, k.given_by FROM study_squad_projects k JOIN study_squads s ON s.id = k.squad_id
+WHERE k.activity_id = $1 AND k.team_id IS NULL AND s.ended_at IS NULL AND s.class_id IS NOT NULL
+ORDER BY k.squad_id
+FOR UPDATE OF k;
+
+-- name: SquadLearners :many
+-- A study squad's learners who are in its class today, with the responsibility their teacher gave them.
+SELECT m.user_id::bigint AS learner_id, sm.role
+FROM study_squad_standing_members m
+JOIN study_squad_members sm ON sm.squad_id = m.squad_id AND sm.user_id = m.user_id
+WHERE m.squad_id = $1 AND m.user_id IS NOT NULL
+ORDER BY m.user_id;
+
+-- name: SetSquadTeam :exec
+UPDATE study_squad_projects SET team_id = sqlc.arg(team_id)::bigint
+WHERE squad_id = sqlc.arg(squad_id) AND activity_id = sqlc.arg(activity_id);
+
+-- name: LogSquadWork :exec
+-- A line in the log of the study squad whose team this is; nothing for a team that is no squad's.
+INSERT INTO study_squad_events (squad_id, actor_id, kind, reason)
+SELECT k.squad_id, sqlc.narg(actor_id)::bigint, sqlc.arg(kind)::text, left(a.title, 300)
+FROM study_squad_projects k JOIN learning_activities a ON a.id = k.activity_id
+WHERE k.team_id = sqlc.arg(team_id)::bigint;

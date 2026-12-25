@@ -14,6 +14,7 @@ import { type Net, type NetActions, type NetTab, type SN, useSchoolNetwork } fro
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
+import { PageTitle, usePageTitle } from '@/components/ui';
 
 const TABS: readonly { key: NetTab; label: string; icon: IconName }[] = [
   { key: 'discover', label: 'Discover Schools', icon: 'building' },
@@ -297,9 +298,9 @@ export function SchoolNetworkDesk({ net, avatar, profile, actions }: Props) {
           <Icon name="building" size={28} color={BRAND_BLUE} />
         </View>
         <View>
-          <Text style={s.title} {...PAGE_TITLE}>
+          <PageTitle style={s.title}>
             {net.title}
-          </Text>
+          </PageTitle>
           <Text style={s.sub}>{net.sub}</Text>
         </View>
       </View>
@@ -319,6 +320,7 @@ export function SchoolNetworkDesk({ net, avatar, profile, actions }: Props) {
 
 /** School Network on phones: the same page, stacked. */
 export function SchoolNetworkPhone({ net, avatar, profile, actions }: Props) {
+  const titleType = usePageTitle();
   const x = useSchoolNetwork(net, profile, actions);
   return (
     <View style={s.phoneRoot}>
@@ -328,7 +330,7 @@ export function SchoolNetworkPhone({ net, avatar, profile, actions }: Props) {
             <Icon name="building" size={22} color={BRAND_BLUE} />
           </View>
           <View style={s.flex}>
-            <Text style={s.titleP} {...PAGE_TITLE}>
+            <Text style={[s.titleP, titleType]} {...PAGE_TITLE}>
               {net.title}
             </Text>
             <Text style={s.small}>Verified schools, exam centres and teaching vacancies.</Text>

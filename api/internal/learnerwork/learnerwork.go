@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -47,6 +48,9 @@ type Work struct {
 	SubmittedAt  *time.Time `json:"submitted_at"`
 	Score        *float64   `json:"score"`
 	MarkedAt     *time.Time `json:"marked_at"`
+	// StepsDone and StepsTotal count the learner's own checklist for the work; both are 0 until they open it.
+	StepsDone  int `json:"steps_done"`
+	StepsTotal int `json:"steps_total"`
 }
 
 // Handler serves the list and the drafts.
@@ -68,9 +72,9 @@ func (h *Handler) Mount(r chi.Router) {
 	})
 }
 
-// visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a
+// Visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a
 // class they are actively enrolled in, or a class space they joined.
-const visible = `a.is_published AND EXISTS (
+const Visible = `a.is_published AND EXISTS (
 	SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
 	WHERE t.assessment_id = a.id
 	  AND (EXISTS (SELECT 1 FROM classes_classenrollment e
@@ -112,7 +116,8 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,class_level_name}', ''), cls.level, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,subject_name}', ''), cls.subject, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), a.due_at, a.max_score::float8,
-		       d.saved_at, sub.status, sub.submitted_at, g.score::float8, g.graded_at
+		       d.saved_at, sub.status, sub.submitted_at, g.score::float8, g.graded_at,
+		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -130,7 +135,12 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		LEFT JOIN LATERAL (SELECT id, status, submitted_at FROM assessments_submission
 		                   WHERE assessment_id = a.id AND student_id = $1 ORDER BY id DESC LIMIT 1) sub ON true
 		LEFT JOIN grading_graderecord g ON g.submission_id = sub.id
-		WHERE `+visible+`
+		LEFT JOIN LATERAL (
+			SELECT count(*) FILTER (WHERE c.step ->> 'done' = 'true') AS done, count(*) AS total
+			FROM (SELECT b.checklist_json FROM learner_assignment_briefs b
+			      WHERE b.learner_user_id = $1 AND b.assessment_id = a.id ORDER BY b.updated_at DESC, b.id LIMIT 1) own,
+			     jsonb_array_elements(own.checklist_json) AS c(step)) steps ON true
+		WHERE `+Visible+`
 		ORDER BY a.created_at DESC, a.id DESC`, learnerID)
 	if err != nil {
 		return nil, fmt.Errorf("list the learner's work: %w", err)
@@ -139,22 +149,44 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		var wk Work
 		var status *string
 		err := row.Scan(&wk.ID, &wk.Title, &wk.Kind, &wk.Level, &wk.Subject, &wk.Topic, &wk.DueAt, &wk.MaxScore,
-			&wk.DraftSavedAt, &status, &wk.SubmittedAt, &wk.Score, &wk.MarkedAt)
+			&wk.DraftSavedAt, &status, &wk.SubmittedAt, &wk.Score, &wk.MarkedAt,
+			&wk.StepsDone, &wk.StepsTotal)
 		wk.State = stateOf(status, wk.Score, wk.DraftSavedAt)
 		return wk, err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read the learner's work: %w", err)
 	}
-	// Open work first, then drafts, handed-in and marked work, each newest first (the query's order).
-	sort.SliceStable(out, func(i, j int) bool { return stateRank[out[i].State] < stateRank[out[j].State] })
-	if out == nil {
-		out = []Work{}
-	}
-	return out, nil
+	return inListOrder(out), nil
 }
 
-var stateRank = map[string]int{"due": 0, "draft": 1, "submitted": 2, "graded": 3}
+// A draft is still open, so it is listed among the work that is due.
+var stateRank = map[string]int{"due": 0, "draft": 0, "submitted": 1, "graded": 2}
+
+// inListOrder puts the work still open first, soonest due at the top and work with no due date after it, then
+// handed-in and marked work with the latest first. Work that ties keeps the order it came in.
+func inListOrder(work []Work) []Work {
+	out := append(make([]Work, 0, len(work)), work...)
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if stateRank[a.State] != stateRank[b.State] {
+			return stateRank[a.State] < stateRank[b.State]
+		}
+		switch a.State {
+		case "submitted":
+			return later(a.SubmittedAt, b.SubmittedAt)
+		case "graded":
+			return later(a.MarkedAt, b.MarkedAt)
+		}
+		return a.DueAt != nil && (b.DueAt == nil || a.DueAt.Before(*b.DueAt))
+	})
+	return out
+}
+
+// later says whether a is after b; a time that isn't recorded comes last.
+func later(a, b *time.Time) bool {
+	return a != nil && (b == nil || a.After(*b))
+}
 
 // stateOf is where the learner stands: marked once a mark is recorded (or the work was marked on submission),
 // handed in, a draft kept on Maple, or due.
@@ -179,7 +211,7 @@ func (h *Handler) own(w http.ResponseWriter, r *http.Request, learner int64) (in
 		return 0, false
 	}
 	var found bool
-	if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM assessments_assessment a WHERE a.id = $2 AND `+visible+`)`, learner, id).Scan(&found); err != nil {
+	if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM assessments_assessment a WHERE a.id = $2 AND `+Visible+`)`, learner, id).Scan(&found); err != nil {
 		fail(w, "find the learner's work", err)
 		return 0, false
 	}
@@ -231,10 +263,8 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The draft must be your answers.")
 		return
 	}
-	if in.AnswersData == nil {
-		in.AnswersData = map[string]json.RawMessage{}
-	}
-	body, err := json.Marshal(in.AnswersData)
+	// A draft becomes the hand-in, so it keeps nothing only the server may say about the work.
+	body, err := json.Marshal(LearnerAnswers(in.AnswersData))
 	if err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The draft must be your answers.")
 		return
@@ -260,4 +290,20 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 func fail(w http.ResponseWriter, what string, err error) {
 	slog.Error(what, "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}
+
+// serverAnswerKeys are fields of a submission's answers that only the server may write: a learner who sends one is
+// saying something about their own work that is not theirs to say.
+var serverAnswerKeys = []string{"ai_suggested_score", "avatar_key"}
+
+// LearnerAnswers is what a learner sent as their answers, without any field only the server may write. Every route
+// that stores answers or a draft a learner sent as they stand passes them through here.
+func LearnerAnswers(sent map[string]json.RawMessage) map[string]json.RawMessage {
+	kept := make(map[string]json.RawMessage, len(sent))
+	for key, value := range sent {
+		if !slices.Contains(serverAnswerKeys, key) {
+			kept[key] = value
+		}
+	}
+	return kept
 }

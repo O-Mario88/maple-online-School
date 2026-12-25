@@ -29,7 +29,7 @@ import (
 
 const (
 	defaultDB   = "postgres://localhost/maple_design"
-	seedTimeout = 2 * time.Minute
+	seedTimeout = 5 * time.Minute
 )
 
 func main() {
@@ -361,6 +361,9 @@ func run() error {
 		return fmt.Errorf("shared public pages: %w", err)
 	}
 	fmt.Printf("Stored shared Checkout, Report Concern, and Live Classroom (%d classroom site_assets).\n", clsAssets)
+	if err := seedFeedbackTeacher(ctx, pool, exported); err != nil {
+		return fmt.Errorf("the marked assignment's teacher: %w", err)
+	}
 	lMods, lAssets, err := seedLearnerSuite(ctx, pool, exported, *appRoot, s.accountEmails["student"])
 	if err != nil {
 		return fmt.Errorf("learner workspace suite: %w", err)
@@ -405,6 +408,12 @@ func run() error {
 		return fmt.Errorf("the ledger learner's photo: %w", err)
 	}
 	fmt.Println("Stored the design learner's, teacher's and ledger learner's photos.")
+	if err := s.seedSquadClasses(); err != nil {
+		return fmt.Errorf("the sample squads' classes: %w", err)
+	}
+	if err := s.seedActivityPage(mediaBlobs(), *appRoot); err != nil {
+		return fmt.Errorf("the activity page: %w", err)
+	}
 	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
 	if err != nil {
 		return fmt.Errorf("video lessons: %w", err)
@@ -606,6 +615,11 @@ func run() error {
 		return fmt.Errorf("the chart's balances: %w", err)
 	}
 	fmt.Printf("Stored %d admissions inquiries with their families' consent, the campaigns and the term's figures brought forward.\n", inquiries)
+	joined, err := joinClassSchools(ctx, pool)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Made %d learners members of the school whose classes they are in.\n", joined)
 	feeFigures, err := seedFeesFigures(ctx, pool, exported, time.Now())
 	if err != nil {
 		return fmt.Errorf("fees and finance: %w", err)
@@ -621,13 +635,30 @@ func run() error {
 		return fmt.Errorf("school network cards: %w", err)
 	}
 	fmt.Printf("Stored %d School Network cards' pictures, reviews, views and places, and the design learner's choices and saves.\n", cards)
+	if err := seedProspectus(s, exported, *appRoot); err != nil {
+		return fmt.Errorf("school prospectus: %w", err)
+	}
 	// After the cards, whose schools are the sample's exam centres.
-	if err := seedExamRegistration(s, exported, time.Now()); err != nil {
+	if err := seedExamRegistration(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("exam registration: %w", err)
 	}
-	fmt.Println("Stored the exam centres' numbers, venues and places, the sitting's requirements, and the independent candidate's saved schools and draft application.")
+	if err := seedExamReview(s, exported, *appRoot); err != nil {
+		return fmt.Errorf("application review: %w", err)
+	}
+	if err := seedExamVisits(s, exported, *appRoot, time.Now()); err != nil {
+		return fmt.Errorf("physical verification: %w", err)
+	}
+	// After the cards and every exam application, which its figures count.
+	if err := seedRecruitment(s, exported, time.Now()); err != nil {
+		return fmt.Errorf("recruitment and transitions: %w", err)
+	}
+	fmt.Println("Stored the exam centres' numbers, venues and places, the sitting's requirements, and the independent candidate's saved schools and draft application, and the second candidate's applications.")
 	if err := seedLearningSpace(s, exported, *appRoot, time.Now()); err != nil {
 		return fmt.Errorf("learning space: %w", err)
+	}
+	// After every result and profile the schools already have.
+	if err := seedSchoolApprovals(s, exported, *appRoot); err != nil {
+		return fmt.Errorf("school approvals: %w", err)
 	}
 	fmt.Println("Stored the design learner's class faces, the plants question's answers, his level's open questions and what he did today.")
 	if err := seedNetworkHome(s, exported, *appRoot, time.Now()); err != nil {
@@ -653,6 +684,11 @@ func run() error {
 		return fmt.Errorf("the design learner's earlier term: %w", err)
 	}
 	fmt.Println("Stored the design learner's earlier live classes and finished books, which his parent's Fees & learning progress page reads.")
+	// After the last of the school's held live lessons.
+	if err := s.seedLessonTracking(s.schools[1], time.Now()); err != nil {
+		return fmt.Errorf("lesson tracking: %w", err)
+	}
+	fmt.Println("Stored when the school's teachers came to their live lessons, and a missed and a cancelled one, which its Lessons page reads.")
 	// After his classes, marks and feedback; before Attendance's figures, which bring forward only what the records
 	// don't hold.
 	if err := seedDigestWeek(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now()); err != nil {
@@ -702,6 +738,11 @@ func run() error {
 		return fmt.Errorf("learner assignments: %w", err)
 	}
 	fmt.Printf("Stored the design learner's %d assignments.\n", work)
+	practice, err := seedSubjectPractice(ctx, pool, exported, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("subject practice: %w", err)
+	}
+	fmt.Printf("The design learner's subjects hold %d activities and exercises.\n", practice)
 	if _, err := pool.Exec(ctx, `
 		UPDATE learner_assignment_briefs b
 		   SET assessment_id = a.id
@@ -711,6 +752,14 @@ func run() error {
 		   AND lower(a.title) = lower(b.title)`, s.accountEmails["student"]); err != nil {
 		return fmt.Errorf("link learner assignment briefs: %w", err)
 	}
+	if err := seedAssignmentWork(ctx, pool, exported, *appRoot, s.accountEmails["student"]); err != nil {
+		return fmt.Errorf("the learner's assignment workspace: %w", err)
+	}
+	fmt.Println("Stored the design learner's assignment workspace.")
+	if err := seedAssignmentFeedback(ctx, pool, exported, *appRoot, s.accountEmails["student"]); err != nil {
+		return fmt.Errorf("the learner's marked assignment: %w", err)
+	}
+	fmt.Println("Stored what the teacher sent with the design learner's marked assignment.")
 	linked, err := setUnsetWork(ctx, pool)
 	if err != nil {
 		return fmt.Errorf("the classes work is set for: %w", err)
@@ -729,6 +778,37 @@ func run() error {
 		}
 	}
 	fmt.Println("Brought the storefronts' figures forward, so each adds up to its design's.")
+	spaceLearners, err := fillClassSpaces(ctx, pool, exported)
+	if err != nil {
+		return fmt.Errorf("the class spaces' learners: %w", err)
+	}
+	fmt.Printf("Put %d learners in the design teacher's class spaces.\n", spaceLearners)
+	// After every page's people, which its counts take in.
+	growth, err := seedUsersGrowth(s, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("users and growth: %w", err)
+	}
+	fmt.Printf("Stored User Management's people, %d made-up accounts, %d sign-up visits, its flags and free months, and Engagement's %d days of use.\n",
+		growth.accounts, growth.visits, growth.days)
+	// After every class, learner and teacher the other pages store: the school's streams take them.
+	structure, err := s.seedAcademicStructure()
+	if err != nil {
+		return fmt.Errorf("academic structure: %w", err)
+	}
+	fmt.Printf("Stored Kampala Hill School's Academic Structure (%d campuses, %d academic years, %d grade streams, %d subjects with their periods, %d grading scales and %d competency frameworks).\n",
+		structure.campuses, structure.years, structure.streams, structure.subjects, structure.scales, structure.frameworks)
+	// Last, once every page's people and catalogue items are stored: what the site shows from before the records.
+	siteFigs, err := siteFiguresFromExport(exported.Pages["publicPages"])
+	if err != nil {
+		return err
+	}
+	if err := bringSiteForward(ctx, pool, siteFigs); err != nil {
+		return err
+	}
+	fmt.Println("Brought forward the homepage's, about page's and Explore's figures from before the records.")
+	if err := checkClassMembers(ctx, pool); err != nil {
+		return err
+	}
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

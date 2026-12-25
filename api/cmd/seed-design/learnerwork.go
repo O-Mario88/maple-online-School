@@ -1,9 +1,9 @@
 package main
 
-// The design learner's Assignments list (mock learner.assignments): his S3 work in his classes, each falling
-// due, kept as a draft or handed in when its label says, counted from today. His marked work is handed in one
-// piece on each day of his home's streak (learner.learnerDashboard), today first, so the home's streak and
-// marked count come from it; its "Marked …" labels are what the list shows on the day the sample was drawn.
+// The design learner's Assignments list (mock learner.assignments) and his marked topic checks (learner.topicChecks):
+// his S3 work in his classes, each falling due, kept as a draft, handed in or marked when its label says, counted
+// from today. One topic check is handed in on each day of his home's streak (learner.learnerDashboard), today first,
+// so the home's streak comes from them; their "Marked …" labels are what the list shows on the day the sample was drawn.
 
 import (
 	"context"
@@ -18,6 +18,7 @@ import (
 )
 
 type sampleLearnerWork struct {
+	Kind     string   `json:"kind"`
 	Title    string   `json:"title"`
 	Subject  string   `json:"subject"`
 	Due      string   `json:"due"`
@@ -25,14 +26,16 @@ type sampleLearnerWork struct {
 	Max      float64  `json:"max"`
 	Score    *float64 `json:"score"`
 	Feedback string   `json:"feedback"`
+	// Teacher set and marked it, when that isn't the class's own teacher.
+	Teacher string `json:"teacher"`
 }
 
 type learnerWorkSeed struct {
-	title, level, subject, topic, state, feedback string
-	max                                           float64
-	score                                         *float64
-	setAt                                         time.Time
-	dueAt, draftAt, submittedAt, markedAt         *time.Time
+	kind, title, level, subject, topic, state, feedback, teacher string
+	max                                                          float64
+	score                                                        *float64
+	setAt                                                        time.Time
+	dueAt, draftAt, submittedAt, markedAt                        *time.Time
 }
 
 const (
@@ -40,13 +43,23 @@ const (
 	namedDueMinDays = 2
 	// Handed-in work is set this long before it was handed in.
 	workSetBeforeHandIn = 3 * 24 * time.Hour
-	// Marked work is handed in in the morning and marked in the afternoon of the same day.
+	// Handed-in work was handed in on its named day before today.
+	handedInMinDays = 1
+	// Marked work is handed in in the morning and marked in the afternoon: a topic check on the same day, an
+	// assignment two days later (the marked page's "Submitted Mon", "Marked Wed").
 	markedHandInAt = "08:00"
 	markedAt       = "15:00"
 	// The draft was last saved this long ago.
-	draftSavedAgo = 20 * time.Hour
-	weekDays      = 7
+	draftSavedAgo                  = 20 * time.Hour
+	markedLastWeek                 = "Marked last week"
+	assignmentWork, topicCheckWork = "assignment", "quiz"
+	weekDays                       = 7
 )
+
+// retiredWork is what the learner's Assignments sample held before Edwin's reference of 21 Dec 2026, by title.
+var retiredWork = []string{"S3 Linear Motion — Applied Exercise", "Science Lab Report", "Algebra Worksheet",
+	"S3 Quadratic Equations — Activity of Integration", "S3 Respiration — Practical Evidence Report", "Quadratic Equations – Problem Set 2",
+	"S3 Formal Letter to the Headteacher (AoI)", "S3 Factorising Expressions — Foundation Exercise"}
 
 var shortWeekdays = map[string]time.Weekday{"Sun": time.Sunday, "Mon": time.Monday, "Tue": time.Tuesday, "Wed": time.Wednesday,
 	"Thu": time.Thursday, "Fri": time.Friday, "Sat": time.Saturday}
@@ -106,45 +119,74 @@ func placeDue(label string, now time.Time) (time.Time, error) {
 	return dayAt(now, nextWeekday(now, wd, namedDueMinDays), clock)
 }
 
-// learnerWorkFromExport places the sample's work, its marked work across the streak's days.
-func learnerWorkFromExport(raw json.RawMessage, streak int, now time.Time) ([]learnerWorkSeed, error) {
-	var sample []sampleLearnerWork
-	if err := json.Unmarshal(raw, &sample); err != nil {
+// learnerWorkFromExport places the sample's assignments, then its topic checks across the streak's days.
+func learnerWorkFromExport(assignments, topicChecks json.RawMessage, streak int, now time.Time) ([]learnerWorkSeed, error) {
+	var set, checks []sampleLearnerWork
+	if err := json.Unmarshal(assignments, &set); err != nil {
 		return nil, fmt.Errorf("the sample assignments: %w", err)
 	}
-	if len(sample) == 0 {
+	if err := json.Unmarshal(topicChecks, &checks); err != nil {
+		return nil, fmt.Errorf("the sample topic checks: %w", err)
+	}
+	if len(set) == 0 {
 		return nil, errors.New("the sample has no assignments")
 	}
-	graded := 0
-	for _, s := range sample {
-		if s.State == "graded" {
-			graded++
-		}
-	}
-	handIns := markedDays(streak, graded)
-	out := make([]learnerWorkSeed, 0, len(sample))
-	for i, s := range sample {
+	out := make([]learnerWorkSeed, 0, len(set)+len(checks))
+	marked := 0
+	for i, s := range set {
 		w, err := placeLearnerWork(s, now)
+		if err == nil && s.State == "graded" {
+			err = placeMarkedAssignment(&w, s.Due, marked, now)
+			marked++
+		}
 		if err != nil {
 			return nil, fmt.Errorf("the assignment %q: %w", s.Title, err)
 		}
-		if s.State == "graded" {
-			if err := placeMarked(&w, handIns[0], now); err != nil {
-				return nil, fmt.Errorf("the assignment %q: %w", s.Title, err)
-			}
-			handIns = handIns[1:]
+		out = append(out, setBeforeHandIn(w, i, now))
+	}
+	days := markedDays(streak, len(checks))
+	for i, s := range checks {
+		w, err := placeLearnerWork(s, now)
+		if err == nil && (s.State != "graded" || s.Kind != topicCheckWork) {
+			err = errors.New("it isn't a marked topic check")
 		}
-		// Open work is set within the last hours, newest first as the sample lists it.
-		w.setAt = now.Add(-time.Duration(i+1) * time.Hour)
-		if w.submittedAt != nil {
-			w.setAt = w.submittedAt.Add(-workSetBeforeHandIn)
+		if err == nil {
+			err = placeMarked(&w, days[i], now)
 		}
-		if i > 0 && !w.setAt.Before(out[i-1].setAt) {
-			w.setAt = out[i-1].setAt.Add(-time.Hour)
+		if err != nil {
+			return nil, fmt.Errorf("the topic check %q: %w", s.Title, err)
 		}
-		out = append(out, w)
+		out = append(out, setBeforeHandIn(w, i, now))
 	}
 	return out, nil
+}
+
+// setBeforeHandIn sets open work within the last hours, and work already handed in some days before that.
+func setBeforeHandIn(w learnerWorkSeed, place int, now time.Time) learnerWorkSeed {
+	w.setAt = now.Add(-time.Duration(place+1) * time.Hour)
+	if w.submittedAt != nil {
+		w.setAt = w.submittedAt.Add(-workSetBeforeHandIn)
+	}
+	return w
+}
+
+// placeMarkedAssignment marks an assignment on last week's Wednesday, each an hour before the one above it, and
+// hands it in that Monday: always more than a day before the streak of a full week begins.
+func placeMarkedAssignment(w *learnerWorkSeed, label string, place int, now time.Time) error {
+	if label != markedLastWeek {
+		return fmt.Errorf("the marked label %q", label)
+	}
+	wednesday := lastWeekday(now, time.Wednesday, weekDays)
+	marked, err := dayAt(now, -wednesday, markedAt)
+	if err != nil {
+		return err
+	}
+	handed, err := dayAt(now, -wednesday-2, markedHandInAt)
+	if err != nil {
+		return err
+	}
+	w.submittedAt, w.markedAt, w.dueAt = &handed, ptr(marked.Add(-time.Duration(place)*time.Hour)), ptr(handed.Add(time.Hour))
+	return nil
 }
 
 func placeLearnerWork(s sampleLearnerWork, now time.Time) (learnerWorkSeed, error) {
@@ -152,33 +194,29 @@ func placeLearnerWork(s sampleLearnerWork, now time.Time) (learnerWorkSeed, erro
 	if len(parts) < 2 || s.Max <= 0 {
 		return learnerWorkSeed{}, fmt.Errorf("%q isn't a class level, subject and topic", s.Subject)
 	}
-	w := learnerWorkSeed{title: s.Title, level: parts[0], subject: parts[1], state: s.State, max: s.Max, score: s.Score, feedback: s.Feedback}
+	if s.Kind != assignmentWork && s.Kind != topicCheckWork {
+		return learnerWorkSeed{}, fmt.Errorf("the kind %q", s.Kind)
+	}
+	w := learnerWorkSeed{kind: s.Kind, title: s.Title, level: parts[0], subject: parts[1], state: s.State, max: s.Max, score: s.Score, feedback: s.Feedback, teacher: s.Teacher}
 	if len(parts) > 2 {
 		w.topic = parts[2]
 	}
 	switch s.State {
-	case "due":
+	case "due", "draft":
 		due, err := placeDue(s.Due, now)
 		if err != nil {
 			return w, err
 		}
 		w.dueAt = &due
-	case "draft":
-		wd, ok := shortWeekdays[strings.TrimSpace(s.Due)]
-		if !ok {
-			return w, fmt.Errorf("a draft's label %q names no day", s.Due)
+		if s.State == "draft" {
+			w.draftAt = ptr(now.Add(-draftSavedAgo))
 		}
-		due, err := dayAt(now, nextWeekday(now, wd, 0), "23:59")
-		if err != nil {
-			return w, err
-		}
-		w.dueAt, w.draftAt = &due, ptr(now.Add(-draftSavedAgo))
 	case "submitted":
 		wd, ok := shortWeekdays[strings.TrimSpace(strings.TrimPrefix(s.Due, "Submitted"))]
 		if !ok {
 			return w, fmt.Errorf("a handed-in label %q names no day", s.Due)
 		}
-		at, err := dayAt(now, -lastWeekday(now, wd, namedDueMinDays), "16:30")
+		at, err := dayAt(now, -lastWeekday(now, wd, handedInMinDays), "16:30")
 		if err != nil {
 			return w, err
 		}
@@ -245,12 +283,13 @@ func placeMarked(w *learnerWorkSeed, daysAgo int, now time.Time) error {
 func seedLearnerWork(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, learnerEmail string, now time.Time) (int, error) {
 	var learner struct {
 		Assignments json.RawMessage   `json:"assignments"`
+		TopicChecks json.RawMessage   `json:"topicChecks"`
 		Home        sampleLearnerHome `json:"learnerDashboard"`
 	}
 	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil || len(learner.Assignments) == 0 {
 		return 0, fmt.Errorf("the export has no sample assignments: %v", err)
 	}
-	work, err := learnerWorkFromExport(learner.Assignments, learner.Home.Streak.Days, now)
+	work, err := learnerWorkFromExport(learner.Assignments, learner.TopicChecks, learner.Home.Streak.Days, now)
 	if err != nil {
 		return 0, err
 	}
@@ -261,6 +300,9 @@ func seedLearnerWork(ctx context.Context, pool *pgxpool.Pool, pages pagesExport,
 		var id int64
 		if err := tx.QueryRow(ctx, `SELECT id FROM accounts_user WHERE email = $1`, learnerEmail).Scan(&id); err != nil {
 			return fmt.Errorf("the design learner %s: %w", learnerEmail, err)
+		}
+		if err := clearRetiredWork(ctx, tx, id); err != nil {
+			return err
 		}
 		for _, w := range work {
 			if err := storeLearnerWork(ctx, tx, id, w); err != nil {
@@ -288,6 +330,26 @@ func clearSampleWork(ctx context.Context, tx pgx.Tx, title string, teacher int64
 	return nil
 }
 
+// clearRetiredWork takes away the work an earlier sample set for the learner's classes and this one no longer has.
+// Only the copies his own classes' teachers set for those classes go; the same title elsewhere is another sample's.
+func clearRetiredWork(ctx context.Context, tx pgx.Tx, learner int64) error {
+	const his = `SELECT a.id FROM assessments_assessment a
+		JOIN assessment_classes ac ON ac.assessment_id = a.id
+		JOIN classes_class c ON c.id = ac.class_id AND c.teacher_id = a.created_by_id
+		JOIN classes_classenrollment e ON e.enrolled_class_id = c.id
+		WHERE e.student_id = $1 AND a.title = ANY($2)`
+	for _, q := range []string{
+		`DELETE FROM grading_graderecord WHERE submission_id IN (SELECT id FROM assessments_submission WHERE assessment_id IN (` + his + `))`,
+		`DELETE FROM assessments_submission WHERE assessment_id IN (` + his + `)`,
+		`DELETE FROM assessments_assessment WHERE id IN (` + his + `)`,
+	} {
+		if _, err := tx.Exec(ctx, q, learner, retiredWork); err != nil {
+			return fmt.Errorf("clear the retired sample work: %w", err)
+		}
+	}
+	return nil
+}
+
 func storeLearnerWork(ctx context.Context, tx pgx.Tx, learner int64, w learnerWorkSeed) error {
 	var class, teacher, topic int64
 	err := tx.QueryRow(ctx, `
@@ -297,26 +359,36 @@ func storeLearnerWork(ctx context.Context, tx pgx.Tx, learner int64, w learnerWo
 		JOIN curriculum_classlevel l ON l.id = c.class_level_id
 		JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
 		JOIN curriculum_subject sj ON sj.id = isub.subject_id
-		LEFT JOIN curriculum_topic tp ON tp.subject_id = sj.id AND tp.class_level_id = l.id AND tp.name = $4
+		LEFT JOIN curriculum_topic tp ON tp.subject_id = sj.id AND tp.class_level_id = l.id AND lower(tp.name) = lower($4)
 		WHERE e.student_id = $1 AND e.status = 'active' AND l.name = $2 AND sj.name = $3
 		ORDER BY c.id LIMIT 1`, learner, w.level, w.subject, w.topic).Scan(&class, &teacher, &topic)
 	if err != nil {
 		return fmt.Errorf("the learner's %s %s class: %w", w.level, w.subject, err)
 	}
-	if w.topic != "" && topic == 0 {
-		return fmt.Errorf("no %s %s topic %q", w.level, w.subject, w.topic)
-	}
 	if err := clearSampleWork(ctx, tx, w.title, teacher); err != nil {
 		return err
+	}
+	if w.teacher != "" {
+		if teacher, err = upsertPerson(ctx, tx, w.teacher, "teacher"); err != nil {
+			return err
+		}
+		if err := clearSampleWork(ctx, tx, w.title, teacher); err != nil {
+			return err
+		}
 	}
 	var topicID any
 	if topic != 0 {
 		topicID = topic
 	}
+	// The topic as the teacher named it, as the assignment builder keeps it: the curriculum may not hold it.
+	config := map[string]any{}
+	if w.topic != "" {
+		config["curriculum"] = map[string]string{"class_level_name": w.level, "subject_name": w.subject, "topic_name": w.topic}
+	}
 	var assessment int64
-	if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title, due_at, topic_id)
-		VALUES ($1, $2, $3, $4, $5, 'Complete the work as set and hand it in by the due time.', true, $6, $7, $8) RETURNING id`,
-		assessmentKind, assessmentSource, w.max, w.setAt, teacher, w.title, w.dueAt, topicID).Scan(&assessment); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title, due_at, topic_id, builder_config)
+		VALUES ($1, $2, $3, $4, $5, 'Complete the work as set and hand it in by the due time.', true, $6, $7, $8, $9) RETURNING id`,
+		w.kind, assessmentSource, w.max, w.setAt, teacher, w.title, w.dueAt, topicID, config).Scan(&assessment); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessment, class); err != nil {

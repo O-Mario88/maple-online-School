@@ -5,7 +5,7 @@
  * application and the controls' actions (LiveExamApply).
  */
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, ErrorText, Tap } from '@/components/ui';
@@ -15,8 +15,10 @@ import { L } from '@/features/learner/frame/LightFrame';
 import type { IconName } from '@/lib/icons';
 
 import { UgandaFlag } from '../UgandaFlag';
-import { type ApplyStep, ApplyDesk, ApplyPhone } from './ApplyFrame';
-import { type CentreCard, type CentreStepData, venuePlan } from './centreStep';
+import { ApplyDesk, ApplyPhone } from './ApplyFrame';
+import type { ApplyStep } from './applySteps';
+import type { CentreCard, CentreStepData } from './centreStep';
+import { VenueMap } from './VenueMap';
 
 /** What the real page does when a control is pressed; the design build leaves them out. */
 export interface CentreStepLive {
@@ -33,16 +35,6 @@ interface Props {
   page: CentreStepData;
   live?: CentreStepLive;
 }
-
-const PLAN_HEIGHT = 220;
-const PLAN_PAD = 56;
-/** Below this width a venue's label is its board code alone; the card's title names the venues. */
-const ROOMY_PLAN = 560;
-/** A venue label's widest is half the plan, less its pin, and never narrower than this. */
-const CALLOUT_GAP = 32;
-const CALLOUT_MIN = 120;
-/** Room beyond the bar's end for its distance label. */
-const SCALE_LABEL_ROOM = 24;
 
 function BoardPicker({ page, phone }: Props & { phone?: boolean }) {
   const current = page.boards.find((b) => b.current) ?? page.boards[0];
@@ -159,11 +151,7 @@ function CentreBox({ icon, title, card, board, open, phone, onChange }: CentreBo
   );
 }
 
-/** Where the venues are: placed by their stored coordinates, north up, with a true scale bar. */
 function Plan({ page, phone }: Props & { phone?: boolean }) {
-  const [width, setWidth] = useState(0);
-  const plan = venuePlan(page.mapVenues, { width, height: PLAN_HEIGHT, pad: PLAN_PAD });
-  const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   return (
     <View style={[s.card, s.planCard, phone && s.full]}>
       <View style={s.cardHead}>
@@ -172,42 +160,7 @@ function Plan({ page, phone }: Props & { phone?: boolean }) {
           Centre location <Text style={s.cardTitleLight}>({page.mapTitle})</Text>
         </Text>
       </View>
-      <View style={s.plan} onLayout={onLayout} accessibilityLabel={`Plan of ${page.mapTitle}`}>
-        {width > 0 && plan.points.length === 0 ? <Text style={[s.small, s.planEmpty]}>{"Maple hasn't recorded where these venues are yet."}</Text> : null}
-        {width > 0
-          ? plan.points.map((p) => {
-              const v = page.mapVenues.find((x) => x.id === p.id);
-              // A venue right of centre has its label on its left, so the label stays inside the plan.
-              const flip = p.x > width / 2;
-              const at = flip ? { right: width - p.x - 12, flexDirection: 'row-reverse' as const } : { left: p.x - 12 };
-              return (
-                <View key={p.id} style={[s.pin, at, { top: p.y - 12 }]}>
-                  <View style={s.marker}>
-                    <View style={s.markerDot} />
-                  </View>
-                  <View style={[s.callout, { maxWidth: Math.max(width / 2 - CALLOUT_GAP, CALLOUT_MIN) }]}>
-                    {width >= ROOMY_PLAN ? <Text style={s.calloutName}>{v?.name}</Text> : null}
-                    <Text style={width >= ROOMY_PLAN ? s.small : s.calloutName}>{width >= ROOMY_PLAN ? `(${v?.code})` : v?.code}</Text>
-                  </View>
-                </View>
-              );
-            })
-          : null}
-        <Text style={s.north} accessibilityLabel="North is up">
-          N ↑
-        </Text>
-        {plan.scale.metres > 0 ? (
-          <View style={s.scale} accessibilityLabel={`Scale: ${plan.scale.label}`}>
-            <View style={[s.scaleLabels, { width: plan.scale.pixels + SCALE_LABEL_ROOM }]}>
-              <Text style={s.scaleText}>0</Text>
-              <Text style={s.scaleText}>{plan.scale.label}</Text>
-            </View>
-            <View style={[s.scaleBar, { width: plan.scale.pixels }]}>
-              <View style={s.scaleTick} />
-            </View>
-          </View>
-        ) : null}
-      </View>
+      <VenueMap venues={page.mapVenues} title={page.mapTitle} />
     </View>
   );
 }
@@ -366,19 +319,6 @@ const s = StyleSheet.create({
   cardTitle: { ...TypeScale.sectionTitle, color: L.navy },
   cardTitleLight: { fontWeight: '400' },
   planCard: { flex: 3, padding: Space.sm, paddingTop: Space.md },
-  plan: { height: PLAN_HEIGHT, borderRadius: Radii.control, overflow: 'hidden', backgroundColor: Maple.canvas, borderWidth: 1, borderColor: Maple.border },
-  planEmpty: { textAlign: 'center', marginTop: PLAN_HEIGHT / 2 - 10 },
-  pin: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-start', gap: Space.xs },
-  marker: { width: 24, height: 24, borderRadius: Radii.pill, backgroundColor: L.navy, borderWidth: 3, borderColor: Maple.white, alignItems: 'center', justifyContent: 'center' },
-  markerDot: { width: 6, height: 6, borderRadius: Radii.pill, backgroundColor: Maple.white },
-  callout: { backgroundColor: L.white, borderWidth: 1, borderColor: Maple.borderStrong, borderRadius: Radii.control, paddingHorizontal: Space.sm, paddingVertical: Space.xxs },
-  calloutName: { ...TypeScale.label, fontWeight: '600', color: L.navy },
-  north: { ...TypeScale.label, fontWeight: '700', color: L.body, position: 'absolute', top: Space.sm, right: Space.md },
-  scale: { position: 'absolute', left: Space.md, bottom: Space.sm, backgroundColor: L.white, borderRadius: Radii.control, paddingHorizontal: Space.sm, paddingVertical: Space.xxs },
-  scaleLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  scaleText: { ...TypeScale.meta, color: L.navy },
-  scaleBar: { height: 6, borderLeftWidth: 2, borderRightWidth: 2, borderBottomWidth: 2, borderColor: L.navy, alignItems: 'center' },
-  scaleTick: { width: 2, height: 4, backgroundColor: L.navy, marginTop: 2 },
   feeCard: { flex: 2, padding: Space.lg },
   feeRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: Space.sm, borderBottomWidth: 1, borderBottomColor: Maple.border },
   feeLabel: { ...TypeScale.lead, color: L.navy, flex: 1 },

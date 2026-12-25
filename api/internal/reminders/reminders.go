@@ -1,5 +1,5 @@
 // Package reminders is learners' own "Remind me" for anything on their schedule: a school live class
-// they're in, a session of their bootcamp, or an open class. A reminder goes out as a notification
+// they're in, a session of their bootcamp, an open class or tutoring they booked. A reminder goes out as a notification
 // shortly before the start; Run sends due reminders once a minute, each exactly once.
 package reminders
 
@@ -35,7 +35,7 @@ const (
 	scheduleLink = "/learn/live"
 )
 
-var itemName = regexp.MustCompile(`^(live|camp|open):([0-9]{1,18})$`)
+var itemName = regexp.MustCompile(`^(live|camp|open|tutoring):([0-9]{1,18})$`)
 
 // Reminder is one of the person's reminders.
 type Reminder struct {
@@ -90,6 +90,10 @@ func (s *PostgresStore) subject(ctx context.Context, user int64, item string) (s
 	case "camp":
 		var r dbgen.CampSessionForReminderRow
 		r, err = s.q.CampSessionForReminder(ctx, dbgen.CampSessionForReminderParams{ID: id, LearnerID: user})
+		title, start = r.Title, r.StartsAt
+	case "tutoring":
+		var r dbgen.TutoringForReminderRow
+		r, err = s.q.TutoringForReminder(ctx, dbgen.TutoringForReminderParams{ID: id, LearnerID: user})
 		title, start = r.Title, r.StartsAt
 	default:
 		var r dbgen.OpenClassForReminderRow
@@ -247,7 +251,7 @@ func (h *Handler) add(w http.ResponseWriter, r *http.Request) {
 	rem, created, err := h.store.Add(r.Context(), identity.UserFrom(r.Context()).ID, in.Item, time.Now())
 	switch {
 	case errors.Is(err, errBadItem):
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Reminders are for a live class, a bootcamp session or an open class.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Reminders are for a live class, a bootcamp session, an open class or a tutoring session.")
 	case errors.Is(err, errNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That isn't on your schedule.")
 	case errors.Is(err, errStarted):

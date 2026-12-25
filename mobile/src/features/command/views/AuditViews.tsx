@@ -299,8 +299,6 @@ export function AuditDesk({ c, live }: { c: AuditData; live?: AuditLive }) {
   return (
     <CommandDesk me={c.me} search="Search users, schools, incidents, audit logs, or reference IDs..." active="Security" sub="Audit Logs">
       <CmdHead
-        icon="verified"
-        section="Security"
         title="Audit Logs"
         subtitle="Complete, immutable record of all privileged actions, data access, and system events across the platform."
         right={

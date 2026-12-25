@@ -85,7 +85,7 @@ describe('teacherDashboardFromApi', () => {
   it("offers the design's four Quick Actions: Create Assignment, Send Message, Open Resources and View Analytics", () => {
     const d = teacherDashboardFromApi(sampleApi, 'Sarah', 'http://localhost:8088', NOW);
     expect(d.quick.map((q) => [q.label, q.icon, q.go])).toEqual([
-      ['Create Assignment', 'notes', '/new-assignment'],
+      ['Create Assignment', 'notes', '/teach/assignments/new'],
       ['Send Message', 'chat', '/messages/new'],
       ['Open Resources', 'book', '/learn/library'],
       ['View Analytics', 'chart', 'analytics'],
@@ -105,6 +105,9 @@ describe('teacherDashboardFromApi', () => {
     expect(d.flagged[0].photo).toEqual({ uri: 'http://localhost:8088/api/v1/site/assets/teacher-home/teacher-home-emmanuel.png' });
     expect(d.earnings.week).toBe(860_000);
     expect(d.earnings.changePct).toBe(12);
+    // Lessons and tutoring open the teacher's own pages, never the learners' (audit F-005).
+    expect(d.queue.slice(3).map((q) => q.go)).toEqual(['/teach-live', '/teach-live']);
+    expect(d.schedule.map((x) => x.go)).toEqual(['/teach-live', '/teach-live']);
     expect(d.schedule).toHaveLength(2);
     expect(d.schedule[0].live).toBe('In 25 min');
   });
@@ -167,6 +170,9 @@ describe('teacherDashboardFromApi', () => {
     expect(live('https://meet.google.com/abc-defg-hij')?.teamsSessionId).toBe(7);
     expect(live('https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0')?.teamsSessionId).toBeNull();
     expect(teacherDashboardFromApi(sampleApi, 'Sarah', '', NOW).nextClass?.teamsSessionId).toBeNull();
+    // Whatever room it uses, opening it records that the teacher came to the lesson.
+    expect(live('https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0')?.liveSessionId).toBe(7);
+    expect(teacherDashboardFromApi(sampleApi, 'Sarah', '', NOW).nextClass?.liveSessionId).toBeNull();
   });
 
   test('round-trips ISO dates without timezone drift', () => {

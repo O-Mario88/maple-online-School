@@ -56,12 +56,6 @@ export const phoneStyles = phoneSheet(s, {
 
   // Profile: who, this week's highlight, then the completion ring and stats.
   profileTopRow: restyle(stacked(s.profileTopRow), [], { gap: 14 }),
-  profileBigAvatar: {
-    ...s.profileBigAvatar,
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-  },
   profileTextCol: { ...s.profileTextCol, flex: 1, minWidth: 0 },
   greatWeekBox: fill(s.greatWeekBox),
   completionCluster: {

@@ -45,6 +45,8 @@ export interface PdfPagesProps {
   appearance: Appearance;
   goTo: GoTo | null;
   highlights: readonly PageHighlight[];
+  /** A document to look at, not a book to study: selecting words offers nothing. */
+  plain?: boolean;
   /** Words to find in the book; under two letters finds nothing. */
   search: string;
   /** Reading aloud from the reading line on, until it is turned off or the book ends. */

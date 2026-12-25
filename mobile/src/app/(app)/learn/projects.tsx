@@ -1,10 +1,11 @@
 import { Image } from '@/components/picture';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
+import { Button, EmptyState, ErrorText, Loading, Screen, useShell, usePageTitle } from '@/components/ui';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment';
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
@@ -98,6 +99,7 @@ function NewProject({ page, s, open, onClose, onPropose }: { page: Page; s?: Pro
 }
 
 function Desktop({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => void }) {
+  const titleType = usePageTitle();
   return (
     <View style={styles.canvas}>
       <Image decorative source={page.pageIcon} style={styles.pageIcon} />
@@ -107,7 +109,7 @@ function Desktop({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () =
           <Icon name="chevronRight" size={11} color={BODY} />
           <Text style={styles.crumbOn}>Projects</Text>
         </View>
-        <Text style={styles.title} {...PAGE_TITLE}>
+        <Text style={[styles.title, titleType]} {...PAGE_TITLE}>
           Projects
         </Text>
         <Text style={styles.sub}>Explore, create, and submit projects that build real-world skills and CBC competencies.</Text>
@@ -142,6 +144,7 @@ function Desktop({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () =
 }
 
 function Phone({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => void }) {
+  const titleType = usePageTitle();
   const [detail, setDetail] = useState(false);
   return (
     <View style={styles.phoneRoot}>
@@ -163,7 +166,7 @@ function Phone({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => 
           <>
             <View style={styles.phoneHead}>
               <View style={styles.flex}>
-                <Text style={styles.titleP} {...PAGE_TITLE}>
+                <Text style={[styles.titleP, titleType]} {...PAGE_TITLE}>
                   Projects
                 </Text>
                 <Text style={styles.subP}>Real-world projects that build your CBC competencies.</Text>
@@ -226,7 +229,9 @@ export default function ProjectsScreen() {
 }
 
 function ProjectsView({ page, onPropose }: { page: Page; onPropose?: (title: string, subject: string) => void }) {
-  const s = useProjects(page);
+  // The Assignments page opens one project by its address.
+  const { project } = useLocalSearchParams<{ project?: string }>();
+  const s = useProjects(page, project);
   const { wide } = useShell();
   const [newOpen, setNewOpen] = useState(false);
   return (
@@ -248,8 +253,8 @@ function ProjectsView({ page, onPropose }: { page: Page; onPropose?: (title: str
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   white: { color: Maple.surface },
-  deskBg: { backgroundColor: Maple.blueSoft },
-  canvas: { width: PROJ_REF_WIDTH, height: 1024, backgroundColor: Maple.blueSoft },
+  deskBg: { backgroundColor: Maple.canvas },
+  canvas: { width: PROJ_REF_WIDTH, height: 1024, backgroundColor: Maple.canvas },
   pageIcon: { position: 'absolute', left: 217, top: 62, width: 58, height: 58 },
   titleBlock: { position: 'absolute', left: 291, top: 60 },
   crumbs: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -261,7 +266,7 @@ const styles = StyleSheet.create({
   subjectWrap: { zIndex: 3 },
   subject: { height: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.surface },
   subjectText: { fontSize: 12.5, fontWeight: '600', color: NAVY },
-  menu: { position: 'absolute', top: 38, left: 0, right: 0, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface, zIndex: 4 },
+  menu: { position: 'absolute', top: 38, left: 0, right: 0, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, zIndex: 4 },
   menuItem: { height: 30, justifyContent: 'center', paddingHorizontal: 12 },
   menuText: { fontSize: 12, color: INK },
   menuOn: { color: BLUE, fontWeight: '700' },
@@ -269,19 +274,19 @@ const styles = StyleSheet.create({
   newText: { fontSize: 12.5, fontWeight: '600', color: Maple.surface },
   statsPos: { position: 'absolute', left: 216, top: 139, width: 934 },
   listPos: { position: 'absolute', left: 216, top: 238, width: 381 },
-  card: { position: 'absolute', padding: 8, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  card: { position: 'absolute', padding: 8, borderRadius: 16, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   detailPos: { left: 608, top: 226, width: 542, height: 776 },
   panelPos: { left: 1160, top: 138, width: 370, height: 866, padding: 13 },
   showPanel: { position: 'absolute', left: 1160, top: 138, width: 370, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.surface },
   showPanelText: { fontSize: 12.5, fontWeight: '600', color: BLUE },
-  phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
+  phoneRoot: { flex: 1, backgroundColor: Maple.canvas },
   phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   phoneHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titleP: { fontSize: 22, fontWeight: '800', color: NAVY },
   subP: { marginTop: 2, fontSize: 12, color: BODY },
   newBtnP: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: Maple.blue },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  cardP: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  cardP: { padding: 12, borderRadius: 16, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
   sheet: { width: '100%', maxWidth: 440, padding: 20, gap: 12, borderRadius: 14, backgroundColor: Maple.surface },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: INK },

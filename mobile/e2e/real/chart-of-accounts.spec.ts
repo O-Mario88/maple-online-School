@@ -1,15 +1,15 @@
 /**
  * Chart of Accounts end to end on the real build: the school's headteacher sees the school's 94 accounts as the
  * design shows them (the change since a year before, the account the fees go to with its parent and balance), picks
- * an earlier term and sees its balances at its close, adds an account, edits it, makes it inactive and deletes it,
- * adds a sub-category, imports a spreadsheet of accounts and exports the chart; on a phone the page opens on the same
- * accounts. Afterwards the test removes what it added, so the design database still matches the design.
+ * an earlier term and sees its balances at its close. Once the headteacher switches it on for the bursar, the bursar adds
+ * an account, edits it, makes it inactive and deletes it, adds a sub-category, imports a spreadsheet of accounts and
+ * exports the chart. On a phone the page opens on the same accounts. Afterwards the test removes what it added, so the design database still matches the design.
  */
 import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
 
-import { DESKTOP, PHONE, settle, signIn } from './kit';
+import { accessToken, API, DESKTOP, PHONE, type Role, settle, signIn } from './kit';
 import { sql } from './records';
 
 const ADDED = '6990';
@@ -24,18 +24,33 @@ function cleanUp(): void {
   sql(`DELETE FROM fin_account_groups WHERE school_id = ${school()} AND name = '${GROUP}'`);
 }
 
-async function open(page: Page): Promise<void> {
-  await signIn(page, 'INSTITUTION');
+/** The headteacher's own switch on Settings. The sample school has it off for its Bursar, as the Settings design shows. */
+async function bursarMayEditAccounts(on: boolean): Promise<void> {
+  const id = sql(`SELECT ${school()}`).trim();
+  const res = await fetch(`${API}/api/v1/schools/${id}/settings/permissions/`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${await accessToken('INSTITUTION')}` },
+    body: JSON.stringify({ position: 'bursar', permission: 'finance.chart', on }),
+  });
+  expect(res.ok, await res.text()).toBe(true);
+}
+
+async function open(page: Page, role: Role = 'INSTITUTION'): Promise<void> {
+  await signIn(page, role);
   await page.goto('/admin/finance/chart-of-accounts');
   await settle(page);
 }
 
 test.describe('Chart of Accounts on the API', () => {
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     expect(sql(`SELECT count(*) FROM fin_accounts WHERE school_id = ${school()}`).trim(), 'Seed the design database first (npm run db:design)').toBe('94');
     cleanUp();
+    await bursarMayEditAccounts(true);
   });
-  test.afterAll(cleanUp);
+  test.afterAll(async () => {
+    cleanUp();
+    await bursarMayEditAccounts(false);
+  });
 
   test('a headteacher sees the chart as the design shows it and its balances at an earlier term’s close', async ({ browser }) => {
     const context = await browser.newContext(DESKTOP);
@@ -59,10 +74,10 @@ test.describe('Chart of Accounts on the API', () => {
     await context.close();
   });
 
-  test('a headteacher adds an account, edits it, makes it inactive and deletes it, and adds a sub-category', async ({ browser }) => {
+  test('the bursar adds an account, edits it, makes it inactive and deletes it, and adds a sub-category', async ({ browser }) => {
     const context = await browser.newContext(DESKTOP);
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
 
     await page.getByText('Add Account', { exact: true }).first().click();
     await page.getByRole('radio', { name: 'Expense' }).click();
@@ -99,10 +114,10 @@ test.describe('Chart of Accounts on the API', () => {
     await context.close();
   });
 
-  test('a headteacher imports a spreadsheet of accounts and exports the chart', async ({ browser }) => {
+  test('the bursar imports a spreadsheet of accounts and exports the chart', async ({ browser }) => {
     const context = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
     const page = await context.newPage();
-    await open(page);
+    await open(page, 'ACCOUNTANT');
 
     const chooser = page.waitForEvent('filechooser');
     await page.getByText('Import', { exact: true }).click();

@@ -119,6 +119,8 @@ export interface ParentHomeQuickLink {
 
 export interface ParentHomeData {
   weekRange: string;
+  /** The weeks the picker offers; a design build leaves it out and offers its sample weeks. */
+  weeks?: readonly string[];
   unreadNotifications: number;
   sidebarBooksArt: Picture;
   heroBooksArt: Picture;
@@ -129,6 +131,8 @@ export interface ParentHomeData {
 }
 
 export interface ParentHomeLive {
+  /** The child picked on the home is the one every parent page then shows. */
+  onChooseChild: (id: string) => void;
   onClaimChild: (token: string) => void;
 }
 
@@ -213,6 +217,23 @@ export function parentHomeNav(items: readonly NavItem[], badges: Readonly<Record
   });
 }
 
+/** Where each learner page the home's cards were drawn with is answered for a parent: longest address first. */
+const PARENT_PAGES: readonly (readonly [design: string, parent: string])[] = [
+  ['/learn/assignments/', '/family/academics?tab=grades'], // one piece of marked work
+  ['/learn/assignments', '/family/academics?tab=assignments'],
+  ['/learn/projects', '/family/academics?tab=assignments'],
+  ['/learn/progress', '/family/academics?tab=grades'], // a subject's score card
+  ['/learn/paper', '/family/academics?tab=grades'],
+  ['/learn/passport', '/family/academics?tab=report-cards'],
+  ['/learn/explore', '/learn/library'],
+  ['/learn/live-room', '/learn/live'],
+];
+
+/** The page a parent opens for an address on the home's cards; the learner's own pages answer only the learner. */
+export function parentPage(href: string): string {
+  return PARENT_PAGES.find(([design]) => href.startsWith(design))?.[1] ?? href;
+}
+
 export const PARENT_HOME_QUICK_LINKS: readonly ParentHomeQuickLink[] = [
   { id: 'ql1', label: 'My Classes', icon: 'people', color: Maple.blue, bg: Maple.blueSoft, href: '/learn/live' as Href },
   { id: 'ql2', label: 'Assignments', icon: 'clipboard', color: Maple.warning, bg: Maple.warningSoft, href: '/learn/assignments' as Href },
@@ -284,6 +305,7 @@ export function adaptParentHome(api: ApiParentHomeResponse, apiUrl: string): Par
   const claimable = api.claimable_child ? mapProfile(api.claimable_child, apiUrl) : profiles[0];
   return {
     weekRange: api.week_range ?? '',
+    weeks: [api.week_range ?? ''],
     unreadNotifications: api.unread_notifications ?? 0,
     sidebarBooksArt: resolveSiteAsset(api.sidebar_books_art, apiUrl),
     heroBooksArt: resolveSiteAsset(api.hero_books_art, apiUrl),

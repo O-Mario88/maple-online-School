@@ -15,9 +15,10 @@ import {
   useUpdateParentMeeting,
 } from './messages-api';
 import { adaptParentMessages, type ParentMessagesLive } from './messages-data';
+import type { MessageTab } from './MessagesParts';
 import { MessagesDesk, MessagesPhone } from './MessagesViews';
 
-export function LiveParentMessages() {
+export function LiveParentMessages({ tab }: { tab?: MessageTab }) {
   const { wide } = useShell();
   const query = useParentMessages();
   const sendMsg = useSendParentMessage();
@@ -59,7 +60,7 @@ export function LiveParentMessages() {
     },
     onBookMeeting: (input) => {
       bookMtg.mutate(input, {
-        onSuccess: (m) => toast(`Booked meeting with ${m.teacher} (${m.when}).`),
+        onSuccess: (m) => toast(`Asked ${m.teacher} for a meeting on ${m.when}. They answer in your messages.`),
         onError: (e) => toast(e.message),
       });
     },
@@ -80,7 +81,7 @@ export function LiveParentMessages() {
     },
   };
 
-  return wide ? <MessagesDesk p={viewData} live={live} /> : <MessagesPhone p={viewData} live={live} />;
+  return wide ? <MessagesDesk p={viewData} live={live} tab={tab} /> : <MessagesPhone p={viewData} live={live} tab={tab} />;
 }
 
 const styles = StyleSheet.create({

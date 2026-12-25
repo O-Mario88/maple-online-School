@@ -283,6 +283,7 @@ function cols(today: string): readonly Column<Integration>[] {
     {
       label: 'Integration',
       flex: 1,
+      minWidth: 140,
       render: (i) => (
         <View style={styles.inline}>
           <Badge i={i} />
@@ -290,11 +291,11 @@ function cols(today: string): readonly Column<Integration>[] {
         </View>
       ),
     },
-    { label: 'Type', width: 112, render: (i) => <Text style={styles.cell}>{i.type}</Text> },
+    { label: 'Type', width: 106, render: (i) => <Text style={styles.cell}>{i.type}</Text> },
     { label: 'Status', width: 96, align: 'center', render: (i) => <Pill label={i.status} tone={STATUS_TONE[i.status]} size={10} icon={i.status === 'Connected' ? 'check' : undefined} /> },
     {
       label: 'Credential',
-      width: 150,
+      width: 144,
       render: (i) => (
         <View>
           <Text style={styles.cell} numberOfLines={1}>{maskSecret(i.secret)}</Text>
@@ -302,7 +303,7 @@ function cols(today: string): readonly Column<Integration>[] {
         </View>
       ),
     },
-    { label: 'Last Sync', width: 136, render: (i) => <Text style={styles.cell} numberOfLines={1}>{i.lastSync}</Text> },
+    { label: 'Last Sync', width: 130, render: (i) => <Text style={styles.cell} numberOfLines={1}>{i.lastSync}</Text> },
     { label: "Today's Txns", width: 80, align: 'right', render: (i) => <Text style={[styles.cell, styles.right]}>{i.today ? num(i.today) : '—'}</Text> },
   ];
 }
@@ -412,7 +413,6 @@ export function IntegrationsDesk({ c, live }: { c: IntegrationsData; live?: Inte
   return (
     <FinDesk c={c} sub="Integrations" search={INTEGRATIONS_SEARCH} promo={INTEGRATIONS_PROMO}>
       <FinHead
-        icon="link"
         title="Financial Integrations"
         subtitle="Connect and monitor banks, payment gateways, accounting exports, webhooks and transaction imports."
         right={
@@ -474,8 +474,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stack: { gap: 12 },
-  left: { width: 600 },
-  imports: { width: 560 },
+  left: { width: 540 },
+  imports: { width: 440 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cell: { fontSize: 10.5, color: BODY },
   cellStrong: { flexShrink: 1, fontSize: 11.5, fontWeight: '700', color: NAVY },

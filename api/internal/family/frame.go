@@ -51,21 +51,36 @@ func (s *PostgresStore) Children(ctx context.Context, userID int64) ([]PortalChi
 // chosen child, their open homework this term (the Academics page's Assignments). A child of "" counts no homework.
 func (s *PostgresStore) MenuCounts(ctx context.Context, userID int64, child PortalChild) (map[string]int64, error) {
 	counts := map[string]int64{}
-	var unread int64
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COALESCE(SUM(unread_count), 0) FROM parent_message_threads WHERE parent_user_id = $1`, userID).Scan(&unread); err != nil {
-		return nil, fmt.Errorf("count unread messages: %w", err)
+	unread, err := s.unreadMessages(ctx, userID)
+	if err != nil {
+		return nil, err
 	}
-	counts["messages"] = unread
+	counts["messages"] = int64(unread)
 	if child.ID == "" {
 		return counts, nil
+	}
+	homework, err := s.countHomework(ctx, userID, child)
+	if err != nil {
+		return nil, err
+	}
+	counts["assignments"] = homework
+	return counts, nil
+}
+
+// countHomework counts what the child's Academics page lists: the sample family's stored rows, else their own records.
+func (s *PostgresStore) countHomework(ctx context.Context, userID int64, child PortalChild) (int64, error) {
+	stored, err := s.academicsStored(ctx, userID, child.ID)
+	if err != nil {
+		return 0, err
+	}
+	if !stored && child.StudentUserID != nil {
+		return s.openHomework(ctx, *child.StudentUserID)
 	}
 	var homework int64
 	if err := s.pool.QueryRow(ctx, `
 		SELECT COUNT(*) FROM parent_child_homework WHERE parent_user_id = $1 AND child_key = $2 AND term_label = $3`,
 		userID, child.ID, child.ActiveTerm).Scan(&homework); err != nil {
-		return nil, fmt.Errorf("count homework: %w", err)
+		return 0, fmt.Errorf("count homework: %w", err)
 	}
-	counts["assignments"] = homework
-	return counts, nil
+	return homework, nil
 }

@@ -86,7 +86,7 @@ export function AnswersHeader({ qa, size, onFilter }: { qa: QaState; size: QaSiz
         {TABS[size].map((t) => {
           const on = qa.tab === t.key;
           return (
-            <Tap key={t.key} onPress={() => qa.setTab(t.key)} label={t.label} role="tab" selected={on} style={[s.tab, phone && s.tabPhone]}>
+            <Tap key={t.key} onPress={() => qa.setTab(t.key)} role="tab" selected={on} style={[s.tab, phone && s.tabPhone]}>
               {t.key === 'helpful' ? <Icon name="star" size={16} color={on ? Qa.blueText : Qa.body} /> : null}
               <Text style={[s.tabText, phone && s.tabTextPhone, on && s.tabTextOn]}>{t.label}</Text>
               {t.key !== 'helpful' ? <Count n={qa.counts[t.key]} on={on} /> : null}
@@ -264,7 +264,7 @@ const s = StyleSheet.create({
   underline: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 2.5, borderRadius: 2, backgroundColor: Qa.blue },
   menuRow: { paddingVertical: 12, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: Qa.lineSoft },
   menuText: { color: Qa.ink, fontSize: 15 },
-  card: { marginTop: 14, paddingTop: 13, paddingBottom: 12, paddingLeft: 20, paddingRight: 15, borderRadius: 10, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.card },
+  card: { marginTop: 14, paddingTop: 13, paddingBottom: 12, paddingLeft: 20, paddingRight: 15, borderRadius: 16, borderWidth: 1, borderColor: Qa.line, backgroundColor: Qa.card },
   cardPhone: { marginTop: 10, paddingTop: 12, paddingHorizontal: 13, borderRadius: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   who: { flex: 1, gap: 1 },

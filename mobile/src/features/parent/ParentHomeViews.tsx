@@ -1,7 +1,7 @@
 import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type Href, router } from 'expo-router';
+import { createContext, type ReactNode, useContext, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -9,9 +9,10 @@ import { PremiumTiles } from '@/features/portal/Premium';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
+import { FacePhoto } from '@/features/portal/FacePhoto';
 import { distinctChildSchools } from '@/lib/family/links';
 import { useSwitcher } from '@/lib/switcher-context';
-import type { ParentChildProfile, ParentHomeData, ParentHomeLive } from './home-data';
+import { type ParentChildProfile, type ParentHomeData, type ParentHomeLive, parentPage } from './home-data';
 import { openMenuPage } from '@/lib/menu-nav';
 import { BLUE, BODY, GREEN, INK, PARENT_HOME_REF_WIDTH } from './ParentHomeViews.styles';
 import { phoneStyles } from './ParentHomeViews.phoneStyles';
@@ -22,6 +23,9 @@ import { MapleLogo } from '@/components/brand/MapleLogo';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
 
+/** The child's initial in the welcome card, inside the photo's ring on a phone. */
+const HERO_INITIAL = 60;
+
 export { PARENT_HOME_REF_WIDTH };
 export type { ParentHomeData };
 
@@ -29,20 +33,44 @@ export type { ParentHomeData };
 
 const WAVE_BARS = [6, 12, 9, 16, 20, 13, 8, 15, 22, 18, 10, 14, 19, 11, 7, 14, 17, 10, 13, 8, 5, 9];
 
+/** Opens a page from one of the home's cards; the design build opens the sample pages as drawn. */
+const OpenPage = createContext<(href: Href) => void>((href) => router.push(href));
+const useOpenPage = () => useContext(OpenPage);
+
+/** In a real build: the parent's own page for that address, showing the child on screen. */
+const openForChild = (live: ParentHomeLive | undefined, child: ParentChildProfile) => (href: Href) => {
+  if (!live) return router.push(href);
+  live.onChooseChild(child.id);
+  router.push(parentPage(String(href)) as Href);
+};
+
 function Card({ style, children }: { style?: object; children: ReactNode }) {
   const styles = useParentSheet();
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+/** The welcome card's photo of the child: their own picture, else their initial. */
+function HeroChild({ child }: { child: ParentChildProfile }) {
+  const styles = useParentSheet();
+  const photo = child.heroPhoto ?? child.avatar;
+  if (photo) return <Image source={photo} style={styles.heroChildPhoto} contentFit="cover" accessibilityLabel={`${child.fullName} smiling`} />;
+  return (
+    <View style={[styles.heroChildPhoto, extraStyles.heroInitial]}>
+      <FacePhoto source={undefined} name={child.fullName} size={HERO_INITIAL} />
+    </View>
+  );
+}
+
 /** Left dark navy sidebar for the Parent Dashboard (Image 2). */
 function ParentSidebar({ p }: { p: ParentHomeData }) {
   const styles = useParentSheet();
+  const openPage = useOpenPage();
   return (
     <LinearGradient colors={[Palette.blue950d, Palette.blue950b]} style={styles.side}>
       <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} />
       </Pressable>
-      <View style={styles.nav}>
+      <View style={styles.nav} role="navigation" accessibilityLabel="Main menu">
         {p.nav.map((n) => {
           const on = n.label === 'Home';
           return (
@@ -51,7 +79,8 @@ function ParentSidebar({ p }: { p: ParentHomeData }) {
               style={[styles.navItem, on && styles.navOn]}
               onPress={() => openMenuPage(n.href)}
               accessibilityRole="link"
-              accessibilityState={{ selected: on }}>
+              accessibilityState={{ selected: on }}
+              aria-current={on ? 'page' : undefined}>
               <Icon name={n.icon} size={16} color={Maple.surface} />
               <Text style={[styles.navText, on && styles.navTextOn]} numberOfLines={1}>
                 {n.label}
@@ -71,7 +100,7 @@ function ParentSidebar({ p }: { p: ParentHomeData }) {
         <Text style={styles.promoSub}>{'New subjects, books\nand live sessions\navailable now.'}</Text>
         <Pressable
           style={styles.promoBtn}
-          onPress={() => router.push('/learn/explore')}
+          onPress={() => openPage('/learn/explore')}
           accessibilityRole="button"
           accessibilityLabel="Explore Now">
           <Text style={styles.promoBtnText}>Explore Now</Text>
@@ -85,12 +114,13 @@ function ParentSidebar({ p }: { p: ParentHomeData }) {
 /** Top header bar for the Parent Dashboard, displaying the active child's name/grade on the right and allowing portal switching. */
 function ParentHeader({ p, child }: { p: ParentHomeData; child: ParentChildProfile }) {
   const styles = useParentSheet();
+  const openPage = useOpenPage();
   const switcher = useSwitcher();
   return (
     <View style={styles.header}>
       <Pressable
         style={styles.listBtn}
-        onPress={() => router.push('/learn/explore')}
+        onPress={() => openPage('/more')}
         accessibilityRole="button"
         accessibilityLabel="Navigation menu">
         <Icon name="list" size={19} color={BLUE} />
@@ -112,21 +142,23 @@ function ParentHeader({ p, child }: { p: ParentHomeData; child: ParentChildProfi
       </LanguageMenu>
       <Pressable
         style={styles.bell}
-        onPress={() => router.push('/messages')}
+        onPress={() => openPage('/messages')}
         accessibilityRole="button"
         accessibilityLabel={`Notifications, ${p.unreadNotifications} unread`}
         hitSlop={8}>
         <Icon name="bell" size={21} color={INK} />
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{p.unreadNotifications}</Text>
-        </View>
+        {p.unreadNotifications > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{p.unreadNotifications}</Text>
+          </View>
+        ) : null}
       </Pressable>
       <Pressable
         style={styles.me}
         onPress={switcher?.open}
         accessibilityRole="button"
         accessibilityHint="Opens the mode switcher" testID="signed-in-person">
-        <Image decorative source={child.avatar} style={styles.avatar} />
+        <FacePhoto source={child.avatar} name={child.fullName} size={36} />
         <View>
           <Text style={styles.meName}>{child.fullName}</Text>
           <View style={styles.meSubRow}>
@@ -160,16 +192,11 @@ function ParentHeroBanner({
   const styles = useParentSheet();
   const [weekOpen, setWeekOpen] = useState(false);
   const [weekRange, setWeekRange] = useState(p.weekRange);
-  const weekOptions = [p.weekRange, '13 – 19 Oct 2026', '6 – 12 Oct 2026'];
+  const weekOptions = p.weeks ?? [p.weekRange, '13 – 19 Oct 2026', '6 – 12 Oct 2026'];
   const activeChild = childrenList.find((c) => c.id === selectedId) ?? childrenList[0];
   return (
     <LinearGradient colors={[Maple.blueLine, Maple.blueSelected, Maple.blueSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-      <Image
-        source={activeChild.heroPhoto}
-        style={styles.heroChildPhoto}
-        contentFit="cover"
-        accessibilityLabel={`${activeChild.fullName} smiling`}
-      />
+      <HeroChild child={activeChild} />
       <View style={styles.heroBody}>
         <View style={styles.heroTopRow}>
           <View style={styles.flex}>
@@ -230,7 +257,7 @@ function ParentHeroBanner({
                 onPress={() => onSelect(c.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}>
-                <Image decorative source={c.avatar} style={styles.childPillAvatar} />
+                <FacePhoto source={c.avatar} name={c.fullName} size={28} />
                 <View>
                   <Text style={[styles.childPillName, on && styles.childPillNameOn]}>{c.tabName}</Text>
                   <Text style={styles.childPillGrade}>{c.tabGrade}</Text>
@@ -255,13 +282,14 @@ function ParentHeroBanner({
 /** Active child profile summary card + 4 separate subject cards row below it (updates dynamically when toggled!). */
 function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChildProfile; phone?: boolean }) {
   const styles = useParentSheet();
+  const openPage = useOpenPage();
   return (
     <>
       <Card>
         <View style={styles.profileTopRow}>
           {/* Student Avatar + Name + Grade/School + Active Learner Badge */}
           <View style={styles.profileIdentity}>
-            <Image decorative source={child.avatar} style={styles.profileBigAvatar} contentFit="cover" />
+            <FacePhoto source={child.avatar} name={child.fullName} size={phone ? 68 : 82} />
             <View style={styles.profileTextCol}>
               <Text style={styles.profileName}>{child.fullName}</Text>
               <Text style={styles.profileSchool}>{child.gradeAndSchool}</Text>
@@ -299,15 +327,17 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
                   <Text style={styles.clusterStatLabel}>Achievements</Text>
                 </View>
               </View>
-              <View style={styles.clusterStatItem}>
-                <View style={styles.upArrowBox}>
-                  <Icon name="chart" size={12} color={Maple.surface} />
+              {child.weeklyDelta ? (
+                <View style={styles.clusterStatItem}>
+                  <View style={styles.upArrowBox}>
+                    <Icon name="chart" size={12} color={Maple.surface} />
+                  </View>
+                  <View>
+                    <Text style={[styles.clusterStatNum, { color: GREEN }]}>{child.weeklyDelta}</Text>
+                    <Text style={styles.clusterStatLabel}>vs. last week</Text>
+                  </View>
                 </View>
-                <View>
-                  <Text style={[styles.clusterStatNum, { color: GREEN }]}>{child.weeklyDelta}</Text>
-                  <Text style={styles.clusterStatLabel}>vs. last week</Text>
-                </View>
-              </View>
+              ) : null}
             </View>
           </View>
         </View>
@@ -319,7 +349,7 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
           title="Subject Performance"
           subtitle="This term's scores by subject."
           minHeight={140}
-          items={child.subjects.map((s) => ({ label: s.subject, value: s.score, icon: s.icon, tone: 'blue' as const, color: s.color, delta: s.delta, caption: 'this term', onPress: () => router.push('/learn/progress') }))}
+          items={child.subjects.map((s) => ({ label: s.subject, value: s.score, icon: s.icon, tone: 'blue' as const, color: s.color, delta: s.delta, caption: 'this term', onPress: () => openPage('/learn/progress') }))}
         />
       ) : (
       <View style={styles.subjectsRow}>
@@ -327,7 +357,7 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
           <Pressable
             key={s.id}
             style={styles.subjectCard}
-            onPress={() => router.push('/learn/progress')}
+            onPress={() => openPage('/learn/progress')}
             accessibilityRole="link">
             <View style={[styles.subjectIconTile, { backgroundColor: s.color }]}>
               <Icon name={s.icon} size={18} color={Maple.surface} />
@@ -336,7 +366,7 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
               <Text style={styles.subjectCardName}>{s.subject}</Text>
               <View style={styles.subjectCardScoreRow}>
                 <Text style={styles.subjectCardScore}>{s.score}</Text>
-                <Text style={styles.subjectCardDelta}>{`↑${s.delta}`}</Text>
+                {s.delta ? <Text style={styles.subjectCardDelta}>{`↑${s.delta}`}</Text> : null}
               </View>
             </View>
           </Pressable>
@@ -357,7 +387,7 @@ function ParentTeacherVoiceCard({ child }: { child: ParentChildProfile }) {
   return (
     <Card>
       <View style={styles.voiceRow}>
-        <Image decorative source={m.avatar} style={styles.teacherAvatar} contentFit="cover" />
+        <FacePhoto source={m.avatar} name={m.teacherName} size={52} />
         <View style={styles.voiceMeta}>
           <Text style={styles.voiceTitle}>{m.heading}</Text>
           <Text style={styles.voiceSub}>{m.teacherName}</Text>
@@ -399,6 +429,7 @@ function ParentTeacherVoiceCard({ child }: { child: ParentChildProfile }) {
 /** Upcoming Activities + Recent Work side-by-side cards for the active child. */
 function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
   const styles = useParentSheet();
+  const openPage = useOpenPage();
   return (
     <View style={styles.twoColRow}>
       {/* Left: Upcoming Activities */}
@@ -411,7 +442,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
             <Text style={styles.cardHeaderTitle}>Upcoming Activities</Text>
             <Text style={styles.cardHeaderSub}>Classes, assignments and important dates.</Text>
           </View>
-          <Pressable style={styles.viewAllLink} onPress={() => router.push('/learn/live')} accessibilityRole="link">
+          <Pressable style={styles.viewAllLink} onPress={() => openPage('/learn/live')} accessibilityRole="link">
             <Text style={styles.viewAllText}>View All</Text>
             <Icon name="chevronRight" size={11} color={BLUE} />
           </Pressable>
@@ -421,7 +452,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
             <Pressable
               key={a.id}
               style={styles.activityItem}
-              onPress={() => router.push(a.href)}
+              onPress={() => openPage(a.href)}
               accessibilityRole="link">
               <View style={styles.activityDateBadge}>
                 <Text style={styles.activityDow}>{a.dow}</Text>
@@ -452,7 +483,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
             <Text style={styles.cardHeaderTitle}>Recent Work</Text>
             <Text style={styles.cardHeaderSub}>Detailed status, submissions and feedback.</Text>
           </View>
-          <Pressable style={styles.viewAllLink} onPress={() => router.push('/learn/assignments')} accessibilityRole="link">
+          <Pressable style={styles.viewAllLink} onPress={() => openPage('/learn/assignments')} accessibilityRole="link">
             <Text style={styles.viewAllText}>View All</Text>
             <Icon name="chevronRight" size={11} color={BLUE} />
           </Pressable>
@@ -464,7 +495,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
               <Pressable
                 key={w.id}
                 style={styles.workItem}
-                onPress={() => router.push(w.href)}
+                onPress={() => openPage(w.href)}
                 accessibilityRole="link">
                 <View style={[styles.workIconBox, { backgroundColor: w.iconBg }]}>
                   <Icon name="clipboard" size={14} color={w.iconColor} />
@@ -478,7 +509,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
                 <View style={[styles.statusBadge, graded ? styles.statusGraded : styles.statusSubmitted]}>
                   <Text style={[styles.statusBadgeText, graded ? styles.statusGradedText : styles.statusSubmittedText]}>{w.status}</Text>
                 </View>
-                <Text style={styles.workScore}>{w.score}</Text>
+                <Text style={styles.workScore} numberOfLines={1}>{w.score}</Text>
                 <Icon name="chevronRight" size={12} color={BODY} />
               </Pressable>
             );
@@ -492,6 +523,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
 /** Bottom "This Week's Achievements" 4-tile card. */
 function ParentAchievementsCard({ child }: { child: ParentChildProfile }) {
   const styles = useParentSheet();
+  const openPage = useOpenPage();
   return (
     <Card>
       <View style={styles.cardHeaderRow}>
@@ -502,7 +534,7 @@ function ParentAchievementsCard({ child }: { child: ParentChildProfile }) {
           <Text style={styles.cardHeaderTitle}>{"This Week's Achievements"}</Text>
           <Text style={styles.cardHeaderSub}>{`Celebrate ${child.firstName}'s progress!`}</Text>
         </View>
-        <Pressable style={styles.viewAllLink} onPress={() => router.push('/learn/passport')} accessibilityRole="link">
+        <Pressable style={styles.viewAllLink} onPress={() => openPage('/learn/passport')} accessibilityRole="link">
           <Text style={styles.viewAllText}>View All</Text>
           <Icon name="chevronRight" size={11} color={BLUE} />
         </Pressable>
@@ -527,6 +559,7 @@ function ParentAchievementsCard({ child }: { child: ParentChildProfile }) {
 /** Right column rail for the Parent Dashboard: Home Learning Tips, Continue Reading, Completed, Quick Links. */
 function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildProfile }) {
   const styles = useParentSheet();
+  const openPage = useOpenPage();
   const [moreTips, setMoreTips] = useState(false);
   const cr = child.continueReading;
   const extraTips = [
@@ -576,14 +609,14 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
           <Icon name="book" size={15} color={BLUE} />
           <Text style={styles.cardHeaderTitle}>Continue Reading</Text>
           <View style={styles.flex} />
-          <Pressable style={styles.viewAllLink} onPress={() => router.push('/learn/library')} accessibilityRole="link">
+          <Pressable style={styles.viewAllLink} onPress={() => openPage('/learn/library')} accessibilityRole="link">
             <Text style={styles.viewAllText}>See All</Text>
             <Icon name="chevronRight" size={11} color={BLUE} />
           </Pressable>
         </View>
         <Pressable
           style={styles.readingRow}
-          onPress={() => router.push('/learn/library')}
+          onPress={() => openPage('/learn/library')}
           accessibilityRole="link">
           <Image decorative source={cr.thumb} style={styles.readingThumb} contentFit="cover" />
           <View style={styles.flex}>
@@ -614,7 +647,7 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
           </View>
           <Text style={styles.cardHeaderTitle}>Completed</Text>
           <View style={styles.flex} />
-          <Pressable style={styles.viewAllLink} onPress={() => router.push('/learn/library')} accessibilityRole="link">
+          <Pressable style={styles.viewAllLink} onPress={() => openPage('/learn/library')} accessibilityRole="link">
             <Text style={styles.viewAllText}>See All</Text>
             <Icon name="chevronRight" size={11} color={BLUE} />
           </Pressable>
@@ -624,7 +657,7 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
             <Pressable
               key={b.id}
               style={styles.completedRow}
-              onPress={() => router.push('/learn/library')}
+              onPress={() => openPage('/learn/library')}
               accessibilityRole="link">
               <Image decorative source={b.thumb} style={styles.completedThumb} contentFit="cover" />
               <View style={styles.flex}>
@@ -655,7 +688,7 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
             <Pressable
               key={q.id}
               style={styles.quickTile}
-              onPress={() => router.push(q.href)}
+              onPress={() => openPage(q.href)}
               accessibilityRole="link"
               accessibilityLabel={q.label.replace('\n', ' ')}>
               <View style={[styles.quickIconCircle, { backgroundColor: q.bg }]}>
@@ -682,6 +715,11 @@ export function ParentHomeDesk({ p, live }: { p: ParentHomeData; live?: ParentHo
   const schools = distinctChildSchools(childrenList);
   const alreadyLinked = childrenList.some((c) => c.id === p.claimableChild.id);
 
+  const choose = (id: string) => {
+    setSelectedId(id);
+    live?.onChooseChild(id);
+  };
+
   const handleLinkChild = (claimed: ParentChildProfile, token?: string) => {
     if (live) {
       if (!alreadyLinked) {
@@ -699,6 +737,7 @@ export function ParentHomeDesk({ p, live }: { p: ParentHomeData; live?: ParentHo
   };
 
   return (
+    <OpenPage.Provider value={openForChild(live, activeChild)}>
     <View style={styles.canvas}>
       <ParentSidebar p={p} />
       <ParentHeader p={p} child={activeChild} />
@@ -708,7 +747,7 @@ export function ParentHomeDesk({ p, live }: { p: ParentHomeData; live?: ParentHo
             p={p}
             childrenList={childrenList}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={choose}
             onOpenAddModal={() => setShowAddModal((v) => !v)}
           />
           {showAddModal ? (
@@ -728,6 +767,7 @@ export function ParentHomeDesk({ p, live }: { p: ParentHomeData; live?: ParentHo
         <ParentRightRail p={p} child={activeChild} />
       </View>
     </View>
+    </OpenPage.Provider>
   );
 }
 
@@ -742,6 +782,11 @@ export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentH
   const activeChild = childrenList.find((c) => c.id === selectedId) ?? childrenList[0];
   const schools = distinctChildSchools(childrenList);
   const alreadyLinked = childrenList.some((c) => c.id === p.claimableChild.id);
+
+  const choose = (id: string) => {
+    setSelectedId(id);
+    live?.onChooseChild(id);
+  };
 
   const handleLinkChild = (claimed: ParentChildProfile, token?: string) => {
     if (live) {
@@ -760,6 +805,7 @@ export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentH
   };
 
   return (
+    <OpenPage.Provider value={openForChild(live, activeChild)}>
     <ParentSheetContext.Provider value={phoneStyles}>
       <View style={styles.phoneRoot}>
         <ScrollView contentContainerStyle={styles.phoneScroll}>
@@ -767,7 +813,7 @@ export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentH
             p={p}
             childrenList={childrenList}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={choose}
             onOpenAddModal={() => setShowAddModal((v) => !v)}
           />
           {showAddModal ? (
@@ -787,10 +833,12 @@ export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentH
         </ScrollView>
       </View>
     </ParentSheetContext.Provider>
+    </OpenPage.Provider>
   );
 }
 
 const extraStyles = StyleSheet.create({
+  heroInitial: { alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: { width: '100%', maxWidth: 320, borderRadius: 16, backgroundColor: Maple.surface, padding: 18, gap: 10, borderWidth: 1, borderColor: Maple.border },
   modalTitle: { fontSize: 17, fontWeight: '800', color: INK },
