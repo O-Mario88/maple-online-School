@@ -146,6 +146,12 @@ export function workHref(kind: string, subjectKey: string, id: number): SubjectH
   return { pathname: '/learn/subjects/[key]', params: { key: subjectKey, tab: where.tab, [where.param]: String(id) } };
 }
 
+/** Where the work behind an outcome's level opens. An assignment has its own page, outside the subject. */
+export function evidenceHref(kind: string, subjectKey: string, id: number) {
+  if (kind === 'assignment') return { pathname: '/learn/assignments/[id]/feedback' as const, params: { id: String(id) } };
+  return workHref(kind === 'activity_of_integration' ? 'integration' : kind, subjectKey, id);
+}
+
 /** A topic's workspace in its subject. */
 export function topicHref(subjectKey: string, topic: number): SubjectHref {
   return { pathname: '/learn/subjects/[key]', params: { key: subjectKey, tab: 'topics', topic: String(topic) } };
@@ -157,6 +163,7 @@ export const KIND_LABELS: Readonly<Record<string, string>> = {
   project: 'Project',
   practical: 'Practical',
   exercise: 'Exercise',
+  assignment: 'Assignment',
 };
 
 export const KIND_ICONS = { integration: 'bulb', project: 'target', practical: 'flask', exercise: 'edit' } as const;

@@ -189,3 +189,92 @@ func TestTheQueueNamesWhoHasNotHandedIn(t *testing.T) {
 		t.Errorf("expected %v, not handed in %v", active["expected"], missing)
 	}
 }
+
+// outcomes gives the work a rubric whose first criterion assesses a learning outcome, and returns the outcome.
+func (m markWorld) outcomes() int64 {
+	m.T.Helper()
+	topic := m.id(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		VALUES ('Fractions', 900, (SELECT min(id) FROM curriculum_classlevel), (SELECT min(id) FROM curriculum_subject)) RETURNING id`)
+	outcome := m.id(`INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id)
+		VALUES ('Adds fractions.', (SELECT min(id) FROM curriculum_curriculumversion), $1) RETURNING id`, topic)
+	m.id(`INSERT INTO assessment_rubric_lines (assessment_id, position, name, weight, levels, competency_id) VALUES ($1, 1, 'Method', 60, 4, $2) RETURNING id`, m.work, outcome)
+	m.id(`INSERT INTO assessment_rubric_lines (assessment_id, position, name, weight, levels) VALUES ($1, 2, 'Layout', 40, 4) RETURNING id`, m.work)
+	m.T.Cleanup(func() {
+		_, _ = m.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, topic)
+	})
+	return outcome
+}
+
+func (m markWorld) levels(outcome int64) string {
+	m.T.Helper()
+	var out string
+	if err := m.Pool.QueryRow(context.Background(), `SELECT COALESCE(string_agg(level, ',' ORDER BY id), '') FROM competency_evidence
+		WHERE learner_id = $1 AND competency_id = $2 AND source_kind = 'assignment' AND source_id = $3 AND superseded_at IS NULL`,
+		m.learners[0], outcome, m.subs[0]).Scan(&out); err != nil {
+		m.T.Fatal(err)
+	}
+	return out
+}
+
+func TestOnlyALevelTheTeacherSetsSpeaksForAnOutcome(t *testing.T) {
+	m := newMarkWorld(t)
+	outcome := m.outcomes()
+	scores := map[string]int{"c1": 12, "c2": 8}
+
+	// Full marks alone say nothing about the outcome.
+	if code, out := m.mark(m.subs[0], map[string]any{"score": 20, "rubric_scores": scores}); code != http.StatusOK || m.levels(outcome) != "" {
+		t.Fatalf("a mark with no level = %d %v, evidence %q", code, out, m.levels(outcome))
+	}
+	for name, levels := range map[string]map[string]string{
+		"a criterion that assesses no outcome": {"c2": "developing"},
+		"a criterion the rubric does not have": {"c9": "developing"},
+		"a level Maple does not have":          {"c1": "excellent"},
+	} {
+		if code, _ := m.mark(m.subs[0], map[string]any{"score": 20, "rubric_scores": scores, "levels": levels}); code != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", name, code)
+		}
+	}
+	if code, out := m.mark(m.subs[0], map[string]any{"score": 20, "rubric_scores": scores, "levels": map[string]string{"c1": "demonstrating"}}); code != http.StatusOK || m.levels(outcome) != "demonstrating" {
+		t.Fatalf("a level the teacher set = %d %v, evidence %q", code, out, m.levels(outcome))
+	}
+
+	// A correction replaces the evidence, which stands at the time it was first recorded; the earlier one is kept.
+	m.mark(m.subs[0], map[string]any{"score": 18, "rubric_scores": map[string]int{"c1": 10, "c2": 8}, "levels": map[string]string{"c1": "developing"}, "reason": "Question 3."})
+	if got := m.levels(outcome); got != "developing" {
+		t.Errorf("after the correction the evidence is %q", got)
+	}
+	if n := m.id(`SELECT count(DISTINCT recorded_at) FROM competency_evidence WHERE source_kind = 'assignment' AND source_id = $1`, m.subs[0]); n != 1 {
+		t.Errorf("the evidence stands at %d times", n)
+	}
+	if n := m.id(`SELECT count(*) FROM competency_evidence WHERE source_kind = 'assignment' AND source_id = $1`, m.subs[0]); n != 2 {
+		t.Errorf("%d records of evidence, want the correction and the one it replaced", n)
+	}
+	// A page that says nothing of levels leaves them as the teacher set them; an empty list takes them away.
+	m.mark(m.subs[0], map[string]any{"score": 17, "rubric_scores": map[string]int{"c1": 9, "c2": 8}})
+	if got := m.levels(outcome); got != "developing" {
+		t.Errorf("after a mark that says nothing of levels the evidence is %q", got)
+	}
+	_, page := m.Call(m.teacher, http.MethodGet, "/api/v1/teacher/grading/", nil)
+	for _, s := range page["submissions"].([]any) {
+		if sub := s.(map[string]any); sub["id"] == float64(m.subs[0]) && sub["levels"].(map[string]any)["c1"] != "developing" {
+			t.Errorf("the queue's levels = %v", sub["levels"])
+		}
+	}
+	m.mark(m.subs[0], map[string]any{"score": 17, "rubric_scores": map[string]int{"c1": 9, "c2": 8}, "levels": map[string]string{}})
+	if got := m.levels(outcome); got != "" {
+		t.Errorf("after the level was taken away the evidence is %q", got)
+	}
+}
+
+func TestADraftsLevelIsNoEvidenceUntilItIsReleased(t *testing.T) {
+	m := newMarkWorld(t)
+	outcome := m.outcomes()
+	body := map[string]any{"score": 20, "rubric_scores": map[string]int{"c1": 12, "c2": 8}, "levels": map[string]string{"c1": "demonstrating"}, "ready": true}
+	if code, out := m.Call(m.teacher, http.MethodPut, m.path(m.subs[0], "draft/"), body); code != http.StatusOK || m.levels(outcome) != "" {
+		t.Fatalf("a draft = %d %v, evidence %q", code, out, m.levels(outcome))
+	}
+	m.Call(m.teacher, http.MethodPost, fmt.Sprintf("/api/v1/teacher/grading/assignments/%d/release/", m.work), nil)
+	if got := m.levels(outcome); got != "demonstrating" {
+		t.Errorf("released evidence = %q", got)
+	}
+}

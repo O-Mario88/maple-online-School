@@ -63,7 +63,13 @@ The findings above keep what was seen on 24 December. What has been put right si
   released with the rest of the class. The queue holds how many learners the work reaches and who has not handed in.
   A mark's event for the analytics is now kept with the mark or not at all, where its failure used to be ignored; what
   the analytics do with it is F-10, still open (stage 3).
+- **2.4, 25 December.** Marking an assignment can now say how a learner stands on a learning outcome: the teacher sets a
+  level on a criterion that assesses that outcome (`levels`, `00403_assignment_levels.sql`), and when the mark counts the
+  level joins the learner's competency evidence beside that of their Activities of Integration. A score never sets one, a
+  draft's level counts only once released, a correction replaces the evidence and keeps the earlier record, and a page
+  that says nothing of levels leaves them as they were. The learner's progress opens the assignment behind a level.
 - Waiting for a design: where the marking page keeps a draft, releases a class, asks why a mark changes, shows the
-  earlier marks and lists who has not handed in. Until it asks, a changed mark is saved without a reason and says so.
+  earlier marks, lists who has not handed in, and sets a level on a criterion that assesses an outcome. Until it asks, a
+  changed mark is saved without a reason and says so.
 - Still open here: the form has no place yet to tie a criterion to a learning outcome (a new control, so it needs a
   design), and a mark does not yet set a level on an outcome (stage 2.4).

@@ -20,6 +20,7 @@ import {
   type SubjectProgress,
   topicHref,
   type TopicProgress,
+  evidenceHref,
   workHref,
 } from '@/lib/curriculum/progress';
 import { useSubjectProgress } from '@/lib/curriculum/progress-queries';
@@ -232,9 +233,7 @@ function Outcome({ subjectKey, outcome }: { subjectKey: string; outcome: Outcome
           role="link"
           label={`Open ${e.title}`}
           onPress={() =>
-            router.push(
-              workHref(e.kind === 'activity_of_integration' ? 'integration' : e.kind, subjectKey, e.activity_id),
-            )
+            router.push(evidenceHref(e.kind, subjectKey, e.activity_id))
           }
           style={st.line}
           hoverStyle={st.lineHover}>

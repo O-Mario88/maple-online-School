@@ -151,12 +151,14 @@ func (q *Queries) ProgressAssessments(ctx context.Context, attemptIds []int64) (
 const progressEvidence = `-- name: ProgressEvidence :many
 SELECT ev.id, ev.competency_id, tc.topic_id, COALESCE(tc.code, '')::text AS code, tc.description, ev.level,
        ev.source_kind, ev.recorded_at, COALESCE(u.full_name, '')::text AS assessor,
-       COALESCE(a.id, 0)::bigint AS activity_id, COALESCE(a.title, '')::text AS activity_title
+       COALESCE(a.id, w.id, 0)::bigint AS activity_id, COALESCE(a.title, w.title, '')::text AS activity_title
 FROM competency_evidence ev
 JOIN curriculum_topiccompetency tc ON tc.id = ev.competency_id
-LEFT JOIN activity_assessments x ON x.id = ev.source_id
+LEFT JOIN activity_assessments x ON x.id = ev.source_id AND ev.source_kind <> 'assignment'
 LEFT JOIN activity_attempts at ON at.id = x.attempt_id
 LEFT JOIN learning_activities a ON a.id = at.activity_id
+LEFT JOIN assessments_submission sub ON sub.id = ev.source_id AND ev.source_kind = 'assignment'
+LEFT JOIN assessments_assessment w ON w.id = sub.assessment_id
 LEFT JOIN accounts_user u ON u.id = ev.verified_by
 WHERE ev.learner_id = $1 AND ev.superseded_at IS NULL
 ORDER BY ev.recorded_at DESC, ev.id DESC
@@ -177,7 +179,8 @@ type ProgressEvidenceRow struct {
 }
 
 // The learner's competency evidence, newest first: the outcome and its topic, the level a teacher assessed, the
-// activity it came from (through the assessment it was recorded with) and who assessed it.
+// activity it came from (through the assessment it was recorded with), or the assignment (through the hand-in), and who
+// assessed it.
 func (q *Queries) ProgressEvidence(ctx context.Context, learnerID int64) ([]ProgressEvidenceRow, error) {
 	rows, err := q.db.Query(ctx, progressEvidence, learnerID)
 	if err != nil {

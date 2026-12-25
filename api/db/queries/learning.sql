@@ -200,13 +200,14 @@ WHERE s.id = sqlc.arg(submission_id)
 SELECT 1 FROM assessments_submission WHERE id = $1 FOR UPDATE;
 
 -- name: UpsertGrade :one
--- A new score given here has no rubric behind it, so the marks by criterion of the old one go with it to mark_history.
+-- A new score given here has no rubric behind it, so the marks and levels by criterion of the old one go with it to mark_history.
 INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, marked_by_id)
 VALUES ($1, $2, $3, now(), $4)
 ON CONFLICT (submission_id) DO UPDATE
   SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now(), marked_by_id = EXCLUDED.marked_by_id,
       change_reason = '',
-      rubric_scores = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_scores ELSE '{}' END
+      rubric_scores = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_scores ELSE '{}' END,
+      rubric_levels = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_levels ELSE '{}' END
 RETURNING id, submission_id, score, teacher_feedback, graded_at, (xmax = 0) AS created;
 
 -- name: MarkSubmissionGraded :exec

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,9 @@ const (
 	unsetMarks = 100
 )
 
+// outcomeLevels are the levels a teacher sets on a learning outcome, as on an Activity of Integration.
+var outcomeLevels = []string{"further_practice", "developing", "demonstrating"}
+
 var errOldPage = errors.New("the mark changed since the page was opened")
 
 // markIn is a mark as the page sends it.
@@ -43,6 +47,8 @@ type markIn struct {
 	Feedback      string         `json:"feedback"`
 	RubricScores  map[string]int `json:"rubric_scores"`
 	QuickComments []string       `json:"quick_comments"`
+	// Levels are what the teacher sets on criteria that assess a learning outcome. A score never sets one.
+	Levels map[string]string `json:"levels"`
 	// Version is the mark the page was showing, 0 for none; a page that sends it can't replace a mark it never saw.
 	Version *int   `json:"version"`
 	Reason  string `json:"reason"` // why a mark already given changes
@@ -50,35 +56,38 @@ type markIn struct {
 
 // draftIn is a mark still being worked on. Ready says the teacher has finished with it.
 type draftIn struct {
-	Score         *int           `json:"score"`
-	Feedback      string         `json:"feedback"`
-	RubricScores  map[string]int `json:"rubric_scores"`
-	QuickComments []string       `json:"quick_comments"`
-	Reason        string         `json:"reason"`
-	Ready         bool           `json:"ready"`
+	Score         *int              `json:"score"`
+	Feedback      string            `json:"feedback"`
+	RubricScores  map[string]int    `json:"rubric_scores"`
+	QuickComments []string          `json:"quick_comments"`
+	Levels        map[string]string `json:"levels"`
+	Reason        string            `json:"reason"`
+	Ready         bool              `json:"ready"`
 }
 
 // Draft is a teacher's unreleased mark.
 type Draft struct {
-	Score         *int           `json:"score"`
-	Feedback      string         `json:"feedback"`
-	RubricScores  map[string]int `json:"rubric_scores"`
-	QuickComments []string       `json:"quick_comments"`
-	Reason        string         `json:"reason"`
-	Ready         bool           `json:"ready"`
-	SavedAt       time.Time      `json:"saved_at"`
+	Score         *int              `json:"score"`
+	Feedback      string            `json:"feedback"`
+	RubricScores  map[string]int    `json:"rubric_scores"`
+	QuickComments []string          `json:"quick_comments"`
+	Levels        map[string]string `json:"levels"`
+	Reason        string            `json:"reason"`
+	Ready         bool              `json:"ready"`
+	SavedAt       time.Time         `json:"saved_at"`
 }
 
 // Mark is one mark a hand-in was given. ReplacedAt is null on the one that counts.
 type Mark struct {
-	Version      int            `json:"version"`
-	Score        float64        `json:"score"`
-	Feedback     string         `json:"feedback"`
-	RubricScores map[string]int `json:"rubric_scores"`
-	Reason       string         `json:"reason"`
-	MarkedBy     string         `json:"marked_by"`
-	MarkedAt     time.Time      `json:"marked_at"`
-	ReplacedAt   *time.Time     `json:"replaced_at"`
+	Version      int               `json:"version"`
+	Score        float64           `json:"score"`
+	Feedback     string            `json:"feedback"`
+	RubricScores map[string]int    `json:"rubric_scores"`
+	Levels       map[string]string `json:"levels"`
+	Reason       string            `json:"reason"`
+	MarkedBy     string            `json:"marked_by"`
+	MarkedAt     time.Time         `json:"marked_at"`
+	ReplacedAt   *time.Time        `json:"replaced_at"`
 }
 
 // handIn is the submission being marked, which the teacher may mark.
@@ -153,15 +162,18 @@ func (m *markIn) tidy(maxScore int) string {
 	return ""
 }
 
-// kept is the marks by criterion and the quick comments as the database keeps them.
-func (m *markIn) kept() (rubric, quick []byte, err error) {
+// kept is the marks and levels by criterion and the quick comments as the database keeps them.
+func (m *markIn) kept() (rubric, quick, levels []byte, err error) {
 	if rubric, err = json.Marshal(m.RubricScores); err != nil {
-		return nil, nil, fmt.Errorf("write the rubric's marks: %w", err)
+		return nil, nil, nil, fmt.Errorf("write the rubric's marks: %w", err)
 	}
 	if quick, err = json.Marshal(m.QuickComments); err != nil {
-		return nil, nil, fmt.Errorf("write the quick comments: %w", err)
+		return nil, nil, nil, fmt.Errorf("write the quick comments: %w", err)
 	}
-	return rubric, quick, nil
+	if levels, err = json.Marshal(m.Levels); err != nil {
+		return nil, nil, nil, fmt.Errorf("write the levels: %w", err)
+	}
+	return rubric, quick, levels, nil
 }
 
 func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
@@ -178,7 +190,7 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 		refuse(w, problem)
 		return
 	}
-	if !h.allowsRubric(w, r, sub, in) {
+	if !h.keepsLevels(w, r, sub, &in) || !h.allowsRubric(w, r, sub, in) {
 		return
 	}
 	var saved SavedGradeResponse
@@ -199,6 +211,9 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) allowsRubric(w http.ResponseWriter, r *http.Request, sub handIn, in markIn) bool {
+	if !h.allowsLevels(w, r, sub, in.Levels) {
+		return false
+	}
 	if len(in.RubricScores) == 0 {
 		return true
 	}
@@ -213,12 +228,90 @@ func (h *Handler) allowsRubric(w http.ResponseWriter, r *http.Request, sub handI
 	return fits
 }
 
+// keepsLevels gives a mark that says nothing of levels the ones the teacher already set; an empty list takes them away.
+func (h *Handler) keepsLevels(w http.ResponseWriter, r *http.Request, sub handIn, in *markIn) bool {
+	if in.Levels != nil {
+		return true
+	}
+	in.Levels = map[string]string{}
+	err := h.pool.QueryRow(r.Context(), `SELECT rubric_levels FROM grading_graderecord WHERE submission_id = $1`, sub.id).Scan(&in.Levels)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		failed(w, fmt.Errorf("read the levels already set: %w", err))
+		return false
+	}
+	return true
+}
+
+// allowsLevels refuses a level on a criterion that assesses no learning outcome, or one Maple doesn't have.
+func (h *Handler) allowsLevels(w http.ResponseWriter, r *http.Request, sub handIn, levels map[string]string) bool {
+	if len(levels) == 0 {
+		return true
+	}
+	lines, err := workrubric.Of(r.Context(), h.pool, sub.assessment)
+	if err != nil {
+		failed(w, err)
+		return false
+	}
+	outcomes := outcomesOf(lines)
+	for key, level := range levels {
+		if _, ok := outcomes[key]; !ok || !slices.Contains(outcomeLevels, level) {
+			refuse(w, "Set a level only on a criterion that assesses a learning outcome.")
+			return false
+		}
+	}
+	return true
+}
+
+// outcomesOf is the learning outcome each criterion assesses, for those that assess one.
+func outcomesOf(lines []workrubric.Line) map[string]int64 {
+	out := map[string]int64{}
+	for _, l := range lines {
+		if l.Outcome != nil {
+			out[l.Key] = *l.Outcome
+		}
+	}
+	return out
+}
+
+// recordLevels makes the levels of a released mark the learner's evidence on their outcomes, in place of the evidence
+// of the mark it corrects, which stays on record. A correction's evidence stands at the time of what it replaces.
+func recordLevels(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, levels map[string]string) error {
+	q := dbgen.New(tx)
+	first, err := q.SupersedeEvidence(ctx, dbgen.SupersedeEvidenceParams{SourceKind: worknotes.AssignmentEvidence, SourceID: sub.id})
+	if err != nil {
+		return fmt.Errorf("replace the evidence: %w", err)
+	}
+	if len(levels) == 0 {
+		return nil
+	}
+	lines, err := workrubric.Of(ctx, tx, sub.assessment)
+	if err != nil {
+		return err
+	}
+	var learner int64
+	if err := tx.QueryRow(ctx, `SELECT student_id FROM assessments_submission WHERE id = $1`, sub.id).Scan(&learner); err != nil {
+		return fmt.Errorf("read whose work it is: %w", err)
+	}
+	outcomes := outcomesOf(lines)
+	for _, l := range lines {
+		level, ok := levels[l.Key]
+		if !ok {
+			continue
+		}
+		if err := q.AddCompetencyEvidence(ctx, dbgen.AddCompetencyEvidenceParams{LearnerID: learner, CompetencyID: outcomes[l.Key], Level: level,
+			SourceKind: worknotes.AssignmentEvidence, SourceID: sub.id, VerifiedBy: pgtype.Int8{Int64: teacher, Valid: true}, RecordedAt: first}); err != nil {
+			return fmt.Errorf("record a level: %w", err)
+		}
+	}
+	return nil
+}
+
 // give releases a mark: it becomes the one that counts, the mark it replaces is kept, and the learner and their
 // parents are told once. The same mark given again changes nothing.
 func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) (SavedGradeResponse, error) {
 	q := dbgen.New(tx)
-	out := SavedGradeResponse{SubmissionID: sub.id, Score: in.Score, Feedback: in.Feedback, RubricScores: in.RubricScores, QuickComments: in.QuickComments}
-	rubric, quick, err := in.kept()
+	out := SavedGradeResponse{SubmissionID: sub.id, Score: in.Score, Feedback: in.Feedback, RubricScores: in.RubricScores, QuickComments: in.QuickComments, Levels: in.Levels}
+	rubric, quick, levels, err := in.kept()
 	if err != nil {
 		return out, err
 	}
@@ -228,7 +321,8 @@ func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) 
 	var same bool
 	err = tx.QueryRow(ctx, `
 		SELECT version, graded_at, score = $2::int AND COALESCE(teacher_feedback, '') = $3 AND rubric_scores = $4::jsonb AND quick_comments = $5::jsonb
-		FROM grading_graderecord WHERE submission_id = $1`, sub.id, in.Score, in.Feedback, string(rubric), string(quick)).Scan(&out.Version, &out.GradedAt, &same)
+		       AND rubric_levels = $6::jsonb
+		FROM grading_graderecord WHERE submission_id = $1`, sub.id, in.Score, in.Feedback, string(rubric), string(quick), string(levels)).Scan(&out.Version, &out.GradedAt, &same)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return out, fmt.Errorf("read the mark before: %w", err)
 	}
@@ -251,7 +345,7 @@ func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) 
 	}
 	row, err := q.UpsertTeacherGradeRecord(ctx, dbgen.UpsertTeacherGradeRecordParams{
 		SubmissionID: sub.id, Score: score, TeacherFeedback: pgtype.Text{String: in.Feedback, Valid: true}, RubricScores: rubric, QuickComments: quick,
-		MarkedByID: pgtype.Int8{Int64: teacher, Valid: true}, ChangeReason: in.Reason,
+		MarkedByID: pgtype.Int8{Int64: teacher, Valid: true}, ChangeReason: in.Reason, RubricLevels: levels,
 	})
 	if err != nil {
 		return out, fmt.Errorf("save the mark: %w", err)
@@ -259,6 +353,9 @@ func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) 
 	out.Version, out.GradedAt = int(row.Version), row.GradedAt.Time
 	if err := q.MarkTeacherSubmissionGraded(ctx, dbgen.MarkTeacherSubmissionGradedParams{ID: sub.id, TotalScore: score}); err != nil {
 		return out, fmt.Errorf("mark the submission graded: %w", err)
+	}
+	if err := recordLevels(ctx, tx, teacher, sub, in.Levels); err != nil {
+		return out, err
 	}
 	if err := tellAnalytics(ctx, tx, teacher, sub, in.Score); err != nil {
 		return out, err
@@ -324,7 +421,7 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 		refuse(w, "Invalid draft payload.")
 		return
 	}
-	mark := markIn{Feedback: in.Feedback, RubricScores: in.RubricScores, QuickComments: in.QuickComments, Reason: in.Reason}
+	mark := markIn{Feedback: in.Feedback, RubricScores: in.RubricScores, QuickComments: in.QuickComments, Levels: in.Levels, Reason: in.Reason}
 	if in.Score != nil {
 		mark.Score = *in.Score
 	}
@@ -332,21 +429,22 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 		refuse(w, problem)
 		return
 	}
-	if in.Ready && !h.finished(w, r, sub, in.Score, mark) {
+	if !h.keepsLevels(w, r, sub, &mark) || !h.allowsLevels(w, r, sub, mark.Levels) || in.Ready && !h.finished(w, r, sub, in.Score, mark) {
 		return
 	}
-	rubric, quick, err := mark.kept()
+	rubric, quick, levels, err := mark.kept()
 	if err != nil {
 		failed(w, err)
 		return
 	}
-	out := Draft{Score: in.Score, Feedback: mark.Feedback, RubricScores: mark.RubricScores, QuickComments: mark.QuickComments, Reason: mark.Reason, Ready: in.Ready}
+	out := Draft{Score: in.Score, Feedback: mark.Feedback, RubricScores: mark.RubricScores, QuickComments: mark.QuickComments, Levels: mark.Levels, Reason: mark.Reason, Ready: in.Ready}
 	if err := h.pool.QueryRow(r.Context(), `
-		INSERT INTO mark_drafts (submission_id, score, teacher_feedback, rubric_scores, quick_comments, change_reason, ready, saved_by_id)
-		VALUES ($1, $2::int, $3, $4::jsonb, $5::jsonb, $6, $7, $8)
+		INSERT INTO mark_drafts (submission_id, score, teacher_feedback, rubric_scores, quick_comments, change_reason, ready, saved_by_id, rubric_levels)
+		VALUES ($1, $2::int, $3, $4::jsonb, $5::jsonb, $6, $7, $8, $9::jsonb)
 		ON CONFLICT (submission_id) DO UPDATE SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, rubric_scores = EXCLUDED.rubric_scores,
-			quick_comments = EXCLUDED.quick_comments, change_reason = EXCLUDED.change_reason, ready = EXCLUDED.ready, saved_by_id = EXCLUDED.saved_by_id, saved_at = now()
-		RETURNING saved_at`, sub.id, in.Score, mark.Feedback, string(rubric), string(quick), mark.Reason, in.Ready, user.ID).Scan(&out.SavedAt); err != nil {
+			quick_comments = EXCLUDED.quick_comments, change_reason = EXCLUDED.change_reason, ready = EXCLUDED.ready, saved_by_id = EXCLUDED.saved_by_id,
+			rubric_levels = EXCLUDED.rubric_levels, saved_at = now()
+		RETURNING saved_at`, sub.id, in.Score, mark.Feedback, string(rubric), string(quick), mark.Reason, in.Ready, user.ID, string(levels)).Scan(&out.SavedAt); err != nil {
 		failed(w, fmt.Errorf("keep the draft: %w", err))
 		return
 	}
@@ -445,7 +543,7 @@ type readyDraft struct {
 
 func readyDrafts(ctx context.Context, tx pgx.Tx, assessment int64) ([]readyDraft, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT d.submission_id, d.score::int, d.teacher_feedback, d.rubric_scores, d.quick_comments, d.change_reason
+		SELECT d.submission_id, d.score::int, d.teacher_feedback, d.rubric_scores, d.quick_comments, d.rubric_levels, d.change_reason
 		FROM mark_drafts d JOIN assessments_submission s ON s.id = d.submission_id
 		WHERE s.assessment_id = $1 AND d.ready ORDER BY d.submission_id FOR UPDATE OF s, d`, assessment)
 	if err != nil {
@@ -455,7 +553,7 @@ func readyDrafts(ctx context.Context, tx pgx.Tx, assessment int64) ([]readyDraft
 	var out []readyDraft
 	for rows.Next() {
 		var d readyDraft
-		if err := rows.Scan(&d.submission, &d.mark.Score, &d.mark.Feedback, &d.mark.RubricScores, &d.mark.QuickComments, &d.mark.Reason); err != nil {
+		if err := rows.Scan(&d.submission, &d.mark.Score, &d.mark.Feedback, &d.mark.RubricScores, &d.mark.QuickComments, &d.mark.Levels, &d.mark.Reason); err != nil {
 			return nil, fmt.Errorf("read a finished draft: %w", err)
 		}
 		out = append(out, d)
@@ -470,12 +568,12 @@ func (h *Handler) marks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT m.version, m.score::float8, m.feedback, m.rubric_scores, m.change_reason, COALESCE(u.full_name, ''), m.marked_at, m.replaced_at
-		FROM (SELECT version, score, COALESCE(teacher_feedback, '') AS feedback, rubric_scores, change_reason, marked_by_id, graded_at AS marked_at,
+		SELECT m.version, m.score::float8, m.feedback, m.rubric_scores, m.rubric_levels, m.change_reason, COALESCE(u.full_name, ''), m.marked_at, m.replaced_at
+		FROM (SELECT version, score, COALESCE(teacher_feedback, '') AS feedback, rubric_scores, rubric_levels, change_reason, marked_by_id, graded_at AS marked_at,
 		             NULL::timestamptz AS replaced_at
 		      FROM grading_graderecord WHERE submission_id = $1
 		      UNION ALL
-		      SELECT version, score, teacher_feedback, rubric_scores, change_reason, marked_by_id, marked_at, replaced_at
+		      SELECT version, score, teacher_feedback, rubric_scores, rubric_levels, change_reason, marked_by_id, marked_at, replaced_at
 		      FROM mark_history WHERE submission_id = $1) m
 		LEFT JOIN accounts_user u ON u.id = m.marked_by_id
 		ORDER BY m.version DESC`, sub.id)
@@ -498,7 +596,7 @@ type querier interface {
 // draftsOf is the teacher's unreleased marks for one assignment, by hand-in.
 func draftsOf(ctx context.Context, pool querier, assessment int64) (map[int64]*Draft, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT d.submission_id, d.score::int, d.teacher_feedback, d.rubric_scores, d.quick_comments, d.change_reason, d.ready, d.saved_at
+		SELECT d.submission_id, d.score::int, d.teacher_feedback, d.rubric_scores, d.quick_comments, d.rubric_levels, d.change_reason, d.ready, d.saved_at
 		FROM mark_drafts d JOIN assessments_submission s ON s.id = d.submission_id WHERE s.assessment_id = $1`, assessment)
 	if err != nil {
 		return nil, fmt.Errorf("read the drafts: %w", err)
@@ -508,7 +606,7 @@ func draftsOf(ctx context.Context, pool querier, assessment int64) (map[int64]*D
 	for rows.Next() {
 		var id int64
 		var d Draft
-		if err := rows.Scan(&id, &d.Score, &d.Feedback, &d.RubricScores, &d.QuickComments, &d.Reason, &d.Ready, &d.SavedAt); err != nil {
+		if err := rows.Scan(&id, &d.Score, &d.Feedback, &d.RubricScores, &d.QuickComments, &d.Levels, &d.Reason, &d.Ready, &d.SavedAt); err != nil {
 			return nil, fmt.Errorf("read a draft: %w", err)
 		}
 		out[id] = &d

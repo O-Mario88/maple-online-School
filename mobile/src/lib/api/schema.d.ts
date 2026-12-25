@@ -63077,7 +63077,7 @@ export interface components {
                     level: "" | "demonstrating" | "developing" | "further_practice";
                     evidence: {
                         level: string;
-                        /** @description activity_of_integration, project or practical. */
+                        /** @description activity_of_integration, project, practical or assignment; activity_id is then the assignment's. */
                         kind: string;
                         /** Format: int64 */
                         activity_id: number;
@@ -77761,6 +77761,9 @@ export interface components {
             rubric_scores: {
                 [key: string]: number;
             };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
             quick_comments: string[];
             /** @description How many marks it was given, 0 before the first */
             version: number;
@@ -77856,6 +77859,10 @@ export interface components {
             rubric_scores?: {
                 [key: string]: number;
             };
+            /** @description The level the teacher sets on each criterion that assesses a learning outcome. Left out, those already set stay; a score never sets one. */
+            levels?: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
             quick_comments?: string[];
             /** @description The mark the page was showing, 0 for none; refused when a newer one was given */
             version?: number;
@@ -77867,6 +77874,10 @@ export interface components {
             feedback?: string;
             rubric_scores?: {
                 [key: string]: number;
+            };
+            /** @description The level the teacher sets on each criterion that assesses a learning outcome. Left out, those already set stay; a score never sets one. */
+            levels?: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
             };
             quick_comments?: string[];
             reason?: string;
@@ -77882,6 +77893,9 @@ export interface components {
             rubric_scores: {
                 [key: string]: number;
             };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
             quick_comments: string[];
             reason: string;
             ready: boolean;
@@ -77894,6 +77908,9 @@ export interface components {
             feedback: string;
             rubric_scores: {
                 [key: string]: number;
+            };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
             };
             reason: string;
             /** @description Empty for a mark given before Maple kept who gave it */
@@ -77913,6 +77930,9 @@ export interface components {
             feedback: string;
             rubric_scores: {
                 [key: string]: number;
+            };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
             };
             quick_comments: string[];
             /** Format: date-time */

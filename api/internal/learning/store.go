@@ -381,6 +381,12 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker,
 		if err != nil {
 			return fmt.Errorf("save grade: %w", err)
 		}
+		if before != nil && *before != score {
+			// Its levels on learning outcomes belonged to the rubric of the mark this one replaces.
+			if _, err := q.SupersedeEvidence(ctx, dbgen.SupersedeEvidenceParams{SourceKind: worknotes.AssignmentEvidence, SourceID: submissionID}); err != nil {
+				return fmt.Errorf("replace the evidence: %w", err)
+			}
+		}
 		if err := q.MarkSubmissionGraded(ctx, submissionID); err != nil {
 			return fmt.Errorf("mark graded: %w", err)
 		}

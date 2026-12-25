@@ -122,6 +122,7 @@ describe('teacher grading speed-grader helpers', () => {
           rubric_scores: {},
           quick_comments: [],
           version: 0,
+          levels: {},
           draft: null,
         },
         {
@@ -150,6 +151,7 @@ describe('teacher grading speed-grader helpers', () => {
           rubric_scores: { correctness: 34, method: 24, communication: 16, presentation: 8 },
           quick_comments: ['Well done!'],
           version: 0,
+          levels: {},
           draft: null,
         },
       ],
@@ -241,6 +243,7 @@ describe('work nobody has marked yet', () => {
           rubric_scores: {},
           quick_comments: [],
           version: 0,
+          levels: {},
           draft: null,
           ...over,
         },

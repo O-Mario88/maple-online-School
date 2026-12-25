@@ -131,7 +131,8 @@ SELECT
     COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments,
     -- A suggestion is the server's own record, never a field of the hand-in; -1 where there is none.
     COALESCE(ms.suggested_score, -1)::int AS suggested_score,
-    COALESCE(g.version, 0)::int AS version
+    COALESCE(g.version, 0)::int AS version,
+    COALESCE(g.rubric_levels, '{}'::jsonb) AS rubric_levels
 FROM assessments_submission s
 JOIN accounts_user u ON u.id = s.student_id
 LEFT JOIN grading_graderecord g ON g.submission_id = s.id
@@ -160,6 +161,7 @@ type ListAssignmentSubmissionsForGradingRow struct {
 	QuickComments   []byte
 	SuggestedScore  int32
 	Version         int32
+	RubricLevels    []byte
 }
 
 // Papers to mark first, each group in the order the papers reached Maple.
@@ -190,6 +192,7 @@ func (q *Queries) ListAssignmentSubmissionsForGrading(ctx context.Context, asses
 			&i.QuickComments,
 			&i.SuggestedScore,
 			&i.Version,
+			&i.RubricLevels,
 		); err != nil {
 			return nil, err
 		}
@@ -301,12 +304,13 @@ func (q *Queries) MarkTeacherSubmissionGraded(ctx context.Context, arg MarkTeach
 }
 
 const upsertTeacherGradeRecord = `-- name: UpsertTeacherGradeRecord :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores, quick_comments, marked_by_id, change_reason)
-VALUES ($1, $2, $3, now(), $4, $5, $6, $7)
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores, quick_comments, marked_by_id, change_reason, rubric_levels)
+VALUES ($1, $2, $3, now(), $4, $5, $6, $7, $8)
 ON CONFLICT (submission_id) DO UPDATE
 SET score = EXCLUDED.score,
     marked_by_id = EXCLUDED.marked_by_id,
     change_reason = EXCLUDED.change_reason,
+    rubric_levels = EXCLUDED.rubric_levels,
     teacher_feedback = EXCLUDED.teacher_feedback,
     graded_at = now(),
     rubric_scores = EXCLUDED.rubric_scores,
@@ -322,6 +326,7 @@ type UpsertTeacherGradeRecordParams struct {
 	QuickComments   []byte
 	MarkedByID      pgtype.Int8
 	ChangeReason    string
+	RubricLevels    []byte
 }
 
 type UpsertTeacherGradeRecordRow struct {
@@ -345,6 +350,7 @@ func (q *Queries) UpsertTeacherGradeRecord(ctx context.Context, arg UpsertTeache
 		arg.QuickComments,
 		arg.MarkedByID,
 		arg.ChangeReason,
+		arg.RubricLevels,
 	)
 	var i UpsertTeacherGradeRecordRow
 	err := row.Scan(

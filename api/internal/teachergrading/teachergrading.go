@@ -99,6 +99,8 @@ type SubmissionItem struct {
 	// Version counts the marks given, 0 before the first; Draft is a mark only the teacher sees until it is released.
 	Version int    `json:"version"`
 	Draft   *Draft `json:"draft"`
+	// Levels are what the teacher set on criteria that assess a learning outcome.
+	Levels map[string]string `json:"levels"`
 }
 
 type GradingResponse struct {
@@ -109,13 +111,14 @@ type GradingResponse struct {
 }
 
 type SavedGradeResponse struct {
-	SubmissionID  int64          `json:"submission_id"`
-	Score         int            `json:"score"`
-	Feedback      string         `json:"feedback"`
-	RubricScores  map[string]int `json:"rubric_scores"`
-	QuickComments []string       `json:"quick_comments"`
-	GradedAt      time.Time      `json:"graded_at"`
-	Version       int            `json:"version"`
+	SubmissionID  int64             `json:"submission_id"`
+	Score         int               `json:"score"`
+	Feedback      string            `json:"feedback"`
+	RubricScores  map[string]int    `json:"rubric_scores"`
+	QuickComments []string          `json:"quick_comments"`
+	GradedAt      time.Time         `json:"graded_at"`
+	Version       int               `json:"version"`
+	Levels        map[string]string `json:"levels"`
 }
 
 type Handler struct {
@@ -314,6 +317,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			quick = []string{}
 		}
 
+		levels := map[string]string{}
+		if err := json.Unmarshal(sr.RubricLevels, &levels); err != nil {
+			slog.Error("teacher grading: read a mark's levels", "err", err)
+		}
+
 		avatarURL := ""
 		if parsed.avatarKey != "" {
 			avatarURL = site.AssetPrefix + strings.TrimPrefix(parsed.avatarKey, "/")
@@ -346,6 +354,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			QuickComments: quick,
 			Version:       int(sr.Version),
 			Draft:         drafts[sr.ID],
+			Levels:        levels,
 		})
 	}
 

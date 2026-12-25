@@ -2816,6 +2816,7 @@ type GradingGraderecord struct {
 	Version         int32
 	MarkedByID      pgtype.Int8
 	ChangeReason    string
+	RubricLevels    []byte
 }
 
 type GradingReportcard struct {
@@ -5084,6 +5085,7 @@ type MarkDraft struct {
 	Ready           bool
 	SavedByID       pgtype.Int8
 	SavedAt         pgtype.Timestamptz
+	RubricLevels    []byte
 }
 
 type MarkHistory struct {
@@ -5098,6 +5100,7 @@ type MarkHistory struct {
 	ChangeReason    string
 	MarkedAt        pgtype.Timestamptz
 	ReplacedAt      pgtype.Timestamptz
+	RubricLevels    []byte
 }
 
 type MarketplacePayoutrequest struct {
