@@ -351,3 +351,38 @@ describe('the Library recommendations', () => {
     expect(mockSave).toHaveBeenCalledWith({ id: 'b1', saved: true });
   });
 });
+
+// Edwin's audit, P2 (section 9): Prepare for your examinations, and Review and remember.
+describe('the Library exam and review shelves', () => {
+  const paper = (id: string, title: string, level: string) => ({ ...BOOK, id, title, content_type: 'past_paper', class_level_name: level });
+
+  it('shows practice papers for the learner’s own class under Prepare for your exams, with a link to every past paper', async () => {
+    mockRole = 'student';
+    mockHub = libraryHubFrom({
+      items: [BOOK, paper('p1', 'S2 Social Studies Paper 2024', 'S2'), paper('p2', 'S4 Physics Paper 2024', 'S4')],
+      continueReading: [],
+      assigned: [],
+      shelf: { ...mockShelf, levels: ['S2'] },
+      apiBase: 'https://api.maple.test',
+    });
+    mockPush.mockClear();
+    await draw();
+    expect(screen.getByRole('heading', { name: 'Prepare for your exams' })).toBeTruthy();
+    expect(screen.getAllByText('S2 Social Studies Paper 2024').length).toBeGreaterThan(0);
+    expect(screen.queryByText('S4 Physics Paper 2024')).toBeNull();
+    await fireEvent.press(screen.getByRole('link', { name: 'All past papers' }));
+    expect(mockPush).toHaveBeenCalledWith('/learn/past-papers');
+  });
+
+  it('shows the books the learner finished under Read again, and neither shelf when there is nothing for it', async () => {
+    const hub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    mockHub = hub;
+    await draw();
+    expect(screen.queryByRole('heading', { name: 'Read again' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Prepare for your exams' })).toBeNull();
+    mockHub = { ...hub, completed: [{ id: 'b1', on: '2 Dec 2026', thumb: null }] };
+    await draw();
+    expect(screen.getByRole('heading', { name: 'Read again' })).toBeTruthy();
+    expect(screen.getByText('Books you finished, to review and remember')).toBeTruthy();
+  });
+});

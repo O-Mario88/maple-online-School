@@ -6,12 +6,12 @@
  */
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { useContentWidth, useShell } from '@/components/ui';
-import { Maple, TypeScale } from '@/constants/maple';
+import { ControlHeight, Maple, TypeScale } from '@/constants/maple';
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
 import { PageHead } from '@/features/school/kit/AdminKit';
 import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
@@ -83,20 +83,47 @@ function ReadingTools({ hub, onMyBooks }: { hub: Hub; onMyBooks: () => void }) {
   );
 }
 
-function TeacherPicks({ books, onSave }: { books: readonly ShelfBook[]; onSave?: (b: ShelfBook) => void }) {
+/** The most books a shelf row shows. */
+const SHELF_MAX = 10;
+
+interface ShelfProps {
+  title: string;
+  note: string;
+  books: readonly ShelfBook[];
+  onSave?: (b: ShelfBook) => void;
+  /** A link at the end of the head, such as every past paper. */
+  more?: { label: string; href: string };
+}
+
+/** A row of books under a heading; none draws nothing. */
+function Shelf({ title, note, books, onSave, more }: ShelfProps) {
   if (books.length === 0) return null;
   return (
     <View style={styles.section}>
-      <SectionHead title="Set by your teachers">
-        <Text style={styles.note}>Reading your teachers chose for your classes</Text>
+      <SectionHead title={title}>
+        <Text style={styles.note}>{note}</Text>
+        {more ? (
+          <Pressable onPress={() => router.push(more.href as never)} accessibilityRole="link" accessibilityLabel={more.label} style={styles.more}>
+            <Text style={styles.moreText}>{more.label}</Text>
+            <Icon name="arrowRight" size={14} color={Maple.navy} />
+          </Pressable>
+        ) : null}
       </SectionHead>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pickRow}>
-        {books.map((b) => (
+        {books.slice(0, SHELF_MAX).map((b) => (
           <ResourceCard key={b.id} b={b} width={CARD_MIN_WIDTH + 24} onOpen={openShelfBook} onSave={onSave} />
         ))}
       </ScrollView>
     </View>
   );
+}
+
+/** Practice papers for the learner's own classes (every class's for anyone without one), newest first. */
+export function examPapers(hub: Hub): ShelfBook[] {
+  const own = hub.ownLevels;
+  return hub.books
+    .filter((b) => b.type === 'Practice Papers' && (own.length === 0 || own.includes(b.level)))
+    .sort((a, b) => (b.added ?? 0) - (a.added ?? 0));
 }
 
 /** The line under the title: the greeting, then whose books these are ("Uganda CBC, Senior 3"). */
@@ -182,7 +209,15 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
           }
         />
         <Recommendations cards={study} width={inner} wide={wide} byId={s.byId} onOpenBook={openBook} onOpened={onStudyOpened} onSave={onSave} />
-        <TeacherPicks books={s.pick(hub.teacherPicks)} onSave={onSave} />
+        <Shelf title="Set by your teachers" note="Reading your teachers chose for your classes" books={s.pick(hub.teacherPicks)} onSave={onSave} />
+        <Shelf
+          title="Prepare for your exams"
+          note="Past papers and practice for your class"
+          books={examPapers(hub)}
+          onSave={onSave}
+          more={{ label: 'All past papers', href: '/learn/past-papers' }}
+        />
+        <Shelf title="Read again" note="Books you finished, to review and remember" books={s.pick(hub.completed.map((c) => c.id))} onSave={onSave} />
         <View
           onLayout={(e) => {
             exploreY.current = e.nativeEvent.layout.y;
@@ -221,4 +256,6 @@ const styles = StyleSheet.create({
   toolsButton: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   toolsText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
   pickRow: { gap: GRID_GAP },
+  more: { minHeight: ControlHeight.touch, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  moreText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
 });
