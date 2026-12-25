@@ -70,10 +70,29 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return resolve(context, moduleName, platform);
 };
 
+/**
+ * Numbers a page build's modules by their path. Expo numbers them as they are resolved, so timing decided the order
+ * they are written in, and the first load came out up to 5 KB heavier from the very same modules. By path, files of
+ * one package sit together, which also compresses best.
+ */
+const numberedByPath = (graph) => {
+  const ids = new Map([...graph.dependencies.keys()].sort().map((module, i) => [module, i]));
+  return (module) => {
+    if (!ids.has(module)) ids.set(module, ids.size);
+    return ids.get(module);
+  };
+};
+
 const serialize = config.serializer.customSerializer;
 config.serializer.customSerializer = (entry, preModules, graph, options) => {
-  const embedded = graph.transformOptions.customTransformOptions?.dom != null;
-  return serialize(entry, preModules, graph, embedded && options.serializerOptions ? { ...options, serializerOptions: { ...options.serializerOptions, splitChunks: false } } : options);
+  const { dev, platform, customTransformOptions } = graph.transformOptions;
+  const embedded = customTransformOptions?.dom != null;
+  const page = platform === 'web' && !dev && !embedded && (customTransformOptions?.environment ?? 'client') === 'client';
+  return serialize(entry, preModules, graph, {
+    ...options,
+    ...(page ? { createModuleId: numberedByPath(graph) } : {}),
+    ...(embedded && options.serializerOptions ? { serializerOptions: { ...options.serializerOptions, splitChunks: false } } : {}),
+  });
 };
 
 module.exports = config;

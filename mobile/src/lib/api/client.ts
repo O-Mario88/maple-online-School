@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch';
 
 import { apiUrlForThisBuild } from '@/lib/api/api-url';
+import { overConnection } from '@/lib/api/connection';
 import { deviceForm } from '@/lib/api/device-form';
 import { SessionManager } from '@/lib/auth/session';
 import { tokenStore } from '@/lib/auth/token-store';
@@ -41,9 +42,9 @@ const clientFetch = async (request: RequestInfo | URL, init?: RequestInit): Prom
   if (form && input instanceof Request) {
     const headers = new Headers(input.headers);
     headers.set('Content-Type', form.contentType);
-    return fetch(input.url, { method: input.method, headers, body: form.body, signal: input.signal });
+    return overConnection(() => fetch(input.url, { method: input.method, headers, body: form.body, signal: input.signal }), input.signal);
   }
-  return fetch(input, init);
+  return overConnection(() => fetch(input, init), input instanceof Request ? input.signal : init?.signal);
 };
 
 export const session = new SessionManager({
