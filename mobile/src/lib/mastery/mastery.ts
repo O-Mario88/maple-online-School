@@ -100,6 +100,8 @@ export interface TopicHeatmapCell {
   assessed_coverage_pct: number;
   weighted_mastery_score: number | null;
   status: MasteryStatus;
+  /** What the marked work comes to so far, where too little is published on the topic for a score. */
+  score_so_far?: number | null;
 }
 
 export interface LearningGapItem {

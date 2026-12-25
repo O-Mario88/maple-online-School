@@ -53,9 +53,15 @@ function counts(t: TopicHeatmapCell, outcomes: TopicOutcomes): { done: number; t
   return { done: own.filter((o) => o.level === 'demonstrating').length, total: own.length };
 }
 
+/**
+ * The percentage a topic shows. Edwin, 17 Dec 2026: every node shows its percentage. So a topic with marked work but too
+ * little published for a score shows what the work comes to so far; without `score_so_far` it would read "–".
+ */
+const percentOf = (t: TopicHeatmapCell | undefined): number | null => t?.weighted_mastery_score ?? t?.score_so_far ?? null;
+
 /** The tree's node for a topic. The curriculum records no order between a class's topics, so none locks another. */
 function nodeOf(t: TopicHeatmapCell, outcomes: TopicOutcomes) {
-  return { id: t.topic_id, name: t.topic_name, ...counts(t, outcomes), percent: t.weighted_mastery_score, prereq: [] as string[] };
+  return { id: t.topic_id, name: t.topic_name, ...counts(t, outcomes), percent: percentOf(t), prereq: [] as string[] };
 }
 
 function branchOf(t: TopicHeatmapCell, skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): Topic {
@@ -101,7 +107,7 @@ function feedbackOf(
       id: `topic-${r.topic_id}`,
       text: r.steps[r.steps.length - 1] ?? `Practise ${r.topic_name}`,
       detail: `${r.topic_name} · about ${r.estimated_minutes} min`,
-      state: bandOf(topics.find((t) => t.topic_id === r.topic_id)?.weighted_mastery_score ?? null),
+      state: bandOf(percentOf(topics.find((t) => t.topic_id === r.topic_id))),
       pick: { id: r.topic_id },
     }));
   const fromOutcomes: Recommendation[] = NEEDS_WORK.flatMap((level) =>

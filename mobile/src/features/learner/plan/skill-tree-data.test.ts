@@ -111,6 +111,11 @@ describe("the learner's skill tree from the mastery API", () => {
     ]);
   });
 
+  it('keeps a percentage on a topic with marked work while too little is published for a score', () => {
+    const early = { ...api, topics: api.topics.map((t, i) => (i === 0 ? { ...t, weighted_mastery_score: null, score_so_far: 20 } : t)) } as MasteryIntelligence;
+    expect(skillTreeSubjects(early)[0].tree.root.percent).toBe(20);
+  });
+
   it('says so when there is nothing to recommend yet', () => {
     const bare = { ...api, topics: api.topics.map((t) => ({ ...t, mastered_skills: 0, weighted_mastery_score: null })), subject_matrix: [subject('maths', 'Mathematics', 0, 9)] } as MasteryIntelligence;
     const [maths] = skillTreeSubjects(bare);

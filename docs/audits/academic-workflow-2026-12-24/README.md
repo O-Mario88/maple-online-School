@@ -117,6 +117,9 @@ The findings above keep what was seen on 24 December. What has been put right si
   demonstrated, Data Collection 2 of 2, Business Arithmetic 1 of 3); before, two of them read "not yet assessed" and
   Business Arithmetic read 0%. Most topics have too little published work for a percentage. The engine can still suggest
   an exercise where none is left to do, which is part of stage 5.
+  Edwin decided on 17 December that every node of the tree shows its percentage. So a topic with marked work and no score
+  shows what the work comes to so far (`score_so_far`, read only by the tree, in `percentOf` of `skill-tree-data.ts`).
+  Averages, gaps, history and reports leave it out.
 - **3.5 (F-52), 25 December.** The Skill Tree's feedback says "shown 5 of 69 key skills in marked work". It called one
   good piece of work mastery. The ring's "skills mastered" and the scale's "Mastered 95–100%" are words drawn in the
   approved design and are left for Edwin.

@@ -85,6 +85,9 @@ class SkillMasteryResult:
     outcomes_total: int = 0
     outcomes_assessed: int = 0
     outcomes_demonstrated: int = 0
+    # What the marked work comes to so far where too little is published for a score. It is for display alone: no
+    # average, gap, history or report is worked out from it.
+    score_so_far: float | None = None
 
 
 @dataclass
@@ -99,6 +102,7 @@ class TopicMasteryResult:
     assessed_coverage_pct: float
     weighted_mastery_score: float | None
     status: MasteryStatus
+    score_so_far: float | None = None  # for display alone, as a skill's is
 
 
 @dataclass
@@ -366,12 +370,17 @@ def calculate_skill_mastery(
     )
 
     weighted_score: float | None = None
-    if scored_evidence and all_required_denominators_present and not missing_platform_content:
-        weighted_score = (
+    score_so_far: float | None = None
+    if scored_evidence and all_required_denominators_present:
+        worked_out = (
             (asg_mastery_pct or 0.0) * pol.assignment_weight
             + (ex_mastery_pct or 0.0) * pol.exercise_weight
             + (pp_mastery_pct or 0.0) * pol.past_paper_weight
         )
+        if missing_platform_content:
+            score_so_far = worked_out
+        else:
+            weighted_score = worked_out
 
     # --- 7. Qualification Gates & Status (Part G §22–24) ---
     qual_reasons: list[str] = []
@@ -521,6 +530,7 @@ def calculate_skill_mastery(
         outcomes_total=outcomes_total,
         outcomes_assessed=len(outcomes),
         outcomes_demonstrated=outcomes_demonstrated,
+        score_so_far=score_so_far,
     )
 
 
@@ -529,6 +539,13 @@ def _average_of_all(group: Sequence[SkillMasteryResult]) -> float | None:
     if all(s.weighted_mastery_score is None for s in group):
         return None
     return sum((s.weighted_mastery_score or 0.0) for s in group) / len(group)
+
+
+def _so_far(group: Sequence[SkillMasteryResult]) -> float | None:
+    """What a topic without a score comes to so far, over all its skills; None while none has marked work."""
+    if all(s.score_so_far is None for s in group) or any(s.weighted_mastery_score is not None for s in group):
+        return None
+    return sum((s.score_so_far or 0.0) for s in group) / len(group)
 
 
 def aggregate_topic_mastery(
@@ -572,6 +589,7 @@ def aggregate_topic_mastery(
                 assessed_coverage_pct=coverage,
                 weighted_mastery_score=score,
                 status=status,
+                score_so_far=_so_far(group),
             )
         )
     return out

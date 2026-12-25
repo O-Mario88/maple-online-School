@@ -133,6 +133,25 @@ class TestMasteryCalculationSuite(unittest.TestCase):
         self.assertEqual(both.weighted_mastery_score, calculate_skill_mastery("l1", sk, [work], [], []).weighted_mastery_score)
         self.assertEqual(both.outcomes_demonstrated, 1)
 
+    def test_marked_work_where_little_is_published_has_a_percentage_so_far_and_no_score(self) -> None:
+        sk = make_skill(pub_ex=1, pub_asg=1, pub_pp=0)
+        work = AssignmentEvidence(
+            assignment_id="a1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            status="marked", marks_obtained=18, max_marks=20, validly_marked=True,
+        )
+        res = calculate_skill_mastery("l1", sk, [work], [], [])
+        self.assertIsNone(res.weighted_mastery_score)
+        self.assertEqual(res.status, MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE)
+        # One of the two assignments the topic is judged on, at the assignments' weight.
+        self.assertEqual(res.score_so_far, calculate_skill_mastery("l1", make_skill(), [work], [], []).weighted_mastery_score)
+        self.assertGreater(res.score_so_far, 0)
+        topic = aggregate_topic_mastery([res])[0]
+        self.assertIsNone(topic.weighted_mastery_score)
+        self.assertEqual(topic.score_so_far, res.score_so_far)
+        # With no marked work there is nothing to show, and with enough published the score stands by itself.
+        self.assertIsNone(calculate_skill_mastery("l1", sk, [], [], []).score_so_far)
+        self.assertIsNone(calculate_skill_mastery("l1", make_skill(), [work], [], []).score_so_far)
+
     def test_work_missed_where_little_is_published_is_still_a_gap(self) -> None:
         sk = make_skill(pub_ex=1, pub_asg=0, pub_pp=0)
         tried = ExerciseEvidence(
