@@ -21953,10 +21953,23 @@ components:
           description: Outcomes by the level a teacher last assessed them at; the rest are not yet assessed.
           required: [of, demonstrating, developing, further_practice]
           properties:
-            of: { type: integer }
+            of: { type: integer, description: The whole year's outcomes. }
             demonstrating: { type: integer }
             developing: { type: integer }
             further_practice: { type: integer }
+            due:
+              type: object
+              description: >-
+                The outcomes due by now: those of the terms that have begun by the curriculum's calendar, and those it
+                gives no term. An outcome not assessed is never counted as failed.
+              required: [of, assessed, demonstrating, transfer_verified]
+              properties:
+                of: { type: integer }
+                assessed: { type: integer }
+                demonstrating: { type: integer, description: Of those assessed or of those due; say which is meant. }
+                transfer_verified:
+                  type: integer
+                  description: Demonstrated, and also shown alone in an unfamiliar follow-up task.
     ProgressRef:
       type: object
       required: [id, title]

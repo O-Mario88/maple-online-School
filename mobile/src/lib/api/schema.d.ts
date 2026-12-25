@@ -62828,10 +62828,20 @@ export interface components {
             };
             /** @description Outcomes by the level a teacher last assessed them at; the rest are not yet assessed. */
             outcomes: {
+                /** @description The whole year's outcomes. */
                 of: number;
                 demonstrating: number;
                 developing: number;
                 further_practice: number;
+                /** @description The outcomes due by now: those of the terms that have begun by the curriculum's calendar, and those it gives no term. An outcome not assessed is never counted as failed. */
+                due?: {
+                    of: number;
+                    assessed: number;
+                    /** @description Of those assessed or of those due; say which is meant. */
+                    demonstrating: number;
+                    /** @description Demonstrated, and also shown alone in an unfamiliar follow-up task. */
+                    transfer_verified: number;
+                };
             };
         };
         ProgressRef: {

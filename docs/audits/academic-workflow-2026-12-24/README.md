@@ -117,3 +117,17 @@ The findings above keep what was seen on 24 December. What has been put right si
   demonstrated, Data Collection 2 of 2, Business Arithmetic 1 of 3); before, two of them read "not yet assessed" and
   Business Arithmetic read 0%. Most topics have too little published work for a percentage. The engine can still suggest
   an exercise where none is left to do, which is part of stage 5.
+- **3.5 (F-52), 25 December.** The Skill Tree's feedback says "shown 5 of 69 key skills in marked work". It called one
+  good piece of work mastery. The ring's "skills mastered" and the scale's "Mastered 95–100%" are words drawn in the
+  approved design and are left for Edwin.
+- **3.6 (F-41), 25 December.** Progress now carries the outcomes due by now, and of those the assessed, the demonstrated
+  and the transfer-verified. Due follows the ministry's calendar: a topic of a term that has not begun is left out, and
+  one the curriculum gives no term is due all year. Transfer-verified needs the latest level to be Demonstrating and a
+  success alone on an unfamiliar follow-up task. The brief's six-outcome fixture is a test
+  (`TestDueOutcomesAreCountedAgainstWhatIsDueAndWhatWasAssessed`): 4, 3 and 2 of 6, then 4 demonstrated and still 2
+  verified after the correction.
+
+  Checked on the running API against the records. Ronald Ochieng: 6 assessed and 5 demonstrated of 69 due. A classmate
+  who had shown two outcomes again in a follow-up, then fell to Developing in later work, has none verified. Not shown on
+  a screen yet: where the four counts go needs Edwin's approval. A teacher's own scheme of work does not yet change what
+  is due; that belongs to stage 4.

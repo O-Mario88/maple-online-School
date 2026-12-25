@@ -43,12 +43,24 @@ type Practice struct {
 	Gap        int `json:"gap"`
 }
 
-// Achievement is the outcomes by the level a teacher last assessed them at; the rest are not yet assessed.
+// Due is what the learner has shown of the outcomes due by now: those of the terms that have begun, and those the
+// curriculum gives no term. Those not assessed are never counted as failed. An outcome is transfer-verified when it
+// stands at Demonstrating and was also shown on their own in an unfamiliar follow-up task.
+type Due struct {
+	Of               int `json:"of"`
+	Assessed         int `json:"assessed"`
+	Demonstrating    int `json:"demonstrating"`
+	TransferVerified int `json:"transfer_verified"`
+}
+
+// Achievement is the outcomes by the level a teacher last assessed them at; the rest are not yet assessed. Of counts
+// the whole year's; Due those due by now.
 type Achievement struct {
 	Of              int `json:"of"`
 	Demonstrating   int `json:"demonstrating"`
 	Developing      int `json:"developing"`
 	FurtherPractice int `json:"further_practice"`
+	Due             Due `json:"due"`
 }
 
 // Measures are the four measures, never added together (§36).
@@ -218,10 +230,12 @@ type view struct {
 	exercises  []dbgen.ProgressExercisesRow
 	teams      map[int64]dbgen.ProgressTeamsRow
 	evidence   map[int64][]dbgen.ProgressEvidenceRow // by outcome, newest first
+	// transferred are the outcomes shown again on unfamiliar work.
+	transferred map[int64]bool
 }
 
 func viewOf(in progressInput, s subjectInput, evidence map[int64][]dbgen.ProgressEvidenceRow) view {
-	v := view{s: s, teams: in.teams, evidence: evidence}
+	v := view{s: s, teams: in.teams, evidence: evidence, transferred: in.transferred}
 	p, ok := s.pair()
 	if !ok {
 		return v
@@ -283,7 +297,11 @@ func (v view) measures(topic int64) Measures {
 	}
 	for _, o := range v.s.outcomes {
 		if topic == 0 || o.TopicID == topic {
-			m.Outcomes.add(v.level(o.ID))
+			level := v.level(o.ID)
+			m.Outcomes.add(level)
+			if !v.s.toCome[o.TopicID] {
+				m.Outcomes.Due.add(level, v.transferred[o.ID])
+			}
 		}
 	}
 	return m
@@ -334,6 +352,21 @@ func (p *Practice) add(reading string) {
 		p.Developing++
 	case readingGap:
 		p.Gap++
+	}
+}
+
+func (d *Due) add(level string, transferred bool) {
+	d.Of++
+	if level == "" {
+		return
+	}
+	d.Assessed++
+	if level != levelDemonstrating {
+		return
+	}
+	d.Demonstrating++
+	if transferred {
+		d.TransferVerified++
 	}
 }
 

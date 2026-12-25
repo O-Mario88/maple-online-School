@@ -137,3 +137,22 @@ JOIN curriculum_curriculumversion cv ON cv.education_level_id = cl.level_id AND 
 WHERE cl.id = sqlc.arg(class_level_id)
 ORDER BY (cv.status = 'active') DESC, cv.id DESC
 LIMIT 1;
+
+-- name: ProgressTopicsToCome :many
+-- The subject's topics that belong to a term of the curriculum's year which has not begun, by the ministry's calendar.
+-- A topic the curriculum gives no term is never one: it is due all year.
+SELECT tp.id
+FROM curriculum_topic tp
+JOIN curriculum_classlevel cl ON cl.id = tp.class_level_id
+WHERE tp.class_level_id = sqlc.arg(class_level_id) AND tp.subject_id = sqlc.arg(subject_id)
+  AND tp.term > (SELECT ct.number FROM curriculum_terms ct
+                 JOIN curriculum_educationlevel el ON el.id = cl.level_id AND el.track_id = ct.track_id
+                 WHERE (ct.level_id IS NULL OR ct.level_id = cl.level_id) AND ct.starts_on <= sqlc.arg(today)::date
+                 ORDER BY ct.starts_on DESC, ct.level_id NULLS LAST LIMIT 1)
+ORDER BY tp.id;
+
+-- name: ProgressTransferred :many
+-- The outcomes the learner has shown on their own in an unfamiliar follow-up task, as the analytics last worked them
+-- out from the assessed work.
+SELECT competency_id FROM learner_independence_outcomes
+WHERE learner_id = sqlc.arg(learner_id) AND COALESCE((measures #>> '{transfer,numerator}')::int, 0) > 0;

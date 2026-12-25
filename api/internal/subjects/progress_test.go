@@ -46,6 +46,46 @@ func TestMeasuresCountWhatTheyNameAndNothingElse(t *testing.T) {
 	}
 }
 
+// The audit's golden fixture (docs/audits/academic-workflow-2026-12-24, F-41): six outcomes are due, four are assessed,
+// three demonstrated and two shown again on unfamiliar work. A seventh belongs to a term that has not begun.
+func TestDueOutcomesAreCountedAgainstWhatIsDueAndWhatWasAssessed(t *testing.T) {
+	const begun, toCome = int64(10), int64(11)
+	s := subjectInput{Subject: Subject{Key: "class-1", Name: "Maths"}, topics: []Topic{{ID: begun}, {ID: toCome}}, toCome: map[int64]bool{toCome: true}}
+	for id := int64(1); id <= 6; id++ {
+		s.outcomes = append(s.outcomes, dbgen.CoverageOutcomesRow{ID: id, TopicID: begun})
+	}
+	s.outcomes = append(s.outcomes, dbgen.CoverageOutcomesRow{ID: 7, TopicID: toCome})
+	measured := func(topic int64, transferred map[int64]bool, evidence ...dbgen.ProgressEvidenceRow) Achievement {
+		in := progressInput{transferred: transferred}
+		return viewOf(in, s, evidenceByOutcome(evidence)).measures(topic).Outcomes
+	}
+	twice := map[int64]bool{1: true, 2: true}
+	four := []dbgen.ProgressEvidenceRow{evidenceAt(1, "demonstrating"), evidenceAt(2, "demonstrating"), evidenceAt(3, "demonstrating"), evidenceAt(4, "developing")}
+
+	got := measured(0, twice, four...)
+	if got.Of != 7 || got.Due != (Due{Of: 6, Assessed: 4, Demonstrating: 3, TransferVerified: 2}) {
+		t.Errorf("before the correction = %+v", got)
+	}
+	// The fourth is corrected to demonstrating, which is not transfer; its replaced level stays older than it.
+	corrected := append([]dbgen.ProgressEvidenceRow{evidenceAt(4, "demonstrating")}, four...)
+	if got := measured(0, twice, corrected...).Due; got != (Due{Of: 6, Assessed: 4, Demonstrating: 4, TransferVerified: 2}) {
+		t.Errorf("after the correction = %+v", got)
+	}
+	// An outcome shown again before and since found wanting is not verified.
+	fell := append([]dbgen.ProgressEvidenceRow{evidenceAt(1, "developing")}, four...)
+	if got := measured(0, twice, fell...).Due; got != (Due{Of: 6, Assessed: 4, Demonstrating: 2, TransferVerified: 1}) {
+		t.Errorf("after a later piece of work fell short = %+v", got)
+	}
+	// Work on a topic not yet due is told, and never counted among what is due.
+	early := append([]dbgen.ProgressEvidenceRow{evidenceAt(7, "demonstrating")}, four...)
+	if got := measured(0, twice, early...); got.Demonstrating != 4 || got.Due.Demonstrating != 3 {
+		t.Errorf("with work ahead of its term = %+v", got)
+	}
+	if got := measured(toCome, nil).Due; got != (Due{}) {
+		t.Errorf("a topic to come = %+v, want nothing due", got)
+	}
+}
+
 func evidenceAt(outcome int64, level string) dbgen.ProgressEvidenceRow {
 	return dbgen.ProgressEvidenceRow{CompetencyID: outcome, Level: level}
 }

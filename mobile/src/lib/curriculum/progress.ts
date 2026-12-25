@@ -123,10 +123,23 @@ const ZERO: Measures = {
 const add = <T extends Record<string, number>>(a: T, b: T): T =>
   Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + b[k]])) as T;
 
+const NONE_DUE = { of: 0, assessed: 0, demonstrating: 0, transfer_verified: 0 };
+
+/** Two subjects' outcomes: the year's and those due by now are added apart. */
+const addOutcomes = ({ due: a = NONE_DUE, ...year }: Measures['outcomes'], { due: b = NONE_DUE, ...more }: Measures['outcomes']): Measures['outcomes'] => ({
+  ...add(year, more),
+  due: add(a, b),
+});
+
 /** The measures across subjects: each added only to itself. */
 export function sumMeasures(rows: readonly Measures[]): Measures {
   return rows.reduce<Measures>(
-    (t, m) => ({ coverage: add(t.coverage, m.coverage), activities: add(t.activities, m.activities), practice: add(t.practice, m.practice), outcomes: add(t.outcomes, m.outcomes) }),
+    (t, m) => ({
+      coverage: add(t.coverage, m.coverage),
+      activities: add(t.activities, m.activities),
+      practice: add(t.practice, m.practice),
+      outcomes: addOutcomes(t.outcomes, m.outcomes),
+    }),
     ZERO,
   );
 }

@@ -69,6 +69,13 @@ describe('learner progress', () => {
     expect(sumMeasures([]).coverage).toEqual({ done: 0, of: 0 });
   });
 
+  it('adds what is due by now across subjects apart from the whole year', () => {
+    const due = (of: number) => measures({ outcomes: { of: 9, demonstrating: 3, developing: 1, further_practice: 0, due: { of, assessed: 4, demonstrating: 3, transfer_verified: 2 } } });
+    expect(sumMeasures([due(6), due(5)]).outcomes).toEqual({
+      of: 18, demonstrating: 6, developing: 2, further_practice: 0, due: { of: 11, assessed: 8, demonstrating: 6, transfer_verified: 4 },
+    });
+  });
+
   it("names an outcome's level in Maple's formative words", () => {
     expect(outcomeLevel('')).toEqual({ label: 'Not yet assessed', tone: 'neutral' });
     expect(outcomeLevel('demonstrating')).toEqual({ label: 'Demonstrating competency', tone: 'good' });

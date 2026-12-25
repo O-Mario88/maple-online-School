@@ -509,6 +509,73 @@ func (q *Queries) ProgressTeams(ctx context.Context, learnerID int64) ([]Progres
 	return items, nil
 }
 
+const progressTopicsToCome = `-- name: ProgressTopicsToCome :many
+SELECT tp.id
+FROM curriculum_topic tp
+JOIN curriculum_classlevel cl ON cl.id = tp.class_level_id
+WHERE tp.class_level_id = $1 AND tp.subject_id = $2
+  AND tp.term > (SELECT ct.number FROM curriculum_terms ct
+                 JOIN curriculum_educationlevel el ON el.id = cl.level_id AND el.track_id = ct.track_id
+                 WHERE (ct.level_id IS NULL OR ct.level_id = cl.level_id) AND ct.starts_on <= $3::date
+                 ORDER BY ct.starts_on DESC, ct.level_id NULLS LAST LIMIT 1)
+ORDER BY tp.id
+`
+
+type ProgressTopicsToComeParams struct {
+	ClassLevelID int64
+	SubjectID    int64
+	Today        pgtype.Date
+}
+
+// The subject's topics that belong to a term of the curriculum's year which has not begun, by the ministry's calendar.
+// A topic the curriculum gives no term is never one: it is due all year.
+func (q *Queries) ProgressTopicsToCome(ctx context.Context, arg ProgressTopicsToComeParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, progressTopicsToCome, arg.ClassLevelID, arg.SubjectID, arg.Today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const progressTransferred = `-- name: ProgressTransferred :many
+SELECT competency_id FROM learner_independence_outcomes
+WHERE learner_id = $1 AND COALESCE((measures #>> '{transfer,numerator}')::int, 0) > 0
+`
+
+// The outcomes the learner has shown on their own in an unfamiliar follow-up task, as the analytics last worked them
+// out from the assessed work.
+func (q *Queries) ProgressTransferred(ctx context.Context, learnerID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, progressTransferred, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var competency_id int64
+		if err := rows.Scan(&competency_id); err != nil {
+			return nil, err
+		}
+		items = append(items, competency_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const progressVerifications = `-- name: ProgressVerifications :many
 SELECT v.attempt_id, v.method, v.verified_at, COALESCE(u.full_name, '')::text AS verifier
 FROM practical_verifications v
