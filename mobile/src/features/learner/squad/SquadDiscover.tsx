@@ -85,7 +85,7 @@ export function SquadDiscover({ squads, s, phone = false }: { squads: readonly L
 export function NoSquadYet({ squads }: { squads: readonly Listed[] }) {
   const { width } = useWindowDimensions();
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.pageIn}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={styles.page} contentContainerStyle={styles.pageIn}>
       <Text style={styles.notPlaced}>{NOT_PLACED}</Text>
       <SquadDiscover squads={squads} phone={width < ONE_COLUMN_UNDER} />
     </ScrollView>

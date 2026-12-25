@@ -149,7 +149,7 @@ export function OnboardingDesk({ o, plan, live }: { o: Onboarding; plan?: string
 function PhoneStep({ o, w, index, onBack, onNext, live }: { o: Onboarding; w: ReturnType<typeof useWizard>; index: number; onBack: () => void; onNext: (next: number) => void; live?: OnboardingLive }) {
   const s = o.steps[index];
   return (
-    <ScrollView contentContainerStyle={styles.phoneScroll}>
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
       <View style={styles.phonePad}>
         <BackTitle title={`Step ${index + 1} of 4`} onBack={onBack} size={26} />
         <Text style={styles.phoneStepTitle}>{s.title}</Text>
@@ -185,7 +185,7 @@ export function OnboardingPhone({ o, plan, live }: { o: Onboarding; plan?: strin
   }
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
         <View style={styles.phonePad}>
           <BackTitle title="School Onboarding" onBack={leave} size={27} />
           <Text style={styles.phoneSub}>Get your school set up in just 15 minutes.</Text>

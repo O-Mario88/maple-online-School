@@ -2,6 +2,8 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { PageEdges } from '@/components/ui/PageEdges';
+import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Space } from '@/constants/maple';
 import type { ActivityActions } from '@/features/learner/activity/activity-page';
 import { ActivityPage } from '@/features/learner/activity/ActivityPage';
@@ -27,13 +29,15 @@ function Preview({ s }: { s: FormState }) {
   );
   return (
     <Modal visible animationType="fade" onRequestClose={() => s.setDrawer(null)}>
-      <View style={styles.preview} accessibilityViewIsModal>
-        <View style={styles.previewBar}>
-          <Text style={[ui.strong, ui.grow]}>Preview as learner. Nothing you do here is kept.</Text>
-          <PageButton look="quiet" icon="close" label="Close preview" onPress={() => s.setDrawer(null)} />
-        </View>
-        <ActivityPage view={view} actions={actions} startTab="activity" />
-      </View>
+      <WindowArea>
+        <PageEdges style={styles.preview} edges={['top', 'right', 'bottom', 'left']} accessibilityViewIsModal>
+          <View style={styles.previewBar}>
+            <Text style={[ui.strong, ui.grow]}>Preview as learner. Nothing you do here is kept.</Text>
+            <PageButton look="quiet" icon="close" label="Close preview" onPress={() => s.setDrawer(null)} />
+          </View>
+          <ActivityPage view={view} actions={actions} startTab="activity" />
+        </PageEdges>
+      </WindowArea>
     </Modal>
   );
 }

@@ -184,7 +184,7 @@ export interface TermGroup {
 export function groupTopicsByTerm(topics: SubjectPage['topics']): readonly TermGroup[] {
   const byTerm = new Map<TopicTerm, TermTopic[]>();
   topics.forEach((t, idx) => {
-    const raw = (t as { term?: number | null }).term;
+    const raw = t.term;
     const term: TopicTerm = raw === 1 || raw === 2 || raw === 3 ? raw : null;
     const topic: TermTopic = { id: t.id, name: t.name, strand: t.strand, school_choice: t.school_choice, term, number: idx + 1 };
     byTerm.set(term, [...(byTerm.get(term) ?? []), topic]);

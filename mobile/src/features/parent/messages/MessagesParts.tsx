@@ -242,7 +242,7 @@ export function ChatPane({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t.name}</Text>
-            <Text style={styles.modalSub}>{[t.subject, t.child, t.online ? 'Available during school hours' : 'School channel'].filter(Boolean).join(' • ')}</Text>
+            <Text style={styles.modalSub}>{[t.topic, t.subject, t.child, t.online ? 'Available during school hours' : 'School channel'].filter(Boolean).join(' • ')}</Text>
             <Text style={styles.modalSub}>All messages on Maple are school-audited for learner safety and kept in your family record.</Text>
             <Btn label="Close" onPress={() => setDetailsOpen(false)} height={44} />
           </View>

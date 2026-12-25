@@ -263,7 +263,7 @@ export function Drawer({ visible, title, subtitle, onClose, footer, children }: 
               <Icon name="close" size={20} color={Maple.navy} />
             </Tap>
           </View>
-          <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerBody} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets style={styles.drawerScroll} contentContainerStyle={styles.drawerBody} keyboardShouldPersistTaps="handled">
             {children}
             <Problem says={problem} />
             {footer && phone ? <View style={styles.drawerFootInline}>{footer}</View> : null}

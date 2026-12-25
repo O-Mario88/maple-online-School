@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Badge, Button, ErrorText, Loading, Tap, Type } from '@/components/ui';
+import { AboveKeyboard } from '@/components/ui/AboveKeyboard';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { flipStar, markOpened, useMarks } from '@/lib/messages/marks';
 import { type Thread, useReply, useThread, useUpdateThreadState } from '@/lib/messages/queries';
@@ -78,7 +79,7 @@ export function ConversationPane({ threadId, meId, meName, onBack }: PaneProps) 
   };
 
   return (
-    <View style={styles.pane}>
+    <AboveKeyboard style={styles.pane}>
       <Header
         t={t}
         onBack={onBack}
@@ -97,7 +98,7 @@ export function ConversationPane({ threadId, meId, meName, onBack }: PaneProps) 
           </Type>
         </View>
       )}
-    </View>
+    </AboveKeyboard>
   );
 }
 

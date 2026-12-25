@@ -147,7 +147,7 @@ export function LiveReaderDesk({ b, reading, onComplete, saving }: ReadingProps)
   const content = (
     <View style={[styles.desk, !focus && styles.deskFramed]}>
       {side && !focus ? (
-        <ScrollView style={styles.side} contentContainerStyle={styles.sideScroll} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets style={styles.side} contentContainerStyle={styles.sideScroll} keyboardShouldPersistTaps="handled">
           <ReaderSide b={b} reading={reading} tab={tab} onTab={setTab} onGo={reading.turnTo} />
         </ScrollView>
       ) : null}
@@ -240,7 +240,7 @@ function PhoneSheet({ title, onClose, children }: { title: string; onClose: () =
         </Text>
         <IconButton icon="close" label={`Close ${title}`} onPress={onClose} />
       </View>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={styles.flex} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </View>
@@ -362,7 +362,7 @@ export function LiveReaderPhone({ b, reading, onComplete, saving }: ReadingProps
 /** A web address with no book Maple holds, on a phone. */
 export function LiveOpenPhone({ b, onOpen, onComplete, saving }: LiveReaderProps) {
   return (
-    <ScrollView style={styles.phoneRoot} contentContainerStyle={styles.phoneScroll}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={styles.phoneRoot} contentContainerStyle={styles.phoneScroll}>
       <LiveBookTop b={b} onComplete={onComplete} saving={saving} phone />
       <LiveOpen b={b} onOpen={onOpen} phone />
       {hasLiveSide(b) ? <LiveSide b={b} /> : null}

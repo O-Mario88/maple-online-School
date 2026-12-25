@@ -7,7 +7,7 @@ import Head from 'expo-router/head';
 import { type ReactNode, useContext } from 'react';
 import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
-import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
+import type { Edge } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Spacing, type Theme, Type } from '@/constants/theme';
@@ -16,6 +16,7 @@ import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/
 import { useSwitcher } from '@/lib/switcher-context';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { PageEdges } from './PageEdges';
 import { ShellContext, useLaptopPage, useShell } from './page-title';
 
 export { PageTitle, ShellContext, type ShellState, usePageTitle, useShell } from './page-title';
@@ -60,13 +61,13 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
     </>
   );
   return (
-    <SafeAreaView style={styles.safe} edges={edges}>
+    <PageEdges style={styles.safe} edges={edges}>
       {/* With a hero the content box sits under it, so the hero alone runs edge to edge. */}
       <PageScroll contentContainerStyle={hero ? undefined : box} keyboardShouldPersistTaps="handled">
         {hero}
         {hero ? <View style={box}>{content}</View> : content}
       </PageScroll>
-    </SafeAreaView>
+    </PageEdges>
   );
 }
 

@@ -32526,6 +32526,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lessons/lesson/{id}/quick-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A lesson's quick check with each learner's first answer, for the class's teacher and the school's leaders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The quick check, null while the lesson has none */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonQuickCheckPage"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Write a lesson's quick check
+         * @description Once a learner has answered, only the two notes can change.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LessonQuickCheck"];
+                };
+            };
+            responses: {
+                /** @description The quick check as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonQuickCheckPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have answered it (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Take a lesson's quick check off, unless a learner has answered it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson with no quick check */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonQuickCheckPage"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have answered it (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/lesson/{id}/baseline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Where a lesson's class stands on each outcome of its topic, for the class's teacher and the school's leaders
+         * @description Every learner of the class is listed on every outcome, those with no result included.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The baseline by outcome */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonBaseline"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lessons/lesson-note/": {
         parameters: {
             query?: never;
@@ -36487,6 +36644,80 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/corrections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a published report card
+         * @description The head teacher or deputy corrects a mark on a published card, with the reason kept. The card is signed again as a new edition, the parents are told, and the one it replaces is kept and says so when it is checked. Classmates' cards stay as issued.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** Format: int64 */
+                        subject: number;
+                        /** Format: int64 */
+                        student: number;
+                        mark: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new edition */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            student: number;
+                            edition: number;
+                            verification: string;
+                            /** @description Classmates whose place would now differ */
+                            places_changed: number[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The card isn't published yet, or already says this */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -56653,7 +56884,7 @@ export interface paths {
         };
         /**
          * The learner's study squads, their messages and tasks
-         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds the learner's own count only, and offBoard everybody else: nobody in a teacher's squad is ranked. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
          */
         get: {
             parameters: {
@@ -65179,6 +65410,8 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /** @description The term the syllabus teaches the topic in, or null where it gives none */
+                term: number | null;
                 /**
                  * @description The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none.
                  * @example Physical Education
@@ -67841,6 +68074,68 @@ export interface components {
                 reply: string;
                 /** Format: date-time */
                 replied_at: string;
+            }[];
+        };
+        LessonQuickCheck: {
+            question: string;
+            options: string[];
+            /** @description The right one of options, counted from 0 */
+            answer: number;
+            right_note: string;
+            wrong_note: string;
+            /**
+             * Format: int64
+             * @description The outcome of the lesson's topic it looks at
+             */
+            outcome_id: number | null;
+        };
+        LessonOutcome: {
+            /** Format: int64 */
+            id: number;
+            text: string;
+        };
+        LessonQuickCheckPage: {
+            check: components["schemas"]["LessonQuickCheck"] | null;
+            /** @description The outcomes the check can look at */
+            outcomes: components["schemas"]["LessonOutcome"][];
+            learners: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                /**
+                 * @description Their first answer
+                 * @enum {string}
+                 */
+                first: "right" | "wrong" | "not_answered";
+                /**
+                 * Format: date-time
+                 * @description When they last answered
+                 */
+                answered_at: string | null;
+            }[];
+        };
+        LessonBaseline: {
+            learners: number;
+            outcomes: {
+                /** Format: int64 */
+                id: number;
+                text: string;
+                /** @description Learners a teacher has given a level */
+                assessed: number;
+                /** @description Of those */
+                demonstrated: number;
+                /** @description Learners with no level who have tried nothing on it */
+                no_result: number;
+                learners: {
+                    /** Format: int64 */
+                    learner: number;
+                    name: string;
+                    /** @enum {string|null} */
+                    level: "further_practice" | "developing" | "demonstrating" | null;
+                    /** @description Marks from their first try at each exercise and quick check on the outcome; never a level */
+                    first_marks: number;
+                    first_max: number;
+                }[];
             }[];
         };
         LessonVideoPromptsInput: {
@@ -73686,6 +73981,12 @@ export interface components {
             head: components["schemas"]["SchoolReportCardSigner"];
             /** @description A link to the school's seal, or empty */
             seal: string;
+            /** @description Whose scale the grades are on, such as Maple's primary scale; empty on a card signed before cards named it */
+            scale: string;
+            /** @description Practicals and projects the school set for the term that have no assessment */
+            not_assessed: string[];
+            /** @description 1 as first issued */
+            edition: number;
             published: boolean;
             /** Format: date-time */
             published_at: string | null;
@@ -73708,6 +74009,17 @@ export interface components {
             grade?: string;
             position?: number;
             size?: number;
+            /** @description Whose scale the grades are on; absent on a card signed before cards named it */
+            scale?: string;
+            /** @description Practicals and projects the term asked for that were never assessed; absent when none */
+            not_assessed?: string[];
+            /** @description From 2 on a card that corrects an earlier one */
+            edition?: number;
+            /**
+             * Format: date
+             * @description The day a corrected card took this one's place; absent while it is in force
+             */
+            replaced?: string;
             /** Format: date */
             issued?: string;
             subjects?: {
@@ -74986,6 +75298,7 @@ export interface components {
             id: number;
             /** @description Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03) */
             meeting_link: string;
+            /** @description The class's own replay link; else, once the class is over, its lesson's newest recording, which may be a path on this API */
             replay_url: string | null;
             /** @enum {string} */
             provider: "google_meet" | "zoom" | "microsoft_teams";
@@ -81518,6 +81831,8 @@ export interface components {
             name: string;
             avatar?: string;
             subject?: string;
+            /** @description What the writer called the conversation */
+            topic?: string;
             child?: string;
             preview: string;
             preview_long: string;

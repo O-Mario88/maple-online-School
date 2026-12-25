@@ -7,6 +7,7 @@ import { FlatList, Modal, Platform, Pressable, Share, StyleSheet, Text, View } f
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
+import { WindowArea } from '@/components/ui/WindowArea';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { formatCount, ncdcDomain, stepClip } from '@/lib/shorts';
 
@@ -193,7 +194,6 @@ interface ViewerProps {
 export function ShortsViewer({ clips, startId, courseSlug, live, onChange, onClose }: ViewerProps) {
   const { width, height } = useWindowDimensions();
   const stage = width >= STAGE_MIN;
-  const insets = useSafeAreaInsets();
   const list = useRef<ComponentRef<typeof FlatList<ShortView>>>(null);
   const start = Math.max(0, clips.findIndex((c) => c.id === startId));
   const [index, setIndex] = useState(start);
@@ -243,41 +243,50 @@ export function ShortsViewer({ clips, startId, courseSlug, live, onChange, onClo
 
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.screen}>
-        <FlatList
-          ref={list}
-          data={clips}
-          keyExtractor={(c) => c.id}
-          pagingEnabled
-          showsVerticalScrollIndicator={false}
-          initialScrollIndex={start}
-          getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
-          onViewableItemsChanged={onViewable}
-          viewabilityConfig={VIEWABLE}
-          renderItem={({ item, index: i }) => (
-            <ShortPage clip={item} active={i === index} width={width} height={height} stage={stage} courseSlug={courseSlug} live={live} leave={onClose} />
-          )}
-        />
-        <View style={[styles.top, { top: insets.top + 12 }]} pointerEvents="box-none">
-          <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close Shorts">
-            <Text style={styles.closeText}>✕</Text>
-          </Pressable>
-          <Text style={styles.brand}>Maple Shorts</Text>
-        </View>
-        {stage ? (
-          <View style={styles.nav}>
-            <Pressable style={[styles.navBtn, index === 0 && styles.navOff]} onPress={() => go(-1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous short">
-              <View style={styles.flip}>
+      <WindowArea>
+        <View style={styles.screen}>
+          <FlatList
+            ref={list}
+            data={clips}
+            keyExtractor={(c) => c.id}
+            pagingEnabled
+            showsVerticalScrollIndicator={false}
+            initialScrollIndex={start}
+            getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
+            onViewableItemsChanged={onViewable}
+            viewabilityConfig={VIEWABLE}
+            renderItem={({ item, index: i }) => (
+              <ShortPage clip={item} active={i === index} width={width} height={height} stage={stage} courseSlug={courseSlug} live={live} leave={onClose} />
+            )}
+          />
+          <TopBar onClose={onClose} />
+          {stage ? (
+            <View style={styles.nav}>
+              <Pressable style={[styles.navBtn, index === 0 && styles.navOff]} onPress={() => go(-1)} disabled={index === 0} accessibilityRole="button" accessibilityLabel="Previous short">
+                <View style={styles.flip}>
+                  <Icon name="chevronDown" size={24} color={Brand.surface} />
+                </View>
+              </Pressable>
+              <Pressable style={[styles.navBtn, index === clips.length - 1 && styles.navOff]} onPress={() => go(1)} disabled={index === clips.length - 1} accessibilityRole="button" accessibilityLabel="Next short">
                 <Icon name="chevronDown" size={24} color={Brand.surface} />
-              </View>
-            </Pressable>
-            <Pressable style={[styles.navBtn, index === clips.length - 1 && styles.navOff]} onPress={() => go(1)} disabled={index === clips.length - 1} accessibilityRole="button" accessibilityLabel="Next short">
-              <Icon name="chevronDown" size={24} color={Brand.surface} />
-            </Pressable>
-          </View>
-        ) : null}
-      </View>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </WindowArea>
     </Modal>
+  );
+}
+
+function TopBar({ onClose }: { onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.top, { top: insets.top + 12 }]} pointerEvents="box-none">
+      <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close Shorts">
+        <Text style={styles.closeText}>✕</Text>
+      </Pressable>
+      <Text style={styles.brand}>Maple Shorts</Text>
+    </View>
   );
 }
 

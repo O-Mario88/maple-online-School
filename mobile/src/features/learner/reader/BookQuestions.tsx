@@ -123,7 +123,7 @@ function ReaderQuestions({ item, page, onGo }: { item: string; page: number; onG
         <IconButton icon={open ? 'chevronDown' : 'chevronUp'} label={open ? 'Close the questions' : 'Open the questions'} onPress={() => setOpen((o) => !o)} />
       </View>
       {open ? (
-        <ScrollView style={styles.body} contentContainerStyle={styles.bodyIn} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets style={styles.body} contentContainerStyle={styles.bodyIn} keyboardShouldPersistTaps="handled">
           {asked ? <Asked key={asked.id} q={asked} answer={keep} onGo={onGo} /> : questions.map((q) => <Listed key={q.id} q={q} onAnswer={() => setAskedId(q.id)} onGo={onGo} />)}
         </ScrollView>
       ) : null}

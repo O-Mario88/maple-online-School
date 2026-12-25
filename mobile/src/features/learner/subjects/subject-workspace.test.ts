@@ -33,12 +33,12 @@ const PAGE: SubjectPage = {
     latest_topic: '',
   },
   topics: [
-    { id: 101, name: 'Whole Numbers and Operations', strand: 'Number', school_choice: '' },
-    { id: 102, name: 'Factors and Multiples', strand: 'Number', school_choice: '' },
-    { id: 103, name: 'Fractions and Decimals', strand: 'Number', school_choice: '' },
-    { id: 104, name: 'Measurement', strand: 'Measures', school_choice: '' },
-    { id: 105, name: 'Geometry', strand: 'Geometry', school_choice: '' },
-    { id: 106, name: 'Data Handling', strand: 'Statistics', school_choice: '' },
+    { id: 101, name: 'Whole Numbers and Operations', strand: 'Number', school_choice: '', term: null },
+    { id: 102, name: 'Factors and Multiples', strand: 'Number', school_choice: '', term: null },
+    { id: 103, name: 'Fractions and Decimals', strand: 'Number', school_choice: '', term: null },
+    { id: 104, name: 'Measurement', strand: 'Measures', school_choice: '', term: null },
+    { id: 105, name: 'Geometry', strand: 'Geometry', school_choice: '', term: null },
+    { id: 106, name: 'Data Handling', strand: 'Statistics', school_choice: '', term: null },
   ],
   lessons: [
     { id: 501, title: 'Understanding Decimals', topic: 103, seconds: 1440, done: true },
@@ -259,7 +259,7 @@ describe('Curriculum terms, academic isolation & multi-facet filtering (SUB-05, 
       { ...a, term: 2 },
       { ...b, term: 1 },
       c,
-    ] as unknown as typeof PAGE.topics);
+    ]);
     expect(groups.map((g) => [g.label, g.topics.map((t) => t.name)])).toEqual([
       ['Term 1', [b.name]],
       ['Term 2', [a.name]],

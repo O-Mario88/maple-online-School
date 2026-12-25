@@ -621,7 +621,7 @@ export function MyApplicationsDesk(props: Props) {
 /** Phones: the same page, stacked. */
 export function MyApplicationsPhone(props: Props) {
   return (
-    <ScrollView style={s.phoneRoot} contentContainerStyle={s.phone}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={s.phoneRoot} contentContainerStyle={s.phone}>
       <Head live={props.live} phone />
       <Body {...props} phone />
     </ScrollView>

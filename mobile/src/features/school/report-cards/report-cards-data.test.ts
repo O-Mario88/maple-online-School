@@ -85,6 +85,9 @@ const card = {
   published: true,
   published_at: '2026-12-14T09:00:00Z',
   verification: 'MLP-2026-T3-MLP-UG-2026-0-7KQ2M',
+  scale: "Maple's primary scale, not a national one",
+  not_assessed: [],
+  edition: 1,
   verify_path: '/verify?id=MLP-2026-T3-MLP-UG-2026-0-7KQ2M',
 };
 const absolute = (url: string) => (url.startsWith('/') ? `https://api.example${url}` : url);

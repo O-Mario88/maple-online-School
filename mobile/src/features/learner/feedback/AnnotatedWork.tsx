@@ -4,6 +4,8 @@ import { type LayoutChangeEvent, Modal, Pressable, ScrollView, StyleSheet, Text,
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { PageEdges } from '@/components/ui/PageEdges';
+import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { WorkButton } from '@/features/learner/work/WorkButton';
 import { card } from '@/features/learner/work/work-style';
@@ -91,7 +93,7 @@ function Viewer({ pages, at, onAt, phone, corner }: ViewerProps) {
     <View style={styles.viewer}>
       <View style={[styles.sheetRow, phone && styles.sheetRowPhone]}>
         <View style={[styles.sheet, box > 0 && { aspectRatio: undefined, height: box / PAGE_RATIO }]} onLayout={(e: LayoutChangeEvent) => setBox(e.nativeEvent.layout.width)}>
-          <ScrollView nestedScrollEnabled contentContainerStyle={styles.scrolled}>
+          <ScrollView automaticallyAdjustKeyboardInsets nestedScrollEnabled contentContainerStyle={styles.scrolled}>
             <ScrollView horizontal nestedScrollEnabled contentContainerStyle={styles.scrolled}>
               {page.image && box > 0 ? <Image source={page.image} style={{ width, height: width / PAGE_RATIO }} contentFit="contain" accessibilityLabel={said} /> : null}
             </ScrollView>
@@ -155,16 +157,20 @@ export function AnnotatedWork({ pages, title, phone, download, onHandIn }: Annot
         </View>
       )}
       <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)}>
-        <View style={styles.full} accessibilityViewIsModal>
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
-          <ScrollView contentContainerStyle={styles.fullBody}>
-            <View style={styles.fullPage}>
-              <Viewer pages={pages} at={at} onAt={setAt} phone={phone} corner={{ icon: 'close', says: 'Close full screen', press: () => setFull(false) }} />
+        <WindowArea>
+          <PageEdges style={styles.screen} edges={['top', 'right', 'bottom', 'left']}>
+            <View style={styles.full} accessibilityViewIsModal>
+              <Text style={styles.title} accessibilityRole="header">
+                {title}
+              </Text>
+              <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.fullBody}>
+                <View style={styles.fullPage}>
+                  <Viewer pages={pages} at={at} onAt={setAt} phone={phone} corner={{ icon: 'close', says: 'Close full screen', press: () => setFull(false) }} />
+                </View>
+              </ScrollView>
             </View>
-          </ScrollView>
-        </View>
+          </PageEdges>
+        </WindowArea>
       </Modal>
     </View>
   );
@@ -202,7 +208,8 @@ const styles = StyleSheet.create({
   menu: { position: 'absolute', left: 30, bottom: 32, width: 74, paddingVertical: Space.xxs, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   menuRow: { minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   menuOn: { backgroundColor: Maple.blueSelected },
-  full: { flex: 1, padding: Space.md, gap: Space.sm, backgroundColor: Maple.surface },
+  screen: { flex: 1, backgroundColor: Maple.surface },
+  full: { flex: 1, padding: Space.md, gap: Space.sm },
   fullBody: { flexGrow: 1, alignItems: 'center' },
   fullPage: { width: '100%', maxWidth: 1180 },
 });

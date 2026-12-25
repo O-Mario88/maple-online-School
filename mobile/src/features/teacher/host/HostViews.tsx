@@ -508,7 +508,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
         </View>
       </View>
 
-      <ScrollView style={p.scroll} contentContainerStyle={p.content} scrollEnabled={!stroking}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={p.scroll} contentContainerStyle={p.content} scrollEnabled={!stroking}>
         <WhiteboardStage
           h={h}
           onOpenRoom={live?.openRoom}

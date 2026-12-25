@@ -62,7 +62,7 @@ function Rail({ sections, active, trialDays }: Pick<QaDeskFrameProps, 'sections'
           <Text style={s.brandSub}>School Network</Text>
         </View>
       </View>
-      <ScrollView style={s.flex} contentContainerStyle={s.menu} showsVerticalScrollIndicator={false} role="navigation" accessibilityLabel="Network">
+      <ScrollView automaticallyAdjustKeyboardInsets style={s.flex} contentContainerStyle={s.menu} showsVerticalScrollIndicator={false} role="navigation" accessibilityLabel="Network">
         {sections.map((sec) => (
           <View key={sec.title} style={s.section}>
             <Text style={s.sectionTitle}>{sec.title?.toUpperCase()}</Text>
@@ -145,7 +145,7 @@ export function QaDeskFrame({ person, sections, active, trialDays, children }: Q
       <Rail sections={sections} active={active} trialDays={trialDays} />
       <View style={s.main}>
         <TopBar person={person} />
-        <ScrollView style={s.flex} contentContainerStyle={s.page} role="main" nativeID={MAIN_ID}>
+        <ScrollView automaticallyAdjustKeyboardInsets style={s.flex} contentContainerStyle={s.page} role="main" nativeID={MAIN_ID}>
           {children}
         </ScrollView>
       </View>

@@ -67,10 +67,10 @@ const LIBRARY = {
 const PAGE = {
   subject: MATHS,
   topics: [
-    { id: 101, name: 'Whole Numbers and Operations', strand: 'Number', school_choice: '' },
-    { id: 102, name: 'Factors and Multiples', strand: 'Number', school_choice: '' },
-    { id: 103, name: 'Fractions and Decimals', strand: 'Number', school_choice: '' },
-    { id: 104, name: 'Measurement', strand: 'Measures', school_choice: '' },
+    { id: 101, name: 'Whole Numbers and Operations', strand: 'Number', school_choice: '', term: null },
+    { id: 102, name: 'Factors and Multiples', strand: 'Number', school_choice: '', term: null },
+    { id: 103, name: 'Fractions and Decimals', strand: 'Number', school_choice: '', term: null },
+    { id: 104, name: 'Measurement', strand: 'Measures', school_choice: '', term: null },
   ],
   lessons: [
     { id: 501, title: 'Understanding Decimals', topic: 103, seconds: 1440, done: true },
@@ -149,7 +149,7 @@ const PAGE = {
 
 const TOPIC_PAGE = {
   subject: MATHS,
-  topic: { id: 103, name: 'Fractions and Decimals', strand: 'Number', school_choice: '' },
+  topic: { id: 103, name: 'Fractions and Decimals', strand: 'Number', school_choice: '', term: null },
   syllabus: {
     term: 2,
     periods: 16,

@@ -1,3 +1,4 @@
+import { sessionAction } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
 
 import { HUB_COPY, NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
@@ -58,6 +59,17 @@ describe('the classes hub from the API', () => {
     expect(hub.walletUGX).toBe(42000);
     expect(hub.hero).toBe(9);
     expect(hub.nowIcon).toBe(NOW_ART);
+  });
+
+  it('is over when its teacher ends it, and then plays its recording', () => {
+    const running = hubFromApi({ ...input, live: [live(1, '2026-10-21T06:00:00Z')] });
+    expect([running.sessions[0].end, running.liveClasses.map((c) => c.id)]).toEqual(['09:45', ['live-1']]);
+    const ended = hubFromApi({ ...input, live: [live(1, '2026-10-21T06:00:00Z', { ended_at: '2026-10-21T06:15:00Z', replay_url: '/api/v1/live-sessions/recordings/a.mp4' })] });
+    expect(ended.liveClasses).toEqual([]);
+    expect(ended.sessions[0]).toMatchObject({ end: '09:15', recording: true, replayUrl: 'http://api/api/v1/live-sessions/recordings/a.mp4' });
+    expect(sessionAction(ended.sessions[0], ended.now)).toBe('ended');
+    // Ended late: the timetable still says when it was over.
+    expect(hubFromApi({ ...input, live: [live(1, '2026-10-21T04:00:00Z', { ended_at: '2026-10-21T05:30:00Z' })] }).sessions[0].end).toBe('07:45');
   });
 
   it("has no wallet for someone without Study Credits, such as a teacher", () => {

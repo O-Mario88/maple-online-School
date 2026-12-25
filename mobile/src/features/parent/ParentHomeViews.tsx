@@ -808,7 +808,7 @@ export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentH
     <OpenPage.Provider value={openForChild(live, activeChild)}>
     <ParentSheetContext.Provider value={phoneStyles}>
       <View style={styles.phoneRoot}>
-        <ScrollView contentContainerStyle={styles.phoneScroll}>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
           <ParentHeroBanner
             p={p}
             childrenList={childrenList}

@@ -83,7 +83,7 @@ function WalkthroughSheet({ exam, s, open, onClose }: { exam: Exam; s: ExamState
         <View style={styles.sheet}>
           {filmed && exam.video ? <WalkthroughPlayer key={s.q.n} q={filmed} frame={exam.video} onClose={onClose} /> : null}
           {/* A pop-up's own scroll, not a page's: no site footer inside it. */}
-          <ScrollView style={styles.sheetBody} contentContainerStyle={styles.sheetBodyIn}>
+          <ScrollView automaticallyAdjustKeyboardInsets style={styles.sheetBody} contentContainerStyle={styles.sheetBodyIn}>
             <Text style={styles.sheetTeacher}>{exam.teacher ? `${exam.teacher} • Question ${s.q.n}` : `Question ${s.q.n}`}</Text>
             <SolutionTabs s={s} phone />
             <Pressable style={styles.sheetBack} onPress={onClose} accessibilityRole="button">

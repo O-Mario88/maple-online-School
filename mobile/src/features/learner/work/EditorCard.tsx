@@ -1,9 +1,10 @@
 /** "My work": the typed solution, code, files, scanned pages and viva, one tab each. */
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { PageEdges } from '@/components/ui/PageEdges';
+import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
@@ -47,7 +48,11 @@ function TextPane({ s }: { s: Workspace }) {
       {/* The page reads the work when it opens, so it opens afresh after full screen. */}
       {full ? null : <SolutionEditor key={s.joins} {...page} full={false} onFull={() => setFull(true)} />}
       <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)}>
-        <SafeAreaView style={styles.full}>{full ? <SolutionEditor key={s.joins} {...page} full onFull={() => setFull(false)} /> : null}</SafeAreaView>
+        <WindowArea>
+          <PageEdges style={styles.full} edges={['top', 'right', 'bottom', 'left']}>
+            {full ? <SolutionEditor key={s.joins} {...page} full onFull={() => setFull(false)} /> : null}
+          </PageEdges>
+        </WindowArea>
       </Modal>
     </>
   );

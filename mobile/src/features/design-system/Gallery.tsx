@@ -39,7 +39,7 @@ export function Gallery() {
   const [crash, setCrash] = useState(false);
   if (crash) throw new Error('Simulated page error from the design-system gallery');
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={s.page} contentContainerStyle={s.content}>
       <Text style={s.pageTitle} {...PAGE_TITLE}>
         Maple Design System
       </Text>

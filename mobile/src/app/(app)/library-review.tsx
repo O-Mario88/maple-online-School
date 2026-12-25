@@ -19,7 +19,7 @@ export default function LibraryReviewScreen() {
   const role = me.data?.role;
   const staff = me.data ? isStaff(me.data.memberships) || role === 'teacher' || role === 'admin' : false;
   return (
-    <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
       <View style={styles.head}>
         <Text style={styles.h1} {...PAGE_TITLE}>
           Library review

@@ -31,7 +31,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               <Icon name="close" size={18} color={INK} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
         </View>

@@ -77,7 +77,7 @@ export function SettlementDrawer({ row, pending, actions, wide, onClose }: { row
       <View style={styles.scrim}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         <View style={styles.panel} accessibilityViewIsModal>
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+          <ScrollView automaticallyAdjustKeyboardInsets style={styles.scroll} contentContainerStyle={styles.body}>
             <View style={styles.crumbs}>
               <Text style={styles.crumb}>Settlements</Text>
               <Text style={styles.crumb}>/</Text>

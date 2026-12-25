@@ -207,7 +207,7 @@ export function CoursePhone({ c, me, live }: { c: CourseBuilder; me: TeacherMe; 
   );
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone}>
         <CourseHeaderPhone c={c} b={b} />
         <View style={styles.pTabs} accessibilityRole="tablist">
           {PHONE_TABS.map((t) => {

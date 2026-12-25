@@ -431,7 +431,7 @@ export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?:
   const v = useVideoLessons(hub, subject);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView contentContainerStyle={s.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>
             <Icon name="playFill" size={22} color={L.blue} />

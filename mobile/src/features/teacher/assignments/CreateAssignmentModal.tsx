@@ -359,6 +359,7 @@ function CreateAssignmentDialogBody({
 
       {/* Scrollable Builder Body */}
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={styles.dialogScroll}
         contentContainerStyle={styles.dialogBody}
         keyboardShouldPersistTaps="handled"

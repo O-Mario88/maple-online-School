@@ -452,7 +452,7 @@ export function VerificationDesk({
 
 export function VerificationPhone({ v, me, live }: { v: VerificationKyc; me: TeacherMe; live?: VerificationLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <VerificationDesk v={v} me={me} phone live={live} />
     </ScrollView>
   );
