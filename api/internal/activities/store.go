@@ -613,6 +613,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 				return err
 			}
 		}
+		if err := tellAssessed(ctx, q, id, user.ID, in.Outcome); err != nil {
+			return err
+		}
 		out, err = staffAttempt(ctx, q, id, schools, user.ID)
 		return err
 	})

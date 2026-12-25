@@ -232,6 +232,11 @@ func (s *store) returnFinal(ctx context.Context, user identity.User, id int64, i
 		if err := q.SetTeamAttempts(ctx, dbgen.SetTeamAttemptsParams{TeamID: id, Status: "returned"}); err != nil {
 			return fmt.Errorf("return attempts: %w", err)
 		}
+		for _, m := range members {
+			if err := tellAssessed(ctx, q, m.AttemptID, reviewer.Int64, "returned"); err != nil {
+				return err
+			}
+		}
 		if err := q.SetTeamStatus(ctx, dbgen.SetTeamStatusParams{ID: id, Status: "active"}); err != nil {
 			return fmt.Errorf("team status: %w", err)
 		}

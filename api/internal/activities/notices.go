@@ -1,0 +1,74 @@
+package activities
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+const (
+	assessedKind = "grade"
+	corrected    = "corrected"
+	// A parent of several children lands on the child the notice is about, where their assessed work is shown.
+	parentProgressLink = "/family/academics?tab=skill-tree&learner="
+)
+
+// noticeWords is what each outcome of an assessment says: to the learner, and of them to their parents.
+type noticeWords struct{ learnerTitle, learnerBody, parentTitle, parentBody string }
+
+var words = map[string]noticeWords{
+	"assessed": {"Assessed: ", " assessed your work. Open it to read the feedback.",
+		"'s work is assessed: ", " assessed this work."},
+	"returned": {"Returned to improve: ", " sent your work back so you can improve it. Read the feedback, then hand it in again.",
+		"'s work was returned to improve: ", " sent this work back with feedback, to improve and hand in again."},
+	corrected: {"Assessment changed: ", " corrected the assessment of your work. Open it to read what changed.",
+		"'s assessment changed: ", " corrected the assessment of this work."},
+}
+
+// workNotice is the work a notice is about.
+type workNotice struct {
+	kind  string
+	tasks bool
+	// class is the learner's class the subject is read through; 0 when none of theirs covers it.
+	class    int64
+	subject  int64
+	activity int64
+	outcome  string
+}
+
+// link opens the work where the learner does it: an activity answered task by task has its own page, and everything
+// else opens in its subject.
+func (n workNotice) link() string {
+	key := fmt.Sprintf("subject-%d", n.subject)
+	if n.class != 0 {
+		key = fmt.Sprintf("class-%d", n.class)
+	}
+	if n.kind == KindIntegration && n.tasks {
+		page := fmt.Sprintf("/learn/assignments/activity/%s/%d", key, n.activity)
+		if n.outcome == "returned" {
+			return page
+		}
+		return page + "?tab=results"
+	}
+	param := map[string]string{KindIntegration: "activity", KindPractical: "practical", KindProject: "project"}[n.kind]
+	return fmt.Sprintf("/learn/subjects/%s?%s=%d", key, param, n.activity)
+}
+
+// tellAssessed tells a learner and their approved parents that a teacher assessed, returned or corrected their work
+// (audit F-33). The caller adds it in the transaction that does so. It gives no level, mark or reason: those are read
+// on the work itself.
+func tellAssessed(ctx context.Context, q *dbgen.Queries, attempt, teacher int64, outcome string) error {
+	d, err := q.AssessedWorkDetails(ctx, dbgen.AssessedWorkDetailsParams{Attempt: attempt, Teacher: teacher})
+	if err != nil {
+		return fmt.Errorf("read the assessed work: %w", err)
+	}
+	n := workNotice{kind: d.Kind, tasks: d.HasTasks, class: d.ClassID, subject: d.SubjectID, activity: d.ActivityID, outcome: outcome}
+	w := words[outcome]
+	if err := inbox.Notify(ctx, q, d.LearnerID, inbox.Note{Kind: assessedKind, Title: w.learnerTitle + d.Title, Body: d.Teacher + w.learnerBody, Link: n.link()}); err != nil {
+		return err
+	}
+	return inbox.NotifyParents(ctx, q, d.LearnerID, inbox.Note{Kind: assessedKind, Title: d.Learner + w.parentTitle + d.Title,
+		Body: d.Teacher + w.parentBody, Link: fmt.Sprintf("%s%d", parentProgressLink, d.LearnerID)})
+}

@@ -114,12 +114,12 @@ func (s *store) correct(ctx context.Context, user identity.User, id int64, in Co
 		if in.Kind != "" && !slices.Contains(CorrectionKinds, in.Kind) {
 			return bad("Choose the kind of correction from the list.")
 		}
-		corrected, err := CheckAssessment(AssessmentInput{Outcome: "assessed", Feedback: in.Feedback, Criteria: in.Criteria, Scores: in.Scores,
+		given, err := CheckAssessment(AssessmentInput{Outcome: "assessed", Feedback: in.Feedback, Criteria: in.Criteria, Scores: in.Scores,
 			BasisScores: in.BasisScores}, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, work.Activity.Rubric.ScoreGrid != nil)
 		if err != nil {
 			return err
 		}
-		if err := CheckBasisScores(corrected.BasisScores, len(work.Activity.Rubric.Bases), corrected.Outcome); err != nil {
+		if err := CheckBasisScores(given.BasisScores, len(work.Activity.Rubric.Bases), given.Outcome); err != nil {
 			return err
 		}
 		earlier, err := q.LatestAssessment(ctx, id)
@@ -137,14 +137,17 @@ func (s *store) correct(ctx context.Context, user identity.User, id int64, in Co
 			return fmt.Errorf("supersede evidence: %w", err)
 		}
 		assessor := pgtype.Int8{Int64: user.ID, Valid: true}
-		scores := scoreColumns(corrected.Scores)
-		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: corrected.Outcome,
-			Feedback: corrected.Feedback, ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3],
-			BasisScores: corrected.BasisScores, SupersedesID: pgtype.Int8{Int64: earlier.ID, Valid: true}, CorrectionReason: reason, CorrectionKind: in.Kind})
+		scores := scoreColumns(given.Scores)
+		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: given.Outcome,
+			Feedback: given.Feedback, ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3],
+			BasisScores: given.BasisScores, SupersedesID: pgtype.Int8{Int64: earlier.ID, Valid: true}, CorrectionReason: reason, CorrectionKind: in.Kind})
 		if err != nil {
 			return fmt.Errorf("add corrected assessment: %w", err)
 		}
-		if err := recordResults(ctx, q, x, work, corrected, assessor, recorded); err != nil {
+		if err := recordResults(ctx, q, x, work, given, assessor, recorded); err != nil {
+			return err
+		}
+		if err := tellAssessed(ctx, q, id, user.ID, corrected); err != nil {
 			return err
 		}
 		out, err = staffAttempt(ctx, q, id, schools, user.ID)

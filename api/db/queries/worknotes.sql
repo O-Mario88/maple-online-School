@@ -38,3 +38,22 @@ FROM assessments_submission s
 JOIN assessments_assessment a ON a.id = s.assessment_id
 JOIN accounts_user u ON u.id = s.student_id
 WHERE s.id = $1;
+
+-- name: AssessedWorkDetails :one
+-- Whose work an activity attempt is, the activity, and the learner's own class the subject is read through (0 when
+-- none of their classes covers it, as for a learner who studies on their own).
+SELECT at.learner_id, split_part(u.full_name, ' ', 1)::text AS learner, a.id AS activity_id, a.title, a.kind,
+       a.subject_id, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+       COALESCE((SELECT t.full_name FROM accounts_user t WHERE t.id = sqlc.arg(teacher)), '')::text AS teacher,
+       COALESCE(own.id, 0)::bigint AS class_id
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN accounts_user u ON u.id = at.learner_id
+LEFT JOIN LATERAL (
+    SELECT c.id FROM classes_classenrollment e
+    JOIN classes_class c ON c.id = e.enrolled_class_id AND c.class_level_id = a.class_level_id
+    JOIN institutions_institutionsubject s ON s.id = c.institution_subject_id AND s.subject_id = a.subject_id
+    WHERE e.student_id = at.learner_id AND e.status = 'active'
+    ORDER BY (c.id = a.audience_class_id) DESC NULLS LAST, c.id
+    LIMIT 1) own ON true
+WHERE at.id = sqlc.arg(attempt);

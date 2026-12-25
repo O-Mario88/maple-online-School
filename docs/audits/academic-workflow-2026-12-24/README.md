@@ -68,8 +68,14 @@ The findings above keep what was seen on 24 December. What has been put right si
   level joins the learner's competency evidence beside that of their Activities of Integration. A score never sets one, a
   draft's level counts only once released, a correction replaces the evidence and keeps the earlier record, and a page
   that says nothing of levels leaves them as they were. The learner's progress opens the assignment behind a level.
+- **2.5 (F-33), 25 December.** When a teacher assesses, returns or corrects an Activity of Integration, a practical or a
+  project, the learner and their approved parents get a notice in the same transaction (`internal/activities/notices.go`).
+  Returning a project's final report tells every member. The learner's notice opens the work, the parent's opens that
+  child's Skill Tree, and neither carries a level, a mark or the reason for a correction. Pressed in a browser as a
+  learner and as a parent. Still silent: being put in a group, a project being set, and a reviewed proposal or milestone
+  (F-70, stage 10).
 - Waiting for a design: where the marking page keeps a draft, releases a class, asks why a mark changes, shows the
   earlier marks, lists who has not handed in, and sets a level on a criterion that assesses an outcome. Until it asks, a
   changed mark is saved without a reason and says so.
 - Still open here: the form has no place yet to tie a criterion to a learning outcome (a new control, so it needs a
-  design), and a mark does not yet set a level on an outcome (stage 2.4).
+  design). Setting a level on an outcome, once missing here, was built in 2.4.
