@@ -46,6 +46,9 @@ type store struct {
 	squadChat bool
 }
 
+// standing is a message (g) the squad can read.
+const standing = `g.removed_at IS NULL AND g.held_at IS NULL`
+
 func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT s.id, s.slug, s.name, s.subject, c.id, c.title,
@@ -53,6 +56,8 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 		       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id),
 		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND g.removed_at IS NULL),
 		       (SELECT count(*)::int FROM study_squad_cases k WHERE k.squad_id = s.id AND k.decided_at IS NULL AND `+notOwn+`),
+		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND g.kind = 'question' AND g.answered_at IS NULL AND `+standing+`),
+		       (SELECT count(*)::int FROM study_squad_messages g WHERE g.squad_id = s.id AND `+standing+` AND `+squadchat.Disputed+`),
 		       `+squadchat.Columns+
 		lookedAfterBy+` ORDER BY c.title, s.id`, staff, roles.Leaders)
 	if err != nil {
@@ -61,7 +66,8 @@ func (s *store) list(ctx context.Context, staff int64) ([]Squad, error) {
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Squad, error) {
 		var q Squad
 		var chat squadchat.State
-		err := r.Scan(append([]any{&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Topic, &q.Members, &q.Messages, &q.OpenCases}, chat.Dest()...)...)
+		err := r.Scan(append([]any{&q.ID, &q.Slug, &q.Name, &q.Subject, &q.Class, &q.ClassTitle, &q.Topic, &q.Members, &q.Messages, &q.OpenCases,
+			&q.Questions, &q.Disputes}, chat.Dest()...)...)
 		q.Chat, q.Setup, q.People = chat.Chat, s.setup(chat, q.Members), []Face{}
 		return q, err
 	})
@@ -176,7 +182,7 @@ func (s *store) messages(ctx context.Context, squad, reader int64) ([]Message, e
 		  SELECT g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, g.sender_key) AS name,
 		         COALESCE(NULLIF(mm.avatar_asset, ''), $4 || NULLIF(u.photo_key, ''), '') AS photo, g.created_at, g.body, g.activity_id, g.from_staff,
 		         `+stateOf+` AS state, g.pinned_at IS NOT NULL AS pinned, g.verified_at IS NOT NULL AS verified, g.correction, g.removed_at, COALESCE(rb.full_name, '') AS removed_by,
-		         CASE WHEN g.from_staff AND g.sender_user_id = $3 AND g.removed_by IS DISTINCT FROM $3 THEN '' ELSE g.removed_reason END AS reason
+		         CASE WHEN g.from_staff AND g.sender_user_id = $3 AND g.removed_by IS DISTINCT FROM $3 THEN '' ELSE g.removed_reason END AS reason, `+squadchat.ThreadColumns+`
 		    FROM study_squad_messages g
 		    LEFT JOIN accounts_user u ON u.id = g.sender_user_id
 		    LEFT JOIN study_squad_members mm ON mm.squad_id = g.squad_id AND mm.member_key = g.sender_key
@@ -186,16 +192,28 @@ func (s *store) messages(ctx context.Context, squad, reader int64) ([]Message, e
 	if err != nil {
 		return nil, fmt.Errorf("read messages: %w", err)
 	}
+	var ids []int64
+	var threads []squadchat.Thread
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Message, error) {
 		var m Message
+		var t squadchat.Thread
 		var at *time.Time
 		var by, reason string
-		err := r.Scan(&m.ID, &m.Learner, &m.Name, &m.Photo, &m.Sent, &m.Text, &m.Activity, &m.Staff, &m.State, &m.Pinned, &m.Verified, &m.Correction, &at, &by, &reason)
+		err := r.Scan(append([]any{&m.ID, &m.Learner, &m.Name, &m.Photo, &m.Sent, &m.Text, &m.Activity, &m.Staff, &m.State, &m.Pinned, &m.Verified,
+			&m.Correction, &at, &by, &reason}, t.Dest()...)...)
 		m.Removed = removal(at, by, reason)
+		ids, threads = append(ids, m.ID), append(threads, t)
 		return m, err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read messages: %w", err)
+	}
+	parts, err := squadchat.Parts(ctx, s.pool, squad, ids, threads, func(message int64) string { return messageFilePath(squad, message) })
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].Part = parts[i]
 	}
 	return out, nil
 }

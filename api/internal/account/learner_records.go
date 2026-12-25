@@ -16,7 +16,6 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
-	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadstudy"
 )
@@ -41,7 +40,7 @@ func (h *Handler) mountLearnerRecords(r chi.Router) {
 		r.Post(pathLearnerProjects, h.postLearnerProject)
 		r.Patch(pathLearnerProjects+"{slug}/tasks/{taskId}/", h.patchLearnerProjectTask)
 		r.Get(pathLearnerSquads, h.getLearnerSquads)
-		r.Post(pathLearnerSquads+"{slug}/messages/", h.postLearnerSquadMessage)
+		h.mountSquadMessages(r)
 		r.Patch(pathLearnerSquads+"{slug}/tasks/{taskId}/", h.patchLearnerSquadTask)
 	})
 }
@@ -668,10 +667,12 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			SELECT * FROM (
 			  SELECT g.id, g.sender_key, COALESCE(NULLIF(g.time_label, ''), to_char(g.created_at AT TIME ZONE 'Africa/Kampala', 'FMHH12:MI AM')),
 			         g.body, g.image_asset, g.voice_seconds, g.reactions_json, g.from_staff, COALESCE(u.full_name, ''),
-			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at
+			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at, `+squadchat.ThreadColumns+`
 			    FROM study_squad_messages g LEFT JOIN accounts_user u ON u.id = g.sender_user_id
 			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND g.held_at IS NULL AND g.activity_id IS NULL
 			   ORDER BY g.id DESC LIMIT 100) latest ORDER BY id`, sr.dbID)
+		var ids []int64
+		var threads []squadchat.Thread
 		if err == nil {
 			for cRows.Next() {
 				var id int64
@@ -681,7 +682,9 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 				var staff, pinned, verified bool
 				var author, correction string
 				var sent time.Time
-				if cRows.Scan(&id, &sk, &tl, &body, &img, &vs, &rRaw, &staff, &author, &pinned, &verified, &correction, &sent) == nil {
+				var thread squadchat.Thread
+				if cRows.Scan(append([]any{&id, &sk, &tl, &body, &img, &vs, &rRaw, &staff, &author, &pinned, &verified, &correction, &sent}, thread.Dest()...)...) == nil {
+					ids, threads = append(ids, id), append(threads, thread)
 					reactions := map[string]int{}
 					_ = json.Unmarshal(rRaw, &reactions)
 					msg := map[string]any{
@@ -711,6 +714,17 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			cRows.Close()
+		}
+		parts, err := squadchat.Parts(ctx, h.pool, sr.dbID, ids, threads, func(message int64) string {
+			return pathLearnerSquads + sr.slug + "/messages/" + strconv.FormatInt(message, 10) + "/file/"
+		})
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		for i, p := range parts {
+			chat[i]["kind"], chat[i]["reply_to"], chat[i]["source"], chat[i]["file"] = p.Kind, p.ReplyTo, p.Source, p.File
+			chat[i]["answered"], chat[i]["reopened"], chat[i]["disputed"] = p.Answered, p.Reopened, p.Disputed
 		}
 
 		sessions := []map[string]any{}
@@ -818,81 +832,6 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		"people":   people,
 		"squads":   squadsOut,
 		"discover": discover,
-	})
-}
-
-func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	user := identity.UserFrom(ctx)
-	slug := strings.TrimSpace(chi.URLParam(r, "slug"))
-	var in struct {
-		Body string `json:"body"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || strings.TrimSpace(in.Body) == "" {
-		httpx.WriteError(w, http.StatusBadRequest, "missing_body", "Message body is required.")
-		return
-	}
-	var squadID int64
-	var memberKey string
-	err := h.pool.QueryRow(ctx, `
-		SELECT s.id, m.member_key
-		  FROM study_squads s
-		  JOIN study_squad_standing_members m ON m.squad_id = s.id AND m.user_id = $2
-		 WHERE s.slug = $1`, slug, user.ID).Scan(&squadID, &memberKey)
-	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteError(w, http.StatusForbidden, "forbidden", "You are not a member of this study squad.")
-		return
-	}
-	if err != nil {
-		serverError(w, err)
-		return
-	}
-	reason, err := squadchat.WhyClosed(ctx, h.pool, squadID, user.ID, h.squadChat)
-	if err != nil {
-		serverError(w, err)
-		return
-	}
-	if reason != "" {
-		httpx.WriteError(w, http.StatusForbidden, "chat_closed", reason)
-		return
-	}
-	// Squads are for children: the server holds every message to the safety rule itself, whatever the app checked.
-	text := strings.TrimSpace(in.Body)
-	reason, held := safety.CheckSquad(text)
-	if reason != "" {
-		httpx.WriteError(w, http.StatusBadRequest, "held_back", reason)
-		return
-	}
-	var msgID int64
-	var timeLabel string
-	var sent time.Time
-	if err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `
-			INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, body)
-			VALUES ($1, $2, $3, $4)
-			RETURNING id, created_at, to_char(created_at AT TIME ZONE 'Africa/Kampala', 'FMHH12:MI AM')`,
-			squadID, user.ID, memberKey, text).Scan(&msgID, &sent, &timeLabel); err != nil {
-			return fmt.Errorf("store the squad message: %w", err)
-		}
-		// A link waits for a moderator; it counts as a message once they keep it.
-		if held {
-			return squadchat.HoldLink(ctx, tx, squadID, msgID)
-		}
-		if _, err := tx.Exec(ctx, `UPDATE study_squads SET messages_count = messages_count + 1 WHERE id = $1`, squadID); err != nil {
-			return fmt.Errorf("count the squad message: %w", err)
-		}
-		return nil
-	}); err != nil {
-		serverError(w, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
-		"id":   strconv.FormatInt(msgID, 10),
-		"who":  memberKey,
-		"time": timeLabel,
-		"sent": sent.UTC().Format(time.RFC3339),
-		"text": text,
-		"held": held,
 	})
 }
 

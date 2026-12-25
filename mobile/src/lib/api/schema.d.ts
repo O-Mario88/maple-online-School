@@ -56720,12 +56720,26 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        body?: string;
+                    "application/json": components["schemas"]["SquadMessageInput"];
+                    "multipart/form-data": {
+                        /** @description The SquadMessageInput as JSON */
+                        message: string;
+                        /**
+                         * Format: binary
+                         * @description A JPEG or PNG photograph of the learner's working, or a PDF, up to 10 MB, where the squad takes files. It waits for a moderator before the squad sees it
+                         */
+                        file: string;
                     };
                 };
             };
             responses: {
+                /** @description This client_key was sent before with the same words: the message it made, in the same shape as Created */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Created */
                 201: {
                     headers: {
@@ -56740,7 +56754,7 @@ export interface paths {
                             /** Format: date-time */
                             sent: string;
                             text: string;
-                            /** @description The message carries a link: nobody in the squad sees it until a moderator keeps it */
+                            /** @description The message carries a link or a file: nobody in the squad sees it until a moderator keeps it */
                             held: boolean;
                         };
                     };
@@ -56766,6 +56780,131 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/messages/{message}/answered/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that the learner's own question is answered, or open it again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answered: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            answered: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member (forbidden), or the chat is closed (chat_closed) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such question of the learner's. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/messages/{message}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The working sent with a message the squad may read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member of the squad. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such file, or a moderator has not let it through. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -59079,7 +59218,7 @@ export interface paths {
         put?: never;
         /**
          * Write in a class study squad's own room as staff
-         * @description Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule.
+         * @description Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule. The same client_key sent again is one message.
          */
         post: {
             parameters: {
@@ -59094,6 +59233,12 @@ export interface paths {
                 content: {
                     "application/json": {
                         text: string;
+                        /**
+                         * Format: int64
+                         * @description The message it answers
+                         */
+                        reply_to?: number | null;
+                        client_key?: string;
                     };
                 };
             };
@@ -59479,6 +59624,115 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/answered/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a question answered, or open it again
+         * @description Only the class's teacher and the squad's co-moderator. Verifying an answer marks its question answered.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answered: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such question in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The working sent with a message, before and after the squad may see it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such file in a squad the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -61914,6 +62168,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description A challenge says why the message it answers may be wrong
+         * @enum {string}
+         */
+        SquadMessageKind: "message" | "question" | "challenge";
+        SquadMessageFile: {
+            name: string;
+            /** @description Where the reader opens it */
+            path: string;
+        };
+        /** @description The place in the squad's study a message is about */
+        SquadMessageSource: {
+            ref: string;
+            /** @description book, video, lesson or paper; empty once the squad can't open it */
+            kind: string;
+            title: string;
+            /** @description A page of a book, a second of a video or a recording, or a question of a paper */
+            at: number | null;
+            /** @description Where any member opens it; empty once the squad can't */
+            link: string;
+        };
+        SquadMessageInput: {
+            body: string;
+            kind?: components["schemas"]["SquadMessageKind"];
+            /** @description The message it answers; a challenge needs one */
+            reply_to?: string;
+            /** @description Something the squad may open, as its shared resources and library name it */
+            source?: {
+                ref: string;
+                at?: number | null;
+            } | null;
+            /** @description The app's own name for the message, so that one sent again after a lost answer is still one message */
+            client_key?: string;
+        };
         SquadPlace: {
             in_squad: boolean;
             /** @description The squad's page, or empty */
@@ -62075,6 +62363,10 @@ export interface components {
             messages: number;
             /** @description Cases of the moderation queue that wait for a decision */
             open_cases: number;
+            /** @description Questions in the squad's room that nobody has answered */
+            open_questions: number;
+            /** @description Messages a learner challenged that the teacher has not verified or corrected since */
+            disputes: number;
             chat: components["schemas"]["ClassSquadChat"];
             setup: components["schemas"]["ClassSquadSetup"];
             people: components["schemas"]["ClassSquadFace"][];
@@ -62171,6 +62463,7 @@ export interface components {
             /** @description Whether the caller may decide it now */
             may_decide: boolean;
             thread: {
+                file: components["schemas"]["SquadMessageFile"] | null;
                 /** Format: int64 */
                 id: number;
                 /** Format: int64 */
@@ -62229,6 +62522,16 @@ export interface components {
                 } | null;
             }[];
             messages: {
+                kind: components["schemas"]["SquadMessageKind"];
+                /** @description The message it answers, or empty */
+                reply_to: string;
+                source: components["schemas"]["SquadMessageSource"] | null;
+                answered: boolean;
+                /** @description A question opened again after it was answered */
+                reopened: boolean;
+                /** @description A learner challenged it and the teacher has not verified or corrected it since */
+                disputed: boolean;
+                file: components["schemas"]["SquadMessageFile"] | null;
                 /** Format: int64 */
                 id: number;
                 /**

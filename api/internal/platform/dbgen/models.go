@@ -7901,6 +7901,20 @@ type StudySquadMessage struct {
 	HeldAt        pgtype.Timestamptz
 	VerifiedAt    pgtype.Timestamptz
 	Correction    string
+	Kind          string
+	SourceRef     string
+	SourceAt      pgtype.Int4
+	AnsweredAt    pgtype.Timestamptz
+	AnsweredBy    pgtype.Int8
+	ReopenedAt    pgtype.Timestamptz
+	ClientKey     string
+}
+
+type StudySquadMessageFile struct {
+	MessageID   int64
+	Name        string
+	ContentType string
+	Bytes       []byte
 }
 
 type StudySquadOutcome struct {

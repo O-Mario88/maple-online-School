@@ -28,6 +28,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 )
 
 const (
@@ -59,9 +60,13 @@ type Squad struct {
 	Members    int    `json:"members"`
 	Messages   int    `json:"messages"`
 	OpenCases  int    `json:"open_cases"`
-	Chat       string `json:"chat"`
-	Setup      Setup  `json:"setup"`
-	People     []Face `json:"people"`
+	// Questions are those nobody has answered yet, and Disputes the messages a learner challenged that the teacher has
+	// not settled.
+	Questions int    `json:"open_questions"`
+	Disputes  int    `json:"disputes"`
+	Chat      string `json:"chat"`
+	Setup     Setup  `json:"setup"`
+	People    []Face `json:"people"`
 }
 
 // Face is a learner in a squad as its card shows them.
@@ -108,6 +113,8 @@ type Message struct {
 	Verified   bool      `json:"verified"`
 	Correction string    `json:"correction"`
 	Removed    *Removal  `json:"removed"`
+	// Part is what the message is to the others in the squad's own room.
+	squadchat.Part
 }
 
 // Detail is one squad as the people who look after it read it.
@@ -186,6 +193,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pathOne+"messages/{message}/pin/", h.pin)
 		r.Post(pathOne+"messages/{message}/verify/", h.verify)
 		r.Post(pathOne+"messages/{message}/correct/", h.correct)
+		r.Post(pathOne+"messages/{message}/answered/", h.answered)
+		r.Get(pathOne+"messages/{message}/file/", h.messageFile)
 		r.Post(pathOne+"members/{learner}/remove/", h.removeMember)
 		r.Post(pathOne+"members/{learner}/restore/", h.restoreMember)
 		r.Post(pathReport, h.report)
