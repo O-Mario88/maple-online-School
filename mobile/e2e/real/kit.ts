@@ -157,16 +157,16 @@ export function byRole<T extends { role: string }>(items: readonly T[]): [Role, 
 }
 
 /**
- * REAL_PART narrows a sweep to one account's pages, optionally a slice of them ("INSTITUTION:0-12"), so a long sweep
- * can be run in parts and resumed. Unset, every page is visited, as the gated runs do.
+ * REAL_PART narrows a sweep to some accounts' pages ("ADMIN,NONE"), optionally a slice of them ("INSTITUTION:0-12"), so
+ * a long sweep can be run in parts and resumed. Unset, every page is visited, as the gated runs do.
  */
 function onlyPart<T>(groups: [Role, T[]][]): [Role, T[]][] {
   const part = process.env.REAL_PART;
   if (!part) return groups;
-  const [role, range] = part.split(':');
+  const [accounts, range] = part.split(':');
   const [from, to] = (range ?? '').split('-').map(Number);
   return groups
-    .filter(([r]) => r === role)
+    .filter(([r]) => accounts.split(',').includes(r))
     .map(([r, list]) => [r, range ? list.slice(from, to) : list] as [Role, T[]]);
 }
 
