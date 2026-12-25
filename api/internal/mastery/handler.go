@@ -266,6 +266,18 @@ func (h *Handler) persistSnapshots(ctx context.Context, learnerID int64, out map
 	}
 }
 
+// keepChangeSQL keeps how a skill's mastery moves from what is stored, when it does. The change came when the learner
+// did the work behind it, if that is later than the last calculation (or is the first one, which may read work of long
+// ago), and otherwise now: a mark given late, a correction or another policy.
+const keepChangeSQL = `
+	INSERT INTO learner_mastery_history (learner_id, skill_code, previous_score, updated_score, previous_status, updated_status, policy_version, recorded_at)
+	SELECT $1, $2, was.weighted_mastery_score, new.score, was.status, new.status, $5,
+	       CASE WHEN new.evidence_at < now() AND (was.calculated_at IS NULL OR new.evidence_at > was.calculated_at) THEN new.evidence_at ELSE now() END
+	FROM (SELECT $3::numeric(6,3) AS score, $4::text AS status, $6::timestamptz AS evidence_at) new
+	LEFT JOIN learner_skill_mastery was ON was.learner_id = $1 AND was.skill_code = $2
+	WHERE (was.status, was.weighted_mastery_score) IS DISTINCT FROM (new.status, new.score)
+	  AND NOT (was.learner_id IS NULL AND new.status = 'not_yet_assessed')`
+
 const keepSkillSQL = `
 	INSERT INTO learner_skill_mastery (
 		learner_id, skill_code, subject_key, weighted_mastery_score, status,
@@ -282,10 +294,14 @@ const keepSkillSQL = `
 		calculation_revision    = learner_skill_mastery.calculation_revision + 1,
 		calculated_at           = now()`
 
-// keepSkillSnapshots keeps each skill Python answered with for the learner, all of them or none.
+// keepSkillSnapshots keeps each skill Python answered with for the learner and what changed, all of it or none.
 func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64, out map[string]any) error {
 	skills, _ := out["skills"].([]any)
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		// A page and the dispatcher may work the same learner out at once: one change is kept once.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('learner-mastery'), hashint8($1))`, learnerID); err != nil {
+			return fmt.Errorf("wait for the learner's turn: %w", err)
+		}
 		for _, item := range skills {
 			m, _ := item.(map[string]any)
 			text := func(key string) string {
@@ -299,6 +315,14 @@ func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64
 			var score *float64
 			if v, ok := m["weighted_mastery_score"].(float64); ok {
 				score = &v
+			}
+			var evidenceAt *time.Time
+			if at, err := time.Parse(time.RFC3339, text("latest_evidence_date")); err == nil {
+				evidenceAt = &at
+			}
+			policy, _ := m["policy_version"].(float64)
+			if _, err := tx.Exec(ctx, keepChangeSQL, learnerID, code, score, text("status"), max(1, int(policy)), evidenceAt); err != nil {
+				return fmt.Errorf("keep how skill %s changed: %w", code, err)
 			}
 			sources, err := json.Marshal(m["source_evidence_ids"])
 			if err != nil {

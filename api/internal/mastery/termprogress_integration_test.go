@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -128,6 +129,25 @@ func TestTheParentsTermProgressComesFromTheChildsTerm(t *testing.T) {
 	_, before := iw.w.Call(iw.parent, http.MethodGet, fmt.Sprintf("%s?term=%d", path, earlier), nil)
 	if number(t, before, "live_held") != 0 || number(t, before, "assignments_marked") != 0 || before["highlight"] != nil {
 		t.Errorf("an earlier term = %v", before)
+	}
+
+	// An earlier term counts the same key skills: the outcome first demonstrated in it, and Measurement's skill mastered
+	// in it. Motion's skill does not count beside its outcome, when the engine comes to read it as mastered too.
+	for _, q := range []string{
+		`UPDATE competency_evidence SET recorded_at = now() - interval '90 days' WHERE learner_id = $1`,
+		`UPDATE learner_mastery_history SET recorded_at = now() - interval '90 days' WHERE learner_id = $1`,
+		`UPDATE learner_mastery_history SET updated_status = 'mastered' WHERE learner_id = $1`,
+	} {
+		if _, err := iw.w.Pool.Exec(ctx, q, iw.learner); err != nil {
+			t.Fatal(err)
+		}
+		if strings.HasPrefix(q, "UPDATE competency_evidence") {
+			continue
+		}
+		_, before = iw.w.Call(iw.parent, http.MethodGet, fmt.Sprintf("%s?term=%d", path, earlier), nil)
+		if number(t, before, "skills_mastered") != 2 {
+			t.Errorf("skills mastered in the earlier term = %v, want 2 (after %s)", before["skills_mastered"], q)
+		}
 	}
 
 	// Another parent gets nothing; nor does a term of another school.

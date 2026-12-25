@@ -103,8 +103,12 @@ func (w *outboxWorld) python(rw http.ResponseWriter, r *http.Request) {
 	skills := []map[string]any{}
 	for _, a := range req.Assignments {
 		if a.Marks != nil {
-			skills = append(skills, map[string]any{"skill_id": a.SkillID, "subject_key": a.SubjectKey, "status": "mastered",
-				"weighted_mastery_score": 100 * *a.Marks / *a.MaxMarks, "evidence_sufficiency": "sufficient"})
+			score, status := 100**a.Marks / *a.MaxMarks, "developing"
+			if score >= 80 {
+				status = "mastered"
+			}
+			skills = append(skills, map[string]any{"skill_id": a.SkillID, "subject_key": a.SubjectKey, "status": status,
+				"weighted_mastery_score": score, "evidence_sufficiency": "sufficient", "latest_evidence_date": a.AssessedAt})
 		}
 	}
 	if during != nil {
@@ -184,6 +188,43 @@ func TestAMarkedAssignmentUpdatesTheSkillTreeWithNobodyOpeningIt(t *testing.T) {
 	w.flush()
 	if got := w.mastery(); got != 50 {
 		t.Errorf("mastery after the correction to 10 of 20 = %v, want 50", got)
+	}
+}
+
+// What a parent reads as mastered in a term, and how a learner's week moved, come from this history.
+func TestEachChangeOfMasteryIsKeptOnceWithWhenItCame(t *testing.T) {
+	w := newOutboxWorld(t)
+	history := func() string {
+		t.Helper()
+		var all string
+		if err := w.Pool.QueryRow(context.Background(), `SELECT coalesce(string_agg(format('%s:%s>%s:%s@%s', coalesce(previous_status, '-'), coalesce(previous_score::int::text, '-'),
+			updated_status, updated_score::int, round(extract(epoch FROM now() - recorded_at) / 86400)), ' ' ORDER BY id), '')
+			FROM learner_mastery_history WHERE learner_id = $1 AND skill_code = $2`, w.learner, w.skill).Scan(&all); err != nil {
+			t.Fatal(err)
+		}
+		return all
+	}
+	again := func() {
+		t.Helper()
+		w.run(`UPDATE analytics_processing_events SET status = 'pending' WHERE event_id = $1`, w.event)
+		w.flush()
+	}
+	// Work of a hundred days ago worked out for the first time was mastered then, not today.
+	w.run(`UPDATE assessments_submission SET submitted_at = now() - interval '100 days' WHERE id = $1`, w.submission)
+	w.flush()
+	first := "-:->mastered:90@100"
+	if got := history(); got != first {
+		t.Errorf("the first calculation is kept as %q, want %q", got, first)
+	}
+	again()
+	if got := history(); got != first {
+		t.Errorf("a calculation that changed nothing is kept: %q", got)
+	}
+	// A correction of that work changes the mastery today.
+	w.run(`UPDATE grading_graderecord SET score = 10 WHERE submission_id = $1`, w.submission)
+	again()
+	if got, want := history(), first+" mastered:90>developing:50@0"; got != want {
+		t.Errorf("after the correction the history is %q, want %q", got, want)
 	}
 }
 

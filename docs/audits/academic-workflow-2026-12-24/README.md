@@ -95,3 +95,9 @@ The findings above keep what was seen on 24 December. What has been put right si
   to update learners' progress", opens on System Operations and closes itself once they are through. Checked against the
   real service: marked with Python stopped, the event waited and the incident opened; with Python back, the Skill Tree
   changed and the incident closed.
+- **3.2 (F-31), 25 December.** Every change of a learner's mastery is now kept once in `learner_mastery_history`, where
+  nothing used to write. A first calculation that reads old work dates the change by that work, so it doesn't count as
+  mastered this week or this term; a late mark, a correction or a new policy is dated when it happens. An earlier term's
+  "skills mastered" counts what the monthly report names: outcomes first demonstrated in it, and engine skills only on a
+  topic with no outcomes. What was mastered before 25 December has no history, and none was made up. How outcomes and
+  the engine's own reading come together on the Skill Tree is F-12.

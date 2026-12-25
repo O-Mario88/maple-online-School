@@ -112,14 +112,11 @@ func (h *Handler) termProgressOf(ctx context.Context, child, term int64, now tim
 		return p, err
 	}
 	p.LiveAttended, p.LiveHeld, p.BooksRead, p.AssignmentsPassed = eng.LiveAttended, eng.LiveHeld, eng.Books, ev.AssignmentsPassed
-	if p.AssignmentsMarked, p.SkillsMastered, err = h.termCounts(ctx, child, since, until); err != nil {
+	if p.AssignmentsMarked, err = h.markedIn(ctx, child, since, until); err != nil {
 		return p, err
 	}
-	// While the term is under way its mastered skills are the Skill Tree's own, as the child's Skill Tree shows them.
-	if until.Equal(now) {
-		if p.SkillsMastered, err = h.masteredNow(ctx, child); err != nil {
-			return p, err
-		}
+	if p.SkillsMastered, err = h.termMastered(ctx, child, since, until, until.Equal(now)); err != nil {
+		return p, err
 	}
 	var subject int64
 	if p.Highlight, subject, err = h.termHighlight(ctx, child, p.Term.ID); err != nil {
@@ -197,11 +194,7 @@ func termWindow(t termRef, now time.Time) (time.Time, time.Time, error) {
 
 // masteredNow is how many key skills the child's Skill Tree shows mastered: the learning outcomes a teacher last
 // assessed at Demonstrating, and on a topic with no outcomes the skills the engine reads as mastered.
-func (h *Handler) masteredNow(ctx context.Context, child int64) (int, error) {
-	states, err := h.skillStates(ctx, child)
-	if err != nil {
-		return 0, err
-	}
+func (h *Handler) masteredNow(ctx context.Context, child int64, states []skillState) (int, error) {
 	topics := make([]int64, 0, len(states))
 	for _, s := range states {
 		if s.Status == "mastered" {
@@ -210,7 +203,7 @@ func (h *Handler) masteredNow(ctx context.Context, child int64) (int, error) {
 		}
 	}
 	var n int
-	err = h.pool.QueryRow(ctx, `
+	err := h.pool.QueryRow(ctx, `
 		WITH latest AS (
 		    SELECT DISTINCT ON (competency_id) competency_id, level FROM competency_evidence
 		    WHERE learner_id = $1 AND superseded_at IS NULL ORDER BY competency_id, recorded_at DESC, id DESC
@@ -225,22 +218,31 @@ func (h *Handler) masteredNow(ctx context.Context, child int64) (int, error) {
 	return n, nil
 }
 
-// termCounts are the child's pieces of work marked in the window, and the skills they came to master in it.
-func (h *Handler) termCounts(ctx context.Context, child int64, since, until time.Time) (marked, mastered int, err error) {
-	err = h.pool.QueryRow(ctx, `
-		SELECT
-		  (SELECT count(DISTINCT a.id) FROM assessments_submission s
-		   JOIN assessments_assessment a ON a.id = s.assessment_id
-		   JOIN grading_graderecord g ON g.submission_id = s.id
-		   WHERE s.student_id = $1 AND g.graded_at BETWEEN $2 AND $3 AND a.max_score > 0),
-		  (SELECT count(DISTINCT skill_code) FROM learner_mastery_history
-		   WHERE learner_id = $1 AND updated_status = 'mastered' AND coalesce(previous_status, '') <> 'mastered'
-		     AND recorded_at BETWEEN $2 AND $3)`,
-		child, since, until).Scan(&marked, &mastered)
+// termMastered counts key skills. While the term is under way they are the ones the child's Skill Tree shows mastered,
+// and for an earlier term the ones they came to master in it, which the monthly report names.
+func (h *Handler) termMastered(ctx context.Context, child int64, since, until time.Time, underWay bool) (int, error) {
+	states, err := h.skillStates(ctx, child)
 	if err != nil {
-		return 0, 0, fmt.Errorf("term counts: %w", err)
+		return 0, err
 	}
-	return marked, mastered, nil
+	if underWay {
+		return h.masteredNow(ctx, child, states)
+	}
+	came, err := h.newlyMastered(ctx, child, states, since, until)
+	return len(came), err
+}
+
+// markedIn is how many pieces of the child's work were marked in the window.
+func (h *Handler) markedIn(ctx context.Context, child int64, since, until time.Time) (int, error) {
+	var marked int
+	if err := h.pool.QueryRow(ctx, `
+		SELECT count(DISTINCT a.id) FROM assessments_submission s
+		JOIN assessments_assessment a ON a.id = s.assessment_id
+		JOIN grading_graderecord g ON g.submission_id = s.id
+		WHERE s.student_id = $1 AND g.graded_at BETWEEN $2 AND $3 AND a.max_score > 0`, child, since, until).Scan(&marked); err != nil {
+		return 0, fmt.Errorf("work marked: %w", err)
+	}
+	return marked, nil
 }
 
 // termHighlight is the subject whose term mark rose most (of equal rises, the higher mark), from its first mark this
