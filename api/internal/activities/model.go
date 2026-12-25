@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 )
 
 // Maple's formative levels (§36). They are Maple's labels, not an NCDC scale; "not yet assessed" is no assessment.
@@ -473,6 +475,8 @@ type AssessmentInput struct {
 	Scores *GridScores `json:"scores"`
 	// BasisScores is a score from 1 to 4 for each basis of assessment, in order, for an activity that has bases.
 	BasisScores []int16 `json:"basis_scores"`
+	// Suggestion says which marking suggestion the teacher had before them and whether they set it aside; null for none.
+	Suggestion *markassist.Use `json:"suggestion"`
 }
 
 // CheckAssessment needs a level for every criterion of the rubric, marks only where the criterion has them, words for

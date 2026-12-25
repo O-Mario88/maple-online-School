@@ -1241,6 +1241,45 @@ paths:
         "400": { description: "The message is empty, too long, or (from a teacher's page) held back by the safety check: detail says why" }
         "403": { description: School leaders read but don't write }
         "404": { description: Not yours to see }
+  /api/v1/command/marking-assistant/:
+    get:
+      summary: How far the marking assistant's suggestions are from the teachers' marks
+      description: >-
+        For Maple's admins. One record for each version of the assistant, the one asked most recently first. It counts
+        and names nobody.
+      responses:
+        "200":
+          description: Each version's record
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [provider, model, prompt_version, asked, failed, accepted, amended, rejected, unsupported, criteria, same, over_marked, under_marked, mean_error, input_tokens, output_tokens]
+                      properties:
+                        provider: { type: string }
+                        model: { type: string }
+                        prompt_version: { type: string }
+                        asked: { type: integer }
+                        failed: { type: integer }
+                        accepted: { type: integer }
+                        amended: { type: integer }
+                        rejected: { type: integer }
+                        unsupported: { type: integer, description: Claims left out because nothing in the work bore them out }
+                        criteria: { type: integer, description: Criteria both the assistant and the teacher marked }
+                        same: { type: integer, description: Of those, how many got the teacher's mark exactly }
+                        over_marked: { type: integer }
+                        under_marked: { type: integer }
+                        mean_error: { type: number, nullable: true, description: The marks a criterion's suggestion was out by on average; null with none to compare }
+                        input_tokens: { type: integer, format: int64 }
+                        output_tokens: { type: integer, format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/command/subscriptions/:
     get:
       summary: "Maple Command: subscription management (platform admins)"
@@ -8532,6 +8571,24 @@ paths:
         "200": { description: The measures, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityIndependence" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/suggestion/:
+    post:
+      summary: Ask the marking assistant about a piece of work
+      description: >-
+        For whoever may assess the work, while it waits to be assessed. The learner's name, their school's and those of
+        the people around them are taken out before the work is sent, and photographs and documents are not sent. It
+        answers at once with where the suggestion stands; read the work again for the answer. One is made for each
+        hand-in, and one that failed may be asked for again. A suggestion is never a mark: only the teacher's assessment
+        is. 400 for a project, a practical or work not waiting; 503 (no_assistant) where none is set up.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "202": { description: Where the suggestion stands, content: { application/json: { schema: { $ref: "#/components/schemas/MarkingSuggestion" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { description: Asked too often, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: No marking assistant is set up, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/activities/follow-ups/{id}/cancel/:
     post:
       summary: Cancel a follow-up that is still to be done
@@ -10320,6 +10377,27 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/submissions/{id}/suggestion/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    post:
+      summary: Ask the marking assistant about a hand-in
+      description: >-
+        For the teacher who set the work, while it has no mark. It works as an activity's suggestion does, and never
+        becomes a mark or reaches the learner.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "202": { description: Where the suggestion stands, content: { application/json: { schema: { $ref: "#/components/schemas/MarkingSuggestion" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { description: Asked too often, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: No marking assistant is set up, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/grading/assignments/{id}/release/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -23867,10 +23945,65 @@ components:
         submitted_at: { type: string, format: date-time, nullable: true }
         submissions: { type: integer }
         total_marks: { type: integer, nullable: true, description: "What it is marked out of; null for work assessed by level alone" }
+    MarkingSuggestion:
+      type: object
+      description: What the marking assistant suggests for a piece of work. For its teacher only, and never a mark.
+      required: [id, status, requested_at, finished_at, suggestion, decision, problem]
+      properties:
+        id: { type: integer, format: int64 }
+        status: { type: string, enum: [pending, ready, failed] }
+        requested_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
+        decision: { type: string, enum: ["", accepted, amended, rejected], description: What the teacher did with it once they marked the work }
+        problem: { type: string, description: 'Why there is none, for one that failed; "" otherwise' }
+        suggestion:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/MarkingSuggestionDetail" }]
+    MarkingSuggestionDetail:
+      type: object
+      required: [criteria, strengths, difficulties, interventions, feedback, checks, unsupported]
+      properties:
+        criteria:
+          type: array
+          description: One for each of the rubric's criteria, in order
+          items:
+            type: object
+            required: [key, marks, level, evidence, why, certainty, other_method, next_step]
+            properties:
+              key: { type: string, description: 'c1 for the first criterion; "total" for work with no rubric' }
+              marks: { type: integer, nullable: true, description: Null where the teacher must judge it unaided }
+              level: { type: string, enum: [further_practice, developing, demonstrating] }
+              evidence:
+                type: array
+                description: Quotes found word for word in the work, and where the page shows them
+                items: { type: object, required: [place, quote], properties: { place: { type: string }, quote: { type: string } } }
+              why: { type: string }
+              certainty: { type: string, enum: [high, medium, low] }
+              other_method: { type: boolean, description: The learner may have used another correct method }
+              next_step: { type: string }
+        strengths: { type: array, items: { $ref: "#/components/schemas/MarkingObservation" } }
+        difficulties: { type: array, items: { $ref: "#/components/schemas/MarkingObservation" } }
+        interventions: { type: array, items: { type: string } }
+        feedback: { type: string, description: A first draft of the feedback, for the teacher to rewrite }
+        checks: { type: array, items: { type: string }, description: What the teacher must look at themselves }
+        unsupported: { type: integer, description: How many claims were left out because nothing in the work bore them out }
+    MarkingObservation:
+      type: object
+      required: [text, place]
+      properties: { text: { type: string }, place: { type: string } }
+    MarkingSuggestionUse:
+      type: object
+      description: The suggestion the teacher had before them when they marked the work
+      required: [id]
+      properties:
+        id: { type: integer, format: int64 }
+        rejected: { type: boolean, description: They set it aside and marked the work themselves }
+        reason: { type: string, maxLength: 500 }
     ActivityClassQueue:
       type: object
-      required: [activity, results]
+      required: [activity, results, assistant]
       properties:
+        assistant: { type: boolean, description: Whether a marking suggestion can be asked for }
         activity: { $ref: "#/components/schemas/Activity" }
         results:
           type: array
@@ -23901,10 +24034,10 @@ components:
         stream: { type: string, description: 'The learner''s stream at the activity''s level in that school, such as Senior 1 East, or "" where they are in none' }
         status:
           type: string
-          enum: [not_handed_in, missing, awaiting, resubmitted, returned, assessed, follow_up]
+          enum: [not_handed_in, missing, awaiting, resubmitted, ai_ready, returned, assessed, follow_up]
           description: >-
             Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting
-            to be marked, handed in again after being returned, returned for improvement, assessed, or assessed
+            to be marked, handed in again after being returned, waiting with a marking suggestion ready, returned for improvement, assessed, or assessed
             with a follow-up that has opened and the learner still owes.
         attempt_id: { type: integer, format: int64, nullable: true, description: The work to open; null until something is handed in }
         submissions: { type: integer, description: How many times the work has been handed in }
@@ -23951,8 +24084,12 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ActivityAttempt" }
         - type: object
-          required: [learner, learner_name, activity, guidance, assessments, follow_ups, follow_up_of, working, follow_up_plan, history, pages_seen]
+          required: [learner, learner_name, activity, guidance, assessments, follow_ups, follow_up_of, working, follow_up_plan, history, pages_seen, suggestion]
           properties:
+            suggestion:
+              nullable: true
+              description: The marking assistant's suggestion for the work as it stands, or null where nobody asked
+              allOf: [{ $ref: "#/components/schemas/MarkingSuggestion" }]
             pages_seen:
               type: object
               nullable: true
@@ -24001,8 +24138,8 @@ components:
         at: { type: string, format: date-time }
         kind:
           type: string
-          enum: [submitted, resubmitted, second_part, returned, assessed, corrected, plan_scheduled, plan_cancelled, follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed, follow_up_assessed, follow_up_decided]
-        by: { type: string, description: Who did it, the learner or the teacher }
+          enum: [submitted, resubmitted, second_part, suggested, returned, assessed, corrected, plan_scheduled, plan_cancelled, follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed, follow_up_assessed, follow_up_decided]
+        by: { type: string, description: 'Who did it, the learner or the teacher; "" for Maple' }
         title: { type: string, description: 'The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise' }
         score: { type: integer, nullable: true, description: The marks an assessment or correction gave }
         max: { type: integer, nullable: true }
@@ -24323,6 +24460,9 @@ components:
             A score from 1 to 4 for each basis of assessment, in order: needed to mark work on bases assessed, allowed
             on returned work, refused for an activity without bases.
           items: { type: integer, minimum: 1, maximum: 4 }
+        suggestion:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/MarkingSuggestionUse" }]
     ActivityBasis:
       type: object
       description: One basis of assessment, in the teacher's words for this task, and what scores 4, 3, 2 and 1 on it.
@@ -36852,8 +36992,9 @@ components:
         highlight: { type: string }
     TeacherGradingSubmission:
       type: object
-      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft]
+      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft, suggestion]
       properties:
+        suggestion: { nullable: true, allOf: [{ $ref: "#/components/schemas/MarkingSuggestion" }], description: "The marking assistant's suggestion for the work as it stands, or null where nobody asked" }
         id: { type: integer, format: int64 }
         assessment_id: { type: integer, format: int64 }
         student_id: { type: integer, format: int64 }
@@ -36971,8 +37112,9 @@ components:
               notes: { type: string, maxLength: 1000 }
     TeacherGradingPage:
       type: object
-      required: [assignments, active_assignment, counts, submissions]
+      required: [assignments, active_assignment, counts, submissions, assistant]
       properties:
+        assistant: { type: boolean, description: Whether a marking suggestion can be asked for }
         assignments: { type: array, items: { $ref: "#/components/schemas/TeacherGradingAssignment" } }
         active_assignment:
           oneOf:
@@ -36991,6 +37133,9 @@ components:
         quick_comments: { type: array, items: { type: string } }
         version: { type: integer, description: "The mark the page was showing, 0 for none; refused when a newer one was given" }
         reason: { type: string, maxLength: 500, description: Why a mark already given changes }
+        suggestion:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/MarkingSuggestionUse" }]
     SaveMarkDraft:
       type: object
       properties:

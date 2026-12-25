@@ -19,6 +19,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
@@ -53,6 +54,8 @@ type markIn struct {
 	// Version is the mark the page was showing, 0 for none; a page that sends it can't replace a mark it never saw.
 	Version *int   `json:"version"`
 	Reason  string `json:"reason"` // why a mark already given changes
+	// Suggestion says which marking suggestion the teacher had before them and whether they set it aside; null for none.
+	Suggestion *markassist.Use `json:"suggestion"`
 }
 
 // draftIn is a mark still being worked on. Ready says the teacher has finished with it.
@@ -342,6 +345,9 @@ func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) 
 	}
 	before, err := worknotes.MarkBefore(ctx, q, sub.id)
 	if err != nil {
+		return out, err
+	}
+	if err := decideSuggestion(ctx, q, teacher, sub, in); err != nil {
 		return out, err
 	}
 	row, err := q.UpsertTeacherGradeRecord(ctx, dbgen.UpsertTeacherGradeRecordParams{

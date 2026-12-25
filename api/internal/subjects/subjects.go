@@ -26,6 +26,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -173,6 +174,12 @@ func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.H
 // WithSquadChat opens (or keeps closed) writing in a study squad's discussion of an activity; it starts closed.
 func (h *Handler) WithSquadChat(open bool) *Handler {
 	h.activities.WithSquadChat(open)
+	return h
+}
+
+// WithAssistant lets teachers ask for marking suggestions on activities.
+func (h *Handler) WithAssistant(a *markassist.Assistant) *Handler {
+	h.activities.WithAssistant(a)
 	return h
 }
 

@@ -291,3 +291,16 @@ The findings above keep what was seen on 24 December. What has been put right si
 - **8.2, still open.** Senior Three English (2 topics) and Geography (1) wait for NCDC's books. Primary Seven's six
   sample topics are the modules of the approved course page "Fractions and Decimals"; the syllabus holds them all inside
   one topic, "Fractions", so aligning them would change an approved page and needs Edwin's decision.
+- **9.1, AI-assisted marking (M01), built on 25 December with a stand-in.** Edwin chose Claude, for teachers only. No
+  outside service is connected yet: that needs his key and his yes to Anthropic's Go library.
+  - A teacher opening an activity or assignment that waits to be marked is given a suggested mark for each criterion, with
+    the learner's own words it rests on. A mark that points at nothing the learner wrote is taken out, and so is a zero
+    where a photo was not read. Names, schools and contacts are removed before the work leaves Maple, and photos stay.
+  - Nothing is recorded until the teacher marks. Accepted, changed or rejected is kept beside the assistant's version, and
+    the History tab says when a suggestion was made. Learners and parents are never told of one.
+  - Checked: a suggestion of full marks for Joel's wrong denominator is rejected and never posted; with the assistant off
+    or failing, marking works as before. In a real build: accept, reject, mark by hand, the feedback draft and a phone.
+  - `GET /api/v1/command/marking-assistant/` tells Maple's admins how often each version agreed with the teachers and by how
+    many marks it was out. The limits it must stay inside before real use are still to be agreed.
+  - Still open: unreadable handwriting (photos are not sent), projects and practicals (marked from what the teacher saw),
+    and a reason box when a suggestion is rejected.

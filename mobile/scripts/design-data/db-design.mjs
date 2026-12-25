@@ -52,7 +52,9 @@ const lines = readFileSync(base, 'utf8')
   .split('\n')
   .filter((l) => !Object.keys(overrides).some((k) => l.startsWith(`${k}=`)));
 const out = join(LOCAL, 'design-api.env');
-writeFileSync(out, `${lines.join('\n').trimEnd()}\n${Object.entries(overrides).map(([k, v]) => `${k}=${v}`).join('\n')}\n`);
+// The marking assistant's settings are written into this file by hand, so they stay when the rest is written again.
+const kept = existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter((l) => /^(AI_MARKING|ANTHROPIC_API_KEY)=/.test(l) && !lines.includes(l)) : [];
+writeFileSync(out, `${lines.join('\n').trimEnd()}\n${[...Object.entries(overrides).map(([k, v]) => `${k}=${v}`), ...kept].join('\n')}\n`);
 chmodSync(out, 0o600);
 
 console.log(`

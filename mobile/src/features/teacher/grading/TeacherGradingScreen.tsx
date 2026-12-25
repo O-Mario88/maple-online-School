@@ -7,7 +7,7 @@
  * marking tabs on live API builds alongside the full 3-column Assignment Speed-Grader.
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -36,7 +36,7 @@ import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
 import { HandInWork } from './HandInWork';
-import { useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
+import { useAskForSuggestion, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
   criterionMaxes,
   filterQueue,
@@ -102,6 +102,7 @@ export function LiveTeacherGradingScreen({
 
   const query = useTeacherGradingApi(assignmentId);
   const saveGrade = useSaveTeacherGrade();
+  const askForSuggestion = useAskForSuggestion(query.data);
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
 
@@ -183,6 +184,7 @@ export function LiveTeacherGradingScreen({
       onOpenCreate={onOpenCreate}
       busy={saveGrade.isPending}
       onSelectAssignment={(id) => setPickedAssignmentId(id)}
+      onOpenWork={askForSuggestion}
       onSaveGrade={async (submissionId, body) => {
         await saveGrade.mutateAsync({ submissionId, body });
       }}
@@ -299,6 +301,8 @@ interface BoardProps {
   onOpenCreate?: () => void;
   busy: boolean;
   onSelectAssignment: (id: number) => void;
+  /** Told which hand-in is on the page; it may be told of the same one again. */
+  onOpenWork?: (submissionId: number) => void;
   onSaveGrade: (
     submissionId: number,
     body: {
@@ -322,6 +326,7 @@ export function TeacherSpeedGraderBoard({
   onOpenCreate,
   busy,
   onSelectAssignment,
+  onOpenWork,
   onSaveGrade,
 }: BoardProps) {
   const { wide } = useShell();
@@ -359,6 +364,11 @@ export function TeacherSpeedGraderBoard({
     }
     return filteredQueue[0] ?? vm.submissions[0] ?? null;
   }, [filteredQueue, selectedId, vm.submissions]);
+
+  const openId = currentSub?.id ?? null;
+  useEffect(() => {
+    if (openId !== null) onOpenWork?.(openId);
+  }, [openId, onOpenWork]);
 
   const currentIdx = useMemo(
     () => (currentSub ? vm.submissions.findIndex((s) => s.id === currentSub.id) : -1),

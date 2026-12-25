@@ -32,6 +32,8 @@ const (
 	StandingAssessed = "assessed"
 	// StandingFollowUp is assessed work with a follow-up that has opened and the learner still owes.
 	StandingFollowUp = "follow_up"
+	// StandingSuggested is work to mark with a suggestion ready beside it.
+	StandingSuggested = "ai_ready"
 )
 
 // Standing reads where work stands from its stored status. status is "" where nothing is handed in; submissions
@@ -81,6 +83,8 @@ type QueueRow struct {
 type ClassQueue struct {
 	Activity Activity   `json:"activity"`
 	Results  []QueueRow `json:"results"`
+	// Assistant says whether a marking suggestion can be asked for.
+	Assistant bool `json:"assistant"`
 }
 
 // classQueue lists the learners of the teacher's schools who have a place today in a class of the activity's level
@@ -113,12 +117,15 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 		return ClassQueue{}, fmt.Errorf("class queue: %w", err)
 	}
 	overdue := a.DueAt != nil && a.DueAt.Before(now)
-	out := ClassQueue{Activity: a, Results: make([]QueueRow, 0, len(rows))}
+	out := ClassQueue{Assistant: s.assistant.Available(), Activity: a, Results: make([]QueueRow, 0, len(rows))}
 	learners := make([]int64, 0, len(rows))
 	for _, r := range rows {
 		row := QueueRow{Learner: r.LearnerID, Name: r.LearnerName, ClassID: r.ClassID, ClassName: r.ClassName, Stream: r.Stream,
 			Status: Standing(r.AttemptStatus, r.Submissions, overdue, r.FollowUpOwed), AttemptID: int64Ptr(r.AttemptID),
 			Submissions: r.Submissions, SubmittedAt: timePtr(r.SubmittedAt)}
+		if r.Suggested && (row.Status == StandingAwaiting || row.Status == StandingResubmitted) {
+			row.Status = StandingSuggested
+		}
 		if r.Picture != "" {
 			row.Photo = picturePrefix + r.Picture
 		}

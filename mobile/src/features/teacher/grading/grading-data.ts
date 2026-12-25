@@ -105,6 +105,8 @@ export interface GradingSubmission {
   readonly steps: readonly WorkedStep[];
   readonly score: number | null;
   readonly suggestedScore: number | null;
+  /** The suggestion's marks by criterion, where it was made on the teacher's own rubric; the sample has only a score. */
+  readonly suggestedMarks?: Readonly<Record<string, number>>;
   readonly maxScore: number;
   readonly feedback: string;
   readonly gradedAt: string | null;
@@ -190,6 +192,8 @@ export function initialRubricFor(sub: GradingSubmission): Record<string, number>
     const maxes = criterionMaxes(sub.maxScore, defs);
     return Object.fromEntries(defs.map((d) => [d.key, Math.min(maxes[d.key], Math.max(0, sub.rubricScores[d.key] ?? 0))]));
   }
+  const suggested = sub.score === null || sub.status === 'ai_scored' ? sub.suggestedMarks : undefined;
+  if (suggested && defs.every((d) => typeof suggested[d.key] === 'number')) return Object.fromEntries(defs.map((d) => [d.key, suggested[d.key]]));
   // Nothing marked and nothing suggested: every criterion waits at nothing for the teacher.
   return shareOut(sub.score ?? sub.suggestedScore ?? 0, sub.maxScore, defs);
 }
@@ -264,6 +268,11 @@ function ownRubricOf(active: components['schemas']['TeacherGradingPage']['active
   return lines.map((l) => ({ key: l.key, title: l.name, description: l.description, weight: total > 0 ? l.max_marks / total : 0, marks: l.max_marks }));
 }
 
+/** A ready suggestion's marks by criterion, leaving out any it could not judge. */
+function suggestedMarksOf(suggestion: components['schemas']['MarkingSuggestion'] | null): Record<string, number> {
+  return Object.fromEntries((suggestion?.suggestion?.criteria ?? []).flatMap((c) => (c.marks === null ? [] : [[c.key, c.marks]])));
+}
+
 export function fromApi(data: components['schemas']['TeacherGradingPage']): GradingViewModel {
   const assignments: GradingAssignment[] = data.assignments.map((a) => ({
     id: a.id,
@@ -306,6 +315,7 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
     })),
     score: s.score ?? null,
     suggestedScore: s.suggested_score ?? null,
+    suggestedMarks: suggestedMarksOf(s.suggestion),
     maxScore: s.max_score,
     feedback: s.feedback,
     gradedAt: s.graded_at ?? null,

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
@@ -34,7 +35,9 @@ var (
 var assessorRoles = append(append([]string{}, roles.Leaders...), roles.Teachers...)
 
 type store struct {
-	pool *pgxpool.Pool
+	// assistant suggests marks to teachers; nil where none is set up.
+	assistant *markassist.Assistant
+	pool      *pgxpool.Pool
 	// photos links people to their pictures; nil where the service signs none.
 	photos PhotoLinks
 	// squadChat is whether learners may write in a squad's discussion; it starts closed (see WithSquadChat).
@@ -547,7 +550,10 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	}
 	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
 		Assessments: record, FollowUps: followUps, Working: lines, FollowUpPlan: plan}
-	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record); err != nil {
+	if out.Suggestion, err = markassist.Of(ctx, q, assistRef(work)); err != nil {
+		return StaffAttempt{}, err
+	}
+	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record, out.Suggestion); err != nil {
 		return StaffAttempt{}, err
 	}
 	if out.PagesSeen, err = pagesSeen(ctx, q, activity.Reading, r.LearnerID); err != nil {
@@ -619,6 +625,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 			return err
 		}
 		if err := studyrecs.SettleWork(ctx, tx, evidenceSource[work.Activity.Kind], x); err != nil {
+			return err
+		}
+		if err := decideSuggestion(ctx, q, work, user.ID, in); err != nil {
 			return err
 		}
 		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {

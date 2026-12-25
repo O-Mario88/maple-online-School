@@ -4,10 +4,12 @@
  * - PUT /api/v1/teacher/grading/submissions/{id}/
  */
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useRef } from 'react';
 
+import { TEACHER_HOME_KEY } from '@/features/teacher/home/home-api';
+import { rereadEvery, suggestionUse } from '@/features/teacher/marking/suggestion';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import { TEACHER_HOME_KEY } from '@/features/teacher/home/home-api';
 
 const STALE_MS = 30_000;
 export const TEACHER_GRADING_KEY = ['teacher', 'grading'] as const;
@@ -25,10 +27,50 @@ export function useTeacherGradingApi(assignmentId?: number) {
       return data;
     },
     staleTime: STALE_MS,
+    refetchInterval: (q) => rereadEvery((q.state.data?.submissions ?? []).map((s) => s.suggestion)),
   });
 }
 
 type Page = components['schemas']['TeacherGradingPage'];
+
+/**
+ * Asks for a marking suggestion as the teacher opens a hand-in that has no mark, once for each. It is not part of
+ * marking, so a refusal is kept quiet and the page goes on.
+ */
+export function useAskForSuggestion(page: Page | undefined) {
+  const client = useQueryClient();
+  const { mutate } = useMutation({
+    mutationFn: async (submissionId: number) => {
+      const { data } = await api.POST('/api/v1/teacher/grading/submissions/{id}/suggestion/', { params: { path: { id: submissionId } } });
+      return data ?? null;
+    },
+    onSuccess: (suggestion, submissionId) => {
+      if (!suggestion) return;
+      client.setQueriesData<Page>({ queryKey: TEACHER_GRADING_KEY }, (read) =>
+        read ? { ...read, submissions: read.submissions.map((s) => (s.id === submissionId ? { ...s, suggestion } : s)) } : read,
+      );
+    },
+  });
+  const asked = useRef(new Set<number>());
+  return useCallback(
+    (submissionId: number) => {
+      const work = page?.assistant ? page.submissions.find((s) => s.id === submissionId) : undefined;
+      if (!work || work.status !== 'needs_review' || work.suggestion || asked.current.has(submissionId)) return;
+      asked.current.add(submissionId);
+      mutate(submissionId);
+    },
+    [page, mutate],
+  );
+}
+
+/** The suggestion the page last read for a hand-in with no mark yet, so the mark says what the teacher had before them. */
+function suggestionRead(client: QueryClient, submissionId: number) {
+  const read = client
+    .getQueriesData<Page>({ queryKey: TEACHER_GRADING_KEY })
+    .flatMap(([, page]) => page?.submissions ?? [])
+    .find((s) => s.id === submissionId && s.status !== 'graded' && s.suggestion);
+  return suggestionUse(read?.suggestion);
+}
 
 /** The version of the mark the page last read for a hand-in, so a page left open can't replace a newer mark. */
 export function versionRead(client: QueryClient, submissionId: number): number | undefined {
@@ -59,7 +101,7 @@ export function useSaveTeacherGrade() {
     }) => {
       const { data, error } = await api.PUT('/api/v1/teacher/grading/submissions/{id}/', {
         params: { path: { id: submissionId } },
-        body: { ...body, version: versionRead(client, submissionId) },
+        body: { ...body, version: versionRead(client, submissionId), suggestion: suggestionRead(client, submissionId) },
       });
       if (error || !data) throw new Error(problem(error, 'Could not save grade.'));
       return data;

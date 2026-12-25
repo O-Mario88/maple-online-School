@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -337,6 +338,8 @@ type StaffAttempt struct {
 	History []HistoryEvent `json:"history"`
 	// PagesSeen is how much of a book report's pages Maple saw the learner read; null where it can't tell.
 	PagesSeen *PagesSeen `json:"pages_seen"`
+	// Suggestion is the marking assistant's suggestion for the work as it stands, or null. No learner is sent it.
+	Suggestion *markassist.View `json:"suggestion"`
 }
 
 func int64Ptr(v pgtype.Int8) *int64 {

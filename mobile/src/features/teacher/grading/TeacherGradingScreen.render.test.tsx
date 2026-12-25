@@ -50,8 +50,10 @@ const page = fromApi({
       version: 0,
       levels: {},
       draft: null,
+      suggestion: null,
     },
   ],
+  assistant: false,
 });
 
 const draw = async (onSaveGrade = jest.fn(async () => undefined)) => {

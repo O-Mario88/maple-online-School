@@ -104,14 +104,14 @@ interface TableProps {
   readonly says: string;
   /** The first column's cells are set in bold, as the design's row labels are. */
   readonly boldFirst?: boolean;
-  /** Its cells stand closer together on a phone, for a table of many columns in a pop-up. */
-  readonly tight?: boolean;
+  /** Its cells stand closer together on a phone, for a table of many columns. `closest` leaves room for a box to type in. */
+  readonly tight?: boolean | 'closest';
 }
 
 /** A plain table: a tinted head and hairlines between rows. Text cells wrap; the table never runs wider than its card. */
 export function DataTable({ columns, rows, flex, total, says, boldFirst = true, tight = false }: TableProps) {
   const { width } = useWindowDimensions();
-  const close = tight && width <= DRAWER_WIDTH && styles.cellTight;
+  const close = tight && width <= DRAWER_WIDTH && (tight === 'closest' ? styles.cellClosest : styles.cellTight);
   const share = (i: number) => ({ flex: flex?.[i] ?? (i === 0 ? 2 : 1) });
   const cell = (c: ReactNode, i: number, bold: boolean) => (
     <View key={i} style={[styles.cell, share(i), close]}>
@@ -224,7 +224,7 @@ interface DrawerProps {
   readonly children: ReactNode;
 }
 
-const DRAWER_WIDTH = 480;
+export const DRAWER_WIDTH = 480;
 
 /** Why the page's last action was refused; a drawer shows it beside its buttons. */
 export const ProblemContext = createContext<string | null>(null);
@@ -329,6 +329,7 @@ const styles = StyleSheet.create({
   totalRow: { backgroundColor: Maple.subtle },
   cell: { minWidth: 0, paddingHorizontal: Space.sm, paddingVertical: Space.xs, justifyContent: 'center' },
   cellTight: { paddingHorizontal: Space.xxs },
+  cellClosest: { paddingLeft: Space.xxs, paddingRight: 2 },
   cellText: { color: Maple.navy },
   cellBold: { fontWeight: '700' },
   cellEnd: { textAlign: 'center' },

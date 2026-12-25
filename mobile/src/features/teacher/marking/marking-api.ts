@@ -9,10 +9,12 @@ import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
 import type { ApiAttempt, ApiIndependence, ApiPlanView, ApiQueue, DecisionCode, PlanBody } from './marking-live';
+import { rereadEvery } from './suggestion';
 
 type ApiError = components['schemas']['Error'] | undefined;
 type AssessmentBody = components['schemas']['ActivityAssessmentInput'];
 type CorrectionBody = components['schemas']['ActivityCorrectionInput'];
+type Suggestion = components['schemas']['MarkingSuggestion'];
 type LineMarkBody = components['schemas']['ActivityLineMarkInput'];
 type LineCommentBody = components['schemas']['ActivityLineCommentInput'];
 
@@ -73,6 +75,7 @@ export function useLearnerWork(attempt: number | null) {
   return useQuery({
     queryKey: workKey(attempt),
     enabled: attempt !== null,
+    refetchInterval: (query) => rereadEvery([query.state.data?.suggestion]),
     queryFn: async (): Promise<ApiAttempt> => {
       const { data, error } = await api.GET('/api/v1/activities/attempts/{id}/', { params: { path: { id: attempt ?? 0 } } });
       if (error || !data) fail(error, 'Could not load this work.');
@@ -103,6 +106,14 @@ export function useMarkingWrites(activity: number) {
       return data;
     },
     onSuccess: moved,
+  });
+  /** Asks for a marking suggestion. It is not part of marking, so a refusal is kept quiet and the page goes on. */
+  const suggest = useMutation({
+    mutationFn: async (attempt: number): Promise<Suggestion | null> => {
+      const { data } = await api.POST('/api/v1/activities/attempts/{id}/suggestion/', { params: { path: { id: attempt } } });
+      return data ?? null;
+    },
+    onSuccess: (suggestion, attempt) => client.setQueryData<ApiAttempt>(workKey(attempt), (work) => (work && suggestion ? { ...work, suggestion } : work)),
   });
   const correct = useMutation({
     mutationFn: async ({ attempt, body }: { attempt: number; body: CorrectionBody }): Promise<ApiAttempt> => {
@@ -186,5 +197,5 @@ export function useMarkingWrites(activity: number) {
     },
     onSuccess: keep,
   });
-  return { assess, correct, markLine, commentLine, cancelFollowUp, savePlan, schedulePlan, cancelPlan, movePlanItem, moveFollowUp, decide };
+  return { assess, suggest, correct, markLine, commentLine, cancelFollowUp, savePlan, schedulePlan, cancelPlan, movePlanItem, moveFollowUp, decide };
 }

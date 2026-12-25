@@ -180,6 +180,7 @@ describe('what the controls send', () => {
     expect(assessmentBody(attempt(), { marks: [3, 4], levels: ['demonstrating', 'developing'], feedback: 'Well argued.', outcome: 'assessed' })).toEqual({
       outcome: 'assessed',
       feedback: 'Well argued.',
+      suggestion: null,
       criteria: [
         { criterion_id: 53, level: 'demonstrating', marks: 3, comment: '' },
         { criterion_id: 55, level: 'developing', marks: 4, comment: '' },
@@ -191,6 +192,7 @@ describe('what the controls send', () => {
     expect(assessmentBody(attempt(), { marks: [2, 0], levels: ['developing', 'further_practice'], feedback: 'Show the cost.', outcome: 'returned' })).toEqual({
       outcome: 'returned',
       feedback: 'Show the cost.',
+      suggestion: null,
       criteria: [
         { criterion_id: 53, level: 'developing', marks: null, comment: '' },
         { criterion_id: 55, level: 'further_practice', marks: null, comment: '' },

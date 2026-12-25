@@ -3686,6 +3686,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/marking-assistant/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How far the marking assistant's suggestions are from the teachers' marks
+         * @description For Maple's admins. One record for each version of the assistant, the one asked most recently first. It counts and names nobody.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Each version's record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                provider: string;
+                                model: string;
+                                prompt_version: string;
+                                asked: number;
+                                failed: number;
+                                accepted: number;
+                                amended: number;
+                                rejected: number;
+                                /** @description Claims left out because nothing in the work bore them out */
+                                unsupported: number;
+                                /** @description Criteria both the assistant and the teacher marked */
+                                criteria: number;
+                                /** @description Of those */
+                                same: number;
+                                over_marked: number;
+                                under_marked: number;
+                                /** @description The marks a criterion's suggestion was out by on average; null with none to compare */
+                                mean_error: number | null;
+                                /** Format: int64 */
+                                input_tokens: number;
+                                /** Format: int64 */
+                                output_tokens: number;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/subscriptions/": {
         parameters: {
             query?: never;
@@ -23346,6 +23412,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/attempts/{id}/suggestion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the marking assistant about a piece of work
+         * @description For whoever may assess the work, while it waits to be assessed. The learner's name, their school's and those of the people around them are taken out before the work is sent, and photographs and documents are not sent. It answers at once with where the suggestion stands; read the work again for the answer. One is made for each hand-in, and one that failed may be asked for again. A suggestion is never a mark: only the teacher's assessment is. 400 for a project, a practical or work not waiting; 503 (no_assistant) where none is set up.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the suggestion stands */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkingSuggestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Asked too often */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No marking assistant is set up */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/follow-ups/{id}/cancel/": {
         parameters: {
             query?: never;
@@ -27895,6 +28023,75 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/suggestion/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the marking assistant about a hand-in
+         * @description For the teacher who set the work, while it has no mark. It works as an activity's suggestion does, and never becomes a mark or reaches the learner.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the suggestion stands */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkingSuggestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Asked too often */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No marking assistant is set up */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -64612,7 +64809,71 @@ export interface components {
             /** @description What it is marked out of; null for work assessed by level alone */
             total_marks: number | null;
         };
+        /** @description What the marking assistant suggests for a piece of work. For its teacher only, and never a mark. */
+        MarkingSuggestion: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "pending" | "ready" | "failed";
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /**
+             * @description What the teacher did with it once they marked the work
+             * @enum {string}
+             */
+            decision: "" | "accepted" | "amended" | "rejected";
+            /** @description Why there is none, for one that failed; "" otherwise */
+            problem: string;
+            suggestion: components["schemas"]["MarkingSuggestionDetail"] | null;
+        };
+        MarkingSuggestionDetail: {
+            /** @description One for each of the rubric's criteria, in order */
+            criteria: {
+                /** @description c1 for the first criterion; "total" for work with no rubric */
+                key: string;
+                /** @description Null where the teacher must judge it unaided */
+                marks: number | null;
+                /** @enum {string} */
+                level: "further_practice" | "developing" | "demonstrating";
+                /** @description Quotes found word for word in the work, and where the page shows them */
+                evidence: {
+                    place: string;
+                    quote: string;
+                }[];
+                why: string;
+                /** @enum {string} */
+                certainty: "high" | "medium" | "low";
+                /** @description The learner may have used another correct method */
+                other_method: boolean;
+                next_step: string;
+            }[];
+            strengths: components["schemas"]["MarkingObservation"][];
+            difficulties: components["schemas"]["MarkingObservation"][];
+            interventions: string[];
+            /** @description A first draft of the feedback */
+            feedback: string;
+            /** @description What the teacher must look at themselves */
+            checks: string[];
+            /** @description How many claims were left out because nothing in the work bore them out */
+            unsupported: number;
+        };
+        MarkingObservation: {
+            text: string;
+            place: string;
+        };
+        /** @description The suggestion the teacher had before them when they marked the work */
+        MarkingSuggestionUse: {
+            /** Format: int64 */
+            id: number;
+            /** @description They set it aside and marked the work themselves */
+            rejected?: boolean;
+            reason?: string;
+        };
         ActivityClassQueue: {
+            /** @description Whether a marking suggestion can be asked for */
+            assistant: boolean;
             activity: components["schemas"]["Activity"];
             /** @description The learners, by class, then by name */
             results: components["schemas"]["ActivityQueueRow"][];
@@ -64645,10 +64906,10 @@ export interface components {
             /** @description The learner's stream at the activity's level in that school, such as Senior 1 East, or "" where they are in none */
             stream: string;
             /**
-             * @description Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting to be marked, handed in again after being returned, returned for improvement, assessed, or assessed with a follow-up that has opened and the learner still owes.
+             * @description Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting to be marked, handed in again after being returned, waiting with a marking suggestion ready, returned for improvement, assessed, or assessed with a follow-up that has opened and the learner still owes.
              * @enum {string}
              */
-            status: "not_handed_in" | "missing" | "awaiting" | "resubmitted" | "returned" | "assessed" | "follow_up";
+            status: "not_handed_in" | "missing" | "awaiting" | "resubmitted" | "ai_ready" | "returned" | "assessed" | "follow_up";
             /**
              * Format: int64
              * @description The work to open; null until something is handed in
@@ -64697,6 +64958,8 @@ export interface components {
             text: string;
         };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** @description The marking assistant's suggestion for the work as it stands, or null where nobody asked */
+            suggestion: components["schemas"]["MarkingSuggestion"] | null;
             /** @description How many of the pages a book report was set on Maple saw the learner stay on. For the teacher to know and never a mark, since a learner may have read a printed copy. Null where Maple can't tell. */
             pages_seen: {
                 pages: number;
@@ -64725,8 +64988,8 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string} */
-            kind: "submitted" | "resubmitted" | "second_part" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed" | "follow_up_decided";
-            /** @description Who did it */
+            kind: "submitted" | "resubmitted" | "second_part" | "suggested" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed" | "follow_up_decided";
+            /** @description Who did it, the learner or the teacher; "" for Maple */
             by: string;
             /** @description The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise */
             title: string;
@@ -65055,6 +65318,7 @@ export interface components {
             scores?: components["schemas"]["ActivityGridScores"] | null;
             /** @description A score from 1 to 4 for each basis of assessment, in order: needed to mark work on bases assessed, allowed on returned work, refused for an activity without bases. */
             basis_scores?: number[];
+            suggestion?: components["schemas"]["MarkingSuggestionUse"] | null;
         };
         /** @description One basis of assessment, in the teacher's words for this task, and what scores 4, 3, 2 and 1 on it. */
         ActivityBasis: {
@@ -78004,6 +78268,8 @@ export interface components {
             highlight: string;
         };
         TeacherGradingSubmission: {
+            /** @description The marking assistant's suggestion for the work as it stands, or null where nobody asked */
+            suggestion: components["schemas"]["MarkingSuggestion"] | null;
             /** Format: int64 */
             id: number;
             /** Format: int64 */
@@ -78123,6 +78389,8 @@ export interface components {
             }[];
         };
         TeacherGradingPage: {
+            /** @description Whether a marking suggestion can be asked for */
+            assistant: boolean;
             assignments: components["schemas"]["TeacherGradingAssignment"][];
             active_assignment: components["schemas"]["TeacherGradingAssignment"] | null;
             counts: components["schemas"]["TeacherGradingCounts"];
@@ -78144,6 +78412,7 @@ export interface components {
             version?: number;
             /** @description Why a mark already given changes */
             reason?: string;
+            suggestion?: components["schemas"]["MarkingSuggestionUse"] | null;
         };
         SaveMarkDraft: {
             score?: number | null;

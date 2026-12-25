@@ -94,6 +94,7 @@ describe('teacher grading speed-grader helpers', () => {
         total_submissions: 2,
         graded_count: 1,
       },
+      assistant: false,
       counts: { to_grade: 1, graded: 1, total: 2 },
       submissions: [
         {
@@ -124,6 +125,7 @@ describe('teacher grading speed-grader helpers', () => {
           version: 0,
           levels: {},
           draft: null,
+          suggestion: null,
         },
         {
           id: 11,
@@ -153,6 +155,7 @@ describe('teacher grading speed-grader helpers', () => {
           version: 0,
           levels: {},
           draft: null,
+          suggestion: null,
         },
       ],
     });
@@ -215,6 +218,7 @@ describe('work nobody has marked yet', () => {
     fromApi({
       assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 }],
       active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 },
+      assistant: false,
       counts: { to_grade: 1, graded: 0, total: 1 },
       submissions: [
         {
@@ -245,6 +249,7 @@ describe('work nobody has marked yet', () => {
           version: 0,
           levels: {},
           draft: null,
+          suggestion: null,
           ...over,
         },
       ],

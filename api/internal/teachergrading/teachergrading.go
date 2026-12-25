@@ -21,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
@@ -33,6 +34,7 @@ const (
 	pathSubmissionID = pathGrading + "submissions/{id}/"
 	pathDraft        = pathSubmissionID + "draft/"
 	pathMarks        = pathSubmissionID + "marks/"
+	pathSuggestion   = pathSubmissionID + "suggestion/"
 	pathRelease      = pathGrading + "assignments/{id}/release/"
 )
 
@@ -101,9 +103,13 @@ type SubmissionItem struct {
 	Draft   *Draft `json:"draft"`
 	// Levels are what the teacher set on criteria that assess a learning outcome.
 	Levels map[string]string `json:"levels"`
+	// Suggestion is the marking assistant's suggestion for the work as it stands, or null. No learner is sent it.
+	Suggestion *markassist.View `json:"suggestion"`
 }
 
 type GradingResponse struct {
+	// Assistant says whether a marking suggestion can be asked for.
+	Assistant        bool                `json:"assistant"`
 	Assignments      []AssignmentSummary `json:"assignments"`
 	ActiveAssignment *AssignmentSummary  `json:"active_assignment"`
 	Counts           Counts              `json:"counts"`
@@ -124,10 +130,20 @@ type SavedGradeResponse struct {
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	assistant   *markassist.Assistant
+	askLimit    func(http.Handler) http.Handler
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser}
+	return &Handler{pool: pool, requireUser: requireUser, askLimit: httpx.RateLimitBy(assistAsks, assistWindow, func(r *http.Request) string {
+		return strconv.FormatInt(identity.UserFrom(r.Context()).ID, 10)
+	})}
+}
+
+// WithAssistant lets teachers ask for marking suggestions. Without one the page marks as before.
+func (h *Handler) WithAssistant(a *markassist.Assistant) *Handler {
+	h.assistant = a
+	return h
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -137,6 +153,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(pathSubmissionID, h.saveGrade)
 		r.Put(pathDraft, h.saveDraft)
 		r.Delete(pathDraft, h.dropDraft)
+		r.With(h.askLimit).Post(pathSuggestion, h.suggest)
 		r.Get(pathMarks, h.marks)
 		r.Post(pathRelease, h.release)
 	})
@@ -204,6 +221,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := GradingResponse{
+		Assistant:   h.assistant.Available(),
 		Assignments: assignments,
 		Submissions: []SubmissionItem{},
 	}
@@ -266,6 +284,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
+	assists, err := markassist.OfAssignment(ctx, q, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	submissions := make([]SubmissionItem, 0, len(subRows))
 	for _, sr := range subRows {
 		name := strings.TrimSpace(sr.StudentName)
@@ -283,6 +306,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 
 		parsed := parseAnswersData(sr.AnswersData)
+		assist := assists[assistRef(sr.ID, sr.AnswersData)]
+		if assist != nil {
+			if total := assist.Suggestion.Total(); total != nil {
+				sr.SuggestedScore = int32(*total)
+			}
+		}
 
 		status := "needs_review"
 		var score *int
@@ -355,6 +384,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			Version:       int(sr.Version),
 			Draft:         drafts[sr.ID],
 			Levels:        levels,
+			Suggestion:    assist,
 		})
 	}
 

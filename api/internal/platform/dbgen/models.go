@@ -5177,6 +5177,31 @@ type MarketplaceTeacherpayoutbatch struct {
 	TeacherID       int64
 }
 
+type MarkingAssist struct {
+	ID             int64
+	AttemptID      pgtype.Int8
+	SubmissionID   pgtype.Int8
+	WorkVersion    string
+	Status         string
+	Tries          int16
+	Provider       string
+	Model          string
+	PromptVersion  string
+	SentDigest     string
+	InputTokens    int64
+	OutputTokens   int64
+	Suggestion     []byte
+	Problem        string
+	RequestedBy    pgtype.Int8
+	RequestedAt    pgtype.Timestamptz
+	FinishedAt     pgtype.Timestamptz
+	Decision       string
+	DecisionReason string
+	FinalMarks     []byte
+	DecidedBy      pgtype.Int8
+	DecidedAt      pgtype.Timestamptz
+}
+
 type MarkingSuggestion struct {
 	SubmissionID   int64
 	SuggestedScore int32

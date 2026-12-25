@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 )
 
 const staffPrefix = "/api/v1/activities/"
@@ -24,11 +25,19 @@ type Service struct {
 	// talkLimit holds one person to DiscussionPosts messages in DiscussionWindow, across every discussion they
 	// write in, as a learner or as a class's teacher.
 	talkLimit func(http.Handler) http.Handler
+	// askLimit holds one teacher to AssistAsks requests for a marking suggestion in AssistWindow.
+	askLimit func(http.Handler) http.Handler
 }
 
 // WithPhotos gives the service links to people's pictures, for the teacher on a learner's activity page.
 func (s *Service) WithPhotos(links PhotoLinks) *Service {
 	s.store.photos = links
+	return s
+}
+
+// WithAssistant lets teachers ask for marking suggestions. Without one the page marks as before.
+func (s *Service) WithAssistant(a *markassist.Assistant) *Service {
+	s.store.assistant = a
 	return s
 }
 
@@ -42,7 +51,8 @@ func (s *Service) WithSquadChat(open bool) *Service {
 
 // New wires the service to the database.
 func New(pool *pgxpool.Pool) *Service {
-	return &Service{store: &store{pool: pool}, talkLimit: httpx.RateLimitBy(DiscussionPosts, DiscussionWindow, writer)}
+	return &Service{store: &store{pool: pool}, talkLimit: httpx.RateLimitBy(DiscussionPosts, DiscussionWindow, writer),
+		askLimit: httpx.RateLimitBy(AssistAsks, AssistWindow, writer)}
 }
 
 // writer is who a discussion's limit counts by: the signed-in person, so learners who share a school's connection
@@ -73,6 +83,7 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Get(staffPrefix+"attempts/{id}/files/{file}/", s.staffFile)
 	r.Post(staffPrefix+"attempts/{id}/assessment/", s.assess)
 	r.Post(staffPrefix+"attempts/{id}/assessment/correction/", s.correct)
+	r.With(s.askLimit).Post(staffPrefix+"attempts/{id}/suggestion/", s.suggest)
 	r.Put(staffPrefix+"attempts/{id}/working/", s.markLine)
 	r.Post(staffPrefix+"attempts/{id}/working/comments/", s.commentLine)
 	r.Get(staffPrefix+"attempts/{id}/follow-ups/tasks/", s.followUpTasks)
