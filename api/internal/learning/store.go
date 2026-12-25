@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
@@ -385,6 +386,9 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker,
 			// Its levels on learning outcomes belonged to the rubric of the mark this one replaces.
 			if _, err := q.SupersedeEvidence(ctx, dbgen.SupersedeEvidenceParams{SourceKind: worknotes.AssignmentEvidence, SourceID: submissionID}); err != nil {
 				return fmt.Errorf("replace the evidence: %w", err)
+			}
+			if err := studyrecs.SettleWork(ctx, tx, worknotes.AssignmentEvidence, submissionID); err != nil {
+				return err
 			}
 		}
 		if err := q.MarkSubmissionGraded(ctx, submissionID); err != nil {

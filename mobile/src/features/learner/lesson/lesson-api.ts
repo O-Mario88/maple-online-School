@@ -78,11 +78,11 @@ function useLessonActions(lesson: number | undefined): LessonActions | undefined
 }
 
 /** The lesson page for this id (from the route), or for the learner's latest lesson. */
-export function useLessonPage(id: number | null): LessonState {
+export function useLessonPage(id: number | null, startAt?: number): LessonState {
   const found = useLearnerLesson(id);
   const actions = useLessonActions(found.data?.id);
   if (found.isError) return { status: 'failed', retry: () => void found.refetch() };
   if (found.isPending) return { status: 'loading' };
   if (!found.data) return { status: 'missing' };
-  return { status: 'ready', page: lessonFromApi(found.data, actions), id: found.data.id };
+  return { status: 'ready', page: lessonFromApi(found.data, actions, startAt), id: found.data.id };
 }

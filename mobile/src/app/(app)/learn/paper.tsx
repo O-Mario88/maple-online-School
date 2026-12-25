@@ -12,7 +12,7 @@ import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, Que
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
 import { SittingChoice } from '@/features/learner/exam/SittingChoice';
-import { asMock, examFromPaper, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
+import { asMock, examFromPaper, openedAt, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
@@ -270,7 +270,7 @@ function SampleSitting({ exam }: { exam: Exam }) {
 
 /** The exam on a practice paper from the API: the one the address names, else the newest. */
 function LivePaper() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, question } = useLocalSearchParams<{ id?: string; question?: string }>();
   const papers = usePracticePapers();
   const open = paperToOpen(id, papers.data ?? []);
   const paper = usePracticePaper(open);
@@ -283,9 +283,9 @@ function LivePaper() {
   if (data?.resume && !sitting) setSitting({ mode: data.resume.mode ?? 'practice' });
   const exam = useMemo(() => {
     if (!data || !sitting) return null;
-    const read = examFromPaper(data, API_URL);
+    const read = openedAt(examFromPaper(data, API_URL), question);
     return sitting.seconds === undefined ? read : asMock(read, sitting.seconds);
-  }, [data, sitting]);
+  }, [data, sitting, question]);
   const paperId = data?.id;
   const mode = sitting?.mode ?? 'practice';
   const answer = useAnswerPracticeQuestion();

@@ -266,6 +266,44 @@ func TestOnlyALevelTheTeacherSetsSpeaksForAnOutcome(t *testing.T) {
 	}
 }
 
+// A mark given, corrected or left without a level carries through to the study set for its outcome in the same step.
+func TestAMarkSettlesTheStudySetForItsOutcome(t *testing.T) {
+	m := newMarkWorld(t)
+	outcome := m.outcomes()
+	rec := m.id(`INSERT INTO study_recommendations (author_id, idempotency_key, exam, subject, skill, misconception, goal, criterion, purpose, required,
+		    resource_kind, resource_ref, resource_title, segment, steps, effort_minutes, fallback, parent_prompt, teacher_note, competency_id, created_at)
+		VALUES ($1, 'settle', '', 'Mathematics', 'Fractions', '', 'Add fractions', 'Three right', 'support', true, 'exercise', 'exercise:1', 'Practice', '{}', '[]', 15,
+		    '', '', '', $2, (SELECT submitted_at - interval '1 day' FROM assessments_submission WHERE id = $3)) RETURNING id`, m.teacher, outcome, m.subs[0])
+	t.Cleanup(func() {
+		_, _ = m.Pool.Exec(context.Background(), `DELETE FROM study_recommendations WHERE id = $1`, rec)
+	})
+	m.id(`INSERT INTO study_recommendation_recipients (recommendation_id, learner_id, state, before_level) VALUES ($1, $2, 'started', 'developing') RETURNING learner_id`, rec, m.learners[0])
+	stands := func() string {
+		t.Helper()
+		var out string
+		if err := m.Pool.QueryRow(context.Background(), `SELECT state || ' ' || result FROM study_recommendation_recipients WHERE recommendation_id = $1`, rec).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		name   string
+		levels map[string]string
+		want   string
+	}{
+		{"the outcome reached", map[string]string{"c1": "demonstrating"}, "reassessed improved"},
+		{"corrected downwards", map[string]string{"c1": "further_practice"}, "reassessed declined"},
+		{"its level taken away", map[string]string{}, "started "},
+	} {
+		if code, out := m.mark(m.subs[0], map[string]any{"score": 18, "rubric_scores": map[string]int{"c1": 10, "c2": 8}, "levels": c.levels, "reason": "Read again."}); code != http.StatusOK {
+			t.Fatalf("%s = %d %v", c.name, code, out)
+		}
+		if got := stands(); got != c.want {
+			t.Errorf("%s: the study stands %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 func TestADraftsLevelIsNoEvidenceUntilItIsReleased(t *testing.T) {
 	m := newMarkWorld(t)
 	outcome := m.outcomes()

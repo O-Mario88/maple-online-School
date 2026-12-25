@@ -144,8 +144,13 @@ const ACTIVITIES: Readonly<Record<ActivityKey, string>> = {
 /** A place in the video as its chapters and transcript show it: "01:40". */
 const stamp = (seconds: number) => `${pad(Math.floor(seconds / SECONDS_PER_MINUTE))}:${pad(seconds % SECONDS_PER_MINUTE)}`;
 
-function playFrom(l: LearnerLesson): LessonPlay {
-  if (l.recording) return { kind: 'recording', url: l.recording.url, seconds: l.recording.seconds, start: l.place.done ? 0 : Math.min(l.place.seconds, l.recording.seconds) };
+/** The second a link to a lesson starts at (its t), if it names one. */
+export function secondsNamed(t: string | string[] | undefined): number | undefined {
+  return typeof t === 'string' && /^\d+$/.test(t) ? Number(t) : undefined;
+}
+
+function playFrom(l: LearnerLesson, named?: number): LessonPlay {
+  if (l.recording) return { kind: 'recording', url: l.recording.url, seconds: l.recording.seconds, start: Math.min(named ?? (l.place.done ? 0 : l.place.seconds), l.recording.seconds) };
   if (l.live) return { kind: 'live', sessionId: l.live.session, start: l.live.start };
   return { kind: 'none' };
 }
@@ -167,8 +172,8 @@ function factsOf(subject: string | null, topic: string | null, level: string | n
   return facts.filter((f): f is LessonFact => f !== null);
 }
 
-export function lessonFromApi(l: LearnerLesson, actions?: LessonActions): LessonPage {
-  const play = playFrom(l);
+export function lessonFromApi(l: LearnerLesson, actions?: LessonActions, startAt?: number): LessonPage {
+  const play = playFrom(l, startAt);
   const length = play.kind === 'recording' ? clock(play.seconds) : null;
   const subject = l.subject || null;
   const topic = l.topic || null;

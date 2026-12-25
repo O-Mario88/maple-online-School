@@ -35,8 +35,21 @@ type planItem struct {
 	State           string          `json:"state"`
 	Why             string          `json:"why"`
 	Teachers        []teacherRef    `json:"teachers"`
-	misconception   string
-	exam            string
+	// Outcome is the learning outcome it is for, Answers the title of the marked work that showed the need, and Check
+	// the work that will show whether it helped; each is empty where the teacher named none.
+	Outcome       string     `json:"outcome"`
+	Answers       string     `json:"answers"`
+	Check         *planCheck `json:"check"`
+	place         resource
+	check         string
+	misconception string
+	exam          string
+}
+
+// planCheck is the work that checks a study, with the page it opens; no link until it opens for the learner.
+type planCheck struct {
+	Title string `json:"title"`
+	Link  string `json:"link"`
 }
 
 // learnerRows are the learner's live recommendations, oldest first.
@@ -45,11 +58,14 @@ func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, err
 		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.purpose, r.required, r.resource_kind,
 		       COALESCE(r.content_item_id::text, ''), r.resource_ref, r.resource_title, r.segment, r.steps,
 		       r.effort_minutes, COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.fallback, rr.state,
-		       r.author_id, u.full_name, r.teacher_note, r.misconception, r.exam
+		       r.author_id, u.full_name, r.teacher_note, r.misconception, r.exam,
+		       COALESCE(c.description, ''), COALESCE(b.title, ''), r.check_task, r.check_title
 		FROM study_recommendation_recipients rr
 		JOIN study_recommendations r ON r.id = rr.recommendation_id
 		JOIN accounts_user u ON u.id = r.author_id
-		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'retained')
+		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
+		LEFT JOIN competency_evidence_work b ON b.id = rr.evidence_id
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
 		ORDER BY r.id`, learner)
 	if err != nil {
 		return nil, fmt.Errorf("plan: %w", err)
@@ -59,12 +75,12 @@ func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, err
 	for rows.Next() {
 		var it planItem
 		var id int64
-		var kind, item, ref, title string
+		var kind, item, ref, title, checkTitle string
 		var segment []byte
 		var t teacherRef
 		if err := rows.Scan(&id, &it.Subject, &it.Skill, &it.Goal, &it.Criterion, &it.Purpose, &it.Required, &kind, &item, &ref,
 			&title, &segment, &it.Steps, &it.EffortMinutes, &it.DueOn, &it.Fallback, &it.State, &t.ID, &t.Name, &t.Note,
-			&it.misconception, &it.exam); err != nil {
+			&it.misconception, &it.exam, &it.Outcome, &it.Answers, &it.check, &checkTitle); err != nil {
 			return nil, fmt.Errorf("plan row: %w", err)
 		}
 		it.Resource = map[string]any{}
@@ -74,23 +90,58 @@ func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, err
 		it.Resource["kind"], it.Resource["title"] = kind, title
 		if item != "" {
 			it.Resource["content_item"] = item
-			it.Resource["link"] = readerLink(item, it.Resource["pages"])
 		}
 		if ref != "" {
 			it.Resource["ref"] = ref
+		}
+		if err := json.Unmarshal(segment, &it.place); err != nil {
+			return nil, fmt.Errorf("segment: %w", err)
+		}
+		it.place.Kind, it.place.ContentItem, it.place.Ref = kind, item, ref
+		if it.check != "" {
+			it.Check = &planCheck{Title: checkTitle}
 		}
 		it.ID = "rec-" + strconv.FormatInt(id, 10)
 		it.Recommendations = []int64{id}
 		it.Teachers = []teacherRef{t}
 		out = append(out, it)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("plan rows: %w", err)
+	}
+	return out, nil
+}
+
+// place works out what each item opens for the learner today. What can be checked and doesn't open says so, and the
+// plan offers what the teacher said to do instead; a sheet named in words from before is left as it was.
+func (s *Store) place(ctx context.Context, learner int64, items []planItem) error {
+	for i := range items {
+		it := &items[i]
+		above := Input{Purpose: it.Purpose}.above()
+		if it.place.checkable() {
+			at, err := opens(ctx, s.pool, it.place, []int64{learner}, above)
+			if err != nil {
+				return err
+			}
+			if link := at[learner].link; link != "" {
+				it.Resource["link"] = link
+			}
+			it.Resource["available"] = at[learner].link != ""
+		}
+		if it.Check != nil {
+			at, err := opens(ctx, s.pool, resource{Ref: it.check}, []int64{learner}, above)
+			if err != nil {
+				return err
+			}
+			it.Check.Link = at[learner].link
+		}
+	}
+	return nil
 }
 
 // readerLink opens the library item, at the first page the recommendation names (pages "18-19" opens 18).
-func readerLink(item string, pages any) string {
+func readerLink(item, p string) string {
 	link := "/learn/library/" + item
-	p, _ := pages.(string)
 	first := strings.TrimLeftFunc(p, func(r rune) bool { return r < '0' || r > '9' })
 	if end := strings.IndexFunc(first, func(r rune) bool { return r < '0' || r > '9' }); end >= 0 {
 		first = first[:end]
@@ -130,6 +181,9 @@ func merge(items []planItem) []planItem {
 		if !slices.ContainsFunc(m.Teachers, func(t teacherRef) bool { return t.ID == it.Teachers[0].ID }) {
 			m.Teachers = append(m.Teachers, it.Teachers...)
 		}
+		if m.Outcome == "" {
+			m.Outcome, m.Answers, m.Check = it.Outcome, it.Answers, it.Check
+		}
 		if it.State == "blocked" {
 			m.State = "blocked"
 		}
@@ -155,6 +209,9 @@ func why(it planItem) string {
 		verb = "set"
 	}
 	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), verb, it.Skill)
+	if it.Answers != "" {
+		line += ", after your work in " + quoted(it.Answers)
+	}
 	if it.misconception != "" {
 		line += ": " + it.misconception
 	}
@@ -202,6 +259,9 @@ func candidates(items []planItem) []candidate {
 func (s *Store) Plan(ctx context.Context, ranker *Ranker, learner int64) (map[string]any, error) {
 	rows, err := s.learnerRows(ctx, learner)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.place(ctx, learner, rows); err != nil {
 		return nil, err
 	}
 	items := merge(rows)

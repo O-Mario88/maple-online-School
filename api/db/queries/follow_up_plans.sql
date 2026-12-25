@@ -56,7 +56,7 @@ SELECT r.id, r.status, r.resource_kind, coalesce(r.content_item_id::text, '')::t
                 CASE WHEN r.resource_ref LIKE 'exercise:%' THEN split_part(r.resource_ref, ':', 2) END,
                 (SELECT s.slug FROM study_squads s JOIN study_squad_standing_members m ON m.squad_id = s.id
                  WHERE r.resource_ref = 'squad:' || s.id AND m.user_id = sqlc.arg(learner_id)), '')::text AS target,
-       (r.due_on IS NOT NULL AND r.due_on < current_date)::bool AS past_due,
+       (r.due_on IS NOT NULL AND r.due_on < (now() AT TIME ZONE 'Africa/Kampala')::date)::bool AS past_due,
        coalesce(i.content_type, '')::text AS content_type
 FROM study_recommendations r
 LEFT JOIN resources_contentitem i ON i.id = r.content_item_id

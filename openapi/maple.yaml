@@ -25829,10 +25829,13 @@ components:
       type: object
       required: [kind]
       properties:
-        kind: { type: string, enum: [library_item, past_paper, video, live_session, project, practical, squad, other] }
-        content_item: { type: string, description: The library item's id (library_item) }
-        ref: { type: string }
-        title: { type: string, description: Required unless a library item }
+        kind:
+          type: string
+          description: "A new recommendation names something Maple can open for the learner, so other is only read, on those made before"
+          enum: [library_item, past_paper, video, live_session, project, practical, squad, exercise, assignment, activity, lesson, recording, other]
+        content_item: { type: string, description: "The library item's id (library_item, or a video in the library)" }
+        ref: { type: string, description: "What it opens where it is not a library item: exercise:, assignment:, activity:, lesson:, recording:, paper: or squad: and its id" }
+        title: { type: string, description: Taken from what it opens }
         pages: { type: string }
         question: { type: string }
         section: { type: string }
@@ -25851,6 +25854,8 @@ components:
         criterion: { type: string, description: What shows it is done }
         purpose: { type: string, enum: [support, consolidation, challenge, exam_practice] }
         required: { type: boolean }
+        competency_id: { type: integer, format: int64, nullable: true, description: The learning outcome it is for }
+        check: { type: string, description: "The assignment or activity that will show whether it helped: assignment: or activity: and its id. It needs an outcome, and must assess it" }
         resource: { $ref: "#/components/schemas/StudyResource" }
         steps: { type: array, maxItems: 10, items: { type: string } }
         effort_minutes: { type: integer, minimum: 1, maximum: 600 }
@@ -25858,7 +25863,7 @@ components:
         review_on: { type: string, description: YYYY-MM-DD }
         fallback: { type: string }
         parent_prompt: { type: string }
-        teacher_note: { type: string }
+        teacher_note: { type: string, description: The learner reads it }
     StudyRecipient:
       type: object
       required: [learner, name, workload_minutes]
@@ -25867,11 +25872,14 @@ components:
         name: { type: string }
         workload_minutes: { type: integer, description: Required study already set for them and not yet done }
         reason: { type: string, description: Why they can't receive it }
+        before: { type: string, description: The level their latest marked work gave on the outcome }
+        answers: { type: string, description: The title of that work }
     StudyRecommendationPreview:
       type: object
-      required: [resource_title, eligible, excluded]
+      required: [resource_title, check_title, eligible, excluded]
       properties:
         resource_title: { type: string }
+        check_title: { type: string }
         eligible: { type: array, items: { $ref: "#/components/schemas/StudyRecipient" } }
         excluded: { type: array, items: { $ref: "#/components/schemas/StudyRecipient" } }
     StudyRecommendationSummary:
@@ -25900,16 +25908,35 @@ components:
         at: { type: string }
     StudyRecommendationOutcomes:
       type: object
-      required: [id, skill, counts, barriers, parent_support]
+      required: [id, skill, counts, learners, barriers, parent_support]
       properties:
         id: { type: integer, format: int64 }
         skill: { type: string }
         counts: { type: object, additionalProperties: { type: integer }, description: Learners in each state }
+        learners: { type: array, items: { $ref: "#/components/schemas/StudyStanding" } }
         barriers: { type: array, items: { $ref: "#/components/schemas/StudyNoteRow" } }
         parent_support: { type: array, items: { $ref: "#/components/schemas/StudyNoteRow" } }
+    StudyStanding:
+      type: object
+      description: How one learner stands with a recommendation, from their marked work. Finishing the study alone never closes the need
+      required: [learner, name, state, before, answers, result, checked_by, kept_by, slipped_in, next_check_on, conference, removed_because, opens]
+      properties:
+        learner: { type: integer, format: int64 }
+        name: { type: string }
+        state: { type: string, enum: [assigned, started, attempted, blocked, awaiting_marking, reassessed, retained, removed] }
+        before: { type: string, description: "The level it answers, or empty" }
+        answers: { type: string, description: The title of the work that gave that level }
+        result: { type: string, enum: ["", improved, unchanged, declined, unknown], description: "The next marked work on the outcome against that level; unknown where the help it was done with isn't comparable" }
+        checked_by: { type: string, description: The title of that next work }
+        kept_by: { type: string, description: The title of later work that showed it kept }
+        slipped_in: { type: string, description: The title of later work that showed it lost again }
+        next_check_on: { type: string, description: "YYYY-MM-DD, when to look again, or empty" }
+        conference: { type: boolean, description: "Two rounds of study have not helped, so the teacher meets the learner and changes the plan" }
+        removed_because: { type: string, enum: ["", mark_corrected] }
+        opens: { type: boolean, description: Whether the resource opens for the learner today }
     StudyPlanItem:
       type: object
-      required: [id, recommendations, subject, skill, goal, criterion, purpose, required, resource, steps, effort_minutes, due_on, fallback, state, why, teachers]
+      required: [id, recommendations, subject, skill, goal, criterion, purpose, required, resource, steps, effort_minutes, due_on, fallback, state, why, teachers, outcome, answers, check]
       properties:
         id: { type: string, description: Stable while the item stands (rec- and its first recommendation) }
         recommendations: { type: array, items: { type: integer, format: int64 } }
@@ -25926,7 +25953,8 @@ components:
             kind: { type: string }
             title: { type: string }
             content_item: { type: string }
-            link: { type: string, description: The page on Maple that opens it }
+            link: { type: string, description: The page on Maple that opens it at the place named }
+            available: { type: boolean, description: "False when it no longer opens for the learner, who then follows the fallback" }
             ref: { type: string }
             pages: { type: string }
             question: { type: string }
@@ -25937,8 +25965,18 @@ components:
         effort_minutes: { type: integer }
         due_on: { type: string }
         fallback: { type: string }
-        state: { type: string, enum: [assigned, started, attempted, blocked, awaiting_marking, reassessed] }
+        state: { type: string, enum: [assigned, started, attempted, blocked, awaiting_marking] }
         why: { type: string }
+        outcome: { type: string, description: "The learning outcome it is for, or empty" }
+        answers: { type: string, description: "The title of the marked work that showed the need, or empty" }
+        check:
+          type: object
+          nullable: true
+          description: The work that will show whether it helped
+          required: [title, link]
+          properties:
+            title: { type: string }
+            link: { type: string }
         teachers:
           type: array
           items:
@@ -25976,11 +26014,12 @@ components:
           type: array
           items:
             type: object
-            required: [id, subject, skill, objective, done_when, resource_title, effort_minutes, due_on, required, home_action, fallback, state, teacher, actions, choices]
+            required: [id, subject, skill, outcome, objective, done_when, resource_title, effort_minutes, due_on, required, home_action, fallback, state, teacher, actions, choices]
             properties:
               id: { type: integer, format: int64 }
               subject: { type: string }
               skill: { type: string }
+              outcome: { type: string, description: "The learning outcome it is for, or empty" }
               objective: { type: string }
               done_when: { type: string }
               resource_title: { type: string }

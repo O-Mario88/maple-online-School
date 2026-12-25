@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerlink"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -45,15 +46,11 @@ func (n workNotice) link() string {
 	if n.class != 0 {
 		key = fmt.Sprintf("class-%d", n.class)
 	}
-	if n.kind == KindIntegration && n.tasks {
-		page := fmt.Sprintf("/learn/assignments/activity/%s/%d", key, n.activity)
-		if n.outcome == "returned" {
-			return page
-		}
-		return page + "?tab=results"
+	w := learnerlink.Work{Kind: n.kind, Tasks: n.tasks, Subject: key, Activity: n.activity}
+	if w.HasPage() && n.outcome != "returned" {
+		return w.Link() + "?tab=results"
 	}
-	param := map[string]string{KindIntegration: "activity", KindPractical: "practical", KindProject: "project"}[n.kind]
-	return fmt.Sprintf("/learn/subjects/%s?%s=%d", key, param, n.activity)
+	return w.Link()
 }
 
 // tellAssessed tells a learner and their approved parents that a teacher assessed, returned or corrected their work

@@ -20,6 +20,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
@@ -282,7 +283,7 @@ func recordLevels(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, lev
 		return fmt.Errorf("replace the evidence: %w", err)
 	}
 	if len(levels) == 0 {
-		return nil
+		return studyrecs.SettleWork(ctx, tx, worknotes.AssignmentEvidence, sub.id)
 	}
 	lines, err := workrubric.Of(ctx, tx, sub.assessment)
 	if err != nil {
@@ -303,7 +304,7 @@ func recordLevels(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, lev
 			return fmt.Errorf("record a level: %w", err)
 		}
 	}
-	return nil
+	return studyrecs.SettleWork(ctx, tx, worknotes.AssignmentEvidence, sub.id)
 }
 
 // give releases a mark: it becomes the one that counts, the mark it replaces is kept, and the learner and their

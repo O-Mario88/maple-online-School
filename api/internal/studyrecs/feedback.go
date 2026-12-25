@@ -118,13 +118,14 @@ var barrierText = map[string]string{
 func (s *Store) Support(ctx context.Context, learner int64) ([]map[string]any, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.resource_title, r.effort_minutes,
-		       COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.required, r.parent_prompt, r.fallback, rr.state, u.full_name,
+		       COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.required, r.parent_prompt, r.fallback, rr.state, u.full_name, COALESCE(c.description, ''),
 		       COALESCE((SELECT jsonb_agg(jsonb_build_object('action', a.action, 'at', a.created_at) ORDER BY a.id)
 		                 FROM study_support_actions a WHERE a.recommendation_id = r.id AND a.learner_id = rr.learner_id), '[]'::jsonb)
 		FROM study_recommendation_recipients rr
 		JOIN study_recommendations r ON r.id = rr.recommendation_id
 		JOIN accounts_user u ON u.id = r.author_id
-		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'retained')
+		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
 		ORDER BY r.required DESC, r.due_on NULLS LAST, r.id`, learner)
 	if err != nil {
 		return nil, fmt.Errorf("support: %w", err)
@@ -134,17 +135,17 @@ func (s *Store) Support(ctx context.Context, learner int64) ([]map[string]any, e
 	for rows.Next() {
 		var id int64
 		var effort int
-		var subject, skill, goal, criterion, title, due, prompt, fallback, state, teacher string
+		var subject, skill, goal, criterion, title, due, prompt, fallback, state, teacher, outcome string
 		var required bool
 		var done json.RawMessage
 		if err := rows.Scan(&id, &subject, &skill, &goal, &criterion, &title, &effort, &due, &required, &prompt, &fallback,
-			&state, &teacher, &done); err != nil {
+			&state, &teacher, &outcome, &done); err != nil {
 			return nil, fmt.Errorf("support row: %w", err)
 		}
 		if prompt == "" {
 			prompt = fmt.Sprintf("Help set aside %d quiet minutes for %s.", effort, title)
 		}
-		out = append(out, map[string]any{"id": id, "subject": subject, "skill": skill, "objective": goal,
+		out = append(out, map[string]any{"id": id, "subject": subject, "skill": skill, "outcome": outcome, "objective": goal,
 			"done_when": criterion, "resource_title": title, "effort_minutes": effort, "due_on": due, "required": required,
 			"home_action": prompt, "fallback": fallback, "state": state, "teacher": teacher, "actions": done,
 			"choices": parentActions})

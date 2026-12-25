@@ -71,6 +71,12 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
   return p.resume?.mode === 'mock' ? asMock(exam, exam.secondsLeft) : exam;
 }
 
+/** The exam opened on the question its address names, with what the learner had done; unchanged where it has none such. */
+export function openedAt(exam: Exam, param: string | string[] | undefined): Exam {
+  const n = typeof param === 'string' ? Number(param) : NaN;
+  return exam.questions[n - 1]?.n === n ? { ...exam, start: { ...exam.start, current: n } } : exam;
+}
+
 /** Which paper /learn/paper opens: the one its address names, else the newest; null when there are none. */
 export function paperToOpen(param: string | string[] | undefined, papers: readonly { id: number }[]): number | null {
   const raw = Array.isArray(param) ? param[0] : param;

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { Button, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
 import { useClassPanels } from '@/features/learner/lesson/ClassQuestions';
 import { useLessonPage } from '@/features/learner/lesson/lesson-api';
-import type { LessonPage } from '@/features/learner/lesson/lesson-data';
+import { type LessonPage, secondsNamed } from '@/features/learner/lesson/lesson-data';
 import { LessonBody } from '@/features/learner/lesson/LessonViews';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 
@@ -21,8 +21,8 @@ function ClassLesson({ page, id }: { page: LessonPage; id: number }) {
 }
 
 /** A real build: the class lesson, its recording or live class, from the API. */
-function LiveLessonPage({ id }: { id: number | null }) {
-  const state = useLessonPage(id);
+function LiveLessonPage({ id, startAt }: { id: number | null; startAt?: number }) {
+  const state = useLessonPage(id, startAt);
   if (state.status === 'loading') return <Loading label="Loading lesson" />;
   if (state.status === 'ready') {
     return (
@@ -47,9 +47,9 @@ function LiveLessonPage({ id }: { id: number | null }) {
 
 /** The lesson: its video, details and next lesson, with chapters, notes, progress and a quick check where it has them. */
 export default function LessonScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, t } = useLocalSearchParams<{ id: string; t?: string }>();
   const mock = useMemo(() => mockData(), []);
-  if (!DESIGN_DATA || !mock) return <LiveLessonPage id={lessonId(id)} />;
+  if (!DESIGN_DATA || !mock) return <LiveLessonPage id={lessonId(id)} startAt={secondsNamed(t)} />;
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- design sample only; stripped from live builds
   const { sampleLessonPage } = require('@/mock/learner-lesson') as typeof import('@/mock/learner-lesson');
   return (

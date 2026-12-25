@@ -15,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const maxCorrectionReason = 500
@@ -145,6 +146,9 @@ func (s *store) correct(ctx context.Context, user identity.User, id int64, in Co
 			return fmt.Errorf("add corrected assessment: %w", err)
 		}
 		if err := recordResults(ctx, q, x, work, given, assessor, recorded); err != nil {
+			return err
+		}
+		if err := studyrecs.SettleWork(ctx, tx, evidenceSource[work.Activity.Kind], x); err != nil {
 			return err
 		}
 		if err := tellAssessed(ctx, q, id, user.ID, corrected); err != nil {

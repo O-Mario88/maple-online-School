@@ -14,6 +14,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const platformAdminRole = "admin"
@@ -603,6 +604,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 			return fmt.Errorf("add assessment: %w", err)
 		}
 		if err := recordResults(ctx, q, x, work, in, assessor, pgtype.Timestamptz{}); err != nil {
+			return err
+		}
+		if err := studyrecs.SettleWork(ctx, tx, evidenceSource[work.Activity.Kind], x); err != nil {
 			return err
 		}
 		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {

@@ -1741,6 +1741,22 @@ type CompetencyEvidence struct {
 	SupersededAt pgtype.Timestamptz
 }
 
+type CompetencyEvidenceWork struct {
+	ID           int64
+	LearnerID    int64
+	CompetencyID int64
+	Level        string
+	SourceKind   string
+	SourceID     int64
+	RecordedAt   pgtype.Timestamptz
+	SupersededAt pgtype.Timestamptz
+	Work         interface{}
+	Task         interface{}
+	Title        string
+	WorkedAt     pgtype.Timestamptz
+	Helped       interface{}
+}
+
 type ComplianceRoleMember struct {
 	ID      int64
 	Role    string
@@ -7596,6 +7612,9 @@ type StudyRecommendation struct {
 	UpdatedAt       pgtype.Timestamptz
 	FollowUpPlanID  pgtype.Int8
 	WithdrawnReason string
+	CompetencyID    pgtype.Int8
+	CheckTask       string
+	CheckTitle      string
 }
 
 type StudyRecommendationEvent struct {
@@ -7615,6 +7634,17 @@ type StudyRecommendationRecipient struct {
 	BlockedReason    string
 	CreatedAt        pgtype.Timestamptz
 	UpdatedAt        pgtype.Timestamptz
+	EvidenceID       pgtype.Int8
+	BeforeLevel      string
+	ResultID         pgtype.Int8
+	Result           string
+	LaterID          pgtype.Int8
+	Slipped          bool
+	NextCheckOn      pgtype.Date
+	Conference       bool
+	OwnState         string
+	RemovedBecause   string
+	Told             string
 }
 
 type StudyRecommendationVersion struct {

@@ -211,6 +211,50 @@ func TestATeacherPlansAFollowUpFromTheLearningGap(t *testing.T) {
 	}
 }
 
+// The whole round (audit F-20): the work shows a gap, the plan sets study for that outcome, the unseen task done alone
+// shows whether it helped, and a mark put right afterwards is carried through.
+func TestThePlansStudyIsSettledByTheUnseenTask(t *testing.T) {
+	fw := newFollowUpWorld(t)
+	attempt := fw.does(t, fw.learner, fw.source)
+	planner := fw.w.Person("teacher", "class_teacher", fw.school)
+	fw.w.Enrol(fw.w.Class(fw.school, planner), fw.learner)
+	book := fw.item("Sharing by ratio", "textbook", "global", "published", fw.maths, fw.level, fw.topics[0], nil)
+	t.Cleanup(func() {
+		fw.exec(`DELETE FROM resources_contentassignment WHERE content_item_id = $1::uuid`, book)
+		fw.exec(`DELETE FROM study_recommendations WHERE author_id = $1`, planner)
+	})
+	fw.assess(t, attempt, fw.criteria, "developing")
+	code, work := fw.plan(planner, http.MethodPost, attempt, "schedule/", planBody("item:"+book, fmt.Sprintf("task:%d", fw.task)))
+	if code != http.StatusCreated {
+		t.Fatalf("schedule = %d %v", code, work)
+	}
+	plan := num(work["follow_up_plan"].(map[string]any)["id"])
+	stands := func() string {
+		t.Helper()
+		return fw.scalarText(`SELECT concat_ws(' ', rr.state, rr.before_level, NULLIF(rr.result, ''), b.title, '>', c.title)
+			FROM study_recommendation_recipients rr JOIN study_recommendations r ON r.id = rr.recommendation_id
+			LEFT JOIN competency_evidence_work b ON b.id = rr.evidence_id LEFT JOIN competency_evidence_work c ON c.id = rr.result_id
+			WHERE r.follow_up_plan_id = $1`, plan)
+	}
+	if got := stands(); got != "assigned developing Sharing water fairly >" {
+		t.Fatalf("the study answers the work it follows: %q", got)
+	}
+	fw.window(num(list(work["follow_ups"])[0]["id"]), "-1 hour", "2 days")
+	again := fw.does(t, fw.learner, fw.task)
+	fw.assess(t, again, fw.taskCrit, "demonstrating")
+	if got := stands(); got != "reassessed developing improved Sharing water fairly > Sharing the bean harvest" {
+		t.Errorf("after the unseen task: %q", got)
+	}
+	results := []map[string]any{{"criterion_id": fw.taskCrit[0], "level": "developing"}, {"criterion_id": fw.taskCrit[1], "level": "developing"}}
+	if code, out := fw.staff(fw.teacher2, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/correction/", again),
+		map[string]any{"feedback": "Read again.", "criteria": results, "reason": "The second share was wrong."}); code != http.StatusCreated {
+		t.Fatalf("correct = %d %v", code, out)
+	}
+	if got := stands(); got != "reassessed developing unchanged Sharing water fairly > Sharing the bean harvest" {
+		t.Errorf("after the task's mark was put right: %q", got)
+	}
+}
+
 // A learner may be in several squads of a class. The plan for a gap offers the squad that studies the work's topic, and
 // one whose teacher named no topic; a squad on another topic does not work on the gap.
 func TestAPlanOffersTheSquadThatStudiesTheWorksTopic(t *testing.T) {

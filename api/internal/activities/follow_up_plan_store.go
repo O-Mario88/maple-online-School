@@ -495,7 +495,7 @@ func (s *store) schedulePlan(ctx context.Context, user identity.User, attempt in
 				}
 				continue
 			}
-			if _, err := studyrecs.PublishPlanned(ctx, set, fmt.Sprintf("follow-up-plan-%d-%s", id, ref), planStudy(in, days, gap, row, c)); err != nil {
+			if _, err := studyrecs.PublishPlanned(ctx, set, fmt.Sprintf("follow-up-plan-%d-%s", id, ref), planStudy(in, days, gap, row, attempt, c)); err != nil {
 				var refusal studyrecs.Refusal
 				if errors.As(err, &refusal) {
 					return bad("%s: %s", c.Title, string(refusal))
@@ -531,8 +531,8 @@ func planTask(ctx context.Context, q *dbgen.Queries, user identity.User, schools
 	return nil
 }
 
-// planStudy is a plan's resource as a study recommendation for its learner.
-func planStudy(in PlanInput, days planDays, gap PlanGap, row dbgen.PlanGapRow, c PlanCandidate) studyrecs.Input {
+// planStudy is a plan's resource as a study recommendation for its learner, answering the attempt it follows.
+func planStudy(in PlanInput, days planDays, gap PlanGap, row dbgen.PlanGapRow, attempt int64, c PlanCandidate) studyrecs.Input {
 	skill := in.Subtopic
 	if skill == "" && len(gap.Topics) > 0 {
 		skill = gap.Topics[0]
@@ -551,6 +551,13 @@ func planStudy(in PlanInput, days planDays, gap PlanGap, row dbgen.PlanGapRow, c
 	out := studyrecs.Input{Learners: []int64{row.LearnerID}, Subject: gap.Subject, Skill: skill, Misconception: in.Difficulty, Goal: goal,
 		Criterion: strings.Join(in.SuccessCriteria, " "), Purpose: "support", Required: in.Compulsory, EffortMinutes: minutes,
 		DueOn: days.due.Format(time.DateOnly), ParentPrompt: in.ParentGuidance, TeacherNote: in.LearnerMessage}
+	if gap.Outcome != nil {
+		out.CompetencyID, out.Answers = &gap.Outcome.CompetencyID, fmt.Sprintf("attempt:%d", attempt)
+		if gap.Outcome.Level == levelNames[3] {
+			// Even the lowest outcome was reached, so there is no gap to close: the study keeps it.
+			out.Purpose = "consolidation"
+		}
+	}
 	if days.retention != nil {
 		out.ReviewOn = days.retention.Format(time.DateOnly)
 	}
@@ -559,9 +566,9 @@ func planStudy(in PlanInput, days planDays, gap PlanGap, row dbgen.PlanGapRow, c
 	case "item":
 		out.Resource = studyrecs.Resource{Kind: "library_item", ContentItem: id}
 	case "squad":
-		out.Resource = studyrecs.Resource{Kind: "squad", Ref: c.Ref, Title: c.Title}
+		out.Resource = studyrecs.Resource{Kind: "squad", Ref: c.Ref}
 	default:
-		out.Resource = studyrecs.Resource{Kind: "other", Ref: c.Ref, Title: c.Title}
+		out.Resource = studyrecs.Resource{Kind: "exercise", Ref: c.Ref}
 	}
 	return out
 }

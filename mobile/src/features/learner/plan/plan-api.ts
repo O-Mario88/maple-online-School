@@ -84,16 +84,23 @@ export function planFromApi(api: Api, ctx: PlanContext): Plan {
 const FOCUS_MAX = 20;
 const FOCUS_TEXT_MAX = 200;
 const TEACHER_TASK = 'rec-';
-const LESSON_KINDS: readonly string[] = ['video', 'live_session'];
+const LESSON_KINDS: readonly string[] = ['video', 'live_session', 'lesson', 'recording'];
 
 function studyTitle(it: StudyItem): string {
   return it.resource.pages ? `${it.resource.title}, pages ${it.resource.pages}` : it.resource.title;
 }
 
+/** Why the study is set; where its resource no longer opens for the learner, what to do instead. */
+function studyWhy(it: StudyItem): string {
+  if (it.resource.available !== false) return it.why;
+  const instead = it.fallback ? `Instead: ${it.fallback}` : `Ask ${it.teachers[0]?.name ?? 'your teacher'} what to use instead.`;
+  return `This isn’t open to you now. ${instead}`;
+}
+
 function studyTip(it: StudyItem): Tip {
   const action: Tip['action'] = LESSON_KINDS.includes(it.resource.kind) ? 'lesson' : it.purpose === 'consolidation' ? 'review' : 'practice';
   const when = `About ${it.effort_minutes} min${it.due_on ? `, due ${it.due_on}` : ''}.`;
-  return { id: it.id, title: studyTitle(it), sub: `${it.why} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
+  return { id: it.id, title: studyTitle(it), sub: `${studyWhy(it)} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
 }
 
 /**

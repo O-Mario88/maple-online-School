@@ -66474,12 +66474,16 @@ export interface components {
             }[];
         };
         StudyResource: {
-            /** @enum {string} */
-            kind: "library_item" | "past_paper" | "video" | "live_session" | "project" | "practical" | "squad" | "other";
-            /** @description The library item's id (library_item) */
+            /**
+             * @description A new recommendation names something Maple can open for the learner, so other is only read, on those made before
+             * @enum {string}
+             */
+            kind: "library_item" | "past_paper" | "video" | "live_session" | "project" | "practical" | "squad" | "exercise" | "assignment" | "activity" | "lesson" | "recording" | "other";
+            /** @description The library item's id (library_item, or a video in the library) */
             content_item?: string;
+            /** @description What it opens where it is not a library item: exercise:, assignment:, activity:, lesson:, recording:, paper: or squad: and its id */
             ref?: string;
-            /** @description Required unless a library item */
+            /** @description Taken from what it opens */
             title?: string;
             pages?: string;
             question?: string;
@@ -66500,6 +66504,13 @@ export interface components {
             /** @enum {string} */
             purpose: "support" | "consolidation" | "challenge" | "exam_practice";
             required?: boolean;
+            /**
+             * Format: int64
+             * @description The learning outcome it is for
+             */
+            competency_id?: number | null;
+            /** @description The assignment or activity that will show whether it helped: assignment: or activity: and its id. It needs an outcome, and must assess it */
+            check?: string;
             resource: components["schemas"]["StudyResource"];
             steps?: string[];
             effort_minutes: number;
@@ -66509,6 +66520,7 @@ export interface components {
             review_on?: string;
             fallback?: string;
             parent_prompt?: string;
+            /** @description The learner reads it */
             teacher_note?: string;
         };
         StudyRecipient: {
@@ -66519,9 +66531,14 @@ export interface components {
             workload_minutes: number;
             /** @description Why they can't receive it */
             reason?: string;
+            /** @description The level their latest marked work gave on the outcome */
+            before?: string;
+            /** @description The title of that work */
+            answers?: string;
         };
         StudyRecommendationPreview: {
             resource_title: string;
+            check_title: string;
             eligible: components["schemas"]["StudyRecipient"][];
             excluded: components["schemas"]["StudyRecipient"][];
         };
@@ -66556,8 +66573,40 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            learners: components["schemas"]["StudyStanding"][];
             barriers: components["schemas"]["StudyNoteRow"][];
             parent_support: components["schemas"]["StudyNoteRow"][];
+        };
+        /** @description How one learner stands with a recommendation, from their marked work. Finishing the study alone never closes the need */
+        StudyStanding: {
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            /** @enum {string} */
+            state: "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking" | "reassessed" | "retained" | "removed";
+            /** @description The level it answers, or empty */
+            before: string;
+            /** @description The title of the work that gave that level */
+            answers: string;
+            /**
+             * @description The next marked work on the outcome against that level; unknown where the help it was done with isn't comparable
+             * @enum {string}
+             */
+            result: "" | "improved" | "unchanged" | "declined" | "unknown";
+            /** @description The title of that next work */
+            checked_by: string;
+            /** @description The title of later work that showed it kept */
+            kept_by: string;
+            /** @description The title of later work that showed it lost again */
+            slipped_in: string;
+            /** @description YYYY-MM-DD, when to look again, or empty */
+            next_check_on: string;
+            /** @description Two rounds of study have not helped, so the teacher meets the learner and changes the plan */
+            conference: boolean;
+            /** @enum {string} */
+            removed_because: "" | "mark_corrected";
+            /** @description Whether the resource opens for the learner today */
+            opens: boolean;
         };
         StudyPlanItem: {
             /** @description Stable while the item stands (rec- and its first recommendation) */
@@ -66573,8 +66622,10 @@ export interface components {
                 kind: string;
                 title: string;
                 content_item?: string;
-                /** @description The page on Maple that opens it */
+                /** @description The page on Maple that opens it at the place named */
                 link?: string;
+                /** @description False when it no longer opens for the learner, who then follows the fallback */
+                available?: boolean;
                 ref?: string;
                 pages?: string;
                 question?: string;
@@ -66587,8 +66638,17 @@ export interface components {
             due_on: string;
             fallback: string;
             /** @enum {string} */
-            state: "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking" | "reassessed";
+            state: "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking";
             why: string;
+            /** @description The learning outcome it is for, or empty */
+            outcome: string;
+            /** @description The title of the marked work that showed the need, or empty */
+            answers: string;
+            /** @description The work that will show whether it helped */
+            check: {
+                title: string;
+                link: string;
+            } | null;
             teachers: {
                 /** Format: int64 */
                 id: number;
@@ -66618,6 +66678,8 @@ export interface components {
                 id: number;
                 subject: string;
                 skill: string;
+                /** @description The learning outcome it is for, or empty */
+                outcome: string;
                 objective: string;
                 done_when: string;
                 resource_title: string;

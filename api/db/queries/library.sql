@@ -108,7 +108,13 @@ WHERE i.id = sqlc.arg(id) AND i.archived_at IS NULL
              OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))));
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[])))
+             -- Study a teacher set for this learner opens for them while it stands and that teacher still teaches them.
+             OR EXISTS (SELECT 1 FROM study_recommendation_recipients sr
+                        JOIN study_recommendations st ON st.id = sr.recommendation_id AND st.status = 'active'
+                        JOIN classes_class sc ON sc.teacher_id = st.author_id
+                        JOIN classes_classenrollment se ON se.enrolled_class_id = sc.id AND se.student_id = sr.learner_id AND se.status = 'active'
+                        WHERE st.content_item_id = i.id AND sr.learner_id = sqlc.arg(viewer_id) AND sr.state <> 'removed'))));
 
 -- name: CreateLibraryItem :one
 INSERT INTO resources_contentitem (

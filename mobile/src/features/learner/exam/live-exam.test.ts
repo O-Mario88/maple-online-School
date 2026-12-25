@@ -1,7 +1,7 @@
 /** A practice paper from the API becomes the exam simulator's exam, named, laid out and picked up as the API says. */
 import type { components } from '@/lib/api/schema';
 
-import { examFromPaper, paperToOpen } from './live-exam';
+import { examFromPaper, openedAt, paperToOpen } from './live-exam';
 
 type ApiPaper = components['schemas']['PracticePaper'];
 type ApiSolution = components['schemas']['PracticeSolution'];
@@ -172,5 +172,19 @@ describe('paperToOpen', () => {
 
   it('opens nothing when there are no papers', () => {
     expect(paperToOpen(undefined, [])).toBeNull();
+  });
+});
+
+describe('a paper opened from a link to one of its questions', () => {
+  it('starts on that question and keeps the answers already given', () => {
+    const exam = examFromPaper(PAPER, 'http://api.test');
+    const begun = { ...exam, start: { current: 1, answers: { 1: 2 }, flagged: [1] } };
+    const last = exam.questions[exam.questions.length - 1].n;
+    expect(openedAt(begun, String(last)).start).toEqual({ current: last, answers: { 1: 2 }, flagged: [1] });
+  });
+
+  it('opens as usual where the link names no question the paper has', () => {
+    const exam = examFromPaper(PAPER, 'http://api.test');
+    for (const wrong of [undefined, '', '0', '999', 'b', ['1']]) expect(openedAt(exam, wrong)).toBe(exam);
   });
 });
