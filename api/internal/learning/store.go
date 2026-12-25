@@ -152,6 +152,9 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 			return Assessment{}, fmt.Errorf("set the assignment's school classes: %w", err)
 		}
 	}
+	if row.TopicID, row.TermID, err = align(ctx, q, row.ID, in.Alignment); err != nil {
+		return Assessment{}, err
+	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
 	a.Questions = []Question{}
 	if in.IsPublished {

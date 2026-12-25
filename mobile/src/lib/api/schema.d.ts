@@ -70611,6 +70611,26 @@ export interface components {
                         [key: string]: string;
                     };
                 };
+                /** @description What the work is for. Kept as the assignment's topic and learning outcomes; an outcome must belong to the topic. */
+                curriculum?: {
+                    /** Format: int64 */
+                    topic_id?: number | null;
+                    outcome_ids?: number[];
+                };
+                /** @description How the work is marked. The weights add up to 100. */
+                rubric?: {
+                    criteria: string;
+                    description?: string;
+                    /** @description Above 0 */
+                    weight: number;
+                    /** @default 4 */
+                    levels: number;
+                    /**
+                     * Format: int64
+                     * @description One of the outcome_ids chosen
+                     */
+                    outcome_id?: number;
+                }[];
             } & {
                 [key: string]: unknown;
             };
@@ -77232,6 +77252,21 @@ export interface components {
             status?: "active" | "draft" | "archived";
             regenerate_code?: boolean;
         };
+        /** @description One criterion of the rubric a teacher wrote for an assignment */
+        WorkRubricLine: {
+            /** @description c1 for the first criterion; the marks given are kept by it */
+            key: string;
+            name: string;
+            description: string;
+            /** @description Its share of the assignment's marks by weight */
+            max_marks: number;
+            levels: number;
+            /**
+             * Format: int64
+             * @description The learning outcome a mark on it speaks for
+             */
+            outcome_id: number | null;
+        };
         TeacherGradingAssignment: {
             /** Format: int64 */
             id: number;
@@ -77242,6 +77277,8 @@ export interface components {
             due_at: string | null;
             total_submissions: number;
             graded_count: number;
+            /** @description On the active assignment only; left out where the teacher wrote none */
+            rubric?: components["schemas"]["WorkRubricLine"][];
         };
         TeacherGradingCounts: {
             to_grade: number;
@@ -77468,6 +77505,8 @@ export interface components {
             attempts_used: number;
             attempts_max: number;
             assessment_label: string;
+            /** @description Empty for work marked by the four RACE criteria */
+            rubric: components["schemas"]["WorkRubricLine"][];
             /** @description Empty when the teacher set none */
             weight: string;
             /** @enum {string} */
@@ -77607,6 +77646,7 @@ export interface components {
         SaveTeacherGrade: {
             score: number;
             feedback: string;
+            /** @description Marks by criterion. Where the assignment has a rubric they must cover it, stay within each criterion's marks and add up to the score */
             rubric_scores?: {
                 [key: string]: number;
             };

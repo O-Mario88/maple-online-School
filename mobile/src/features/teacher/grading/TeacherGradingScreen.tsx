@@ -839,7 +839,7 @@ export function TeacherSpeedGraderBoard({
                           <View style={styles.criterionTop}>
                             <View style={styles.flexOne}>
                               <Type role="label">{cr.title}</Type>
-                              <Type role="meta">{cr.description}</Type>
+                              {cr.description ? <Type role="meta">{cr.description}</Type> : null}
                             </View>
                             <View style={styles.critStepper}>
                               <Tap

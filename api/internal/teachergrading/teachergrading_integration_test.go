@@ -278,3 +278,63 @@ func TestASuggestedScoreIsNeverReadFromTheHandIn(t *testing.T) {
 		t.Fatalf("the server's suggestion did not reach the queue: status %q, suggested %v", got.Status, got.Suggested)
 	}
 }
+
+// The audit of 24 December 2026 (F-08) found that the rubric a teacher writes never reached the page they mark on.
+func TestWorkIsMarkedAgainstTheTeachersOwnRubric(t *testing.T) {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	ctx := context.Background()
+	teacher, student := w.Person("teacher", "", 0), w.Person("student", "", 0)
+	var work, sub int64
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title)
+		VALUES ('assignment', 'teacher', 20, now(), $1, 'x', true, 'Rubric') RETURNING id`, teacher).Scan(&work); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels)
+		VALUES ($1, 1, 'Method', 'Shows the steps.', 60, 4), ($1, 2, 'Answer', '', 40, 3)`, work); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
+		VALUES ('submitted', now(), '{"text":"x"}', $1, $2) RETURNING id`, work, student).Scan(&sub); err != nil {
+		t.Fatal(err)
+	}
+
+	_, page := w.Call(teacher, http.MethodGet, "/api/v1/teacher/grading/", nil)
+	active, _ := page["active_assignment"].(map[string]any)
+	lines, _ := active["rubric"].([]any)
+	if len(lines) != 2 {
+		t.Fatalf("rubric on the marking page = %v", active["rubric"])
+	}
+	first := lines[0].(map[string]any)
+	if first["key"] != "c1" || first["name"] != "Method" || first["description"] != "Shows the steps." || first["max_marks"] != 12.0 {
+		t.Errorf("first criterion = %v", first)
+	}
+
+	path := "/api/v1/teacher/grading/submissions/" + strconv.FormatInt(sub, 10) + "/"
+	for name, tt := range map[string]struct {
+		body map[string]any
+		want int
+	}{
+		"more than a criterion carries": {map[string]any{"score": 18, "rubric_scores": map[string]int{"c1": 14, "c2": 4}}, http.StatusBadRequest},
+		"a total that is not the sum":   {map[string]any{"score": 19, "rubric_scores": map[string]int{"c1": 12, "c2": 4}}, http.StatusBadRequest},
+		"another rubric's criteria":     {map[string]any{"score": 18, "rubric_scores": map[string]int{"correctness": 18}}, http.StatusBadRequest},
+	} {
+		if code, out := w.Call(teacher, http.MethodPut, path, tt.body); code != tt.want {
+			t.Errorf("%s: %d %v, want %d", name, code, out, tt.want)
+		}
+	}
+	if code, out := w.Call(teacher, http.MethodPut, path, map[string]any{"score": 16, "rubric_scores": map[string]int{"c1": 12, "c2": 4}}); code != http.StatusOK {
+		t.Errorf("marks that fit: %d %v", code, out)
+	}
+
+	// Work marked before the rubric was kept stays as it was marked, and may be corrected under the same criteria.
+	if _, err := w.Pool.Exec(ctx, `UPDATE grading_graderecord SET rubric_scores = '{"correctness": 8, "method": 6, "communication": 4, "presentation": 2}' WHERE submission_id = $1`, sub); err != nil {
+		t.Fatal(err)
+	}
+	old := map[string]int{"correctness": 7, "method": 6, "communication": 4, "presentation": 2}
+	if code, out := w.Call(teacher, http.MethodPut, path, map[string]any{"score": 19, "rubric_scores": old}); code != http.StatusOK {
+		t.Errorf("a correction under the earlier criteria: %d %v", code, out)
+	}
+}

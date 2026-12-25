@@ -128,7 +128,7 @@ export function DetailsCard({ s }: { s: Workspace }) {
         <Detail icon="book" label={work.assessment_label} value={<Icon name="arrowRight" size={20} color={Maple.navy} />} />
       </Pressable>
       {work.weight ? <Detail icon="balance" label="Weight" value={work.weight} /> : null}
-      <RubricSheet visible={rubric} title={work.assessment_label} onClose={() => setRubric(false)} />
+      <RubricSheet visible={rubric} title={work.assessment_label} rubric={work.rubric} onClose={() => setRubric(false)} />
     </View>
   );
 }

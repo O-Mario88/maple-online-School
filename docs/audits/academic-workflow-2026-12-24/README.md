@@ -42,3 +42,19 @@ the fix plan and the second journey as a test.
   of stage 1. Two checks needed a learner to have left a class: the enrolment was changed on the audit database and
   put back by the same script.
 - Not run: the iPhone and Android apps, offline use, keyboard and screen reader checks, and load testing.
+
+## Stage 2: assignments, rubrics and marks
+
+The findings above keep what was seen on 24 December. What has been put right since:
+
+- **F-06, 25 December.** An assignment keeps its topic, school term, learning outcomes and rubric as records
+  (`00401_assessment_alignment.sql`, `internal/learning/alignment.go`). The term is the one its due date falls in, by
+  the calendar of the one school its classes belong to, and none where they are not all one school's. An outcome of
+  another topic, weights that do not total 100, or a criterion tied to an outcome the work doesn't have is refused and
+  nothing is saved. Work set earlier was read across from its form where what it held was sound.
+- **F-08, 25 December.** The teacher marks against the rubric they wrote, the learner reads it from their workspace
+  before handing in, and the feedback lists its criteria, all from `internal/workrubric`. Marks must cover every
+  criterion, stay within what each carries and add up to the score. Work marked earlier under RACE or the general
+  rubric keeps those criteria. Work with no rubric of its own is marked as before.
+- Still open here: the form has no place yet to tie a criterion to a learning outcome (a new control, so it needs a
+  design), and a mark does not yet set a level on an outcome (stage 2.4).

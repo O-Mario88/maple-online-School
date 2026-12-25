@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 const (
@@ -82,8 +83,10 @@ type Work struct {
 	AttemptsUsed       int        `json:"attempts_used"`
 	AttemptsMax        int        `json:"attempts_max"`
 	AssessmentLabel    string     `json:"assessment_label"`
-	Weight             string     `json:"weight"`
-	Status             string     `json:"status"`
+	// Rubric is what the teacher wrote for the work; empty where it is marked by the four RACE criteria.
+	Rubric []workrubric.Line `json:"rubric"`
+	Weight string            `json:"weight"`
+	Status string            `json:"status"`
 	// Editable is false once the work is marked or its attempts are used up; Closed once its time has passed and the
 	// teacher takes nothing late.
 	Editable    bool       `json:"editable"`
@@ -123,6 +126,15 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	}
 	if b.work.Resources, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Resource]); err != nil {
 		return Work{}, fmt.Errorf("read the resources: %w", err)
+	}
+	b.work.Rubric = []workrubric.Line{}
+	if b.assessment != nil {
+		if b.work.Rubric, err = workrubric.Of(ctx, h.pool, *b.assessment); err != nil {
+			return Work{}, err
+		}
+		if len(b.work.Rubric) > 0 {
+			b.work.AssessmentLabel = workrubric.Label
+		}
 	}
 	c, err := h.current(ctx, h.pool, b)
 	if err != nil {

@@ -45,6 +45,56 @@ func (q *Queries) ActiveSchoolIDs(ctx context.Context, userID int64) ([]int64, e
 	return items, nil
 }
 
+const addAssessmentOutcomes = `-- name: AddAssessmentOutcomes :execrows
+INSERT INTO assessment_outcomes (assessment_id, competency_id)
+SELECT a.id, c.id
+FROM assessments_assessment a
+JOIN curriculum_topiccompetency c ON c.topic_id = a.topic_id
+WHERE a.id = $1 AND c.id = ANY($2::bigint[])
+`
+
+type AddAssessmentOutcomesParams struct {
+	AssessmentID int64
+	Outcomes     []int64
+}
+
+// Only outcomes of the work's own topic; the caller compares how many went in.
+func (q *Queries) AddAssessmentOutcomes(ctx context.Context, arg AddAssessmentOutcomesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addAssessmentOutcomes, arg.AssessmentID, arg.Outcomes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const addAssessmentRubricLine = `-- name: AddAssessmentRubricLine :exec
+INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels, competency_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type AddAssessmentRubricLineParams struct {
+	AssessmentID int64
+	Position     int16
+	Name         string
+	Description  string
+	Weight       pgtype.Numeric
+	Levels       int16
+	CompetencyID pgtype.Int8
+}
+
+func (q *Queries) AddAssessmentRubricLine(ctx context.Context, arg AddAssessmentRubricLineParams) error {
+	_, err := q.db.Exec(ctx, addAssessmentRubricLine,
+		arg.AssessmentID,
+		arg.Position,
+		arg.Name,
+		arg.Description,
+		arg.Weight,
+		arg.Levels,
+		arg.CompetencyID,
+	)
+	return err
+}
+
 const countAssessmentLearners = `-- name: CountAssessmentLearners :one
 SELECT count(DISTINCT r.student_id)
 FROM (
@@ -886,6 +936,37 @@ type SetAssessmentSpacesParams struct {
 func (q *Queries) SetAssessmentSpaces(ctx context.Context, arg SetAssessmentSpacesParams) error {
 	_, err := q.db.Exec(ctx, setAssessmentSpaces, arg.AssessmentID, arg.SpaceIds)
 	return err
+}
+
+const setAssessmentTerm = `-- name: SetAssessmentTerm :one
+UPDATE assessments_assessment SET term_id = assessment_term(id) WHERE id = $1 RETURNING term_id
+`
+
+func (q *Queries) SetAssessmentTerm(ctx context.Context, id int64) (pgtype.Int8, error) {
+	row := q.db.QueryRow(ctx, setAssessmentTerm, id)
+	var term_id pgtype.Int8
+	err := row.Scan(&term_id)
+	return term_id, err
+}
+
+const setAssessmentTopic = `-- name: SetAssessmentTopic :execrows
+UPDATE assessments_assessment SET topic_id = t.id
+FROM curriculum_topic t
+WHERE assessments_assessment.id = $1 AND t.id = $2
+`
+
+type SetAssessmentTopicParams struct {
+	AssessmentID int64
+	Topic        int64
+}
+
+// The topic of the curriculum the work is for.
+func (q *Queries) SetAssessmentTopic(ctx context.Context, arg SetAssessmentTopicParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setAssessmentTopic, arg.AssessmentID, arg.Topic)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const staffSchoolIDs = `-- name: StaffSchoolIDs :many

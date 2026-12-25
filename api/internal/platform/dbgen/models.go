@@ -458,6 +458,11 @@ type AssessmentClass struct {
 	ClassID      pgtype.Int8
 }
 
+type AssessmentOutcome struct {
+	AssessmentID int64
+	CompetencyID int64
+}
+
 type AssessmentRubric struct {
 	ID               int64
 	Title            string
@@ -485,6 +490,17 @@ type AssessmentRubricCriterium struct {
 	MaxMarks                  pgtype.Int2
 	SecondPart                bool
 	Part                      string
+}
+
+type AssessmentRubricLine struct {
+	ID           int64
+	AssessmentID int64
+	Position     int16
+	Name         string
+	Description  string
+	Weight       pgtype.Numeric
+	Levels       int16
+	CompetencyID pgtype.Int8
 }
 
 type AssessmentsAssessment struct {

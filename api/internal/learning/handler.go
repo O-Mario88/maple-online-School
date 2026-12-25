@@ -181,6 +181,10 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 			"Nobody would receive this yet. Choose a class with learners in it, or save it as a draft.")
 		return
 	}
+	if errors.Is(err, errUnknownTopic) || errors.Is(err, errOtherOutcomes) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose the topic and its learning outcomes from the curriculum.")
+		return
+	}
 	if err != nil {
 		serverError(w, "create assignment", err)
 		return
@@ -217,6 +221,7 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 	}
 	var cfg json.RawMessage
 	var spaces, schoolClasses []int64
+	var aligned Alignment
 	if len(req.BuilderConfig) > 0 && string(req.BuilderConfig) != "null" {
 		var obj map[string]any
 		if err := json.Unmarshal(req.BuilderConfig, &obj); err != nil {
@@ -230,9 +235,12 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		if problem := chosenSupport(req.BuilderConfig); problem != "" {
 			return NewAssessment{}, problem
 		}
+		if aligned, problem = chosenAlignment(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
 	}
 	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
-		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses}, ""
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.

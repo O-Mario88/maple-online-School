@@ -62,6 +62,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     attempts_used: w.attempts.used,
     attempts_max: w.attempts.max,
     assessment_label: w.assessment,
+    rubric: [],
     weight: w.weight,
     status: 'draft',
     editable: true,

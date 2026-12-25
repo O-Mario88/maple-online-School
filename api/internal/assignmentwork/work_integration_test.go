@@ -366,3 +366,20 @@ func TestUploadsAreCheckedAndPrivate(t *testing.T) {
 		t.Errorf("%d vivas, want 1", voices)
 	}
 }
+
+func TestTheLearnerSeesTheRubricTheirTeacherWrote(t *testing.T) {
+	r := newRoom(t, `{"format":"homework"}`)
+	if w := r.work(); w["assessment_label"] != "RACE rubric" || len(w["rubric"].([]any)) != 0 {
+		t.Errorf("work with no rubric of its own: %v %v", w["assessment_label"], w["rubric"])
+	}
+	r.run(`INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels)
+		VALUES ($1, 1, 'Method', 'Shows the steps.', 60, 4), ($1, 2, 'Answer', '', 40, 4)`, r.assessment)
+	w := r.work()
+	lines, _ := w["rubric"].([]any)
+	if w["assessment_label"] != "Assignment rubric" || len(lines) != 2 {
+		t.Fatalf("the rubric = %v %v", w["assessment_label"], lines)
+	}
+	if l := lines[0].(map[string]any); l["name"] != "Method" || l["description"] != "Shows the steps." || l["max_marks"] != 12.0 {
+		t.Errorf("first criterion = %v", l)
+	}
+}

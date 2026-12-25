@@ -99,6 +99,8 @@ type NewAssessment struct {
 	Spaces []int64
 	// SchoolClasses are the teacher's school classes the work is set for (builder_config.school_class_ids).
 	SchoolClasses []int64
+	// Alignment is the work's topic, outcomes and rubric (builder_config.curriculum and .rubric).
+	Alignment Alignment
 }
 
 // ---- decimals ---------------------------------------------------------------

@@ -29,6 +29,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 const (
@@ -44,6 +45,8 @@ type AssignmentSummary struct {
 	DueAt            *time.Time `json:"due_at"`
 	TotalSubmissions int        `json:"total_submissions"`
 	GradedCount      int        `json:"graded_count"`
+	// Rubric is what the teacher wrote for the work, on the open assignment only; empty where they wrote none.
+	Rubric []workrubric.Line `json:"rubric,omitempty"`
 }
 
 type Counts struct {
@@ -224,6 +227,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	active := assignments[activeIdx]
+	if active.Rubric, err = workrubric.Of(ctx, h.pool, active.ID); err != nil {
+		failed(w, err)
+		return
+	}
 	resp.ActiveAssignment = &active
 
 	subRows, err := q.ListAssignmentSubmissionsForGrading(ctx, active.ID)
@@ -369,6 +376,18 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if len(in.RubricScores) > 0 {
+		fits, err := h.fitsRubric(ctx, sub.AssessmentID, subID, in.RubricScores, in.Score)
+		if err != nil {
+			failed(w, err)
+			return
+		}
+		if !fits {
+			httpx.WriteError(w, http.StatusBadRequest, "rubric", "These marks do not fit the assignment’s rubric. Reload the page and mark it again.")
+			return
+		}
+	}
+
 	feedback := strings.TrimSpace(in.Feedback)
 	if len(feedback) > 5000 {
 		feedback = feedback[:5000]
@@ -464,6 +483,31 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, saved)
+}
+
+// fitsRubric says whether marks fit the rubric the teacher wrote for the work. Work already marked under one of Maple's
+// own rubrics, before the teacher's was kept, may still be corrected under those criteria; nothing else may use them.
+func (h *Handler) fitsRubric(ctx context.Context, assessment, submission int64, scores map[string]int, total int) (bool, error) {
+	lines, err := workrubric.Of(ctx, h.pool, assessment)
+	if err != nil {
+		return false, err
+	}
+	if workrubric.Given(scores) {
+		return workrubric.Fits(lines, scores, total), nil
+	}
+	if len(lines) == 0 {
+		return true, nil
+	}
+	keys := make([]string, 0, len(scores))
+	for k := range scores {
+		keys = append(keys, k)
+	}
+	var before bool
+	if err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_graderecord WHERE submission_id = $1 AND rubric_scores ?& $2::text[])`,
+		submission, keys).Scan(&before); err != nil {
+		return false, fmt.Errorf("read the marks given before: %w", err)
+	}
+	return before, nil
 }
 
 type parsedAnswer struct {

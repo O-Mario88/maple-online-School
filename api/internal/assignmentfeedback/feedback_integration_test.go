@@ -231,3 +231,22 @@ func TestALearnerWritesToTheTeacherWhoMarkedTheirWork(t *testing.T) {
 		t.Errorf("the conversation = %v, want %v", f["thread_id"], body["thread_id"])
 	}
 }
+
+func TestAMarkUnderTheTeachersOwnRubricReadsByItsCriteria(t *testing.T) {
+	m := newMarked(t)
+	m.run(`INSERT INTO assessment_rubric_lines (assessment_id, position, name, weight, levels)
+		SELECT assessment_id, 1, 'Method', 60, 4 FROM assessments_submission WHERE id = $1
+		UNION ALL SELECT assessment_id, 2, 'Answer', 40, 4 FROM assessments_submission WHERE id = $1`, m.submission)
+	if f := m.feedback(); f["rubric"] != "RACE" {
+		t.Errorf("work marked under RACE now reads %v", f["rubric"])
+	}
+	m.run(`UPDATE grading_graderecord SET rubric_scores = '{"c1": 12, "c2": 6}' WHERE id = $1`, m.grade)
+	f := m.feedback()
+	criteria := f["criteria"].([]any)
+	if f["rubric"] != "Rubric" || len(criteria) != 2 {
+		t.Fatalf("the breakdown = %v %v", f["rubric"], criteria)
+	}
+	if c := criteria[1].(map[string]any); c["label"] != "Answer" || c["score"] != 6.0 || c["max"] != 8.0 {
+		t.Errorf("second criterion = %v", c)
+	}
+}

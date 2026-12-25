@@ -30166,6 +30166,25 @@ components:
               properties:
                 mode: { type: string, enum: [guided, light, structured, independent, exam] }
                 prompts: { type: object, description: "A prompt for any of understand, plan, solve and reflect; only for guided, light and structured work", additionalProperties: { type: string, maxLength: 300 } }
+            curriculum:
+              type: object
+              description: What the work is for. Kept as the assignment's topic and learning outcomes; an outcome must belong to the topic.
+              properties:
+                topic_id: { type: integer, format: int64, nullable: true }
+                outcome_ids: { type: array, items: { type: integer, format: int64 } }
+            rubric:
+              type: array
+              maxItems: 20
+              description: How the work is marked. The weights add up to 100.
+              items:
+                type: object
+                required: [criteria, weight]
+                properties:
+                  criteria: { type: string, maxLength: 200 }
+                  description: { type: string, maxLength: 1000 }
+                  weight: { type: number, maximum: 100, description: Above 0 }
+                  levels: { type: integer, minimum: 2, maximum: 6, default: 4 }
+                  outcome_id: { type: integer, format: int64, description: One of the outcome_ids chosen }
         title: { type: string, maxLength: 255 }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
@@ -36273,6 +36292,17 @@ components:
         join_method: { type: string, enum: [code, whatsapp] }
         status: { type: string, enum: [active, draft, archived] }
         regenerate_code: { type: boolean }
+    WorkRubricLine:
+      type: object
+      description: One criterion of the rubric a teacher wrote for an assignment
+      required: [key, name, description, max_marks, levels, outcome_id]
+      properties:
+        key: { type: string, description: "c1 for the first criterion; the marks given are kept by it" }
+        name: { type: string }
+        description: { type: string }
+        max_marks: { type: integer, description: Its share of the assignment's marks by weight }
+        levels: { type: integer }
+        outcome_id: { type: integer, format: int64, nullable: true, description: The learning outcome a mark on it speaks for }
     TeacherGradingAssignment:
       type: object
       required: [id, title, instructions, max_score, due_at, total_submissions, graded_count]
@@ -36284,6 +36314,7 @@ components:
         due_at: { type: [string, "null"], format: date-time }
         total_submissions: { type: integer }
         graded_count: { type: integer }
+        rubric: { type: array, items: { $ref: "#/components/schemas/WorkRubricLine" }, description: "On the active assignment only; left out where the teacher wrote none" }
     TeacherGradingCounts:
       type: object
       required: [to_grade, graded, total]
@@ -36438,7 +36469,7 @@ components:
         thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
-      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking]
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking]
       properties:
         ref: { type: string }
         assessment_id: { type: integer, format: int64, nullable: true }
@@ -36469,6 +36500,7 @@ components:
         attempts_used: { type: integer }
         attempts_max: { type: integer }
         assessment_label: { type: string }
+        rubric: { type: array, items: { $ref: "#/components/schemas/WorkRubricLine" }, description: Empty for work marked by the four RACE criteria }
         weight: { type: string, description: Empty when the teacher set none }
         status: { type: string, enum: [due, draft, submitted, graded] }
         editable: { type: boolean }
@@ -36617,7 +36649,7 @@ components:
       properties:
         score: { type: integer }
         feedback: { type: string }
-        rubric_scores: { type: object, additionalProperties: { type: integer } }
+        rubric_scores: { type: object, additionalProperties: { type: integer }, description: "Marks by criterion. Where the assignment has a rubric they must cover it, stay within each criterion's marks and add up to the score" }
         quick_comments: { type: array, items: { type: string } }
     SavedTeacherGrade:
       type: object
