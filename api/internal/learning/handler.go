@@ -38,7 +38,7 @@ type Store interface {
 	Submit(ctx context.Context, a Assessment, studentID int64, answers map[string]json.RawMessage) (Submission, error)
 	ListStudentGrades(ctx context.Context, students []int64, page Paging) ([]Grade, int64, error)
 	ListStaffGrades(ctx context.Context, schools []int64, page Paging) ([]Grade, int64, error)
-	Grade(ctx context.Context, staffSchools []int64, submissionID int64, score float64, feedback *string) (Grade, bool, error)
+	Grade(ctx context.Context, staffSchools []int64, marker, submissionID int64, score float64, feedback *string) (Grade, bool, error)
 }
 
 // Handler serves /api/v1/assessments/{assessment,submission}/ and /api/v1/grading/records/.
@@ -457,7 +457,7 @@ type gradeRequest struct {
 }
 
 func (h *Handler) grade(w http.ResponseWriter, r *http.Request) {
-	_, sc, ok := h.scope(w, r)
+	user, sc, ok := h.scope(w, r)
 	if !ok {
 		return
 	}
@@ -479,7 +479,7 @@ func (h *Handler) grade(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Feedback can be up to 5,000 characters.")
 		return
 	}
-	g, created, err := h.store.Grade(r.Context(), sc.StaffSchool, req.Submission, score, req.TeacherFeedback)
+	g, created, err := h.store.Grade(r.Context(), sc.StaffSchool, user.ID, req.Submission, score, req.TeacherFeedback)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		writeNotFound(w)

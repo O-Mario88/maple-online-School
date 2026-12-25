@@ -899,6 +899,16 @@ func (q *Queries) LockStudentAssessment(ctx context.Context, lockKey string) err
 	return err
 }
 
+const lockSubmission = `-- name: LockSubmission :exec
+SELECT 1 FROM assessments_submission WHERE id = $1 FOR UPDATE
+`
+
+// Marks for one hand-in are saved one at a time, so each reads the mark before it.
+func (q *Queries) LockSubmission(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, lockSubmission, id)
+	return err
+}
+
 const markSubmissionGraded = `-- name: MarkSubmissionGraded :exec
 UPDATE assessments_submission SET status = 'graded' WHERE id = $1
 `
@@ -1019,10 +1029,12 @@ func (q *Queries) SubmissionExists(ctx context.Context, arg SubmissionExistsPara
 }
 
 const upsertGrade = `-- name: UpsertGrade :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at)
-VALUES ($1, $2, $3, now())
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, marked_by_id)
+VALUES ($1, $2, $3, now(), $4)
 ON CONFLICT (submission_id) DO UPDATE
-  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now()
+  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now(), marked_by_id = EXCLUDED.marked_by_id,
+      change_reason = '',
+      rubric_scores = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_scores ELSE '{}' END
 RETURNING id, submission_id, score, teacher_feedback, graded_at, (xmax = 0) AS created
 `
 
@@ -1030,6 +1042,7 @@ type UpsertGradeParams struct {
 	SubmissionID    int64
 	Score           pgtype.Numeric
 	TeacherFeedback pgtype.Text
+	MarkedByID      pgtype.Int8
 }
 
 type UpsertGradeRow struct {
@@ -1041,8 +1054,14 @@ type UpsertGradeRow struct {
 	Created         bool
 }
 
+// A new score given here has no rubric behind it, so the marks by criterion of the old one go with it to mark_history.
 func (q *Queries) UpsertGrade(ctx context.Context, arg UpsertGradeParams) (UpsertGradeRow, error) {
-	row := q.db.QueryRow(ctx, upsertGrade, arg.SubmissionID, arg.Score, arg.TeacherFeedback)
+	row := q.db.QueryRow(ctx, upsertGrade,
+		arg.SubmissionID,
+		arg.Score,
+		arg.TeacherFeedback,
+		arg.MarkedByID,
+	)
 	var i UpsertGradeRow
 	err := row.Scan(
 		&i.ID,

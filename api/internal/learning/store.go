@@ -345,7 +345,7 @@ func (s *PostgresStore) ListStaffGrades(ctx context.Context, schools []int64, pa
 
 // Grade records or updates the grade for a submission the staff member can
 // reach, and marks the submission graded. It reports whether it was new.
-func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submissionID int64, score float64, feedback *string) (Grade, bool, error) {
+func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker, submissionID int64, score float64, feedback *string) (Grade, bool, error) {
 	var (
 		out     Grade
 		created bool
@@ -370,11 +370,14 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submiss
 		if feedback != nil {
 			text = pgtype.Text{String: *feedback, Valid: true}
 		}
+		if err := q.LockSubmission(ctx, submissionID); err != nil {
+			return fmt.Errorf("hold the submission: %w", err)
+		}
 		before, err := worknotes.MarkBefore(ctx, q, submissionID)
 		if err != nil {
 			return err
 		}
-		row, err := q.UpsertGrade(ctx, dbgen.UpsertGradeParams{SubmissionID: submissionID, Score: value, TeacherFeedback: text})
+		row, err := q.UpsertGrade(ctx, dbgen.UpsertGradeParams{SubmissionID: submissionID, Score: value, TeacherFeedback: text, MarkedByID: pgtype.Int8{Int64: marker, Valid: true}})
 		if err != nil {
 			return fmt.Errorf("save grade: %w", err)
 		}

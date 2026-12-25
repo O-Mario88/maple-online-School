@@ -56,5 +56,14 @@ The findings above keep what was seen on 24 December. What has been put right si
   before handing in, and the feedback lists its criteria, all from `internal/workrubric`. Marks must cover every
   criterion, stay within what each carries and add up to the score. Work marked earlier under RACE or the general
   rubric keeps those criteria. Work with no rubric of its own is marked as before.
+- **F-11, F-35 and F-09, 25 December.** The mark that counts stays in `grading_graderecord`; the database itself moves
+  what it replaces to `mark_history` (`00402_mark_history.sql`) with who gave it, when and why. Marks for one hand-in are
+  saved one at a time, the same mark sent again changes nothing and tells nobody, and a page that read an older mark is
+  told so instead of replacing the newer one. A mark can be kept as a draft that only the teacher sees, finished, and
+  released with the rest of the class. The queue holds how many learners the work reaches and who has not handed in.
+  A mark's event for the analytics is now kept with the mark or not at all, where its failure used to be ignored; what
+  the analytics do with it is F-10, still open (stage 3).
+- Waiting for a design: where the marking page keeps a draft, releases a class, asks why a mark changes, shows the
+  earlier marks and lists who has not handed in. Until it asks, a changed mark is saved without a reason and says so.
 - Still open here: the form has no place yet to tie a criterion to a learning outcome (a new control, so it needs a
   design), and a mark does not yet set a level on an outcome (stage 2.4).

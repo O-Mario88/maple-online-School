@@ -2813,6 +2813,9 @@ type GradingGraderecord struct {
 	SubmissionID    int64
 	RubricScores    []byte
 	QuickComments   []byte
+	Version         int32
+	MarkedByID      pgtype.Int8
+	ChangeReason    string
 }
 
 type GradingReportcard struct {
@@ -5069,6 +5072,32 @@ type MapleVatRegistration struct {
 	RecordedAt        pgtype.Timestamptz
 	VerifiedBy        pgtype.Int8
 	VerifiedAt        pgtype.Timestamptz
+}
+
+type MarkDraft struct {
+	SubmissionID    int64
+	Score           pgtype.Numeric
+	TeacherFeedback string
+	RubricScores    []byte
+	QuickComments   []byte
+	ChangeReason    string
+	Ready           bool
+	SavedByID       pgtype.Int8
+	SavedAt         pgtype.Timestamptz
+}
+
+type MarkHistory struct {
+	ID              int64
+	SubmissionID    int64
+	Version         int32
+	Score           pgtype.Numeric
+	TeacherFeedback string
+	RubricScores    []byte
+	QuickComments   []byte
+	MarkedByID      pgtype.Int8
+	ChangeReason    string
+	MarkedAt        pgtype.Timestamptz
+	ReplacedAt      pgtype.Timestamptz
 }
 
 type MarketplacePayoutrequest struct {

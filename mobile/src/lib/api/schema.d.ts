@@ -27707,7 +27707,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save or update a submission grade, rubric breakdown, and feedback */
+        /**
+         * Give a hand-in its mark, or correct it
+         * @description The mark counts at once, and the learner and their parents are told. A mark it replaces is kept. The same mark given again changes nothing and tells nobody.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -27739,9 +27742,200 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The work was marked again since the page read it (changed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/draft/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep a mark that is not finished, or not released yet
+         * @description Only the teacher sees it. A finished one (ready) needs a score that fits the rubric, and a reason where it changes a mark already given.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveMarkDraft"];
+                };
+            };
+            responses: {
+                /** @description The draft as kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkDraft"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Set a draft mark aside */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No draft is kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/marks/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Every mark a hand-in was given, the one that counts first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The marks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["GivenMark"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/assignments/{id}/release/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give every finished draft of an assignment to its learners together */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description How many marks were released */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            released: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -77279,6 +77473,14 @@ export interface components {
             graded_count: number;
             /** @description On the active assignment only; left out where the teacher wrote none */
             rubric?: components["schemas"]["WorkRubricLine"][];
+            /** @description How many learners the work reaches; on the active assignment only */
+            expected?: number;
+            /** @description On the active assignment only */
+            not_handed_in?: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
         };
         TeacherGradingCounts: {
             to_grade: number;
@@ -77560,6 +77762,10 @@ export interface components {
                 [key: string]: number;
             };
             quick_comments: string[];
+            /** @description How many marks it was given, 0 before the first */
+            version: number;
+            /** @description A mark only the teacher sees until it is released */
+            draft: components["schemas"]["MarkDraft"] | null;
         };
         /** @enum {string} */
         RegisterStatus: "present_engaged" | "present_passive" | "partial" | "late" | "absent" | "excused";
@@ -77651,6 +77857,54 @@ export interface components {
                 [key: string]: number;
             };
             quick_comments?: string[];
+            /** @description The mark the page was showing, 0 for none; refused when a newer one was given */
+            version?: number;
+            /** @description Why a mark already given changes */
+            reason?: string;
+        };
+        SaveMarkDraft: {
+            score?: number | null;
+            feedback?: string;
+            rubric_scores?: {
+                [key: string]: number;
+            };
+            quick_comments?: string[];
+            reason?: string;
+            /**
+             * @description The teacher has finished with it
+             * @default false
+             */
+            ready: boolean;
+        };
+        MarkDraft: {
+            score: number | null;
+            feedback: string;
+            rubric_scores: {
+                [key: string]: number;
+            };
+            quick_comments: string[];
+            reason: string;
+            ready: boolean;
+            /** Format: date-time */
+            saved_at: string;
+        };
+        GivenMark: {
+            version: number;
+            score: number;
+            feedback: string;
+            rubric_scores: {
+                [key: string]: number;
+            };
+            reason: string;
+            /** @description Empty for a mark given before Maple kept who gave it */
+            marked_by: string;
+            /** Format: date-time */
+            marked_at: string;
+            /**
+             * Format: date-time
+             * @description Null on the mark that counts
+             */
+            replaced_at: string | null;
         };
         SavedTeacherGrade: {
             /** Format: int64 */
@@ -77663,6 +77917,7 @@ export interface components {
             quick_comments: string[];
             /** Format: date-time */
             graded_at: string;
+            version: number;
         };
         TeacherCourseSummary: {
             /** Format: int64 */

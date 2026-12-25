@@ -130,7 +130,8 @@ SELECT
     COALESCE(g.rubric_scores, '{}'::jsonb) AS rubric_scores,
     COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments,
     -- A suggestion is the server's own record, never a field of the hand-in; -1 where there is none.
-    COALESCE(ms.suggested_score, -1)::int AS suggested_score
+    COALESCE(ms.suggested_score, -1)::int AS suggested_score,
+    COALESCE(g.version, 0)::int AS version
 FROM assessments_submission s
 JOIN accounts_user u ON u.id = s.student_id
 LEFT JOIN grading_graderecord g ON g.submission_id = s.id
@@ -158,6 +159,7 @@ type ListAssignmentSubmissionsForGradingRow struct {
 	RubricScores    []byte
 	QuickComments   []byte
 	SuggestedScore  int32
+	Version         int32
 }
 
 // Papers to mark first, each group in the order the papers reached Maple.
@@ -187,6 +189,7 @@ func (q *Queries) ListAssignmentSubmissionsForGrading(ctx context.Context, asses
 			&i.RubricScores,
 			&i.QuickComments,
 			&i.SuggestedScore,
+			&i.Version,
 		); err != nil {
 			return nil, err
 		}
@@ -298,15 +301,17 @@ func (q *Queries) MarkTeacherSubmissionGraded(ctx context.Context, arg MarkTeach
 }
 
 const upsertTeacherGradeRecord = `-- name: UpsertTeacherGradeRecord :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores, quick_comments)
-VALUES ($1, $2, $3, now(), $4, $5)
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores, quick_comments, marked_by_id, change_reason)
+VALUES ($1, $2, $3, now(), $4, $5, $6, $7)
 ON CONFLICT (submission_id) DO UPDATE
 SET score = EXCLUDED.score,
+    marked_by_id = EXCLUDED.marked_by_id,
+    change_reason = EXCLUDED.change_reason,
     teacher_feedback = EXCLUDED.teacher_feedback,
     graded_at = now(),
     rubric_scores = EXCLUDED.rubric_scores,
     quick_comments = EXCLUDED.quick_comments
-RETURNING id, submission_id, score::float8 AS score, COALESCE(teacher_feedback, '')::text AS teacher_feedback, graded_at, rubric_scores, quick_comments
+RETURNING id, submission_id, score::float8 AS score, COALESCE(teacher_feedback, '')::text AS teacher_feedback, graded_at, rubric_scores, quick_comments, version
 `
 
 type UpsertTeacherGradeRecordParams struct {
@@ -315,6 +320,8 @@ type UpsertTeacherGradeRecordParams struct {
 	TeacherFeedback pgtype.Text
 	RubricScores    []byte
 	QuickComments   []byte
+	MarkedByID      pgtype.Int8
+	ChangeReason    string
 }
 
 type UpsertTeacherGradeRecordRow struct {
@@ -325,8 +332,10 @@ type UpsertTeacherGradeRecordRow struct {
 	GradedAt        pgtype.Timestamptz
 	RubricScores    []byte
 	QuickComments   []byte
+	Version         int32
 }
 
+// The mark it replaces is kept in mark_history by the database.
 func (q *Queries) UpsertTeacherGradeRecord(ctx context.Context, arg UpsertTeacherGradeRecordParams) (UpsertTeacherGradeRecordRow, error) {
 	row := q.db.QueryRow(ctx, upsertTeacherGradeRecord,
 		arg.SubmissionID,
@@ -334,6 +343,8 @@ func (q *Queries) UpsertTeacherGradeRecord(ctx context.Context, arg UpsertTeache
 		arg.TeacherFeedback,
 		arg.RubricScores,
 		arg.QuickComments,
+		arg.MarkedByID,
+		arg.ChangeReason,
 	)
 	var i UpsertTeacherGradeRecordRow
 	err := row.Scan(
@@ -344,6 +355,7 @@ func (q *Queries) UpsertTeacherGradeRecord(ctx context.Context, arg UpsertTeache
 		&i.GradedAt,
 		&i.RubricScores,
 		&i.QuickComments,
+		&i.Version,
 	)
 	return i, err
 }

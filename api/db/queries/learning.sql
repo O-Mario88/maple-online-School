@@ -195,11 +195,18 @@ WHERE s.id = sqlc.arg(submission_id)
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]));
 
+-- name: LockSubmission :exec
+-- Marks for one hand-in are saved one at a time, so each reads the mark before it.
+SELECT 1 FROM assessments_submission WHERE id = $1 FOR UPDATE;
+
 -- name: UpsertGrade :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at)
-VALUES ($1, $2, $3, now())
+-- A new score given here has no rubric behind it, so the marks by criterion of the old one go with it to mark_history.
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, marked_by_id)
+VALUES ($1, $2, $3, now(), $4)
 ON CONFLICT (submission_id) DO UPDATE
-  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now()
+  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now(), marked_by_id = EXCLUDED.marked_by_id,
+      change_reason = '',
+      rubric_scores = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_scores ELSE '{}' END
 RETURNING id, submission_id, score, teacher_feedback, graded_at, (xmax = 0) AS created;
 
 -- name: MarkSubmissionGraded :exec

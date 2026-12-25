@@ -121,6 +121,8 @@ describe('teacher grading speed-grader helpers', () => {
           graded_at: null,
           rubric_scores: {},
           quick_comments: [],
+          version: 0,
+          draft: null,
         },
         {
           id: 11,
@@ -147,6 +149,8 @@ describe('teacher grading speed-grader helpers', () => {
           graded_at: '2026-10-28T12:00:00Z',
           rubric_scores: { correctness: 34, method: 24, communication: 16, presentation: 8 },
           quick_comments: ['Well done!'],
+          version: 0,
+          draft: null,
         },
       ],
     });
@@ -236,6 +240,8 @@ describe('work nobody has marked yet', () => {
           graded_at: null,
           rubric_scores: {},
           quick_comments: [],
+          version: 0,
+          draft: null,
           ...over,
         },
       ],

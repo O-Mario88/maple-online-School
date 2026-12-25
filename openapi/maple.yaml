@@ -10240,7 +10240,10 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
     put:
-      summary: Save or update a submission grade, rubric breakdown, and feedback
+      summary: Give a hand-in its mark, or correct it
+      description: >-
+        The mark counts at once, and the learner and their parents are told. A mark it replaces is kept. The same mark
+        given again changes nothing and tells nobody.
       parameters:
         - in: path
           name: id
@@ -10253,6 +10256,80 @@ paths:
         "200":
           description: Saved grade record
           content: { application/json: { schema: { $ref: "#/components/schemas/SavedTeacherGrade" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The work was marked again since the page read it (changed)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/teacher/grading/submissions/{id}/draft/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    put:
+      summary: Keep a mark that is not finished, or not released yet
+      description: Only the teacher sees it. A finished one (ready) needs a score that fits the rubric, and a reason where it changes a mark already given.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SaveMarkDraft" } } }
+      responses:
+        "200":
+          description: The draft as kept
+          content: { application/json: { schema: { $ref: "#/components/schemas/MarkDraft" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Set a draft mark aside
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "204": { description: No draft is kept }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/submissions/{id}/marks/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    get:
+      summary: Every mark a hand-in was given, the one that counts first
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: The marks
+          content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/GivenMark" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/assignments/{id}/release/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    post:
+      summary: Give every finished draft of an assignment to its learners together
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: How many marks were released
+          content: { application/json: { schema: { type: object, required: [released], properties: { released: { type: integer } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -36315,6 +36392,8 @@ components:
         total_submissions: { type: integer }
         graded_count: { type: integer }
         rubric: { type: array, items: { $ref: "#/components/schemas/WorkRubricLine" }, description: "On the active assignment only; left out where the teacher wrote none" }
+        expected: { type: integer, description: "How many learners the work reaches; on the active assignment only" }
+        not_handed_in: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } }, description: "On the active assignment only" }
     TeacherGradingCounts:
       type: object
       required: [to_grade, graded, total]
@@ -36518,7 +36597,7 @@ components:
         highlight: { type: string }
     TeacherGradingSubmission:
       type: object
-      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, quick_comments]
+      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, quick_comments, version, draft]
       properties:
         id: { type: integer, format: int64 }
         assessment_id: { type: integer, format: int64 }
@@ -36544,6 +36623,8 @@ components:
         graded_at: { type: [string, "null"], format: date-time }
         rubric_scores: { type: object, additionalProperties: { type: integer } }
         quick_comments: { type: array, items: { type: string } }
+        version: { type: integer, description: "How many marks it was given, 0 before the first" }
+        draft: { nullable: true, allOf: [{ $ref: "#/components/schemas/MarkDraft" }], description: A mark only the teacher sees until it is released }
     RegisterStatus:
       type: string
       enum: [present_engaged, present_passive, partial, late, absent, excused]
@@ -36651,9 +36732,43 @@ components:
         feedback: { type: string }
         rubric_scores: { type: object, additionalProperties: { type: integer }, description: "Marks by criterion. Where the assignment has a rubric they must cover it, stay within each criterion's marks and add up to the score" }
         quick_comments: { type: array, items: { type: string } }
+        version: { type: integer, description: "The mark the page was showing, 0 for none; refused when a newer one was given" }
+        reason: { type: string, maxLength: 500, description: Why a mark already given changes }
+    SaveMarkDraft:
+      type: object
+      properties:
+        score: { type: integer, nullable: true }
+        feedback: { type: string, maxLength: 5000 }
+        rubric_scores: { type: object, additionalProperties: { type: integer } }
+        quick_comments: { type: array, items: { type: string } }
+        reason: { type: string, maxLength: 500 }
+        ready: { type: boolean, default: false, description: The teacher has finished with it }
+    MarkDraft:
+      type: object
+      required: [score, feedback, rubric_scores, quick_comments, reason, ready, saved_at]
+      properties:
+        score: { type: integer, nullable: true }
+        feedback: { type: string }
+        rubric_scores: { type: object, additionalProperties: { type: integer } }
+        quick_comments: { type: array, items: { type: string } }
+        reason: { type: string }
+        ready: { type: boolean }
+        saved_at: { type: string, format: date-time }
+    GivenMark:
+      type: object
+      required: [version, score, feedback, rubric_scores, reason, marked_by, marked_at, replaced_at]
+      properties:
+        version: { type: integer }
+        score: { type: number }
+        feedback: { type: string }
+        rubric_scores: { type: object, additionalProperties: { type: integer } }
+        reason: { type: string }
+        marked_by: { type: string, description: Empty for a mark given before Maple kept who gave it }
+        marked_at: { type: string, format: date-time }
+        replaced_at: { type: string, format: date-time, nullable: true, description: Null on the mark that counts }
     SavedTeacherGrade:
       type: object
-      required: [submission_id, score, feedback, rubric_scores, quick_comments, graded_at]
+      required: [submission_id, score, feedback, rubric_scores, quick_comments, graded_at, version]
       properties:
         submission_id: { type: integer, format: int64 }
         score: { type: integer }
@@ -36661,6 +36776,7 @@ components:
         rubric_scores: { type: object, additionalProperties: { type: integer } }
         quick_comments: { type: array, items: { type: string } }
         graded_at: { type: string, format: date-time }
+        version: { type: integer }
     TeacherCourseSummary:
       type: object
       required: [id, title, status, board, subject, lessons, updated_at]

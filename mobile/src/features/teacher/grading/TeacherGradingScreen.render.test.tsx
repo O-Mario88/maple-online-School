@@ -47,6 +47,8 @@ const page = fromApi({
       graded_at: null,
       rubric_scores: {},
       quick_comments: [],
+      version: 0,
+      draft: null,
     },
   ],
 });

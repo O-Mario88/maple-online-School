@@ -75,7 +75,8 @@ SELECT
     COALESCE(g.rubric_scores, '{}'::jsonb) AS rubric_scores,
     COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments,
     -- A suggestion is the server's own record, never a field of the hand-in; -1 where there is none.
-    COALESCE(ms.suggested_score, -1)::int AS suggested_score
+    COALESCE(ms.suggested_score, -1)::int AS suggested_score,
+    COALESCE(g.version, 0)::int AS version
 FROM assessments_submission s
 JOIN accounts_user u ON u.id = s.student_id
 LEFT JOIN grading_graderecord g ON g.submission_id = s.id
@@ -109,15 +110,18 @@ WHERE s.id = $1 AND a.created_by_id = $2
                   WHERE wa.assessment_id = a.id AND wc.institution_id = sqlc.arg(workspace_school)::bigint));
 
 -- name: UpsertTeacherGradeRecord :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores, quick_comments)
-VALUES ($1, $2, $3, now(), $4, $5)
+-- The mark it replaces is kept in mark_history by the database.
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores, quick_comments, marked_by_id, change_reason)
+VALUES ($1, $2, $3, now(), $4, $5, $6, $7)
 ON CONFLICT (submission_id) DO UPDATE
 SET score = EXCLUDED.score,
+    marked_by_id = EXCLUDED.marked_by_id,
+    change_reason = EXCLUDED.change_reason,
     teacher_feedback = EXCLUDED.teacher_feedback,
     graded_at = now(),
     rubric_scores = EXCLUDED.rubric_scores,
     quick_comments = EXCLUDED.quick_comments
-RETURNING id, submission_id, score::float8 AS score, COALESCE(teacher_feedback, '')::text AS teacher_feedback, graded_at, rubric_scores, quick_comments;
+RETURNING id, submission_id, score::float8 AS score, COALESCE(teacher_feedback, '')::text AS teacher_feedback, graded_at, rubric_scores, quick_comments, version;
 
 -- name: MarkTeacherSubmissionGraded :exec
 UPDATE assessments_submission
