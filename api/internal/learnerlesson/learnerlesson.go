@@ -41,12 +41,14 @@ type Page struct {
 	// Its newest recording; none when it hasn't been recorded.
 	Recording *Recording `json:"recording"`
 	// The live class it waits for, when it hasn't been recorded yet.
-	Live          *Live      `json:"live"`
-	Place         Place      `json:"place"`
-	Saved         bool       `json:"saved"`
-	Objectives    []string   `json:"objectives"`
-	Chapters      []Chapter  `json:"chapters"`
-	Transcript    []Line     `json:"transcript"`
+	Live       *Live     `json:"live"`
+	Place      Place     `json:"place"`
+	Saved      bool      `json:"saved"`
+	Objectives []string  `json:"objectives"`
+	Chapters   []Chapter `json:"chapters"`
+	Transcript []Line    `json:"transcript"`
+	// The questions the teacher put at moments of the recording.
+	Prompts       []Prompt   `json:"prompts"`
 	Notes         []string   `json:"notes"`
 	Next          *Next      `json:"next"`
 	Check         *Check     `json:"check"`
@@ -123,6 +125,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathLesson, h.get)
 		r.Post(pathLesson+"{id}/check/", h.answer)
+		r.Put(pathLesson+"{id}/prompts/{prompt}/", h.reply)
 		r.Put(pathLesson+"{id}/notes-read/", h.notesRead)
 		r.Put(pathLesson+"{id}/saved/", h.save)
 		r.Delete(pathLesson+"{id}/saved/", h.unsave)

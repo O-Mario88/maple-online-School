@@ -111,7 +111,7 @@ func TestTheRegisterWorksOutEachLearnersStatusFromTheRoom(t *testing.T) {
 		t.Fatalf("register: %d %v", code, body)
 	}
 	session, _ := body["session"].(map[string]any)
-	if session == nil || int64(session["id"].(float64)) != w.session || session["topic"] != "Quadratic Equations" || session["status"] != "completed" ||
+	if session == nil || int64(session["id"].(float64)) != w.session || int64(session["lesson"].(float64)) != w.lesson || session["topic"] != "Quadratic Equations" || session["status"] != "completed" ||
 		session["course"] != "O-Level Mathematics" {
 		t.Fatalf("without ?session the teacher's latest class opens: %v", session)
 	}

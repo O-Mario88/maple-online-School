@@ -3832,6 +3832,27 @@ type LessonVideoBroughtForward struct {
 	Rating   pgtype.Numeric
 }
 
+type LessonVideoPrompt struct {
+	ID          int64
+	RecordingID int64
+	AtSeconds   int32
+	Kind        string
+	Prompt      string
+	Note        string
+	Caption     string
+	WrittenBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+	RetiredAt   pgtype.Timestamptz
+}
+
+type LessonVideoReply struct {
+	PromptID  int64
+	UserID    int64
+	Reply     string
+	Skipped   bool
+	RepliedAt pgtype.Timestamptz
+}
+
 type LessonWatchProgress struct {
 	UserID    int64
 	LessonID  int64

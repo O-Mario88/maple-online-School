@@ -79,9 +79,9 @@ func (h *Handler) lesson(ctx context.Context, learner int64, named *int64) (less
 	return row, true, nil
 }
 
-// media is the lesson's newest recording with its chapters and transcript, else the live class it waits for.
-func (h *Handler) media(ctx context.Context, _ int64, row *lessonRow, p *Page) error {
-	p.Chapters, p.Transcript = []Chapter{}, []Line{}
+// media is the lesson's newest recording with its chapters, transcript and the teacher's questions, else the live class it waits for.
+func (h *Handler) media(ctx context.Context, learner int64, row *lessonRow, p *Page) error {
+	p.Chapters, p.Transcript, p.Prompts = []Chapter{}, []Line{}, []Prompt{}
 	var recording int64
 	var rec Recording
 	err := h.pool.QueryRow(ctx, `SELECT id, url, duration FROM lessons_lessonrecording WHERE lesson_id = $1
@@ -109,7 +109,8 @@ func (h *Handler) media(ctx context.Context, _ int64, row *lessonRow, p *Page) e
 	if p.Transcript, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Line]); err != nil {
 		return fmt.Errorf("read the lesson's transcript: %w", err)
 	}
-	return nil
+	p.Prompts, err = h.prompts(ctx, learner, recording)
+	return err
 }
 
 func (h *Handler) live(ctx context.Context, p *Page) error {

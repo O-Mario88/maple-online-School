@@ -22,6 +22,7 @@ import { toast } from '@/lib/toast';
 import type { LessonPage, LessonPlay } from './lesson-data';
 import { About, Continue, Facts, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
 import { type Jump, useRecording } from './RecordingVideo';
+import { WatchPrompts } from './WatchPrompts';
 
 type LessonTab = 'details' | 'chapters' | 'transcript' | 'notes';
 
@@ -216,11 +217,17 @@ function RecordingLesson({ page, play, at, wide }: { page: LessonPage; play: Ext
   const p = useRecording({ url: play.url, total: play.seconds, start: play.start, jump: at, keep: (s, finished) => page.actions?.place(s, finished) });
   const [cc, setCc] = useState(true);
   const face: Face = { icon: p.running ? 'pause' : 'playFill', label: p.running ? 'Pause' : `Play ${page.title}`, onPress: p.toggle };
+  const pause = () => {
+    if (p.running) p.toggle();
+  };
   return (
-    <View style={styles.player}>
-      {p.started ? p.view : <Poster title={page.title} face={face} wide={wide} />}
-      <PlayerControls total={play.seconds} p={p} muted={p.muted} onMute={p.toggleMute} cc={cc} onCc={() => setCc(!cc)} />
-    </View>
+    <>
+      <View style={styles.player}>
+        {p.started ? p.view : <Poster title={page.title} face={face} wide={wide} />}
+        <PlayerControls total={play.seconds} p={p} muted={p.muted} onMute={p.toggleMute} cc={cc} onCc={() => setCc(!cc)} />
+      </View>
+      {page.prompts && page.actions ? <WatchPrompts prompts={page.prompts} pos={p.pos} onWrite={pause} answer={page.actions.answer} /> : null}
+    </>
   );
 }
 

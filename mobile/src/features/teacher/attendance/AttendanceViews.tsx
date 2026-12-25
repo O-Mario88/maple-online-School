@@ -17,7 +17,10 @@ import { phoneS } from './AttendanceViews.phoneStyles';
 import { PhoneScroll } from '@/features/teacher/frame/PhoneScroll';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { DESIGN_DATA } from '@/lib/mock';
 import { useTitleType } from '@/lib/page-scale';
+
+import { VideoQuestions } from './VideoQuestions';
 
 export { ATTENDANCE_REF_WIDTH };
 
@@ -29,6 +32,8 @@ export interface RegisterLive {
   download: () => Promise<string | undefined>;
   /** Opens the class's recording at a point, in seconds. */
   play: (startsAt: number) => void;
+  /** The lesson the class taught, whose recording can hold questions. */
+  lesson?: number;
 }
 
 const PAGE_SIZE = 10;
@@ -541,6 +546,8 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                 </Pressable>
               ))}
             </View>
+            {/* Waits for Edwin's approval, so it is drawn only in builds with the design's data. */}
+            {DESIGN_DATA && live?.lesson ? <VideoQuestions lesson={live.lesson} /> : null}
           </Panel>
 
           {/* Bottom Card: Audited Manual Override */}

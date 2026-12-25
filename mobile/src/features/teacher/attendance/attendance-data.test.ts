@@ -25,6 +25,7 @@ const row = (over: Partial<Row>): Row => ({
 
 const register = (students: Row[]): ClassRegister => ({
   session: {
+    lesson: 9,
     id: 10,
     course: 'O-Level Mathematics',
     topic: 'Quadratic Equations – Solving by Factorization',

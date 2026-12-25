@@ -24952,6 +24952,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/lesson/{id}/prompts/{prompt}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question in a lesson's video, or leave it
+         * @description Keeps the learner's answer and gives the question back with the teacher's note. A first answer stands; a question they left may still be answered. It is not marked and says nothing about mastery.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    prompt: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        skipped: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerVideoPrompt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already answered */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/lesson/{id}/notes-read/": {
         parameters: {
             query?: never;
@@ -31393,6 +31453,87 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
             };
         };
+        trace?: never;
+    };
+    "/api/v1/lessons/lesson/{id}/video-prompts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** The questions in a lesson's newest recording, with learners' answers, for the class's teacher and the school's leaders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonVideoPrompts"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Set the questions in a lesson's newest recording
+         * @description Send every question the recording should have; the others are taken off. One that learners have answered keeps its words and its moment, and their answers are kept when it is taken off.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LessonVideoPromptsInput"];
+                };
+            };
+            responses: {
+                /** @description The questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonVideoPrompts"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description No recording yet (no_recording), a newer one than the teacher saw (newer_recording), or a question learners have answered (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/lessons/lesson-note/": {
@@ -64274,6 +64415,8 @@ export interface components {
                 at: number;
                 text: string;
             }[];
+            /** @description The questions the teacher put at moments of this recording, in the video's order. */
+            prompts: components["schemas"]["LearnerVideoPrompt"][];
             notes: string[];
             next: {
                 /** Format: int64 */
@@ -64301,6 +64444,85 @@ export interface components {
             practice_paper: number | null;
             /** Format: int64 */
             quiz: number | null;
+        };
+        LearnerVideoPrompt: {
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description Its moment
+             */
+            at: number;
+            kind: components["schemas"]["VideoPromptKind"];
+            prompt: string;
+            /** @description What is being said there, from the transcript; "" when there is none. */
+            caption: string;
+            reply: {
+                text: string;
+                /** @description They went on without answering. */
+                skipped: boolean;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            /** @description The teacher's note, sent only once the learner has answered; "" until then, or when there is none. */
+            note: string;
+        };
+        /**
+         * @description What a question in a video asks for: what comes next, a moment to work something out, their answer beside the teacher's, or what they take away.
+         * @enum {string}
+         */
+        VideoPromptKind: "predict" | "pause" | "compare" | "takeaway";
+        LessonVideoPrompts: {
+            /**
+             * Format: int64
+             * @description The lesson's newest recording; none until it is recorded.
+             */
+            recording: number | null;
+            seconds: number;
+            prompts: components["schemas"]["LessonVideoPrompt"][];
+            /** @description The questions of the recording before this one while this one has none, to be placed again. */
+            earlier: components["schemas"]["LessonVideoPrompt"][];
+        };
+        LessonVideoPrompt: {
+            /** Format: int64 */
+            id: number;
+            at: number;
+            kind: components["schemas"]["VideoPromptKind"];
+            prompt: string;
+            note: string;
+            /** @description What the transcript said there when the question was saved. */
+            caption: string;
+            /** @description The transcript says something else there now. */
+            moved: boolean;
+            /** @description Learners who went on without answering. */
+            left: number;
+            replies: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                reply: string;
+                /** Format: date-time */
+                replied_at: string;
+            }[];
+        };
+        LessonVideoPromptsInput: {
+            /**
+             * Format: int64
+             * @description The recording the teacher was looking at.
+             */
+            recording: number;
+            prompts: {
+                /**
+                 * Format: int64
+                 * @description None writes a new question.
+                 */
+                id?: number;
+                at: number;
+                kind: components["schemas"]["VideoPromptKind"];
+                prompt: string;
+                /** @description What the learner reads after answering; a comparison needs one. */
+                note: string;
+            }[];
         };
         LearnerVideoLessons: {
             hero: string | null;
@@ -76372,6 +76594,11 @@ export interface components {
         ClassRegisterSession: {
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int64
+             * @description The lesson it teaches
+             */
+            lesson: number;
             /** @description The subject at its stage ("O-Level Mathematics"), or the class name */
             course: string;
             topic: string;

@@ -29,6 +29,7 @@ const lesson = (over: Partial<LearnerLesson> = {}): LearnerLesson => ({
     { at: 100, title: 'Half and square' },
   ],
   transcript: [{ at: 12, text: 'Today we turn any quadratic into a perfect square.' }],
+  prompts: [],
   notes: ['Halve the number in front of x, then square it.'],
   next: { id: 4, title: 'Solving Quadratic Equations', topic: 'Quadratic Expressions', seconds: 760 },
   check: { question: 'Complete the square: x² + 10x + ___', options: ['5', '10', '25', '100'], result: null },

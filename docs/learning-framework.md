@@ -790,6 +790,26 @@ A project that asks no question works as before. The question's box in the proje
 design's data, on real data at `/teach/assignments/new?type=project&form=defence`, and waits for Edwin's approval, so no
 project in a real build asks for a defence yet; the learner's and the teacher's parts show only where one does.
 
+### Questions in a lesson's video (25 December 2026)
+
+A teacher may put up to six short questions at moments of a class's recording (migration 00397,
+`lesson_video_prompts` and `lesson_video_replies`). A question asks what comes next, gives a moment to work something
+out, sets the learner's answer beside the teacher's, or asks what they take away.
+
+- **They belong to one recording.** A new recording starts with none, and the earlier recording's questions are offered
+  back to be placed again. Each question keeps the transcript line said at its moment, and the teacher is told when the
+  transcript there has changed since.
+- **The video never stops by itself.** A question opens under the player when the video reaches it, with the words said
+  there. The video pauses only when the learner starts to write. They may leave a question and answer it later.
+- **A first answer stands**, and the teacher's note reaches the learner only with it. Only the learner, the class's
+  teacher and the school's leaders read it. It is not marked and says nothing about mastery.
+- **An answered question keeps its words, kind and moment.** Its note may be corrected, and taking it off keeps the
+  answers. A recording with answers can't be deleted.
+
+The teacher writes them at `/teach/attendance/{session}`, in the Recording & Chapters card. That button waits for
+Edwin's approval: it is drawn only in builds with the design's data (`?questions=on` on real data). The learner's card
+shows only where a teacher has set questions, so lessons in real builds stay as they are.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.

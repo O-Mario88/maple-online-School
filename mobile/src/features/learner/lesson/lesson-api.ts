@@ -55,6 +55,12 @@ function useLessonActions(lesson: number | undefined): LessonActions | undefined
         refresh();
         return { choice, ...data };
       },
+      async answer(prompt: number, text: string, skipped: boolean) {
+        const { data, error } = await api.PUT('/api/v1/learner/lesson/{id}/prompts/{prompt}/', { params: { path: { id: lesson, prompt } }, body: { text, skipped } });
+        if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? "Couldn't keep your answer. Please try again.");
+        refresh();
+        return data;
+      },
       readNotes() {
         void api.PUT('/api/v1/learner/lesson/{id}/notes-read/', path).then(({ error }) => !error && refresh());
       },

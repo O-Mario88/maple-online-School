@@ -229,9 +229,16 @@ func (s *PostgresStore) CreateRecording(ctx context.Context, lessonID int64, lin
 	return toRecording(r.ID, r.Url, r.Duration, r.CreatedAt, r.LessonID), nil
 }
 
-// DeleteRecording takes a recording away. A live lesson it completed is complete no longer.
+// DeleteRecording takes a recording away, unless learners have answered its questions. A live lesson it completed is
+// complete no longer.
 func (s *PostgresStore) DeleteRecording(ctx context.Context, recordingID int64) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if answered, err := videoAnswered(ctx, tx, recordingID); err != nil || answered {
+			if err == nil {
+				err = ErrInUse
+			}
+			return err
+		}
 		gone, err := s.q.WithTx(tx).DeleteLessonRecording(ctx, recordingID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil

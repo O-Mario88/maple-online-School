@@ -45,6 +45,7 @@ type Register struct {
 // ("O-Level Mathematics" for an S3 class), or the class's name when it has no subject.
 type Session struct {
 	ID        int64      `json:"id"`
+	Lesson    int64      `json:"lesson"`
 	Course    string     `json:"course"`
 	Topic     string     `json:"topic"`
 	CoverURL  string     `json:"cover_url"`
@@ -160,7 +161,7 @@ func (h *Handler) load(ctx context.Context, q db, m sessionMeta) (Register, erro
 	if err != nil {
 		return Register{}, err
 	}
-	session := Session{ID: m.id, Course: m.course, Topic: m.topic, StartsAt: m.start, EndsAt: m.end, Status: m.status}
+	session := Session{ID: m.id, Lesson: m.lesson, Course: m.course, Topic: m.topic, StartsAt: m.start, EndsAt: m.end, Status: m.status}
 	var cover string
 	if err := q.QueryRow(ctx, `SELECT image_key FROM class_covers WHERE class_id = $1`, m.class).Scan(&cover); err == nil {
 		session.CoverURL = siteImages + cover

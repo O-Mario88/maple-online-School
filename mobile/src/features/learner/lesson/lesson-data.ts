@@ -12,6 +12,8 @@ import { dayMonthYear } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 
 type LearnerLesson = components['schemas']['LearnerLesson'];
+/** A question the teacher put at a moment of the video, with the learner's reply once they have met it. */
+export type LessonPrompt = components['schemas']['LearnerVideoPrompt'];
 type ActivityKey = LearnerLesson['activities'][number]['key'];
 
 /** A point in the video: its label ("01:40") and what is there. */
@@ -44,6 +46,8 @@ export interface LessonActions {
   mark(choice: number): Promise<LessonMark>;
   /** The learner opened the notes. */
   readNotes(): void;
+  /** Keep an answer to one of the video's questions, or that they left it; gives the question back with the teacher's note. */
+  answer(prompt: number, text: string, skipped: boolean): Promise<LessonPrompt>;
   /** Where the learner is in the video, in seconds, and whether they reached its end. */
   place(seconds: number, finished: boolean): void;
 }
@@ -99,6 +103,8 @@ export interface LessonPage {
   next: LessonNext | null;
   chapters: readonly LessonMoment[];
   transcript: readonly LessonMoment[];
+  /** The teacher's questions in the video. */
+  prompts?: readonly LessonPrompt[];
   notes: readonly string[];
   check: LessonCheck | null;
   actions?: LessonActions;
@@ -185,6 +191,7 @@ export function lessonFromApi(l: LearnerLesson, actions?: LessonActions): Lesson
     next: nextFrom(l.next),
     chapters: l.chapters.map((c) => ({ at: stamp(c.at), text: c.title })),
     transcript: l.transcript.map((t) => ({ at: stamp(t.at), text: t.text })),
+    prompts: l.prompts,
     notes: l.notes,
     // The card starts unanswered, as the design draws it; an earlier answer counts in the learner's progress.
     check: l.check ? { question: l.check.question, options: l.check.options } : null,

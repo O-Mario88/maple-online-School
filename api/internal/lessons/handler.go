@@ -40,6 +40,8 @@ type Store interface {
 	Recording(ctx context.Context, id int64) (Recording, error)
 	CreateRecording(ctx context.Context, lessonID int64, link string, seconds int32) (Recording, error)
 	DeleteRecording(ctx context.Context, id int64) error
+	VideoPrompts(ctx context.Context, lessonID int64) (VideoPrompts, error)
+	SetVideoPrompts(ctx context.Context, lessonID, writer, recording int64, prompts []VideoPromptInput) error
 	Attendance(ctx context.Context, lessonID int64, everyone bool, learners []int64) ([]Attendance, error)
 	Enrolled(ctx context.Context, classID, studentID int64) (bool, error)
 	RecordAttendance(ctx context.Context, a Attendance) (Attendance, bool, error)
@@ -64,6 +66,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(lessonsPrefix+"{id}/", h.getLesson)
 		r.Patch(lessonsPrefix+"{id}/", h.updateLesson)
 		r.Delete(lessonsPrefix+"{id}/", h.deleteLesson)
+		r.Get(lessonsPrefix+"{id}/video-prompts/", h.videoPrompts)
+		r.Put(lessonsPrefix+"{id}/video-prompts/", h.setVideoPrompts)
 		r.Get(notesPrefix, h.listNotes)
 		r.Post(notesPrefix, h.createNote)
 		r.Patch(notesPrefix+"{id}/", h.updateNote)
@@ -378,7 +382,12 @@ func (h *Handler) deleteRecording(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.managedLesson(w, r, v, rec.Lesson); !ok {
 		return
 	}
-	if err := h.store.DeleteRecording(r.Context(), rec.ID); err != nil {
+	err = h.store.DeleteRecording(r.Context(), rec.ID)
+	if errors.Is(err, ErrInUse) {
+		httpx.WriteError(w, http.StatusConflict, "in_use", "Learners have answered questions in this recording, so it stays. Add the new one, and the lesson plays that.")
+		return
+	}
+	if err != nil {
 		serverError(w, "delete recording", err)
 		return
 	}
