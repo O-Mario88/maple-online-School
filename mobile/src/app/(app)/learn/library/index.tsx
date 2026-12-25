@@ -55,7 +55,7 @@ function LiveLearnerLibrary() {
   const actions = useCollectionActions();
   const collections = useMemo<CollectionsApi | undefined>(() => (kept.data ? { list: kept.data, ...actions } : undefined), [kept.data, actions]);
   const study = useMemo(() => (live.hub ? studyCards(plan.data, weak.data, new Set(live.hub.books.map((b) => b.id))) : []), [live.hub, plan.data, weak.data]);
-  if (!live.hub) return <LibraryStatus pending={live.pending} error={live.error} />;
+  if (!live.hub) return <LibraryStatus pending={live.pending} error={live.error} onRetry={live.retry} />;
   const level = curriculum.data?.grade ? shelfLevel(curriculum.data.grade) : live.hub.ownLevels[0];
   const crumbs = [LIBRARY, curriculum.data?.name, level].filter((c): c is string => Boolean(c));
   return (

@@ -75,7 +75,7 @@ export function ContinueReading({ started, byId, width, wide, onOpen, tools }: C
   return (
     <View style={styles.section}>
       <SectionHead title="Continue reading">
-        {items.length > 0 && wide ? <Text style={styles.note}>Recently opened</Text> : null}
+        {items.length > 0 && wide ? <Text style={styles.note}>Your place is kept on every device</Text> : null}
         {tools}
       </SectionHead>
       {items.length === 0 ? (
