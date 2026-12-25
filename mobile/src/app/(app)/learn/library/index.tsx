@@ -6,11 +6,14 @@ import { MAX_QUERY } from '@/features/learner/library/explore/LibrarySearch';
 import type { Hub } from '@/features/learner/library/useShelf';
 import { useMe } from '@/lib/auth/auth-context';
 import { useMyCurriculum } from '@/lib/classes-hub/queries';
+import { useStudyOpened, useStudyPlan } from '@/lib/learner-plan/queries';
 import { shelfLevel } from '@/lib/library/hub-from-api';
 import type { ShelfBook } from '@/lib/library/hub';
 import { LibraryStatus, useLiveLibraryHub } from '@/lib/library/live';
 import { useSaveBook } from '@/lib/library/queries';
+import { type StudyCard, studyCards } from '@/lib/library/recommend';
 import { mockData } from '@/lib/mock';
+import { useStudyNext } from '@/lib/ops/queries';
 
 const LIBRARY = 'Digital Library';
 const firstWord = (name: string | undefined) => name?.trim().split(/\s+/)[0] || undefined;
@@ -40,10 +43,24 @@ function LiveLearnerLibrary() {
   const me = useMe().data;
   const curriculum = useMyCurriculum(undefined, me?.role === 'student');
   const save = useSaveBook();
+  const learner = me?.role === 'student';
+  const plan = useStudyPlan(learner);
+  const weak = useStudyNext(learner);
+  const opened = useStudyOpened();
+  const study = useMemo(() => (live.hub ? studyCards(plan.data, weak.data, new Set(live.hub.books.map((b) => b.id))) : []), [live.hub, plan.data, weak.data]);
   if (!live.hub) return <LibraryStatus pending={live.pending} error={live.error} />;
   const level = curriculum.data?.grade ? shelfLevel(curriculum.data.grade) : live.hub.ownLevels[0];
   const crumbs = [LIBRARY, curriculum.data?.name, level].filter((c): c is string => Boolean(c));
-  return <Ready hub={live.hub} crumbs={crumbs} firstName={me?.role === 'student' ? firstWord(me.full_name) : undefined} onSave={(b) => save.mutate({ id: b.id, saved: !b.saved })} />;
+  return (
+    <Ready
+      hub={live.hub}
+      crumbs={crumbs}
+      firstName={learner ? firstWord(me?.full_name) : undefined}
+      onSave={(b) => save.mutate({ id: b.id, saved: !b.saved })}
+      study={study}
+      onStudyOpened={opened}
+    />
+  );
 }
 
 /** The design build's library: saving marks the sample book on this screen only, as there is no API to keep it. */
@@ -54,7 +71,16 @@ function SampleLibrary({ hub, name }: { hub: Hub; name: string }) {
   return <Ready hub={shown} crumbs={[LIBRARY, 'Uganda CBC', hub.ownLevels[0] ?? '']} firstName={firstWord(name)} onSave={toggle} />;
 }
 
-function Ready({ hub, crumbs, firstName, onSave }: { hub: Hub; crumbs: readonly string[]; firstName?: string; onSave: (b: ShelfBook) => void }) {
+interface ReadyProps {
+  hub: Hub;
+  crumbs: readonly string[];
+  firstName?: string;
+  onSave: (b: ShelfBook) => void;
+  study?: readonly StudyCard[];
+  onStudyOpened?: (id: string) => void;
+}
+
+function Ready({ hub, crumbs, firstName, onSave, study, onStudyOpened }: ReadyProps) {
   const start = useStart(hub);
-  return <LibraryPage hub={hub} start={start} crumbs={crumbs.filter(Boolean)} firstName={firstName} onSave={onSave} />;
+  return <LibraryPage hub={hub} start={start} crumbs={crumbs.filter(Boolean)} firstName={firstName} onSave={onSave} study={study} onStudyOpened={onStudyOpened} />;
 }

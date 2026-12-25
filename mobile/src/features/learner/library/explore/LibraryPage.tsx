@@ -17,12 +17,14 @@ import { PageHead } from '@/features/school/kit/AdminKit';
 import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
 import { paginate, sortBooks, type SortKey } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
+import type { StudyCard } from '@/lib/library/recommend';
 import { prefersReducedMotion } from '@/lib/motion';
 
 import { type Hub, useShelf } from '../useShelf';
 import { ContinueReading, SectionHead } from './ContinueReading';
 import { COLUMN_GAP, ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks';
 import { FILTER_COLUMN, FilterColumn, FilterSheet } from './FilterSheet';
+import { Recommendations } from './Recommendations';
 import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
 
 /** A phone page's space above its title; wider screens use the Accounting page's PAGE_TOP. */
@@ -45,6 +47,10 @@ interface LibraryPageProps {
   firstName?: string;
   /** Adds a book to My Books or takes it out. */
   onSave?: (b: ShelfBook) => void;
+  /** What to study next and why: teachers' tasks, then weak topics. None draws no section. */
+  study?: readonly StudyCard[];
+  /** Tells the teacher who set a task that the learner opened it. */
+  onStudyOpened?: (id: string) => void;
 }
 
 /** The reader's own shelf, in one menu: My Books narrows Explore books; the rest open where they live. */
@@ -100,7 +106,7 @@ export function headingLine(crumbs: readonly string[], firstName?: string): stri
   return where.length > 0 ? `${greeting} Books for ${where.join(', ')}.` : greeting;
 }
 
-export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPageProps) {
+export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [], onStudyOpened }: LibraryPageProps) {
   const s = useShelf(hub, start);
   const { wide } = useShell();
   const window = useContentWidth();
@@ -175,6 +181,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
             />
           }
         />
+        <Recommendations cards={study} width={inner} wide={wide} byId={s.byId} onOpenBook={openBook} onOpened={onStudyOpened} onSave={onSave} />
         <TeacherPicks books={s.pick(hub.teacherPicks)} onSave={onSave} />
         <View
           onLayout={(e) => {

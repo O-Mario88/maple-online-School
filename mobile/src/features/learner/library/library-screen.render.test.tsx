@@ -18,6 +18,9 @@ let mockRole = 'student';
 const mockPush = jest.fn();
 const mockSave = jest.fn();
 let mockParams: Record<string, string> = {};
+let mockStudy: unknown = undefined;
+let mockWeak: unknown = undefined;
+const mockOpened = jest.fn();
 
 const BOOK: LibraryItem = {
   id: 'b1',
@@ -87,6 +90,13 @@ jest.mock('@/features/command/users-growth/PickMenu', () => {
     },
   };
 });
+jest.mock('@/lib/learner-plan/queries', () => ({
+  useStudyPlan: () => ({ data: mockStudy }),
+  useStudyOpened: () => mockOpened,
+}));
+jest.mock('@/lib/ops/queries', () => ({
+  useStudyNext: () => ({ data: mockWeak }),
+}));
 jest.mock('@/lib/classes-hub/queries', () => ({
   useMyCurriculum: () => ({ data: { name: 'Uganda CBC', grade: 'S3' } }),
 }));
@@ -277,5 +287,67 @@ describe('the Library filters', () => {
     expect(screen.queryByText('Resource type')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /More filters/ }));
     expect(screen.getByText('Resource type')).toBeTruthy();
+  });
+});
+
+// Edwin's audit, P2: recommendations that say why, what to do and how the learner will know they have improved.
+describe('the Library recommendations', () => {
+  beforeEach(() => {
+    mockRole = 'student';
+  });
+  afterEach(() => {
+    mockStudy = undefined;
+    mockWeak = undefined;
+  });
+  const task = {
+    id: 'rec-12',
+    recommendations: [12],
+    subject: 'Social Studies',
+    skill: 'Reading a map',
+    goal: 'Read a map key',
+    criterion: 'Name four map symbols correctly',
+    purpose: 'remediation',
+    required: true,
+    resource: { kind: 'library_item', title: 'Our Environment', content_item: 'b1', link: '/learn/library/b1/read?page=12' },
+    steps: ['Read pages 12 to 15', 'Draw the key for your village'],
+    effort_minutes: 20,
+    due_on: '',
+    fallback: '',
+    state: 'assigned',
+    why: 'Your last test showed map symbols need practice.',
+    teachers: [{ id: 3, name: 'Ms. Achieng', note: '' }],
+  };
+
+  it('shows none when there is nothing to recommend', async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.queryByText('Recommended for you')).toBeNull();
+  });
+
+  it('says who set a task, why, what to do and how the learner will know, and Start opens it there', async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    mockStudy = { next_action: task, alternatives: [], week: [task], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20 };
+    mockWeak = [{ topic: 'Weather', subject: 'Geography', items: [{ id: 'g9', title: 'Weather Around Us', type: 'textbook' }] }];
+    mockPush.mockClear();
+    await draw();
+    expect(screen.getByRole('heading', { name: 'Recommended for you' })).toBeTruthy();
+    expect(screen.getByText('Recommended by Ms. Achieng')).toBeTruthy();
+    expect(screen.getByText('Your last test showed map symbols need practice.')).toBeTruthy();
+    expect(screen.getByText('Read pages 12 to 15')).toBeTruthy();
+    expect(screen.getByText('Name four map symbols correctly')).toBeTruthy();
+    expect(screen.getByText('About 20 min')).toBeTruthy();
+    expect(screen.getByText('Practise a weak topic')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Start Our Environment' }));
+    expect(mockPush).toHaveBeenCalledWith('/learn/library/b1/read?page=12');
+    expect(mockOpened).toHaveBeenCalledWith('rec-12');
+  });
+
+  it('saves a recommended book for later', async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    mockStudy = { next_action: task, alternatives: [], week: [], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20 };
+    mockSave.mockClear();
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Our Environment for later' }));
+    expect(mockSave).toHaveBeenCalledWith({ id: 'b1', saved: true });
   });
 });
