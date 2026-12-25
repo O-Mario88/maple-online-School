@@ -13,7 +13,7 @@ import type { MarkingPageState } from './useMarkingPage';
 function Guide({ s }: { s: MarkingPageState }) {
   return (
     <Drawer visible title="Marking guide" subtitle={s.view.title} onClose={() => s.setDrawer(null)}>
-      <DataTable says="What each criterion looks for and the marks it carries" columns={['Criterion', 'Marks', 'What to look for']} rows={s.view.guide.map((g) => [g.name, String(g.marks), g.look])} flex={[2, 1, 4]} />
+      <DataTable says="What each criterion looks for and the marks it carries" columns={['Criterion', 'Marks', 'What to look for']} rows={s.view.guide.map((g) => [g.name, String(g.marks), g.look])} flex={[7, 3, 10]} tight />
       <Text style={ui.quiet}>The marking guide is for teachers. Learners see what each criterion looks for, never the expected answers.</Text>
     </Drawer>
   );

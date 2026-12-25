@@ -75,9 +75,9 @@ export function SettlementDrawer({ row, pending, actions, wide, onClose }: { row
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <Pressable style={styles.flex} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <View style={[styles.panel, wide ? styles.panelWide : styles.panelPhone]} accessibilityViewIsModal>
-          <ScrollView contentContainerStyle={styles.body}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+        <View style={styles.panel} accessibilityViewIsModal>
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
             <View style={styles.crumbs}>
               <Text style={styles.crumb}>Settlements</Text>
               <Text style={styles.crumb}>/</Text>
@@ -100,7 +100,7 @@ export function SettlementDrawer({ row, pending, actions, wide, onClose }: { row
               </View>
             ) : null}
             <View style={styles.who}>
-              <ProviderMark provider={r.provider} size={wide ? 64 : 52} />
+              <ProviderMark provider={r.provider} size={wide ? 48 : 40} />
               <View style={styles.flex}>
                 <Text style={styles.whoName}>{r.provider}</Text>
                 <Text style={styles.whoSub}>{`${longDay(r.day)} · ${num(r.payments)} payments`}</Text>
@@ -247,53 +247,52 @@ function Outcome({ r }: { r: SettlementRow }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  scrim: { flex: 1, flexDirection: 'row', backgroundColor: Maple.overlay },
-  panel: { backgroundColor: WHITE },
-  panelWide: { width: 560 },
-  panelPhone: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  body: { padding: 28, gap: 18 },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: Maple.overlay },
+  panel: { width: '100%', maxWidth: 480, maxHeight: '80%', borderRadius: 16, overflow: 'hidden', backgroundColor: WHITE },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  body: { padding: 16, gap: 12 },
   crumbs: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  crumb: { fontSize: 16, color: BODY },
+  crumb: { fontSize: 14, color: BODY },
   crumbOn: { color: NAVY, fontWeight: '700' },
   close: { marginLeft: 'auto' },
-  title: { fontSize: 32, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
+  title: { fontSize: 20, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
   picker: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: LINE },
   pickOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSoft },
   pickText: { fontSize: 14, fontWeight: '600', color: NAVY },
   pickTextOn: { color: Maple.blue },
   who: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  whoName: { fontSize: 22, fontWeight: '800', color: NAVY },
-  whoSub: { marginTop: 2, fontSize: 16, color: BODY },
-  sum: { gap: 12, padding: 20, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.subtle },
-  sumTotal: { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderColor: LINE },
+  whoName: { fontSize: 16, fontWeight: '800', color: NAVY },
+  whoSub: { marginTop: 2, fontSize: 14, color: BODY },
+  sum: { gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.subtle },
+  sumTotal: { marginTop: 4, paddingTop: 10, borderTopWidth: 1, borderColor: LINE },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  lineLabel: { fontSize: 16, color: NAVY },
-  lineValue: { fontSize: 16, color: NAVY, fontVariant: ['tabular-nums'] },
+  lineLabel: { fontSize: 14, color: NAVY },
+  lineValue: { fontSize: 14, color: NAVY, fontVariant: ['tabular-nums'] },
   lineStrong: { fontWeight: '800' },
-  lineBig: { fontSize: 20 },
-  section: { fontSize: 22, fontWeight: '800', color: NAVY },
+  lineBig: { fontSize: 16 },
+  section: { fontSize: 16, fontWeight: '800', color: NAVY },
   radios: { flexDirection: 'row', flexWrap: 'wrap', gap: 28 },
   radio: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   ring: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: Maple.borderStrong, alignItems: 'center', justifyContent: 'center' },
   ringOn: { borderColor: Maple.blue },
   ringDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: Maple.blue },
-  radioText: { fontSize: 16, color: NAVY },
-  label: { fontSize: 16, fontWeight: '600', color: NAVY, marginBottom: -8 },
-  note: { minHeight: 110, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: LINE, fontSize: 16, color: NAVY, textAlignVertical: 'top' },
-  input: { height: 50, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: LINE, fontSize: 17, color: NAVY },
-  impact: { flexDirection: 'row', gap: 14, padding: 18, borderRadius: 14, backgroundColor: Maple.blueSoft },
+  radioText: { fontSize: 14, color: NAVY },
+  label: { fontSize: 14, fontWeight: '600', color: NAVY, marginBottom: -6 },
+  note: { minHeight: 80, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, fontSize: 14, color: NAVY, textAlignVertical: 'top' },
+  input: { height: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: LINE, fontSize: 14, color: NAVY },
+  impact: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 14, backgroundColor: Maple.blueSoft },
   impactBody: { gap: 8 },
-  impactTitle: { fontSize: 17, fontWeight: '800', color: NAVY },
-  impactNote: { fontSize: 15, lineHeight: 21, color: BODY },
+  impactTitle: { fontSize: 14, fontWeight: '800', color: NAVY },
+  impactNote: { fontSize: 14, lineHeight: 20, color: BODY },
   info: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  infoText: { fontSize: 15, color: BODY },
+  infoText: { fontSize: 14, color: BODY },
   outcome: { gap: 8 },
-  error: { fontSize: 15, color: Maple.errorText },
-  foot: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, padding: 24, borderTopWidth: 1, borderColor: LINE },
-  cancel: { height: 52, paddingHorizontal: 28, borderRadius: 12, borderWidth: 1, borderColor: Maple.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  cancelText: { fontSize: 17, fontWeight: '700', color: NAVY },
-  primary: { height: 52, paddingHorizontal: 28, borderRadius: 12, backgroundColor: Maple.blue, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { fontSize: 17, fontWeight: '700', color: WHITE },
+  error: { fontSize: 14, color: Maple.errorText },
+  foot: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, padding: 16, borderTopWidth: 1, borderColor: LINE },
+  cancel: { height: 44, paddingHorizontal: 20, borderRadius: 12, borderWidth: 1, borderColor: Maple.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { fontSize: 14, fontWeight: '700', color: NAVY },
+  primary: { height: 44, paddingHorizontal: 20, borderRadius: 12, backgroundColor: Maple.blue, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontSize: 14, fontWeight: '700', color: WHITE },
   busy: { opacity: 0.55 },
 });

@@ -1,4 +1,4 @@
-/** Small pieces the marking workspace's cards and drawers share: a status pill, a mark pill, a select, a table, a bar and the side drawer. */
+/** Small pieces the marking workspace's cards and drawers share: a status pill, a mark pill, a select, a table, a bar and the pop-up. */
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -104,13 +104,17 @@ interface TableProps {
   readonly says: string;
   /** The first column's cells are set in bold, as the design's row labels are. */
   readonly boldFirst?: boolean;
+  /** Its cells stand closer together on a phone, for a table of many columns in a pop-up. */
+  readonly tight?: boolean;
 }
 
 /** A plain table: a tinted head and hairlines between rows. Text cells wrap; the table never runs wider than its card. */
-export function DataTable({ columns, rows, flex, total, says, boldFirst = true }: TableProps) {
+export function DataTable({ columns, rows, flex, total, says, boldFirst = true, tight = false }: TableProps) {
+  const { width } = useWindowDimensions();
+  const close = tight && width <= DRAWER_WIDTH && styles.cellTight;
   const share = (i: number) => ({ flex: flex?.[i] ?? (i === 0 ? 2 : 1) });
   const cell = (c: ReactNode, i: number, bold: boolean) => (
-    <View key={i} style={[styles.cell, share(i)]}>
+    <View key={i} style={[styles.cell, share(i), close]}>
       {typeof c === 'string' || typeof c === 'number' ? <Text style={[ui.text, styles.cellText, bold && styles.cellBold, i > 0 && styles.cellEnd]}>{c}</Text> : c}
     </View>
   );
@@ -118,7 +122,7 @@ export function DataTable({ columns, rows, flex, total, says, boldFirst = true }
     <View style={styles.table} accessibilityLabel={says}>
       <View style={[styles.tr, styles.th]}>
         {columns.map((c, i) => (
-          <View key={c} style={[styles.cell, share(i)]}>
+          <View key={c} style={[styles.cell, share(i), close]}>
             <Text style={[ui.quiet, styles.thText, i > 0 && styles.cellEnd]}>{c}</Text>
           </View>
         ))}
@@ -205,7 +209,7 @@ export function MarkBox({ label, value, max, onChange }: MarkBoxProps) {
   return (
     <View style={styles.markBox}>
       <TextInput value={value} onChangeText={onChange} accessibilityLabel={label} keyboardType="number-pad" maxLength={3} style={[ui.input, styles.markInput, wrong && styles.markWrong]} />
-      <Text style={ui.text}>{`/ ${max}`}</Text>
+      <Text style={[ui.text, styles.markOf]}>{`/ ${max}`}</Text>
     </View>
   );
 }
@@ -220,7 +224,7 @@ interface DrawerProps {
   readonly children: ReactNode;
 }
 
-const DRAWER_WIDTH = 640;
+const DRAWER_WIDTH = 480;
 
 /** Why the page's last action was refused; a drawer shows it beside its buttons. */
 export const ProblemContext = createContext<string | null>(null);
@@ -235,21 +239,19 @@ export function Problem({ says }: { says: string | null }) {
   );
 }
 
-/** A panel that opens from the right over the page, so the teacher never leaves the learner's submission. */
+/** A small box in the middle of the page, only as tall as what it holds, so the teacher never leaves what is open. */
 export function Drawer({ visible, title, subtitle, onClose, footer, children }: DrawerProps) {
   const { width } = useWindowDimensions();
-  // Where the panel fills the screen its buttons follow the content, so they never crowd out what they act on.
-  const full = width <= DRAWER_WIDTH;
+  // On a phone the buttons follow the content, so they never crowd out what they act on.
+  const phone = width <= DRAWER_WIDTH;
   const problem = useContext(ProblemContext);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.scrim}>
-        {full ? null : (
-          <Tap onPress={onClose} label="Close this panel" style={styles.away}>
-            <View />
-          </Tap>
-        )}
-        <View style={[styles.drawer, full ? styles.drawerFull : styles.drawerSide]} accessibilityViewIsModal>
+      <View style={styles.scrim} testID="drawer-page">
+        <Tap onPress={onClose} label="Close this panel" style={StyleSheet.absoluteFill}>
+          <View />
+        </Tap>
+        <View style={styles.drawer} accessibilityViewIsModal testID="drawer-box">
           <View style={styles.drawerHead}>
             <View style={ui.grow}>
               <Text style={styles.drawerTitle} accessibilityRole="header">
@@ -261,12 +263,12 @@ export function Drawer({ visible, title, subtitle, onClose, footer, children }: 
               <Icon name="close" size={20} color={Maple.navy} />
             </Tap>
           </View>
-          <ScrollView style={ui.grow} contentContainerStyle={styles.drawerBody} keyboardShouldPersistTaps="handled">
+          <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerBody} keyboardShouldPersistTaps="handled">
             {children}
             <Problem says={problem} />
-            {footer && full ? <View style={styles.drawerFootInline}>{footer}</View> : null}
+            {footer && phone ? <View style={styles.drawerFootInline}>{footer}</View> : null}
           </ScrollView>
-          {footer && !full ? <View style={styles.drawerFoot}>{footer}</View> : null}
+          {footer && !phone ? <View style={styles.drawerFoot}>{footer}</View> : null}
         </View>
       </View>
     </Modal>
@@ -326,6 +328,7 @@ const styles = StyleSheet.create({
   trLine: { borderTopWidth: 1, borderTopColor: Maple.border },
   totalRow: { backgroundColor: Maple.subtle },
   cell: { minWidth: 0, paddingHorizontal: Space.sm, paddingVertical: Space.xs, justifyContent: 'center' },
+  cellTight: { paddingHorizontal: Space.xxs },
   cellText: { color: Maple.navy },
   cellBold: { fontWeight: '700' },
   cellEnd: { textAlign: 'center' },
@@ -341,19 +344,18 @@ const styles = StyleSheet.create({
   boxRound: { borderRadius: Radii.pill },
   boxOn: { borderColor: Maple.blue, backgroundColor: Maple.blue },
   markBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.xxs },
-  markInput: { width: 52, minHeight: ControlHeight.standard, textAlign: 'center', paddingHorizontal: Space.xxs },
+  markInput: { width: 52, minWidth: 40, flexShrink: 1, minHeight: ControlHeight.standard, textAlign: 'center', paddingHorizontal: Space.xxs },
+  markOf: { flexShrink: 0 },
   markWrong: { borderColor: Maple.error, backgroundColor: Maple.errorSoft },
-  scrim: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: Maple.overlay },
-  away: { flex: 1 },
-  drawer: { height: '100%', backgroundColor: Maple.surface },
-  drawerSide: { width: DRAWER_WIDTH, borderLeftWidth: 1, borderLeftColor: Maple.borderStrong },
-  drawerFull: { width: '100%' },
-  drawerHead: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, paddingHorizontal: Space.lg, paddingVertical: Space.md, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.md, backgroundColor: Maple.overlay },
+  drawer: { width: '100%', maxWidth: DRAWER_WIDTH, maxHeight: '80%', borderRadius: Radii.card, overflow: 'hidden', backgroundColor: Maple.surface },
+  drawerScroll: { flexGrow: 0, flexShrink: 1 },
+  drawerHead: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderBottomWidth: 1, borderBottomColor: Maple.border },
   drawerTitle: { ...TypeScale.sectionTitle, color: Maple.navy },
   close: { width: ControlHeight.touch, height: ControlHeight.touch, borderRadius: Radii.control, alignItems: 'center', justifyContent: 'center' },
-  drawerBody: { padding: Space.lg, gap: Space.xl },
+  drawerBody: { padding: Space.md, gap: Space.md },
   drawerFootInline: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Space.sm, paddingTop: Space.md, borderTopWidth: 1, borderTopColor: Maple.border },
-  drawerFoot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Space.sm, paddingHorizontal: Space.lg, paddingVertical: Space.md, borderTopWidth: 1, borderTopColor: Maple.border },
+  drawerFoot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Space.sm, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, paddingHorizontal: Space.sm, paddingVertical: Space.xs },
   factLabel: { flex: 2 },
   factValue: { flex: 3 },
