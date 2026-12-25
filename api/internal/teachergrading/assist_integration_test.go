@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 // newNotebooks is the audit brief's lesson: the right profit, divided by sales instead of cost, on a rubric of two.
@@ -99,5 +100,28 @@ func TestAnOldSuggestionIsNotShownBesideNewAnswers(t *testing.T) {
 	m.id(`UPDATE assessments_submission SET answers_data = '{"final_answer": "20%"}' WHERE id = $1 RETURNING id`, m.subs[0])
 	if row := m.row(m.subs[0]); row["suggestion"] != nil || row["suggested_score"] != nil || row["status"] != "needs_review" {
 		t.Errorf("the queue reads %v %v %v", row["status"], row["suggested_score"], row["suggestion"])
+	}
+}
+
+// Typed work is also kept as a document of the same words, which is no photo the assistant couldn't read.
+func TestOnlyWhatTheAssistantCannotReadIsNamedAsUnread(t *testing.T) {
+	typed := `"text": "5,000 / 25,000\n\nFinal answer: 20%", "solution": "5,000 / 25,000", "final_answer": "20%", "filename": "Solution.docx"`
+	document := `{"key": "solution", "name": "Solution.docx", "kind": "text"}`
+	for _, tc := range []struct {
+		name, answers string
+		unread, lines int
+	}{
+		{"typed", `{` + typed + `, "files": [` + document + `]}`, 0, 2},
+		{"typed, with a page photographed", `{` + typed + `, "files": [` + document + `, {"key": "scans", "name": "Pages.pdf", "kind": "image"}]}`, 1, 2},
+		{"typed, with a document sent", `{` + typed + `, "files": [` + document + `, {"key": "upload-4", "name": "Report.pdf", "kind": "text"}]}`, 1, 2},
+		{"typed, with a graph drawn", `{` + typed + `, "graph": "/api/v1/site/assets/graph.png", "files": [` + document + `]}`, 1, 2},
+		{"one file handed in", `{"filename": "work.jpg"}`, 1, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := assistWork(dbgen.AssignmentForAssistRow{AnswersData: []byte(tc.answers)}, nil, 20)
+			if len(got.Unread) != tc.unread || len(got.Lines) != tc.lines {
+				t.Errorf("unread %v, lines %v", got.Unread, got.Lines)
+			}
+		})
 	}
 }

@@ -172,6 +172,9 @@ func (c content) files(base string) ([]File, error) {
 	return out, nil
 }
 
+// OfTypedWords reports whether the file is the document made of what the learner typed, and no file they sent.
+func (f File) OfTypedWords() bool { return f.Key == keySolution }
+
 // SubmittedFiles is a hand-in's files with where the teacher who set the work opens each.
 func SubmittedFiles(submission int64, files []File) []File {
 	out := make([]File, 0, len(files))

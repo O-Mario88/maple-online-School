@@ -6,9 +6,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -92,7 +94,9 @@ func assistWork(set dbgen.AssignmentForAssistRow, rubric []workrubric.Line, maxS
 		}
 	}
 	answer := parseAnswersData(set.AnswersData)
-	add("Answer", "answer", answer.answerText)
+	if answer.solution == "" {
+		add("Answer", "answer", answer.answerText)
+	}
 	add("Solution", "solution", solutiontext.Plain(solutiontext.Parse(answer.solution)))
 	for i, s := range answer.steps {
 		part, place := fmt.Sprintf("Question %d", i+1), fmt.Sprintf("step:%d", i)
@@ -102,10 +106,19 @@ func assistWork(set dbgen.AssignmentForAssistRow, rubric []workrubric.Line, maxS
 	}
 	add("Code", "code", answer.code)
 	add("Final answer", "final_answer", answer.finalAnswer)
-	if len(answer.files) > 0 || answer.filename != "" {
+	if answer.unread() {
 		out.Unread = append(out.Unread, "The hand-in")
 	}
 	return out
+}
+
+// unread reports whether the work holds a picture or a file whose words are not in what is sent. The document made of
+// typed work holds the same words, beside any graph drawn.
+func (a parsedAnswer) unread() bool {
+	if len(a.files) == 0 {
+		return a.filename != "" || a.graph != ""
+	}
+	return a.graph != "" || slices.ContainsFunc(a.files, func(f assignmentwork.File) bool { return !f.OfTypedWords() })
 }
 
 // decideSuggestion records what the teacher did with the suggestion as the mark is released.

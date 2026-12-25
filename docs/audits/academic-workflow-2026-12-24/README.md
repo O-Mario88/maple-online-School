@@ -23,6 +23,8 @@ the fix plan and the second journey as a test.
   a project team, the 20-mark fixture, the S01 to S18 register and the records the run left on the audit database.
 - `fixes-squads.md`: what was put right for Study Squads and group work on 25 December, and where S01 to S18 stand now.
 - `load-test.md`: a thousand learners at once, before and after.
+- `journeys.md` and `journeys/`: the brief's two learning journeys, what was checked at each step, and the scripts that
+  run them again.
 - `study-squads/`: the scripts that ran the second journey step by step as seeded people (`journey2_a.py` to
   `journey2_g.py`; they use a small helper that signs in from a local file and is not kept here), and
   `message-rule-check.js`, the app's squad message rule run on mathematics and ordinary sentences.
@@ -306,3 +308,18 @@ The findings above keep what was seen on 24 December. What has been put right si
     many marks it was out. The limits it must stay inside before real use are still to be agreed.
   - Still open: unreadable handwriting (photos are not sent), projects and practicals (marked from what the teacher saw),
     and a reason box when a suggestion is rejected.
+
+## Stage 9.2: the learning journey on every device, offline and under load
+
+- **X03, load: done.** See `load-test.md`. No response-time budget has been agreed yet; that is Edwin's to set.
+- **X02, keyboard and screen reader: web only.** 22 pages were gone through on the web. The phone apps' own screen readers
+  were **not run**.
+- **X01, offline: part.** Words typed without a connection are kept on the device. A file cut off half way leaves
+  nothing, and one sent again is kept once. An expiring offline licence was **not run**: offline reading is behind a flag
+  and its next step needs Edwin's Expo account.
+- **iPhone: part.** The app opens and signs in on the simulator. A whole activity from start to finish was **not run**.
+- **Android: not run.** The app bundle builds. Opening it needs Expo Go downloaded, which needs Edwin's yes.
+
+## The end-to-end journeys
+
+Both hold from start to finish. See `journeys.md`, which also says what they found and what they do not prove.
