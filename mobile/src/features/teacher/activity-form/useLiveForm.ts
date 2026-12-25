@@ -7,10 +7,11 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { StaffActivity } from '@/features/teacher/activities/activity-form';
 import { API_URL } from '@/lib/api/client';
+import { toast } from '@/lib/toast';
 
 import { createSaver } from './draft-saver';
 import { saveActivity, saveTemplate, useFormChoices } from './form-api';
-import { type ApiClass, classOf, draftOf, follow, formOf, inputOf, listsOf, OWN_FORMS, savable, unfinished } from './form-live';
+import { type ApiClass, BASES_FORM, classOf, draftOf, follow, formOf, inputOf, listsOf, OWN_FORMS, savable, unfinished } from './form-live';
 import { type Draft, emptyDraft, type FormSource, type SaveState } from './form-page';
 
 /** How long after the last change a draft saves itself. */
@@ -65,6 +66,11 @@ export function useLiveForm({ classes, editing, onStored, onOtherForm }: LiveFor
     }
     const next = follow(draft, patch, classes, choices.data ?? null);
     const nextClass = classOf(classes, next);
+    if (nextClass?.by_constructs) {
+      toast(`${nextClass.level} ${nextClass.subject} is scored on bases of assessment, so its activity opens on the form that has them.`);
+      onOtherForm(BASES_FORM);
+      return;
+    }
     setDraft(next);
     if (!published && savable(next, nextClass)) saver.changed({ draft: next, cls: nextClass });
     else saver.hold();

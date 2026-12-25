@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   num: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: Maple.blueSelected },
   numText: { fontSize: 10.5, fontWeight: '600', color: BODY },
   lessonTitle: { flex: 1, fontSize: 10.5, color: INK },
-  mins: { width: 40, fontSize: 10, color: BODY, textAlign: 'right' },
+  mins: { width: 40, fontSize: 10.3, color: BODY, textAlign: 'right' },
   samples: { gap: 10 },
   video: { width: '100%', aspectRatio: 199 / 129, borderRadius: 8 },
   quizTags: { flexDirection: 'row', gap: 6 },

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Button, EmptyState, Loading, Screen } from '@/components/ui';
 import { useStaffActivity } from '@/features/teacher/activities/activities-api';
 import { ActivityBuilder } from '@/features/teacher/activities/ActivityBuilder';
+import { useMe } from '@/lib/auth/auth-context';
 
 import { ActivityFormPage } from './ActivityFormPage';
 import { useFormClasses } from './form-api';
@@ -18,6 +19,9 @@ function Form({ startTab, ...options }: LiveFormOptions & { readonly startTab: F
 export function LiveActivityForm({ editing, startTab }: { readonly editing: number | null; readonly startTab: FormTab }) {
   const classes = useFormClasses();
   const activity = useStaffActivity(editing);
+  const me = useMe();
+  // This form writes for a class of the teacher's own. Maple's admins, and a teacher with no class yet, write for a level.
+  if (me.data?.role === 'admin' || classes.data?.length === 0) return <ActivityBuilder editing={editing} kind="integration" />;
   const failed = classes.error ?? activity.error;
   if (failed && !(classes.data && (editing === null || activity.data))) {
     return (

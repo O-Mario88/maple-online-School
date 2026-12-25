@@ -14,7 +14,7 @@ jest.mock('@/lib/api/client', () => ({
 // eslint-disable-next-line import/first -- load after the mocks
 import type { StaffActivity } from '../activities/activity-form';
 // eslint-disable-next-line import/first -- load after the mocks
-import { CHOICES, DRAFT, EAST, PHYSICS } from './form-live.fixtures';
+import { CHOICES, DRAFT, EAST, ECONOMICS, PHYSICS } from './form-live.fixtures';
 // eslint-disable-next-line import/first -- load after the mocks
 import { formOf } from './form-live';
 // eslint-disable-next-line import/first -- load after the mocks
@@ -30,7 +30,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const existing = (status: 'draft' | 'published') => ({ ...stored({ form: JSON.parse(JSON.stringify(formOf(DRAFT))), publish: status === 'published' }), title: DRAFT.title }) as unknown as StaffActivity;
-const CLASSES = [EAST, PHYSICS];
+const CLASSES = [EAST, PHYSICS, ECONOMICS];
 async function open(editing: StaffActivity | null = null) {
   const hook = await renderHook(() => useLiveForm({ classes: CLASSES, editing, onStored, onOtherForm }), { wrapper });
   const page = () => hook.result.current;
@@ -112,4 +112,14 @@ it('keeps the whole form as a template, and opens another type’s own form', as
   await change({ type: 'project' });
   expect(onOtherForm).toHaveBeenCalledWith('/teach/assignments/new?type=project');
   expect(page().draft.type).toBe('integration');
+});
+
+it('opens the form with bases of assessment for a class scored by constructs', async () => {
+  const { page, change, pause } = await open();
+  await change({ title: 'Prices in Owino market' });
+  await change({ classId: '5:Senior 5 Arts' });
+  expect(onOtherForm).toHaveBeenCalledWith('/teach/assignments/new?type=integration&form=bases');
+  expect(page().draft.classId).toBe('');
+  await pause();
+  expect(mockApi.POST).not.toHaveBeenCalled();
 });

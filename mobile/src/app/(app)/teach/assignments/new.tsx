@@ -11,7 +11,6 @@ import {
   SampleTeacherAssignmentsHubScreen,
 } from '@/features/teacher/assignments/TeacherAssignmentsHubScreen';
 import { mockData } from '@/lib/mock';
-import { ACTIVITY_FORM_SERVED } from '@/lib/unbuilt';
 
 /** A whole positive id from the address, or null. */
 function idParam(raw: string | undefined): number | null {
@@ -21,21 +20,23 @@ function idParam(raw: string | undefined): number | null {
 
 /**
  * Create Assignment entry (/teach/assignments/new).
- * Preserves specialized ActivityBuilder (?type=integration|project|practical) and ExerciseBuilder (?type=exercise)
- * on live builds until the new activity form's screens are approved (ACTIVITY_FORM_SERVED); the design build draws that form with its sample
- * at ?type=integration (&tab= opens one of its tabs). Standard assignment creation opens the floating Create Assignment modal inside the Assignments Hub.
+ * An Activity of Integration (?type=integration, &tab= opens one of its tabs) is written on the activity form Edwin approved on
+ * 25 December 2026; &form=bases opens the earlier form for a subject scored on bases of assessment. Projects, practicals
+ * (?type=project|practical) and exercises (?type=exercise) have forms of their own. Standard assignment creation opens the
+ * floating Create Assignment modal inside the Assignments Hub.
  */
 export default function NewAssignmentScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { type, activity, exercise, tab } = useLocalSearchParams<{
+  const { type, activity, exercise, tab, form } = useLocalSearchParams<{
     type?: string;
     activity?: string;
     exercise?: string;
     tab?: string;
+    form?: string;
   }>();
 
   if (!mock) {
-    if (type === 'integration' && ACTIVITY_FORM_SERVED) return <LiveActivityForm editing={idParam(activity)} startTab={tabOf(tab)} />;
+    if (type === 'integration' && form !== 'bases') return <LiveActivityForm editing={idParam(activity)} startTab={tabOf(tab)} />;
     if (type === 'integration' || type === 'project' || type === 'practical') {
       return <ActivityBuilder editing={idParam(activity)} kind={type} />;
     }

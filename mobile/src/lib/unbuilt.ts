@@ -11,12 +11,6 @@ export const UNBUILT: readonly string[] = [
   '/teach/squads',
 ];
 
-/**
- * Whether a real build opens the teacher's activity form drawn on 24 December 2026 in place of the earlier builder. It
- * runs on the Go API and waits for Edwin to approve its screens; a test build turns it on with EXPO_PUBLIC_ACTIVITY_FORM=on.
- */
-export const ACTIVITY_FORM_SERVED: boolean = process.env.EXPO_PUBLIC_ACTIVITY_FORM === 'on';
-
 function matches(pattern: string, path: string): boolean {
   const want = pattern.split('/');
   const got = path.split('/');
