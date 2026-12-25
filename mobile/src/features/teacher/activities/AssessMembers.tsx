@@ -12,7 +12,7 @@ import { Maple, Space } from '@/constants/maple';
 import { toast } from '@/lib/toast';
 
 import { CriterionAssess } from './AssessWork';
-import { assessmentProblems, emptyAssessment, toAssessmentInput, type AssessmentDraft } from './assessment';
+import { assessmentProblems, emptyAssessment, toAssessmentInput, withTeamMarks, type AssessmentDraft } from './assessment';
 import { Defences, HearDefence, toHear } from './MemberDefence';
 import { useAssessMember, useTeamReview, type StaffTeam } from './projects-api';
 
@@ -60,7 +60,7 @@ function MemberWork({ team, member }: { team: StaffTeam; member: Member }) {
 function AssessOne({ team, member, last, onDone }: { team: StaffTeam; member: Member; last: boolean; onDone: () => void }) {
   const criteria = team.activity.rubric.criteria;
   const assess = useAssessMember(team.id);
-  const [draft, setDraft] = useState<AssessmentDraft>(() => emptyAssessment(criteria));
+  const [draft, setDraft] = useState<AssessmentDraft>(() => withTeamMarks(emptyAssessment(criteria), team.marks));
   const [problems, setProblems] = useState<string[]>([]);
   const edit = (next: AssessmentDraft) => {
     setDraft(next);

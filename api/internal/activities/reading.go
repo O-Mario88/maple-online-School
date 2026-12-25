@@ -41,7 +41,7 @@ const (
 	maxSays       = 500
 )
 
-var aspects = []string{"", aspectUnderstanding, aspectEvidence, aspectReasoning, aspectApplication, aspectWriting}
+var aspects = []string{"", aspectUnderstanding, aspectEvidence, aspectReasoning, aspectApplication, aspectWriting, aspectTeam, aspectContribution}
 
 // ReportCriterion is a criterion Maple proposes for a report.
 type ReportCriterion struct {

@@ -62,6 +62,24 @@ func (s *Service) mountProjectStaff(r chi.Router) {
 		in.Decision = "returned"
 		return s.store.returnFinal(r.Context(), user, team, in)
 	}))
+	r.Post(teams+"{team}/marks/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		var in TeamMarkInput
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send a level for each line of the group's work.")
+		}
+		return s.store.markTeam(r.Context(), user, team, in)
+	}))
+	r.Post(teams+"{team}/contribution-questions/{question}/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		question, ok := pathID(r, "question")
+		if !ok {
+			return nil, errNotFound
+		}
+		text, err := decodeText(r)
+		if err != nil {
+			return nil, err
+		}
+		return s.store.answerContribution(r.Context(), user, team, question, text)
+	}))
 	r.Get(staffPrefix+"{id}/groups/", s.staffActivity(func(r *http.Request, user identity.User, id int64) (any, error) {
 		return s.store.groups(r.Context(), user, id)
 	}))
@@ -204,6 +222,7 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 		}
 		return s.store.saveContribution(r.Context(), p, id, in)
 	}))
+	r.Post(base+"contribution/question/", withText(s.store.askContribution))
 	r.Put(base+"final/", withReport(s.store.saveFinal))
 	r.Post(base+"final/submit/", withReport(s.store.sendFinal))
 	r.Post(base+"defence/", withText(s.store.defend))

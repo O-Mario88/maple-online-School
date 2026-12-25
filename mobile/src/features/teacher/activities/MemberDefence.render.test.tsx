@@ -16,6 +16,7 @@ const team = (defences: ReturnType<typeof defence>[], question = 'Which part did
   ({
     id: 4,
     final_submissions: 2,
+    marks: [],
     activity: { project: { defence_question: question }, rubric: { criteria: [] } },
     members: [{ learner_id: 7, name: 'Amina', responsibility: '', contribution: 'Weighed', attempt_status: 'submitted', attempt: { id: 9, self_assessment: {}, reflection: '' }, defences, own_part: ownPart }],
   }) as unknown as StaffTeam;

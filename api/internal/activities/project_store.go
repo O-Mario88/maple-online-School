@@ -157,7 +157,15 @@ func staffTeam(ctx context.Context, q *dbgen.Queries, team int64) (StaffTeam, er
 		own := a.Project.Grouping != "group" || ownPart(m)
 		t.Members[i].OwnPart = &own
 	}
-	return StaffTeam{Team: t, Activity: a}, nil
+	marks, err := teamMarks(ctx, q, team)
+	if err != nil {
+		return StaffTeam{}, err
+	}
+	questions, err := contributionQuestions(ctx, q, team, 0)
+	if err != nil {
+		return StaffTeam{}, err
+	}
+	return StaffTeam{Team: t, Activity: a, Marks: marks, ContributionQuestions: questions}, nil
 }
 
 // team is a team the teacher reviews, with each member's attempt.
@@ -263,6 +271,9 @@ func (s *store) returnFinal(ctx context.Context, user identity.User, id int64, i
 		}
 		if err := q.AddReturnedAssessments(ctx, dbgen.AddReturnedAssessmentsParams{TeamID: id, AssessorID: reviewer, Feedback: in.Feedback}); err != nil {
 			return fmt.Errorf("returned assessments: %w", err)
+		}
+		if err := q.SupersedeTeamMarks(ctx, id); err != nil {
+			return fmt.Errorf("supersede the team's marks: %w", err)
 		}
 		if err := q.SetTeamAttempts(ctx, dbgen.SetTeamAttemptsParams{TeamID: id, Status: "returned"}); err != nil {
 			return fmt.Errorf("return attempts: %w", err)

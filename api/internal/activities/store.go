@@ -587,6 +587,10 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err != nil {
 			return err
 		}
+		team, err := lockGroup(ctx, q, work)
+		if err != nil {
+			return err
+		}
 		status, err := q.LockAttemptByID(ctx, id)
 		if err != nil {
 			return fmt.Errorf("lock attempt: %w", err)
@@ -602,6 +606,12 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 			return err
 		}
 		if err := showsOwnPart(ctx, q, work); err != nil {
+			return err
+		}
+		if err := contributionsSettled(ctx, q, team); err != nil {
+			return err
+		}
+		if in.Criteria, err = withTeamMarks(ctx, q, team, work.Activity.Rubric.Criteria, in.Criteria, user.ID); err != nil {
 			return err
 		}
 		grid := work.Activity.Rubric.ScoreGrid != nil

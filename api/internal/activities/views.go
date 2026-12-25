@@ -26,7 +26,7 @@ type Criterion struct {
 	SecondPart bool `json:"second_part"`
 	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
 	Part string `json:"part"`
-	// Aspect is what a book report's criterion scores, or "" in any other activity.
+	// Aspect is what the criterion scores in a book report or a group project, or "".
 	Aspect string `json:"aspect"`
 }
 

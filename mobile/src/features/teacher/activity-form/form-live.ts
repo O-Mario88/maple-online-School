@@ -300,11 +300,23 @@ export interface SaveAs {
   readonly before: StaffActivity | null;
 }
 
+type Line = StaffActivity['rubric']['criteria'][number];
+
+/** What each line scores in a book report, which the form has no box for: the stored line of its name, else the one in its place. */
+function aspectsOf(names: readonly string[], before: readonly Line[]): Line['aspect'][] {
+  return names.map((name, i) => {
+    const same = before.find((b) => b.name === name);
+    const place = before[i];
+    return (same ?? (place && !names.includes(place.name) ? place : undefined))?.aspect ?? '';
+  });
+}
+
 /** What a save sends for the class. Check savable first, and unfinished before a publish. */
 export function inputOf(draft: Draft, cls: ApiClass, { publish, before }: SaveAs): FormInput {
   const tasks = draft.tasks.filter((t) => t.text.trim());
   const second = secondPartOf(draft, before?.second_part);
   const criteria = draft.criteria.filter((c) => isWhole(c) && (c.part !== 'two' || second !== null));
+  const aspects = aspectsOf(criteria.map((c) => c.name.trim()), before?.rubric?.criteria ?? []);
   return {
     kind: 'integration',
     format: FORMAT_TYPES.find((t) => t.key === draft.type)?.key ?? '',
@@ -333,7 +345,7 @@ export function inputOf(draft: Draft, cls: ApiClass, { publish, before }: SaveAs
     second_part: second,
     rubric: {
       title: draft.title.trim(),
-      criteria: criteria.map((c) => ({
+      criteria: criteria.map((c, i) => ({
         name: c.name.trim(),
         competency_id: id(c.outcome),
         evidence: c.look.trim(),
@@ -341,6 +353,7 @@ export function inputOf(draft: Draft, cls: ApiClass, { publish, before }: SaveAs
         max_marks: whole(c.marks, 1, 100),
         second_part: c.part === 'two',
         part: c.part === 'two' ? '' : c.part,
+        aspect: aspects[i],
       })),
     },
     teacher_guide: guideOf(draft),

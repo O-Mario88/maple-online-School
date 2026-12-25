@@ -91,7 +91,7 @@ type CriterionInput struct {
 	SecondPart bool `json:"second_part"`
 	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
 	Part string `json:"part"`
-	// Aspect is what a book report's criterion scores (reading.go), or "" in any other activity.
+	// Aspect is what the criterion scores in a book report (reading.go) or a group project (project_marks.go), or "".
 	Aspect string `json:"aspect"`
 }
 
@@ -216,6 +216,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, bad("Only an Activity of Integration assesses a construct.")
 	}
 	in.Rubric = rubric
+	if err := checkTeamLines(in); err != nil {
+		return in, err
+	}
 	if in, err = checkSecondPart(in, kind); err != nil {
 		return in, err
 	}
@@ -344,7 +347,7 @@ func checkCriterion(c CriterionInput, outcomes []int64) (CriterionInput, error) 
 	case c.Part != "" && (c.SecondPart || !slices.Contains(stepKeys, c.Part)):
 		return c, bad("A criterion marks one step, the second part, or the whole of the work.")
 	case !slices.Contains(aspects, c.Aspect):
-		return c, bad("A book report's criterion scores understanding, evidence, reasoning, application or writing.")
+		return c, bad("A criterion scores understanding, evidence, reasoning, application, writing, the team's work or a contribution to it.")
 	case c.Aspect == aspectWriting && c.CompetencyID == nil:
 		return c, bad("Score the writing only where it is one of the activity's learning outcomes.")
 	case c.CompetencyID != nil && !slices.Contains(outcomes, *c.CompetencyID):
@@ -498,32 +501,41 @@ func CheckAssessment(in AssessmentInput, rubric []RubricCriterion, allowRevision
 	if err := checkScores(in.Scores, grid, in.Outcome); err != nil {
 		return in, err
 	}
+	results, err := CheckResults(in.Criteria, rubric)
+	if err != nil {
+		return in, err
+	}
+	in.Criteria = results
+	return in, nil
+}
+
+// CheckResults cleans the level, marks and comment given on some of a rubric's lines, each once.
+func CheckResults(given []CriterionResult, rubric []RubricCriterion) ([]CriterionResult, error) {
 	byID := make(map[int64]RubricCriterion, len(rubric))
 	for _, c := range rubric {
 		byID[c.ID] = c
 	}
-	results := make([]CriterionResult, 0, len(in.Criteria))
-	seen := make(map[int64]bool, len(in.Criteria))
-	for _, r := range in.Criteria {
+	results := make([]CriterionResult, 0, len(given))
+	seen := make(map[int64]bool, len(given))
+	for _, r := range given {
 		c, ok := byID[r.CriterionID]
 		r.Comment = strings.TrimSpace(r.Comment)
 		switch {
 		case !ok || seen[r.CriterionID]:
-			return in, bad("Choose a level for every criterion, once each.")
+			return nil, bad("Choose a level for every criterion, once each.")
 		case !slices.Contains(levels, r.Level):
-			return in, bad("Choose Further practice recommended, Developing or Demonstrating competency.")
+			return nil, bad("Choose Further practice recommended, Developing or Demonstrating competency.")
 		case r.Marks != nil && c.MaxMarks == nil:
-			return in, bad("That criterion has no marks.")
+			return nil, bad("That criterion has no marks.")
 		case r.Marks != nil && (*r.Marks < 0 || *r.Marks > *c.MaxMarks):
-			return in, bad("Marks for that criterion run from 0 to %d.", *c.MaxMarks)
+			return nil, bad("Marks for that criterion run from 0 to %d.", *c.MaxMarks)
 		case len(r.Comment) > maxComment:
-			return in, bad("Keep each comment under %d characters.", maxComment)
+			return nil, bad("Keep each comment under %d characters.", maxComment)
 		}
 		seen[r.CriterionID] = true
 		results = append(results, r)
 	}
-	in.Criteria = results
-	return in, nil
+	return results, nil
 }
 
 func nonBlank(in []string) []string {

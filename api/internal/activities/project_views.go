@@ -152,12 +152,18 @@ type ProjectView struct {
 	Attempt   *Attempt `json:"attempt"`
 	// Defence is the learner's own defence of the final report as last handed in, or null.
 	Defence *Defence `json:"defence"`
+	// ContributionQuestions are the learner's own questions about who did what. No other member is told of them.
+	ContributionQuestions []ContributionQuestion `json:"contribution_questions"`
 }
 
 // StaffTeam is a team as a teacher reviews it, beside the project.
 type StaffTeam struct {
 	Team
 	Activity Activity `json:"activity"`
+	// Marks are the marks the team shares, as they stand; empty until one is given.
+	Marks []TeamMark `json:"marks"`
+	// ContributionQuestions are what members have asked about who did what, the first one first.
+	ContributionQuestions []ContributionQuestion `json:"contribution_questions"`
 }
 
 // WaitingTeam is a team waiting for a teacher, and what for.

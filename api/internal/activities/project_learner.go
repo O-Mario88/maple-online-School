@@ -39,7 +39,7 @@ func (s *store) projectView(ctx context.Context, q *dbgen.Queries, p Place, id i
 		return ProjectView{}, err
 	}
 	a = withoutTeachersForm(a)
-	out := ProjectView{LearnerID: p.Learner, Activity: a}
+	out := ProjectView{LearnerID: p.Learner, Activity: a, ContributionQuestions: []ContributionQuestion{}}
 	team, err := q.LearnerTeamID(ctx, dbgen.LearnerTeamIDParams{ActivityID: id, LearnerID: p.Learner})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, nil
@@ -61,6 +61,9 @@ func (s *store) projectView(ctx context.Context, q *dbgen.Queries, p Place, id i
 		return ProjectView{}, err
 	}
 	out.Attempt = &work
+	if out.ContributionQuestions, err = contributionQuestions(ctx, q, team, p.Learner); err != nil {
+		return ProjectView{}, err
+	}
 	out.Defence, err = standingDefence(ctx, q, team, p.Learner, t.FinalSubmissions)
 	return out, err
 }

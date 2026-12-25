@@ -208,7 +208,7 @@ describe('the Activity of Integration form', () => {
   // An activity may carry a second part the learner meets after handing in (docs/learning-framework.md, step 6). The
   // form has no control for it yet, so an edit must carry it through untouched and never drop it.
   it('keeps an activity’s second part and the criteria that assess it through an edit', () => {
-    const criterion = (id: number, second_part: boolean) => ({ id, position: id, name: `C${id}`, competency_id: null, competency: '', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 2, second_part, part: '' as const, aspect: '' as const });
+    const criterion = (id: number, second_part: boolean) => ({ id, position: id, name: `C${id}`, competency_id: null, competency: '', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 2, second_part, part: '' as const, aspect: second_part ? ('' as const) : ('reasoning' as const) });
     const form = formFromActivity({
       kind: 'integration',
       project: null,

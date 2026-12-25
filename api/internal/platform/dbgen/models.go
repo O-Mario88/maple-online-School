@@ -6286,6 +6286,17 @@ type ProjectBrief struct {
 	DefenceQuestion  string
 }
 
+type ProjectContributionQuestion struct {
+	ID         int64
+	TeamID     int64
+	LearnerID  int64
+	Body       string
+	AskedAt    pgtype.Timestamptz
+	Answer     string
+	AnsweredBy pgtype.Int8
+	AnsweredAt pgtype.Timestamptz
+}
+
 type ProjectDefence struct {
 	TeamID     int64
 	LearnerID  int64
@@ -6353,6 +6364,19 @@ type ProjectTeam struct {
 	CreatedBy           pgtype.Int8
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
+}
+
+type ProjectTeamMark struct {
+	ID           int64
+	TeamID       int64
+	CriterionID  int64
+	Level        string
+	Marks        pgtype.Int2
+	Comment      string
+	Reason       string
+	MarkedBy     pgtype.Int8
+	MarkedAt     pgtype.Timestamptz
+	SupersededAt pgtype.Timestamptz
 }
 
 type ProjectTeamMember struct {

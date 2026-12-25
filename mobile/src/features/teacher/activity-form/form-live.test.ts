@@ -149,6 +149,15 @@ describe('what a save sends', () => {
     expect(body.situation?.rows[0].short).toBe('Buy per bag');
     expect(body.second_part?.detail).toMatchObject({ heading: 'Think again', table_note: 'Old prices', change: { picture: '/b.png' } });
   });
+
+  it('keeps what each line of a book report scores, through a new name and a new order', () => {
+    const [first, second, third] = DRAFT.criteria;
+    const before = { rubric: { criteria: [{ name: first.name, aspect: 'understanding' }, { name: 'An older name', aspect: 'evidence' }, { name: third.name, aspect: 'reasoning' }] } } as unknown as StaffActivity;
+    const sent = (criteria: typeof DRAFT.criteria) => inputOf({ ...DRAFT, criteria }, EAST, { publish: false, before }).rubric?.criteria?.map((c) => c.aspect);
+    expect(sent([first, second, third])).toEqual(['understanding', 'evidence', 'reasoning']);
+    expect(sent([third, first])).toEqual(['reasoning', 'understanding']);
+    expect(inputOf(DRAFT, EAST, { publish: false, before: null }).rubric?.criteria?.every((c) => c.aspect === '')).toBe(true);
+  });
 });
 
 describe('saving and opening', () => {

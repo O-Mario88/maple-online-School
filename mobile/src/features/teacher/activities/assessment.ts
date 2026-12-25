@@ -51,6 +51,12 @@ export function emptyAssessment(criteria: readonly RubricCriterion[], bases = 0)
   };
 }
 
+/** The draft with the marks a group already shares filled in: they are the group's, so each member's assessment carries them. */
+export function withTeamMarks(d: AssessmentDraft, marks: readonly components['schemas']['ActivityCriterionResult'][]): AssessmentDraft {
+  const given = marks.map((m) => [m.criterion_id, { level: m.level, marks: m.marks == null ? '' : String(m.marks), comment: m.comment ?? '' }] as const);
+  return { ...d, criteria: { ...d.criteria, ...Object.fromEntries(given) } };
+}
+
 /** The draft with one basis of assessment scored. */
 export function setBasisScore(d: AssessmentDraft, index: number, score: number | null): AssessmentDraft {
   return { ...d, basisScores: d.basisScores.map((s, i) => (i === index ? score : s)) };

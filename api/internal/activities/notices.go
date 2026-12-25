@@ -53,6 +53,16 @@ func (n workNotice) link() string {
 	return w.Link()
 }
 
+// tellMember tells a learner, and nobody else, something about their work.
+func tellMember(ctx context.Context, q *dbgen.Queries, attempt, teacher int64, title, body string) error {
+	d, err := q.AssessedWorkDetails(ctx, dbgen.AssessedWorkDetailsParams{Attempt: attempt, Teacher: teacher})
+	if err != nil {
+		return fmt.Errorf("read the work: %w", err)
+	}
+	n := workNotice{kind: d.Kind, tasks: d.HasTasks, class: d.ClassID, subject: d.SubjectID, activity: d.ActivityID}
+	return inbox.Notify(ctx, q, d.LearnerID, inbox.Note{Kind: projectNoticeKind, Title: title + d.Title, Body: d.Teacher + body, Link: n.link()})
+}
+
 // tellAssessed tells a learner and their approved parents that a teacher assessed, returned or corrected their work
 // (audit F-33). The caller adds it in the transaction that does so. It gives no level, mark or reason: those are read
 // on the work itself.

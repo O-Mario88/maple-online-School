@@ -22579,6 +22579,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/contribution/question/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the teacher in private that the record of who did what is wrong
+         * @description Until the learner is assessed, one question at a time. Only the learner and the team's teachers read it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/projects/{activity}/final/": {
         parameters: {
             query?: never;
@@ -24800,6 +24841,92 @@ export interface paths {
                     "application/json": {
                         feedback: string;
                     };
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/marks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the marks a team shares, or change them
+         * @description For the criteria of aspect team, once the final report is in. Every member's assessment carries these marks, so changing one, which needs a reason, corrects the assessment of each member already assessed and leaves their own criteria as they are. A member not yet assessed stays so. Until the marks are given here, the first member assessed with them gives them to the team.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        criteria: components["schemas"]["ActivityCriterionResult"][];
+                        /** @description What kind of error a change corrects */
+                        kind?: string;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/contribution-questions/{question}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a member's question about who did what
+         * @description Nobody in the team is assessed while a question is open. Only the member who asked is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
                 };
             };
             responses: {
@@ -64465,10 +64592,10 @@ export interface components {
             after_marking?: string;
         };
         /**
-         * @description What a book report's criterion scores, or "" in any other activity. A published report scores understanding, evidence, reasoning and application each on its own (a young reader's, understanding); writing only where it is an outcome of the activity
+         * @description What a criterion scores, or "". A published book report scores understanding, evidence, reasoning and application each on its own (a young reader's, understanding); writing only where it is an outcome of the activity. In a group project, team is the group's shared work, marked once for everyone and never tied to a learning outcome, and contribution is what a member gave to it.
          * @enum {string}
          */
-        ActivityCriterionAspect: "" | "understanding" | "evidence" | "reasoning" | "application" | "writing";
+        ActivityCriterionAspect: "" | "understanding" | "evidence" | "reasoning" | "application" | "writing" | "team" | "contribution";
         /**
          * @description How the book is read; first_reader is a young reader, who tells what they read about
          * @enum {string}
@@ -65667,6 +65794,8 @@ export interface components {
             final_versions: components["schemas"]["ProjectWorkVersion"][];
         };
         LearnerProjectView: {
+            /** @description The learner's own questions about who did what */
+            contribution_questions: components["schemas"]["ProjectContributionQuestion"][];
             /**
              * Format: int64
              * @description The learner reading it, so they find themselves among the team's members
@@ -65680,6 +65809,36 @@ export interface components {
         };
         StaffProjectTeam: components["schemas"]["ProjectTeam"] & {
             activity: components["schemas"]["Activity"];
+            /** @description The marks the team shares, as they stand; empty until one is given */
+            marks: components["schemas"]["ProjectTeamMark"][];
+            contribution_questions: components["schemas"]["ProjectContributionQuestion"][];
+        };
+        ProjectTeamMark: {
+            /** Format: int64 */
+            criterion_id: number;
+            level: components["schemas"]["ActivityLevel"];
+            marks: number | null;
+            comment: string;
+            /** @description Why the mark was changed; "" for a first mark */
+            reason: string;
+            marked_by: string;
+            /** Format: date-time */
+            marked_at: string;
+        };
+        /** @description A member's private word to their teacher that the record of who did what is wrong. No other member is told of it. */
+        ProjectContributionQuestion: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            text: string;
+            /** Format: date-time */
+            asked_at: string;
+            answer: string;
+            answered_by: string;
+            /** Format: date-time */
+            answered_at: string | null;
         };
         WaitingProjectTeam: {
             /** Format: int64 */

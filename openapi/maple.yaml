@@ -8236,6 +8236,21 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/projects/{activity}/contribution/question/:
+    post:
+      summary: Tell the teacher in private that the record of who did what is wrong
+      description: Until the learner is assessed, one question at a time. Only the learner and the team's teachers read it.
+      parameters:
+        - { $ref: "#/components/parameters/SubjectKey" }
+        - { $ref: "#/components/parameters/ProjectActivity" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+      responses:
+        "200": { $ref: "#/components/responses/LearnerProject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/{key}/projects/{activity}/final/:
     put:
       summary: Save the team's final report
@@ -9139,6 +9154,47 @@ paths:
               required: [feedback]
               properties:
                 feedback: { type: string, maxLength: 5000 }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/{team}/marks/:
+    post:
+      summary: Give the marks a team shares, or change them
+      description: >-
+        For the criteria of aspect team, once the final report is in. Every member's assessment carries these marks, so
+        changing one, which needs a reason, corrects the assessment of each member already assessed and leaves their own
+        criteria as they are. A member not yet assessed stays so. Until the marks are given here, the first member
+        assessed with them gives them to the team.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [criteria]
+              properties:
+                criteria: { type: array, minItems: 1, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
+                kind: { type: string, description: What kind of error a change corrects, as a correction names it }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/StaffProjectTeam" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/projects/{team}/contribution-questions/{question}/:
+    post:
+      summary: Answer a member's question about who did what
+      description: Nobody in the team is assessed while a question is open. Only the member who asked is told.
+      parameters:
+        - { $ref: "#/components/parameters/ProjectTeam" }
+        - { name: question, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
       responses:
         "200": { $ref: "#/components/responses/StaffProjectTeam" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -23586,8 +23642,12 @@ components:
         after_marking: { type: string, maxLength: 300 }
     ActivityCriterionAspect:
       type: string
-      enum: ["", understanding, evidence, reasoning, application, writing]
-      description: What a book report's criterion scores, or "" in any other activity. A published report scores understanding, evidence, reasoning and application each on its own (a young reader's, understanding); writing only where it is an outcome of the activity
+      enum: ["", understanding, evidence, reasoning, application, writing, team, contribution]
+      description: >-
+        What a criterion scores, or "". A published book report scores understanding, evidence, reasoning and application
+        each on its own (a young reader's, understanding); writing only where it is an outcome of the activity. In a group
+        project, team is the group's shared work, marked once for everyone and never tied to a learning outcome, and
+        contribution is what a member gave to it.
     ActivityReadingApproach:
       type: string
       enum: [information, story, textbook, first_reader]
@@ -24815,8 +24875,12 @@ components:
           items: { $ref: "#/components/schemas/ProjectWorkVersion" }
     LearnerProjectView:
       type: object
-      required: [learner_id, activity, team, attempt, defence]
+      required: [learner_id, activity, team, attempt, defence, contribution_questions]
       properties:
+        contribution_questions:
+          type: array
+          description: The learner's own questions about who did what
+          items: { $ref: "#/components/schemas/ProjectContributionQuestion" }
         learner_id:
           type: integer
           format: int64
@@ -24836,9 +24900,38 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ProjectTeam" }
         - type: object
-          required: [activity]
+          required: [activity, marks, contribution_questions]
           properties:
             activity: { $ref: "#/components/schemas/Activity" }
+            marks:
+              type: array
+              description: The marks the team shares, as they stand; empty until one is given
+              items: { $ref: "#/components/schemas/ProjectTeamMark" }
+            contribution_questions: { type: array, items: { $ref: "#/components/schemas/ProjectContributionQuestion" } }
+    ProjectTeamMark:
+      type: object
+      required: [criterion_id, level, marks, comment, reason, marked_by, marked_at]
+      properties:
+        criterion_id: { type: integer, format: int64 }
+        level: { $ref: "#/components/schemas/ActivityLevel" }
+        marks: { type: integer, nullable: true }
+        comment: { type: string }
+        reason: { type: string, description: Why the mark was changed; "" for a first mark }
+        marked_by: { type: string }
+        marked_at: { type: string, format: date-time }
+    ProjectContributionQuestion:
+      type: object
+      description: A member's private word to their teacher that the record of who did what is wrong. No other member is told of it.
+      required: [id, learner_id, name, text, asked_at, answer, answered_by, answered_at]
+      properties:
+        id: { type: integer, format: int64 }
+        learner_id: { type: integer, format: int64 }
+        name: { type: string }
+        text: { type: string }
+        asked_at: { type: string, format: date-time }
+        answer: { type: string }
+        answered_by: { type: string }
+        answered_at: { type: string, format: date-time, nullable: true }
     WaitingProjectTeam:
       type: object
       required: [id, name, status, activity, title, class_name, subject_name, members, milestones_waiting, waiting_since]
