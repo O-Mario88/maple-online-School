@@ -129,14 +129,16 @@ func (h *Handler) learnerAssignments(ctx context.Context, learnerKey string, lea
 	})
 }
 
-// learnerExercises is the learner's latest attempt at each exercise on their topics, scored by marks.
+// learnerExercises is the learner's first try at each exercise on their topics, scored by marks: handing a try in shows
+// the answers, so a later one is practice. A score the learner gave themselves against the model answer is not
+// independent evidence either.
 func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]ExercisePayload, error) {
 	rows, err := h.pool.Query(ctx, `
-		SELECT DISTINCT ON (x.id) x.id, x.topic_id, at.score, at.max_score, at.submitted_at
+		SELECT DISTINCT ON (x.id) x.id, x.topic_id, at.score, at.max_score, at.submitted_at, at.checked, at.self_checks = '{}'::jsonb
 		FROM exercise_attempts at
 		JOIN exercises x ON x.id = at.exercise_id
 		WHERE at.learner_id = $1 AND x.topic_id = ANY($2)
-		ORDER BY x.id, at.id DESC
+		ORDER BY x.id, at.id
 		LIMIT $3`, learner, topics, maxEvidence)
 	if err != nil {
 		return nil, fmt.Errorf("learner exercises: %w", err)
@@ -145,7 +147,8 @@ func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learn
 		var exercise, topic int64
 		var score, maxScore int
 		var submittedAt time.Time
-		if err := row.Scan(&exercise, &topic, &score, &maxScore, &submittedAt); err != nil {
+		var checked, markedByMaple bool
+		if err := row.Scan(&exercise, &topic, &score, &maxScore, &submittedAt, &checked, &markedByMaple); err != nil {
 			return ExercisePayload{}, fmt.Errorf("learner exercise: %w", err)
 		}
 		sk := byTopic[topic]
@@ -160,27 +163,28 @@ func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learn
 			CorrectResponses:   score,
 			Revision:           1,
 			IsRequired:         true,
-			IsIndependent:      true,
-			Completed:          true,
+			IsIndependent:      markedByMaple,
+			Completed:          checked,
 			CompletedAt:        rfc3339(&submittedAt),
 		}, nil
 	})
 }
 
-// learnerPastPapers is each past-paper attempt once for every one of the learner's topics its questions test (a
-// question tests the topic its title names, in the paper's subject), with the marks on that topic's questions.
+// learnerPastPapers is the learner's first sitting of each past paper, once for every one of their topics its questions
+// test (a question tests the topic its title names, in the paper's subject), with the marks on that topic's questions.
+// A finished sitting shows the paper's answers, so a later one is practice.
 func (h *Handler) learnerPastPapers(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]PastPaperPayload, error) {
 	rows, err := h.pool.Query(ctx, `
 		SELECT a.paper_id, t.id, a.correct, a.total, a.completed, a.created_at,
 		       count(*) AS topic_total,
 		       count(*) FILTER (WHERE a.answers ->> q.n::text = q.answer::text) AS topic_correct
-		FROM practice_attempts a
+		FROM (SELECT DISTINCT ON (paper_id) * FROM practice_attempts
+		      WHERE user_id = $1 AND (completed OR mode = 'practice') ORDER BY paper_id, id) a
 		JOIN practice_papers p ON p.id = a.paper_id
 		JOIN practice_questions q ON q.paper_id = a.paper_id
 		JOIN curriculum_topic t ON t.id = ANY($2) AND lower(t.name) = lower(q.topic ->> 'title')
 		JOIN curriculum_subject s ON s.id = t.subject_id AND lower(s.name) = lower(p.subject_name)
-		WHERE a.user_id = $1 AND (a.completed OR a.mode = 'practice')
-		GROUP BY a.id, t.id
+		GROUP BY a.id, a.paper_id, a.correct, a.total, a.completed, a.created_at, t.id
 		ORDER BY a.created_at DESC, a.id DESC
 		LIMIT $3`, learner, topics, maxEvidence)
 	if err != nil {

@@ -54,7 +54,13 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	exec(`INSERT INTO grading_graderecord (score, graded_at, submission_id, rubric_scores, quick_comments) VALUES (18, now(), $1, '{}', '{}')`, submission)
 	exercise := scalar(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, status, published_at)
 		VALUES ('Sets practice', $1, $2, $3, $4, 'standard', 'maple', 'published', now()) RETURNING id`, version, level, subject, sets)
+	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked) VALUES ($1, $2, '{}', '{}', 3, 5, true)`, exercise, learner)
+	// Handing a try in shows the answers, so the full marks of the next one are not the learner's own yet.
 	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked) VALUES ($1, $2, '{}', '{}', 5, 5, true)`, exercise, learner)
+	// Full marks the learner gave themselves against the model answer.
+	written := scalar(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, status, published_at)
+		VALUES ('Sets explained', $1, $2, $3, $4, 'standard', 'maple', 'published', now()) RETURNING id`, version, level, subject, sets)
+	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, self_checks, score, max_score, checked) VALUES ($1, $2, '{}', '{}', '{"1": true}', 5, 5, true)`, written, learner)
 	paper := scalar(`INSERT INTO practice_papers (board, subject, year, paper, exam, subject_name, subject_short, section, minutes)
 		VALUES ('mastery-test', $1, 2025, 'Paper 1', 'UCE', $2, 'Test', 'Section A', 60) RETURNING id`, fmt.Sprintf("mastery-%d", learner), name)
 	for n, title := range []string{"Sets", "Sets", "Quadratic Equations", "Something Else"} {
@@ -63,6 +69,8 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	}
 	// Right on questions 1 and 3, wrong on 2, unanswered 4.
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 1, "3": 0}', 3, 2, 4, true)`, learner, paper)
+	// The same paper again, once its answers had been shown.
+	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 0, "3": 0, "4": 0}', 4, 4, 4, true)`, learner, paper)
 	// A timed mock still being sat is no evidence yet, so nothing gives its marks away.
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, mode, ends_at)
 		VALUES ($1, $2, '{"1": 1, "2": 1, "3": 1}', 3, 0, 4, false, 'mock', now() + interval '1 hour')`, learner, paper)
@@ -70,7 +78,7 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	t.Cleanup(func() {
 		topics := []int64{sets, quadratics, notMine}
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM practice_papers WHERE id = $1`, paper)
-		_, _ = w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = $1`, exercise)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = ANY($1)`, []int64{exercise, written})
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM grading_graderecord WHERE submission_id = $1`, submission)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_submission WHERE id = $1`, submission)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_assessment WHERE id = $1`, assessment)
@@ -96,8 +104,15 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	if len(req.Assignments) != 1 || req.Assignments[0].SkillID != skill(quadratics) || *req.Assignments[0].Marks != 18 {
 		t.Errorf("the assignment is filed under its topic: %+v", req.Assignments)
 	}
-	if len(req.Exercises) != 1 || req.Exercises[0].SkillID != skill(sets) || req.Exercises[0].CorrectResponses != 5 || !req.Exercises[0].Completed {
-		t.Errorf("the exercise is filed under its topic: %+v", req.Exercises)
+	byExercise := map[string]ExercisePayload{}
+	for _, e := range req.Exercises {
+		byExercise[e.ExerciseID] = e
+	}
+	if e := byExercise[fmt.Sprint(exercise)]; len(req.Exercises) != 2 || e.SkillID != skill(sets) || e.CorrectResponses != 3 || !e.Completed || !e.IsIndependent {
+		t.Errorf("the exercise is filed under its topic by the try made before its answers were shown: %+v", req.Exercises)
+	}
+	if e := byExercise[fmt.Sprint(written)]; e.IsIndependent {
+		t.Errorf("marks the learner gave themselves are sent as independent work: %+v", e)
 	}
 	byTopic := map[string]PastPaperPayload{}
 	for _, p := range req.PastPapers {

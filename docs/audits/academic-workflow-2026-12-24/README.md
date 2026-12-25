@@ -101,3 +101,7 @@ The findings above keep what was seen on 24 December. What has been put right si
   "skills mastered" counts what the monthly report names: outcomes first demonstrated in it, and engine skills only on a
   topic with no outcomes. What was mastered before 25 December has no history, and none was made up. How outcomes and
   the engine's own reading come together on the Skill Tree is F-12.
+- **3.3 (F-22), 25 December.** The Skill Tree counts a learner's first try at an exercise and their first sitting of a past
+  paper. Handing either in shows the answers, so a later one is practice and stays on Progress as practice. A score a
+  learner gave themselves against a model answer is not counted as independently passed. Another exercise on the topic
+  is how a learner who missed the first one shows it.
