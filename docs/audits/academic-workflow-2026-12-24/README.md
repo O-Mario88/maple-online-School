@@ -79,3 +79,7 @@ The findings above keep what was seen on 24 December. What has been put right si
   changed mark is saved without a reason and says so.
 - Still open here: the form has no place yet to tie a criterion to a learning outcome (a new control, so it needs a
   design). Setting a level on an outcome, once missing here, was built in 2.4.
+- **F-13 and F-43, 25 December.** The rubric's lines now show (2.1, 2.2). Two parts stay. The level beside the mark, "CBC:
+  Meeting Expectations", follows the percentage by the bands Kenya's KNEC sets, for Ugandan work too; Edwin's approved
+  picture shows it, so it needs their decision and nothing was changed. A next step chosen from the learner's own gaps
+  belongs to the one loop of recommendations (stage 5).
