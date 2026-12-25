@@ -35,6 +35,7 @@ import type { IconName } from '@/lib/icons';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
 import { useLearnerMastery } from '@/lib/mastery/queries';
+import { skillsSummary } from '@/lib/mastery/readiness';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
@@ -52,6 +53,7 @@ import {
 } from './plan';
 import { GoalsTab } from './PlanGoals';
 import { PlanProgressTab } from './PlanProgressTab';
+import { PlanReadiness } from './PlanReadiness';
 import { RecsTab } from './PlanRecs';
 import { ScheduleTab } from './PlanSchedule';
 import { SubjectsTab } from './PlanSubjects';
@@ -210,6 +212,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
   const { plan, lessons, firstName, careerTitle } = resolved;
   const mastery = useLearnerMastery();
   const p = usePlan(plan, lessons, startTab);
+  const skills = skillsSummary(mastery.data, p.subjects.map((s) => s.name));
   const topEvidenceNote = mastery.data?.motivational_feedback?.[0] ?? null;
 
   // Sync URL ?tab= when switching tabs so Back / refresh restores the exact tab
@@ -688,6 +691,9 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 </View>
               )}
             </View>
+
+            {/* My skills and exam readiness, moved here from the library page (Edwin, 25 Dec 2026) */}
+            {skills ? <PlanReadiness skills={skills} wide={wide} onOpenTree={() => selectTab('progress')} /> : null}
           </View>
 
           {/* RIGHT RAIL COLUMN (~34%) */}
