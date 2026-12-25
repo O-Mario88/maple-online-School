@@ -224,3 +224,15 @@ The findings above keep what was seen on 24 December. What has been put right si
   part-way is set aside, neither lost nor counted as handed in. Tests: `paper_set_integration_test.go`. Still missing: the
   teacher's page to set one, and the two boxes for a source and its permission in the curriculum review, which need
   Edwin's approval. No official paper is held yet.
+
+## Stage 7: report cards and the parent's pages
+
+- **7.1 (F-36), report card marks, 25 December.** Each mark on the report card page starts from the learner's marked work
+  in the term, by the level's own rule (tests 80 and coursework 20 in Uganda's Lower Secondary; one part alone stands and
+  says so), with the pieces it came from. Work not yet marked is counted as waiting, never as zero. Nothing is recorded
+  until the mark is saved, and the three sign-offs before publishing are unchanged. Maple's own activities do not count
+  toward a school's mark. Tests: `yearend/term_test.go`, `schoolreportcards/proposal_integration_test.go`. Checked in the
+  running app as the headteacher, on a laptop's width only.
+- **F-75, found while checking 7.1, open.** The API lets a subject teacher and a class teacher enter and approve term
+  marks, but `/admin/report-cards` is for school leaders only and no other page exists, so a teacher cannot do it in the
+  app. A teacher's page needs Edwin's approval.

@@ -10,6 +10,7 @@ const learner = (over: Partial<Parameters<typeof marksFromApi>[0][number]> = {})
   comment: '',
   moderated: false,
   published: false,
+  proposed: null,
   ...over,
 });
 

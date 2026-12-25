@@ -71455,6 +71455,26 @@ export interface components {
             subjects: components["schemas"]["SchoolReportCardsSubject"][];
             subject: components["schemas"]["SchoolReportCardsSubject"] | null;
             learners: {
+                /** @description The mark the learner's own marked work this term gives, for the teacher to confirm or change. It is never recorded by itself; null where they handed in nothing */
+                proposed: {
+                    /** @description Out of 100; null where nothing is marked, or where the level is not graded in marks */
+                    mark: number | null;
+                    /**
+                     * @description both: tests out of 80 and coursework out of 20. tests or coursework: only that part is marked. average: every piece alike
+                     * @enum {string}
+                     */
+                    basis: "both" | "tests" | "coursework" | "average" | "none";
+                    work: {
+                        /** @enum {string} */
+                        kind: "test" | "assignment" | "activity" | "project";
+                        title: string;
+                        percent: number;
+                        /** Format: date */
+                        day: string;
+                    }[];
+                    /** @description Work handed in and not yet marked */
+                    waiting: number;
+                } | null;
                 /** Format: int64 */
                 id: number;
                 name: string;

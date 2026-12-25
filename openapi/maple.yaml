@@ -30864,8 +30864,18 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, admission, mark, grade, status, comment, moderated, published]
+            required: [id, name, admission, mark, grade, status, comment, moderated, published, proposed]
             properties:
+              proposed:
+                type: object
+                nullable: true
+                description: "The mark the learner's own marked work this term gives, for the teacher to confirm or change. It is never recorded by itself; null where they handed in nothing"
+                required: [mark, basis, work, waiting]
+                properties:
+                  mark: { type: number, nullable: true, description: "Out of 100; null where nothing is marked, or where the level is not graded in marks" }
+                  basis: { type: string, enum: [both, tests, coursework, average, none], description: "both: tests out of 80 and coursework out of 20. tests or coursework: only that part is marked. average: every piece alike" }
+                  work: { type: array, items: { type: object, required: [kind, title, percent, day], properties: { kind: { type: string, enum: [test, assignment, activity, project] }, title: { type: string }, percent: { type: integer }, day: { type: string, format: date } } } }
+                  waiting: { type: integer, description: Work handed in and not yet marked, which the mark leaves out }
               id: { type: integer, format: int64 }
               name: { type: string }
               admission: { type: string }

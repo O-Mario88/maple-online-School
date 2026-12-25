@@ -17,7 +17,7 @@ the parent term report and the learner's portfolio). This page builds on those r
 | Stat cards | Learners in the class, subjects taught to it, marks submitted, pending and needing review, and cards published. |
 | Marks Entry: subject, By Class / By Student, search, pager | The class's learners with their mark (out of 100), grade and status in the subject: Submitted, Pending (no mark yet) or Needs Review (below the pass mark of 50 and not yet moderated). A row opens the learner's card. |
 | Import CSV, Export | Marks for the subject from a spreadsheet (admission number or name, mark), all or nothing; and the subject's marks as CSV. |
-| A row's ⋯ | Enter or change the learner's mark and comment. |
+| A row's ⋯ | Enter or change the learner's mark and comment. Where no mark is saved yet, the box starts from what the term's marked work gives and says which pieces it came from; it is recorded only when saved. |
 | Moderation | Subject Moderation: change a mark with a reason, kept in the record. Class Teacher Approval and Head Teacher Approval: sign-offs by the class teacher and a school leader, each refused until the step before is done. |
 | Publish | Generate Report Cards (every learner's card for the term, with average, grade and position in class), Maple Learning Passport (each card signed, with a verification ID anyone can check on Maple's verify page), Notify Parents (each parent told in their Maple inbox). Publish is refused until all three sign-offs are done, and a published card's marks are locked. |
 | Learning Passport tab | The class's signed cards with their verification IDs. |
