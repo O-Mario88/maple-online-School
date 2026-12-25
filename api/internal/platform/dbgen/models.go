@@ -3925,6 +3925,7 @@ type LessonsLessonattendance struct {
 	RecordedAt      pgtype.Timestamptz
 	LessonID        int64
 	StudentID       int64
+	WorkedOut       bool
 }
 
 type LessonsLessoninstance struct {
@@ -4177,6 +4178,7 @@ type LiveSessionsLivesession struct {
 	AttendanceSyncedAt pgtype.Timestamptz
 	RecordingSyncedAt  pgtype.Timestamptz
 	EndedAt            pgtype.Timestamptz
+	AttendanceKeptAt   pgtype.Timestamptz
 }
 
 type LiveSessionsMissedsessionrecovery struct {

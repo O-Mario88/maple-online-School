@@ -34,6 +34,8 @@ type Store interface {
 	MeetingLink(ctx context.Context, sessionID int64) (string, error)
 	// RecordJoin puts a learner on the session's register the first time they join its room.
 	RecordJoin(ctx context.Context, sessionID, studentID int64) error
+	// KeepAttendance writes down who came to the live classes that have ended.
+	KeepAttendance(ctx context.Context, now time.Time) (int, error)
 	// RecordHost keeps when the class's teacher first opened the session's room.
 	RecordHost(ctx context.Context, sessionID, teacherID int64) error
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)

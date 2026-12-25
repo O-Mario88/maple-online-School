@@ -47,6 +47,22 @@ func TestTheParentsTermProgressComesFromTheChildsTerm(t *testing.T) {
 		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM scheduling_academicterm WHERE id = ANY($1)`, []int64{term, earlier})
 	})
 
+	// A live class the learner was excused from isn't one they missed.
+	var excused int64
+	if err := iw.w.Pool.QueryRow(ctx, `WITH l AS (INSERT INTO lessons_lesson (title, access_mode, scheduled_at, created_at, parent_class_id)
+		  VALUES ('Excused', 'draft', now() - interval '2 days', now(), $1) RETURNING id),
+		s AS (INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson_id)
+		  SELECT 'https://example.test/x', 'google_meet', now() - interval '2 days', 40, 30, 1, 'completed', 'synced', id FROM l),
+		a AS (INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) SELECT 'excused', 0, now(), id, $2 FROM l)
+		SELECT id FROM l`, iw.class, iw.learner).Scan(&excused); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for _, q := range []string{`DELETE FROM lessons_lessonattendance WHERE lesson_id = $1`, `DELETE FROM live_sessions_livesession WHERE lesson_id = $1`, `DELETE FROM lessons_lesson WHERE id = $1`} {
+			_, _ = iw.w.Pool.Exec(context.Background(), q, excused)
+		}
+	})
+
 	path := fmt.Sprintf("/api/v1/parent/children/%d/term-progress/", iw.learner)
 	code, body := iw.w.Call(iw.parent, http.MethodGet, path, nil)
 	if code != http.StatusOK {

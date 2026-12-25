@@ -18,8 +18,7 @@ func TestHostConsole(t *testing.T) {
 
 	w.w.Pool.Exec(t.Context(), `UPDATE accounts_user SET full_name = 'Grace Achen' WHERE id = $1`, w.student)
 	w.w.Pool.Exec(t.Context(), `UPDATE accounts_user SET full_name = 'Amina Kato' WHERE id = $1`, w.classmate)
-	if _, err := w.w.Pool.Exec(t.Context(), `INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id)
-		VALUES ('present', 0, now(), $1, $2)`, w.lesson, w.student); err != nil {
+	if _, err := w.w.Pool.Exec(t.Context(), `INSERT INTO live_class_register (session_id, student_id, joined_at) VALUES ($1, $2, now())`, sess, w.student); err != nil {
 		t.Fatalf("join: %v", err)
 	}
 	if _, err := w.w.Pool.Exec(t.Context(), `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level,

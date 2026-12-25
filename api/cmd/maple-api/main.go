@@ -122,9 +122,9 @@ const shutdownGrace = 15 * time.Second
 // reminderPass is how often due reminders are sent.
 const reminderPass = time.Minute
 
-// teamsSyncPass is how often Teams classes that have ended fill their registers and save their recordings (off until
-// Maple is connected to Teams).
-const teamsSyncPass = 5 * time.Minute
+// afterClassPass is how often the live classes that have ended have who came written down. Teams classes fill their
+// registers and save their recordings then too (off until Maple is connected to Teams).
+const afterClassPass = 5 * time.Minute
 
 // payoutPass is how often the API sends the payouts due.
 const payoutPass = time.Minute
@@ -217,7 +217,7 @@ func run() error {
 	open := openclasses.NewHandler(openclasses.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), allowance, signedIn)
 	remind := reminders.NewPostgresStore(pool)
 	go remind.Run(ctx, reminderPass)
-	go live.RunTeamsSync(ctx, teamsSyncPass)
+	go live.RunAfterClass(ctx, afterClassPass)
 	// Teachers' approved payouts go out in the evening run, and failed transfers are tried again.
 	go mapleBooks.RunPayouts(ctx, payoutPass)
 	// Teachers with Auto-Withdraw on ask to be paid what is available each Friday.

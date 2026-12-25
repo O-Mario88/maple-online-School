@@ -154,7 +154,7 @@ SELECT pg_advisory_xact_lock(hashtextextended('lesson-attendance:' || sqlc.arg(l
 
 -- name: UpdateLessonAttendance :one
 UPDATE lessons_lessonattendance
-SET status = $3, duration_minutes = $4, recorded_at = now()
+SET status = $3, duration_minutes = $4, recorded_at = now(), worked_out = false
 WHERE lesson_id = $1 AND student_id = $2
 RETURNING id, recorded_at;
 

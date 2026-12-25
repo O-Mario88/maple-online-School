@@ -134,3 +134,12 @@ The findings above keep what was seen on 24 December. What has been put right si
   who had shown two outcomes again in a follow-up, then fell to Developing in later work, has none verified. Not shown on
   a screen yet: where the four counts go needs Edwin's approval. A teacher's own scheme of work does not yet change what
   is due; that belongs to stage 4.
+
+## Stage 4: teaching and attendance
+
+- **4.1 (F-15), 25 December.** Once a live class ends, Maple writes down who opened its room and who did not, for every
+  page that reads attendance (`KeepAttendance` in `internal/livesessions`, migration 00405). Before, joining was kept on
+  the register alone. The rows are marked as worked out: a teacher's mark always wins, and the school's Lessons page still
+  says the register waits. A Teams class waits for Microsoft's report. A class nobody was seen at stays unmarked, because
+  Maple cannot tell it from one held elsewhere. An excused absence stays excused, and no longer counts as a class missed.
+  Tests: `TestAClassThatEndedKeepsWhoCame` and the readers' own.

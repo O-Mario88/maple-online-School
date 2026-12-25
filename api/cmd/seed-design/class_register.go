@@ -495,7 +495,7 @@ func lessonAttendance(status string) string {
 	case "late":
 		return "late"
 	case "absent", "excused":
-		return "absent"
+		return status
 	default:
 		return "present"
 	}

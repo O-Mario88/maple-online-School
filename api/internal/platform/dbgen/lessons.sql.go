@@ -663,7 +663,7 @@ func (q *Queries) UpdateLesson(ctx context.Context, arg UpdateLessonParams) erro
 
 const updateLessonAttendance = `-- name: UpdateLessonAttendance :one
 UPDATE lessons_lessonattendance
-SET status = $3, duration_minutes = $4, recorded_at = now()
+SET status = $3, duration_minutes = $4, recorded_at = now(), worked_out = false
 WHERE lesson_id = $1 AND student_id = $2
 RETURNING id, recorded_at
 `

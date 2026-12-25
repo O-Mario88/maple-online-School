@@ -216,6 +216,8 @@ func (h *Handler) engagementOf(ctx context.Context, learner, class, subject int6
 		), held AS (
 		  SELECT s.lesson_id FROM live_sessions_livesession s
 		  WHERE s.lesson_id IN (SELECT id FROM les) AND s.scheduled_start BETWEEN $3 AND $4 AND s.status <> 'cancelled'
+		    -- Whoever was excused wasn't expected.
+		    AND NOT EXISTS (SELECT 1 FROM lessons_lessonattendance x WHERE x.lesson_id = s.lesson_id AND x.student_id = $1 AND x.status = 'excused')
 		)
 		SELECT
 		  (SELECT coalesce(sum(w.seconds), 0) / 60.0 FROM lesson_watch_progress w

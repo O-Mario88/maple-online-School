@@ -194,8 +194,8 @@ func TestATeacherOverridesAStatusWithAReasonAndMapleKeepsIt(t *testing.T) {
 		  OR (student_id = $4 AND from_status = 'present_engaged' AND to_status = 'present_passive'))`, w.session, w.teacher, w.absentee, w.engaged).Scan(&changes); err != nil || changes != 2 {
 		t.Errorf("the changes kept: %d %v", changes, err)
 	}
-	// The rest of Maple reads lessons_lessonattendance: an excused learner was absent, a passive one present.
-	for student, want := range map[int64]string{w.absentee: "absent", w.engaged: "present"} {
+	// The rest of Maple reads lessons_lessonattendance: an excused learner stays excused, a passive one was present.
+	for student, want := range map[int64]string{w.absentee: "excused", w.engaged: "present"} {
 		var status string
 		var minutes int
 		if err := w.w.Pool.QueryRow(t.Context(), `SELECT status, duration_minutes FROM lessons_lessonattendance WHERE lesson_id = $1 AND student_id = $2`,

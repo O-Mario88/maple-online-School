@@ -157,6 +157,14 @@ func TestALeaderSeesHowTheSchoolsLessonsAreGoing(t *testing.T) {
 	if seen[w.amina] != "present false" || seen[w.brian] != "absent false" {
 		t.Errorf("its learners: %v", seen)
 	}
+
+	// What Maple works out from the room after the class is the same, and still isn't a register anyone took.
+	w.exec(t, `INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id, worked_out)
+		SELECT x.status, 0, now(), s.lesson_id, x.learner, true FROM live_sessions_livesession s,
+		  (VALUES ('present', $2::bigint), ('absent', $3::bigint)) x(status, learner) WHERE s.id = $1`, late, w.amina, w.brian)
+	if _, again := w.Call(w.head, http.MethodGet, url, nil); again["totals"].(map[string]any)["unmarked"] != 1.0 || share(again["totals"].(map[string]any)["attendance"]) != "3/4" {
+		t.Errorf("after the attendance was worked out: %v", again["totals"])
+	}
 }
 
 func TestOnlyASchoolsLeadersFollowItsLessons(t *testing.T) {
