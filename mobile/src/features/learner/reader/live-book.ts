@@ -36,6 +36,8 @@ export interface LiveBook {
   sub: string;
   /** The subject alone, for the reader's breadcrumb, or empty. */
   subject: string;
+  /** The class level it is for, "" for every level. */
+  level: string;
   format: string;
   uploader: string;
   about: string;
@@ -53,6 +55,8 @@ export interface LiveBook {
   percent: number;
   completed: boolean;
   lastOpened: string | null;
+  /** Maple keeps reading progress for learners only; anyone else reads without any. */
+  keepsProgress: boolean;
   /** Where the learner is in it, kept when they open it again. */
   lastPosition: number;
   /** Other items in its subject, each with its kind's icon. */
@@ -61,7 +65,8 @@ export interface LiveBook {
 
 interface LiveBookSources {
   item: LibraryItem;
-  progress: Progress;
+  /** The learner's progress; null for a reader who isn't a learner. */
+  progress: Progress | null;
   library: readonly LibraryItem[];
   /** The items sharing its outcomes or topics, most shared first; when there are none, its subject's stand in. */
   related?: readonly LibraryItem[];
@@ -102,6 +107,7 @@ export function liveBookFrom({ item, progress, library, related: placed = [], ap
     title: item.title,
     sub: [item.subject_name, shelfLevel(item.class_level_name)].filter(Boolean).join(SEP),
     subject: item.subject_name ?? '',
+    level: shelfLevel(item.class_level_name),
     format,
     uploader: item.uploader_name,
     about: item.description,
@@ -111,10 +117,11 @@ export function liveBookFrom({ item, progress, library, related: placed = [], ap
     file: item.file_url ? itemHref({ file_url: item.file_url, external_url: '' }, apiBase) : null,
     opensAt: opensAt(item),
     open: item.content_type === 'video' ? 'Play Video' : `Open ${format}`,
-    percent: percentOf(progress),
-    completed: progress.is_completed,
-    lastOpened: progress.last_accessed ?? null,
-    lastPosition: progress.last_position,
+    percent: progress ? percentOf(progress) : 0,
+    completed: progress?.is_completed ?? false,
+    lastOpened: progress?.last_accessed ?? null,
+    keepsProgress: progress !== null,
+    lastPosition: progress?.last_position ?? 0,
     related: related.map((i) => ({ id: i.id, title: i.title, meta: meta(i), icon: ICON[i.content_type] ?? 'doc' })),
   };
 }

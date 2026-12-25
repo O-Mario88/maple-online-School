@@ -11,6 +11,7 @@ import { Button, Chip, ChipRow, ErrorText, Field, Loading, Type } from '@/compon
 import { Sheet } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { useMe } from '@/lib/auth/auth-context';
+import { shelfLevel } from '@/lib/library/hub-from-api';
 import { useClasses } from '@/lib/school/queries';
 import type { Class } from '@/lib/school/types';
 import { toast } from '@/lib/toast';
@@ -133,12 +134,13 @@ function ForClass(props: EditorProps) {
 interface ClassBookQuestionsProps {
   item: string;
   title: string;
+  level: string;
   page: number;
   pages: number;
   onGo: (page: number) => void;
 }
 
-export function ClassBookQuestions({ item, title, page, pages, onGo }: ClassBookQuestionsProps) {
+export function ClassBookQuestions({ item, title, level, page, pages, onGo }: ClassBookQuestionsProps) {
   const me = useMe().data?.id;
   const mine: Class[] = (useClasses().data ?? []).filter((c) => c.teacher === me);
   const [open, setOpen] = useState(false);
@@ -146,7 +148,8 @@ export function ClassBookQuestions({ item, title, page, pages, onGo }: ClassBook
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
   // Only someone who teaches a class has anyone to ask.
   if (mine.length === 0) return null;
-  const klass = picked ?? mine[0].id;
+  // A Senior 1 book is most likely for a Senior 1 class.
+  const klass = picked ?? (mine.find((c) => shelfLevel(c.class_level_name) === level) ?? mine[0]).id;
   const look = (to: number) => {
     setOpen(false);
     onGo(to);

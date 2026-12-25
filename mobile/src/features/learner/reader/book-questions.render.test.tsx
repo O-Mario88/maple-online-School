@@ -17,8 +17,10 @@ jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 jest.mock('@/lib/access/use-role', () => ({ useIsLearnerAccount: () => mockLearner }));
 jest.mock('@/lib/auth/auth-context', () => ({ useMe: () => ({ data: { id: 7 } }) }));
 jest.mock('@/lib/school/queries', () => ({
-  useClasses: () => ({ data: [{ id: 49, title: 'Biology', class_level_name: 'Senior 1', teacher: 7 }, { id: 50, title: 'Chemistry', class_level_name: 'Senior 1', teacher: 8 }] }),
+  useClasses: () => ({ data: mockClasses }),
 }));
+const CLASSES = [{ id: 49, title: 'Biology', class_level_name: 'Senior 1', teacher: 7 }, { id: 50, title: 'Chemistry', class_level_name: 'Senior 1', teacher: 8 }];
+let mockClasses = CLASSES;
 jest.mock('./book-questions-api', () => ({
   useReaderQuestions: () => ({ questions: mockQuestions, answer: mockAnswer }),
   useClassQuestions: () => ({ isPending: false, data: mockSaved }),
@@ -28,11 +30,12 @@ const { toast } = jest.requireMock<{ toast: jest.Mock }>('@/lib/toast');
 
 const q = (over: Partial<ReaderQuestion> = {}): ReaderQuestion => ({ id: 1, class_title: 'Biology', from_page: 12, to_page: 14, quote: 'Topsoil forms slowly.', question: 'Why does bare soil wash away?', answer: '', skipped: false, ...over });
 const onGo = jest.fn();
-const card = (page: number, pages = 30) => <BookQuestions item="b1" title="Our Environment" page={page} pages={pages} onGo={onGo} />;
+const card = (page: number, pages = 30) => <BookQuestions item="b1" title="Our Environment" level="Senior 1" page={page} pages={pages} onGo={onGo} />;
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockLearner = true;
+  mockClasses = CLASSES;
   mockQuestions = [q()];
   mockSaved = { edition: 'abc', questions: [] };
   mockAnswer.mockResolvedValue(undefined);
@@ -115,6 +118,14 @@ describe('a teacher reading', () => {
     });
     expect(mockSave).toHaveBeenCalledWith({ edition: 'abc', questions: [{ from_page: 9, to_page: 9, quote: '', question: 'What would you plant first?', note: '', checked: false }] });
     expect(toast).toHaveBeenCalledWith('Questions saved.');
+  });
+
+  it('starts on a class at the book’s level, whatever order their classes come in', async () => {
+    mockClasses = [{ id: 40, title: 'Science', class_level_name: 'P4', teacher: 7 }, { id: 41, title: 'Biology', class_level_name: 'S1', teacher: 7 }];
+    await render(card(9));
+    await fireEvent.press(screen.getByText('Class Questions'));
+    expect(screen.getByRole('button', { name: 'Biology, S1', selected: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Science, P4', selected: false })).toBeTruthy();
   });
 
   it('checks a question’s pages again after the book’s file is replaced', async () => {

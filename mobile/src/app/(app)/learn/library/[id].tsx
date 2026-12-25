@@ -62,7 +62,7 @@ function LiveReaderView({ b, openAt }: { b: LiveBook; openAt?: number }) {
   const open = async () => {
     if (!b.href) return;
     // A visit, with no progress of its own (completion never goes down), keeping the learner's place.
-    record.mutate({ item: b.id, completion: 0, position: b.lastPosition, new_visit: true });
+    if (b.keepsProgress) record.mutate({ item: b.id, completion: 0, position: b.lastPosition, new_visit: true });
     try {
       await Linking.openURL(b.href);
     } catch {

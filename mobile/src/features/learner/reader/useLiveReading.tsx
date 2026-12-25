@@ -142,13 +142,13 @@ export function useLiveReading(b: LiveBook, openAt?: number): LiveReading | null
 
   const page = spot?.page ?? 0;
   useEffect(() => {
-    if (!book || page < 1) return undefined;
+    if (!book || page < 1 || !b.keepsProgress) return undefined;
     const t = setTimeout(() => {
       mutate({ item: b.id, ...readingProgress(page, book.pages), new_visit: !visited.current });
       visited.current = true;
     }, RECORD_AFTER_MS);
     return () => clearTimeout(t);
-  }, [book, page, b.id, mutate]);
+  }, [book, page, b.id, b.keepsProgress, mutate]);
 
   if (!PDF_IN_APP || !url) return null;
 

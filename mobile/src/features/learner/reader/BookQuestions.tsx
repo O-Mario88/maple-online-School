@@ -20,6 +20,8 @@ import { ClassBookQuestions } from './ClassBookQuestions';
 interface BookQuestionsProps {
   item: string;
   title: string;
+  /** The class level the book is for, "" for every level. */
+  level: string;
   /** The page being read, and the book's pages (0 while it loads). */
   page: number;
   pages: number;
@@ -56,7 +58,7 @@ function Asked({ q, answer, onGo }: { q: ReaderQuestion; answer: Answer; onGo: (
   return (
     <View style={styles.asked} accessibilityLiveRegion="polite">
       <About q={q} onGo={onGo} />
-      <Field label={q.question} hint="Only you and your teacher read this. It isn't marked." value={text} onChangeText={setText} multiline maxLength={MAX_ANSWER} />
+      <Field label={q.question} hint="Only you, your teacher and your school's leaders read this. It isn't marked." value={text} onChangeText={setText} multiline maxLength={MAX_ANSWER} />
       <View style={styles.row}>
         <Button label="Keep My Answer" compact disabled={busy || !text.trim()} onPress={() => send(text.trim())} />
         {q.skipped ? null : <Button label="Leave It" variant="ghost" compact disabled={busy} onPress={() => send('')} />}

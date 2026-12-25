@@ -45,7 +45,7 @@ interface ReadingProps extends LiveReaderProps {
 
 /** The teacher's questions about the pages, only in builds with the design's data until Edwin approves them. */
 function PageQuestions({ b, reading }: { b: LiveBook; reading: LiveReading }) {
-  return DESIGN_DATA ? <BookQuestions item={b.id} title={b.title} page={reading.page} pages={reading.pages} onGo={reading.turnTo} /> : null;
+  return DESIGN_DATA ? <BookQuestions item={b.id} title={b.title} level={b.level} page={reading.page} pages={reading.pages} onGo={reading.turnTo} /> : null;
 }
 
 const toLibrary = () => router.push('/learn/library');
@@ -70,7 +70,9 @@ function useReaderRequests(reading: LiveReading, open: (tool: ToolId) => void) {
   return { noteSeed, word };
 }
 
+/** Only a learner finishes a book on Maple's record. */
 function CompleteButton({ b, onComplete, saving }: Pick<LiveReaderProps, 'b' | 'onComplete' | 'saving'>) {
+  if (!b.keepsProgress) return null;
   return <Button label={b.completed ? 'Completed' : 'Mark as Completed'} icon="check" compact onPress={onComplete} disabled={b.completed || saving} />;
 }
 
