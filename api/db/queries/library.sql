@@ -49,6 +49,25 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
   AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id))
   AND (sqlc.narg(ids)::uuid[] IS NULL OR i.id = ANY(sqlc.narg(ids)::uuid[]));
 
+-- name: CountLibrarySubjects :many
+-- What the viewer may see in each subject of a class level, by content type: the same rules as the list.
+SELECT i.class_level_id::bigint AS level_id, i.subject_id::bigint AS subject_id, i.content_type, count(*) AS items
+FROM (SELECT DISTINCT unnest(sqlc.arg(level_ids)::bigint[]) AS level_id, unnest(sqlc.arg(subject_ids)::bigint[]) AS subject_id) place
+JOIN resources_contentitem i ON i.class_level_id = place.level_id AND i.subject_id = place.subject_id
+WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
+       OR i.owner_institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
+       OR (sqlc.arg(is_admin)::boolean AND i.visibility_scope = 'global')
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
+  AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
+GROUP BY 1, 2, 3;
+
 -- name: ListLibraryItems :many
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
        i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,

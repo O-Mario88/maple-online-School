@@ -248,6 +248,28 @@ func TestAMarkChangedWhileItsEventIsWorkedOutStaysWaiting(t *testing.T) {
 	}
 }
 
+// A school's teachers mark together, so far more waits than one pass takes. Each pass used to be followed by a wait.
+func TestManyMarksAreWorkedOutWithoutWaitingBetweenPasses(t *testing.T) {
+	w := newOutboxWorld(t)
+	more := outboxBatchSize*2 + 5
+	w.run(`INSERT INTO analytics_processing_events (event_id, event_type, learner_id, assessment_id, status)
+		SELECT $1 || '-more-' || g, 'assignment_graded', $2, 'x', 'pending' FROM generate_series(1, $3::int) g`, w.event, w.learner, more)
+	waiting := func() int64 {
+		return w.id(`SELECT count(*) FROM analytics_processing_events WHERE learner_id = $1 AND status = 'pending'`, w.learner)
+	}
+	if n, err := w.dispatch.Drain(t.Context()); err != nil || n < more+1 || waiting() != 0 {
+		t.Errorf("worked out %d of %d (%v), %d still waiting", n, more+1, err, waiting())
+	}
+
+	// With Python down it stops at once: the next look is a tick away.
+	w.set(true, false)
+	w.run(`UPDATE analytics_processing_events SET status = 'pending', next_attempt_at = now() WHERE learner_id = $1`, w.learner)
+	before := w.calls
+	if n, err := w.dispatch.Drain(t.Context()); err != nil || n != 0 || w.calls-before > maxPassFailures {
+		t.Errorf("with Python down: %d worked out (%v) in %d calls", n, err, w.calls-before)
+	}
+}
+
 func TestAMarkIsNeverLostToALongOutage(t *testing.T) {
 	w := newOutboxWorld(t)
 	w.set(true, false)

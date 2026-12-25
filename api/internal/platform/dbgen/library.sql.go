@@ -472,6 +472,78 @@ func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsPa
 	return count, err
 }
 
+const countLibrarySubjects = `-- name: CountLibrarySubjects :many
+SELECT i.class_level_id::bigint AS level_id, i.subject_id::bigint AS subject_id, i.content_type, count(*) AS items
+FROM (SELECT DISTINCT unnest($1::bigint[]) AS level_id, unnest($2::bigint[]) AS subject_id) place
+JOIN resources_contentitem i ON i.class_level_id = place.level_id AND i.subject_id = place.subject_id
+WHERE (i.uploaded_by_id = $3
+       OR i.owner_institution_id = ANY($4::bigint[])
+       OR ($5::boolean AND i.visibility_scope = 'global')
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($6::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($7::bigint[]))))))
+  AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND ($8::boolean OR i.content_type <> 'teacher_guide')
+GROUP BY 1, 2, 3
+`
+
+type CountLibrarySubjectsParams struct {
+	LevelIds      []int64
+	SubjectIds    []int64
+	ViewerID      int64
+	LeaderSchools []int64
+	IsAdmin       bool
+	MemberSchools []int64
+	ClassIds      []int64
+	SeesGuides    bool
+}
+
+type CountLibrarySubjectsRow struct {
+	LevelID     int64
+	SubjectID   int64
+	ContentType string
+	Items       int64
+}
+
+// What the viewer may see in each subject of a class level, by content type: the same rules as the list.
+func (q *Queries) CountLibrarySubjects(ctx context.Context, arg CountLibrarySubjectsParams) ([]CountLibrarySubjectsRow, error) {
+	rows, err := q.db.Query(ctx, countLibrarySubjects,
+		arg.LevelIds,
+		arg.SubjectIds,
+		arg.ViewerID,
+		arg.LeaderSchools,
+		arg.IsAdmin,
+		arg.MemberSchools,
+		arg.ClassIds,
+		arg.SeesGuides,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountLibrarySubjectsRow{}
+	for rows.Next() {
+		var i CountLibrarySubjectsRow
+		if err := rows.Scan(
+			&i.LevelID,
+			&i.SubjectID,
+			&i.ContentType,
+			&i.Items,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createLibraryItem = `-- name: CreateLibraryItem :one
 INSERT INTO resources_contentitem (
     id, title, description, content_type, owner_type, school_level, visibility_scope, publication_status,

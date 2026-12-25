@@ -54,7 +54,7 @@ func (d *OutboxDispatcher) Run(ctx context.Context, interval time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if n, err := d.FlushOnce(ctx); err != nil {
+			if n, err := d.Drain(ctx); err != nil {
 				slog.Warn("mastery outbox flush error", "err", err)
 			} else if n > 0 {
 				slog.Info("mastery outbox flushed events", "count", n)
@@ -84,6 +84,20 @@ type job struct {
 	kind    string
 	learner int64
 	events  []pendingEvent
+}
+
+// Drain works out what is waiting, pass after pass, until nothing more is due or a pass gets nowhere (Python is down).
+// A school marking together leaves hundreds of marks, which would wait minutes at one pass each tick.
+func (d *OutboxDispatcher) Drain(ctx context.Context) (int, error) {
+	total := 0
+	for ctx.Err() == nil {
+		n, err := d.FlushOnce(ctx)
+		total += n
+		if err != nil || n == 0 {
+			return total, err
+		}
+	}
+	return total, ctx.Err()
 }
 
 // FlushOnce works out up to outboxBatchSize due events. Each is then processed, set aside with the reason when Python

@@ -103,6 +103,33 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 	return out, count, nil
 }
 
+// SubjectOfClass is a subject at a class level.
+type SubjectOfClass struct{ Level, Subject int64 }
+
+// Counts is how many items the viewer may see in each subject, by content type, under the rules List follows.
+func (s *PostgresStore) Counts(ctx context.Context, v Viewer, places []SubjectOfClass) (map[SubjectOfClass]map[string]int64, error) {
+	levels, subjects := make([]int64, 0, len(places)), make([]int64, 0, len(places))
+	for _, p := range places {
+		levels, subjects = append(levels, p.Level), append(subjects, p.Subject)
+	}
+	rows, err := s.q.CountLibrarySubjects(ctx, dbgen.CountLibrarySubjectsParams{
+		LevelIds: levels, SubjectIds: subjects,
+		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("count subjects: %w", err)
+	}
+	out := make(map[SubjectOfClass]map[string]int64, len(places))
+	for _, r := range rows {
+		p := SubjectOfClass{Level: r.LevelID, Subject: r.SubjectID}
+		if out[p] == nil {
+			out[p] = map[string]int64{}
+		}
+		out[p][r.ContentType] = r.Items
+	}
+	return out, nil
+}
+
 func (s *PostgresStore) Get(ctx context.Context, v Viewer, itemID pgtype.UUID) (Item, error) {
 	r, err := s.q.GetLibraryItem(ctx, dbgen.GetLibraryItemParams{
 		ID: itemID, ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),

@@ -155,6 +155,7 @@ type LearnerProject struct {
 type Catalogue interface {
 	Viewer(ctx context.Context, userID int64, role string) (library.Viewer, error)
 	List(ctx context.Context, v library.Viewer, f library.Filter, page httpx.Page) ([]library.Item, int64, error)
+	Counts(ctx context.Context, v library.Viewer, places []library.SubjectOfClass) (map[library.SubjectOfClass]map[string]int64, error)
 }
 
 type Handler struct {
@@ -367,10 +368,8 @@ func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (L
 	hasSetup = hasSetup && setup.TrackID == track
 	subjects := subjectsOf(classes, setup, hasSetup, chosen)
 	if counts {
-		for i := range subjects {
-			if subjects[i].Resources, subjects[i].Kinds, err = h.count(ctx, viewer, subjects[i]); err != nil {
-				return Library{}, viewer, err
-			}
+		if subjects, err = h.withResources(ctx, viewer, subjects); err != nil {
+			return Library{}, viewer, err
 		}
 		if subjects, err = h.withPractice(ctx, user.ID, subjects); err != nil {
 			return Library{}, viewer, err
@@ -485,18 +484,31 @@ func filter(s Subject) (library.Filter, bool) {
 	return library.Filter{Subject: &subject, ClassLevel: &level}, true
 }
 
-// count is how many catalogue items of a subject the learner may see, and how many of each content type
-// among the first maxResources (all of them for any one subject of one class).
-func (h *Handler) count(ctx context.Context, v library.Viewer, s Subject) (int64, map[string]int64, error) {
-	f, ok := filter(s)
-	if !ok {
-		return 0, map[string]int64{}, nil
+// withResources is the subjects with how many catalogue items of each the learner may see, by content type. They are
+// counted together: every learner opens this list, and a school opens it at once.
+func (h *Handler) withResources(ctx context.Context, v library.Viewer, subjects []Subject) ([]Subject, error) {
+	places := make([]library.SubjectOfClass, 0, len(subjects))
+	for _, s := range subjects {
+		if s.Subject != nil {
+			places = append(places, library.SubjectOfClass{Level: s.Level.ID, Subject: *s.Subject})
+		}
 	}
-	items, n, err := h.catalogue.List(ctx, v, f, httpx.Page{Number: 1, Limit: maxResources})
+	counted, err := h.catalogue.Counts(ctx, v, places)
 	if err != nil {
-		return 0, nil, fmt.Errorf("count %s: %w", s.Key, err)
+		return nil, fmt.Errorf("count the subjects' resources: %w", err)
 	}
-	return n, kindsOf(items), nil
+	out := make([]Subject, len(subjects))
+	for i, s := range subjects {
+		s.Kinds, s.Resources = map[string]int64{}, 0
+		if s.Subject != nil {
+			for kind, n := range counted[library.SubjectOfClass{Level: s.Level.ID, Subject: *s.Subject}] {
+				s.Kinds[kind] = n
+				s.Resources += n
+			}
+		}
+		out[i] = s
+	}
+	return out, nil
 }
 
 // withPractice is the subjects with the activities and exercises the learner may open in each.
