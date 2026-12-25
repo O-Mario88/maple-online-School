@@ -103,6 +103,8 @@ jest.mock('@/lib/classes-hub/queries', () => ({
 jest.mock('@/lib/library/queries', () => ({
   ...jest.requireActual('@/lib/library/queries'),
   useSaveBook: () => ({ mutate: (...a: unknown[]) => mockSave(...a) }),
+  useCollections: () => ({ data: undefined }),
+  useCollectionActions: () => ({}),
 }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),

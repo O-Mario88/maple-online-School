@@ -30,6 +30,10 @@ interface ResourceCardProps {
   onOpen: (b: ShelfBook) => void;
   /** Adds it to My Books or takes it out; none hides the button. */
   onSave?: (b: ShelfBook) => void;
+  /** The save button opens a box choosing My Books or a collection, so it is named for the book alone. */
+  choosesWhere?: boolean;
+  /** The book is in one of the learner's collections, which marks the save button as it does for My Books. */
+  collected?: boolean;
 }
 
 function Stat({ icon, text, tint = Maple.secondary }: { icon: IconName; text: string; tint?: string }) {
@@ -43,7 +47,9 @@ function Stat({ icon, text, tint = Maple.secondary }: { icon: IconName; text: st
   );
 }
 
-export function ResourceCard({ b, width, progress, onOpen, onSave }: ResourceCardProps) {
+export function ResourceCard({ b, width, progress, onOpen, onSave, choosesWhere = false, collected = false }: ResourceCardProps) {
+  const kept = b.saved === true || collected;
+  const saveLabel = choosesWhere ? `Save ${b.title}` : b.saved ? `Remove ${b.title} from My Books` : `Save ${b.title} to My Books`;
   const coverW = Math.min(COVER_MAX, Math.round(width * COVER_SHARE));
   const level = shortLevel(b.level);
   const used = b.views > 0 || b.rating > 0;
@@ -109,11 +115,11 @@ export function ResourceCard({ b, width, progress, onOpen, onSave }: ResourceCar
         {onSave ? (
           <Pressable
             onPress={() => onSave(b)}
-            style={[styles.save, b.saved && styles.saveOn]}
+            style={[styles.save, kept && styles.saveOn]}
             accessibilityRole="button"
-            accessibilityLabel={b.saved ? `Remove ${b.title} from My Books` : `Save ${b.title} to My Books`}
-            accessibilityState={{ selected: b.saved === true }}>
-            <Icon name={b.saved ? 'bookmarkOn' : 'bookmark'} size={16} color={b.saved ? Maple.white : Maple.navy} />
+            accessibilityLabel={saveLabel}
+            accessibilityState={{ selected: kept }}>
+            <Icon name={kept ? 'bookmarkOn' : 'bookmark'} size={16} color={kept ? Maple.white : Maple.navy} />
           </Pressable>
         ) : null}
       </View>

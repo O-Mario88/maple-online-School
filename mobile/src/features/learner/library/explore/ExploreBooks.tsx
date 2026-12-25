@@ -54,6 +54,12 @@ interface ExploreBooksProps {
   progressOf: (id: string) => number | undefined;
   onOpen: (b: ShelfBook) => void;
   onSave?: (b: ShelfBook) => void;
+  /** The save button opens the box choosing My Books or a collection. */
+  choosesWhere?: boolean;
+  /** Whether a book is in one of the learner's collections. */
+  collected?: (id: string) => boolean;
+  /** The collection the books are narrowed to, with its chip. */
+  collection?: { label: string; remove: () => void };
 }
 
 function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
@@ -131,6 +137,7 @@ export function ExploreBooks(p: ExploreBooksProps) {
   const chips = [
     s.query.trim() ? { label: `“${s.query.trim()}”`, remove: () => s.setQuery('') } : null,
     p.savedOnly ? { label: 'My Books', remove: () => p.onSavedOnly(false) } : null,
+    p.collection ?? null,
     s.level !== s.defaultLevel ? { label: s.level || 'All classes', remove: () => s.setLevel(s.defaultLevel) } : null,
     s.subject ? { label: s.subject, remove: () => s.chooseSubject(undefined) } : null,
     s.topic ? { label: s.topic, remove: () => s.chooseTopic(undefined) } : null,
@@ -159,7 +166,7 @@ export function ExploreBooks(p: ExploreBooksProps) {
       ) : (
         <View style={styles.grid}>
           {paged.items.map((b) => (
-            <ResourceCard key={b.id} b={b} width={cardWidth} progress={p.progressOf(b.id)} onOpen={p.onOpen} onSave={p.onSave} />
+            <ResourceCard key={b.id} b={b} width={cardWidth} progress={p.progressOf(b.id)} onOpen={p.onOpen} onSave={p.onSave} choosesWhere={p.choosesWhere} collected={p.collected?.(b.id)} />
           ))}
         </View>
       )}

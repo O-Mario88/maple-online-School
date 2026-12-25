@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { LibraryPage, type LibraryStart } from '@/features/learner/library/explore/LibraryPage';
+import { type CollectionsApi, LibraryPage, type LibraryStart } from '@/features/learner/library/explore/LibraryPage';
 import { MAX_QUERY } from '@/features/learner/library/explore/LibrarySearch';
 import type { Hub } from '@/features/learner/library/useShelf';
 import { useMe } from '@/lib/auth/auth-context';
@@ -10,7 +10,7 @@ import { useStudyOpened, useStudyPlan } from '@/lib/learner-plan/queries';
 import { shelfLevel } from '@/lib/library/hub-from-api';
 import type { ShelfBook } from '@/lib/library/hub';
 import { LibraryStatus, useLiveLibraryHub } from '@/lib/library/live';
-import { useSaveBook } from '@/lib/library/queries';
+import { useCollectionActions, useCollections, useSaveBook } from '@/lib/library/queries';
 import { type StudyCard, studyCards } from '@/lib/library/recommend';
 import { mockData } from '@/lib/mock';
 import { useStudyNext } from '@/lib/ops/queries';
@@ -47,6 +47,9 @@ function LiveLearnerLibrary() {
   const plan = useStudyPlan(learner);
   const weak = useStudyNext(learner);
   const opened = useStudyOpened();
+  const kept = useCollections();
+  const actions = useCollectionActions();
+  const collections = useMemo<CollectionsApi | undefined>(() => (kept.data ? { list: kept.data, ...actions } : undefined), [kept.data, actions]);
   const study = useMemo(() => (live.hub ? studyCards(plan.data, weak.data, new Set(live.hub.books.map((b) => b.id))) : []), [live.hub, plan.data, weak.data]);
   if (!live.hub) return <LibraryStatus pending={live.pending} error={live.error} />;
   const level = curriculum.data?.grade ? shelfLevel(curriculum.data.grade) : live.hub.ownLevels[0];
@@ -59,6 +62,7 @@ function LiveLearnerLibrary() {
       onSave={(b) => save.mutate({ id: b.id, saved: !b.saved })}
       study={study}
       onStudyOpened={opened}
+      collections={collections}
     />
   );
 }
@@ -78,9 +82,12 @@ interface ReadyProps {
   onSave: (b: ShelfBook) => void;
   study?: readonly StudyCard[];
   onStudyOpened?: (id: string) => void;
+  collections?: CollectionsApi;
 }
 
-function Ready({ hub, crumbs, firstName, onSave, study, onStudyOpened }: ReadyProps) {
+function Ready({ hub, crumbs, firstName, onSave, study, onStudyOpened, collections }: ReadyProps) {
   const start = useStart(hub);
-  return <LibraryPage hub={hub} start={start} crumbs={crumbs.filter(Boolean)} firstName={firstName} onSave={onSave} study={study} onStudyOpened={onStudyOpened} />;
+  return (
+    <LibraryPage hub={hub} start={start} crumbs={crumbs.filter(Boolean)} firstName={firstName} onSave={onSave} study={study} onStudyOpened={onStudyOpened} collections={collections} />
+  );
 }
