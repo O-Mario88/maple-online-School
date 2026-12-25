@@ -183,3 +183,48 @@ func TestOnlyTheClassesTeacherAsksForSuggestions(t *testing.T) {
 		t.Errorf("three learners in twos = %d %v, want 400", code, body)
 	}
 }
+
+// Audit S01: "Verify exact outcome, reason, workload and no silent enrolment", with a private alternative that exists.
+func TestASuggestionSaysTheWorkEachLearnerHasAndWhatElseThereIs(t *testing.T) {
+	m, py, suggest := suggestWorld(t)
+	ctx := context.Background()
+	py.answer = `{"rule_version":"r","groups":[{"learners":[0,1],"basis":"even"},{"learners":[2,3],"basis":"even"}]}`
+	if _, _, body := suggest(m.teacher, "recommended", m.topic, 2); body["alternative"] != nil || len(body["outcomes"].([]any)) != 2 {
+		t.Errorf("with no exercise on the topic = %v, and an alternative that does not exist is never named", body)
+	}
+	var exercise, rec int64
+	if err := m.w.Pool.QueryRow(ctx, `INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, institution_id, status, published_at)
+		SELECT 'Tuck shop profits', (SELECT min(id) FROM curriculum_curriculumversion), t.class_level_id, t.subject_id, t.id, 'foundation', 'school', $2, 'published', now()
+		  FROM curriculum_topic t WHERE t.id = $1 RETURNING id`, m.topic, m.school).Scan(&exercise); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = m.w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = $1`, exercise) })
+	if err := m.w.Pool.QueryRow(ctx, `INSERT INTO study_recommendations (author_id, idempotency_key, subject, skill, goal, criterion, purpose, required, resource_kind, resource_title, effort_minutes)
+		VALUES ($1, 'squad-workload', 'Mathematics', 'Profit', 'Work out a profit', 'Alone', 'support', true, 'other', 'Reading', 25) RETURNING id`, m.teacher).Scan(&rec); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = m.w.Pool.Exec(ctx, `DELETE FROM study_recommendations WHERE id = $1`, rec) })
+	if _, err := m.w.Pool.Exec(ctx, `INSERT INTO study_recommendation_recipients (recommendation_id, learner_id) VALUES ($1, $2)`, rec, m.joel); err != nil {
+		t.Fatal(err)
+	}
+	_, _, body := suggest(m.teacher, "recommended", m.topic, 2)
+	if alone, _ := body["alternative"].(map[string]any); alone == nil || alone["title"] != "Tuck shop profits" {
+		t.Errorf("the alternative = %v", body["alternative"])
+	}
+	for _, x := range body["groups"].([]any) {
+		g := x.(map[string]any)
+		for i, who := range g["learner_ids"].([]any) {
+			want := 0.0
+			if int64(who.(float64)) == m.joel {
+				want = 25
+			}
+			if got := g["workload_minutes"].([]any)[i]; got != want {
+				t.Errorf("learner %v has %v minutes under way, want %v", who, got, want)
+			}
+		}
+	}
+	var made int
+	if err := m.w.Pool.QueryRow(ctx, `SELECT count(*) FROM study_squad_members WHERE user_id = ANY($1)`, []int64{m.amina, m.joel, m.ruth, m.outsider}).Scan(&made); err != nil || made != 0 {
+		t.Errorf("a suggestion put %d learners in squads (%v)", made, err)
+	}
+}

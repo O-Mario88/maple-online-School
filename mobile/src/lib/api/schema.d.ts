@@ -57986,7 +57986,20 @@ export interface paths {
                              * @enum {string}
                              */
                             by: "python-rules" | "chance" | "even";
+                            outcomes: {
+                                /** Format: int64 */
+                                id: number;
+                                text: string;
+                            }[];
+                            /** @description A published exercise on the topic for a learner who works alone; null where there is none */
+                            alternative: {
+                                /** Format: int64 */
+                                exercise_id: number;
+                                title: string;
+                            } | null;
                             groups: {
+                                /** @description The required study each learner has under way, in learner_ids' order */
+                                workload_minutes: number[];
                                 name: string;
                                 /** @description For the teacher alone; empty where chance chose. It counts learners and never names them */
                                 why: string;
@@ -58007,6 +58020,350 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description Not a class the caller teaches. (not_found) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learners a class's teacher has asked into a study squad */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["ClassSquadInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Ask learners of the class into a study squad
+         * @description An invitation puts nobody in the squad: each learner says yes or no, and a no costs nothing. It says what the squad is for and what the learner can do instead. respond_by empty is a week from today. A learner who is in the squad, or has an invitation waiting, is left as they are; each one newly asked is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learner_ids: number[];
+                        purpose: string;
+                        alternative: string;
+                        /** @description YYYY-MM-DD, or empty */
+                        respond_by: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["ClassSquadInvitation"][];
+                        };
+                    };
+                };
+                /** @description What is missing or does not fit, with the reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/invitations/{invitation}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back an invitation nobody has said yes to */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    invitation: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["ClassSquadInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such invitation of the caller. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The learner has said yes. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The study squads the learner is asked into
+         * @description Open invitations, and declined ones that may still become a yes, to squads of a class the learner has a place in today.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["SquadInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/invitations/{invitation}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say yes or no to an invitation
+         * @description The learner's place in the class, the squad and the room in it are checked now, not when they were asked. Saying the same again changes nothing. A learner who said no, or who left the squad, may say yes until the invitation's date.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invitation: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        answer: "accept" | "decline";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadPlace"];
+                    };
+                };
+                /** @description Not an answer. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such invitation of the learner, or they have left the class. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad is full, or the invitation no longer stands, with the reason. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/leave/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a study squad the learner chose to be in
+         * @description For one who joined by themselves or said yes to an invitation. Group work they were given stays theirs.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadPlace"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of the learner. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Their teacher placed them in it. (conflict) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -61480,6 +61837,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SquadPlace: {
+            in_squad: boolean;
+            /** @description The squad's page, or empty */
+            squad: string;
+        };
+        ClassSquadInvitation: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            photo: string;
+            /** @enum {string} */
+            status: "open" | "accepted" | "declined" | "withdrawn" | "expired";
+            purpose: string;
+            alternative: string;
+            /** Format: date */
+            respond_by: string;
+            /** Format: date-time */
+            invited_at: string;
+            /** Format: date-time */
+            answered_at: string | null;
+        };
+        SquadInvitation: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "open" | "declined";
+            squad: string;
+            subject: string;
+            class_title: string;
+            topic: string;
+            outcomes: string[];
+            purpose: string;
+            /** @description What the learner can do instead */
+            alternative: string;
+            /** Format: date */
+            respond_by: string;
+            starts_on: string;
+            ends_on: string;
+            teacher: string;
+            full: boolean;
+        };
         /** @enum {string} */
         ClassSquadChat: "open" | "paused" | "closed";
         /** @enum {string} */

@@ -19994,10 +19994,76 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [class_id, method, topic_id, max_members], properties: { class_id: { type: integer, format: int64 }, method: { type: string, enum: [random, mixed, gaps, project, revision, recommended] }, topic_id: { type: integer, format: int64 }, max_members: { type: integer, minimum: 2, maximum: 12 } } } } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: object, required: [by, groups], properties: { by: { type: string, enum: [python-rules, chance, even], description: "even: the work could not be compared" }, groups: { type: array, items: { type: object, required: [name, why, learner_ids], properties: { name: { type: string }, why: { type: string, description: "For the teacher alone; empty where chance chose. It counts learners and never names them" }, learner_ids: { type: array, items: { type: integer, format: int64 } } } } } } } } } }
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [by, outcomes, alternative, groups], properties: { by: { type: string, enum: [python-rules, chance, even], description: "even: the work could not be compared" }, outcomes: { type: array, items: { type: object, required: [id, text], properties: { id: { type: integer, format: int64 }, text: { type: string } } } }, alternative: { type: object, nullable: true, required: [exercise_id, title], description: "A published exercise on the topic for a learner who works alone; null where there is none", properties: { exercise_id: { type: integer, format: int64 }, title: { type: string } } }, groups: { type: array, items: { type: object, required: [name, why, learner_ids, workload_minutes], properties: { workload_minutes: { type: array, description: "The required study each learner has under way, in learner_ids' order", items: { type: integer } }, name: { type: string }, why: { type: string, description: "For the teacher alone; empty where chance chose. It counts learners and never names them" }, learner_ids: { type: array, items: { type: integer, format: int64 } } } } } } } } } }
         "400": { description: "The method, topic or size does not fit the class, with the reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "Not a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/invitations/:
+    get:
+      summary: "The learners a class's teacher has asked into a study squad"
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [invitations], properties: { invitations: { type: array, items: { $ref: "#/components/schemas/ClassSquadInvitation" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a study squad of a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: "Ask learners of the class into a study squad"
+      description: "An invitation puts nobody in the squad: each learner says yes or no, and a no costs nothing. It says what the squad is for and what the learner can do instead. respond_by empty is a week from today. A learner who is in the squad, or has an invitation waiting, is left as they are; each one newly asked is told."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [learner_ids, purpose, alternative, respond_by], properties: { learner_ids: { type: array, minItems: 1, items: { type: integer, format: int64 } }, purpose: { type: string, maxLength: 500 }, alternative: { type: string, maxLength: 500 }, respond_by: { type: string, description: "YYYY-MM-DD, or empty" } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [invitations], properties: { invitations: { type: array, items: { $ref: "#/components/schemas/ClassSquadInvitation" } } } } } } }
+        "400": { description: "What is missing or does not fit, with the reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a study squad of a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/invitations/{invitation}/withdraw/:
+    post:
+      summary: "Take back an invitation nobody has said yes to"
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: invitation, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [invitations], properties: { invitations: { type: array, items: { $ref: "#/components/schemas/ClassSquadInvitation" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such invitation of the caller. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The learner has said yes. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/invitations/:
+    get:
+      summary: "The study squads the learner is asked into"
+      description: "Open invitations, and declined ones that may still become a yes, to squads of a class the learner has a place in today."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [invitations], properties: { invitations: { type: array, items: { $ref: "#/components/schemas/SquadInvitation" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learner/squads/invitations/{invitation}/:
+    post:
+      summary: "Say yes or no to an invitation"
+      description: "The learner's place in the class, the squad and the room in it are checked now, not when they were asked. Saying the same again changes nothing. A learner who said no, or who left the squad, may say yes until the invitation's date."
+      parameters:
+        - { name: invitation, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [answer], properties: { answer: { type: string, enum: [accept, decline] } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/SquadPlace" } } } }
+        "400": { description: "Not an answer. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such invitation of the learner, or they have left the class. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The squad is full, or the invitation no longer stands, with the reason. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/{slug}/leave/:
+    post:
+      summary: "Leave a study squad the learner chose to be in"
+      description: "For one who joined by themselves or said yes to an invitation. Group work they were given stays theirs."
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/SquadPlace" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a study squad of the learner. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Their teacher placed them in it. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/tasks/:
     get:
       summary: "The group work of the study squads a teacher or school leader looks after"
@@ -20819,6 +20885,42 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    SquadPlace:
+      type: object
+      required: [in_squad, squad]
+      properties: { in_squad: { type: boolean }, squad: { type: string, description: "The squad's page, or empty" } }
+    ClassSquadInvitation:
+      type: object
+      required: [id, learner_id, name, photo, status, purpose, alternative, respond_by, invited_at, answered_at]
+      properties:
+        id: { type: integer, format: int64 }
+        learner_id: { type: integer, format: int64 }
+        name: { type: string }
+        photo: { type: string }
+        status: { type: string, enum: [open, accepted, declined, withdrawn, expired] }
+        purpose: { type: string }
+        alternative: { type: string }
+        respond_by: { type: string, format: date }
+        invited_at: { type: string, format: date-time }
+        answered_at: { type: string, format: date-time, nullable: true }
+    SquadInvitation:
+      type: object
+      required: [id, status, squad, subject, class_title, topic, outcomes, purpose, alternative, respond_by, starts_on, ends_on, teacher, full]
+      properties:
+        id: { type: integer, format: int64 }
+        status: { type: string, enum: [open, declined] }
+        squad: { type: string }
+        subject: { type: string }
+        class_title: { type: string }
+        topic: { type: string }
+        outcomes: { type: array, items: { type: string } }
+        purpose: { type: string }
+        alternative: { type: string, description: What the learner can do instead }
+        respond_by: { type: string, format: date }
+        starts_on: { type: string }
+        ends_on: { type: string }
+        teacher: { type: string }
+        full: { type: boolean }
     ClassSquadChat:
       type: string
       enum: [open, paused, closed]

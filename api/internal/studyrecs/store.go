@@ -201,10 +201,7 @@ func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (o
 		               WHERE rr.learner_id = u.id AND r.author_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
 		                 AND NOT (r.purpose = 'diagnostic' AND rr.state = 'attempted')
 		                 AND r.resource_kind = $3 AND COALESCE(r.content_item_id::text, '') = $4 AND r.resource_ref = $5),
-		       COALESCE((SELECT SUM(r.effort_minutes) FROM study_recommendation_recipients rr
-		               JOIN study_recommendations r ON r.id = rr.recommendation_id
-		               WHERE rr.learner_id = u.id AND r.status = 'active' AND r.required
-		                 AND rr.state IN ('assigned', 'started', 'blocked')), 0)::int
+		       `+requiredMinutes+`
 		FROM accounts_user u
 		-- Only accounts enrolled in a class of this teacher's are read at all: of anyone else the teacher is told
 		-- nothing, so an id cannot be turned into a name, a role or a workload.

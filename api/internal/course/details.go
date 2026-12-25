@@ -285,35 +285,68 @@ func (h *Handler) joinSquad(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "placed_by_teacher", "Your teacher places learners in this class's study squads. Ask them which one is yours.")
 		return
 	}
-	// A learner their teacher took out of the squad does not let themselves back in.
-	var removed bool
-	if err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM study_squad_members
-		WHERE squad_id = $1 AND user_id = $2 AND removed_at IS NOT NULL)`, squad, user.ID).Scan(&removed); err != nil {
-		h.fail(w, "join squad", err)
-		return
-	}
-	if removed {
-		httpx.WriteError(w, http.StatusForbidden, "removed", "Your teacher has taken you out of this squad. Ask them to put you back.")
-		return
-	}
-	done, err := h.pool.Exec(ctx, `
-		INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order)
-		SELECT $1, u.id, 'u' || u.id, $3, COALESCE($4 || NULLIF(u.photo_key, ''), ''),
-		       COALESCE((SELECT max(m.sort_order) + 1 FROM study_squad_members m WHERE m.squad_id = $1), 0)
-		FROM accounts_user u, study_squads s
-		WHERE u.id = $2 AND s.id = $1
-		  AND (EXISTS (SELECT 1 FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id = u.id)
-		       OR (SELECT count(*) FROM study_squad_standing_members m WHERE m.squad_id = s.id) < s.max_members)
-		ON CONFLICT (squad_id, user_id) DO UPDATE SET user_id = EXCLUDED.user_id`, squad, user.ID, shortName(user.FullName), site.AssetPrefix)
+	joined, err := h.enterSquad(ctx, class, squad, user)
 	if err != nil {
 		h.fail(w, "join squad", err)
 		return
 	}
-	if done.RowsAffected() == 0 {
+	switch joined {
+	case takenOut:
+		httpx.WriteError(w, http.StatusForbidden, "removed", "Your teacher has taken you out of this squad. Ask them to put you back.")
+		return
+	case squadFull:
 		httpx.WriteError(w, http.StatusConflict, "full", "This squad is full. Ask your teacher for a place.")
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"joined": true})
+}
+
+// How a learner's own request to join their class's squad ends.
+const (
+	inSquad = iota
+	takenOut
+	squadFull
+)
+
+// enterSquad puts a learner in their class's squad by their own choice, so they may leave it again. The class is held
+// meanwhile, as it is by every change to who is in its squads, so two learners cannot take the last place.
+func (h *Handler) enterSquad(ctx context.Context, class, squad int64, user identity.User) (int, error) {
+	end := inSquad
+	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM classes_class WHERE id = $1 FOR UPDATE`, class); err != nil {
+			return fmt.Errorf("hold the class: %w", err)
+		}
+		// A learner their teacher took out of the squad does not let themselves back in; one who left may.
+		var in, out, room bool
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(m.user_id IS NOT NULL AND m.removed_at IS NULL, false),
+			COALESCE(m.removed_at IS NOT NULL AND m.removed_by IS DISTINCT FROM m.user_id, false),
+			(SELECT count(*) FROM study_squad_standing_members o WHERE o.squad_id = s.id) < s.max_members
+			FROM study_squads s LEFT JOIN study_squad_members m ON m.squad_id = s.id AND m.user_id = $2 WHERE s.id = $1`, squad, user.ID).Scan(&in, &out, &room); err != nil {
+			return fmt.Errorf("read the learner's place: %w", err)
+		}
+		switch {
+		case in:
+			return nil
+		case out:
+			end = takenOut
+			return nil
+		case !room:
+			end = squadFull
+			return nil
+		}
+		_, err := tx.Exec(ctx, `
+			INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, optional, sort_order)
+			SELECT $1, u.id, 'u' || u.id, $3, COALESCE($4 || NULLIF(u.photo_key, ''), ''), true,
+			       COALESCE((SELECT max(m.sort_order) + 1 FROM study_squad_members m WHERE m.squad_id = $1), 0)
+			FROM accounts_user u WHERE u.id = $2
+			ON CONFLICT (squad_id, user_id) DO UPDATE SET removed_at = NULL, removed_by = NULL, removed_reason = '', optional = true`,
+			squad, user.ID, shortName(user.FullName), site.AssetPrefix)
+		if err != nil {
+			return fmt.Errorf("join a squad: %w", err)
+		}
+		return nil
+	})
+	return end, err
 }
 
 func (h *Handler) fail(w http.ResponseWriter, what string, err error) {

@@ -7829,6 +7829,19 @@ type StudySquadEvent struct {
 	CaseID    pgtype.Int8
 }
 
+type StudySquadInvitation struct {
+	ID          int64
+	SquadID     int64
+	LearnerID   int64
+	Purpose     string
+	Alternative string
+	RespondBy   pgtype.Date
+	Status      string
+	InvitedBy   pgtype.Int8
+	InvitedAt   pgtype.Timestamptz
+	AnsweredAt  pgtype.Timestamptz
+}
+
 type StudySquadMember struct {
 	SquadID          int64
 	UserID           int64
@@ -7845,6 +7858,7 @@ type StudySquadMember struct {
 	RemovedReason    string
 	Role             string
 	MutedUntil       pgtype.Date
+	Optional         bool
 }
 
 type StudySquadMessage struct {

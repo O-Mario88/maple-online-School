@@ -189,6 +189,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pathOne+"members/{learner}/remove/", h.removeMember)
 		r.Post(pathOne+"members/{learner}/restore/", h.restoreMember)
 		r.Post(pathReport, h.report)
+		r.Get(pathOne+"invitations/", h.invited)
+		r.Post(pathOne+"invitations/", h.invite)
+		r.Post(pathOne+"invitations/{invitation}/withdraw/", h.withdraw)
+		r.Get(pathInvited, h.asked)
+		r.Post(pathInvited+"{invitation}/", h.reply)
+		r.Post(pathLeave, h.leave)
 	})
 }
 
