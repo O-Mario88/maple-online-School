@@ -1,15 +1,13 @@
 /**
- * More filters: resource type, language and publisher ticks, in a panel from the left on wide screens and a bottom
- * sheet on phones. The toolbar keeps the everyday choices; these are the occasional ones.
+ * More filters: resource type, language and publisher ticks, in a small box in the middle of the page, as every pop-up
+ * drawer is (Edwin, 25 Dec 2026): at most 480 wide and 80% of the page tall, only as tall as what it holds, with its
+ * Show button always in view. The toolbar keeps the everyday choices; these are the occasional ones.
  */
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { PageScroll } from '@/components/shell/PageScroll';
-import { Maple, TypeScale } from '@/constants/maple';
-import { Overlay } from '@/constants/palette';
+import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
 import type { Hub, ShelfState } from '../useShelf';
 
@@ -22,9 +20,9 @@ function Check({ label, on, onPress }: { label: string; on: boolean; onPress: ()
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, first = false, children }: { title: string; first?: boolean; children: ReactNode }) {
   return (
-    <View style={styles.group}>
+    <View style={[styles.group, first && styles.groupFirst]}>
       <Text style={styles.groupTitle}>{title}</Text>
       {children}
     </View>
@@ -36,26 +34,32 @@ interface FilterSheetProps {
   s: ShelfState;
   open: boolean;
   onClose: () => void;
-  wide: boolean;
   /** The books the filters leave, for the button. */
   showing: number;
 }
 
-export function FilterSheet({ hub, s, open, onClose, wide, showing }: FilterSheetProps) {
-  const insets = useSafeAreaInsets();
+/** The widest the box grows, the same as the teacher's drawers. */
+const BOX_WIDTH = 480;
+
+export function FilterSheet({ hub, s, open, onClose, showing }: FilterSheetProps) {
   return (
-    <Modal visible={open} animationType={wide ? 'fade' : 'slide'} transparent onRequestClose={onClose}>
-      <View style={[styles.bg, wide && styles.bgWide, { paddingTop: insets.top + (wide ? 0 : 40) }]}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close filters" />
-        <View style={[styles.sheet, wide && styles.sheetWide, { paddingBottom: insets.bottom + 16 }]}>
+    <Modal visible={open} animationType="fade" transparent onRequestClose={onClose}>
+      <View style={styles.page} testID="filters-page">
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close this panel" />
+        <View style={styles.panel} accessibilityViewIsModal testID="filters-box">
           <View style={styles.head}>
-            <Text style={styles.title}>More filters</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              More filters
+            </Text>
             <Pressable onPress={s.reset} accessibilityRole="button" hitSlop={8}>
               <Text style={styles.reset}>Reset</Text>
             </Pressable>
+            <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close filters">
+              <Icon name="close" size={20} color={Maple.navy} />
+            </Pressable>
           </View>
-          <PageScroll>
-            <Group title="Resource type">
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+            <Group title="Resource type" first>
               <Check label="All types" on={s.types.length === 0} onPress={s.allTypes} />
               {hub.filters.types.map(([t, n]) => (
                 <Check key={t} label={`${t} (${n.toLocaleString('en-US')})`} on={s.types.includes(t)} onPress={() => s.toggleType(t)} />
@@ -71,10 +75,12 @@ export function FilterSheet({ hub, s, open, onClose, wide, showing }: FilterShee
                 <Check key={x} label={x} on={s.publishers.includes(x)} onPress={() => s.togglePublisher(x)} />
               ))}
             </Group>
-          </PageScroll>
-          <Pressable style={styles.done} onPress={onClose} accessibilityRole="button">
-            <Text style={styles.doneText}>{`Show ${showing.toLocaleString('en-US')} ${showing === 1 ? 'book' : 'books'}`}</Text>
-          </Pressable>
+          </ScrollView>
+          <View style={styles.foot}>
+            <Pressable style={styles.done} onPress={onClose} accessibilityRole="button">
+              <Text style={styles.doneText}>{`Show ${showing.toLocaleString('en-US')} ${showing === 1 ? 'book' : 'books'}`}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -82,20 +88,22 @@ export function FilterSheet({ hub, s, open, onClose, wide, showing }: FilterShee
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, justifyContent: 'flex-end', backgroundColor: Overlay.tint080C14A50 },
-  bgWide: { justifyContent: 'flex-start', alignItems: 'flex-start' },
-  scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  sheet: { maxHeight: '85%', padding: 20, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: Maple.surface },
-  sheetWide: { width: 320, height: '100%', maxHeight: '100%', borderTopLeftRadius: 0, borderTopRightRadius: 12, borderBottomRightRadius: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  title: { ...TypeScale.sectionTitle, color: Maple.navy },
+  page: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.md, backgroundColor: Maple.overlay },
+  panel: { width: '100%', maxWidth: BOX_WIDTH, maxHeight: '80%', borderRadius: Radii.card, overflow: 'hidden', backgroundColor: Maple.surface },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingLeft: Space.md, paddingRight: Space.sm, paddingVertical: Space.sm, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  title: { ...TypeScale.sectionTitle, flex: 1, color: Maple.navy },
+  close: { width: ControlHeight.touch, height: ControlHeight.touch, borderRadius: Radii.control, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  body: { paddingHorizontal: Space.md, paddingBottom: Space.md },
+  foot: { paddingHorizontal: Space.md, paddingVertical: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
   reset: { ...TypeScale.label, fontWeight: '600', color: Maple.blue },
   group: { paddingTop: 12, marginTop: 8, borderTopWidth: 1, borderTopColor: Maple.border },
+  groupFirst: { marginTop: 0, borderTopWidth: 0 },
   groupTitle: { ...TypeScale.label, marginBottom: 6, fontWeight: '700', color: Maple.navy },
   check: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 10 },
   box: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 4, borderWidth: 1.5, borderColor: Maple.faint },
   boxOn: { borderColor: Maple.blue, backgroundColor: Maple.blue },
   checkText: { ...TypeScale.bodySecondary, flex: 1, color: Maple.body },
-  done: { height: 46, alignItems: 'center', justifyContent: 'center', marginTop: 14, borderRadius: 8, backgroundColor: Maple.navy },
+  done: { height: ControlHeight.touch, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.control, backgroundColor: Maple.navy },
   doneText: { ...TypeScale.button, color: Maple.white },
 });

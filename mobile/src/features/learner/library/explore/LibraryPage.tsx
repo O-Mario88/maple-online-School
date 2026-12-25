@@ -178,7 +178,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave }: LibraryPa
           />
         </View>
       </View>
-      <FilterSheet hub={hub} s={s} open={filters} onClose={() => setFilters(false)} wide={wide} showing={shown.length} />
+      <FilterSheet hub={hub} s={s} open={filters} onClose={() => setFilters(false)} showing={shown.length} />
     </PageScroll>
   );
 }
