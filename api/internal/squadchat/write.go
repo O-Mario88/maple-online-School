@@ -108,9 +108,10 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 	if err != nil {
 		return Written{}, err
 	}
+	about := ""
 	if d.ReplyTo != nil {
-		session, err := answers(ctx, tx, d.Squad, *d.ReplyTo)
-		if err != nil {
+		var session *int64
+		if session, about, err = answers(ctx, tx, d.Squad, *d.ReplyTo); err != nil {
 			return Written{}, err
 		}
 		if session != nil {
@@ -119,20 +120,27 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 	}
 	ref, at := "", (*int32)(nil)
 	if d.Source != nil {
-		about, err := squadstudy.Sources(ctx, tx, d.Squad, []squadstudy.Point{*d.Source})
+		source, err := squadstudy.Sources(ctx, tx, d.Squad, []squadstudy.Point{*d.Source})
 		if err != nil {
 			return Written{}, err
 		}
-		if about[0].Link == "" {
+		if source[0].Link == "" {
 			return Written{}, invalid("Point at something the whole squad can open.")
+		}
+		if err := mayTalk(source[0].OpensOn); err != nil {
+			return Written{}, err
 		}
 		ref, at = d.Source.Ref, d.Source.At
 	}
+	// A discussion stays about what it began with.
+	if about == "" {
+		about = ref
+	}
 	out := Written{Held: held}
-	err = tx.QueryRow(ctx, `INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, body, from_staff, kind, parent_id, source_ref, source_at, client_key, session_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+	err = tx.QueryRow(ctx, `INSERT INTO study_squad_messages (squad_id, sender_user_id, sender_key, body, from_staff, kind, parent_id, source_ref, source_at, client_key, session_id, about)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		ON CONFLICT (sender_user_id, client_key) WHERE client_key <> '' DO NOTHING RETURNING id, created_at`,
-		d.Squad, d.Sender, d.Key, d.Text, d.Staff, d.Kind, d.ReplyTo, ref, at, d.ClientKey, d.Session).Scan(&out.ID, &out.Sent)
+		d.Squad, d.Sender, d.Key, d.Text, d.Staff, d.Kind, d.ReplyTo, ref, at, d.ClientKey, d.Session, about).Scan(&out.ID, &out.Sent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sentBefore(ctx, tx, d)
 	}
@@ -169,24 +177,39 @@ func sentBefore(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 	return out, nil
 }
 
-// answers finds the message a new one answers, which must be in the squad's own room for its members to read, and the
-// study session it belongs to. A session is answered until the day its squad was told.
-func answers(ctx context.Context, tx pgx.Tx, squad, message int64) (*int64, error) {
-	var session *int64
+// mayTalk refuses talk of a paper that somebody in the squad still has to sit alone, or whose solutions are still closed.
+func mayTalk(opens *string) error {
+	if opens == nil {
+		return nil
+	}
+	when := "once everyone who has it has sat it"
+	if day, err := time.Parse(time.DateOnly, *opens); err == nil {
+		when = "from " + day.Format("Monday 2 January")
+	}
+	return Refused{http.StatusConflict, "paper_waits", "Learners in this squad are to sit this paper alone, against the clock. The squad can talk about it " + when + "."}
+}
+
+// answers finds the message a new one answers, which must be in the squad's own room for its members to read, the study
+// session it belongs to and what its discussion is about. A session is answered until the day its squad was told.
+func answers(ctx context.Context, tx pgx.Tx, squad, message int64) (session *int64, about string, err error) {
 	var over bool
-	err := tx.QueryRow(ctx, `SELECT g.session_id, COALESCE(e.status = 'cancelled' OR e.respond_by <= now(), false)
+	err = tx.QueryRow(ctx, `SELECT g.session_id, g.about, COALESCE(e.status = 'cancelled' OR e.respond_by <= now(), false)
 		  FROM study_squad_messages g LEFT JOIN study_squad_sessions e ON e.id = g.session_id
-		 WHERE g.id = $1 AND g.squad_id = $2 AND g.activity_id IS NULL AND g.removed_at IS NULL AND g.held_at IS NULL`, message, squad).Scan(&session, &over)
+		 WHERE g.id = $1 AND g.squad_id = $2 AND g.activity_id IS NULL AND g.removed_at IS NULL AND g.held_at IS NULL`, message, squad).Scan(&session, &about, &over)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrGone
+		return nil, "", ErrGone
 	}
 	if err != nil {
-		return nil, fmt.Errorf("find the message: %w", err)
+		return nil, "", fmt.Errorf("find the message: %w", err)
 	}
 	if over {
-		return nil, Refused{http.StatusConflict, "session_over", "The time to answer this study session has passed. You can still write in your squad."}
+		return nil, "", Refused{http.StatusConflict, "session_over", "The time to answer this study session has passed. You can still write in your squad."}
 	}
-	return session, nil
+	opens, err := squadstudy.Opens(ctx, tx, squad, about)
+	if err != nil {
+		return nil, "", err
+	}
+	return session, about, mayTalk(opens)
 }
 
 // SetAnswered marks a question answered, or opens it again. Asker is the learner who must have asked it; 0 is the

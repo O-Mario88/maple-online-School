@@ -7909,6 +7909,7 @@ type StudySquadMessage struct {
 	ReopenedAt    pgtype.Timestamptz
 	ClientKey     string
 	SessionID     pgtype.Int8
+	About         string
 }
 
 type StudySquadMessageFile struct {

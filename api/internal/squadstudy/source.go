@@ -17,6 +17,21 @@ type Source struct {
 	Title string `json:"title"`
 	At    *int32 `json:"at"`
 	Link  string `json:"link"`
+	// OpensOn is the day the squad may talk about it, while somebody in it has the paper to sit alone against the clock.
+	// It is "" where the day is not known yet, and nil when they may talk about it today.
+	OpensOn *string `json:"opens_on"`
+}
+
+// Opens is the day the squad may talk about what a message is about: nil today, "" where the day is not known yet.
+func Opens(ctx context.Context, db DB, squad int64, about string) (*string, error) {
+	if !strings.HasPrefix(about, "paper:") {
+		return nil, nil
+	}
+	var day *string
+	if err := db.QueryRow(ctx, `SELECT CASE WHEN d = 'infinity' THEN '' ELSE d::text END FROM study_squad_talk_opens($1, $2) d`, squad, about).Scan(&day); err != nil {
+		return nil, fmt.Errorf("when a squad may talk about a paper: %w", err)
+	}
+	return day, nil
 }
 
 // Point is a resource's ref and a place in it, as a message keeps them.
@@ -49,6 +64,9 @@ func Sources(ctx context.Context, db DB, squad int64, points []Point) ([]Source,
 		out[i] = Source{Ref: p.Ref, Kind: r.Kind, Title: r.Title, At: p.At}
 		if ok {
 			out[i].Link = link(r, p.At)
+		}
+		if out[i].OpensOn, err = Opens(ctx, db, squad, p.Ref); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil

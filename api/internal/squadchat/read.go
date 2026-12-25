@@ -21,6 +21,10 @@ const ThreadColumns = `g.kind, g.parent_id, g.source_ref, g.source_at, g.answere
 	` + Disputed + `,
 	COALESCE((SELECT f.name FROM study_squad_message_files f WHERE f.message_id = g.id), ''), g.session_id`
 
+// OpenToLearners is true of a message g that learners may read today: not one about a paper that somebody in the squad
+// still has to sit alone.
+const OpenToLearners = `(g.about NOT LIKE 'paper:%' OR study_squad_talk_opens(g.squad_id, g.about) IS NULL)`
+
 // Thread is what a message is to the others in the squad's own room.
 type Thread struct {
 	Kind     string
@@ -95,7 +99,7 @@ func Parts(ctx context.Context, db squadstudy.DB, squad int64, ids []int64, thre
 func FileOf(ctx context.Context, db Querier, squad, message int64, moderator bool) (File, error) {
 	var f File
 	err := db.QueryRow(ctx, `SELECT f.name, f.content_type, f.bytes FROM study_squad_message_files f JOIN study_squad_messages g ON g.id = f.message_id
-		WHERE g.id = $1 AND g.squad_id = $2 AND ($3 OR (g.removed_at IS NULL AND g.held_at IS NULL))`, message, squad, moderator).Scan(&f.Name, &f.ContentType, &f.Data)
+		WHERE g.id = $1 AND g.squad_id = $2 AND ($3 OR (g.removed_at IS NULL AND g.held_at IS NULL AND `+OpenToLearners+`))`, message, squad, moderator).Scan(&f.Name, &f.ContentType, &f.Data)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return File{}, ErrGone
 	}

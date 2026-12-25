@@ -56778,6 +56778,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description The message is about a past paper that somebody in the squad still has to sit alone against the clock, or whose solutions have not opened; it says from which day the squad may talk about it. (paper_waits); the time to answer the study session it belongs to has passed. (session_over) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -59330,6 +59339,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description No such study squad among those the caller guides. (not_found) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The message is about a past paper that somebody in the squad still has to sit alone against the clock, or whose solutions have not opened; it says from which day the squad may talk about it. (paper_waits); the time to answer the study session it belongs to has passed. (session_over) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -62805,6 +62823,8 @@ export interface components {
             at: number | null;
             /** @description Where any member opens it; empty once the squad can't */
             link: string;
+            /** @description The day the squad may talk about it, while somebody in it has this paper to sit alone against the clock; empty where the day is not known yet, null when they may talk about it today */
+            opens_on: string | null;
         };
         SquadMessageInput: {
             body: string;

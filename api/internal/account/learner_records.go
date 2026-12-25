@@ -669,7 +669,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			         g.body, g.image_asset, g.voice_seconds, g.reactions_json, g.from_staff, COALESCE(u.full_name, ''),
 			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at, `+squadchat.ThreadColumns+`
 			    FROM study_squad_messages g LEFT JOIN accounts_user u ON u.id = g.sender_user_id
-			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND g.held_at IS NULL AND g.activity_id IS NULL
+			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND g.held_at IS NULL AND g.activity_id IS NULL AND `+squadchat.OpenToLearners+`
 			   ORDER BY g.id DESC LIMIT 100) latest ORDER BY id`, sr.dbID)
 		var ids []int64
 		var threads []squadchat.Thread

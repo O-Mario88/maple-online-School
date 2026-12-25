@@ -19759,6 +19759,7 @@ paths:
         "400": { description: "Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, unkind words or over 500 characters (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The message is about a past paper that somebody in the squad still has to sit alone against the clock, or whose solutions have not opened; it says from which day the squad may talk about it. (paper_waits); the time to answer the study session it belongs to has passed. (session_over)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/squads/{slug}/messages/{message}/answered/:
     post:
       summary: "Say that the learner's own question is answered, or open it again"
@@ -20272,6 +20273,7 @@ paths:
         "400": { description: "The message is held back, with the reason. (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such study squad among those the caller guides. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The message is about a past paper that somebody in the squad still has to sit alone against the clock, or whose solutions have not opened; it says from which day the squad may talk about it. (paper_waits); the time to answer the study session it belongs to has passed. (session_over)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/{squad}/messages/{message}/restore/:
     post:
       summary: "Put a message back"
@@ -21141,13 +21143,14 @@ components:
     SquadMessageSource:
       type: object
       description: "The place in the squad's study a message is about"
-      required: [ref, kind, title, at, link]
+      required: [ref, kind, title, at, link, opens_on]
       properties:
         ref: { type: string }
         kind: { type: string, description: "book, video, lesson or paper; empty once the squad can't open it" }
         title: { type: string }
         at: { type: integer, nullable: true, description: "A page of a book, a second of a video or a recording, or a question of a paper" }
         link: { type: string, description: "Where any member opens it; empty once the squad can't" }
+        opens_on: { type: string, nullable: true, description: "The day the squad may talk about it, while somebody in it has this paper to sit alone against the clock; empty where the day is not known yet, null when they may talk about it today" }
     SquadMessageInput:
       type: object
       required: [body]
