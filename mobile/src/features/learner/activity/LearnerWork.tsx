@@ -104,7 +104,8 @@ const styles = StyleSheet.create({
   dotDone: { borderColor: Maple.success, backgroundColor: Maple.success },
   dotText: { ...TypeScale.label, fontWeight: '700', color: Maple.secondary },
   dotTextOn: { color: Maple.white },
-  stepText: { ...TypeScale.label, color: Maple.secondary },
+  // Wider than the step it stands under, or the phone apps break "Understand" across two lines.
+  stepText: { ...TypeScale.label, color: Maple.secondary, width: STEP + Space.lg, textAlign: 'center' },
   stepTextOn: { fontWeight: '700', color: Maple.navy },
   handedIn: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, padding: Space.sm, borderRadius: Radii.controlLarge, backgroundColor: Maple.successSoft },
 });

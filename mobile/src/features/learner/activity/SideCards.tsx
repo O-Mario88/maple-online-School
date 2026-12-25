@@ -186,5 +186,6 @@ const styles = StyleSheet.create({
   squadText: { flexBasis: 130 },
   teacherTop: { alignItems: 'flex-start' },
   teacherWrap: { flexWrap: 'wrap' },
-  teacherText: { flexGrow: 1, flexShrink: 1, flexBasis: 130, minWidth: 0 },
+  // The phone apps squeeze this before they move the button below it, so it keeps room for the subject's name.
+  teacherText: { flexGrow: 1, flexShrink: 1, flexBasis: 130, minWidth: 130 },
 });

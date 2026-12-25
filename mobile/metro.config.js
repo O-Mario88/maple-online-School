@@ -1,4 +1,4 @@
-// Metro config: Expo's defaults, plus four resolver rules.
+// Metro config: Expo's defaults, plus four resolver rules and one for how pages are cut into files.
 //
 // 1. Mock data stays out of deployment builds. Expo only inlines EXPO_PUBLIC_*
 //    variables that are set, so with EXPO_PUBLIC_MOCK_DATA and EXPO_PUBLIC_DESIGN_DATA
@@ -21,6 +21,10 @@
 //    first turns each element's accessibilityState into the ARIA attributes its role allows. Without it,
 //    react-native-web 0.21 drops accessibilityState, so no radio is "checked" and no tab "selected" for
 //    screen readers. iOS and Android read accessibilityState themselves.
+//
+// 5. A page drawn inside the phone apps (a 'use dom' file: the book reader) is written as one script. Expo renames an
+//    embedded page's scripts for iOS and Android without renaming what they load, so a page cut into several could not
+//    be built, and the whole app with it. `npm run check:phones` builds both.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
@@ -64,6 +68,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     return resolve(context, WEB_PICK, platform);
   }
   return resolve(context, moduleName, platform);
+};
+
+const serialize = config.serializer.customSerializer;
+config.serializer.customSerializer = (entry, preModules, graph, options) => {
+  const embedded = graph.transformOptions.customTransformOptions?.dom != null;
+  return serialize(entry, preModules, graph, embedded && options.serializerOptions ? { ...options, serializerOptions: { ...options.serializerOptions, splitChunks: false } } : options);
 };
 
 module.exports = config;
