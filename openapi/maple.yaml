@@ -8220,6 +8220,23 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/thought/:
+    put:
+      summary: Think again about one question of the latest try
+      description: >-
+        Now and then a try asks about one question (its ask): what went wrong in a wrong answer, or why a right one is
+        right. The learner may answer or leave it; it never changes the score. 400 when the try asks nothing.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: exercise, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [thought], properties: { thought: { type: string, maxLength: 1000 } } } } }
+      responses:
+        "200": { description: The exercise with the try, content: { application/json: { schema: { $ref: "#/components/schemas/ExercisePractice" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/:
     get:
       summary: The Activities of Integration and projects the signed-in teacher or platform admin writes
@@ -22574,7 +22591,7 @@ components:
         explanation: { type: string, description: After the first try }
     ExerciseAttempt:
       type: object
-      required: [id, answers, results, self_checks, score, max_score, percent, status, submitted_at]
+      required: [id, answers, results, self_checks, score, max_score, percent, status, submitted_at, ask, thought]
       properties:
         id: { type: integer, format: int64 }
         answers: { type: object, additionalProperties: { $ref: "#/components/schemas/ExerciseAnswer" } }
@@ -22585,6 +22602,15 @@ components:
         percent: { type: integer }
         status: { type: string, enum: [check, secure, developing, gap] }
         submitted_at: { type: string, format: date-time }
+        ask:
+          type: object
+          nullable: true
+          description: The one question to think again about; null on most tries
+          required: [question, kind]
+          properties:
+            question: { type: integer, format: int64 }
+            kind: { type: string, enum: [correct, explain] }
+        thought: { type: string, description: What the learner wrote about it }
     ExercisePractice:
       type: object
       required: [exercise, attempt, attempts, best]

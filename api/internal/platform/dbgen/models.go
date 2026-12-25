@@ -2191,6 +2191,9 @@ type ExerciseAttempt struct {
 	MaxScore    int16
 	Checked     bool
 	SubmittedAt pgtype.Timestamptz
+	AskQuestion pgtype.Int8
+	AskKind     string
+	Thought     string
 }
 
 type ExerciseQuestion struct {
@@ -3149,6 +3152,10 @@ type LearnerAssignmentBrief struct {
 	CompetencyTags     []string
 	ReceiptCode        string
 	SubmittedAtLabel   string
+	Guidance           []byte
+	Understanding      string
+	Plan               string
+	Reflection         string
 }
 
 type LearnerAssignmentResource struct {

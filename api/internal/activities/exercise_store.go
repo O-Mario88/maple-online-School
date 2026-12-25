@@ -334,8 +334,14 @@ func (s *store) tryExercise(ctx context.Context, p Place, id int64, answers map[
 	if err != nil {
 		return ExercisePractice{}, fmt.Errorf("results: %w", err)
 	}
+	stats, err := q.ExerciseAttemptStats(ctx, dbgen.ExerciseAttemptStatsParams{ExerciseID: id, LearnerID: p.Learner})
+	if err != nil {
+		return ExercisePractice{}, fmt.Errorf("attempt stats: %w", err)
+	}
+	ask := AskAfter(results, stats.Attempts+1)
 	if err := q.InsertExerciseAttempt(ctx, dbgen.InsertExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner, Answers: answersJSON,
-		Results: resultsJSON, Score: int16(score), MaxScore: int16(maxScoreOf(ex.Questions)), Checked: checked}); err != nil {
+		Results: resultsJSON, Score: int16(score), MaxScore: int16(maxScoreOf(ex.Questions)), Checked: checked,
+		AskQuestion: pgtype.Int8{Int64: ask.Question, Valid: ask.Kind != ""}, AskKind: ask.Kind}); err != nil {
 		return ExercisePractice{}, fmt.Errorf("insert attempt: %w", err)
 	}
 	return practiceView(ctx, q, p, id)

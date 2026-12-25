@@ -741,6 +741,15 @@ Edwin, 24 December: the steps "should be woven into the learning activities", as
   Assignment, drawn in the design build at `?steps=guided`. The teacher's control waits for Edwin's approval, so no
   assignment in a real build asks for the steps yet.
 
+### Thinking again in exercises (25 December 2026)
+
+The brief keeps quick practice short: "Occasionally ask for a justification or error correction after an independent
+attempt." So an exercise asks for no plan. After a learner's first try, and then every third, `activities.AskAfter`
+picks one question (migration 00394): the wrong answer worth the most marks, to say what went wrong, or with none wrong
+the right answer worth the most, to say why it is right. Exercises under three questions never ask, and a written
+answer is compared with its model answer instead. The learner may leave it, and it never changes the score. The card,
+"Think again", is drawn in builds with the design's data and waits for Edwin's approval.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.

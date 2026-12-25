@@ -73,6 +73,15 @@ func (s *Service) mountExerciseLearner(r chi.Router, prefix string, resolve Reso
 		}
 		return s.store.selfCheck(r.Context(), p, id, in.Checks)
 	}))
+	r.Put(base+"attempts/latest/thought/", s.learnerExercise(resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		var in struct {
+			Thought string `json:"thought"`
+		}
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send what you think about the question.")
+		}
+		return s.store.saveThought(r.Context(), p, id, in.Thought)
+	}))
 }
 
 func (s *Service) staffExercise(fn func(*http.Request, identity.User, int64) (any, error)) http.HandlerFunc {

@@ -111,8 +111,9 @@ SELECT EXISTS (
 )::bool;
 
 -- name: InsertExerciseAttempt :exec
-INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked)
-VALUES (sqlc.arg(exercise_id), sqlc.arg(learner_id), sqlc.arg(answers), sqlc.arg(results), sqlc.arg(score), sqlc.arg(max_score), sqlc.arg(checked));
+INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked, ask_question, ask_kind)
+VALUES (sqlc.arg(exercise_id), sqlc.arg(learner_id), sqlc.arg(answers), sqlc.arg(results), sqlc.arg(score), sqlc.arg(max_score), sqlc.arg(checked),
+    sqlc.narg(ask_question), sqlc.arg(ask_kind));
 
 -- name: LatestExerciseAttempt :one
 SELECT * FROM exercise_attempts WHERE exercise_id = sqlc.arg(exercise_id) AND learner_id = sqlc.arg(learner_id)
@@ -130,3 +131,6 @@ FROM exercise_attempts WHERE exercise_id = sqlc.arg(exercise_id) AND learner_id 
 -- name: SaveExerciseSelfChecks :exec
 UPDATE exercise_attempts SET self_checks = sqlc.arg(self_checks), score = sqlc.arg(score), checked = sqlc.arg(checked)
 WHERE id = sqlc.arg(id);
+
+-- name: SaveExerciseThought :exec
+UPDATE exercise_attempts SET thought = sqlc.arg(thought) WHERE id = sqlc.arg(id);

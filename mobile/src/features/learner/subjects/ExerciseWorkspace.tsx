@@ -12,12 +12,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Badge, Banner, Button, ErrorText, Loading, Type } from '@/components/ui';
+import { DESIGN_DATA } from '@/lib/mock';
 
 import { st } from './ActivityWorkspace';
 import { ATTEMPT_STATUS, DIFFICULTY, type Drafts, type ExercisePractice, followUps, missingLine, toAnswers } from './exercise';
 import { AnswerQuestion, MarkedQuestion } from './ExerciseQuestions';
 import { Heading, ResourceRow, RowList } from './SubjectParts';
 import { useExerciseTries, useLearnerExercise, useProgress, useSubjectTopic } from './subjects-api';
+import { ThinkAgain } from './ThinkAgain';
 import { alignmentBadge } from './topic-workspace';
 
 const MAX_FOLLOW_UPS = 3;
@@ -141,7 +143,7 @@ function Answering({ subjectKey, practice, onCancel }: { subjectKey: string; pra
 }
 
 function Marked({ subjectKey, practice }: { subjectKey: string; practice: ExercisePractice }) {
-  const { selfCheck } = useExerciseTries(subjectKey, practice.exercise.id);
+  const { selfCheck, think } = useExerciseTries(subjectKey, practice.exercise.id);
   const attempt = practice.attempt;
   if (!attempt) return null;
   const status = ATTEMPT_STATUS[attempt.status];
@@ -167,6 +169,9 @@ function Marked({ subjectKey, practice }: { subjectKey: string; practice: Exerci
         />
       ))}
       <ErrorText message={selfCheck.error?.message} />
+      {/* Where this stands waits for Edwin's approval, so only builds with the design's data draw it. */}
+      {DESIGN_DATA ? <ThinkAgain attempt={attempt} questions={practice.exercise.questions} busy={think.isPending} onSave={(thought) => think.mutate(thought)} /> : null}
+      <ErrorText message={think.error?.message} />
     </View>
   );
 }

@@ -234,7 +234,7 @@ export function useLearnerExercise(key: string, exercise: number) {
 }
 
 /**
- * Checking an exercise and self-checking its written answers. Each answers with the exercise and the latest try,
+ * Checking an exercise, self-checking its written answers and thinking again about one question. Each answers with the exercise and the latest try,
  * which replace the cached read; the subject and its topics are refetched for their best scores.
  */
 export function useExerciseTries(key: string, exercise: number) {
@@ -263,7 +263,15 @@ export function useExerciseTries(key: string, exercise: number) {
     },
     onSuccess: settle,
   });
-  return { check, selfCheck };
+  const think = useMutation({
+    mutationFn: async (thought: string): Promise<ExercisePractice> => {
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/thought/', { params: { path }, body: { thought } });
+      if (error || !data) throw new Error(problem(error, 'Could not save what you wrote.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  return { check, selfCheck, think };
 }
 
 export interface ClassResources {

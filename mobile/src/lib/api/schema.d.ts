@@ -22569,6 +22569,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/thought/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Think again about one question of the latest try
+         * @description Now and then a try asks about one question (its ask): what went wrong in a wrong answer, or why a right one is right. The learner may answer or leave it; it never changes the score. 400 when the try asks nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    exercise: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        thought: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The exercise with the try */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExercisePractice"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/": {
         parameters: {
             query?: never;
@@ -62517,6 +62568,15 @@ export interface components {
             status: "check" | "secure" | "developing" | "gap";
             /** Format: date-time */
             submitted_at: string;
+            /** @description The one question to think again about; null on most tries */
+            ask: {
+                /** Format: int64 */
+                question: number;
+                /** @enum {string} */
+                kind: "correct" | "explain";
+            } | null;
+            /** @description What the learner wrote about it */
+            thought: string;
         };
         ExercisePractice: {
             exercise: {
