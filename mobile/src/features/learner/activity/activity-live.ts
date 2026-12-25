@@ -1,8 +1,7 @@
 /**
  * The activity page on real data: a learner's activity as the Go API answers it
  * (GET /api/v1/learner/subjects/{key}/activities/{activity}/) in the shape the design draws, and what the page's
- * saves send back. Nothing here is sample data; where the API has nothing yet (files on the work) the view says so
- * and the page shows that part closed. The marked result and the follow-up are mapped in activity-live-results.ts,
+ * saves send back. Nothing here is sample data. The marked result and the follow-up are mapped in activity-live-results.ts,
  * and the squad's discussion in activity-live-discussion.ts.
  */
 import type { Picture } from '@/components/picture';
@@ -11,7 +10,7 @@ import { type ActivityAttemptInput, type ActivityDetail, type ActivityDiscussion
 
 import { discussionOf } from './activity-live-discussion';
 import { type ApiFollowUp, followUpOf, resultsOf } from './activity-live-results';
-import { activityPageHref, type ActivityView, type Answer, type Cell, emptyDraft, FULL_SUPPORT, type PartTwo, promptLine, type Question, type SituationTable, STEP_KEYS, type Support, type WorkDraft, type WorkStep } from './activity-page';
+import { activityPageHref, type ActivityView, type Answer, type Cell, emptyDraft, fileBoxes, FULL_SUPPORT, type PartTwo, promptLine, type Question, type SituationTable, STEP_KEYS, type Support, type WorkDraft, type WorkStep } from './activity-page';
 
 type ApiWork = components['schemas']['ActivityWork'];
 type ApiQuestion = components['schemas']['ActivityPartQuestion'];
@@ -79,6 +78,7 @@ function supportOf(guidance: LearnerActivity['guidance']): Support {
     checks: guidance.checks,
     taskPrompts: guidance.task_prompts,
     required: guidance.steps.filter((s) => s.required).map((s) => s.key),
+    files: fileBoxes((step) => guidance.steps.some((s) => s.key === step && s.photos)),
   };
 }
 
@@ -184,7 +184,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     tasks: activity.tasks,
     taskResources: activity.task_details.map((d) => (d.resource ? { title: d.resource.title, href: `/learn/library/${d.resource.id}` } : null)),
     draft: draftOf(api),
-    files: [],
+    files: (attempt?.files ?? []).map((f) => ({ id: f.id, where: f.place, name: f.name, path: f.path })),
     partOneIn: (attempt?.submissions ?? 0) >= 1,
     hasPartTwo: activity.has_second_part,
     partTwo: partTwoOf(api, pic),

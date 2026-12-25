@@ -5,6 +5,7 @@
  * each learner's work stands and names the lines of the working; the app works neither out.
  */
 import type { Picture } from '@/components/picture';
+import { sizeText } from '@/features/learner/work/workspace';
 import type { components } from '@/lib/api/schema';
 import { schoolDay } from '@/lib/format/dates';
 
@@ -125,6 +126,17 @@ function partTwoOf(attempt: ApiAttempt): SubmissionView['partTwo'] {
   };
 }
 
+/** "task:2" as the marking page names it, "Task 2". */
+function boxName(place: string): string {
+  const [box, number] = place.split(':');
+  if (box === 'task') return `Task ${number}`;
+  return box === 'part2' ? `Part 2, question ${number}` : 'What information matters';
+}
+
+function evidenceOf(f: ApiAttempt['files'][number]): SubmissionView['evidence'][number] {
+  return { id: String(f.id), kind: f.content_type.startsWith('image/') ? 'image' : 'doc', title: f.name, meta: `${boxName(f.place)} · ${sizeText(f.size_bytes)}`, path: f.path };
+}
+
 function submissionOf(attempt: ApiAttempt): SubmissionView {
   const work = attempt.work;
   return {
@@ -135,8 +147,7 @@ function submissionOf(attempt: ApiAttempt): SubmissionView {
     working: { table: null, lines: linesOf(attempt), notebook: '' },
     reflection: { prompt: '', answer: work?.reflect.sense ?? '', assumptions: work?.reflect.assumptions ?? '' },
     partTwo: partTwoOf(attempt),
-    // Files on the work are not kept yet.
-    evidence: [],
+    evidence: attempt.files.map(evidenceOf),
   };
 }
 

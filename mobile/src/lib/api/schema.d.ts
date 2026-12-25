@@ -21121,6 +21121,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach a file to a box of the learner's work
+         * @description A photographed page of a notebook or a document, up to 15 MB, told by what the file holds: a JPEG or PNG photo (redrawn upright without what its camera wrote into it, such as where it was taken), a PDF, a Word, Excel, PowerPoint or OpenDocument text document, or a text file. Up to 6 files with a box and 20 with the work. Starts the work if it isn't started, and leaves its revision as it is. 400 when the part the box belongs to is handed in, the activity has no such box or the teacher asked for that step in writing (photos on its guidance step is false). A task shown on an attached page counts as answered at hand-in.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        place: string;
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Attached */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFile"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The box or the work holds as many files as it can (too_many) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not a kind of file Maple keeps with work */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/files/{file}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                activity: number;
+                file: number;
+            };
+            cookie?: never;
+        };
+        /** Open a file of the learner's own work */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                    file: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Take a file out of the learner's work
+         * @description While the part it belongs to can be changed. A file that was handed in stays with that hand-in; any other is deleted.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                    file: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken out */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            removed: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/activities/{activity}/discussion/": {
         parameters: {
             query?: never;
@@ -22801,6 +22960,50 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/files/{file}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open a file a learner handed in with their work
+         * @description Only for a teacher who may assess the work, and only files that were handed in.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    file: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -63532,6 +63735,8 @@ export interface components {
             comment?: string;
         };
         ActivityAttempt: {
+            /** @description The files with the work's boxes. For the learner, as the work stands; for its teacher, those of the latest hand-in and, once the second part is handed in, those of the second part. */
+            files: components["schemas"]["ActivityFile"][];
             /** @description The first answer step by step, for work written on the activity page; null for work written as plain text. understanding, plan and response hold the same work in words */
             work: components["schemas"]["ActivityWork"] | null;
             /** @description The answer to each question of a second part that asks questions, in order; empty otherwise. second_response holds the same in words */
@@ -64051,8 +64256,24 @@ export interface components {
             current: components["schemas"]["ActivityGuidance"] | null;
             versions: number;
         };
+        /** @description A file a learner put with a box of their work on an activity */
+        ActivityFile: {
+            /** Format: int64 */
+            id: number;
+            /** @description The box: information, task:1 (the first task) or part2:1 (the second part's first question) */
+            place: string;
+            name: string;
+            content_type: string;
+            size_bytes: number;
+            /** Format: date-time */
+            added_at: string;
+            /** @description Where the person reading this opens the file; it answers nobody else */
+            path: string;
+        };
         /** @description One hand-in of an attempt, kept as the learner made it */
         ActivitySubmission: {
+            /** @description The first part's files as they went in with this hand-in */
+            files: components["schemas"]["ActivityFile"][];
             /** @description The steps as they were handed in; null for work written as plain text */
             work: components["schemas"]["ActivityWork"] | null;
             /** @description 1 for the first hand-in, 2 for the next */

@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 
 import { Button, EmptyState, Loading, Screen } from '@/components/ui';
 import { ActivityWorkspace } from '@/features/learner/subjects/ActivityWorkspace';
+import { CameraSheet } from '@/features/learner/work/panes/CameraSheet';
 
 import type { PageTab } from './activity-page';
 import { ActivityPage } from './ActivityPage';
@@ -46,5 +47,10 @@ export function LiveActivity({ subject, activity, startTab }: Props) {
     );
   }
   // Keyed by the activity, so the work being written never carries over from one activity to another.
-  return <ActivityPage key={page.view.ref} view={page.view} actions={page.actions} startTab={startTab} />;
+  return (
+    <>
+      <ActivityPage key={page.view.ref} view={page.view} actions={page.actions} startTab={startTab} />
+      {page.camera ? <CameraSheet visible pages={page.camera.pages} onPage={page.camera.onPage} onClose={page.camera.close} /> : null}
+    </>
+  );
 }

@@ -8,6 +8,7 @@ import { ActivityPage } from '@/features/learner/activity/ActivityPage';
 import { ui } from '@/features/learner/activity/page-style';
 import { PageButton } from '@/features/learner/activity/parts';
 import { CheckRow, Drawer, Inner, Part, Problem, SelectBox } from '@/features/teacher/marking/marking-parts';
+import { toast } from '@/lib/toast';
 
 import { addPrompt, CATEGORIES, FOLLOW_UP_PURPOSES, FOLLOW_UP_RULES, type FollowUp, STEPS, type Suggestion, toggled } from './form-page';
 import { previewOf } from './preview';
@@ -21,7 +22,7 @@ function Preview({ s }: { s: FormState }) {
   const [partOneIn, setPartOneIn] = useState(false);
   const view = useMemo(() => previewOf(draft, source.lists, source.art, partOneIn), [draft, source.lists, source.art, partOneIn]);
   const actions = useMemo<ActivityActions>(
-    () => ({ save: nothing, handIn: async () => setPartOneIn(true), savePartTwo: nothing, handInPartTwo: nothing, reflect: nothing, post: nothing, attach: null, removeFile: nothing, reportProblem: null, reportResource: null, openedStudy: () => undefined, teacherHref: '' }),
+    () => ({ save: nothing, handIn: async () => setPartOneIn(true), savePartTwo: nothing, handInPartTwo: nothing, reflect: nothing, post: nothing, attach: async () => toast('A learner adds a photo or a document here. Nothing is added in the preview.'), removeFile: nothing, openFile: null, reportProblem: null, reportResource: null, openedStudy: () => undefined, teacherHref: '' }),
     [],
   );
   return (

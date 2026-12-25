@@ -16,8 +16,8 @@ interface CameraSheetProps {
   readonly visible: boolean;
   /** Pages already in the work, so the next one is named after them. */
   readonly pages: number;
-  /** Keeps one page; false when it could not. */
-  readonly onPage: (page: LocalFile) => Promise<boolean>;
+  /** Keeps one page; false when it could not and has said so, or why it could not. */
+  readonly onPage: (page: LocalFile) => Promise<boolean | string>;
   readonly onClose: () => void;
 }
 
@@ -42,7 +42,8 @@ function Camera({ pages, onPage, onClose }: Omit<CameraSheetProps, 'visible'>) {
     try {
       const photo = await camera.current?.takePictureAsync({ quality: QUALITY });
       if (!photo) throw new Error('no picture');
-      await onPage({ uri: photo.uri, name: `Page ${pages + 1}.jpg`, type: 'image/jpeg' });
+      const kept = await onPage({ uri: photo.uri, name: `Page ${pages + 1}.jpg`, type: 'image/jpeg' });
+      if (typeof kept === 'string') setProblem(kept);
     } catch {
       setProblem('That picture was not taken. Please try again.');
     } finally {

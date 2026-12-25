@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
 // learnerAssets is where the app reads the learner's stored pictures and files.
@@ -223,7 +223,7 @@ func (w sampleWorkspace) storePages(ctx context.Context, tx pgx.Tx, appRoot stri
 		if err != nil {
 			return err
 		}
-		page, err := assignmentwork.ScanPage(photo)
+		page, err := workfiles.ScanPage(photo)
 		if err != nil {
 			return fmt.Errorf("page %d of his workings: %w", i+1, err)
 		}

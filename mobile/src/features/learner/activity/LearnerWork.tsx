@@ -47,7 +47,7 @@ function Buttons({ s }: { s: ActivityPageState }) {
   const at = steps.findIndex((st) => st.key === s.showing);
   const before = steps[at - 1];
   const after = steps[at + 1];
-  const missing = missingForHandIn(s.draft, s.view.support);
+  const missing = missingForHandIn(s.draft, s.view.support, s.view.files);
   if (!s.view.editable) {
     return (
       <View style={ui.between}>

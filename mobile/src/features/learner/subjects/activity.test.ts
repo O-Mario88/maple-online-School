@@ -95,6 +95,7 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   second_handed_in_at: null,
   work: null,
   second_answers: [],
+  files: [],
   ...over,
 });
 

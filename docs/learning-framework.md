@@ -480,8 +480,8 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   - **Criteria and outcomes.** Calculations and Justification are tied to the topic's two outcomes (profit with
     every expense; profit as a percentage), so the work is competency evidence and a follow-up can be set; the
     other criteria are Maple's own. The activity is marked on its criteria, not on NCDC's score grid.
-- **Not built yet.** Attachments on an attempt and on a message ("Attach working", the paperclip and the camera),
-  a source for the worked correction, the teacher's follow-up guidance and extra resources, who is online, the
+- **Not built yet.** Attachments on a squad's message (those on the work are built, see "Files on a
+  learner's work"), a source for the worked correction, the teacher's follow-up guidance and extra resources, who is online, the
   live session beside the discussion, and the teacher's controls to write the table, the questions and the
   discussion's policy and to pin and reply, which need a design. The confidence a
   learner states is not stored: the design's rule is that it never sets a level.
@@ -853,6 +853,26 @@ A teacher may ask a class of theirs up to forty questions about the pages of a l
 
 The card waits for Edwin's approval, so it is drawn only in builds with the design's data.
 
+### Files on a learner's work (25 December 2026)
+
+A learner may put photographed pages and documents with the boxes of an Activity of Integration: what information
+matters, each task, and each question of the second part (migration 00400, `activity_attempt_files` and
+`activity_submission_files`; `api/internal/activities/files.go`). The page's paperclip and camera add them.
+
+- **The teacher's "Allow notebook photos" opens a box.** Understand opens the information box, and Solve the answers of
+  both parts. Without guidance every box takes files.
+- **JPEG, PNG, PDF, Office and text files, up to 15 MB**, told by what the file holds. A photo is redrawn upright, so
+  what its camera wrote into it, such as where it was taken, is dropped. Up to 6 files with a box and 20 with the work.
+  There is no virus scanner: only the learner and a teacher who may assess the work can open a file, and only a
+  picture or a PDF opens in the browser; anything else is downloaded.
+- **A task shown on an attached page counts as answered** at hand-in, so work done on paper needs no typing.
+- **A hand-in keeps its own list of files.** One taken out later leaves the draft and stays with what was handed in; one
+  never handed in is deleted. The teacher reads the latest hand-in's files, and the second part's once that is in.
+- **Adding a file leaves the work's revision alone**, so it never overwrites what another device wrote. Handing in waits
+  for a file still on its way.
+- The teacher opens them on the marking workspace's Evidence tab.
+
+Not built: voice and video, files on a squad's message, and files on projects and practicals.
 
 ## 4. Order of work after this
 

@@ -95,6 +95,9 @@ export const REFLECT_BEFORE = [
 export type ReflectKey = (typeof REFLECT_BEFORE)[number]['key'];
 
 /** What a teacher's guidance puts on the page, beyond each step's prompt. */
+/** The boxes files go with: what the learner noted down, their answers in either part, and the squad's discussion. */
+export type FileBox = 'information' | 'answers' | 'discussion';
+
 export interface Support {
   /** The prompts stay folded until the learner opens them. */
   readonly folded: boolean;
@@ -107,10 +110,23 @@ export interface Support {
   readonly taskPrompts: readonly string[];
   /** The steps that need a response before hand-in; the answers to the tasks always do. */
   readonly required: readonly StepKey[];
+  /** The boxes the learner may put files with. */
+  readonly files: readonly FileBox[];
 }
 
 /** Work whose teacher wrote no guidance in detail: everything on offer, and only what is asked needed beside the answers. */
-export const FULL_SUPPORT: Support = { folded: false, strategies: STRATEGIES.map((s) => s.key), explainStrategy: false, checks: CHECKS.map((c) => c.key), taskPrompts: [], required: ['understand'] };
+export const FULL_SUPPORT: Support = { folded: false, strategies: STRATEGIES.map((s) => s.key), explainStrategy: false, checks: CHECKS.map((c) => c.key), taskPrompts: [], required: ['understand'], files: ['information', 'answers'] };
+
+/** The boxes open to files, from the steps the teacher allows notebook photos on. The answers of both parts are the Solve step's. */
+export function fileBoxes(allowed: (step: StepKey) => boolean): FileBox[] {
+  return [...(allowed('understand') ? (['information'] as const) : []), ...(allowed('solve') ? (['answers'] as const) : [])];
+}
+
+/** Whether the learner may put files with a box, named as WorkFile names it ("task:2"). */
+export function takesFiles(support: Support, where: string): boolean {
+  const box: FileBox = where === 'information' || where === 'discussion' ? where : 'answers';
+  return support.files.includes(box);
+}
 
 /** The questions a step's own boxes already ask. */
 const ASKED: Readonly<Record<StepKey, readonly string[]>> = {
@@ -243,6 +259,8 @@ export interface WorkFile {
   readonly id: number;
   readonly where: string;
   readonly name: string;
+  /** Where it opens on the Go API; '' in a preview, where it does not open. */
+  readonly path: string;
 }
 
 export interface ActivityView {
@@ -292,8 +310,10 @@ export interface ActivityActions {
   readonly reflect: (text: string) => Promise<void>;
   readonly post: (text: string, replyTo: number | null) => Promise<void>;
   /** Pick a file or take a photo for one of the page's boxes; absent where files cannot be kept yet. */
-  readonly attach: ((where: string, from: 'file' | 'camera') => Promise<void>) | null;
+  readonly attach: ((where: string, from: 'file' | 'camera', sending: () => void) => Promise<void>) | null;
   readonly removeFile: (id: number) => Promise<void>;
+  /** Open a file of the work; absent in a preview, whose files are names only. */
+  readonly openFile: ((file: WorkFile) => Promise<void>) | null;
   /** Report a problem in the squad's discussion to the class's teacher; absent where nobody would be told. */
   readonly reportProblem: ((reason: string) => Promise<void>) | null;
   /** Tell the teacher a follow-up resource cannot be opened; absent where nobody would be told. */
@@ -418,7 +438,7 @@ export function emptyDraft(tasks: number): WorkDraft {
 }
 
 /** What the first part still needs before it can be handed in, in the learner's words. */
-export function missingForHandIn(draft: WorkDraft, support: Support = FULL_SUPPORT): string[] {
+export function missingForHandIn(draft: WorkDraft, support: Support = FULL_SUPPORT, files: readonly WorkFile[] = []): string[] {
   const { plan, understand, solve, reflect } = draft;
   const needs = (step: StepKey) => support.required.includes(step);
   const planned = plan.strategies.length > 0 || [plan.why, plan.prediction, ...plan.steps].some((t) => t.trim());
@@ -426,7 +446,7 @@ export function missingForHandIn(draft: WorkDraft, support: Support = FULL_SUPPO
     ...(needs('understand') && !understand.task.trim() ? ['what you are being asked to do'] : []),
     ...(needs('plan') && !planned ? ['your plan'] : []),
     ...(support.explainStrategy && plan.strategies.length > 0 && !plan.why.trim() ? ['why you chose your strategy'] : []),
-    ...solve.answers.flatMap((a, i) => (a.trim() ? [] : [`your answer to task ${i + 1}`])),
+    ...solve.answers.flatMap((a, i) => (a.trim() || files.some((f) => f.where === `task:${i + 1}`) ? [] : [`your answer to task ${i + 1}`])),
     ...(needs('reflect') && !Object.values(reflect).some((t) => t?.trim()) ? ['an answer to one Reflect question'] : []),
   ];
 }

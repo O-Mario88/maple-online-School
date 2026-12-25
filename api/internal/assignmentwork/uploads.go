@@ -6,24 +6,21 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
-	"path/filepath"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
 const (
 	maxUpload    = 15 << 20
 	formOverhead = 64 << 10
-	maxName      = 120
 	// maxVivaSeconds is the longest recording kept, whatever the assignment asks for.
 	maxVivaSeconds = 600
 )
@@ -75,18 +72,18 @@ func receive(w http.ResponseWriter, r *http.Request) (received, error) {
 	if len(in.data) > maxUpload {
 		return in, refusal{status: http.StatusRequestEntityTooLarge, code: "too_large", detail: "Files can be up to 15 MB."}
 	}
-	in.name = fileName(head.Filename)
+	in.name = workfiles.SafeName(head.Filename)
 	in.seconds, _ = strconv.Atoi(r.FormValue("duration_secs"))
 	return in.prepared()
 }
 
 // prepared checks the file is what its kind says and puts it in the form it is kept in.
 func (in received) prepared() (received, error) {
-	in.contentType = sniff(in.data, in.name)
+	in.contentType = workfiles.TypeOf(in.data, in.name)
 	switch in.kind {
 	case kindScan:
-		page, err := ScanPage(in.data)
-		if errors.Is(err, errNotAPicture) {
+		page, err := workfiles.ScanPage(in.data)
+		if errors.Is(err, workfiles.ErrNotAPicture) {
 			return in, unsupported("A scanned page has to be a JPEG or PNG photo. Upload a PDF as a file.")
 		}
 		if err != nil {
@@ -110,27 +107,6 @@ func (in received) prepared() (received, error) {
 		in.seconds = 0
 	}
 	return in, nil
-}
-
-// fileName is a sender's name for a file made safe to keep and show.
-func fileName(name string) string {
-	name = strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || strings.ContainsRune(`/\"<>:|?*`, r) {
-			return -1
-		}
-		return r
-	}, filepath.Base(strings.ReplaceAll(name, `\`, "/")))
-	if name = strings.TrimSpace(name); name == "" || name == "." {
-		return "file"
-	}
-	if runes := []rune(name); len(runes) > maxName {
-		ext := []rune(filepath.Ext(name))
-		if len(ext) > maxName/4 {
-			ext = nil
-		}
-		name = string(runes[:maxName-len(ext)]) + string(ext)
-	}
-	return name
 }
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
@@ -290,21 +266,8 @@ func (h *Handler) serveUpload(ctx context.Context, w http.ResponseWriter, id, le
 	if err := h.pool.QueryRow(ctx, `SELECT filename, content_type, bytes FROM learner_assignment_uploads WHERE id = $1 AND learner_user_id = $2`, id, learnerID).Scan(&name, &contentType, &data); err != nil {
 		return fmt.Errorf("read the upload: %w", err)
 	}
-	serve(w, name, contentType, data)
+	workfiles.Serve(w, name, contentType, data)
 	return nil
-}
-
-func serve(w http.ResponseWriter, name, contentType string, data []byte) {
-	how := "attachment"
-	if opensInPage(contentType) {
-		how = "inline"
-	}
-	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Content-Disposition", mime.FormatMediaType(how, map[string]string{"filename": name}))
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, max-age=300")
-	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
-	_, _ = w.Write(data)
 }
 
 // openFile opens one of the work's files as it stands now.
@@ -376,14 +339,14 @@ func (h *Handler) serveFile(ctx context.Context, w http.ResponseWriter, c conten
 			if err != nil {
 				return err
 			}
-			serve(w, f.Name, f.ContentType, doc)
+			workfiles.Serve(w, f.Name, f.ContentType, doc)
 			return nil
 		case keyScans:
 			pdf, err := h.scansPDF(ctx, c.scans())
 			if err != nil {
 				return err
 			}
-			serve(w, f.Name, f.ContentType, pdf)
+			workfiles.Serve(w, f.Name, f.ContentType, pdf)
 			return nil
 		}
 		id, err := strconv.ParseInt(strings.TrimPrefix(key, keyUpload), 10, 64)
@@ -408,5 +371,5 @@ func (h *Handler) scansPDF(ctx context.Context, scans []Upload) ([]byte, error) 
 	if err != nil {
 		return nil, fmt.Errorf("read the pages: %w", err)
 	}
-	return PagesPDF(pages)
+	return workfiles.PagesPDF(pages)
 }

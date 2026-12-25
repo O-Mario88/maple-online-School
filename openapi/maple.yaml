@@ -7634,6 +7634,69 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/files/:
+    post:
+      summary: Attach a file to a box of the learner's work
+      description: >-
+        A photographed page of a notebook or a document, up to 15 MB, told by what the file holds: a JPEG or PNG photo
+        (redrawn upright without what its camera wrote into it, such as where it was taken), a PDF, a Word, Excel,
+        PowerPoint or OpenDocument text document, or a text file. Up to 6 files with a box and 20 with the work.
+        Starts the work if it isn't started, and leaves its revision as it is. 400 when the part the box belongs to is
+        handed in, the activity has no such box or the teacher asked for that step in writing (photos on its guidance
+        step is false). A task shown on an attached page counts as answered at hand-in.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [place, file]
+              properties:
+                place: { type: string, pattern: "^(information|(task|part2):[1-9][0-9]?)$" }
+                file: { type: string, format: binary }
+      responses:
+        "201": { description: Attached, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFile" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The box or the work holds as many files as it can (too_many)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "413":
+          description: Too large
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "415":
+          description: Not a kind of file Maple keeps with work
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/files/{file}/:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+      - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: file, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: Open a file of the learner's own work
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take a file out of the learner's work
+      description: While the part it belongs to can be changed. A file that was handed in stays with that hand-in; any other is deleted.
+      responses:
+        "200":
+          description: Taken out
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed]
+                properties: { removed: { type: integer, format: int64 } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/{key}/activities/{activity}/discussion/:
     get:
       summary: The learner's study squad's discussion of an activity
@@ -8313,6 +8376,17 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
         "200": { description: The work, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/files/{file}/:
+    get:
+      summary: Open a file a learner handed in with their work
+      description: Only for a teacher who may assess the work, and only files that were handed in.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: file, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/attempts/{id}/assessment/:
@@ -23004,8 +23078,14 @@ components:
       type: object
       required: [id, status, revision, understanding, plan, response, evidence, self_assessment, reflection, submissions,
         started_at, saved_at, submitted_at, assessment, verification, handed_in, second_response, second_handed_in_at,
-        work, second_answers]
+        work, second_answers, files]
       properties:
+        files:
+          type: array
+          description: >-
+            The files with the work's boxes. For the learner, as the work stands; for its teacher, those of the latest
+            hand-in and, once the second part is handed in, those of the second part.
+          items: { $ref: "#/components/schemas/ActivityFile" }
         work:
           nullable: true
           description: The first answer step by step, for work written on the activity page; null for work written as plain text. understanding, plan and response hold the same work in words
@@ -23517,11 +23597,27 @@ components:
           description: The guidance new work starts on
           allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
         versions: { type: integer }
+    ActivityFile:
+      type: object
+      description: A file a learner put with a box of their work on an activity
+      required: [id, place, name, content_type, size_bytes, added_at, path]
+      properties:
+        id: { type: integer, format: int64 }
+        place: { type: string, description: "The box: information, task:1 (the first task) or part2:1 (the second part's first question)" }
+        name: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer }
+        added_at: { type: string, format: date-time }
+        path: { type: string, description: Where the person reading this opens the file; it answers nobody else }
     ActivitySubmission:
       type: object
       description: One hand-in of an attempt, kept as the learner made it
-      required: [number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work]
+      required: [number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work, files]
       properties:
+        files:
+          type: array
+          description: The first part's files as they went in with this hand-in
+          items: { $ref: "#/components/schemas/ActivityFile" }
         work:
           nullable: true
           description: The steps as they were handed in; null for work written as plain text

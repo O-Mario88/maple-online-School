@@ -338,7 +338,7 @@ export interface SubmissionView {
   };
   readonly reflection: { readonly prompt: string; readonly answer: string; readonly assumptions: string };
   readonly partTwo: { readonly change: string; readonly answers: readonly { readonly prompt: string; readonly answer: string }[] } | null;
-  readonly evidence: readonly { readonly id: string; readonly kind: 'image' | 'doc'; readonly title: string; readonly meta: string }[];
+  readonly evidence: readonly { readonly id: string; readonly kind: 'image' | 'doc'; readonly title: string; readonly meta: string; /** Where it opens on the Go API; '' for a sample, which does not. */ readonly path: string }[];
 }
 
 export interface AssessmentView {

@@ -147,6 +147,7 @@ func (g *Guidance) fill(d *GuidanceDetail) {
 			s := &g.Steps[i]
 			s.Prompts = nonBlank([]string{s.Prompt})
 			s.Required = s.Key == "understand" || s.Key == "solve"
+			s.Photos = s.Required
 		}
 		return
 	}
@@ -169,8 +170,8 @@ func planned(w Work) bool {
 
 // workReady says what step-by-step work still needs before it is handed in: an answer to each task, and a response
 // to each step the teacher marked. Work with no guidance needs what is asked and the answers. The answers are the
-// evidence, so no other is asked for.
-func workReady(w Work, g *Guidance) error {
+// evidence, so no other is asked for; a task shown on an attached page is answered there.
+func workReady(w Work, g *Guidance, files []WorkFile) error {
 	if w.Understand.Task == "" && (g == nil || g.needs("understand")) {
 		return bad("Say what you are being asked to do before you hand in.")
 	}
@@ -183,7 +184,8 @@ func workReady(w Work, g *Guidance) error {
 		}
 	}
 	for i, a := range w.Solve.Answers {
-		if a == "" {
+		place := fmt.Sprintf("%s:%d", placeTask, i+1)
+		if a == "" && !slices.ContainsFunc(files, func(f WorkFile) bool { return f.Place == place }) {
 			return bad("Add your answer to task %d before you hand in.", i+1)
 		}
 	}

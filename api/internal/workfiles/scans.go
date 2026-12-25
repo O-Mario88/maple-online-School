@@ -1,4 +1,6 @@
-package assignmentwork
+// Package workfiles checks, cleans and serves the files a learner puts with their work: photographs of written pages
+// and documents.
+package workfiles
 
 import (
 	"bytes"
@@ -22,18 +24,19 @@ const (
 	pageShort, pageLong = 595, 842
 )
 
-var errNotAPicture = errors.New("not a JPEG or PNG picture")
+// ErrNotAPicture is a file that does not open as a JPEG or PNG.
+var ErrNotAPicture = errors.New("not a JPEG or PNG picture")
 
 // ScanPage is a photo of written work as it is kept: upright, no larger than a page needs, and without the details a
 // camera adds, such as the place it was taken.
 func ScanPage(data []byte) ([]byte, error) {
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > maxPixels {
-		return nil, errNotAPicture
+		return nil, ErrNotAPicture
 	}
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
-		return nil, errNotAPicture
+		return nil, ErrNotAPicture
 	}
 	var out bytes.Buffer
 	if err := jpeg.Encode(&out, upright(smaller(img, maxPageSide), orientation(data)), &jpeg.Options{Quality: pageQuality}); err != nil {

@@ -326,7 +326,7 @@ func (h *Handler) place(w http.ResponseWriter, r *http.Request) (activities.Plac
 		notFound(w)
 		return activities.Place{}, false
 	}
-	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
+	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject, Address: pathLibrary + s.Key + "/"}
 	if s.Class != nil {
 		place.Class = *s.Class
 	}

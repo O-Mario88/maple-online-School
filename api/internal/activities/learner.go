@@ -17,6 +17,8 @@ type Place struct {
 	Subject    int64
 	// Class is the learner's class the subject is read through; 0 for a subject no class of theirs covers.
 	Class int64
+	// Address is the subject's address in the API, ending in "/", which its files open under.
+	Address string
 }
 
 func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, error) {
@@ -105,6 +107,7 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 	if err != nil {
 		return LearnerView{}, err
 	}
+	work = work.openedAt(func(file int64) string { return p.filePath(id, file) })
 	out.Attempt = &work
 	if row.Status == followUpAssessed {
 		if out.FollowUpPlan, err = learnerPlan(ctx, q, row.ID); err != nil {
@@ -238,7 +241,7 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		if saved.Work != nil {
 			var g *Guidance
 			if g, err = loadGuidance(ctx, q, work.GuidanceID); err == nil {
-				err = workReady(*saved.Work, g)
+				err = workReady(*saved.Work, g, saved.Files)
 			}
 		} else {
 			err = ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds)
@@ -251,6 +254,9 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		}
 		if err := q.KeepSubmission(ctx, work.ID); err != nil {
 			return fmt.Errorf("keep the hand-in: %w", err)
+		}
+		if err := q.KeepSubmissionFiles(ctx, work.ID); err != nil {
+			return fmt.Errorf("keep the hand-in's files: %w", err)
 		}
 		// A follow-up's task handed in completes the follow-up, late if its window has passed.
 		if err := q.CompleteFollowUp(ctx, dbgen.CompleteFollowUpParams{AttemptID: int8Of(work.ID), LearnerID: p.Learner, ActivityID: id}); err != nil {

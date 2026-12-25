@@ -11,6 +11,9 @@ import type { ActivityActions } from './activity-page';
 import { type SampleStage, useSampleActivity } from './activity-sample';
 import { useActivityPage } from './useActivityPage';
 
+const mockToast = jest.fn();
+jest.mock('@/lib/toast', () => ({ toast: (...a: unknown[]) => mockToast(...a) }));
+
 const sample = mock.learner.activityPage;
 
 function usePage(stage: SampleStage, replace?: Partial<ActivityActions>) {
@@ -91,6 +94,42 @@ describe('the activity page as the learner works', () => {
 
     expect(result.current.tab).toBe('results');
     expect(tabState(result.current, 'followup')).toBe('open');
+  });
+
+  it('holds the hand-in while a file is on its way, and only once one was chosen', async () => {
+    const files: { chosen?: () => void; kept?: () => void } = {};
+    const attach: ActivityActions['attach'] = (_where, _from, sending) => {
+      files.chosen = sending;
+      return new Promise((done) => {
+        files.kept = done;
+      });
+    };
+    const handIn = jest.fn(async () => undefined);
+    const { result } = await renderHook(() => usePage('start', { attach, handIn }));
+
+    await act(async () => result.current.attach?.('task:1', 'file'));
+    expect(result.current.adding).toBeNull();
+    await act(async () => files.chosen?.());
+    expect(result.current.adding).toBe('task:1');
+    await act(async () => result.current.handIn());
+    expect(handIn).not.toHaveBeenCalled();
+    expect(result.current.error).toBe('Your file is still being added. Submit once it is there.');
+
+    await act(async () => files.kept?.());
+    expect(result.current.adding).toBeNull();
+    await act(async () => result.current.handIn());
+    expect(handIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why a file was not added, opened or removed', async () => {
+    const refuse = (why: string) => async () => Promise.reject(new Error(why));
+    const { result } = await renderHook(() => usePage('start', { attach: refuse('Too large.'), openFile: refuse('Not there.'), removeFile: refuse('Handed in.') }));
+
+    await act(async () => result.current.attach?.('task:1', 'file'));
+    await act(async () => result.current.openFile?.({ id: 1, where: 'task:1', name: 'a.pdf', path: '/a/' }));
+    await act(async () => result.current.removeFile(1));
+
+    expect(mockToast.mock.calls).toEqual([['Too large.'], ['Not there.'], ['Handed in.']]);
   });
 
   it('records a step reached and marks the draft saved', async () => {

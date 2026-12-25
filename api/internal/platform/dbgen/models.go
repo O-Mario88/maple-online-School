@@ -280,6 +280,17 @@ type ActivityAttempt struct {
 	SecondAnswers     []byte
 }
 
+type ActivityAttemptFile struct {
+	ID          int64
+	AttemptID   int64
+	Place       string
+	Name        string
+	ContentType string
+	Bytes       []byte
+	AddedAt     pgtype.Timestamptz
+	RemovedAt   pgtype.Timestamptz
+}
+
 type ActivityFollowUp struct {
 	ID              int64
 	SourceAttemptID int64
@@ -372,6 +383,11 @@ type ActivitySubmission struct {
 	SubmittedAt    pgtype.Timestamptz
 	Understanding  string
 	Work           []byte
+}
+
+type ActivitySubmissionFile struct {
+	SubmissionID int64
+	FileID       int64
 }
 
 type ActivityTemplate struct {

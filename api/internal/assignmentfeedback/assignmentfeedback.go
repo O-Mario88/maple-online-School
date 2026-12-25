@@ -21,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
 const (
@@ -136,14 +137,14 @@ func (h *Handler) pagesPDF(w http.ResponseWriter, r *http.Request) {
 	for i, key := range keys {
 		data, err := h.blobs.Get(r.Context(), key)
 		if err == nil {
-			scans[i], err = assignmentwork.ScanPage(data)
+			scans[i], err = workfiles.ScanPage(data)
 		}
 		if err != nil {
 			serverError(w, "read a page", err)
 			return
 		}
 	}
-	pdf, err := assignmentwork.PagesPDF(scans)
+	pdf, err := workfiles.PagesPDF(scans)
 	if err != nil {
 		serverError(w, "make the PDF", err)
 		return

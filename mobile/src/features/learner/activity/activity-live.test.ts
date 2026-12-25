@@ -106,6 +106,7 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   second_handed_in_at: null,
   work: null,
   second_answers: [],
+  files: [],
   ...over,
 });
 
@@ -187,6 +188,18 @@ describe('a learner’s activity from the API, as the page draws it', () => {
   it('writes a level the way the design does and leaves other names alone', () => {
     expect(viewFromApi('class-1', read({ activity: activity({ class_name: 'P7' }) }), BASE).level).toBe('Primary 7 Mathematics');
     expect(viewFromApi('class-1', read({ activity: activity({ class_name: 'Grade 6' }) }), BASE).level).toBe('Grade 6 Mathematics');
+  });
+
+  it('lists each file with its box, and opens the boxes the teacher allows notebook photos on', () => {
+    const file = { id: 5, place: 'task:1', name: 'page.jpg', content_type: 'image/jpeg', size_bytes: 900, added_at: '2026-12-25T06:00:00Z', path: '/files/5/' };
+    const view = viewFromApi('class-49', read({ attempt: attempt({ files: [file] }) }), BASE);
+    expect(view.files).toEqual([{ id: 5, where: 'task:1', name: 'page.jpg', path: '/files/5/' }]);
+    expect(view.support.files).toEqual(['information', 'answers']);
+
+    const steps = guide([{ key: 'understand', label: 'Understand', availability: 'always', prompts: [] }, { key: 'solve', label: 'Solve', availability: 'always', prompts: [] }]);
+    const open = { ...steps, steps: steps.steps.map((s) => ({ ...s, photos: s.key === 'solve' })) };
+    expect(viewFromApi('class-49', read({ guidance: steps }), BASE).support.files).toEqual([]);
+    expect(viewFromApi('class-49', read({ guidance: open }), BASE).support.files).toEqual(['answers']);
   });
 
   it('starts a learner who has not begun on the first step with a box for each task', () => {
@@ -449,7 +462,7 @@ describe('the marked result, as the Results & Feedback tab draws it', () => {
     const view = viewFromApi('class-49', read({ attempt: marked(both), guidance }), BASE);
 
     expect(view.steps.map((s) => s.prompt)).toEqual(['Which costs matter?', '', '', 'Is your choice safe?']);
-    expect(view.support).toEqual({ folded: true, strategies: ['table', 'own'], explainStrategy: true, checks: ['answered'], taskPrompts: ['Include transport.'], required: ['understand'] });
+    expect(view.support).toEqual({ folded: true, strategies: ['table', 'own'], explainStrategy: true, checks: ['answered'], taskPrompts: ['Include transport.'], required: ['understand'], files: [] });
     expect(view.results?.reflectionPrompt).toBe('What surprised you?');
     // A Reflect prompt already answered before hand-in is not asked again after marking.
     expect(viewFromApi('class-49', read({ attempt: marked(both), guidance: guide(steps) }), BASE).results?.reflectionPrompt).toBe('What would you do differently next time?');

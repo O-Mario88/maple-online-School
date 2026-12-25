@@ -70,6 +70,7 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Post(staffPrefix, s.create)
 	r.Get(staffPrefix+"attempts/", s.waiting)
 	r.Get(staffPrefix+"attempts/{id}/", s.attempt)
+	r.Get(staffPrefix+"attempts/{id}/files/{file}/", s.staffFile)
 	r.Post(staffPrefix+"attempts/{id}/assessment/", s.assess)
 	r.Post(staffPrefix+"attempts/{id}/assessment/correction/", s.correct)
 	r.Put(staffPrefix+"attempts/{id}/working/", s.markLine)
@@ -160,6 +161,7 @@ func (s *Service) MountLearner(r chi.Router, prefix string, resolve Resolve) {
 		}
 		return s.store.say(r.Context(), p, id, in)
 	}))
+	s.mountLearnerFiles(r, base, resolve)
 	r.Get(prefix+"follow-ups/", s.learnerFollowUps(resolve))
 	s.mountProjectLearner(r, prefix, resolve)
 	s.mountExerciseLearner(r, prefix, resolve)

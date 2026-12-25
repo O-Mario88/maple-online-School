@@ -67,6 +67,7 @@ export const attempt = (over: Partial<ApiAttempt> = {}): ApiAttempt =>
       solve: { answers: ['Maize: 85,000.\nBeans: 110,000.', 'Beans.'], changes: [], checks: [] },
       reflect: { sense: 'Yes, within budget.', assumptions: 'Every bag is sold.' },
     },
+    files: [],
     second_answers: [
       { text: 'Only the beans.', figures: {}, choice: '' },
       { text: '', figures: { profit: '45,000' }, choice: '' },

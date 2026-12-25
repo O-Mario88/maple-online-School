@@ -49,7 +49,7 @@ const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<No
       ? null
       : {
           id: 9, status: 'in_progress', revision: 1, verification: null, understanding: '', plan: '', response: '', evidence: {}, self_assessment: {}, reflection: '', submissions: 0,
-          started_at: '2026-12-20T08:00:00Z', saved_at: '2026-12-20T08:00:00Z', submitted_at: null, assessment: null, handed_in: [], second_response: '', second_handed_in_at: null, work: null, second_answers: [],
+          started_at: '2026-12-20T08:00:00Z', saved_at: '2026-12-20T08:00:00Z', submitted_at: null, assessment: null, handed_in: [], second_response: '', second_handed_in_at: null, work: null, second_answers: [], files: [],
           ...over.attempt,
         },
   guidance: null,
@@ -137,11 +137,10 @@ describe('the activity page with the API behind it', () => {
     await waitFor(() => expect(hook.result.current.state === 'ready' && hook.result.current.view.partTwo?.handedIn).toBe(true));
   });
 
-  it('sends no message where there is no discussion, and offers no file or report it cannot keep', async () => {
+  it('sends no message where there is no discussion, and offers no report it cannot keep', async () => {
     const { page } = await ready(answer());
 
     await expect(page.actions.post('Hello', null)).rejects.toThrow('This activity has no discussion.');
-    expect(page.actions.attach).toBeNull();
     expect(page.actions.reportProblem).toBeNull();
     expect(page.actions.reportResource).toBeNull();
     expect(mockApi.POST).not.toHaveBeenCalled();

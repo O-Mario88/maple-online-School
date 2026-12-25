@@ -203,6 +203,9 @@ type Attempt struct {
 	// HandedIn is the work as it was each time it was handed in, the first time first. Improving returned work
 	// changes the attempt, never these.
 	HandedIn []Submission `json:"handed_in"`
+	// Files are the files with the work's boxes: for the learner as the work stands, for its teacher as it was
+	// handed in.
+	Files []WorkFile `json:"files"`
 }
 
 // Submission is one hand-in of an attempt, kept as the learner made it.
@@ -217,6 +220,8 @@ type Submission struct {
 	SubmittedAt    time.Time                `json:"submitted_at"`
 	// Work is the steps as they were handed in; null for work written as plain text.
 	Work *Work `json:"work"`
+	// Files are the files this hand-in went in with.
+	Files []WorkFile `json:"files"`
 }
 
 // loadSubmissions reads every hand-in of an attempt, the first one first.
@@ -225,9 +230,14 @@ func loadSubmissions(ctx context.Context, q *dbgen.Queries, attempt int64) ([]Su
 	if err != nil {
 		return nil, fmt.Errorf("attempt submissions: %w", err)
 	}
+	files, err := handedInFiles(ctx, q, attempt)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Submission, 0, len(rows))
 	for _, r := range rows {
-		s := Submission{Number: r.Number, Revision: r.Revision, Understanding: r.Understanding, Plan: r.Plan, Response: r.Response, SubmittedAt: r.SubmittedAt.Time}
+		s := Submission{Number: r.Number, Revision: r.Revision, Understanding: r.Understanding, Plan: r.Plan, Response: r.Response, SubmittedAt: r.SubmittedAt.Time,
+			Files: append([]WorkFile{}, files[r.Number]...)}
 		if err := json.Unmarshal(r.Evidence, &s.Evidence); err != nil {
 			return nil, fmt.Errorf("submission evidence: %w", err)
 		}
@@ -534,6 +544,9 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 	}
 	out.Verification = verification
 	if out.HandedIn, err = loadSubmissions(ctx, q, a.ID); err != nil {
+		return Attempt{}, err
+	}
+	if out.Files, err = loadFiles(ctx, q, a.ID); err != nil {
 		return Attempt{}, err
 	}
 	if a.Status != "returned" && a.Status != "assessed" {

@@ -119,7 +119,7 @@ function workOf(sample: Sample, kept: Kept, stage: MarkingStage, queue: readonly
       },
       reflection: s.reflection,
       partTwo: s.partTwo,
-      evidence: s.evidence,
+      evidence: s.evidence.map((e) => ({ ...e, path: '' })),
     },
     assessment,
     competencies: marked ? sample.competencies : [],

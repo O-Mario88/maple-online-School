@@ -102,6 +102,16 @@ describe('a learner’s work', () => {
     expect(workOf(rows[0], attempt({ second_handed_in_at: null })).submission?.partTwo).toBeNull();
   });
 
+  it('lists the files handed in, each with the box it was put with', () => {
+    const file = { id: 5, place: 'task:2', name: 'page.jpg', content_type: 'image/jpeg', size_bytes: 348_160, added_at: '2026-12-24T17:00:00Z', path: '/api/v1/activities/attempts/9/files/5/' };
+    const files = [file, { ...file, id: 6, place: 'part2:1', name: 'again.pdf', content_type: 'application/pdf' }, { ...file, id: 7, place: 'information' }];
+    expect(workOf(rows[0], attempt({ files })).submission?.evidence).toEqual([
+      { id: '5', kind: 'image', title: 'page.jpg', meta: 'Task 2 · 340 KB', path: file.path },
+      { id: '6', kind: 'doc', title: 'again.pdf', meta: 'Part 2, question 1 · 340 KB', path: file.path },
+      { id: '7', kind: 'image', title: 'page.jpg', meta: 'What information matters · 340 KB', path: file.path },
+    ]);
+  });
+
   it('reads work written without steps from its plain answers', () => {
     const work = workOf(rows[0], attempt({ work: null, working: [{ part: 'response', line: 0, task: null, text: 'plain', highlighted: false, mark: null, comments: [] }] } as Partial<ApiAttempt>));
 

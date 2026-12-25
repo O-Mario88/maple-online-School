@@ -512,6 +512,8 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
+	work.Files = work.asMarked()
+	work = work.openedAt(func(file int64) string { return fmt.Sprintf("%sattempts/%d/files/%d/", staffPrefix, r.ID, file) })
 	activity, err := loadActivity(ctx, q, r.ActivityID)
 	if err != nil {
 		return StaffAttempt{}, err

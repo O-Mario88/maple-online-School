@@ -9,7 +9,7 @@ import { Image } from '@/components/picture';
 import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
-import { type Answer, changeDelta, money, type PartTwo, type Question, WORK_LIMITS } from './activity-page';
+import { type Answer, changeDelta, money, type PartTwo, type Question, takesFiles, WORK_LIMITS } from './activity-page';
 import { ui } from './page-style';
 import { Done, LinkButton, useNarrow, Numbered, PageButton, PageCard, TextBox } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -46,8 +46,8 @@ function QuestionBlock({ s, question, index, open }: QuestionProps) {
   const answer: Answer = s.answers[index] ?? {};
   const set = (next: Partial<Answer>) => s.answer(index, { ...answer, ...next });
   const where = `part2:${index + 1}`;
-  const attach = s.actions.attach;
-  const files = <Files files={s.view.files.filter((f) => f.where === where)} onRemove={open ? (id) => void s.actions.removeFile(id) : null} />;
+  const attach = takesFiles(s.view.support, where) ? s.attach : null;
+  const files = <Files files={s.view.files.filter((f) => f.where === where)} adding={s.adding === where} onOpen={s.openFile} onRemove={open ? s.removeFile : null} />;
   if (question.kind === 'figures') {
     return (
       <Numbered number={index + 1} prompt={question.prompt}>
@@ -68,7 +68,7 @@ function QuestionBlock({ s, question, index, open }: QuestionProps) {
             </View>
           ))}
         </View>
-        {attach && open ? <LinkButton label="Attach working" icon="paperclip" lead onPress={() => void attach(where, 'file')} /> : null}
+        {attach && open ? <LinkButton label="Attach working" icon="paperclip" lead onPress={() => attach(where, 'file')} /> : null}
         {files}
       </Numbered>
     );

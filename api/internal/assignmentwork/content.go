@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/solutiontext"
+	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
 const (
@@ -151,7 +152,7 @@ func (c content) files(base string) ([]File, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, File{Key: keySolution, Name: fileName("Solution – "+c.Title) + ".docx", Kind: "text", ContentType: docxType, SizeBytes: int64(len(doc))})
+		out = append(out, File{Key: keySolution, Name: workfiles.SafeName("Solution – "+c.Title) + ".docx", Kind: "text", ContentType: docxType, SizeBytes: int64(len(doc))})
 	}
 	if scans := c.scans(); len(scans) > 0 {
 		f := File{Key: keyScans, Name: scansName, Kind: "image", ContentType: "application/pdf", Pages: len(scans)}

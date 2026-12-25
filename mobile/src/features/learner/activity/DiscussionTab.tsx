@@ -13,7 +13,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { MAX_MESSAGE } from '@/lib/squad';
 
-import type { Discussion, Message } from './activity-page';
+import { type Discussion, type Message, takesFiles } from './activity-page';
 import { ui } from './page-style';
 import { Chip, Face, IconTap, LinkButton, PageButton, PageCard } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -77,7 +77,7 @@ function Composer({ s, replyTo, onDone, box }: { s: ActivityPageState; replyTo: 
   const [text, setText] = useState('');
   const [tray, setTray] = useState<'symbols' | 'faces' | null>(null);
   const [failed, setFailed] = useState('');
-  const attach = s.actions.attach;
+  const attach = takesFiles(s.view.support, 'discussion') ? s.attach : null;
   const send = async () => {
     setFailed('');
     try {
@@ -114,8 +114,8 @@ function Composer({ s, replyTo, onDone, box }: { s: ActivityPageState; replyTo: 
         <TextInput ref={box} style={styles.composerInput} value={text} onChangeText={setText} placeholder="Share your thinking or ask a question..." placeholderTextColor={Maple.muted} accessibilityLabel="Your message to the squad" multiline maxLength={MAX_MESSAGE} />
         <View style={[ui.between, ui.line, styles.composerTools]}>
           <View style={ui.row}>
-            {attach ? <IconTap icon="paperclip" label="Attach a file" onPress={() => void attach('discussion', 'file')} /> : null}
-            {attach ? <IconTap icon="camera" label="Take a photo of your work" onPress={() => void attach('discussion', 'camera')} /> : null}
+            {attach ? <IconTap icon="paperclip" label="Attach a file" onPress={() => attach('discussion', 'file')} /> : null}
+            {attach ? <IconTap icon="camera" label="Take a photo of your work" onPress={() => attach('discussion', 'camera')} /> : null}
             <Tap onPress={() => setTray(tray === 'symbols' ? null : 'symbols')} label="Maths symbols" expanded={tray === 'symbols'} style={styles.fx} hoverStyle={styles.keyHover}>
               <Text style={styles.fxText}>fx</Text>
             </Tap>
