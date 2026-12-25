@@ -270,6 +270,9 @@ The findings above keep what was seen on 24 December. What has been put right si
   sit on criteria of Maple's own activity for each topic. Checked on a fresh seed: no topic without a source is left in
   those four subjects, and the Skill Tree draws the same tree from the records as in the design build. Of Maple's 52
   practice questions, 51 name a syllabus topic; the other, on where an X-ray tube's energy goes, has none in the syllabus.
+- **Found while seeding 8.3: a barrier never lifted.** A learner who said they had no data stayed blocked after the
+  teacher changed the study for them, and was not told. A teacher's new steps, fallback or note now lets that learner go on
+  and tells them; another due date does not. What stood in the way stays among the recommendation's events.
 - **8.2, still open.** Senior Three English (2 topics) and Geography (1) wait for NCDC's books. Primary Seven's six
   sample topics are the modules of the approved course page "Fractions and Decimals"; the syllabus holds them all inside
   one topic, "Fractions", so aligning them would change an approved page and needs Edwin's decision.

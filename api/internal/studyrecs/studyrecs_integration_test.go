@@ -198,6 +198,48 @@ func TestLearnerFeedbackIsStoredOnceAndBarriersReachTheTeacherPrivately(t *testi
 	}
 }
 
+// A barrier holds the study until its teacher answers. The answer reaches only the learners who were waiting for it, and
+// what stood in the way stays on record.
+func TestTheTeachersAnswerToABarrierLetsTheLearnerGoOn(t *testing.T) {
+	s := newWorld(t)
+	_, pub := s.publish(t, s.teacher, "answer", s.rec([]int64{s.learner, s.classmate}, nil))
+	id := num(pub["id"])
+	url := fmt.Sprintf("%s%d/", teacherURL, id)
+	if code, out := s.w.Call(s.learner, http.MethodPost, fmt.Sprintf("%s%d/events/", learnerURL, id), map[string]any{"event_id": "b1", "kind": "no_data_or_device"}); code != http.StatusCreated {
+		t.Fatalf("the barrier: %d %v", code, out)
+	}
+	state := func(learner int64) (state, reason string) {
+		t.Helper()
+		if err := s.w.Pool.QueryRow(context.Background(), `SELECT state, blocked_reason FROM study_recommendation_recipients WHERE recommendation_id = $1 AND learner_id = $2`, id, learner).Scan(&state, &reason); err != nil {
+			t.Fatal(err)
+		}
+		return state, reason
+	}
+	waiting, mate := s.w.Notes(s.learner, "study"), s.w.Notes(s.classmate, "study")
+
+	if code, out := s.w.Call(s.teacher, http.MethodPatch, url, map[string]any{"version": 1, "due_on": s.rec(nil, nil)["due_on"]}); code != http.StatusOK {
+		t.Fatalf("move the day: %d %v", code, out)
+	}
+	if got, _ := state(s.learner); got != "blocked" {
+		t.Errorf("another day is no answer to having no data, yet the study is %q", got)
+	}
+	if code, out := s.w.Call(s.teacher, http.MethodPatch, url, map[string]any{"version": 2, "fallback": "I have left a printed copy for you in the staff room."}); code != http.StatusOK {
+		t.Fatalf("answer: %d %v", code, out)
+	}
+	if got, reason := state(s.learner); got != "assigned" || reason != "" {
+		t.Errorf("the answered study stands %q (%q)", got, reason)
+	}
+	if got := s.w.Notes(s.learner, "study") - waiting; got != 1 {
+		t.Errorf("the learner is told of the answer %d times", got)
+	}
+	if got := s.w.Notes(s.classmate, "study") - mate; got != 0 {
+		t.Errorf("a classmate with no barrier is told %d times", got)
+	}
+	if _, out := s.w.Call(s.teacher, http.MethodGet, url+"outcomes/", nil); len(out["barriers"].([]any)) != 1 {
+		t.Errorf("the barrier stays on record: %v", out["barriers"])
+	}
+}
+
 func TestAnEditKeepsHistoryAndAWithdrawalLeavesThePlan(t *testing.T) {
 	s := newWorld(t)
 	_, pub := s.publish(t, s.teacher, "ed", s.rec([]int64{s.learner}, nil))

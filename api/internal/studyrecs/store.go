@@ -499,10 +499,51 @@ func (s *Store) Edit(ctx context.Context, teacher, id int64, p Patch) (int, erro
 			if err := takeBack(ctx, tx, id); err != nil {
 				return err
 			}
+		} else if p.answersBarrier() {
+			if err := unblock(ctx, tx, id); err != nil {
+				return err
+			}
 		}
 		return snapshot(ctx, tx, id, teacher)
 	})
 	return version, err
+}
+
+// answersBarrier is whether the change can help a learner something stood in the way of: other steps, another way to do
+// it, or a word from the teacher. Another day or a shorter time is no answer to having no data.
+func (p Patch) answersBarrier() bool {
+	return p.Steps != nil || p.Fallback != nil || p.TeacherNote != nil
+}
+
+// unblock lets the learners who were waiting for the teacher's answer go on from where they were, and tells them. What
+// stood in the way stays among the recommendation's events.
+func unblock(ctx context.Context, tx pgx.Tx, id int64) error {
+	rows, err := tx.Query(ctx, `
+		UPDATE study_recommendation_recipients rr SET blocked_reason = '', updated_at = now(),
+		    state = CASE WHEN EXISTS (SELECT 1 FROM study_recommendation_events e WHERE e.recommendation_id = rr.recommendation_id
+		                               AND e.learner_id = rr.learner_id AND e.kind IN ('opened', 'resumed')) THEN 'started' ELSE 'assigned' END
+		FROM study_recommendations r JOIN accounts_user u ON u.id = r.author_id
+		WHERE rr.recommendation_id = $1 AND r.id = rr.recommendation_id AND rr.state = 'blocked'
+		RETURNING rr.learner_id, r.skill, u.full_name`, id)
+	if err != nil {
+		return fmt.Errorf("answer the barrier: %w", err)
+	}
+	type waiting struct {
+		Learner        int64
+		Skill, Teacher string
+	}
+	told, err := pgx.CollectRows(rows, pgx.RowToStructByPos[waiting])
+	if err != nil {
+		return fmt.Errorf("answer the barrier: %w", err)
+	}
+	q := dbgen.New(tx)
+	for _, l := range told {
+		if err := inbox.Notify(ctx, q, l.Learner, inbox.Note{Kind: noteKind, Title: "Your teacher answered about your study", Link: learnerLink,
+			Body: fmt.Sprintf("%s has changed your study on %s so you can go on. It's in your plan.", l.Teacher, l.Skill)}); err != nil {
+			return fmt.Errorf("tell the learner of the answer: %w", err)
+		}
+	}
+	return nil
 }
 
 // Mine is the teacher's own recommendations, newest first, with how far their learners have got.
