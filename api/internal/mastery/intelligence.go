@@ -35,6 +35,9 @@ type skillState struct {
 	Skill  SkillPayload
 	Score  *float64
 	Status string
+	// Missed is how many of the topic's learning outcomes a teacher last assessed below Demonstrating. A topic whose
+	// required work isn't all published has no score, only these.
+	Missed int
 }
 
 func (s skillState) assessed() bool {
@@ -51,10 +54,16 @@ func (h *Handler) skillStates(ctx context.Context, learner int64) ([]skillState,
 	if err != nil {
 		return nil, err
 	}
+	missed := map[string]int{}
+	for _, p := range req.Practicals {
+		if p.OutcomeID != "" && !p.Demonstrated {
+			missed[p.SkillID]++
+		}
+	}
 	out := make([]skillState, 0, len(req.Skills))
 	for _, sk := range req.Skills {
 		st := scores[sk.SkillID]
-		st.Skill = sk
+		st.Skill, st.Missed = sk, missed[sk.SkillID]
 		out = append(out, st)
 	}
 	return out, nil
@@ -133,7 +142,7 @@ func (h *Handler) learnerClass(ctx context.Context, learner, teacher int64) (lea
 }
 
 // focusSkill is the topic a support case is about: the weakest the learner has been assessed on and not mastered,
-// else the first not mastered. coverage is the share of the subject's topics assessed.
+// else the one with the most outcomes marked and not yet demonstrated, else the first not mastered. coverage is the share of the subject's topics assessed.
 func focusSkill(states []skillState, subjectKey string) (focus skillState, coverage float64) {
 	var subject []skillState
 	for _, s := range states {
@@ -156,6 +165,14 @@ func focusSkill(states []skillState, subjectKey string) (focus skillState, cover
 	}
 	coverage = float64(assessed) * 100 / float64(len(subject))
 	if found {
+		return focus, coverage
+	}
+	for _, s := range subject {
+		if s.Missed > focus.Missed {
+			focus = s
+		}
+	}
+	if focus.Missed > 0 {
 		return focus, coverage
 	}
 	for _, s := range subject {
@@ -308,6 +325,7 @@ func (h *Handler) supportCase(ctx context.Context, learner, teacher int64) (map[
 		"videos_completed":       eng.VideosDone,
 		"exercises_completed":    ev.ExercisesTried,
 		"exercises_fully_passed": ev.ExercisesFull,
+		"outcomes_to_revisit":    focus.Missed,
 	})
 	out["analytics_pending"] = err != nil
 	out["support_profile"] = nil

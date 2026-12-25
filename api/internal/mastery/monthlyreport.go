@@ -130,7 +130,9 @@ func (h *Handler) monthlyReportOf(ctx context.Context, child int64, since, until
 	if rep.Feedback, err = h.monthFeedback(ctx, child, since, until); err != nil {
 		return rep, err
 	}
-	rep.Support = weakestSkills(states)
+	if rep.Support, err = h.monthSupport(ctx, child, states, until); err != nil {
+		return rep, err
+	}
 	return rep, nil
 }
 
@@ -293,6 +295,42 @@ func (h *Handler) monthFeedback(ctx context.Context, child int64, since, until t
 		out = append(out, f)
 	}
 	return out, rows.Err()
+}
+
+// monthSupport is what help at home counts for most: the weakest skills, then, on topics the Skill Tree has no score for
+// yet, the learning outcomes whose latest marked work by the window's end didn't show them (named by their own words).
+func (h *Handler) monthSupport(ctx context.Context, child int64, states []skillState, until time.Time) ([]reportSkill, error) {
+	out := weakestSkills(states)
+	scored := []string{}
+	for _, s := range states {
+		if s.assessed() {
+			scored = append(scored, s.Skill.TopicID)
+		}
+	}
+	rows, err := h.pool.Query(ctx, `
+		WITH latest AS (
+		    SELECT DISTINCT ON (competency_id) competency_id, level, recorded_at FROM competency_evidence
+		    WHERE learner_id = $1 AND recorded_at < $2 AND superseded_at IS NULL
+		    ORDER BY competency_id, recorded_at DESC, id DESC
+		)
+		SELECT COALESCE(s.name, '')::text, tc.description
+		FROM latest
+		JOIN curriculum_topiccompetency tc ON tc.id = latest.competency_id
+		JOIN curriculum_topic t ON t.id = tc.topic_id
+		LEFT JOIN curriculum_subject s ON s.id = t.subject_id
+		WHERE latest.level <> 'demonstrating' AND NOT tc.topic_id::text = ANY($3::text[])
+		ORDER BY latest.recorded_at DESC, tc.id LIMIT $4`, child, until, scored, reportMostSupport-len(out))
+	if err != nil {
+		return nil, fmt.Errorf("outcomes to practise: %w", err)
+	}
+	missed, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (reportSkill, error) {
+		var s reportSkill
+		return s, r.Scan(&s.Subject, &s.Topic)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("outcomes to practise: %w", err)
+	}
+	return append(out, missed...), nil
 }
 
 // weakestSkills are the Skill Tree's assessed skills not yet mastered, lowest score first: where help at home counts.
