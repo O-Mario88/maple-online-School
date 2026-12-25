@@ -168,7 +168,7 @@ FROM project_milestone_work w LEFT JOIN accounts_user u ON u.id = w.saved_by
 WHERE w.team_id = $1;
 
 -- name: LockMilestoneWork :one
-SELECT status FROM project_milestone_work WHERE team_id = sqlc.arg(team_id) AND milestone_id = sqlc.arg(milestone_id) FOR UPDATE;
+SELECT status, evidence FROM project_milestone_work WHERE team_id = sqlc.arg(team_id) AND milestone_id = sqlc.arg(milestone_id) FOR UPDATE;
 
 -- name: SaveMilestoneWork :exec
 INSERT INTO project_milestone_work (team_id, milestone_id, evidence, saved_by)

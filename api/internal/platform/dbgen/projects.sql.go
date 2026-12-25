@@ -539,7 +539,7 @@ func (q *Queries) LearnerTeamID(ctx context.Context, arg LearnerTeamIDParams) (i
 }
 
 const lockMilestoneWork = `-- name: LockMilestoneWork :one
-SELECT status FROM project_milestone_work WHERE team_id = $1 AND milestone_id = $2 FOR UPDATE
+SELECT status, evidence FROM project_milestone_work WHERE team_id = $1 AND milestone_id = $2 FOR UPDATE
 `
 
 type LockMilestoneWorkParams struct {
@@ -547,11 +547,16 @@ type LockMilestoneWorkParams struct {
 	MilestoneID int64
 }
 
-func (q *Queries) LockMilestoneWork(ctx context.Context, arg LockMilestoneWorkParams) (string, error) {
+type LockMilestoneWorkRow struct {
+	Status   string
+	Evidence string
+}
+
+func (q *Queries) LockMilestoneWork(ctx context.Context, arg LockMilestoneWorkParams) (LockMilestoneWorkRow, error) {
 	row := q.db.QueryRow(ctx, lockMilestoneWork, arg.TeamID, arg.MilestoneID)
-	var status string
-	err := row.Scan(&status)
-	return status, err
+	var i LockMilestoneWorkRow
+	err := row.Scan(&i.Status, &i.Evidence)
+	return i, err
 }
 
 const lockTeam = `-- name: LockTeam :one

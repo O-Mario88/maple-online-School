@@ -22325,6 +22325,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -22367,6 +22376,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -22400,7 +22418,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ProjectText"];
+                    "application/json": components["schemas"]["ProjectTeamText"];
                 };
             };
             responses: {
@@ -22408,6 +22426,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -22440,7 +22467,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ProjectText"];
+                    "application/json": components["schemas"]["ProjectTeamText"];
                 };
             };
             responses: {
@@ -22448,6 +22475,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -22567,7 +22603,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ProjectText"];
+                    "application/json": components["schemas"]["ProjectTeamText"];
                 };
             };
             responses: {
@@ -22575,6 +22611,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -22609,7 +22654,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ProjectText"];
+                    "application/json": components["schemas"]["ProjectTeamText"];
                 };
             };
             responses: {
@@ -22617,6 +22662,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -65646,11 +65700,23 @@ export interface components {
         ProjectText: {
             text: string;
         };
+        /** @description What a member writes for the team. was is what their page last read there; where a teammate has changed it since, the save is refused with 412 stale_revision and nothing is replaced. Without it the save goes through as it is. */
+        ProjectTeamText: {
+            text: string;
+            was?: string;
+        };
         ProjectProposalInput: {
             title?: string;
             aim?: string;
             method?: string;
             resources?: string;
+            /** @description The proposal as the page last read it. Where a teammate has changed it since, the save is refused with 412 stale_revision. */
+            was?: {
+                title?: string;
+                aim?: string;
+                method?: string;
+                resources?: string;
+            };
         };
         ProjectReviewInput: {
             /** @enum {string} */

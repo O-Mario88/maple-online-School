@@ -130,6 +130,20 @@ func decodeText(r *http.Request) (string, error) {
 	return in.Text, nil
 }
 
+// teamText is what a learner writes for their team, and what their page last read there (nil from an app that doesn't say).
+type teamText struct {
+	Text string  `json:"text"`
+	Was  *string `json:"was"`
+}
+
+func decodeTeamText(r *http.Request) (teamText, error) {
+	var in teamText
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		return in, bad("Send your writing as text.")
+	}
+	return in, nil
+}
+
 // mountProjectLearner registers the learner's project routes under a subject's address.
 func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resolve) {
 	base := prefix + "projects/{activity}/"
@@ -145,26 +159,35 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 			return fn(r.Context(), p, id, text)
 		})
 	}
-	withProposal := func(fn func(context.Context, Place, int64, ProposalInput) (ProjectView, error)) http.HandlerFunc {
+	withProposal := func(fn func(context.Context, Place, int64, teamProposal) (ProjectView, error)) http.HandlerFunc {
 		return at(func(r *http.Request, p Place, id int64) (any, error) {
-			var in ProposalInput
+			var in teamProposal
 			if err := httpx.DecodeJSON(r, &in); err != nil {
 				return nil, bad("Send your proposal's title, aim, method and resources.")
 			}
 			return fn(r.Context(), p, id, in)
 		})
 	}
-	withMilestone := func(fn func(context.Context, Place, int64, int64, string) (ProjectView, error)) http.HandlerFunc {
+	withMilestone := func(fn func(context.Context, Place, int64, int64, teamText) (ProjectView, error)) http.HandlerFunc {
 		return at(func(r *http.Request, p Place, id int64) (any, error) {
 			milestone, ok := pathID(r, "milestone")
 			if !ok {
 				return nil, errNotFound
 			}
-			text, err := decodeText(r)
+			in, err := decodeTeamText(r)
 			if err != nil {
 				return nil, err
 			}
-			return fn(r.Context(), p, id, milestone, text)
+			return fn(r.Context(), p, id, milestone, in)
+		})
+	}
+	withReport := func(fn func(context.Context, Place, int64, teamText) (ProjectView, error)) http.HandlerFunc {
+		return at(func(r *http.Request, p Place, id int64) (any, error) {
+			in, err := decodeTeamText(r)
+			if err != nil {
+				return nil, err
+			}
+			return fn(r.Context(), p, id, in)
 		})
 	}
 	r.Get(base, at(func(r *http.Request, p Place, id int64) (any, error) { return s.store.openProject(r.Context(), p, id) }))
@@ -181,8 +204,8 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 		}
 		return s.store.saveContribution(r.Context(), p, id, in)
 	}))
-	r.Put(base+"final/", withText(s.store.saveFinal))
-	r.Post(base+"final/submit/", withText(s.store.sendFinal))
+	r.Put(base+"final/", withReport(s.store.saveFinal))
+	r.Post(base+"final/submit/", withReport(s.store.sendFinal))
 	r.Post(base+"defence/", withText(s.store.defend))
 	r.Put(base+"reflection/", withText(s.store.reflectOnProject))
 }

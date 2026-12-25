@@ -27,6 +27,8 @@ var (
 	errForbidden = errors.New("forbidden")
 	// errStale is a save that names a revision of the learner's work older than the one stored.
 	errStale = errors.New("stale revision")
+	// errTeammateWrote is a save over a teammate's words the learner has not seen.
+	errTeammateWrote = errors.New("a teammate wrote here since")
 	// errBadRevision is an If-Match that is not a revision number.
 	errBadRevision = errors.New("unreadable revision")
 )

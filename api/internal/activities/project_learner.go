@@ -172,6 +172,37 @@ func (s *store) changeTeam(ctx context.Context, p Place, id int64, fn func(teamW
 	return out, err
 }
 
+// teamProposal is a proposal as a member saves it, and as their page last read it.
+type teamProposal struct {
+	ProposalInput
+	Was *ProposalInput `json:"was"`
+}
+
+// unseen refuses a save over a teammate's words the page saving never showed: it read was, and now something else
+// stands. What stands is no clash when it is what is being saved, sent again because its answer was lost.
+func unseen(was *string, stands, saving string) error {
+	stands = strings.TrimSpace(stands)
+	if was == nil || strings.TrimSpace(*was) == stands || strings.TrimSpace(saving) == stands {
+		return nil
+	}
+	return errTeammateWrote
+}
+
+func unseenProposal(in teamProposal, t dbgen.ProjectTeam) error {
+	if in.Was == nil {
+		return nil
+	}
+	for _, box := range []struct{ was, stands, saving string }{
+		{in.Was.Title, t.ProposalTitle, in.Title}, {in.Was.Aim, t.ProposalAim, in.Aim},
+		{in.Was.Method, t.ProposalMethod, in.Method}, {in.Was.Resources, t.ProposalResources, in.Resources},
+	} {
+		if err := unseen(&box.was, box.stands, box.saving); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func proposalOpen(w teamWork) error {
 	switch {
 	case !w.activity.Project.ProposalRequired:
@@ -183,7 +214,7 @@ func proposalOpen(w teamWork) error {
 }
 
 // saveProposal keeps the team's proposal while they write it.
-func (s *store) saveProposal(ctx context.Context, p Place, id int64, in ProposalInput) (ProjectView, error) {
+func (s *store) saveProposal(ctx context.Context, p Place, id int64, in teamProposal) (ProjectView, error) {
 	return s.changeTeam(ctx, p, id, func(w teamWork) error {
 		if err := proposalOpen(w); err != nil {
 			return err
@@ -193,7 +224,7 @@ func (s *store) saveProposal(ctx context.Context, p Place, id int64, in Proposal
 }
 
 // sendProposal sends the proposal for approval. A team no teacher reviews goes straight to work.
-func (s *store) sendProposal(ctx context.Context, p Place, id int64, in ProposalInput) (ProjectView, error) {
+func (s *store) sendProposal(ctx context.Context, p Place, id int64, in teamProposal) (ProjectView, error) {
 	return s.changeTeam(ctx, p, id, func(w teamWork) error {
 		if err := proposalOpen(w); err != nil {
 			return err
@@ -216,8 +247,11 @@ func (s *store) sendProposal(ctx context.Context, p Place, id int64, in Proposal
 	})
 }
 
-func storeProposal(ctx context.Context, w teamWork, in ProposalInput, send bool) error {
-	in, err := CheckProposal(in, send)
+func storeProposal(ctx context.Context, w teamWork, sent teamProposal, send bool) error {
+	if err := unseenProposal(sent, w.team); err != nil {
+		return err
+	}
+	in, err := CheckProposal(sent.ProposalInput, send)
 	if err != nil {
 		return err
 	}
@@ -229,8 +263,8 @@ func storeProposal(ctx context.Context, w teamWork, in ProposalInput, send bool)
 }
 
 // milestoneOpen checks the milestone is the project's and the team may work on it: after approval, before it is
-// handed in (or once the teacher asks for more).
-func milestoneOpen(ctx context.Context, w teamWork, milestone int64) error {
+// handed in (or once the teacher asks for more), and that no teammate's words would be replaced unseen.
+func milestoneOpen(ctx context.Context, w teamWork, milestone int64, in teamText) error {
 	known := false
 	for _, m := range w.activity.Project.Milestones {
 		known = known || m.ID == milestone
@@ -241,36 +275,36 @@ func milestoneOpen(ctx context.Context, w teamWork, milestone int64) error {
 	if w.team.Status != "active" {
 		return bad("Your milestones open once your teacher approves your proposal, until you hand in the final report.")
 	}
-	status, err := w.q.LockMilestoneWork(ctx, dbgen.LockMilestoneWorkParams{TeamID: w.team.ID, MilestoneID: milestone})
+	stands, err := w.q.LockMilestoneWork(ctx, dbgen.LockMilestoneWorkParams{TeamID: w.team.ID, MilestoneID: milestone})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return unseen(in.Was, "", in.Text)
 	}
 	if err != nil {
 		return fmt.Errorf("lock milestone work: %w", err)
 	}
-	if status != "in_progress" && status != "needs_work" {
+	if stands.Status != "in_progress" && stands.Status != "needs_work" {
 		return bad("You've handed in this milestone. You can change it if your teacher asks for more.")
 	}
-	return nil
+	return unseen(in.Was, stands.Evidence, in.Text)
 }
 
 // saveMilestone keeps the team's evidence for a milestone.
-func (s *store) saveMilestone(ctx context.Context, p Place, id, milestone int64, text string) (ProjectView, error) {
+func (s *store) saveMilestone(ctx context.Context, p Place, id, milestone int64, in teamText) (ProjectView, error) {
 	return s.changeTeam(ctx, p, id, func(w teamWork) error {
-		if err := milestoneOpen(ctx, w, milestone); err != nil {
+		if err := milestoneOpen(ctx, w, milestone, in); err != nil {
 			return err
 		}
-		return storeMilestone(ctx, w, milestone, text, false)
+		return storeMilestone(ctx, w, milestone, in.Text, false)
 	})
 }
 
 // sendMilestone hands in the milestone's evidence for review.
-func (s *store) sendMilestone(ctx context.Context, p Place, id, milestone int64, text string) (ProjectView, error) {
+func (s *store) sendMilestone(ctx context.Context, p Place, id, milestone int64, in teamText) (ProjectView, error) {
 	return s.changeTeam(ctx, p, id, func(w teamWork) error {
-		if err := milestoneOpen(ctx, w, milestone); err != nil {
+		if err := milestoneOpen(ctx, w, milestone, in); err != nil {
 			return err
 		}
-		if err := storeMilestone(ctx, w, milestone, text, true); err != nil {
+		if err := storeMilestone(ctx, w, milestone, in.Text, true); err != nil {
 			return err
 		}
 		if err := w.q.SetMilestoneWorkStatus(ctx, dbgen.SetMilestoneWorkStatusParams{TeamID: w.team.ID, MilestoneID: milestone,
@@ -278,7 +312,7 @@ func (s *store) sendMilestone(ctx context.Context, p Place, id, milestone int64,
 			return fmt.Errorf("milestone status: %w", err)
 		}
 		if err := w.q.KeepMilestoneVersion(ctx, dbgen.KeepMilestoneVersionParams{TeamID: w.team.ID, MilestoneID: milestone,
-			Body: strings.TrimSpace(text), HandedInBy: w.learner}); err != nil {
+			Body: strings.TrimSpace(in.Text), HandedInBy: w.learner}); err != nil {
 			return fmt.Errorf("keep the milestone's version: %w", err)
 		}
 		return nil
@@ -347,22 +381,22 @@ func finalOpen(w teamWork) error {
 }
 
 // saveFinal keeps the team's final report.
-func (s *store) saveFinal(ctx context.Context, p Place, id int64, text string) (ProjectView, error) {
+func (s *store) saveFinal(ctx context.Context, p Place, id int64, in teamText) (ProjectView, error) {
 	return s.changeTeam(ctx, p, id, func(w teamWork) error {
 		if err := finalOpen(w); err != nil {
 			return err
 		}
-		return storeFinal(ctx, w, text)
+		return storeFinal(ctx, w, in)
 	})
 }
 
 // sendFinal hands in the final report once every milestone is handed in; every member's attempt goes with it.
-func (s *store) sendFinal(ctx context.Context, p Place, id int64, text string) (ProjectView, error) {
+func (s *store) sendFinal(ctx context.Context, p Place, id int64, in teamText) (ProjectView, error) {
 	return s.changeTeam(ctx, p, id, func(w teamWork) error {
 		if err := finalOpen(w); err != nil {
 			return err
 		}
-		if err := storeFinal(ctx, w, text); err != nil {
+		if err := storeFinal(ctx, w, in); err != nil {
 			return err
 		}
 		work, err := loadWork(ctx, w.q, w.team.ID)
@@ -379,7 +413,7 @@ func (s *store) sendFinal(ctx context.Context, p Place, id int64, text string) (
 			}
 			statuses = append(statuses, status)
 		}
-		if err := ReadyForFinal(text, statuses); err != nil {
+		if err := ReadyForFinal(in.Text, statuses); err != nil {
 			return err
 		}
 		if err := w.q.SetTeamStatus(ctx, dbgen.SetTeamStatusParams{ID: w.team.ID, Status: "final_submitted"}); err != nil {
@@ -395,8 +429,11 @@ func (s *store) sendFinal(ctx context.Context, p Place, id int64, text string) (
 	})
 }
 
-func storeFinal(ctx context.Context, w teamWork, text string) error {
-	text, err := CheckFinalReport(text)
+func storeFinal(ctx context.Context, w teamWork, in teamText) error {
+	if err := unseen(in.Was, w.team.FinalReport, in.Text); err != nil {
+		return err
+	}
+	text, err := CheckFinalReport(in.Text)
 	if err != nil {
 		return err
 	}

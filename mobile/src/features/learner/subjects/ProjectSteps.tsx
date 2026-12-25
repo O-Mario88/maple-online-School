@@ -62,7 +62,7 @@ function MilestoneItem({ team, row, work, editable }: { team: number; row: Miles
   const [text, setText] = useKeptText(editable ? `project.${team}.step.${m.id}` : null, done?.evidence ?? '', work.saveMilestone.isPending || work.sendMilestone.isPending);
   const badge = done ? WORK_BADGES[done.status] : null;
   const evidence = MILESTONE_EVIDENCE_LABELS[m.evidence_kind];
-  const input = { milestone: m.id, text: text.trim() };
+  const input = { milestone: m.id, text: text.trim(), was: done?.evidence ?? '' };
   return (
     <View style={st.criterion}>
       <View style={st.badges}>
@@ -101,6 +101,7 @@ export function FinalReport({ team, work, editable }: { team: ProjectTeam; work:
       </Block>
     );
   }
+  const input = { text: text.trim(), was: team.final_report };
   const error = work.saveFinal.error?.message ?? work.sendFinal.error?.message;
   return (
     <Block title={review ? 'Improve the final report' : 'Final report'}>
@@ -108,8 +109,8 @@ export function FinalReport({ team, work, editable }: { team: ProjectTeam; work:
       <Field label="Your findings" hint="What you found, how you know, and what you recommend." value={text} onChangeText={setText} multiline maxLength={20000} />
       <ErrorText message={error} />
       <View style={st.actions}>
-        <Button label="Save Draft" variant="secondary" icon="check" busyLabel="Saving…" disabled={!text.trim()} onPress={() => work.saveFinal.mutateAsync(text.trim())} />
-        <Button label="Hand In Final Report" icon="send" busyLabel="Handing in…" disabled={!text.trim()} onPress={() => work.sendFinal.mutateAsync(text.trim())} />
+        <Button label="Save Draft" variant="secondary" icon="check" busyLabel="Saving…" disabled={!text.trim()} onPress={() => work.saveFinal.mutateAsync(input)} />
+        <Button label="Hand In Final Report" icon="send" busyLabel="Handing in…" disabled={!text.trim()} onPress={() => work.sendFinal.mutateAsync(input)} />
       </View>
     </Block>
   );

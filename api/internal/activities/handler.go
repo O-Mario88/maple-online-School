@@ -344,6 +344,8 @@ func write(w http.ResponseWriter, status int, v any, err error) {
 		httpx.WriteError(w, turned.status, turned.code, turned.msg)
 	case errors.Is(err, errNotFound):
 		notFound(w)
+	case errors.Is(err, errTeammateWrote):
+		httpx.WriteError(w, http.StatusPreconditionFailed, "stale_revision", "This was changed since you opened it. Read what is there now, then save again.")
 	case errors.Is(err, errStale):
 		httpx.WriteError(w, http.StatusPreconditionFailed, "stale_revision", "You changed this work on another device. Reload it, then save again.")
 	case errors.Is(err, errHeld):

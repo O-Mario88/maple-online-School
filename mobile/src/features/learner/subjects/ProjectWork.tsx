@@ -104,7 +104,7 @@ function Proposal({ team, work, open }: { team: ProjectTeam; work: ProjectWorkAp
   const saved = { title: p.title, aim: p.aim, method: p.method, resources: p.resources };
   const [draft, setDraft] = useKeptBoxes(editable ? `project.${team.id}.proposal` : null, saved, work.saveProposal.isPending || work.sendProposal.isPending);
   const review = latestReview(team, 'proposal');
-  const input = { title: draft.title.trim(), aim: draft.aim.trim(), method: draft.method.trim(), resources: draft.resources.trim() };
+  const input = { title: draft.title.trim(), aim: draft.aim.trim(), method: draft.method.trim(), resources: draft.resources.trim(), was: saved };
   if (!editable) {
     return (
       <Block title="Your proposal">

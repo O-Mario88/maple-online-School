@@ -8138,6 +8138,9 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: A teammate changed it since the page read it (stale_revision)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/projects/{activity}/proposal/submit/:
     post:
       summary: Send the team's proposal for approval
@@ -8155,6 +8158,9 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: A teammate changed it since the page read it (stale_revision)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/projects/{activity}/milestones/{milestone}/:
     put:
       summary: Save the team's work on a milestone
@@ -8165,12 +8171,15 @@ paths:
         - { $ref: "#/components/parameters/ProjectMilestone" }
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectTeamText" } } }
       responses:
         "200": { $ref: "#/components/responses/LearnerProject" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: A teammate changed it since the page read it (stale_revision)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/projects/{activity}/milestones/{milestone}/submit/:
     post:
       summary: Hand in the team's work on a milestone
@@ -8180,12 +8189,15 @@ paths:
         - { $ref: "#/components/parameters/ProjectMilestone" }
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectTeamText" } } }
       responses:
         "200": { $ref: "#/components/responses/LearnerProject" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: A teammate changed it since the page read it (stale_revision)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/projects/{activity}/journal/:
     post:
       summary: Add an entry to the team's project journal
@@ -8233,12 +8245,15 @@ paths:
         - { $ref: "#/components/parameters/ProjectActivity" }
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectTeamText" } } }
       responses:
         "200": { $ref: "#/components/responses/LearnerProject" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: A teammate changed it since the page read it (stale_revision)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/projects/{activity}/final/submit/:
     post:
       summary: Hand in the team's final report
@@ -8248,12 +8263,15 @@ paths:
         - { $ref: "#/components/parameters/ProjectActivity" }
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectText" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProjectTeamText" } } }
       responses:
         "200": { $ref: "#/components/responses/LearnerProject" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: A teammate changed it since the page read it (stale_revision)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/projects/{activity}/defence/:
     post:
       summary: Hand in the learner's own defence of the project
@@ -24840,6 +24858,15 @@ components:
       required: [text]
       properties:
         text: { type: string }
+    ProjectTeamText:
+      type: object
+      description: >-
+        What a member writes for the team. was is what their page last read there; where a teammate has changed it since,
+        the save is refused with 412 stale_revision and nothing is replaced. Without it the save goes through as it is.
+      required: [text]
+      properties:
+        text: { type: string }
+        was: { type: string }
     ProjectProposalInput:
       type: object
       properties:
@@ -24847,6 +24874,14 @@ components:
         aim: { type: string, maxLength: 2000 }
         method: { type: string, maxLength: 4000 }
         resources: { type: string, maxLength: 2000 }
+        was:
+          type: object
+          description: The proposal as the page last read it. Where a teammate has changed it since, the save is refused with 412 stale_revision.
+          properties:
+            title: { type: string }
+            aim: { type: string }
+            method: { type: string }
+            resources: { type: string }
     ProjectReviewInput:
       type: object
       required: [decision]

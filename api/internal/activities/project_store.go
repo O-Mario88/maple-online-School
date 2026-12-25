@@ -216,7 +216,7 @@ func (s *store) reviewProposal(ctx context.Context, user identity.User, id int64
 func (s *store) reviewMilestone(ctx context.Context, user identity.User, id, milestone int64, in ReviewInput) (StaffTeam, error) {
 	return s.reviewing(ctx, user, id, func(q *dbgen.Queries, _ dbgen.ProjectTeam, reviewer pgtype.Int8) error {
 		status, err := q.LockMilestoneWork(ctx, dbgen.LockMilestoneWorkParams{TeamID: id, MilestoneID: milestone})
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && status != "submitted") {
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && status.Status != "submitted") {
 			return bad("This milestone isn't waiting for review.")
 		}
 		if err != nil {

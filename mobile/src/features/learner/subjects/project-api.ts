@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { ChangedElsewhereError, saveRefused } from '@/lib/work/changed-elsewhere';
 
 import type { LearnerProjectItem, ProjectView } from './project';
 
@@ -49,14 +50,27 @@ export function useLearnerProject(key: string, project: number, enabled = true) 
 
 type Answer = { data?: ProjectView; error?: unknown };
 
+/** A teammate's words, or the learner's own from another device. */
+const ALSO_CHANGED = 'This was also changed on another device. The words from both are here now. Check them, then save again.';
+
+function whatWentWrong(error: unknown, fallback: string): Error {
+  const refused = saveRefused(error, fallback);
+  return refused instanceof ChangedElsewhereError ? new ChangedElsewhereError(ALSO_CHANGED) : refused;
+}
+
 /** One change to the learner's work on a project, whose answer replaces the cached project. */
 function useProjectChange<T>(key: string, project: number, send: (input: T) => Promise<Answer>, fallback: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (input: T): Promise<ProjectView> => {
       const { data, error } = await send(input);
-      if (error || !data) throw new Error(problem(error, fallback));
+      if (error || !data) throw whatWentWrong(error, fallback);
       return data;
+    },
+    // The page joins a teammate's words with the learner's as they arrive. They are not waited for: until this save is
+    // over, the page takes what arrives for its own.
+    onError: (error) => {
+      if (error instanceof ChangedElsewhereError) void client.invalidateQueries({ queryKey: viewKey(key, project) });
     },
     onSuccess: (view: ProjectView) => {
       client.setQueryData(viewKey(key, project), view);
@@ -65,7 +79,9 @@ function useProjectChange<T>(key: string, project: number, send: (input: T) => P
   });
 }
 
-type MilestoneText = { milestone: number; text: string };
+/** What the learner writes for the team, and what the page last read there. */
+type TeamText = { text: string; was: string };
+type MilestoneText = TeamText & { milestone: number };
 const BASE = '/api/v1/learner/subjects/{key}/projects/{activity}/' as const;
 
 /** The learner's work on a project. */
@@ -78,13 +94,13 @@ export function useProjectWork(key: string, project: number) {
   const saveMilestone = useProjectChange<MilestoneText>(
     key,
     project,
-    ({ milestone, text }) => api.PUT(`${BASE}milestones/{milestone}/`, { params: { path: at(milestone) }, body: { text } }),
+    ({ milestone, ...body }) => api.PUT(`${BASE}milestones/{milestone}/`, { params: { path: at(milestone) }, body }),
     'Could not save the milestone.',
   );
   const sendMilestone = useProjectChange<MilestoneText>(
     key,
     project,
-    ({ milestone, text }) => api.POST(`${BASE}milestones/{milestone}/submit/`, { params: { path: at(milestone) }, body: { text } }),
+    ({ milestone, ...body }) => api.POST(`${BASE}milestones/{milestone}/submit/`, { params: { path: at(milestone) }, body }),
     'Could not hand in the milestone.',
   );
   const addJournal = useProjectChange<string>(key, project, (text) => api.POST(`${BASE}journal/`, { params: { path }, body: { text } }), 'Could not add to the journal.');
@@ -94,8 +110,8 @@ export function useProjectWork(key: string, project: number) {
     (body) => api.PUT(`${BASE}contribution/`, { params: { path }, body }),
     'Could not save your contribution.',
   );
-  const saveFinal = useProjectChange<string>(key, project, (text) => api.PUT(`${BASE}final/`, { params: { path }, body: { text } }), 'Could not save the final report.');
-  const sendFinal = useProjectChange<string>(key, project, (text) => api.POST(`${BASE}final/submit/`, { params: { path }, body: { text } }), 'Could not hand in the final report.');
+  const saveFinal = useProjectChange<TeamText>(key, project, (body) => api.PUT(`${BASE}final/`, { params: { path }, body }), 'Could not save the final report.');
+  const sendFinal = useProjectChange<TeamText>(key, project, (body) => api.POST(`${BASE}final/submit/`, { params: { path }, body }), 'Could not hand in the final report.');
   const defend = useProjectChange<string>(key, project, (text) => api.POST(`${BASE}defence/`, { params: { path }, body: { text } }), 'Could not hand in your defence.');
   const reflect = useProjectChange<string>(key, project, (text) => api.PUT(`${BASE}reflection/`, { params: { path }, body: { text } }), 'Could not save your reflection.');
   return { start, saveProposal, sendProposal, saveMilestone, sendMilestone, addJournal, saveContribution, saveFinal, sendFinal, defend, reflect };
