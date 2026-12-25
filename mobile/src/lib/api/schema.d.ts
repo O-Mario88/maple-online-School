@@ -29928,7 +29928,7 @@ export interface paths {
         };
         /**
          * The user's schemes of work and, where they approve, every scheme of their school
-         * @description Schemes of work plan a term's teaching of one class and subject week by week from the verified curriculum (docs/curriculum-cbc.md, phase 6d). A school's class teachers, subject teachers, headteacher, deputy and director of studies write them; its headteacher, deputy and director of studies approve them and read every one. Lists the user's own schemes and, at schools where they approve, the school's; with each school they write for, its terms and the classes at the levels it teaches with the subjects it teaches in them.
+         * @description Schemes of work plan a term's teaching of one class and subject week by week from the verified curriculum (docs/curriculum-cbc.md, phase 6d). A school's class teachers, subject teachers, headteacher, deputy and director of studies write them; its headteacher, deputy and director of studies approve them and read every one. Lists the user's own schemes and, at schools where they approve, the school's; with each school they write for, its terms and the classes and subjects they may write for: at schools where they approve, all the school teaches; elsewhere, those of the classes they teach.
          */
         get: {
             parameters: {
@@ -29961,7 +29961,7 @@ export interface paths {
         put?: never;
         /**
          * Start a scheme of work
-         * @description For one of the school's terms, a class it teaches and a subject it teaches in that class; one per author, term, class and subject. With from_curriculum, the scheme starts with a week per official topic of the class and subject, in the curriculum's order, with the topic's outcomes; Maple holds no official timings, so the weeks are the school's own plan.
+         * @description For one of the school's terms and a class and subject the user may write for; one per author, term, class and subject. With from_curriculum, the scheme starts with the curriculum's topics for that term, in its order, over the weeks their periods take, each with its periods, competency and outcomes. The term is matched to the ministry's calendar by its dates, else by the number in its name; when neither says, the whole year's topics are laid out. The weeks are where the teacher's own plan starts.
          */
         post: {
             parameters: {
@@ -29985,7 +29985,7 @@ export interface paths {
                         "application/json": components["schemas"]["Scheme"];
                     };
                 };
-                /** @description No such term, or a class or subject the school does not teach */
+                /** @description No such term, or a class or subject the user may not write for */
                 400: {
                     headers: {
                         [name: string]: unknown;

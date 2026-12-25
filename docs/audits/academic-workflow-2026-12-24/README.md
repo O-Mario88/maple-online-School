@@ -148,3 +148,10 @@ The findings above keep what was seen on 24 December. What has been put right si
   everything the viewer may see: a learner's own, a parent's children's, or that of the classes staff run. Catch-up work
   never changes attendance. Still missing: a screen for the teacher and the learner, a notice to the learner, and a fresh
   check at the end. All three wait for a design Edwin approves.
+- **4.3 (F-02, F-03), 25 December.** A scheme of work filled from the curriculum lays the chosen term's topics over that
+  term's weeks, with each topic's periods, competency and outcomes. Before, it listed the year's topics one a week. A
+  school term is matched to the ministry's calendar by its dates, else by the number in its name, else the whole year is
+  used. A teacher is offered, and may write for, only the classes and subjects they teach; the headteacher, deputy and
+  director of studies keep the whole school. Still open: a scheme does not yet change which outcomes count as due, and a
+  topic that runs over several weeks lists all its outcomes in each. Tests: `TestASchemeCoversTheChosenTerm`,
+  `TestATeacherWritesSchemesOnlyForWhatTheyTeach` and `schemes_term_test.go`.

@@ -10999,7 +10999,8 @@ paths:
         (docs/curriculum-cbc.md, phase 6d). A school's class teachers, subject teachers, headteacher, deputy and
         director of studies write them; its headteacher, deputy and director of studies approve them and read every
         one. Lists the user's own schemes and, at schools where they approve, the school's; with each school they
-        write for, its terms and the classes at the levels it teaches with the subjects it teaches in them.
+        write for, its terms and the classes and subjects they may write for: at schools where they approve, all the
+        school teaches; elsewhere, those of the classes they teach.
       responses:
         "200":
           description: The schemes and what a new one may be written for
@@ -11009,10 +11010,11 @@ paths:
     post:
       summary: Start a scheme of work
       description: >-
-        For one of the school's terms, a class it teaches and a subject it teaches in that class; one per author,
-        term, class and subject. With from_curriculum, the scheme starts with a week per official topic of the class
-        and subject, in the curriculum's order, with the topic's outcomes; Maple holds no official timings, so the
-        weeks are the school's own plan.
+        For one of the school's terms and a class and subject the user may write for; one per author, term, class and
+        subject. With from_curriculum, the scheme starts with the curriculum's topics for that term, in its order,
+        over the weeks their periods take, each with its periods, competency and outcomes. The term is matched to the
+        ministry's calendar by its dates, else by the number in its name; when neither says, the whole year's topics
+        are laid out. The weeks are where the teacher's own plan starts.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SchemeInput" } } }
@@ -11020,7 +11022,7 @@ paths:
         "201":
           description: The new scheme
           content: { application/json: { schema: { $ref: "#/components/schemas/Scheme" } } }
-        "400": { description: "No such term, or a class or subject the school does not teach" }
+        "400": { description: "No such term, or a class or subject the user may not write for" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "Not a scheme writer, or another school's term" }
         "409": { description: The author already has a scheme for that term, class and subject }
