@@ -94,6 +94,9 @@ jest.mock('@/lib/learner-plan/queries', () => ({
   useStudyPlan: () => ({ data: mockStudy }),
   useStudyOpened: () => mockOpened,
 }));
+jest.mock('@/lib/mastery/queries', () => ({
+  useLearnerMastery: () => ({ data: undefined }),
+}));
 jest.mock('@/lib/ops/queries', () => ({
   useStudyNext: () => ({ data: mockWeak }),
 }));

@@ -396,11 +396,15 @@ const MOCK_INTELLIGENCE: MasteryIntelligence = {
   ],
 };
 
-/** The signed-in learner's mastery, or with a learner id that of a learner their class teacher or parent may read. */
-export function useLearnerMastery(subjectKey?: string, learnerId?: number) {
+/**
+ * The signed-in learner's mastery, or with a learner id that of a learner their class teacher or parent may read.
+ * enabled false asks nothing, for pages anyone may open that show it only to learners.
+ */
+export function useLearnerMastery(subjectKey?: string, learnerId?: number, enabled = true) {
   const isMock = Boolean(mockData());
   return useQuery({
     queryKey: ['learner-mastery-intelligence', subjectKey ?? 'all', isMock, learnerId ?? 'own'],
+    enabled,
     queryFn: async (): Promise<MasteryIntelligence> => {
       if (isMock) {
         if (!subjectKey) return MOCK_INTELLIGENCE;

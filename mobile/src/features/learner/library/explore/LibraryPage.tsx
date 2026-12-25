@@ -17,6 +17,7 @@ import { PageHead } from '@/features/school/kit/AdminKit';
 import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
 import { paginate, sortBooks, type SortKey } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
+import type { SkillsSummary } from '@/lib/library/readiness';
 import type { StudyCard } from '@/lib/library/recommend';
 import { prefersReducedMotion } from '@/lib/motion';
 
@@ -27,6 +28,7 @@ import { COLUMN_GAP, ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks'
 import { FILTER_COLUMN, FilterColumn, FilterSheet } from './FilterSheet';
 import { Recommendations } from './Recommendations';
 import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
+import { SkillReadiness } from './SkillReadiness';
 
 /** A phone page's space above its title; wider screens use the Accounting page's PAGE_TOP. */
 const TOP_PHONE = 16;
@@ -56,6 +58,8 @@ interface LibraryPageProps {
   onStudyOpened?: (id: string) => void;
   /** The learner's study collections; none draws no section. */
   collections?: CollectionsApi;
+  /** The learner's Skill Tree and exam readiness; none draws no section. */
+  skills?: SkillsSummary;
 }
 
 /** The reader's own shelf, in one menu: My Books narrows Explore books; the rest open where they live. */
@@ -140,7 +144,7 @@ export function headingLine(crumbs: readonly string[], firstName?: string): stri
   return where.length > 0 ? `${greeting} Books for ${where.join(', ')}.` : greeting;
 }
 
-export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [], onStudyOpened, collections: kept }: LibraryPageProps) {
+export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [], onStudyOpened, collections: kept, skills }: LibraryPageProps) {
   const s = useShelf(hub, start);
   // A collection counts and shows only the books the learner can still see in the library.
   const collections = useMemo(() => {
@@ -207,6 +211,12 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
       s.reset();
     },
   };
+  const findSubject = (name: string) => {
+    const subject = hub.subjects.find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (!subject) return;
+    shelf.chooseSubject(subject.name);
+    toExplore();
+  };
   const clear = () => {
     setPage(1);
     setSavedOnly(false);
@@ -246,6 +256,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
           collected={collected}
           more={{ label: 'All past papers', href: '/learn/past-papers' }}
         />
+        {skills ? <SkillReadiness skills={skills} width={inner} onFind={findSubject} /> : null}
         <Shelf title="Read again" note="Books you finished, to review and remember" books={s.pick(hub.completed.map((c) => c.id))} onSave={keep} choosesWhere={choosesWhere} collected={collected} />
         {collections ? (
           <StudyCollections

@@ -11,7 +11,9 @@ import { shelfLevel } from '@/lib/library/hub-from-api';
 import type { ShelfBook } from '@/lib/library/hub';
 import { LibraryStatus, useLiveLibraryHub } from '@/lib/library/live';
 import { useCollectionActions, useCollections, useSaveBook } from '@/lib/library/queries';
+import { skillsSummary, type SkillsSummary } from '@/lib/library/readiness';
 import { type StudyCard, studyCards } from '@/lib/library/recommend';
+import { useLearnerMastery } from '@/lib/mastery/queries';
 import { mockData } from '@/lib/mock';
 import { useStudyNext } from '@/lib/ops/queries';
 
@@ -47,6 +49,8 @@ function LiveLearnerLibrary() {
   const plan = useStudyPlan(learner);
   const weak = useStudyNext(learner);
   const opened = useStudyOpened();
+  const mastery = useLearnerMastery(undefined, undefined, learner);
+  const skills = useMemo(() => (learner && live.hub ? skillsSummary(mastery.data, live.hub.subjects.map((x) => x.name)) : undefined), [learner, live.hub, mastery.data]);
   const kept = useCollections();
   const actions = useCollectionActions();
   const collections = useMemo<CollectionsApi | undefined>(() => (kept.data ? { list: kept.data, ...actions } : undefined), [kept.data, actions]);
@@ -63,6 +67,7 @@ function LiveLearnerLibrary() {
       study={study}
       onStudyOpened={opened}
       collections={collections}
+      skills={skills}
     />
   );
 }
@@ -83,11 +88,12 @@ interface ReadyProps {
   study?: readonly StudyCard[];
   onStudyOpened?: (id: string) => void;
   collections?: CollectionsApi;
+  skills?: SkillsSummary;
 }
 
-function Ready({ hub, crumbs, firstName, onSave, study, onStudyOpened, collections }: ReadyProps) {
+function Ready({ hub, crumbs, firstName, onSave, study, onStudyOpened, collections, skills }: ReadyProps) {
   const start = useStart(hub);
   return (
-    <LibraryPage hub={hub} start={start} crumbs={crumbs.filter(Boolean)} firstName={firstName} onSave={onSave} study={study} onStudyOpened={onStudyOpened} collections={collections} />
+    <LibraryPage hub={hub} start={start} crumbs={crumbs.filter(Boolean)} firstName={firstName} onSave={onSave} study={study} onStudyOpened={onStudyOpened} collections={collections} skills={skills} />
   );
 }

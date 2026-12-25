@@ -1,16 +1,19 @@
 /**
  * Study collections on the library page (Edwin's audit, 23 Dec 2026, section 7): the learner groups books under names
  * of their own, opens a collection to see its books, and saves a book to My Books or a collection from one small box.
+ * Below them, the Skill Tree and exam readiness say where the learner's reading is most needed.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { libraryHubFrom } from '@/lib/library/hub-from-api';
 import type { LibraryItem, LibraryShelf } from '@/lib/library/library';
+import type { SkillsSummary } from '@/lib/library/readiness';
 
 import { type CollectionsApi, LibraryPage } from './LibraryPage';
 
-jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn() } }));
 // Jest lays nothing out, so the shared anchored menu is stood in for by one that lists its picks once pressed.
 jest.mock('@/features/command/users-growth/PickMenu', () => {
   const { useState } = jest.requireActual<typeof import('react')>('react');
@@ -88,10 +91,10 @@ const api = (list: CollectionsApi['list']): CollectionsApi => ({
   setCollected: jest.fn(() => Promise.resolve()),
 });
 
-const draw = (collections: CollectionsApi, onSave = jest.fn()) =>
+const draw = (collections?: CollectionsApi, onSave = jest.fn(), skills?: SkillsSummary) =>
   render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <LibraryPage hub={hub} start={{}} crumbs={['Digital Library']} onSave={onSave} collections={collections} />
+      <LibraryPage hub={hub} start={{}} crumbs={['Digital Library']} onSave={onSave} collections={collections} skills={skills} />
     </SafeAreaProvider>,
   );
 
@@ -164,5 +167,45 @@ describe('the library’s study collections', () => {
     expect(c.remove).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Delete collection' }));
     expect(c.remove).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('the library’s skills and exam readiness', () => {
+  const skills: SkillsSummary = {
+    readiness: { label: 'Progressing well', summary: 'Steady examination progress.', coverage: 92, passRate: 67 },
+    subjects: [
+      { key: 'bio', name: 'Biology', mastered: 2, total: 10, next: 'Respiration', inLibrary: true },
+      { key: 'art', name: 'Art and Design', mastered: 5, total: 10, next: '', inLibrary: false },
+      { key: 'geo', name: 'Geography', mastered: 0, total: 1, next: '', inLibrary: false },
+    ],
+  };
+
+  test('shows exam readiness with its figures, and each subject’s skills mastered with what to study next', async () => {
+    await draw(undefined, jest.fn(), skills);
+    expect(screen.getByRole('heading', { name: 'Your skills and exam readiness' })).toBeTruthy();
+    expect(screen.getByText('Progressing well')).toBeTruthy();
+    expect(screen.getByText('92% of topics covered')).toBeTruthy();
+    expect(screen.getByText('67% of past papers passed')).toBeTruthy();
+    expect(screen.getByText('2 of 10 skills mastered')).toBeTruthy();
+    expect(screen.getByText('Next: Respiration')).toBeTruthy();
+    expect(screen.getByText('0 of 1 skill mastered')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('link', { name: 'Open Skill Tree' }));
+    expect(mockPush).toHaveBeenCalledWith('/learn/plan?tab=progress');
+  });
+
+  test('a subject with books narrows Explore books to it; one without books is not a button', async () => {
+    await draw(undefined, jest.fn(), skills);
+    expect(screen.queryByRole('button', { name: 'Find Art and Design books' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Find Biology books' }));
+    expect(screen.getByRole('button', { name: 'Remove the filter Biology' })).toBeTruthy();
+  });
+
+  test('before any past paper the pass rate is left out, and with no summary there is no section', async () => {
+    await draw(undefined, jest.fn(), { readiness: { label: 'More evidence needed', summary: '', coverage: 10, passRate: null }, subjects: [] });
+    expect(screen.getByText('More evidence needed')).toBeTruthy();
+    expect(screen.queryByText(/past papers passed/)).toBeNull();
+    screen.unmount();
+    await draw(undefined, jest.fn(), undefined);
+    expect(screen.queryByRole('heading', { name: 'Your skills and exam readiness' })).toBeNull();
   });
 });
